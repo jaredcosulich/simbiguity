@@ -82,7 +82,11 @@ house.rs: pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8
 house.rs: pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32
+house.rs: pub use crate::house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr}
 house.rs: pub use crate::house_trace::{house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr, house_trace_scene_refit}
+house_acoustic.rs: pub fn build_house_acoustic_layout(level: &Level, doors: &[Door], scanned_slots: &[ScannedSlot]) -> AcousticLayout
+house_acoustic.rs: pub extern "C" fn house_acoustic_layout_len(h: u32) -> i32
+house_acoustic.rs: pub extern "C" fn house_acoustic_layout_ptr(h: u32) -> *const f64
 house_scene.rs: pub const COLUMNS: usize = 5
 house_scene.rs: pub const ROWS: usize = 2
 house_scene.rs: pub const ROOM: f64 = 4.0
@@ -116,6 +120,8 @@ house_scene.rs: struct HouseLayout :: pub lod_nodes: Vec<NodeId>
 house_scene.rs: struct HouseLayout :: pub seed: u64
 house_scene.rs: struct HouseLayout :: pub scanned_slots: Vec<ScannedSlot>
 house_scene.rs: struct HouseLayout :: pub prop_colliders: Vec<TriMesh>
+house_scene.rs: struct HouseLayout :: pub acoustic_layout: Vec<f64>
+house_scene.rs: pub use crate::house_acoustic::build_house_acoustic_layout
 house_scene.rs: pub fn room(c: usize, r: usize) -> CellId
 house_scene.rs: pub fn room_bounds(c: usize, r: usize) -> Aabb
 house_scene.rs: pub fn room_centre(c: usize, r: usize) -> Vec3
@@ -136,6 +142,7 @@ lib.rs: pub mod house
 lib.rs: pub mod house_scene
 lib.rs: pub mod house_trace
 lib.rs: pub mod status
+lib.rs: pub use house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr}
 lib.rs: pub use house_trace::{house_photo_max_spp, house_photo_noise_estimate, house_photo_noise_target, house_photo_still, house_trace_camera, house_trace_camera_ptr, house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr, house_trace_scene_refit}
 lib.rs: pub extern "C" fn house_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn house_det_probe(scenario: u32, seed: u32, steps: u32) -> u64

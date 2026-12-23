@@ -10,6 +10,7 @@ import {
   computeHousePhotoNoise,
   createHouseHandle,
   loadHouseScannedModel,
+  readHouseAcousticLayout,
   readHouseCommands,
   readHouseMeshes,
   readHousePhotoMaxSpp,
@@ -81,6 +82,57 @@ export const HOUSE_SCANNED_MODELS = Object.freeze({
   scanned_chair: 4,
 });
 
+function buildHouseTraceAndAudioMethods(w, check) {
+  return {
+    /** Encoded `AcousticLayout` `Float64Array` describing the ten-room house's acoustics. */
+    acousticLayout() {
+      return readHouseAcousticLayout(w, check, this.handle);
+    },
+
+    /** Packs the house's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      if (typeof w.house_trace_scene_pack !== "function") return null;
+      const len = check(w.house_trace_scene_pack(this.handle));
+      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
+    },
+
+    /** Refits the house's GPU BVH and lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      if (typeof w.house_trace_scene_refit !== "function") return this.packTraceScene();
+      const len = check(w.house_trace_scene_refit(this.handle));
+      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
+    },
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      return readHouseTraceCamera(w, check, this.handle, width, height);
+    },
+
+    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
+    photoStill() {
+      if (typeof w.house_photo_still !== "function") return 0;
+      return check(w.house_photo_still(this.handle));
+    },
+
+    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
+    photoNoise(halfF32, fullF32, width, height) {
+      return computeHousePhotoNoise(w, halfF32, fullF32, width, height);
+    },
+
+    /** Target relative luminance RMS noise constant from Rust. */
+    photoNoiseTarget() {
+      return readHousePhotoNoiseTarget(w);
+    },
+
+    /** Maximum automatic photo-mode sample count constant from Rust. */
+    photoMaxSpp() {
+      return readHousePhotoMaxSpp(w);
+    },
+
+    free() { check(w.house_free(this.handle)); },
+  };
+}
+
 /**
  * The `House` class over instantiated bridge exports `w`; `check` turns a
  * negative status into a thrown error with the bridge's message.
@@ -88,7 +140,7 @@ export const HOUSE_SCANNED_MODELS = Object.freeze({
  * @param {(code: number) => number} check
  */
 export function houseClass(w, check) {
-  return class House {
+  class House {
     constructor(seed = null) {
       this.handle = createHouseHandle(w, seed);
     }
@@ -191,47 +243,7 @@ export function houseClass(w, check) {
     readouts() {
       return readHouseReadouts(w, check, this.handle, houseReadoutsFromArray);
     }
-
-    /** Packs the house's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
-    packTraceScene() {
-      if (typeof w.house_trace_scene_pack !== "function") return null;
-      const len = check(w.house_trace_scene_pack(this.handle));
-      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
-    }
-
-    /** Refits the house's GPU BVH and lights in-place into a compact `WGRF` packet. */
-    refitTraceScene() {
-      if (typeof w.house_trace_scene_refit !== "function") return this.packTraceScene();
-      const len = check(w.house_trace_scene_refit(this.handle));
-      return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
-    }
-
-    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
-    traceCamera(width, height) {
-      return readHouseTraceCamera(w, check, this.handle, width, height);
-    }
-
-    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
-    photoStill() {
-      if (typeof w.house_photo_still !== "function") return 0;
-      return check(w.house_photo_still(this.handle));
-    }
-
-    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
-    photoNoise(halfF32, fullF32, width, height) {
-      return computeHousePhotoNoise(w, halfF32, fullF32, width, height);
-    }
-
-    /** Target relative luminance RMS noise constant from Rust. */
-    photoNoiseTarget() {
-      return readHousePhotoNoiseTarget(w);
-    }
-
-    /** Maximum automatic photo-mode sample count constant from Rust. */
-    photoMaxSpp() {
-      return readHousePhotoMaxSpp(w);
-    }
-
-    free() { check(w.house_free(this.handle)); }
-  };
+  }
+  Object.assign(House.prototype, buildHouseTraceAndAudioMethods(w, check));
+  return House;
 }

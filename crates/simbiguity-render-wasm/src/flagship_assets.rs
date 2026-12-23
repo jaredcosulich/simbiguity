@@ -171,13 +171,15 @@ pub extern "C" fn render_flagship_load_model(
     ptr: *const u8,
     len: u32,
 ) -> i32 {
-    let id = match kind {
-        0 => "ceramic_vase",
-        1 => "brass_vase",
-        2 => "alarm_clock",
-        3 => "brass_lantern",
-        4 => "scanned_chair",
-        _ => return crate::status::fail_str(ERR_INDEX, "unknown flagship scanned model kind"),
+    const IDS: [&str; 5] = [
+        "ceramic_vase",
+        "brass_vase",
+        "alarm_clock",
+        "brass_lantern",
+        "scanned_chair",
+    ];
+    let Some(&id) = IDS.get(kind as usize) else {
+        return crate::status::fail_str(ERR_INDEX, "unknown flagship scanned model kind");
     };
     if ptr.is_null() || len == 0 || len > (16 << 20) {
         return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
@@ -199,4 +201,16 @@ pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64 {
     VIEWS.with(|t| t.readouts_ptr(handle))
+}
+
+/// Number of `f64` values in the flagship room's encoded [`simbiguity_geometry::AcousticLayout`].
+#[no_mangle]
+pub extern "C" fn render_flagship_acoustic_layout_len(handle: u32) -> i32 {
+    with_view_i32_u32(handle, 0, |v, _| v.room.acoustic_layout.len() as i32)
+}
+
+/// Pointer to the flagship room's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer.
+#[no_mangle]
+pub extern "C" fn render_flagship_acoustic_layout_ptr(handle: u32) -> *const f64 {
+    with_view_ptr_u32(handle, 0, |v, _| v.room.acoustic_layout.as_ptr().cast()).cast()
 }

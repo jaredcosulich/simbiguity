@@ -10,6 +10,7 @@ mod motion;
 mod photo;
 mod quality_rung;
 pub use crate::flagship_assets::{
+    render_flagship_acoustic_layout_len, render_flagship_acoustic_layout_ptr,
     render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
     render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
     render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
@@ -66,7 +67,7 @@ use crate::status::ERR_HANDLE;
 use crate::status::OK;
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 18;
+pub const FLAGSHIP_READOUT_COUNT: usize = 19;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -454,6 +455,7 @@ impl FlagshipView {
             q.gi_samples,
             f64::from(q.shadow_resolution),
             if q.use_probe_gi { 1.0 } else { 0.0 },
+            self.room.curtain_mean_speed(),
         ];
     }
 }

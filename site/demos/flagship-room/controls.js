@@ -122,6 +122,7 @@ export function bindFlagshipControls(
     onRebuild,
     onToggleBreeze,
     onToggleAir,
+    onToggleSound,
     onTogglePhoto,
     onReset,
     onSetBaked,
@@ -166,6 +167,14 @@ export function bindFlagshipControls(
   const carry = doc.getElementById("carry-box");
   carry?.addEventListener("input", () => {
     onCarryBox?.(Number(carry.value) / 100);
+  });
+  const soundBtn = doc.getElementById("sound-toggle");
+  soundBtn?.addEventListener("click", () => {
+    void Promise.resolve(onToggleSound?.()).then((active) => {
+      if (typeof active === "boolean") {
+        soundBtn.setAttribute("aria-pressed", String(active));
+      }
+    });
   });
   const breezeBtn = doc.getElementById("breeze-toggle");
   breezeBtn?.addEventListener("click", () => {

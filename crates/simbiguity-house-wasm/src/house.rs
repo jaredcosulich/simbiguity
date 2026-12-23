@@ -1013,6 +1013,7 @@ pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
     tex_stat(h, i, |t| t.pixels.len() as i32)
 }
 
+pub use crate::house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr};
 pub use crate::house_trace::{
     house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr,
     house_trace_scene_refit,

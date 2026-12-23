@@ -32,7 +32,7 @@
       "filePath": "site/demos/walk/controls.js",
       "importedBy": [
         "site/demos/walk/controls.test.js::__file_root__",
-        "site/demos/walk/demo.js::main"
+        "site/demos/walk/demo.js::bindWalkInputs"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -59,7 +59,7 @@
       "filePath": "site/demos/walk/controls.js",
       "importedBy": [
         "site/demos/walk/controls.test.js::__file_root__",
-        "site/demos/walk/demo.js::main"
+        "site/demos/walk/demo.js::bindWalkInputs"
       ],
       "imports": [],
       "name": "fillPlaces"
@@ -94,7 +94,7 @@
       "filePath": "site/demos/walk/controls.js",
       "importedBy": [
         "site/demos/walk/controls.test.js::__file_root__",
-        "site/demos/walk/demo.js::main"
+        "site/demos/walk/demo.js::bindWalkInputs"
       ],
       "imports": [
         "site/demos/walk/controls.js::MOVE_KEYS",
@@ -106,7 +106,7 @@
       "filePath": "site/demos/walk/controls.js",
       "importedBy": [
         "site/demos/walk/controls.test.js::__file_root__",
-        "site/demos/walk/demo.js::main"
+        "site/demos/walk/demo.js::bindWalkInputs"
       ],
       "imports": [
         "site/demos/walk/state.js::hashFromState"
@@ -134,28 +134,14 @@
         "site/demos/walk/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
-      ],
-      "name": "__file_root__"
-    },
-    "site/demos/walk/demo.js::main": {
-      "filePath": "site/demos/walk/demo.js",
-      "importedBy": [],
-      "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/demos/walk/controls.js::__file_root__",
-        "site/demos/walk/controls.js::fillPlaces",
-        "site/demos/walk/controls.js::isWalkKey",
-        "site/demos/walk/controls.js::placeHash",
-        "site/demos/walk/look.js::__file_root__",
-        "site/demos/walk/look.js::bindLook",
         "site/demos/walk/readouts.js::readoutTexts",
         "site/demos/walk/readouts.js::writeReadouts",
         "site/demos/walk/runner.js::applyWalkState",
         "site/demos/walk/runner.js::createWalkLoop",
-        "site/demos/walk/state.js::PLACES",
+        "site/demos/walk/sound.js::bindWalkSound",
         "site/demos/walk/state.js::hashFromState",
-        "site/demos/walk/state.js::stateFromHash",
+        "site/js/boot.js::boot",
         "site/js/device-tier.js::__file_root__",
         "site/js/device-tier.js::resolveDeviceTier",
         "site/js/engines/walk.js::loadWalk",
@@ -163,8 +149,47 @@
         "site/js/gl-pace.js::glFenceDone",
         "site/js/input-latency.js::createInputLatencyTracker",
         "site/js/input-latency.js::publishLatencyProbe",
-        "site/js/renderer-select.js::pickExecutor",
+        "site/js/renderer-select.js::pickExecutor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/walk/demo.js::bindWalkInputs": {
+      "filePath": "site/demos/walk/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/walk/controls.js::__file_root__",
+        "site/demos/walk/controls.js::fillPlaces",
+        "site/demos/walk/controls.js::isWalkKey",
+        "site/demos/walk/controls.js::placeHash",
+        "site/demos/walk/look.js::__file_root__",
+        "site/demos/walk/look.js::bindLook",
+        "site/demos/walk/state.js::PLACES",
+        "site/demos/walk/state.js::stateFromHash",
+        "site/js/device-tier.js::__file_root__",
         "site/js/touch-walk.js::bindTouchWalk"
+      ],
+      "name": "bindWalkInputs"
+    },
+    "site/demos/walk/demo.js::main": {
+      "filePath": "site/demos/walk/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/walk/demo.js::reportWalkGpuDone",
+        "site/demos/walk/demo.js::wireWalkControls",
+        "site/demos/walk/readouts.js::readoutTexts",
+        "site/demos/walk/readouts.js::writeReadouts",
+        "site/demos/walk/runner.js::applyWalkState",
+        "site/demos/walk/runner.js::createWalkLoop",
+        "site/demos/walk/state.js::hashFromState",
+        "site/demos/walk/state.js::stateFromHash",
+        "site/js/device-tier.js::__file_root__",
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/engines/walk.js::loadWalk",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/input-latency.js::createInputLatencyTracker",
+        "site/js/input-latency.js::publishLatencyProbe",
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
     },
@@ -211,7 +236,7 @@
     "site/demos/walk/look.js::__file_root__": {
       "filePath": "site/demos/walk/look.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/demos/walk/look.test.js::__file_root__"
       ],
       "imports": [],
@@ -220,7 +245,7 @@
     "site/demos/walk/look.js::bindLook": {
       "filePath": "site/demos/walk/look.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/demos/walk/look.test.js::__file_root__"
       ],
       "imports": [
@@ -258,7 +283,7 @@
     "site/demos/walk/readouts.js::readoutTexts": {
       "filePath": "site/demos/walk/readouts.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/walk/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -270,7 +295,7 @@
     "site/demos/walk/readouts.js::writeReadouts": {
       "filePath": "site/demos/walk/readouts.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/walk/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -296,7 +321,7 @@
     "site/demos/walk/runner.js::applyWalkState": {
       "filePath": "site/demos/walk/runner.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/walk/runner.test.js::__file_root__"
       ],
       "imports": [
@@ -307,7 +332,7 @@
     "site/demos/walk/runner.js::createWalkLoop": {
       "filePath": "site/demos/walk/runner.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/walk/runner.test.js::__file_root__"
       ],
       "imports": [
@@ -341,10 +366,22 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/walk/sound.js::bindWalkSound": {
+      "filePath": "site/demos/walk/sound.js",
+      "importedBy": [
+        "site/demos/walk/demo.js::__file_root__",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/audio.js::loadAudio",
+        "site/js/simbiguity-soundscape.js::createSoundscape"
+      ],
+      "name": "bindWalkSound"
+    },
     "site/demos/walk/state.js::PLACES": {
       "filePath": "site/demos/walk/state.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/demos/walk/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -392,7 +429,7 @@
       "filePath": "site/demos/walk/state.js",
       "importedBy": [
         "site/demos/walk/controls.js::placeHash",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/walk/state.test.js::__file_root__"
       ],
       "imports": [
@@ -413,7 +450,7 @@
     "site/demos/walk/state.js::stateFromHash": {
       "filePath": "site/demos/walk/state.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/demos/walk/state.test.js::__file_root__"
       ],
       "imports": [
@@ -464,6 +501,7 @@
         "site/demos/walk/look.js",
         "site/demos/walk/readouts.js",
         "site/demos/walk/runner.js",
+        "site/demos/walk/sound.js",
         "site/demos/walk/state.js",
         "site/js/boot.js",
         "site/js/device-tier.js",
@@ -526,6 +564,16 @@
       "imports": [
         "site/demos/walk/runner.js",
         "site/demos/walk/state.js"
+      ]
+    },
+    "site/demos/walk/sound.js": {
+      "importedBy": [
+        "site/demos/walk/demo.js",
+        "site/js/simbiguity-soundscape.test.js"
+      ],
+      "imports": [
+        "site/js/engines/audio.js",
+        "site/js/simbiguity-soundscape.js"
       ]
     },
     "site/demos/walk/state.js": {

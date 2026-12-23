@@ -215,6 +215,23 @@ pub extern "C" fn walk_readouts_ptr(h: u32) -> *const f64 {
     ptr
 }
 
+/// Number of `f64` values in the walk room's encoded [`simbiguity_geometry::AcousticLayout`].
+#[no_mangle]
+pub extern "C" fn walk_acoustic_layout_len(h: u32) -> i32 {
+    with(h, |v, _| v.acoustic_layout.len() as i32)
+}
+
+/// Pointer to the walk room's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer.
+#[no_mangle]
+pub extern "C" fn walk_acoustic_layout_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        ptr = v.acoustic_layout.as_ptr();
+        OK
+    });
+    ptr
+}
+
 /// Address of the UTF-8 label of the piece under the crosshair.
 #[no_mangle]
 pub extern "C" fn walk_target_label_ptr(h: u32) -> *const u8 {

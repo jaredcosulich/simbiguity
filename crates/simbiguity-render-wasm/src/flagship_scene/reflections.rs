@@ -8,7 +8,7 @@ use simbiguity_props::dimensions::TABLE_HEIGHT;
 use simbiguity_render::probes::GiScene;
 use simbiguity_render::{Mesh, ReflectionProbes};
 
-use crate::surface_weather_scenes::{add_placed, cat_mat};
+use crate::surface_weather_scenes::{add_placed, add_sphere, cat_mat};
 
 use super::lighting::{flagship_refl_probe_spec, preset_window_sky_nits};
 use super::{build_flagship_room_inner, FlagshipPreset, FlagshipRoom, FlagshipViewMode};
@@ -37,8 +37,8 @@ pub fn build_flagship_reflections(preset: FlagshipPreset, seed: u64) -> Flagship
     room.scene.reflection_probes = Some(rp);
     room.lighting_cache.refl_gi = Some(gi);
 
-    let big = room.scene.add_mesh(Mesh::sphere(0.145, 36, 56));
-    let small = room.scene.add_mesh(Mesh::sphere(0.115, 32, 48));
+    let big = add_sphere(&mut room.scene, 0.145, 36, 56);
+    let small = add_sphere(&mut room.scene, 0.115, 32, 48);
     let mats = [
         cat_mat("chromium", true, seed, 0.03).with_multiscatter(true),
         cat_mat("brass", true, seed + 1, 0.06).with_multiscatter(true),

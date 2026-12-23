@@ -26,6 +26,7 @@ use crate::props::{piece_material, props};
 use crate::view_scene::{
     body_transform, build_walk_scene, piece_catalog_material, player_centre, poses,
 };
+pub use crate::walk_acoustic::build_walk_acoustic_layout;
 
 /// The controller's fixed step, seconds.
 pub const WALK_STEP: f64 = 1.0 / 60.0;
@@ -94,6 +95,8 @@ pub struct WalkView {
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+    /// Encoded [`simbiguity_geometry::AcousticLayout`] describing the walk room and floor patches.
+    pub acoustic_layout: Vec<f64>,
 }
 
 impl WalkView {
@@ -127,6 +130,7 @@ impl WalkView {
             look: built.look,
             buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
+            acoustic_layout: build_walk_acoustic_layout().encode(),
         };
         v.place_bodies();
         v.aim();

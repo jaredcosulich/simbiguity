@@ -35,6 +35,7 @@ pub mod status;
 pub mod view;
 mod view_scene;
 pub mod walk;
+mod walk_acoustic;
 pub mod walk_level;
 
 /// Bit-exact 64-bit FNV-1a fingerprint of the walk view behind handle `h`, or

@@ -225,6 +225,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
     textureNeeds() { return cache.textureNeeds; },
     async meshes() { return (await rpc.call("meshes")).meshes; },
     async textures() { return (await rpc.call("textures")).textures; },
+    async acousticLayout() { return (await rpc.call("acousticLayout")).acousticLayout; },
     async stepExposure(dt) {
       const res = await rpc.call("stepExposure", { dt });
       if (res?.readouts) cache.readouts = res.readouts;

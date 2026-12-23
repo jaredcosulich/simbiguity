@@ -10,6 +10,7 @@
 //! Moonlight with lamps off) plus a Seed Comparison view showing three chairs
 //! built from three distinct seeds side-by-side.
 
+mod acoustic;
 mod bake;
 mod dressing;
 mod fixtures;
@@ -28,6 +29,7 @@ use simbiguity_render::{
     NodeId, Scene,
 };
 
+use acoustic::{add_absorber_area, encode_flagship_acoustic_layout};
 use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipScannedSlot};
 use fixtures::{place_fixtures_and_clutter, PresetFixtures};
 use layout::{place_curtain_and_rail, place_furniture_and_books, place_room_architecture};
@@ -163,6 +165,8 @@ pub struct FlagshipRoom {
     pub(crate) refl_dirty_faces: u8,
     materials: MaterialCache,
     scanned_slots: Vec<FlagshipScannedSlot>,
+    /// Encoded [`simbiguity_geometry::AcousticLayout`] exported to the audio bridge.
+    pub acoustic_layout: Vec<f64>,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
@@ -177,6 +181,7 @@ pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> Flagsh
     build_flagship_room_inner(preset, seed, false)
 }
 
+#[inline(never)]
 fn build_flagship_room_inner(
     preset: FlagshipPreset,
     seed: u64,
@@ -197,15 +202,39 @@ fn build_flagship_room_inner(
     };
 
     let mut prop_count = 0usize;
-    prop_count += place_room_architecture(&mut scene, &mut cache, &mut colliders, seed);
-    prop_count += place_furniture_and_books(&mut scene, &mut cache, &mut colliders, seed);
-    let (fixture_props, preset_fixtures) =
-        place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
+    let mut absorbers: Vec<simbiguity_geometry::Absorber> = Vec::new();
+    prop_count +=
+        place_room_architecture(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
+    prop_count +=
+        place_furniture_and_books(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
+    let (fixture_props, preset_fixtures) = place_fixtures_and_clutter(
+        &mut scene,
+        &mut cache,
+        &mut colliders,
+        &mut absorbers,
+        preset,
+        seed,
+    );
     prop_count += fixture_props;
     let (dressed_props, scanned_slots) =
-        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, seed);
+        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
     prop_count += dressed_props;
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
+
+    // Count both faces of the hanging linen curtain as room sound absorption.
+    if let Some(linen_idx) = simbiguity_geometry::material_index("linen") {
+        add_absorber_area(&mut absorbers, linen_idx, 2.0 * 0.74 * 1.95);
+    }
+    let mut clock_pos = [1.22, 0.82, -0.15];
+    for s in &scanned_slots {
+        if s.id == "alarm_clock" {
+            let p = s.transform.position;
+            clock_pos = [p.x, p.y, p.z];
+            break;
+        }
+    }
+    let curtain_pos = [ROOM_SIZE.x * 0.5, 1.55, 0.55];
+    let acoustic_layout = encode_flagship_acoustic_layout(seed, &absorbers, clock_pos, curtain_pos);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
     let mut room = FlagshipRoom {
@@ -232,6 +261,7 @@ fn build_flagship_room_inner(
         refl_dirty_faces: 0,
         materials: cache,
         scanned_slots,
+        acoustic_layout,
     };
     room.write_cloth();
     room.lighting_cache = configure_lighting_and_cache(
@@ -320,6 +350,29 @@ impl FlagshipRoom {
         self.base_lights = self.scene.lights.clone();
         self.base_ambient_lux = self.scene.ambient_lux;
         self.base_ev100 = self.scene.ev100;
+    }
+
+    /// Mean speed (m/s) of free (unpinned) cloth particles in the window
+    /// curtain, or `0.0` when no cloth is present.
+    #[inline(never)]
+    pub fn curtain_mean_speed(&self) -> f64 {
+        let Some(cloth) = self.cloth.as_ref() else {
+            return 0.0;
+        };
+        let mut sum = 0.0;
+        let mut count = 0usize;
+        let n = cloth.velocities.len().min(cloth.inv_mass.len());
+        for i in 0..n {
+            if cloth.inv_mass[i] > 0.0 {
+                sum += cloth.velocities[i].length();
+                count += 1;
+            }
+        }
+        if count > 0 {
+            sum / count as f64
+        } else {
+            0.0
+        }
     }
 
     /// Steps the cloth curtain by `dt` seconds in a gentle window draught.

@@ -12,6 +12,7 @@ import {
   computeHousePhotoNoise,
   createHouseHandle,
   loadHouseScannedModel,
+  readHouseAcousticLayout,
   readHouseCommands,
   readHouseMeshes,
   readHousePhotoMaxSpp,
@@ -324,5 +325,15 @@ describe("houseClass", () => {
     setHouseTextureBudget(w, check, 4, 16 * 1024 * 1024, 4);
     assert.deepEqual(budgetArgs, [4, 16 * 1024 * 1024, 0, 4]);
     setHouseTextureBudget({}, check, 4, 16 * 1024 * 1024, 16);
+  });
+
+  // Exercises readHouseAcousticLayout directly, copying f64 words out of WASM memory.
+  it("reads house acoustic layout and returns empty when export is absent", () => {
+    const { w } = fakeExports();
+    new Float64Array(w.memory.buffer, 1024, 6).set([1, 10, 0, 11, 0, 1]);
+    w.house_acoustic_layout_len = () => 6;
+    w.house_acoustic_layout_ptr = () => 1024;
+    assert.deepEqual([...readHouseAcousticLayout(w, check, 4)], [1, 10, 0, 11, 0, 1]);
+    assert.deepEqual([...readHouseAcousticLayout({}, check, 4)], []);
   });
 });

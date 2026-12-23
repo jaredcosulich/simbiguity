@@ -23,6 +23,7 @@ impl FlagshipView {
     /// quality governor whenever the pose changes by more than `1e-6` since the
     /// previous call, and keeps it moving across `step(0, 0, dt)` ticks until
     /// called again with an unchanged pose.
+    #[inline(never)]
     pub fn set_pose(&mut self, eye: Vec3, yaw: f64, pitch: f64) {
         let lim = 80_f64.to_radians();
         let clamped_pitch = simbiguity_math::clamp_f64(pitch, -lim, lim);

@@ -37,6 +37,7 @@ status.rs: pub const ABI_VERSION: u32 = 1
 status.rs: pub extern "C" fn walk_abi_version() -> u32
 status.rs: pub extern "C" fn walk_last_error_ptr() -> *const u8
 status.rs: pub extern "C" fn walk_last_error_len() -> u32
+view.rs: pub use crate::walk_acoustic::build_walk_acoustic_layout
 view.rs: pub const WALK_STEP: f64 = 1.0 / 60.0
 view.rs: pub const REACH: f64 = 30.0
 view.rs: pub const PUSH_REACH: f64 = 2.5
@@ -55,6 +56,7 @@ view.rs: struct WalkView :: pub target: Option<(usize, f64)>
 view.rs: struct WalkView :: pub world: World
 view.rs: struct WalkView :: pub prop_labels: Vec<&'static str>
 view.rs: struct WalkView :: pub ramp_wetness: f64
+view.rs: struct WalkView :: pub acoustic_layout: Vec<f64>
 view.rs: impl WalkView :: pub fn new() -> Result<WalkView, PhysicsError>
 view.rs: impl WalkView :: pub fn reset_props(&mut self) -> Result<(), PhysicsError>
 view.rs: impl WalkView :: pub fn set_ramp_wetness(&mut self, wetness: f64) -> Result<(), PhysicsError>
@@ -88,6 +90,8 @@ walk.rs: pub extern "C" fn walk_encode(h: u32, width: u32, height: u32) -> i32
 walk.rs: pub extern "C" fn walk_commands_ptr(h: u32) -> *const u32
 walk.rs: pub extern "C" fn walk_readouts(h: u32) -> i32
 walk.rs: pub extern "C" fn walk_readouts_ptr(h: u32) -> *const f64
+walk.rs: pub extern "C" fn walk_acoustic_layout_len(h: u32) -> i32
+walk.rs: pub extern "C" fn walk_acoustic_layout_ptr(h: u32) -> *const f64
 walk.rs: pub extern "C" fn walk_target_label_ptr(h: u32) -> *const u8
 walk.rs: pub extern "C" fn walk_target_label_len(h: u32) -> i32
 walk.rs: pub extern "C" fn walk_mesh_count(h: u32) -> i32
@@ -103,6 +107,7 @@ walk.rs: pub extern "C" fn walk_texture_height(h: u32, i: u32) -> i32
 walk.rs: pub extern "C" fn walk_texture_srgb(h: u32, i: u32) -> i32
 walk.rs: pub extern "C" fn walk_texture_pixels_ptr(h: u32, i: u32) -> *const u8
 walk.rs: pub extern "C" fn walk_texture_pixels_len(h: u32, i: u32) -> i32
+walk_acoustic.rs: pub fn build_walk_acoustic_layout() -> AcousticLayout
 walk_level.rs: pub const HALF: f64 = 8.0
 walk_level.rs: pub const WALL_HEIGHT: f64 = 3.0
 walk_level.rs: pub const RISER: f64 = 0.2

@@ -102,23 +102,25 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
     let bulb = add_sphere(&mut s, 0.035, 12, 16);
 
     let n = lights.clamp(1, MAX_LIGHTS as u32);
-    if n == 1 {
-        let at = bulb_position(distance);
-        add_point_light(&mut s, at, BULB_LUMENS, f64::INFINITY, TUNGSTEN);
-        add_at(
-            &mut s,
-            bulb,
-            at,
-            Material::unlit(TUNGSTEN).with_emissive(1.0),
-        );
-    } else {
-        for i in 0..n {
+    for i in 0..n {
+        let (at, lumens, range, c) = if n == 1 {
+            (
+                bulb_position(distance),
+                BULB_LUMENS,
+                f64::INFINITY,
+                TUNGSTEN,
+            )
+        } else {
             let a = i as f64 / f64::from(n) * core::f64::consts::TAU;
-            let at = Vec3::new(1.3 * a.cos(), 0.7, 0.6 + 0.9 * a.sin());
-            let c = ring_colour(i);
-            add_point_light(&mut s, at, RING_LUMENS, 6.0, c);
-            add_at(&mut s, bulb, at, Material::unlit(c).with_emissive(1.0));
-        }
+            (
+                Vec3::new(1.3 * a.cos(), 0.7, 0.6 + 0.9 * a.sin()),
+                RING_LUMENS,
+                6.0,
+                ring_colour(i),
+            )
+        };
+        add_point_light(&mut s, at, lumens, range, c);
+        add_at(&mut s, bulb, at, Material::unlit(c).with_emissive(1.0));
     }
     Look::realistic().apply_to_scene(&mut s);
     ensure_auto_reflection_probes(&mut s, None);

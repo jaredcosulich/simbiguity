@@ -139,7 +139,7 @@ export function bindWalkLookInput(
 /**
  * Wires the house panel's door, view-mode, head-bob, autofocus, and reset buttons.
  */
-export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onTextures, onSeed, onReset }) {
+export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onSound, onTextures, onSeed, onReset }) {
   doc.getElementById("door")?.addEventListener("click", onDoor);
   for (const b of doc.querySelectorAll("[data-view]")) {
     b.addEventListener("click", () => onView(b.dataset.view === "map"));
@@ -150,6 +150,12 @@ export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onTextures
   for (const b of doc.querySelectorAll("[data-seed]")) {
     b.addEventListener("click", () => onSeed?.(Number(b.dataset.seed)));
   }
+  const soundBtn = doc.getElementById("sound");
+  soundBtn?.addEventListener("click", () => {
+    void Promise.resolve(onSound?.()).then((active) => {
+      if (typeof active === "boolean") soundBtn.setAttribute("aria-pressed", String(active));
+    });
+  });
   doc.getElementById("bob")?.addEventListener("click", onBob);
   doc.getElementById("af")?.addEventListener("click", onAf);
   doc.getElementById("reset")?.addEventListener("click", onReset);
@@ -229,6 +235,7 @@ export function wireHouseInteractions({
   draw,
   requestRedraw,
   kickExposureLoop,
+  onSound = null,
   onMotion = null,
   ResizeObserverImpl = globalThis.ResizeObserver,
 }) {
@@ -266,6 +273,7 @@ export function wireHouseInteractions({
     onView: (map) => void go({ map }),
     onBob: () => void go({ bob: !getState().bob }),
     onAf: () => void go({ af: !getState().af }),
+    onSound,
     onTextures: (mode) => void surfaces.applyMode(mode),
     onSeed: (seed) => void go({ seed }),
     onReset: async () => {

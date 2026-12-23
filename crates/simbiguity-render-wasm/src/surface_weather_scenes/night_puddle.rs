@@ -3,12 +3,15 @@
 use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl, SurfaceWeather};
+use simbiguity_render::{LightSource, Look, Material, Scene, Shadow, SkyIbl, SurfaceWeather};
 use simbiguity_sky::{sunlight, PreethamSky};
 
 use crate::lighting_scenes::eval_preetham_radiance;
 
-use super::{add_at, add_boxes, add_unit_cube, build_day_sky, capture_street_probe, MatSpec};
+use super::{
+    add_at, add_boxes, add_cyl, add_point_light, add_sphere, add_sun_light, add_unit_cube,
+    build_day_sky, capture_street_probe, MatSpec,
+};
 
 impl MatSpec {
     #[inline(never)]
@@ -34,14 +37,15 @@ impl MatSpec {
     }
 
     #[inline(never)]
-    pub(super) fn add_points(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
+    pub(crate) fn add_points(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
         for &(p, lumens, range, color) in lights {
-            s.lights.push(LightSource::Point {
-                position: Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])),
-                lumens: f64::from(lumens),
-                range: f64::from(range),
+            add_point_light(
+                s,
+                Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])),
+                f64::from(lumens),
+                f64::from(range),
                 color,
-            });
+            );
         }
     }
 
@@ -114,8 +118,8 @@ pub fn night_puddle_scene() -> Scene {
     };
 
     let slab = add_unit_cube(&mut s);
-    let pole = s.add_mesh(Mesh::cylinder(0.055, 3.2, 20));
-    let globe = s.add_mesh(Mesh::sphere(0.14, 20, 28));
+    let pole = add_cyl(&mut s, 0.055, 3.2, 20);
+    let globe = add_sphere(&mut s, 0.14, 20, 28);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("slate", 41, 0.68, true)
@@ -172,12 +176,7 @@ pub fn night_puddle_scene() -> Scene {
         ([-2.35, 3.25, -2.55], 1_900.0, 14.0, [1.0, 0.80, 0.48]),
     ];
     MatSpec::add_points(&mut s, POINTS);
-    let moon_dir = Vec3::new(0.4, 0.65, 0.64).normalize().unwrap_or(Vec3::Y);
-    s.lights.push(LightSource::Sun {
-        direction: moon_dir,
-        lux: 4.5,
-        color: [0.58, 0.72, 1.0],
-    });
+    add_sun_light(&mut s, Vec3::new(0.4, 0.65, 0.64), 4.5, [0.58, 0.72, 1.0]);
     s.shadows.push(Shadow {
         light: 0,
         size: 0.18,

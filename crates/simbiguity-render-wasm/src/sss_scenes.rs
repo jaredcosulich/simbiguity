@@ -15,7 +15,7 @@
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{Look, Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 use crate::surface_weather_scenes::{
@@ -45,97 +45,109 @@ fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
     )
 }
 
-#[inline(never)]
-fn sss_mat(
-    id: &str,
+struct SssSpec {
+    id: &'static str,
     rough: f32,
     ior: f32,
     mfp: [f32; 3],
     albedo: [f32; 3],
     aniso: f32,
     scale: f32,
-) -> Material {
-    cat_raw(id, rough)
-        .with_ior(ior)
-        .with_subsurface_params(mfp, albedo, aniso, scale)
+}
+
+const SSS_SPECS: [SssSpec; 6] = [
+    SssSpec {
+        id: "marble",
+        rough: 0.24,
+        ior: 1.572,
+        mfp: [0.00851, 0.00556, 0.00395],
+        albedo: [0.99904, 0.99844, 0.99764],
+        aniso: 0.0,
+        scale: 1.6,
+    },
+    SssSpec {
+        id: "candle-wax",
+        rough: 0.30,
+        ior: 1.44,
+        mfp: [0.0140, 0.0072, 0.0028],
+        albedo: [0.9975, 0.9920, 0.9620],
+        aniso: 0.65,
+        scale: 1.6,
+    },
+    SssSpec {
+        id: "skin",
+        rough: 0.38,
+        ior: 1.40,
+        mfp: [0.00367, 0.00137, 0.00068],
+        albedo: [0.95855, 0.83810, 0.67785],
+        aniso: 0.80,
+        scale: 2.4,
+    },
+    SssSpec {
+        id: "milk",
+        rough: 0.06,
+        ior: 1.35,
+        mfp: [0.01090, 0.00658, 0.00251],
+        albedo: [0.99957, 0.99925, 0.99630],
+        aniso: 0.75,
+        scale: 1.8,
+    },
+    SssSpec {
+        id: "jade",
+        rough: 0.16,
+        ior: 1.61,
+        mfp: [0.0032, 0.0095, 0.0024],
+        albedo: [0.890, 0.991, 0.860],
+        aniso: 0.30,
+        scale: 1.8,
+    },
+    SssSpec {
+        id: "soap",
+        rough: 0.26,
+        ior: 1.45,
+        mfp: [0.0092, 0.0074, 0.0052],
+        albedo: [0.9965, 0.9945, 0.9890],
+        aniso: 0.55,
+        scale: 1.5,
+    },
+];
+
+#[inline(never)]
+fn sss_preset(idx: usize) -> Material {
+    let s = &SSS_SPECS[idx];
+    cat_raw(s.id, s.rough)
+        .with_ior(s.ior)
+        .with_subsurface_params(s.mfp, s.albedo, s.aniso, s.scale)
 }
 
 /// Measured Jensen et al. (2001) Carrara marble subsurface material.
 fn marble_sss() -> Material {
-    sss_mat(
-        "marble",
-        0.24,
-        1.572,
-        [0.00851, 0.00556, 0.00395],
-        [0.99904, 0.99844, 0.99764],
-        0.0,
-        1.6,
-    )
+    sss_preset(0)
 }
 
 /// Measured paraffin/beeswax candle subsurface material.
 fn wax_sss() -> Material {
-    sss_mat(
-        "candle-wax",
-        0.30,
-        1.44,
-        [0.0140, 0.0072, 0.0028],
-        [0.9975, 0.9920, 0.9620],
-        0.65,
-        1.6,
-    )
+    sss_preset(1)
 }
 
 /// Measured Jensen et al. (2001) / Donner & Jensen human skin material.
 fn skin_sss() -> Material {
-    sss_mat(
-        "skin",
-        0.38,
-        1.40,
-        [0.00367, 0.00137, 0.00068],
-        [0.95855, 0.83810, 0.67785],
-        0.80,
-        2.4,
-    )
+    sss_preset(2)
 }
 
 /// Measured Jensen et al. (2001) whole milk material.
 fn milk_sss() -> Material {
-    sss_mat(
-        "milk",
-        0.06,
-        1.35,
-        [0.01090, 0.00658, 0.00251],
-        [0.99957, 0.99925, 0.99630],
-        0.75,
-        1.8,
-    )
+    sss_preset(3)
 }
 
 /// Translucent nephrite jade material.
 fn jade_sss() -> Material {
-    sss_mat(
-        "jade",
-        0.16,
-        1.61,
-        [0.0032, 0.0095, 0.0024],
-        [0.890, 0.991, 0.860],
-        0.30,
-        1.8,
-    )
+    sss_preset(4)
 }
 
 /// Translucent castile / glycerine soap material.
 fn soap_sss() -> Material {
-    sss_mat(
-        "soap",
-        0.26,
-        1.45,
-        [0.0092, 0.0074, 0.0052],
-        [0.9965, 0.9945, 0.9890],
-        0.55,
-        1.5,
-    )
+    sss_preset(5)
 }
 
 /// Adds a classical sculpted bust (pedestal, shoulders, neck, head, nose ridge
@@ -213,30 +225,15 @@ pub fn marble_bust_scene() -> Scene {
     }
     // Symmetric warm rim light behind both busts so thin ears & edges glow on
     // the SSS bust while remaining dark chalk on the plain diffuse bust.
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.0, 0.62, -0.78),
-        lumens: 1200.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.80, 0.58],
-    });
+    crate::surface_weather_scenes::add_point_light(
+        &mut s,
+        Vec3::new(0.0, 0.62, -0.78),
+        1200.0,
+        f64::INFINITY,
+        [1.0, 0.80, 0.58],
+    );
     Look::realistic().apply_to_scene(&mut s);
     s
-}
-
-#[inline(never)]
-fn push_point_lights(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
-    for &(pos, lumens, range, color) in lights {
-        s.lights.push(LightSource::Point {
-            position: Vec3::new(f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])),
-            lumens: f64::from(lumens),
-            range: if range == 0.0 {
-                f64::INFINITY
-            } else {
-                f64::from(range)
-            },
-            color,
-        });
-    }
 }
 
 /// Lit beeswax candle whose flame illuminates the wax sides from inside,
@@ -297,12 +294,12 @@ pub fn candle_scene() -> Scene {
 
     // Flame light source right at the candle wick + an inner-wax scatter fill
     // representing light trapped inside the melted wax cup (no engine dependency).
-    push_point_lights(
+    crate::surface_weather_scenes::MatSpec::add_points(
         &mut s,
         &[
-            ([0.0, 0.445, 0.0], 520.0, 0.0, [1.0, 0.64, 0.24]),
+            ([0.0, 0.445, 0.0], 520.0, f32::INFINITY, [1.0, 0.64, 0.24]),
             ([0.0, 0.34, -0.06], 180.0, 1.5, [1.0, 0.46, 0.12]),
-            ([-1.1, 1.1, 1.1], 260.0, 0.0, [0.78, 0.86, 1.0]),
+            ([-1.1, 1.1, 1.1], 260.0, f32::INFINITY, [0.78, 0.86, 1.0]),
         ],
     );
     Look::realistic().apply_to_scene(&mut s);
@@ -349,38 +346,36 @@ pub fn backlit_skin_scene() -> Scene {
         Vec3::ZERO,
         STATIC_PARTS,
     );
-    // Four fingers fanned gently upward so light streams between them
-    let fingers = [
-        (-0.095, 0.455, 0.14, 0.92),
-        (-0.032, 0.490, 0.04, 1.05),
-        (0.032, 0.480, -0.05, 0.98),
-        (0.092, 0.440, -0.16, 0.80),
+    // Four fingers fanned gently upward + thumb so light streams between them
+    let digits = [
+        (finger, -0.095, 0.455, 0.0, 0.14, 0.92, 0.92, 0.65, 0.0085),
+        (finger, -0.032, 0.490, 0.0, 0.04, 0.92, 1.05, 0.65, 0.0085),
+        (finger, 0.032, 0.480, 0.0, -0.05, 0.92, 0.98, 0.65, 0.0085),
+        (finger, 0.092, 0.440, 0.0, -0.16, 0.92, 0.80, 0.65, 0.0085),
+        (thumb, -0.165, 0.29, 0.01, 0.68, 0.95, 1.0, 0.72, 0.010),
     ];
-    for (fx, fy, rot_z, len_scale) in fingers {
+    for (mesh_id, fx, fy, fz, rot_z, sx, sy, sz, thick) in digits {
         s.add_node(
-            finger,
-            Mat4::translation(Vec3::new(hx + fx, fy, 0.0))
+            mesh_id,
+            Mat4::translation(Vec3::new(hx + fx, fy, fz))
                 * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, rot_z))
-                * Mat4::scale(Vec3::new(0.92, len_scale, 0.65)),
-            skin.with_thickness(0.0085),
+                * Mat4::scale(Vec3::new(sx, sy, sz)),
+            skin.with_thickness(thick),
         );
     }
-    // Thumb
-    s.add_node(
-        thumb,
-        Mat4::translation(Vec3::new(hx - 0.165, 0.29, 0.01))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, 0.68))
-            * Mat4::scale(Vec3::new(0.95, 1.0, 0.72)),
-        skin.with_thickness(0.010),
-    );
 
     // Bright warm back-lamp directly behind the hand & ear + soft cool front fill.
     let lamp_pos = Vec3::new(0.04, 0.36, -0.45);
-    push_point_lights(
+    crate::surface_weather_scenes::MatSpec::add_points(
         &mut s,
         &[
-            ([0.04, 0.36, -0.45], 2400.0, 0.0, [1.0, 0.78, 0.56]),
-            ([-0.65, 0.85, 1.35], 420.0, 0.0, [0.85, 0.90, 1.0]),
+            (
+                [0.04, 0.36, -0.45],
+                2400.0,
+                f32::INFINITY,
+                [1.0, 0.78, 0.56],
+            ),
+            ([-0.65, 0.85, 1.35], 420.0, f32::INFINITY, [0.85, 0.90, 1.0]),
         ],
     );
     let bulb = add_sphere(&mut s, 0.055, 16, 24);

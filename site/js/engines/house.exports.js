@@ -4,6 +4,8 @@
 /** Every export of simbiguity_house_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "house_abi_version",
+  "house_acoustic_layout_len",
+  "house_acoustic_layout_ptr",
   "house_commands_ptr",
   "house_det_probe",
   "house_det_replay",

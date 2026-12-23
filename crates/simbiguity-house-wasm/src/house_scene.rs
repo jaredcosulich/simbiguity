@@ -122,7 +122,11 @@ pub struct HouseLayout {
     pub scanned_slots: Vec<ScannedSlot>,
     /// Lowest-LOD physics colliders extracted from loaded scanned models.
     pub prop_colliders: Vec<TriMesh>,
+    /// Encoded [`simbiguity_geometry::AcousticLayout`] for the ten-room house, doors, and alarm clock.
+    pub acoustic_layout: Vec<f64>,
 }
+
+pub use crate::house_acoustic::build_house_acoustic_layout;
 
 /// The room in column `c`, row `r`.
 pub fn room(c: usize, r: usize) -> CellId {
@@ -280,6 +284,74 @@ fn triplanar_or_fallback(
         .unwrap_or_else(|_| simbiguity_render::catalog_material(id, finish, 0.0, seed))
 }
 
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn build_room_shell(
+    b: &mut Builder,
+    materials: &mut MaterialCache,
+    ceiling: &Material,
+    c: usize,
+    r: usize,
+    here: CellId,
+    bb: Aabb,
+    room_seed: u64,
+    ceilings: &mut Vec<NodeId>,
+    tiles: &mut Vec<NodeId>,
+) {
+    let paint = triplanar_or_fallback(materials, &mut b.s, "lime-plaster", Finish::Raw, room_seed)
+        .with_tint(PAINT[here.0]);
+    let floor = materials
+        .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed.wrapping_add(1), true)
+        .unwrap_or_else(|_| {
+            simbiguity_render::catalog_material("oak", Finish::Raw, 0.0, room_seed.wrapping_add(1))
+        });
+    b.slab(
+        Vec3::new(bb.min.x, -0.05, bb.min.z),
+        Vec3::new(bb.max.x, 0.0, bb.max.z),
+        &floor,
+        &[here],
+    );
+    ceilings.push(b.slab(
+        Vec3::new(bb.min.x, HEIGHT, bb.min.z),
+        Vec3::new(bb.max.x, HEIGHT + 0.05, bb.max.z),
+        ceiling,
+        &[here],
+    ));
+    tiles.push(b.slab(
+        Vec3::new(bb.min.x + 0.05, -0.12, bb.min.z + 0.05),
+        Vec3::new(bb.max.x - 0.05, -0.08, bb.max.z - 0.05),
+        &Material::unlit([0.3, 0.31, 0.34]),
+        &[],
+    ));
+
+    let mid_z = (bb.min.z + bb.max.z) * 0.5;
+    let mid_x = (bb.min.x + bb.max.x) * 0.5;
+    if c == 0 {
+        b.wall(true, bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
+    }
+    let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
+    let east = if c + 1 < COLUMNS {
+        &east_cells[..]
+    } else {
+        &east_cells[..1]
+    };
+    let east_door = (c + 1 < COLUMNS).then_some(mid_z);
+    b.wall(true, bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
+    if r == 0 {
+        b.wall(false, bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
+    }
+    let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
+    let south = if r + 1 < ROWS {
+        &south_cells[..]
+    } else {
+        &south_cells[..1]
+    };
+    let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
+    b.wall(
+        false, bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south,
+    );
+}
+
 #[inline(never)]
 pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, MaterialCache) {
     let seed = seed.max(1);
@@ -323,70 +395,18 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(((here.0 as u64) + 1).wrapping_mul(1_442_695_040_888_963_407))
                 | 1;
-            let paint = triplanar_or_fallback(
+            build_room_shell(
+                &mut b,
                 &mut materials,
-                &mut b.s,
-                "lime-plaster",
-                Finish::Raw,
-                room_seed,
-            )
-            .with_tint(PAINT[here.0]);
-            let floor = materials
-                .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed.wrapping_add(1), true)
-                .unwrap_or_else(|_| {
-                    simbiguity_render::catalog_material(
-                        "oak",
-                        Finish::Raw,
-                        0.0,
-                        room_seed.wrapping_add(1),
-                    )
-                });
-            b.slab(
-                Vec3::new(bb.min.x, -0.05, bb.min.z),
-                Vec3::new(bb.max.x, 0.0, bb.max.z),
-                &floor,
-                &[here],
-            );
-            ceilings.push(b.slab(
-                Vec3::new(bb.min.x, HEIGHT, bb.min.z),
-                Vec3::new(bb.max.x, HEIGHT + 0.05, bb.max.z),
                 &ceiling,
-                &[here],
-            ));
-            tiles.push(b.slab(
-                Vec3::new(bb.min.x + 0.05, -0.12, bb.min.z + 0.05),
-                Vec3::new(bb.max.x - 0.05, -0.08, bb.max.z - 0.05),
-                &Material::unlit([0.3, 0.31, 0.34]),
-                &[],
-            ));
-
-            let mid_z = (bb.min.z + bb.max.z) * 0.5;
-            let mid_x = (bb.min.x + bb.max.x) * 0.5;
-            if c == 0 {
-                b.wall(true, bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
-            }
-            let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
-            let east = if c + 1 < COLUMNS {
-                &east_cells[..]
-            } else {
-                &east_cells[..1]
-            };
-            let east_door = (c + 1 < COLUMNS).then_some(mid_z);
-            b.wall(true, bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
-            if r == 0 {
-                b.wall(false, bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
-            }
-            let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
-            let south = if r + 1 < ROWS {
-                &south_cells[..]
-            } else {
-                &south_cells[..1]
-            };
-            let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
-            b.wall(
-                false, bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south,
+                c,
+                r,
+                here,
+                bb,
+                room_seed,
+                &mut ceilings,
+                &mut tiles,
             );
-
             furnish_room(
                 &mut b,
                 &fixtures,
@@ -417,6 +437,9 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
 
     Look::realistic().apply_to_scene_with_level(&mut b.s, &b.level);
 
+    let acoustic_layout =
+        crate::house_acoustic::encode_house_acoustic_layout(&b.level, &doors, &scanned_slots);
+
     let layout = HouseLayout {
         level: b.level,
         doors,
@@ -427,6 +450,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
         seed,
         scanned_slots,
         prop_colliders: Vec::new(),
+        acoustic_layout,
     };
     (b.s, layout, materials)
 }

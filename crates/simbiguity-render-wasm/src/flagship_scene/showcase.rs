@@ -15,6 +15,7 @@ use super::layout::{place_prop, Placer};
 use super::lighting::PresetLightingCache;
 use super::{FlagshipPreset, FlagshipRoom, FlagshipViewMode};
 
+#[inline(never)]
 fn place_open_props_showcase(p: &mut Placer<'_>, seed: u64) {
     p.add_res(
         furniture::chest_of_drawers(seed + 102)
@@ -49,6 +50,7 @@ fn place_open_props_showcase(p: &mut Placer<'_>, seed: u64) {
     );
 }
 
+#[inline(never)]
 fn place_studio_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
     const XS: [f64; 3] = [-1.08, 0.0, 1.08];
     const YAWS: [f64; 3] = [0.16, 0.0, -0.16];
@@ -64,6 +66,7 @@ fn place_studio_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
     }
 }
 
+#[inline(never)]
 fn place_chair_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
     const XS: [f64; 3] = [-0.92, 0.0, 0.92];
     const YAWS: [f64; 3] = [0.30, 0.14, -0.22];
@@ -81,6 +84,7 @@ fn place_chair_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
 }
 
 /// Builds one of the studio showcase views (`Seeds`, `OpenProps`, `StudioSeeds`).
+#[inline(never)]
 pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
     let mut scene = Scene::new();
     let mut cache = MaterialCache::progressive();
@@ -121,6 +125,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         cache: &mut cache,
         colliders: &mut colliders,
         count: 0,
+        absorbers: None,
     };
     match mode {
         FlagshipViewMode::OpenProps => place_open_props_showcase(&mut placer, seed),
@@ -181,6 +186,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         refl_dirty_faces: 0,
         materials: cache,
         scanned_slots: Vec::new(),
+        acoustic_layout: Vec::new(),
     }
 }
 

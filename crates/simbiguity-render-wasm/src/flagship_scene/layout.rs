@@ -4,7 +4,7 @@
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_geometry::{Opening, Transform, TriMesh, Wall};
+use simbiguity_geometry::{Absorber, Opening, Transform, TriMesh, Wall};
 use simbiguity_materials::Finish;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::{Cloth, ClothMaterial, Collider, MeshCollider};
@@ -15,6 +15,7 @@ use simbiguity_props::room::{DoorSpec, RoomSpec, WindowSpec};
 use simbiguity_props::{clutter, furniture, room, Imperfection, Prop};
 use simbiguity_render::{catalog_material, Material, MaterialCache, Mesh, MeshId, Scene};
 
+use super::acoustic::accumulate_prop_absorbers;
 use super::{CLOTH_DT, ROOM_SIZE};
 
 /// Resolves a catalog material from `MaterialCache` with fallback and optional
@@ -50,10 +51,10 @@ pub(crate) fn resolve_prop_material(
         && material_id != "glass"
         && material_id != "bottle-glass"
     {
-        let fallback_recipe = match material_id {
-            "cast-iron" => "slate",
-            "porcelain" => "lime-plaster",
-            _ => "lime-plaster",
+        let fallback_recipe = if material_id == "cast-iron" {
+            "slate"
+        } else {
+            "lime-plaster"
         };
         if let Ok(tex_mat) = cache.material(scene, fallback_recipe, Finish::Raw, 0.0, seed) {
             mat.maps = tex_mat.maps;
@@ -151,12 +152,16 @@ pub(super) struct Placer<'a> {
     pub(super) cache: &'a mut MaterialCache,
     pub(super) colliders: &'a mut Vec<MeshCollider>,
     pub(super) count: usize,
+    pub(super) absorbers: Option<&'a mut Vec<Absorber>>,
 }
 
 impl Placer<'_> {
     /// Places `prop` at `pos` rotated by `yaw` (rad); `flags`: bit 0 = triplanar, bit 1 = colliders.
     #[inline(never)]
     pub(super) fn add(&mut self, prop: &Prop, pos: [f64; 3], yaw: f64, flags: u8) {
+        if let Some(abs) = self.absorbers.as_deref_mut() {
+            accumulate_prop_absorbers(abs, prop);
+        }
         place_prop_at(
             self.scene,
             self.cache,
@@ -209,6 +214,7 @@ pub(super) fn place_room_architecture(
     scene: &mut Scene,
     cache: &mut MaterialCache,
     colliders: &mut Vec<MeshCollider>,
+    absorbers: &mut Vec<Absorber>,
     seed: u64,
 ) -> usize {
     let mut p = Placer {
@@ -216,6 +222,7 @@ pub(super) fn place_room_architecture(
         cache,
         colliders,
         count: 0,
+        absorbers: None,
     };
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
@@ -278,12 +285,14 @@ pub(super) fn place_room_architecture(
         glazed: false,
         shutters: true,
     };
+    p.absorbers = Some(absorbers);
     p.add_res(
         room::window(win_spec, seed + 3),
         [hx, 1.60, -0.15],
         -core::f64::consts::FRAC_PI_2,
         3,
     );
+    p.absorbers = None;
     p.add_res(
         room::door(DoorSpec::default(), seed + 7),
         [-1.35, 0.0, -hz],
@@ -293,31 +302,40 @@ pub(super) fn place_room_architecture(
     p.count
 }
 
-/// Places rug, writing table, turned-leg chair, oak bookcase with books and sofa.
+/// Places rug, writing table, turned-leg chair, oak bookcase with books and sofa,
+/// recording non-rug furniture absorber surface areas into `absorbers`.
 #[inline(never)]
 pub(super) fn place_furniture_and_books(
     scene: &mut Scene,
     cache: &mut MaterialCache,
     colliders: &mut Vec<MeshCollider>,
+    absorbers: &mut Vec<Absorber>,
     seed: u64,
 ) -> usize {
+    let (hx, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.z * 0.5);
+    let mut rug_count = 0usize;
+    if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
+        let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
+        place_prop_at(
+            scene,
+            cache,
+            colliders,
+            &r,
+            [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
+            imp.yaw,
+            false,
+            false,
+        );
+        rug_count = 1;
+    }
+
     let mut p = Placer {
         scene,
         cache,
         colliders,
-        count: 0,
+        count: rug_count,
+        absorbers: Some(absorbers),
     };
-    let (hx, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.z * 0.5);
-
-    if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
-        let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
-        p.add(
-            &r,
-            [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
-            imp.yaw,
-            0,
-        );
-    }
 
     p.add_res(
         furniture::table(1.36, 0.72, TABLE_HEIGHT, seed + 17),

@@ -31,6 +31,7 @@ export function collectRoomTransfers(result) {
   addBuf(result.tracePack);
   addBuf(result.commands);
   addBuf(result.textureNeeds);
+  addBuf(result.acousticLayout);
   addBuf(result.bytes);
   addBuf(result.floats);
   addBuf(result.pixels);
@@ -217,6 +218,8 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       return { meshes: v.meshes() };
     case "textures":
       return { textures: v.textures() };
+    case "acousticLayout":
+      return { acousticLayout: v.acousticLayout() };
     case "packTraceScene":
       return { bytes: v.packTraceScene() };
     case "refitTraceScene":

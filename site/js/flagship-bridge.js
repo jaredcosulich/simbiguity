@@ -7,6 +7,7 @@ import {
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
+  readFlagshipAcousticLayout,
   readFlagshipCommands,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
@@ -102,6 +103,9 @@ export function flagshipReadoutsFromArray(r) {
     base.shadowResolution = Math.round(r[16]);
     base.useProbeGi = r[17] >= 0.5;
   }
+  if (r.length >= 19) {
+    base.curtainSpeed = r[18];
+  }
   return base;
 }
 
@@ -163,6 +167,10 @@ function buildFlagshipTraceAndPhotoMethods(w, check) {
     /** Maximum automatic photo-mode sample count constant from Rust. */
     photoMaxSpp() {
       return readRenderPhotoMaxSpp(w);
+    },
+    /** Encoded `AcousticLayout` `Float64Array` describing the flagship room's acoustics. */
+    acousticLayout() {
+      return readFlagshipAcousticLayout(w, check, this.handle);
     },
     free() {
       check(w.render_flagship_free(this.handle));

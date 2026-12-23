@@ -7,6 +7,10 @@
 // This file only wraps the exports and sets WebAudio node parameters from
 // the numbers Rust hands back.
 
+import { buildAcousticsWorldMethods, WORLD_EVENT } from "./simbiguity-audio-world.js";
+
+export { WORLD_EVENT };
+
 /** Thrown when the bridge refuses a call; `message` is the engine's reason. */
 export class AudioBridgeError extends Error {
   constructor(message) {
@@ -128,3 +132,5 @@ export class AcousticsBridge {
     return top;
   }
 }
+
+Object.assign(AcousticsBridge.prototype, buildAcousticsWorldMethods(AudioBridgeError));

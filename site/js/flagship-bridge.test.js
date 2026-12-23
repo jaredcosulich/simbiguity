@@ -18,6 +18,7 @@ import {
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
+  readFlagshipAcousticLayout,
   readFlagshipCommands,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
@@ -116,6 +117,12 @@ describe("flagshipReadoutsFromArray", () => {
     ]);
     assert.equal(renderScale.qualityRungCode, 3);
     assert.equal(renderScale.qualityRung, "render-scale");
+
+    const withCurtain = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.8, 35, 42000, 0, 0, 101, 4.25,
+      0, 1.0, 1.0, 2048, 0.0, 0.42,
+    ]);
+    assert.equal(withCurtain.curtainSpeed, 0.42);
 
     const full = flagshipReadoutsFromArray([
       -1.35, 1.65, 1.55, -39, -8, 7.4, 0.75, 35, 42000, 0, 0, 101, 4.25,
@@ -611,5 +618,19 @@ describe("flagshipClass", () => {
     const LegacyFlagship = flagshipClass({ render_flagship_new: () => 6 }, (n) => n);
     const legacy = new LegacyFlagship();
     assert.doesNotThrow(() => legacy.setPose(0, 1.6, 0, 0, 0));
+  });
+
+  // Exercises readFlagshipAcousticLayout directly, copying f64 words out of WASM memory.
+  it("reads flagship acoustic layout and returns empty when export is absent", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Float64Array(memory.buffer, 512, 6).set([1, 1, 1, 2, 0, 2]);
+    const exports = {
+      memory,
+      render_flagship_acoustic_layout_len: () => 6,
+      render_flagship_acoustic_layout_ptr: () => 512,
+    };
+    const check = (n) => n;
+    assert.deepEqual([...readFlagshipAcousticLayout(exports, check, 7)], [1, 1, 1, 2, 0, 2]);
+    assert.deepEqual([...readFlagshipAcousticLayout({}, check, 7)], []);
   });
 });

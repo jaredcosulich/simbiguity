@@ -2,11 +2,11 @@
 
 use simbiguity_math::float::clamp_f64;
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Look, Mesh, Scene, SurfaceWeather};
+use simbiguity_render::{Look, Scene, SurfaceWeather};
 use simbiguity_snow::accumulate::accumulate_element;
 use simbiguity_snow::SnowElement;
 
-use super::{add_boxes, add_unit_cube, MatSpec};
+use super::{add_boxes, add_cyl, add_unit_cube, MatSpec};
 
 /// Steps `simbiguity-snow::accumulate::accumulate_element` for a 5-hour winter
 /// snowfall on flat ground, returning the resulting `(snow_accumulation,
@@ -82,7 +82,7 @@ pub fn first_snow_scene() -> Scene {
     };
 
     let slab = add_unit_cube(&mut s);
-    let cyl = s.add_mesh(Mesh::cylinder(1.0, 1.0, 22));
+    let cyl = add_cyl(&mut s, 1.0, 1.0, 22);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("sandstone", 51, 0.88, true).tint([0.36, 0.34, 0.30]),

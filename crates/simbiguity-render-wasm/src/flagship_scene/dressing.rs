@@ -4,7 +4,7 @@
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_geometry::{Aabb as GeoAabb, Transform, TriMesh};
+use simbiguity_geometry::{Aabb as GeoAabb, Absorber, Transform, TriMesh};
 use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
@@ -17,6 +17,7 @@ use simbiguity_props::dress::{
 use simbiguity_props::{Prop, PropPart};
 use simbiguity_render::{MaterialCache, Model, NodeId, Scene};
 
+use super::acoustic::accumulate_prop_absorbers;
 use super::layout::place_prop;
 use super::ROOM_SIZE;
 
@@ -74,10 +75,10 @@ fn fallback_scanned_prop(id: &str, seed: u64) -> Prop {
             "brass_lantern" => (BRASS_LANTERN, "brass", [1.0, 0.94, 0.82]),
             _ => (CERAMIC_VASE, "porcelain", [0.92, 0.90, 0.85]),
         };
-        let pts: Vec<[f64; 2]> = profile
-            .iter()
-            .map(|&[r, y]| [f64::from(r), f64::from(y)])
-            .collect();
+        let mut pts = [[0.0f64; 2]; 7];
+        for (dst, &[r, y]) in pts.iter_mut().zip(profile) {
+            *dst = [f64::from(r), f64::from(y)];
+        }
         (TriMesh::lathe(&pts, 14), mat, tint)
     };
     prop.push_part(PropPart::new(mesh, mat, Finish::Polished, seed).with_tint(tint));
@@ -94,6 +95,7 @@ pub(super) fn place_dressed_clutter(
     scene: &mut Scene,
     cache: &mut MaterialCache,
     colliders: &mut Vec<MeshCollider>,
+    absorbers: &mut Vec<Absorber>,
     seed: u64,
 ) -> (usize, Vec<FlagshipScannedSlot>) {
     let (hx, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.z * 0.5);
@@ -180,6 +182,7 @@ pub(super) fn place_dressed_clutter(
             }
             _ => {
                 if let Some(prop) = RoomDressing::build_procedural_prop(item) {
+                    accumulate_prop_absorbers(absorbers, &prop);
                     place_prop(
                         scene,
                         cache,
@@ -212,15 +215,7 @@ pub(super) fn install_flagship_scanned_model(
     id: &str,
     model: &Model,
 ) -> usize {
-    if model.parts.is_empty() {
-        return 0;
-    }
-    let matching: Vec<usize> = slots
-        .iter()
-        .enumerate()
-        .filter_map(|(i, s)| (s.id == id).then_some(i))
-        .collect();
-    if matching.is_empty() {
+    if model.parts.is_empty() || !slots.iter().any(|s| s.id == id) {
         return 0;
     }
 
@@ -228,8 +223,10 @@ pub(super) fn install_flagship_scanned_model(
     let base_collider = model.collider_mesh();
     let has_collider = base_collider.triangle_count() > 0;
     let mut upgraded = 0usize;
-    for slot_idx in matching {
-        let slot = &mut slots[slot_idx];
+    for slot in slots.iter_mut() {
+        if slot.id != id {
+            continue;
+        }
         for &old_node in &slot.fallback_nodes {
             if let Some(n) = scene.nodes.get_mut(old_node.0) {
                 n.visible = false;

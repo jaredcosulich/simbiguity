@@ -42,6 +42,8 @@ export const EXPORTS = Object.freeze([
   "render_det_probe",
   "render_det_replay",
   "render_fingerprint",
+  "render_flagship_acoustic_layout_len",
+  "render_flagship_acoustic_layout_ptr",
   "render_flagship_bake_probes",
   "render_flagship_commands_ptr",
   "render_flagship_encode",

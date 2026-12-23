@@ -27,7 +27,8 @@
 # reason: opt-level = 3 on simbiguity-physics and simbiguity-math under real Fat LTO (measured 833489 bytes, tightened from 837000 to preserve total_scalar <= 11400000)
 # reason: extracted shared session/preset/asset helpers in simbiguity-physics-wasm, shrinking scalar WASM to 800996 bytes (tightened from 834500 to clear excess-headroom ratchet)
 # reason: simbiguity-props RoomPreset furnished rooms (feature-gated rooms-physics) + shadow-cache + texture-uploads across hands, mechanisms, softbodies, breakage and smoothness demos (measured 878465 bytes, tightened from 901000 to preserve total_scalar <= 11617300)
-simbiguity_physics_wasm.wasm 895000
+# reason: tighten scalar budget from 895000 to 893500 (measured ~876 KB) to offset simbiguity_fluids_wasm.wasm froxel growth and preserve total_scalar
+simbiguity_physics_wasm.wasm 893500
 # reason: WebAssembly SIMD (simd128) build of physics bridge after frame::encode and physics sort de-duplication (measured 707026 bytes), -40.5 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 686850 bytes)
 # reason: opt-level = 3 on simbiguity-physics and simbiguity-math SIMD build under real Fat LTO (measured 813970 bytes, softbodies frame 1.58x SIMD; within v0.2.0 +10% cap 841828)

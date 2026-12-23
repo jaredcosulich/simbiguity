@@ -77,22 +77,22 @@ fn place_skirting(
     }
 }
 
+#[inline(never)]
 fn build_corridor_keep_out(bb: Aabb, ctr: Vec3, doors: &RoomDoors) -> Vec<GeoAabb> {
     let mut keep_out = vec![GeoAabb {
         min: Vec3::new(bb.min.x, 0.0, ctr.z - 0.56),
         max: Vec3::new(bb.max.x, HEIGHT, ctr.z + 0.56),
     }];
-    if doors.south {
-        keep_out.push(GeoAabb {
-            min: Vec3::new(ctr.x - 0.58, 0.0, bb.min.z),
-            max: Vec3::new(ctr.x + 0.58, HEIGHT, ctr.z),
-        });
-    }
-    if doors.north {
-        keep_out.push(GeoAabb {
-            min: Vec3::new(ctr.x - 0.58, 0.0, ctr.z),
-            max: Vec3::new(ctr.x + 0.58, HEIGHT, bb.max.z),
-        });
+    for &(present, z0, z1) in &[
+        (doors.south, bb.min.z, ctr.z),
+        (doors.north, ctr.z, bb.max.z),
+    ] {
+        if present {
+            keep_out.push(GeoAabb {
+                min: Vec3::new(ctr.x - 0.58, 0.0, z0),
+                max: Vec3::new(ctr.x + 0.58, HEIGHT, z1),
+            });
+        }
     }
     keep_out
 }
@@ -110,60 +110,38 @@ fn register_wall_art_surfaces(
     sx_west: f64,
     sx_east: f64,
 ) {
-    if !doors.north {
-        let art_x = if matches!(
-            room_use,
-            RoomUse::Study | RoomUse::Parlour | RoomUse::Studio
-        ) && r == 0
-        {
-            ctr.x + 0.55
-        } else {
-            ctr.x
-        };
-        let art_w = if matches!(room_use, RoomUse::Library) && r == 0 {
-            0.0
-        } else {
-            1.65
-        };
-        if art_w > 0.85 {
-            surfaces.push(PlacementSurface::wall_segment(
-                Vec3::new(art_x, 0.0, sz_north),
-                art_w,
-                HEIGHT,
-                core::f64::consts::PI,
-            ));
+    let pi = core::f64::consts::PI;
+    let half_pi = core::f64::consts::FRAC_PI_2;
+    let is_lib = matches!(room_use, RoomUse::Library);
+    let art_x = if matches!(
+        room_use,
+        RoomUse::Study | RoomUse::Parlour | RoomUse::Studio
+    ) && r == 0
+    {
+        ctr.x + 0.55
+    } else {
+        ctr.x
+    };
+    let walls = [
+        (
+            !doors.north && !(is_lib && r == 0),
+            Vec3::new(art_x, 0.0, sz_north),
+            1.65,
+            pi,
+        ),
+        (
+            !doors.south && !(is_lib && r == 1),
+            Vec3::new(ctr.x, 0.0, sz_south),
+            1.65,
+            0.0,
+        ),
+        (!doors.west, Vec3::new(sx_west, 0.0, ctr.z), 1.9, half_pi),
+        (!doors.east, Vec3::new(sx_east, 0.0, ctr.z), 1.9, -half_pi),
+    ];
+    for (ok, pos, w, yaw) in walls {
+        if ok {
+            surfaces.push(PlacementSurface::wall_segment(pos, w, HEIGHT, yaw));
         }
-    }
-    if !doors.south {
-        let art_w = if matches!(room_use, RoomUse::Library) && r == 1 {
-            0.0
-        } else {
-            1.65
-        };
-        if art_w > 0.85 {
-            surfaces.push(PlacementSurface::wall_segment(
-                Vec3::new(ctr.x, 0.0, sz_south),
-                art_w,
-                HEIGHT,
-                0.0,
-            ));
-        }
-    }
-    if !doors.west {
-        surfaces.push(PlacementSurface::wall_segment(
-            Vec3::new(sx_west, 0.0, ctr.z),
-            1.9,
-            HEIGHT,
-            core::f64::consts::FRAC_PI_2,
-        ));
-    }
-    if !doors.east {
-        surfaces.push(PlacementSurface::wall_segment(
-            Vec3::new(sx_east, 0.0, ctr.z),
-            1.9,
-            HEIGHT,
-            -core::f64::consts::FRAC_PI_2,
-        ));
     }
 }
 
@@ -202,20 +180,21 @@ fn instantiate_dressing_items(
                 };
                 fixtures.place(idx, b, &base_tf, here, lod_nodes);
             }
-            PlacedItemKind::Cup => {
-                fixtures.place(P_CUP, b, &base_tf, here, lod_nodes);
-            }
-            PlacedItemKind::Bottle => {
-                fixtures.place(P_BOTTLE, b, &base_tf, here, lod_nodes);
-            }
-            PlacedItemKind::Candlestick { .. } => {
-                fixtures.place(P_CANDLESTICK, b, &base_tf, here, lod_nodes);
-            }
-            PlacedItemKind::WritingBox => {
-                fixtures.place(P_WRITING_BOX, b, &base_tf, here, lod_nodes);
-            }
-            PlacedItemKind::PocketWatch => {
-                fixtures.place(P_POCKET_WATCH, b, &base_tf, here, lod_nodes);
+            PlacedItemKind::Cup
+            | PlacedItemKind::Bottle
+            | PlacedItemKind::Candlestick { .. }
+            | PlacedItemKind::WritingBox
+            | PlacedItemKind::PocketWatch
+            | PlacedItemKind::Rug { .. } => {
+                let idx = match item.kind {
+                    PlacedItemKind::Cup => P_CUP,
+                    PlacedItemKind::Bottle => P_BOTTLE,
+                    PlacedItemKind::Candlestick { .. } => P_CANDLESTICK,
+                    PlacedItemKind::WritingBox => P_WRITING_BOX,
+                    PlacedItemKind::PocketWatch => P_POCKET_WATCH,
+                    _ => P_RUG,
+                };
+                fixtures.place(idx, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::PictureFrame { width, height } => {
                 let sx = simbiguity_math::float::clamp_f64(width / PICTURE_BASE_W, 0.7, 1.45);
@@ -227,9 +206,6 @@ fn instantiate_dressing_items(
                     here,
                     lod_nodes,
                 );
-            }
-            PlacedItemKind::Rug { .. } => {
-                fixtures.place(P_RUG, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::ScannedAsset { id, .. } => {
                 let idx = match id {

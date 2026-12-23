@@ -14,13 +14,15 @@ use std::boxed::Box;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, Finish, FrameBuf, LightSource, Look, Material, MaterialCache,
-    Mesh, Model, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, Finish, FrameBuf, Look, Material, MaterialCache, Model,
+    OrbitCamera, Scene,
 };
 
 use crate::models_material::upload_model_parts;
 use crate::status::{fail, BridgeSlot, ViewTable};
-use crate::surface_weather_scenes::{add_at, add_block, add_unit_cube};
+use crate::surface_weather_scenes::{
+    add_at, add_block, add_point_light, add_sphere, add_unit_cube,
+};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
 pub const ERR_BAD_MODEL: i32 = -7;
@@ -104,13 +106,8 @@ impl ModelView {
         );
         upload_model_parts(&mut s, &mut materials, &model, place);
         let bulb_at = Vec3::new(0.3 * reach, size.y + 1.5 * reach.max(0.5), 0.4 * reach);
-        s.lights.push(LightSource::Point {
-            position: bulb_at,
-            lumens: BULB_LUMENS,
-            range: f64::INFINITY,
-            color: TUNGSTEN,
-        });
-        let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+        add_point_light(&mut s, bulb_at, BULB_LUMENS, f64::INFINITY, TUNGSTEN);
+        let bulb = add_sphere(&mut s, 0.035, 12, 16);
         add_at(
             &mut s,
             bulb,
@@ -359,6 +356,7 @@ pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
 mod tests {
     use super::*;
     use crate::status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
+    use simbiguity_render::Mesh;
     use simbiguity_render::{Part, PartMaterial};
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.

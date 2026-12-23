@@ -3,13 +3,14 @@
 
 use std::vec::Vec;
 
-use simbiguity_geometry::Transform;
+use simbiguity_geometry::{Absorber, Transform};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, SOCKET_HEIGHT, SWITCH_HEIGHT, TABLE_HEIGHT};
 use simbiguity_props::{clutter, fixtures, Prop};
 use simbiguity_render::{Luminaire, Material, MaterialCache, Mesh, NodeId, Scene};
 
+use super::acoustic::accumulate_prop_absorbers;
 use super::layout::{place_prop_at, resolve_prop_material, Placer};
 use super::{FlagshipPreset, ROOM_SIZE};
 
@@ -65,10 +66,10 @@ fn place_lit_pair(
     shade_override: Option<([f32; 3], f32)>,
     bulb_override: Option<([f32; 3], f32)>,
     overrides: &mut Vec<(NodeId, Material, Material)>,
-) -> Vec<(NodeId, f32, f32)> {
+) -> Option<(NodeId, f32, f32)> {
     let placed_unlit = unlit_prop.transformed(tf);
     let placed_lit = lit_prop.transformed(tf);
-    let mut nodes = Vec::new();
+    let mut second = None;
     for (part_idx, (unlit_part, lit_part)) in placed_unlit
         .parts
         .iter()
@@ -114,9 +115,11 @@ fn place_lit_pair(
         if unlit_mat != lit_mat {
             overrides.push((node_id, unlit_mat, lit_mat));
         }
-        nodes.push((node_id, unlit_mat.emissive, lit_mat.emissive));
+        if part_idx == 1 {
+            second = Some((node_id, unlit_mat.emissive, lit_mat.emissive));
+        }
     }
-    nodes
+    second
 }
 
 /// Places radiator, pendant, desk lamp, switch, socket, tabletop clutter and paintings.
@@ -125,6 +128,7 @@ pub(super) fn place_fixtures_and_clutter(
     scene: &mut Scene,
     cache: &mut MaterialCache,
     colliders: &mut Vec<MeshCollider>,
+    absorbers: &mut Vec<Absorber>,
     preset: FlagshipPreset,
     seed: u64,
 ) -> (usize, PresetFixtures) {
@@ -133,6 +137,7 @@ pub(super) fn place_fixtures_and_clutter(
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
     if let Ok(rad) = fixtures::radiator(10, 0.66, seed + 47) {
+        accumulate_prop_absorbers(absorbers, &rad);
         place_prop_at(
             scene,
             cache,
@@ -151,9 +156,10 @@ pub(super) fn place_fixtures_and_clutter(
         fixtures::pendant(0.58, false, seed + 53),
         fixtures::pendant(0.58, true, seed + 53),
     ) {
+        accumulate_prop_absorbers(absorbers, &pend_off);
         let tf = Transform::from_position(Vec3::new(0.0, hy, -0.10));
         let pend_lum = Luminaire::tapered_linen_pendant();
-        let nodes = place_lit_pair(
+        if let Some((node_id, unlit_em, lit_em)) = place_lit_pair(
             scene,
             cache,
             &pend_off,
@@ -163,8 +169,7 @@ pub(super) fn place_fixtures_and_clutter(
             Some(pend_lum.shade_emissive_pair(LAMPLIGHT_EV100)),
             Some(pend_lum.bulb_emissive_pair(0.038, LAMPLIGHT_EV100)),
             &mut preset_fixtures.lit_overrides,
-        );
-        if let Some(&(node_id, unlit_em, lit_em)) = nodes.get(1) {
+        ) {
             preset_fixtures.pendant_shade_node = Some(node_id);
             preset_fixtures.pendant_shade_emissive = (unlit_em, lit_em);
         }
@@ -202,6 +207,7 @@ pub(super) fn place_fixtures_and_clutter(
         scene,
         cache,
         colliders,
+        absorbers,
         &mut preset_fixtures,
         hx,
         hz,
@@ -217,6 +223,7 @@ fn place_desk_and_wall_clutter(
     scene: &mut Scene,
     cache: &mut MaterialCache,
     colliders: &mut Vec<MeshCollider>,
+    absorbers: &mut Vec<Absorber>,
     preset_fixtures: &mut PresetFixtures,
     hx: f64,
     hz: f64,
@@ -228,6 +235,7 @@ fn place_desk_and_wall_clutter(
         cache,
         colliders,
         count: 0,
+        absorbers: Some(absorbers),
     };
     p.add(
         &fixtures::light_switch(seed + 61),

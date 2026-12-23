@@ -39,6 +39,8 @@ pub enum GeometryError {
     },
     /// The `.sbmesh` bytes could not be read.
     Sbmesh(SbmeshError),
+    /// An encoded [`crate::AcousticLayout`] buffer or its records are invalid.
+    InvalidAcousticLayout(&'static str),
 }
 
 impl fmt::Display for GeometryError {
@@ -66,6 +68,9 @@ impl fmt::Display for GeometryError {
                 "opening {opening} does not fit inside its wall or overlaps another opening"
             ),
             GeometryError::Sbmesh(e) => write!(f, "{}", e.message()),
+            GeometryError::InvalidAcousticLayout(what) => {
+                write!(f, "invalid acoustic layout: {what}")
+            }
         }
     }
 }

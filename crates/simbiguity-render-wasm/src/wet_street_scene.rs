@@ -3,9 +3,9 @@
 //! with glowing shop windows via live box-parallax reflection probes + SSR.
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene, Shadow, SkyIbl};
+use simbiguity_render::{LightSource, Look, Material, MeshId, Scene, Shadow, SkyIbl};
 
-use crate::surface_weather_scenes::{add_at, add_unit_cube, cat_mat};
+use crate::surface_weather_scenes::{add_cyl, add_placed, add_sphere, add_unit_cube, cat_mat};
 
 /// Preset `22`: wet street & puddle reflecting a 256×256 clouded sky and
 /// flanking buildings with glowing windows via live reflection probes + SSR.
@@ -72,8 +72,8 @@ pub fn wet_street_scene() -> Scene {
     s.clear = [0.46, 0.64, 0.88, 1.0];
 
     let slab = add_unit_cube(&mut s);
-    let bollard = s.add_mesh(Mesh::cylinder(0.11, 0.72, 28));
-    let sphere = s.add_mesh(Mesh::sphere(0.24, 36, 56));
+    let bollard = add_cyl(&mut s, 0.11, 0.72, 28);
+    let sphere = add_sphere(&mut s, 0.24, 36, 56);
     place_wet_street_architecture(&mut s, slab);
 
     let (ibl, sun_dir, sun_lux, sun_color) = build_wet_street_sky_ibl();
@@ -107,10 +107,19 @@ pub fn wet_street_scene() -> Scene {
     let brass = cat_mat("brass", true, 27, 0.07).with_multiscatter(true);
     // Kerbside brass bollards + polished chrome & brass orbs flanking the puddle
     // (placed after probe capture so metallic spheres never self-occlude the probe).
-    add_at(&mut s, bollard, Vec3::new(-1.82, 0.48, -0.4), brass);
-    add_at(&mut s, bollard, Vec3::new(1.82, 0.48, -0.4), brass);
-    add_at(&mut s, sphere, Vec3::new(-1.35, 0.24, -1.65), brass);
-    add_at(&mut s, sphere, Vec3::new(1.35, 0.24, -1.65), chrome);
+    const PROPS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-1.82, 0.48, -0.4], [1.0, 1.0, 1.0], 0, 0),
+        ([1.82, 0.48, -0.4], [1.0, 1.0, 1.0], 0, 0),
+        ([-1.35, 0.24, -1.65], [1.0, 1.0, 1.0], 1, 0),
+        ([1.35, 0.24, -1.65], [1.0, 1.0, 1.0], 1, 1),
+    ];
+    add_placed(
+        &mut s,
+        &[bollard, sphere],
+        &[brass, chrome],
+        Vec3::ZERO,
+        PROPS,
+    );
     s
 }
 

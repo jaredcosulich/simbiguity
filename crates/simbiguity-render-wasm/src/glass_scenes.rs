@@ -17,8 +17,8 @@ pub use crate::spectroscope::{
     spectroscope_scene, BK7_CAUCHY_B, BK7_IOR_D, PRESET_SPECTROSCOPE, SF11_CAUCHY_B, SF11_IOR_D,
 };
 use crate::surface_weather_scenes::{
-    add_at, add_block, add_cyl, add_placed, add_sphere, add_spot_light, add_unit_cube, cat_glass,
-    cat_raw, cat_raw_tinted,
+    add_at, add_block, add_boxes, add_cyl, add_placed, add_sphere, add_spot_light, add_unit_cube,
+    cat_glass, cat_raw, cat_raw_tinted,
 };
 
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
@@ -157,22 +157,14 @@ pub fn hollow_bottle_mesh(segments: u32) -> Mesh {
     let mut vertices = Vec::with_capacity((segs + 1) * rings * 6);
     let mut indices = Vec::with_capacity(segs * (rings - 1) * 6);
 
-    // Compute smooth profile normals in the (r, y) plane.
-    let mut prof_n = Vec::with_capacity(rings);
     for j in 0..rings {
         let prev = PROFILE[j.saturating_sub(1)];
         let next = PROFILE[(j + 1).min(rings - 1)];
         let dr = f64::from(next.0) - f64::from(prev.0);
         let dy = f64::from(next.1) - f64::from(prev.1);
-        // Outward normal for bottom->top outer wall (dr=0, dy>0) is (+1, 0).
-        let (nr, ny) = (dy, -dr);
-        let len = float::sqrt(nr * nr + ny * ny).max(1e-9);
-        prof_n.push((nr / len, ny / len));
-    }
-
-    for j in 0..rings {
+        let len = float::sqrt(dy * dy + dr * dr).max(1e-9);
+        let (nr, ny) = (dy / len, -dr / len);
         let (r, y) = (f64::from(PROFILE[j].0), f64::from(PROFILE[j].1));
-        let (nr, ny) = prof_n[j];
         for i in 0..=segs {
             let theta = (i as f64) / (segs as f64) * core::f64::consts::TAU;
             let (s, c) = float::sin_cos(theta);
@@ -273,19 +265,30 @@ pub fn triangular_prism_mesh(side: f64, depth: f64) -> Mesh {
     let h = side * 0.866_025_403_784_438_6;
     let half_d = depth * 0.5;
 
-    // Cross-section vertices in XY (CCW when seen from +Z).
-    let a = Vec3::new(-half_s, 0.0, 0.0);
-    let b = Vec3::new(half_s, 0.0, 0.0);
-    let c = Vec3::new(0.0, h, 0.0);
-
-    let zf = Vec3::new(0.0, 0.0, half_d);
-    let zb = Vec3::new(0.0, 0.0, -half_d);
-    let (af, bf, cf) = (a + zf, b + zf, c + zf);
-    let (ab, bb, cb) = (a + zb, b + zb, c + zb);
-
-    let mut vertices = Vec::new();
-    let mut indices = Vec::new();
-    let mut push_tri = |p0: Vec3, p1: Vec3, p2: Vec3| {
+    // Cross-section vertices in XY (CCW when seen from +Z): front (+Z) then back (-Z).
+    let pts = [
+        Vec3::new(-half_s, 0.0, half_d),
+        Vec3::new(half_s, 0.0, half_d),
+        Vec3::new(0.0, h, half_d),
+        Vec3::new(-half_s, 0.0, -half_d),
+        Vec3::new(half_s, 0.0, -half_d),
+        Vec3::new(0.0, h, -half_d),
+    ];
+    // 2 triangular caps + 3 quads (6 tris): front, back, bottom, right, left.
+    const TRIS: &[[u8; 3]] = &[
+        [0, 1, 2],
+        [4, 3, 5],
+        [3, 4, 1],
+        [3, 1, 0],
+        [1, 4, 5],
+        [1, 5, 2],
+        [2, 5, 3],
+        [2, 3, 0],
+    ];
+    let mut vertices = Vec::with_capacity(TRIS.len() * 18);
+    let mut indices = Vec::with_capacity(TRIS.len() * 3);
+    for &[i0, i1, i2] in TRIS {
+        let (p0, p1, p2) = (pts[i0 as usize], pts[i1 as usize], pts[i2 as usize]);
         let n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
         let base = (vertices.len() / 6) as u32;
         for p in [p0, p1, p2] {
@@ -294,20 +297,7 @@ pub fn triangular_prism_mesh(side: f64, depth: f64) -> Mesh {
             ]);
         }
         indices.extend_from_slice(&[base, base + 1, base + 2]);
-    };
-    // Front (+Z) and back (-Z) triangular caps.
-    push_tri(af, bf, cf);
-    push_tri(bb, ab, cb);
-    let mut push_quad = |p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3| {
-        push_tri(p0, p1, p2);
-        push_tri(p0, p2, p3);
-    };
-    // Bottom face (y = 0, outward normal -Y).
-    push_quad(ab, bb, bf, af);
-    // Right slanted face (b->c, outward normal +X/+Y).
-    push_quad(bf, bb, cb, cf);
-    // Left slanted face (c->a, outward normal -X/+Y).
-    push_quad(cf, cb, ab, af);
+    }
 
     Mesh {
         vertices,
@@ -400,27 +390,15 @@ pub fn underwater_scene() -> Scene {
         );
     }
 
-    // Bright overhead sky dome panel above the beams so Snell's window glows bright blue.
+    // Bright overhead sky dome panel above the beams + closed water volume
+    // enclosing the camera (`y in [-1.42, 0.0]`) for exact TIR beyond 48.61°.
     let sky_panel = Material::unlit([0.55, 0.82, 1.0]);
-    add_block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, 2.2, -0.3),
-        Vec3::new(10.0, 0.05, 10.0),
-        sky_panel,
-    );
-
-    // Closed water volume enclosing the camera (`y in [-1.42, 0.0]`). Because the
-    // camera sits inside its AABB, the renderer culls front faces so the top
-    // water surface renders from underneath with exact TIR beyond 48.61°.
     let water = cat_glass("water", 0.02, 1.333, [0.65, 0.93, 0.96], 1.0);
-    add_block(
-        &mut s,
-        slab,
-        Vec3::new(0.0, -0.71, 0.0),
-        Vec3::new(5.2, 1.42, 5.2),
-        water,
-    );
+    const ENV: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, 2.2, -0.3], [10.0, 0.05, 10.0], 0),
+        ([0.0, -0.71, 0.0], [5.2, 1.42, 5.2], 1),
+    ];
+    add_boxes(&mut s, slab, &[sky_panel, water], ENV);
 
     add_point_lamps(
         &mut s,

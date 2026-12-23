@@ -4,6 +4,8 @@
 /** Every export of simbiguity_walk_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "walk_abi_version",
+  "walk_acoustic_layout_len",
+  "walk_acoustic_layout_ptr",
   "walk_advance",
   "walk_commands_ptr",
   "walk_det_probe",

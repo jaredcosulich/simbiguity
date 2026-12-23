@@ -167,6 +167,12 @@ uint64_t render_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uin
  */
 uint64_t render_fingerprint(uint32_t h);
 
+/* Number of `f64` values in the flagship room's encoded [`simbiguity_geometry::AcousticLayout`]. */
+int32_t render_flagship_acoustic_layout_len(uint32_t handle);
+
+/* Pointer to the flagship room's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
+const double* render_flagship_acoustic_layout_ptr(uint32_t handle);
+
 /*
  * Lazily bakes live irradiance and reflection probes for flagship handle
  * `handle` when constructed without eager probe baking; no-op when probes

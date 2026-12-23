@@ -131,7 +131,8 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
 }
 
 use crate::surface_weather_scenes::{
-    add_at, add_block, add_boxes, add_point_light, add_sphere, add_unit_cube, cat_mat, cat_raw,
+    add_at, add_block, add_boxes, add_placed, add_point_light, add_sphere, add_unit_cube, cat_mat,
+    cat_raw,
 };
 
 #[inline(never)]
@@ -181,17 +182,22 @@ fn add_depth_props(
         ([-0.84, 1.64, -1.84], [0.085, 0.28, 0.18], 5),
     ];
     add_boxes(s, slab, &mats, PROPS);
-    let spheres = [
-        (
-            Vec3::new(0.32, 1.02, 0.85),
-            cat_mat("porcelain", true, 2, 0.18).with_tint(CERAMIC_RED),
-        ),
-        (Vec3::new(-0.05, 0.94, -1.4), cat_raw("brass", 0.25)),
-        (Vec3::new(0.45, 0.94, -1.4), cat_raw("lime-plaster", 0.8)),
+    const BALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.32, 1.02, 0.85], [1.0; 3], 0, 0),
+        ([-0.05, 0.94, -1.4], [1.0; 3], 0, 1),
+        ([0.45, 0.94, -1.4], [1.0; 3], 0, 2),
     ];
-    for (pos, mat) in spheres {
-        add_at(s, ball, pos, mat);
-    }
+    add_placed(
+        s,
+        &[ball],
+        &[
+            cat_mat("porcelain", true, 2, 0.18).with_tint(CERAMIC_RED),
+            cat_raw("brass", 0.25),
+            cat_raw("lime-plaster", 0.8),
+        ],
+        Vec3::ZERO,
+        BALLS,
+    );
 }
 
 #[inline(never)]
@@ -202,19 +208,17 @@ fn add_spinning_fan(
     fan_angle: f64,
 ) -> CameraRig {
     let iron = cat_mat("cast-iron", false, 7, 0.32).with_metallic(0.85);
-    add_block(
+    const FAN_STATIC: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, 0.025, 0.0], [0.36, 0.05, 0.36], 0, 0),
+        ([0.0, 0.575, 0.0], [0.05, 1.15, 0.05], 0, 0),
+        ([0.0, 1.15, 0.0], [0.42, 0.42, 0.42], 1, 1),
+    ];
+    add_placed(
         s,
-        slab,
-        Vec3::new(FAN_HUB.x, 0.025, FAN_HUB.z),
-        Vec3::new(0.36, 0.05, 0.36),
-        iron,
-    );
-    add_block(
-        s,
-        slab,
-        Vec3::new(FAN_HUB.x, FAN_HUB.y * 0.5, FAN_HUB.z),
-        Vec3::new(0.05, FAN_HUB.y, 0.05),
-        iron,
+        &[slab, ball],
+        &[iron, cat_mat("brass", true, 8, 0.22)],
+        Vec3::new(FAN_HUB.x, 0.0, FAN_HUB.z),
+        FAN_STATIC,
     );
     let hub_yaw = 38f64.to_radians();
     s.add_node(
@@ -223,11 +227,6 @@ fn add_spinning_fan(
             * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw))
             * Mat4::scale(Vec3::new(0.14, 0.14, 0.16)),
         iron,
-    );
-    s.add_node(
-        ball,
-        Mat4::translation(FAN_HUB) * Mat4::scale(Vec3::new(0.42, 0.42, 0.42)),
-        cat_mat("brass", true, 8, 0.22),
     );
     let mut rig = CameraRig::default();
     let blade_mat = cat_mat("lacquer", false, 9, 0.35)

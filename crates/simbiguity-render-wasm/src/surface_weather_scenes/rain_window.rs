@@ -1,11 +1,9 @@
 //! Rain streaking down a misted window pane over a warm lit room (`#scene=rainwindow`).
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{
-    catalog_material, Finish, Look, Material, MaterialWeather, Mesh, Scene, SurfaceWeather,
-};
+use simbiguity_render::{Look, Material, MaterialWeather, Scene, SurfaceWeather};
 
-use super::{add_at, add_boxes, add_unit_cube, MatSpec};
+use super::{add_boxes, add_cyl, add_placed, add_sphere, add_unit_cube, cat_glass, MatSpec};
 
 #[cfg(any(target_arch = "wasm32", test))]
 pub(super) const WASM_RAIN_WINDOW_MM_H: f64 = 16.666_666_666_666_668;
@@ -44,8 +42,8 @@ pub fn rain_window_scene() -> Scene {
     };
 
     let slab = add_unit_cube(&mut s);
-    let cyl = s.add_mesh(Mesh::cylinder(0.18, 0.24, 28));
-    let vase = s.add_mesh(Mesh::sphere(0.11, 20, 28));
+    let cyl = add_cyl(&mut s, 0.18, 0.24, 28);
+    let vase = add_sphere(&mut s, 0.11, 20, 28);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("brick", 61, 0.84, true),
@@ -65,11 +63,7 @@ pub fn rain_window_scene() -> Scene {
     let lampshade = Material::emissive([1.0, 0.72, 0.32], 0.25, 42.0);
     let pendant = Material::emissive([1.0, 0.80, 0.44], 0.20, 58.0);
     mats.push(
-        catalog_material("glass", Finish::Raw, 0.0, 0)
-            .with_roughness(0.02)
-            .with_transmission(1.0)
-            .with_ior(1.52)
-            .with_attenuation([0.96, 0.99, 0.97], 0.04)
+        cat_glass("glass", 0.02, 1.52, [0.96, 0.99, 0.97], 0.04)
             .with_weather(MaterialWeather::wet_glass(1.0)),
     );
     // 0 ext_brick, 1 frame_wood, 2 room_wall, 3 room_floor, 4 furniture,
@@ -104,9 +98,18 @@ pub fn rain_window_scene() -> Scene {
         ([0.0, 1.25, 0.65], [1.50, 0.98, 0.020], 9),
     ];
     add_boxes(&mut s, slab, &mats, BOXES);
-    add_at(&mut s, cyl, Vec3::new(-0.56, 1.06, -0.82), lampshade);
-    add_at(&mut s, vase, Vec3::new(-0.08, 0.84, -0.76), cobalt_vase);
-    add_at(&mut s, vase, Vec3::new(0.30, 1.98, -1.25), pendant);
+    const PROPS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.56, 1.06, -0.82], [1.0, 1.0, 1.0], 0, 0),
+        ([-0.08, 0.84, -0.76], [1.0, 1.0, 1.0], 1, 1),
+        ([0.30, 1.98, -1.25], [1.0, 1.0, 1.0], 1, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[cyl, vase],
+        &[lampshade, cobalt_vase, pendant],
+        Vec3::ZERO,
+        PROPS,
+    );
 
     // Warm interior lamps + dim cool exterior storm highlight to catch droplet glints.
     const POINTS: &[([f32; 3], f32, f32, [f32; 3])] = &[

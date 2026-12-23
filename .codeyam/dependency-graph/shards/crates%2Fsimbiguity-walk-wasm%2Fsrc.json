@@ -270,7 +270,8 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::set_ramp_wetness",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::piece_catalog_material"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::piece_catalog_material",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "imports": [
         "crates/simbiguity-walk-wasm/src/props.rs::Prop::label"
@@ -711,6 +712,7 @@
         "crates/simbiguity-walk-wasm/src/tests.rs::exports_refuse_bad_input",
         "crates/simbiguity-walk-wasm/src/tests.rs::exports_round_trip_a_walk",
         "crates/simbiguity-walk-wasm/src/tests.rs::handles_start_at_one_and_are_reused",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_acoustic_layout_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_commands_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_free",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_look",
@@ -1250,6 +1252,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::REACH",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_READOUT_COUNT",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_STEP",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::adaptation_luminance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::advance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
@@ -1298,9 +1301,21 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::piece_catalog_material",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::player_centre",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "name": "WalkView"
+    },
+    "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout": {
+      "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [],
+      "name": "WalkView::acoustic_layout"
     },
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::adaptation_luminance": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
@@ -1517,7 +1532,10 @@
     "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode": {
       "filePath": "crates/simbiguity-walk-wasm/src/view.rs",
       "importedBy": [
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/frame.rs::encode_frame",
@@ -1636,6 +1654,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::PUSH_SPEED",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_STEP",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::adaptation_luminance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::advance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
@@ -1645,6 +1664,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::clock",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colors",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ev100",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
@@ -1678,7 +1698,8 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::piece_catalog_material",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::player_centre",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "inherentMethod": true,
       "name": "WalkView::look"
@@ -1716,12 +1737,14 @@
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_STEP",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::alpha",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::buf",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::clock",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colors",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
@@ -1745,12 +1768,14 @@
         "crates/simbiguity-walk-wasm/src/view.rs::look",
         "crates/simbiguity-walk-wasm/src/view.rs::scene",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "inherentMethod": true,
       "name": "WalkView::new",
       "namedMethods": [
         "aim",
+        "encode",
         "eye",
         "new",
         "place_bodies",
@@ -2155,6 +2180,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::PUSH_SPEED",
         "crates/simbiguity-walk-wasm/src/view.rs::WALK_STEP",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::acoustic_layout",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::adaptation_luminance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::advance",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
@@ -2164,6 +2190,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::clock",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colliders",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::colors",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::encode",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::ev100",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::held",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::labels",
@@ -2198,7 +2225,8 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::piece_catalog_material",
         "crates/simbiguity-walk-wasm/src/view_scene.rs::player_centre",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::poses",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "inherentMethod": true,
       "name": "WalkView::scene"
@@ -3015,6 +3043,30 @@
         "into"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_acoustic_layout_len": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_acoustic_layout_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-walk-wasm/src/walk.rs::walk_acoustic_layout_ptr": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-walk-wasm/src/status.rs::OK",
+        "crates/simbiguity-walk-wasm/src/walk.rs::with"
+      ],
+      "name": "walk_acoustic_layout_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk.rs::walk_advance": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [],
@@ -3409,6 +3461,8 @@
       "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
       "importedBy": [
         "crates/simbiguity-walk-wasm/src/walk.rs::fingerprint_handle",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_acoustic_layout_len",
+        "crates/simbiguity-walk-wasm/src/walk.rs::walk_acoustic_layout_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_advance",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_commands_ptr",
         "crates/simbiguity-walk-wasm/src/walk.rs::walk_encode",
@@ -3490,9 +3544,40 @@
         "into"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout": {
+      "filePath": "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::new",
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::AcousticLayout",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::FloorPatch",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::LayoutRoom",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_index",
+        "crates/simbiguity-walk-wasm/src/props.rs::piece_material",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs::HALF",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs::WALL_HEIGHT",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs::level"
+      ],
+      "name": "build_walk_acoustic_layout",
+      "namedMethods": [
+        "bounds",
+        "clamp",
+        "new",
+        "next",
+        "push",
+        "split_whitespace",
+        "unwrap_or",
+        "vec"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk_level.rs::HALF": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
       "importedBy": [
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::level"
       ],
       "imports": [],
@@ -3640,6 +3725,7 @@
     "crates/simbiguity-walk-wasm/src/walk_level.rs::WALL_HEIGHT": {
       "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
       "importedBy": [
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::level"
       ],
       "imports": [],
@@ -3694,7 +3780,8 @@
       "importedBy": [
         "crates/simbiguity-walk-wasm/src/tests.rs::every_level_piece_is_a_named_collider",
         "crates/simbiguity-walk-wasm/src/tests.rs::exports_round_trip_a_walk",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs::build_walk_scene",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs::build_walk_acoustic_layout"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/transform.rs::Transform",
@@ -3790,6 +3877,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "crates/simbiguity-walk-wasm/src/walk.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
         "crates/simbiguity-walk-wasm/src/walk_level.rs"
       ],
       "importedBy": [],
@@ -3805,6 +3893,7 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "crates/simbiguity-walk-wasm/src/walk.rs",
         "crates/simbiguity-walk-wasm/src/walk.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
         "crates/simbiguity-walk-wasm/src/walk_level.rs"
       ],
       "namedMethods": [
@@ -3834,6 +3923,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
         "crates/simbiguity-walk-wasm/src/walk_level.rs"
       ],
       "imports": [
@@ -3994,7 +4084,8 @@
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs"
       ]
     },
     "crates/simbiguity-walk-wasm/src/view_scene.rs": {
@@ -4076,6 +4167,27 @@
         "new"
       ]
     },
+    "crates/simbiguity-walk-wasm/src/walk_acoustic.rs": {
+      "declaredBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-walk-wasm/src/lib.rs",
+        "crates/simbiguity-walk-wasm/src/view.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-walk-wasm/src/props.rs",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs",
+        "crates/simbiguity-walk-wasm/src/walk_level.rs"
+      ]
+    },
     "crates/simbiguity-walk-wasm/src/walk_level.rs": {
       "declaredBy": [
         "crates/simbiguity-walk-wasm/src/lib.rs"
@@ -4091,7 +4203,10 @@
         "crates/simbiguity-walk-wasm/src/tests.rs",
         "crates/simbiguity-walk-wasm/src/tests.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
-        "crates/simbiguity-walk-wasm/src/view_scene.rs"
+        "crates/simbiguity-walk-wasm/src/view_scene.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
+        "crates/simbiguity-walk-wasm/src/walk_acoustic.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/transform.rs",

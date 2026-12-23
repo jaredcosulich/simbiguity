@@ -99,14 +99,27 @@ impl TriMesh {
     /// Surface area per material slot, in m², sorted by slot. What room
     /// acoustics needs: Sabine's reverberation time sums `area × absorption`
     /// over the room's materials.
+    #[inline(never)]
     pub fn area_per_material(&self) -> Vec<(u16, f64)> {
         let mut out: Vec<(u16, f64)> = Vec::new();
         for i in 0..self.triangle_count() {
             let slot = self.materials.get(i).copied().unwrap_or(0);
             let area = self.triangle_area(i);
-            match out.binary_search_by_key(&slot, |&(s, _)| s) {
-                Ok(k) => out[k].1 += area,
-                Err(k) => out.insert(k, (slot, area)),
+            let mut found = false;
+            for entry in &mut out {
+                if entry.0 == slot {
+                    entry.1 += area;
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                out.push((slot, area));
+                let mut j = out.len() - 1;
+                while j > 0 && out[j - 1].0 > out[j].0 {
+                    out.swap(j - 1, j);
+                    j -= 1;
+                }
             }
         }
         out

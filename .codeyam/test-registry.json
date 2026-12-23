@@ -136,6 +136,51 @@
       "runner": "cargo"
     },
     {
+      "description": "A `FloorPatch` extending outside its owning room's horizontal bounds is rejected by both `validate` and `decode`.",
+      "file": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs",
+      "format": "cargo",
+      "key": "acoustic_layout::tests::floor_patch_outside_room_is_refused",
+      "line": 101,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Encoding and decoding a complete `AcousticLayout` preserves every room, patch, portal, absorber, and emitter without loss (1 room, 1 patch, 1 portal, 1 absorber, 2 emitters) and matches `encode_parts` word-for-word.",
+      "file": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs",
+      "format": "cargo",
+      "key": "acoustic_layout::tests::layout_round_trip_is_lossless",
+      "line": 61,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`material_index` and `material_id` form an inverse pair for catalog entries and return `None` for unknown inputs.",
+      "file": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs",
+      "format": "cargo",
+      "key": "acoustic_layout::tests::material_index_and_id_round_trip",
+      "line": 118,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`LayoutRoom::size`, `FloorPatch::area`, and `FloorPatch::contains_xz` match exact rectangular geometry.",
+      "file": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs",
+      "format": "cargo",
+      "key": "acoustic_layout::tests::room_size_and_patch_containment_match_geometry",
+      "line": 128,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Truncated or version-mismatched buffers are rejected with an error rather than panicking or reading past the end.",
+      "file": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs",
+      "format": "cargo",
+      "key": "acoustic_layout::tests::truncated_buffer_is_refused",
+      "line": 84,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Doubling a room's size in every direction makes the volume 8× and the surface 4×, so Sabine's T60 doubles: bigger rooms ring longer.",
       "file": "crates/simbiguity-audio/src/acoustics.rs",
       "format": "cargo",
@@ -1769,6 +1814,60 @@
       "key": "bigger_bird_flaps_slower",
       "line": 564,
       "registeredAt": "2026-12-14T22:01:06.167783056+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Ears::for_direction` delays only the far ear and swaps cues symmetrically when a source moves from the listener's right to their left.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::ears_delays_only_far_ear_and_flips_left_right",
+      "line": 256,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`head_shadow_alpha` spans `2.0` (near ear, `θ = 0`) down to `0.1` at `θ = 150°` (with the acoustic bright spot `≈ 0.2814` at `θ = π`), and `Ears::for_direction_at` computes binaural delays and IIRs at arbitrary sample rates.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::head_shadow_alpha_and_for_direction_at_match_formulas",
+      "line": 275,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "High-frequency Brown–Duda ILD at 90° (near ear `θ = 0°` vs far ear `θ = 180°`) equals `17.0 ± 0.1 dB`.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::head_shadow_high_frequency_ild_at_90_degrees",
+      "line": 227,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bilinear-transformed digital IIR matches the analogue Brown–Duda magnitude response at 4 kHz within ±0.5 dB at 44.1 kHz across incidence angles.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::head_shadow_iir_matches_analogue_at_4khz",
+      "line": 240,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Woodworth ITD at 90° lateral azimuth matches `(0.0875/343)·(π/2 + 1) = 0.656 ms` within ±0.002 ms.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::woodworth_itd_at_90_degrees",
+      "line": 207,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Woodworth ITD straight ahead (`θ = 0`) is zero within ±1e-12 ms.",
+      "file": "crates/simbiguity-audio/src/binaural.rs",
+      "format": "cargo",
+      "key": "binaural::tests::woodworth_itd_straight_ahead_is_zero",
+      "line": 219,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "cargo"
     },
     {
@@ -11935,6 +12034,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The flagship room's encoded acoustic layout contains the oak floor, 4.53 m² wool-carpet rug patch, glass window portal, oak door portal, furniture absorbers, and clock & curtain emitters, with a realistic furnished 500 Hz Eyring RT60 (`0.6 ± 0.2 s`).",
+      "file": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+      "format": "cargo",
+      "key": "flagship_scene::acoustic::tests::flagship_acoustic_layout_has_oak_floor_rug_window_and_absorbers",
+      "line": 185,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Plan acceptance value (`flagship_noon_window_shaft_contrast >= 4`): at the Noon preset, in-scatter inside the sunlit east window shaft is at least 4× brighter than in the shadowed air beside it, and the upper ceiling-fill point light at `(0.0, 1.85, 0.25)` lies outside the dust density volumes so it never produces a floating orb.",
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "format": "cargo",
@@ -11966,7 +12074,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::all_four_presets_build_furnished_room_with_expected_lighting",
-      "line": 388,
+      "line": 441,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -11975,7 +12083,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::apply_preset_matches_fresh_build_and_preserves_geometry_and_textures",
-      "line": 463,
+      "line": 516,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -11984,7 +12092,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::curtain_steps_under_window_draught",
-      "line": 416,
+      "line": 469,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -11993,7 +12101,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::flagship_room_load_scanned_model_direct_api",
-      "line": 514,
+      "line": 567,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "cargo"
     },
@@ -12002,7 +12110,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::ies_lut_rows_stay_small",
-      "line": 548,
+      "line": 601,
       "registeredAt": "2026-12-22T22:02:25.763753963+00:00",
       "runner": "cargo"
     },
@@ -12011,7 +12119,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::seed_showcase_and_enum_codes",
-      "line": 430,
+      "line": 483,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -16928,7 +17036,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::a_wall_stops_the_walk",
-      "line": 1426,
+      "line": 1427,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -16937,7 +17045,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::an_open_doorway_lets_you_through",
-      "line": 1438,
+      "line": 1439,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -16946,7 +17054,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::autofocus_tracks_crosshair_depth_and_exposes_focus_m",
-      "line": 1653,
+      "line": 1654,
       "registeredAt": "2026-12-09T17:37:28.290580435+00:00",
       "runner": "cargo"
     },
@@ -16955,7 +17063,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bad_handles_are_refused",
-      "line": 1558,
+      "line": 1559,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -16964,7 +17072,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bad_indices_are_refused",
-      "line": 1572,
+      "line": 1573,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -16973,7 +17081,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_look_and_walk",
-      "line": 1621,
+      "line": 1622,
       "registeredAt": "2026-12-06T16:31:10.579688792+00:00",
       "runner": "cargo"
     },
@@ -16982,7 +17090,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_round_trip",
-      "line": 1514,
+      "line": 1515,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -16991,7 +17099,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::bridge_seeded_house_and_scanned_model_upload",
-      "line": 1314,
+      "line": 1315,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "cargo"
     },
@@ -17000,7 +17108,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::can_stand_keeps_the_body_clear_of_walls",
-      "line": 1413,
+      "line": 1414,
       "registeredAt": "2026-12-06T16:35:58.720248135+00:00",
       "runner": "cargo"
     },
@@ -17009,7 +17117,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::closing_the_door_ahead_leaves_one_room_drawn",
-      "line": 1382,
+      "line": 1383,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17018,7 +17126,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::doors_show_their_leaf_only_when_closed",
-      "line": 1394,
+      "line": 1395,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17027,7 +17135,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::gpu_driven_off_stream_is_bit_identical",
-      "line": 1811,
+      "line": 1812,
       "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "cargo"
     },
@@ -17036,7 +17144,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::head_bob_is_clamped",
-      "line": 1640,
+      "line": 1641,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17045,7 +17153,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::house_frame_p99_with_clutter",
-      "line": 1261,
+      "line": 1262,
       "registeredAt": "2026-12-18T22:58:17.977291286+00:00",
       "runner": "realtime-budget"
     },
@@ -17054,7 +17162,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::house_one_room_walk_replay_fraction",
-      "line": 1857,
+      "line": 1858,
       "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "cargo"
     },
@@ -17063,7 +17171,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::house_surface_and_texture_exports_and_fallbacks",
-      "line": 1692,
+      "line": 1693,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -17072,7 +17180,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::house_view_load_scanned_model_direct_api",
-      "line": 1776,
+      "line": 1777,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "cargo"
     },
@@ -17081,7 +17189,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::map_keep_lifts_the_ceilings_and_adds_the_map_extras",
-      "line": 1469,
+      "line": 1470,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17090,7 +17198,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::map_view_draws_the_map_extras",
-      "line": 1541,
+      "line": 1542,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17099,7 +17207,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::mesh_indices_read_through_the_pointer_match_the_scene",
-      "line": 1589,
+      "line": 1590,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -17108,7 +17216,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::portal_culling_matches_brute_force_visibility",
-      "line": 1103,
+      "line": 1104,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17117,7 +17225,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::realistic_house_cpu_step_and_encode_pacing",
-      "line": 1217,
+      "line": 1218,
       "registeredAt": "2026-12-13T12:07:48.135144+00:00",
       "runner": "realtime-budget"
     },
@@ -17126,7 +17234,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::reduced_detail_count_follows_screen_size",
-      "line": 1486,
+      "line": 1487,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17135,7 +17243,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::ten_room_house_cpu_step_and_encode_pacing",
-      "line": 1183,
+      "line": 1184,
       "registeredAt": "2026-12-13T12:07:53.217557+00:00",
       "runner": "realtime-budget"
     },
@@ -17144,7 +17252,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::the_walk_starts_in_room_one_looking_down_the_row",
-      "line": 1367,
+      "line": 1368,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17153,7 +17261,7 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::walking_into_a_wall_at_an_angle_slides_along_it",
-      "line": 1453,
+      "line": 1454,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -17162,8 +17270,17 @@
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
       "key": "house::tests::world_object_count_leaves_out_map_extras",
-      "line": 1502,
+      "line": 1503,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The house's acoustic layout tiles all ten 4 × 2.6 × 4 m rooms with one walnut portal per door and places the alarm-clock emitter inside the house.",
+      "file": "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+      "format": "cargo",
+      "key": "house_acoustic::tests::house_acoustic_layout_tiles_rooms_with_one_portal_per_door",
+      "line": 114,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "cargo"
     },
     {
@@ -21963,7 +22080,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::area_per_material_sums_each_slot",
-      "line": 332,
+      "line": 345,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -21972,7 +22089,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::centroids_of_open_and_empty_meshes",
-      "line": 319,
+      "line": 332,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -21999,7 +22116,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::flipped_sphere_and_empty_mesh_curvature",
-      "line": 366,
+      "line": 379,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -22044,7 +22161,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::sphere_curvature_is_one_over_radius",
-      "line": 346,
+      "line": 359,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -22053,7 +22170,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::three_four_five_triangle_has_area_six",
-      "line": 282,
+      "line": 295,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -22062,7 +22179,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::unit_tetrahedron_is_one_sixth",
-      "line": 273,
+      "line": 286,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -22071,7 +22188,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::volume_and_centroid_follow_the_box",
-      "line": 299,
+      "line": 312,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -22080,7 +22197,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::volume_ignores_which_way_faces_point",
-      "line": 310,
+      "line": 323,
       "registeredAt": "2026-12-06T22:43:38.613542805+00:00",
       "runner": "cargo"
     },
@@ -37526,6 +37643,105 @@
       "runner": "cargo"
     },
     {
+      "description": "Closing the walnut door between two rooms attenuates the clock in the next room by at least 10 dB compared with the door wide open.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::clock_through_closed_door_quieter_than_open",
+      "line": 244,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Doubling curtain cloth speed raises rustle level by `20·log10(2) = 6.02 ± 0.1 dB`.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::curtain_rustle_louder_with_breeze",
+      "line": 305,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Curtain rustle emits zero events when cloth speed is below 0.02 m/s.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::curtain_rustle_silent_when_still",
+      "line": 280,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bare flagship room shell (oak floor, wool-carpet rug, lime-plaster walls/ceiling, glass window) matches the hand-calculated 1 kHz Sabine RT60 of `1.91 s ± 1%`.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::flagship_bare_shell_rt60_1khz",
+      "line": 143,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Furnished flagship room with soft absorbers lands in the living-room realism floor of `0.6 ± 0.2 s` at 500 Hz.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::flagship_furnished_rt60_500hz",
+      "line": 155,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Walking 7.0 m straight at 1.4 m/s while grounded emits exactly 10 footfalls (one every 0.70 m).",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::footfalls_every_0_7_m",
+      "line": 167,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A wool-carpet footstep bank has at least 15 dB less energy above 1 kHz than an oak footstep bank because carpet's low modulus lengthens contact time.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::rug_footstep_quieter_than_oak_above_1khz",
+      "line": 224,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Replaying the same layout, seed, and 600-step pose script (and saving/restoring via `Snapshot` / `Simulation`) produces bit-identical banks and event buffers.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::soundscape_replay_is_bit_identical",
+      "line": 372,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Standing still for 600 steps emits zero footstep events.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::standing_still_makes_no_footsteps",
+      "line": 200,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Live voices per step never exceed `MAX_VOICES` (16), and excess quiet voices are dropped deterministically.",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::voice_cap_holds",
+      "line": 344,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Same-run interleaved ratio regression guard for 600 flagship `Soundscape::step` ticks against the standard latency reference loop (ratio <= 1.25).",
+      "file": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "format": "cargo",
+      "key": "soundscape::tests::world_step_ratio_guard",
+      "line": 464,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Plan acceptance value (required): Southern Hemisphere storm (φ = -20°) spins clockwise (negative relative vorticity at R_m), opposite Northern Hemisphere.",
       "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
       "format": "cargo",
@@ -41483,7 +41699,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › asks for Sabine or Eyring",
-      "line": 131,
+      "line": 148,
       "registeredAt": "2026-12-07T12:25:06.726798874+00:00",
       "runner": "node"
     },
@@ -41647,6 +41863,15 @@
       "key": "test › bakes packed procedural maps in worker message handler and caches WASM instance",
       "line": 467,
       "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "bindVisibilityPause suspends on hidden visibility, resumes when enabled, and detaches cleanly.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › bindVisibilityPause reacts to visibilitychange and detaches",
+      "line": 387,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -41843,7 +42068,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › bridges constructor controls meshes textures frame readouts and free",
-      "line": 143,
+      "line": 150,
       "registeredAt": "2026-12-09T22:41:02.315356760+00:00",
       "runner": "node"
     },
@@ -41908,6 +42133,15 @@
       "key": "test › buildPrGallery writes diff PNG index.html and summary.md and parsePrGalleryArgs validates flags",
       "line": 408,
       "registeredAt": "2026-12-23T06:29:05.841442819+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "buildSoundscapeResources and scheduleSoundEvent upload buffers and connect a binaural voice directly.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › buildSoundscapeResources and scheduleSoundEvent wire buffers and voices",
+      "line": 354,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -42502,6 +42736,15 @@
       "key": "test › caps dpr on software rasterisers and keeps full dpr on hardware gpus",
       "line": 272,
       "registeredAt": "2026-12-12T17:41:25.845636109+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Active voices never exceed MAX_SOUNDSCAPE_VOICES even if more than 16 events arrive.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › caps live Web Audio voices at 16",
+      "line": 268,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -44111,7 +44354,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › computes render photo noise and reads noise target and max spp constants",
-      "line": 531,
+      "line": 538,
       "registeredAt": "2026-12-22T23:09:48.176217400+00:00",
       "runner": "node"
     },
@@ -44203,6 +44446,15 @@
       "key": "test › configures vicsek noise range and hides predator and wind",
       "line": 84,
       "registeredAt": "2026-12-09T23:15:00.876645599+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Demo sound controllers construct lazily with Sound off and expose layout/door/frame hooks.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › constructs flagship house and walk sound controllers lazily with sound off",
+      "line": 409,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -44561,7 +44813,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › copies samples out of WASM memory",
-      "line": 99,
+      "line": 116,
       "registeredAt": "2026-12-07T12:25:06.726957152+00:00",
       "runner": "node"
     },
@@ -44701,6 +44953,15 @@
       "runner": "node"
     },
     {
+      "description": "createAudioBuffer copies mono Float32Array samples into channel 0 at sampleRate.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › createAudioBuffer uploads mono samples to channel 0",
+      "line": 332,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies create_bind_group_calls_per_steady_state_frame drops to zero after warmup and invalidates cleanly on resize or upload.",
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
@@ -44725,6 +44986,15 @@
       "key": "test › creates a single-channel 3D texture",
       "line": 207,
       "registeredAt": "2026-12-07T12:25:06.727024980+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Calling enable inside a click creates and resumes the AudioContext once, lazily loads audio WASM, and uploads banks and room convolvers.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › creates and resumes AudioContext only when enabled",
+      "line": 178,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -44957,7 +45227,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes a full readout array into structured fields",
-      "line": 40,
+      "line": 41,
       "registeredAt": "2026-12-09T22:41:02.315234710+00:00",
       "runner": "node"
     },
@@ -45254,7 +45524,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes extended 18 slot quality ladder telemetry and clamps rung codes",
-      "line": 96,
+      "line": 97,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "node"
     },
@@ -45362,7 +45632,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes open studio and reflections showcase mode codes",
-      "line": 79,
+      "line": 80,
       "registeredAt": "2026-12-18T00:29:45.027607421+00:00",
       "runner": "node"
     },
@@ -45677,7 +45947,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › decodes the material ids the bridge publishes",
-      "line": 61,
+      "line": 78,
       "registeredAt": "2026-12-07T12:25:06.727041153+00:00",
       "runner": "node"
     },
@@ -48980,7 +49250,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › falls back to noon and room for unknown codes",
-      "line": 72,
+      "line": 73,
       "registeredAt": "2026-12-09T22:41:02.315318140+00:00",
       "runner": "node"
     },
@@ -49286,7 +49556,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › fetches the bridge and returns a House class",
-      "line": 46,
+      "line": 47,
       "registeredAt": "2026-12-07T12:25:06.727321517+00:00",
       "runner": "node"
     },
@@ -51527,7 +51797,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards controls with its handle",
-      "line": 143,
+      "line": 144,
       "registeredAt": "2026-12-07T12:25:06.727484933+00:00",
       "runner": "node"
     },
@@ -51608,7 +51878,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards render scale override and delegates IO buffer reads",
-      "line": 382,
+      "line": 389,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "node"
     },
@@ -51662,7 +51932,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards seeded construction scanned model uploads and IO helpers",
-      "line": 224,
+      "line": 225,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "node"
     },
@@ -51743,7 +52013,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › forwards the contact sounds and the ball's resting place",
-      "line": 111,
+      "line": 128,
       "registeredAt": "2026-12-07T04:55:10.150309556+00:00",
       "runner": "node"
     },
@@ -51763,6 +52033,15 @@
       "key": "test › forwards wind speed changes and steps wind for live and still modes",
       "line": 123,
       "registeredAt": "2026-12-09T12:21:11.273706795+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "World soundscape helpers copy layouts into WASM staging memory, unpack binaural events verbatim, toggle portals, and copy banks and room IRs.",
+      "file": "site/js/simbiguity-audio.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards world soundscape load, step, portal, bank and IR calls",
+      "line": 183,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -54677,7 +54956,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › lists the six octave bands",
-      "line": 160,
+      "line": 177,
       "registeredAt": "2026-12-07T12:25:06.727910336+00:00",
       "runner": "node"
     },
@@ -54722,7 +55001,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › loadAudio fetches, instantiates and wraps the bridge",
-      "line": 141,
+      "line": 158,
       "registeredAt": "2026-12-07T12:25:06.727925708+00:00",
       "runner": "node"
     },
@@ -55120,6 +55399,15 @@
       "key": "test › maps Ocean program to water wgsl and uploads rgba16float textures in place",
       "line": 592,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Each Rust event maps verbatim onto AudioBufferSourceNode, optional lowpass, per-ear IIRFilterNode and DelayNode into ChannelMergerNode, plus room ConvolverNode.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › maps Rust events to binaural Web Audio nodes with exact scheduling",
+      "line": 213,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -56171,7 +56459,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › names every house readout slot",
-      "line": 73,
+      "line": 74,
       "registeredAt": "2026-12-07T12:25:06.727973607+00:00",
       "runner": "node"
     },
@@ -56479,6 +56767,15 @@
       "key": "test › normalises GPU accum float4 buffer into linear RGB pixels",
       "line": 134,
       "registeredAt": "2026-12-17T16:20:12Z",
+      "runner": "node"
+    },
+    {
+      "description": "normalizeSoundscapeReadouts handles both flat x/y/z and nested eye objects with defaults.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › normalizeSoundscapeReadouts normalises flat and nested readouts",
+      "line": 342,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -57053,7 +57350,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › packs and refits house trace scene bytes",
-      "line": 207,
+      "line": 208,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -58115,7 +58412,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › passes materials across as indices",
-      "line": 68,
+      "line": 85,
       "registeredAt": "2026-12-07T12:25:06.728180215+00:00",
       "runner": "node"
     },
@@ -59929,11 +60226,20 @@
       "runner": "node"
     },
     {
+      "description": "Exercises readFlagshipAcousticLayout directly, copying f64 words out of WASM memory.",
+      "file": "site/js/flagship-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads flagship acoustic layout and returns empty when export is absent",
+      "line": 596,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Exercises readFlagshipTextureNeeds and setFlagshipTextureBudget directly including missing exports and 64-bit byte split.",
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads flagship texture needs and sets 64-bit texture budget",
-      "line": 567,
+      "line": 574,
       "registeredAt": "2026-12-23T03:27:08.815467225+00:00",
       "runner": "node"
     },
@@ -59956,11 +60262,20 @@
       "runner": "node"
     },
     {
+      "description": "Exercises readHouseAcousticLayout directly, copying f64 words out of WASM memory.",
+      "file": "site/js/house-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › reads house acoustic layout and returns empty when export is absent",
+      "line": 331,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Exercises readHouseTextureNeeds and setHouseTextureBudget directly including missing exports and 64-bit byte split.",
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads house texture needs and sets 64-bit texture budget",
-      "line": 312,
+      "line": 313,
       "registeredAt": "2026-12-23T03:27:08.815467225+00:00",
       "runner": "node"
     },
@@ -59969,7 +60284,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads house trace camera and computes house photo noise and constants",
-      "line": 270,
+      "line": 271,
       "registeredAt": "2026-12-22T23:09:48.176217400+00:00",
       "runner": "node"
     },
@@ -60194,7 +60509,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › reads the frame, readouts and pose",
-      "line": 133,
+      "line": 134,
       "registeredAt": "2026-12-07T12:25:06.728481429+00:00",
       "runner": "node"
     },
@@ -61139,7 +61454,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › rejects a short house readout buffer",
-      "line": 83,
+      "line": 84,
       "registeredAt": "2026-12-07T12:25:06.728594332+00:00",
       "runner": "node"
     },
@@ -67057,6 +67372,15 @@
       "runner": "node"
     },
     {
+      "description": "With Sound off at page load, creating the soundscape and calling frame makes zero requests for simbiguity_audio_wasm.wasm and creates no AudioContext.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › sound_off_fetches_no_audio_wasm",
+      "line": 160,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Draws exactly one red regression dot when one point is flagged and respects SVG namespace.",
       "file": "site/status/perf-history.test.js",
       "format": "junit-xml",
@@ -67664,7 +67988,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › supports fast baked init lightmap UVs loadBake and live mixing exports",
-      "line": 249,
+      "line": 256,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -67673,7 +67997,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › supports lazy probe startup bakeProbes and zero-copy trace scene views",
-      "line": 471,
+      "line": 478,
       "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
@@ -67783,6 +68107,15 @@
       "key": "test › survives two events at the same instant",
       "line": 200,
       "registeredAt": "2026-12-07T02:15:48.924629043+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Visibility changes suspend the AudioContext when hidden and resume it on return; setPortal and setLayout forward state, and dispose cleans up listeners and context.",
+      "file": "site/js/simbiguity-soundscape.test.js",
+      "format": "junit-xml",
+      "key": "test › suspends on hidden visibility, forwards portals and layouts, and disposes cleanly",
+      "line": 293,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "node"
     },
     {
@@ -68375,7 +68708,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws RangeError on short readout buffers",
-      "line": 67,
+      "line": 68,
       "registeredAt": "2026-12-09T22:41:02.315275160+00:00",
       "runner": "node"
     },
@@ -68546,7 +68879,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws on a failing status",
-      "line": 164,
+      "line": 165,
       "registeredAt": "2026-12-07T12:25:06.729278107+00:00",
       "runner": "node"
     },
@@ -68645,7 +68978,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › throws the engine's reason when a call is refused",
-      "line": 76,
+      "line": 93,
       "registeredAt": "2026-12-07T12:25:06.729293610+00:00",
       "runner": "node"
     },
@@ -68690,7 +69023,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › throws when a contact sound is refused",
-      "line": 124,
+      "line": 141,
       "registeredAt": "2026-12-07T04:55:10.150325270+00:00",
       "runner": "node"
     },
@@ -69176,7 +69509,7 @@
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
       "key": "test › turns a negative status into a SimbiguityError with the bridge's message",
-      "line": 57,
+      "line": 58,
       "registeredAt": "2026-12-07T12:25:06.729387134+00:00",
       "runner": "node"
     },
@@ -69388,6 +69721,15 @@
       "runner": "node"
     },
     {
+      "description": "unpackWorldEvents and buildAcousticsWorldMethods expose the low-level event decoder and bridge mixin directly.",
+      "file": "site/js/simbiguity-audio.test.js",
+      "format": "junit-xml",
+      "key": "test › unpackWorldEvents and buildAcousticsWorldMethods decode and attach world helpers",
+      "line": 216,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Unpacks buffer maps into views and owned transferable entries and deduplicates transfer lists.",
       "file": "site/js/engines/worker-protocol.test.js",
       "format": "junit-xml",
@@ -69428,7 +69770,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › unpacks what the listener hears",
-      "line": 84,
+      "line": 101,
       "registeredAt": "2026-12-07T12:25:06.729496853+00:00",
       "runner": "node"
     },
@@ -69860,7 +70202,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › uploads scanned models via loadModel and loadFlagshipScannedModel",
-      "line": 434,
+      "line": 441,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "node"
     },
@@ -72144,7 +72486,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_bigger_hall_rings_longer_through_the_exports",
-      "line": 445,
+      "line": 452,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -72153,7 +72495,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_book_cracks_on_slate_and_thuds_on_carpet",
-      "line": 474,
+      "line": 481,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -72538,7 +72880,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::bad_settings_are_refused_and_change_nothing",
-      "line": 429,
+      "line": 436,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -73200,7 +73542,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_drop_through_the_export",
-      "line": 513,
+      "line": 520,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -73209,7 +73551,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_latch_through_the_export",
-      "line": 546,
+      "line": 553,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -73218,7 +73560,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_roll_through_the_export",
-      "line": 564,
+      "line": 571,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -73227,7 +73569,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_slide_through_the_export",
-      "line": 553,
+      "line": 560,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -74357,7 +74699,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::impulse_response_through_the_exports",
-      "line": 461,
+      "line": 468,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -74758,7 +75100,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::materials_are_published_by_index",
-      "line": 418,
+      "line": 425,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -75064,7 +75406,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::opening_the_door_lets_the_clock_through",
-      "line": 401,
+      "line": 408,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -75593,7 +75935,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_the_shared_image",
-      "line": 489,
+      "line": 496,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -75830,7 +76172,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::samples_read_through_the_pointer_are_the_generated_sound",
-      "line": 530,
+      "line": 537,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -76379,7 +76721,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::store_keeps_good_sounds_and_refuses_errors",
-      "line": 502,
+      "line": 509,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -80013,7 +80355,7 @@
       "file": "crates/simbiguity-walk-wasm/src/walk.rs",
       "format": "cargo",
       "key": "walk::tests::physics_errors_split_into_caller_mistakes_and_engine_refusals",
-      "line": 405,
+      "line": 422,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -80022,7 +80364,7 @@
       "file": "crates/simbiguity-walk-wasm/src/walk.rs",
       "format": "cargo",
       "key": "walk::tests::walk_ramp_wetness_darkens_and_turns_glossy",
-      "line": 430,
+      "line": 447,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -80031,8 +80373,17 @@
       "file": "crates/simbiguity-walk-wasm/src/walk.rs",
       "format": "cargo",
       "key": "walk::tests::walk_surface_and_texture_exports_and_fallbacks",
-      "line": 472,
+      "line": 489,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The walk room's acoustic layout has an oak floor and includes a pine floor patch covering the ramp.",
+      "file": "crates/simbiguity-walk-wasm/src/walk_acoustic.rs",
+      "format": "cargo",
+      "key": "walk_acoustic::tests::walk_acoustic_layout_ramp_patch_is_pine",
+      "line": 63,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "cargo"
     },
     {
@@ -81381,6 +81732,15 @@
       "key": "world::tests::test_world_new",
       "line": 1199,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Drives the `audio_world_*` FFI exports end to end: staging buffer copy, layout load, bank/IR inspection, stepping for footsteps/clock/rustle, and portal open/close attenuation.",
+      "file": "crates/simbiguity-audio-wasm/src/world.rs",
+      "format": "cargo",
+      "key": "world::tests::world_exports_load_step_and_toggle_portal_end_to_end",
+      "line": 345,
+      "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "cargo"
     },
     {

@@ -16,14 +16,15 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Maps, Material, MeshId, NodeId, Scene, Texture,
-    TextureId,
+    LightSource, Look, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId,
 };
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
 use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
-use crate::surface_weather_scenes::{add_boxes, add_point_light, add_sphere, add_unit_cube};
+use crate::surface_weather_scenes::{
+    add_boxes, add_point_light, add_sphere, add_unit_cube, cat_raw_tinted,
+};
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -286,26 +287,22 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
 }
 
 /// Two panels facing +z, left and right of the origin, on a dark backing.
+#[inline(never)]
 fn panels(s: &mut Scene, slab: MeshId, left: Material, right: Material) {
-    let gap = 0.06;
-    let x = 0.5 * (PANEL + gap);
-    let size = Vec3::new(PANEL, PANEL, 0.02);
-    s.add_node(
+    const PANELS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([-0.28, 0.0, 0.0], [0.5, 0.5, 0.02], 0),
+        ([0.28, 0.0, 0.0], [0.5, 0.5, 0.02], 1),
+        ([0.0, 0.0, -0.05], [3.0, 2.0, 0.02], 2),
+    ];
+    add_boxes(
+        s,
         slab,
-        Mat4::translation(Vec3::new(-x, 0.0, 0.0)) * Mat4::scale(size),
-        left,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(x, 0.0, 0.0)) * Mat4::scale(size),
-        right,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.0, 0.0, -0.05)) * Mat4::scale(Vec3::new(3.0, 2.0, 0.02)),
-        catalog_material("slate", Finish::Raw, 0.0, 0)
-            .with_tint([0.35, 0.35, 0.38])
-            .with_roughness(0.9),
+        &[
+            left,
+            right,
+            cat_raw_tinted("slate", 0.9, [0.35, 0.35, 0.38]),
+        ],
+        PANELS,
     );
 }
 

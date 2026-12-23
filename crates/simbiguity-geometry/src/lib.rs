@@ -61,6 +61,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod aabb;
+pub mod acoustic_layout;
 pub mod bevel;
 pub mod bvh;
 pub mod error;
@@ -77,6 +78,10 @@ pub mod transform;
 pub mod trimesh;
 
 pub use aabb::Aabb;
+pub use acoustic_layout::{
+    material_id, material_index, Absorber, AcousticLayout, Emitter, EmitterKind, FloorPatch,
+    LayoutPortal, LayoutRoom, ACOUSTIC_LAYOUT_VERSION, OUTSIDE_ROOM,
+};
 pub use bvh::{Bvh, BvhNode, MeshBvh, MeshHit};
 pub use error::GeometryError;
 pub use lightmap_uv::{

@@ -55954,6 +55954,693 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/photo_pairs.rs:436-446"
+    },
+    {
+      "id": "plan-1-2345-acoustic-layout-one-plain-number",
+      "text": "1. Acoustic layout: one plain-number description of a place's sound",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:50.617724413+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-geometry/src/lib.rs:65",
+      "reviewReason": "Only Cargo.toml dependency, error variant, lib.rs re-exports, and API snapshot appear in this part; acoustic_layout implementation and tests are not in this part (no reason given by build agent).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "acoustic_layout::tests::layout_round_trip_is_lossless"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-geometry/src/acoustic_layout/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-geometry/src/acoustic_layout/codec.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-2345-binaural-approximation-woodworth",
+      "text": "2. Binaural approximation: Woodworth ITD and Brown–Duda head shadow",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:1-288)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:1"
+    },
+    {
+      "id": "plan-3-2345-soundscape-footsteps-clock-curtain",
+      "text": "3. Soundscape: footsteps, clock, curtain and room reverb at a fixed step",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:56.168463716+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-audio/src/lib.rs:96",
+      "reviewReason": "Only Cargo.toml, lib.rs re-exports, and API snapshot appear in this part; soundscape implementation, tests, and timing-inventory.toml are not in this part (no reason given by build agent).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "soundscape::tests::flagship_furnished_rt60_500hz"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio/src/soundscape/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio/src/soundscape/scene_build.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio/src/soundscape/step.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio/src/soundscape/synth.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-2345-audio-bridge-load-a-layout-step-it",
+      "text": "4. Audio bridge: load a layout, step it, hand back the command buffer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:33:01.700574937+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-audio-wasm/src/determinism.rs:17",
+      "reviewReason": "Determinism scenario, golden, C header, and lib.rs re-exports appear in this part, but world.rs export implementations, unit tests, and audio.exports.js are not in this part (no reason given by build agent).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "world::tests::world_exports_load_step_and_toggle_portal_end_to_end"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-audio-wasm/src/world.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/audio.exports.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-2345-scene-bridges-export-their-acoustic",
+      "text": "5. Scene bridges export their acoustic layouts",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:33:07.417604026+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:1016",
+      "reviewReason": "Only house.rs re-export, house C header, and API snapshots appear in this part; flagship, house, and walk acoustic layout builders, exports, and tests are not in this part (no reason given by build agent).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flagship_scene::acoustic::tests::flagship_acoustic_layout_has_oak_floor_rug_window_and_absorbers"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_acoustic.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-walk-wasm/src/walk_acoustic.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-2345-thin-js-executor-and-the-sound",
+      "text": "6. Thin JS executor and the Sound button on three pages",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:33:07.651154595+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/flagship-room/index.html:203",
+      "reviewReason": "Sound button HTML and demo/controls wiring for flagship-room, house, and walk demo.js are in this part, but simbiguity-soundscape.js, sound.js controllers, walk/index.html, walk/runner.js, simbiguity-audio.js, and JS tests are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/simbiguity-soundscape.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/simbiguity-soundscape-graph.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/simbiguity-audio-world.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/simbiguity-soundscape.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/sound.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/sound.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/sound.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-soundscape-enabled-with-breeze"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-soundscape-enabled-with-closed-door"
+        },
+        {
+          "kind": "scenario",
+          "value": "walk-soundscape-enabled-on-pine-ramp"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-2345-crates-simbiguity-geometry-src",
+      "text": "New file `crates/simbiguity-geometry/src/acoustic_layout.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-geometry/src/acoustic_layout/mod.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-geometry/src/acoustic_layout/mod.rs:1"
+    },
+    {
+      "id": "plan-file-2345-crates-simbiguity-audio-src",
+      "text": "New file `crates/simbiguity-audio/src/binaural.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:1"
+    },
+    {
+      "id": "plan-file-2345-crates-simbiguity-audio-src-2",
+      "text": "New file `crates/simbiguity-audio/src/soundscape.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/mod.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/mod.rs:1"
+    },
+    {
+      "id": "plan-file-2345-crates-simbiguity-audio-wasm-src",
+      "text": "New file `crates/simbiguity-audio-wasm/src/world.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio-wasm/src/world.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio-wasm/src/world.rs:1"
+    },
+    {
+      "id": "plan-file-2345-site-js-simbiguity-soundscape-js",
+      "text": "New file `site/js/simbiguity-soundscape.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/simbiguity-soundscape.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/simbiguity-soundscape.js:1"
+    },
+    {
+      "id": "plan-file-2345-site-js-simbiguity-soundscape",
+      "text": "New file `site/js/simbiguity-soundscape.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/simbiguity-soundscape.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/simbiguity-soundscape.test.js:1"
+    },
+    {
+      "id": "plan-value-2345-woodworth-itd-at-90-degrees",
+      "text": "Test `woodworth_itd_at_90_degrees` pins 0.656 ± 0.002",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:206-215)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "woodworth_itd_at_90_degrees"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:207"
+    },
+    {
+      "id": "plan-value-2345-woodworth-itd-straight-ahead-is",
+      "text": "Test `woodworth_itd_straight_ahead_is_zero` pins 0 ± 0.000000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:218-222)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "woodworth_itd_straight_ahead_is_zero"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:219"
+    },
+    {
+      "id": "plan-value-2345-head-shadow-high-frequency-ild",
+      "text": "Test `head_shadow_high_frequency_ild_at_90_degrees` pins 17 ± 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:226-235)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "head_shadow_high_frequency_ild_at_90_degrees"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:227"
+    },
+    {
+      "id": "plan-value-2345-head-shadow-iir-matches",
+      "text": "Test `head_shadow_iir_matches_analogue_at_4khz` pins 0 ± 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/binaural.rs:239-251)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "head_shadow_iir_matches_analogue_at_4khz"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/binaural.rs:240"
+    },
+    {
+      "id": "plan-value-2345-layout-round-trip-is-lossless",
+      "text": "Test `layout_round_trip_is_lossless` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-geometry/src/acoustic_layout/tests.rs:61)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "layout_round_trip_is_lossless"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-geometry/src/acoustic_layout/tests.rs:61"
+    },
+    {
+      "id": "plan-value-2345-flagship-bare-shell-rt60-1khz",
+      "text": "Test `flagship_bare_shell_rt60_1khz` pins 1.91 ± 1%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:143)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "flagship_bare_shell_rt60_1khz"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:143"
+    },
+    {
+      "id": "plan-value-2345-flagship-furnished-rt60-500hz",
+      "text": "Test `flagship_furnished_rt60_500hz` pins 0.6 ± 0.2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:155)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "flagship_furnished_rt60_500hz"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:155"
+    },
+    {
+      "id": "plan-value-2345-footfalls-every-0-7-m",
+      "text": "Test `footfalls_every_0_7_m` pins 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:167)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "footfalls_every_0_7_m"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:167"
+    },
+    {
+      "id": "plan-value-2345-standing-still-makes-no",
+      "text": "Test `standing_still_makes_no_footsteps` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:200)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "standing_still_makes_no_footsteps"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:200"
+    },
+    {
+      "id": "plan-value-2345-rug-footstep-quieter-than-oak",
+      "text": "Test `rug_footstep_quieter_than_oak_above_1khz` pins ≥ 15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:224)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "rug_footstep_quieter_than_oak_above_1khz"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:224"
+    },
+    {
+      "id": "plan-value-2345-clock-through-closed-door",
+      "text": "Test `clock_through_closed_door_quieter_than_open` pins ≥ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:244)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "clock_through_closed_door_quieter_than_open"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:244"
+    },
+    {
+      "id": "plan-value-2345-curtain-rustle-silent-when-still",
+      "text": "Test `curtain_rustle_silent_when_still` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:280)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "curtain_rustle_silent_when_still"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:280"
+    },
+    {
+      "id": "plan-value-2345-curtain-rustle-louder-with",
+      "text": "Test `curtain_rustle_louder_with_breeze` pins 6.02 ± 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:305)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "curtain_rustle_louder_with_breeze"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:305"
+    },
+    {
+      "id": "plan-value-2345-voice-cap-holds",
+      "text": "Test `voice_cap_holds` pins ≤ 16",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:344)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "voice_cap_holds"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:344"
+    },
+    {
+      "id": "plan-value-2345-soundscape-replay-is-bit",
+      "text": "Test `soundscape_replay_is_bit_identical` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:372)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "soundscape_replay_is_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:372"
+    },
+    {
+      "id": "plan-value-2345-world-step-cost",
+      "text": "Test `world_step_cost` pins ≤ 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:435)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "world_step_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:435"
+    },
+    {
+      "id": "plan-value-2345-world-step-ratio-guard",
+      "text": "Test `world_step_ratio_guard` pins ≤ 1.25",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:464)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "world_step_ratio_guard"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:464"
+    },
+    {
+      "id": "plan-value-2345-bank-build-cost",
+      "text": "Test `bank_build_cost` pins ≤ 40",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-audio/src/soundscape/tests.rs:497)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "bank_build_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-audio/src/soundscape/tests.rs:497"
+    },
+    {
+      "id": "plan-value-2345-sound-off-fetches-no-audio-wasm",
+      "text": "Test `sound_off_fetches_no_audio_wasm` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T15:32:18.241484464+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/simbiguity-soundscape.test.js:160)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "sound_off_fetches_no_audio_wasm"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/simbiguity-soundscape.test.js:160"
+    },
+    {
+      "id": "plan-value-2345-sound-on-frame-p95-delta-ms",
+      "text": "Test `sound_on_frame_p95_delta_ms` pins ≤ 0.5",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T15:33:16.623879935+00:00",
+      "resolvedInFeature": "perf -- Physically based sound in the walkable demos: footsteps by floor material, a ticking clock and a rustling curtain heard through room reverb, doors and a binaural head model",
+      "planSlug": null,
+      "note": "Headless Linux container lacks a hardware WebGPU GPU required by scripts/browser-bench/walk.js (SwiftShader software adapters are refused); measure sound_on_frame_p95_delta_ms manually on a hardware-GPU host.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--physically-based-sound-in-the-walkable-demos-footsteps-by-floor-material-a-ticking-clock-and-a-rustling-curtain",
+        "test": "sound_on_frame_p95_delta_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; build agent reason cites missing hardware WebGPU GPU in headless Linux container ('SwiftShader software adapters are refused') required by scripts/browser-bench/walk.js.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

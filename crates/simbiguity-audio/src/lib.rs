@@ -84,6 +84,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod acoustics;
+pub mod binaural;
 pub mod contact;
 pub mod error;
 pub mod impact;
@@ -91,9 +92,13 @@ pub mod impulse;
 pub mod materials;
 pub mod modal;
 pub mod scene;
+pub mod soundscape;
 pub mod spatial;
 
 pub use acoustics::{eyring_rt60, sabine_rt60, Room, Surface};
+pub use binaural::{
+    head_shadow_alpha, head_shadow_gain_db, head_shadow_iir, woodworth_itd, Ears, HEAD_RADIUS,
+};
 pub use contact::{
     contact_spectrum, effective_modulus, rolling_contact_width, slide, strike, Collision, Hit,
     Slide,
@@ -103,6 +108,10 @@ pub use impact::{contact_time, impact_sound, Impact};
 pub use impulse::{impulse_response, measure_rt60, schroeder_decay_db};
 pub use modal::{modes, t60, Ends, Mode, Shape, Solid};
 pub use scene::Scene;
+pub use soundscape::{
+    SoundEvent, SoundEventKind, Soundscape, SoundscapeSnapshot, WorldInput, FOOTSTEP_VARIANTS,
+    MAX_VOICES, RUSTLE_THRESHOLD_M_S, STEP_DT, STRIDE_M, TICKS_PER_S,
+};
 pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source};
 
 /// The six octave-band centre frequencies, in hertz, every per-band array in

@@ -165,6 +165,54 @@ int32_t audio_set_room(uint32_t room, double length, double width, double height
  */
 int32_t audio_set_source(double x, double y, double power_db);
 
+/* Number of pre-built mono sample banks in the loaded soundscape (`0` if none). */
+uint32_t audio_world_bank_count(void);
+
+/* Sample count of pre-built sample bank `i`, or a negative error code. */
+int32_t audio_world_bank_len(uint32_t i);
+
+/* Address of `f32` samples for pre-built bank `i`, or null if out of range. */
+const float* audio_world_bank_ptr(uint32_t i);
+
+/*
+ * Address of the packed [`WORLD_EVENT_STRIDE`]-float event buffer written by
+ * [`audio_world_step`].
+ */
+const double* audio_world_events_ptr(void);
+
+/* Number of room impulse responses in the loaded soundscape (`0` if none). */
+uint32_t audio_world_ir_count(void);
+
+/* Sample count of room `room`'s pre-built impulse response, or a negative error code. */
+int32_t audio_world_ir_len(uint32_t room);
+
+/* Address of `f32` samples for room `room`'s impulse response, or null if out of range. */
+const float* audio_world_ir_ptr(uint32_t room);
+
+/*
+ * Resizes and returns the staging `f64` buffer where JavaScript copies an
+ * encoded [`AcousticLayout`] before calling [`audio_world_load`].
+ */
+double* audio_world_layout_buf(uint32_t len);
+
+/*
+ * Decodes `len` floats from [`audio_world_layout_buf`] and builds the
+ * soundscape's rooms, impulse responses, and sample banks from `seed`.
+ * Returns `0` on success or a negative error code.
+ */
+int32_t audio_world_load(uint32_t len, uint32_t seed);
+
+/* Opens or closes layout portal `i` (`0.0` shut to `1.0` wide open). */
+int32_t audio_world_set_portal(uint32_t i, double open);
+
+/*
+ * Advances the loaded soundscape by one fixed `1/60 s` step for a listener at
+ * `(x, y, z)` facing `yaw_deg` degrees (`grounded != 0` on the floor) with
+ * curtain cloth mean speed `curtain_speed` m/s. Returns the number of sound
+ * events written to [`audio_world_events_ptr`], or a negative error code.
+ */
+int32_t audio_world_step(double x, double y, double z, double yaw_deg, uint32_t grounded, double curtain_speed);
+
 #ifdef __cplusplus
 }
 #endif

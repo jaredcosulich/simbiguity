@@ -17,6 +17,7 @@ import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";
 import { bindLook, LOOK_DEG_PER_PX } from "./look.js";
 import { readoutTexts, writeReadouts } from "./readouts.js";
 import { applyWalkState, createWalkLoop } from "./runner.js";
+import { bindWalkSound } from "./sound.js";
 import { hashFromState, PLACES, stateFromHash } from "./state.js";
 
 function reportWalkGpuDone(exec, latencyTracker, token) {
@@ -184,12 +185,14 @@ async function main() {
 
   const held = new Set();
   const touchMove = { forward: 0, strafe: 0 };
+  const { onSoundFrame } = bindWalkSound({ walk, doc: document, canvas });
   const loop = createWalkLoop({
     walk,
     draw,
     remember,
     held,
     getTouchVector: () => touchMove,
+    onSoundFrame,
     onVsync: (ts) => latencyTracker.vsync(ts),
   });
   const tourCtrl = wireWalkControls({

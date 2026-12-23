@@ -147,6 +147,35 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     s
 }
 
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn thin_film_mat(
+    id: &str,
+    seed: u64,
+    tint: [f32; 3],
+    rough: f32,
+    ior: f32,
+    alpha: f32,
+    lut: simbiguity_render::TextureId,
+    thickness: f32,
+    film_ior: f32,
+    max_nm: f32,
+    var_nm: f32,
+) -> Material {
+    let mut m = catalog_material(id, Finish::Raw, 0.0, seed)
+        .with_transmission(0.0)
+        .with_tint(tint)
+        .with_roughness(rough)
+        .with_metallic(1.0)
+        .with_ior(ior)
+        .with_thin_film(lut, thickness, film_ior, max_nm)
+        .with_film_variation(var_nm);
+    if alpha < 1.0 {
+        m = m.with_alpha(alpha);
+    }
+    m
+}
+
 /// Soap bubble floating above a dark oil-on-water puddle, both shaded with
 /// Airy thin-film LUTs whose thickness varies smoothly across each surface.
 #[inline(never)]
@@ -162,35 +191,35 @@ pub fn thin_film_scene() -> Scene {
     let oil_lut = s.add_texture(thin_film_lut(&oil));
 
     // Oil-on-water pool on the floor.
-    let oil_mat = catalog_material("water", Finish::Raw, 0.0, 1)
-        .with_transmission(0.0)
-        .with_tint([0.02, 0.02, 0.03])
-        .with_roughness(0.06)
-        .with_metallic(1.0)
-        .with_ior(1.333)
-        .with_thin_film(
-            oil_lut,
-            300.0,
-            OIL_FILM_IOR as f32,
-            oil.max_thickness_nm as f32,
-        )
-        .with_film_variation(250.0);
+    let oil_mat = thin_film_mat(
+        "water",
+        1,
+        [0.02, 0.02, 0.03],
+        0.06,
+        1.333,
+        1.0,
+        oil_lut,
+        300.0,
+        OIL_FILM_IOR as f32,
+        oil.max_thickness_nm as f32,
+        250.0,
+    );
     add_at(&mut s, puddle_mesh, Vec3::new(0.0, 0.012, 0.05), oil_mat);
 
     // Translucent iridescent soap bubble hovering above the pool.
-    let soap_mat = catalog_material("soap", Finish::Raw, 0.0, 2)
-        .with_tint([0.0, 0.0, 0.0])
-        .with_roughness(0.05)
-        .with_metallic(1.0)
-        .with_ior(1.0)
-        .with_alpha(0.74)
-        .with_thin_film(
-            soap_lut,
-            340.0,
-            SOAP_FILM_IOR as f32,
-            soap.max_thickness_nm as f32,
-        )
-        .with_film_variation(240.0);
+    let soap_mat = thin_film_mat(
+        "soap",
+        2,
+        [0.0, 0.0, 0.0],
+        0.05,
+        1.0,
+        0.74,
+        soap_lut,
+        340.0,
+        SOAP_FILM_IOR as f32,
+        soap.max_thickness_nm as f32,
+        240.0,
+    );
     add_at(&mut s, bubble_mesh, Vec3::new(0.0, 0.42, 0.05), soap_mat);
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[

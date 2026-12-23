@@ -177,6 +177,19 @@ export function readFlagshipReadouts(w, check, h, parseReadouts) {
   return parseReadouts(new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(h), len));
 }
 
+/** Copies the flagship room's encoded `AcousticLayout` `Float64Array` out of WASM linear memory. */
+export function readFlagshipAcousticLayout(w, check, h) {
+  if (
+    typeof w.render_flagship_acoustic_layout_len !== "function" ||
+    typeof w.render_flagship_acoustic_layout_ptr !== "function"
+  ) {
+    return new Float64Array(0);
+  }
+  const len = check(w.render_flagship_acoustic_layout_len(h));
+  if (len <= 0) return new Float64Array(0);
+  return new Float64Array(w.memory.buffer, w.render_flagship_acoustic_layout_ptr(h), len).slice();
+}
+
 /** Returns a zero-copy WASM linear-memory view of the packed `WGPT` `TraceScene` bytes (valid until the next WASM call). */
 export function readFlagshipTraceSceneView(w, check, h) {
   const len = check(w.render_flagship_trace_scene_pack(h));

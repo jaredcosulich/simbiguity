@@ -17,30 +17,26 @@ import {
 import {
   applyHouseState, buildHouseView, createHouseDrawLoop, HOUSE_SCANNED_MODEL_IDS, yieldTask,
 } from "./session.js";
+import { createHouseSoundController } from "./sound.js";
 import { hashFromState, stateFromHash } from "./state.js";
 
-function createHouseNavigation({
-  House,
-  exec,
-  scannedModels,
-  getView,
-  setView,
-  getState,
-  setState,
-  drawLoop,
-  surfaces,
-  photoMode,
-  apply,
-  remember,
-  writeHash,
-  draw,
-  kickExposureLoop,
+function createHouseStateTransitions({
+  House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop,
+  getView, setView, getState, setState, apply, draw, kickExposureLoop, writeHash,
 }) {
+  const remember = () => {
+    const p = getView().pose();
+    setState({ ...getState(), at: { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch } });
+    writeHash();
+  };
+
   async function rebuildForSeed(nextSeed) {
     photoMode.notifyMotion();
     surfaces.cancel();
     getView().free();
-    setView(await buildHouseView(House, nextSeed, scannedModels, exec));
+    const nextView = await buildHouseView(House, nextSeed, scannedModels, exec);
+    setView(nextView);
+    soundCtrl.refreshLayout();
     drawLoop.resetFrameMs();
     apply();
     await draw();
@@ -51,10 +47,9 @@ function createHouseNavigation({
   async function go(next) {
     photoMode.notifyMotion();
     remember();
-    const cur = getState();
-    const prevClosed = cur.closed;
-    const seedChanged = next.seed !== undefined && next.seed !== cur.seed;
-    const updated = { ...cur, ...next };
+    const prev = getState();
+    const seedChanged = next.seed !== undefined && next.seed !== prev.seed;
+    const updated = { ...prev, ...next };
     setState(updated);
     writeHash();
     if (seedChanged) {
@@ -62,14 +57,14 @@ function createHouseNavigation({
       return;
     }
     apply();
-    if (next.closed !== undefined && next.closed !== prevClosed) {
+    if (next.closed !== undefined && next.closed !== prev.closed) {
       await syncDemoRtGi(exec, getView(), "refit");
     }
     await draw();
     kickExposureLoop();
   }
 
-  return { rebuildForSeed, go };
+  return { remember, rebuildForSeed, go };
 }
 
 function createHouseTour({ getView, draw, photoMode }) {
@@ -153,14 +148,18 @@ async function main() {
     onImmediateRedraw: () => draw(),
   });
 
+  const soundCtrl = createHouseSoundController({
+    getView: () => view,
+    getState: () => state,
+    doc: document,
+  });
+
   const writeHash = () => {
     history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);
   };
-  const apply = () => applyHouseState(view, state, surfaces.isDetailEnabled());
-  const remember = () => {
-    const p = view.pose();
-    state = { ...state, at: { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch } };
-    writeHash();
+  const apply = () => {
+    applyHouseState(view, state, surfaces.isDetailEnabled());
+    soundCtrl.syncDoors();
   };
 
   const viewProxy = {
@@ -171,22 +170,13 @@ async function main() {
   };
   const exposureLoop = createExposureLoop(viewProxy, requestRedraw);
   const kickExposureLoop = () => exposureLoop.kick();
-  const { rebuildForSeed, go } = createHouseNavigation({
-    House,
-    exec,
-    scannedModels,
+  const { remember, rebuildForSeed, go } = createHouseStateTransitions({
+    House, scannedModels, exec, photoMode, surfaces, soundCtrl, drawLoop,
     getView: () => view,
     setView: (next) => { view = next; },
     getState: () => state,
     setState: (next) => { state = next; },
-    drawLoop,
-    surfaces,
-    photoMode,
-    apply,
-    remember,
-    writeHash,
-    draw,
-    kickExposureLoop,
+    apply, draw, kickExposureLoop, writeHash,
   });
 
   wireHouseInteractions({
@@ -209,6 +199,7 @@ async function main() {
     draw,
     requestRedraw,
     kickExposureLoop,
+    onSound: soundCtrl.toggle,
     onMotion: () => photoMode.notifyMotion(),
   });
   const tourCtrl = createHouseTour({ getView: () => view, draw, photoMode });

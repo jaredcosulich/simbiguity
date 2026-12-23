@@ -158,6 +158,19 @@ export function walkClass(w, check, utf8) {
       return utf8.decode(new Uint8Array(w.memory.buffer, w.walk_target_label_ptr(this.handle), len));
     }
 
+    /** Encoded `AcousticLayout` `Float64Array` describing the walk room and floor patches. */
+    acousticLayout() {
+      if (
+        typeof w.walk_acoustic_layout_len !== "function" ||
+        typeof w.walk_acoustic_layout_ptr !== "function"
+      ) {
+        return new Float64Array(0);
+      }
+      const len = check(w.walk_acoustic_layout_len(this.handle));
+      if (len <= 0) return new Float64Array(0);
+      return new Float64Array(w.memory.buffer, w.walk_acoustic_layout_ptr(this.handle), len).slice();
+    }
+
     free() { check(w.walk_free(this.handle)); }
   };
 }

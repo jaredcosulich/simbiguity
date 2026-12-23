@@ -63,6 +63,7 @@ export function createWalkLoop({
   remember,
   held,
   getTouchVector = null,
+  onSoundFrame = null,
   raf = (fn) => requestAnimationFrame(fn),
   yieldFrame = (fn) => setTimeout(() => requestAnimationFrame(fn), 16),
   onVsync = null,
@@ -91,16 +92,21 @@ export function createWalkLoop({
       walk.setInput(intent.forward, intent.strafe);
       auto = afterSteps(intent.auto, walk.advance(dt));
       costMs = draw(intervalMs);
-      lastDrawnEv = walk.readouts().ev100;
+      const after = walk.readouts();
+      lastDrawnEv = after.ev100;
+      onSoundFrame?.(after, dt);
       dirty = false;
-    } else if (exposureDt > 0 && typeof walk.stepExposure === "function") {
-      walk.stepExposure(exposureDt);
-      const afterEv = walk.readouts().ev100;
-      if (Number.isFinite(afterEv)) {
-        if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;
-        if (Math.abs(afterEv - lastDrawnEv) >= 0.02) {
-          costMs = draw(intervalMs);
-          lastDrawnEv = afterEv;
+    } else {
+      onSoundFrame?.(readouts, dt);
+      if (exposureDt > 0 && typeof walk.stepExposure === "function") {
+        walk.stepExposure(exposureDt);
+        const afterEv = walk.readouts().ev100;
+        if (Number.isFinite(afterEv)) {
+          if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;
+          if (Math.abs(afterEv - lastDrawnEv) >= 0.02) {
+            costMs = draw(intervalMs);
+            lastDrawnEv = afterEv;
+          }
         }
       }
     }

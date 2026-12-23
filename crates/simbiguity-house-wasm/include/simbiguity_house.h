@@ -23,6 +23,12 @@ extern "C" {
 /* Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else. */
 uint32_t house_abi_version(void);
 
+/* Number of `f64` values in the house's encoded [`simbiguity_geometry::AcousticLayout`]. */
+int32_t house_acoustic_layout_len(uint32_t h);
+
+/* Pointer to the house's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
+const double* house_acoustic_layout_ptr(uint32_t h);
+
 /* Address of the frame [`house_encode`] wrote. */
 const uint32_t* house_commands_ptr(uint32_t h);
 

@@ -131,6 +131,19 @@ export function readHouseReadouts(w, check, h, parseReadouts) {
   return parseReadouts(new Float64Array(w.memory.buffer, w.house_readouts_ptr(h), len));
 }
 
+/** Copies the house's encoded `AcousticLayout` `Float64Array` out of WASM linear memory. */
+export function readHouseAcousticLayout(w, check, h) {
+  if (
+    typeof w.house_acoustic_layout_len !== "function" ||
+    typeof w.house_acoustic_layout_ptr !== "function"
+  ) {
+    return new Float64Array(0);
+  }
+  const len = check(w.house_acoustic_layout_len(h));
+  if (len <= 0) return new Float64Array(0);
+  return new Float64Array(w.memory.buffer, w.house_acoustic_layout_ptr(h), len).slice();
+}
+
 /** Copies the 28-float WebGPU Photo Mode camera block out of house WASM linear memory. */
 export function readHouseTraceCamera(w, check, h, width, height) {
   const len = check(w.house_trace_camera(h, width, height));

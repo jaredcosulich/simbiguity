@@ -903,8 +903,8 @@
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/demo.js::main",
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/js/device-tier.test.js::__file_root__"
       ],
       "imports": [
@@ -974,8 +974,7 @@
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/house/demo.js::main",
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/js/device-tier.test.js::__file_root__"
       ],
       "imports": [
@@ -1257,7 +1256,7 @@
         "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
         "site/js/early-start.test.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/worker-gpu-queue.js::resolveWorkerInitPayload"
+        "site/js/engines/worker-client.js::SimWorkerClient"
       ],
       "imports": [
         "site/js/early-start.js::normalizeUrl"
@@ -1572,6 +1571,15 @@
       "imports": [],
       "name": "loadFlagshipScannedModel"
     },
+    "site/js/flagship-bridge-io.js::readFlagshipAcousticLayout": {
+      "filePath": "site/js/flagship-bridge-io.js",
+      "importedBy": [
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
+        "site/js/flagship-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readFlagshipAcousticLayout"
+    },
     "site/js/flagship-bridge-io.js::readFlagshipCommands": {
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
@@ -1785,6 +1793,7 @@
       "imports": [
         "site/js/flagship-bridge-io.js::bakeFlagshipProbes",
         "site/js/flagship-bridge-io.js::computeRenderPhotoNoise",
+        "site/js/flagship-bridge-io.js::readFlagshipAcousticLayout",
         "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
         "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
         "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
@@ -1842,6 +1851,7 @@
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
         "site/js/flagship-bridge-io.js::loadFlagshipBake",
         "site/js/flagship-bridge-io.js::loadFlagshipScannedModel",
+        "site/js/flagship-bridge-io.js::readFlagshipAcousticLayout",
         "site/js/flagship-bridge-io.js::readFlagshipCommands",
         "site/js/flagship-bridge-io.js::readFlagshipMeshes",
         "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
@@ -2007,7 +2017,7 @@
         "site/demos/sea/worker-loop.test.js::__file_root__",
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/js/demo-clock.test.js::__file_root__",
         "site/js/frame-pacer.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
@@ -3116,8 +3126,7 @@
     "site/js/gl-pace.js::glFenceDone": {
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/js/gl-pace.test.js::__file_root__"
       ],
       "imports": [],
@@ -4455,7 +4464,7 @@
     "site/js/house-bridge-io.js::computeHousePhotoNoise": {
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
-        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4479,6 +4488,15 @@
       "imports": [],
       "name": "loadHouseScannedModel"
     },
+    "site/js/house-bridge-io.js::readHouseAcousticLayout": {
+      "filePath": "site/js/house-bridge-io.js",
+      "importedBy": [
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
+        "site/js/house-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readHouseAcousticLayout"
+    },
     "site/js/house-bridge-io.js::readHouseCommands": {
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
@@ -4500,7 +4518,7 @@
     "site/js/house-bridge-io.js::readHousePhotoMaxSpp": {
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
-        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4509,7 +4527,7 @@
     "site/js/house-bridge-io.js::readHousePhotoNoiseTarget": {
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
-        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4563,7 +4581,7 @@
     "site/js/house-bridge-io.js::readHouseTraceCamera": {
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
-        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4595,6 +4613,20 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/js/house-bridge.js::buildHouseTraceAndAudioMethods": {
+      "filePath": "site/js/house-bridge.js",
+      "importedBy": [
+        "site/js/house-bridge.js::houseClass"
+      ],
+      "imports": [
+        "site/js/house-bridge-io.js::computeHousePhotoNoise",
+        "site/js/house-bridge-io.js::readHouseAcousticLayout",
+        "site/js/house-bridge-io.js::readHousePhotoMaxSpp",
+        "site/js/house-bridge-io.js::readHousePhotoNoiseTarget",
+        "site/js/house-bridge-io.js::readHouseTraceCamera"
+      ],
+      "name": "buildHouseTraceAndAudioMethods"
+    },
     "site/js/house-bridge.js::houseClass": {
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
@@ -4603,21 +4635,18 @@
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/house-bridge-io.js::computeHousePhotoNoise",
         "site/js/house-bridge-io.js::createHouseHandle",
         "site/js/house-bridge-io.js::loadHouseScannedModel",
         "site/js/house-bridge-io.js::readHouseCommands",
         "site/js/house-bridge-io.js::readHouseMeshes",
-        "site/js/house-bridge-io.js::readHousePhotoMaxSpp",
-        "site/js/house-bridge-io.js::readHousePhotoNoiseTarget",
         "site/js/house-bridge-io.js::readHousePose",
         "site/js/house-bridge-io.js::readHouseReadouts",
         "site/js/house-bridge-io.js::readHouseTextureBindings",
         "site/js/house-bridge-io.js::readHouseTextureNeeds",
         "site/js/house-bridge-io.js::readHouseTextures",
-        "site/js/house-bridge-io.js::readHouseTraceCamera",
         "site/js/house-bridge-io.js::setHouseTextureBudget",
         "site/js/house-bridge.js::HOUSE_SCANNED_MODELS",
+        "site/js/house-bridge.js::buildHouseTraceAndAudioMethods",
         "site/js/house-bridge.js::houseReadoutsFromArray"
       ],
       "name": "houseClass"
@@ -4649,6 +4678,7 @@
         "site/js/house-bridge-io.js::computeHousePhotoNoise",
         "site/js/house-bridge-io.js::createHouseHandle",
         "site/js/house-bridge-io.js::loadHouseScannedModel",
+        "site/js/house-bridge-io.js::readHouseAcousticLayout",
         "site/js/house-bridge-io.js::readHouseCommands",
         "site/js/house-bridge-io.js::readHouseMeshes",
         "site/js/house-bridge-io.js::readHousePhotoMaxSpp",
@@ -4846,8 +4876,7 @@
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/draw-queue.test.js::__file_root__",
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/js/input-latency.test.js::__file_root__"
       ],
       "imports": [
@@ -4888,8 +4917,7 @@
       "filePath": "site/js/input-latency.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/js/input-latency.test.js::__file_root__"
       ],
       "imports": [],
@@ -6119,7 +6147,7 @@
         "site/demos/softbodies/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::__file_root__",
         "site/demos/weather/demo.js::main",
         "site/demos/wildfire/demo.js::main",
         "site/demos/wind/demo.js::main",
@@ -6370,6 +6398,39 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/simbiguity-audio-world.js::WORLD_EVENT": {
+      "filePath": "site/js/simbiguity-audio-world.js",
+      "importedBy": [
+        "site/js/simbiguity-audio-world.js::buildAcousticsWorldMethods",
+        "site/js/simbiguity-audio-world.js::unpackWorldEvents",
+        "site/js/simbiguity-audio.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "WORLD_EVENT"
+    },
+    "site/js/simbiguity-audio-world.js::buildAcousticsWorldMethods": {
+      "filePath": "site/js/simbiguity-audio-world.js",
+      "importedBy": [
+        "site/js/simbiguity-audio.js::__file_root__",
+        "site/js/simbiguity-audio.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-audio-world.js::WORLD_EVENT",
+        "site/js/simbiguity-audio-world.js::unpackWorldEvents"
+      ],
+      "name": "buildAcousticsWorldMethods"
+    },
+    "site/js/simbiguity-audio-world.js::unpackWorldEvents": {
+      "filePath": "site/js/simbiguity-audio-world.js",
+      "importedBy": [
+        "site/js/simbiguity-audio-world.js::buildAcousticsWorldMethods",
+        "site/js/simbiguity-audio.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-audio-world.js::WORLD_EVENT"
+      ],
+      "name": "unpackWorldEvents"
+    },
     "site/js/simbiguity-audio.js::AcousticsBridge": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
@@ -6412,6 +6473,17 @@
       "imports": [],
       "name": "HEARD"
     },
+    "site/js/simbiguity-audio.js::__file_root__": {
+      "filePath": "site/js/simbiguity-audio.js",
+      "importedBy": [
+        "site/js/simbiguity-audio.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-audio-world.js::WORLD_EVENT",
+        "site/js/simbiguity-audio-world.js::buildAcousticsWorldMethods"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/simbiguity-audio.js::loadAudio": {
       "filePath": "site/js/simbiguity-audio.js",
       "importedBy": [
@@ -6426,9 +6498,12 @@
       "filePath": "site/js/simbiguity-audio.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/simbiguity-audio-world.js::buildAcousticsWorldMethods",
+        "site/js/simbiguity-audio-world.js::unpackWorldEvents",
         "site/js/simbiguity-audio.js::AcousticsBridge",
         "site/js/simbiguity-audio.js::AudioBridgeError",
         "site/js/simbiguity-audio.js::BANDS_HZ",
+        "site/js/simbiguity-audio.js::__file_root__",
         "site/js/simbiguity-audio.js::loadAudio"
       ],
       "name": "__file_root__"
@@ -6609,6 +6684,104 @@
         "site/js/simbiguity-render.js::Pick",
         "site/js/simbiguity-render.js::__file_root__",
         "site/js/simbiguity-render.js::readoutsFromArray"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/simbiguity-soundscape-graph.js::__file_root__": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/simbiguity-soundscape-graph.js::bindVisibilityPause": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js::createSoundscape",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindVisibilityPause"
+    },
+    "site/js/simbiguity-soundscape-graph.js::buildSoundscapeResources": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js::createSoundscape",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-soundscape-graph.js::createAudioBuffer"
+      ],
+      "name": "buildSoundscapeResources"
+    },
+    "site/js/simbiguity-soundscape-graph.js::createAudioBuffer": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape-graph.js::buildSoundscapeResources",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createAudioBuffer"
+    },
+    "site/js/simbiguity-soundscape-graph.js::normalizeSoundscapeReadouts": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js::createSoundscape",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "normalizeSoundscapeReadouts"
+    },
+    "site/js/simbiguity-soundscape-graph.js::scheduleSoundEvent": {
+      "filePath": "site/js/simbiguity-soundscape-graph.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js::createSoundscape",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "scheduleSoundEvent"
+    },
+    "site/js/simbiguity-soundscape.js::__file_root__": {
+      "filePath": "site/js/simbiguity-soundscape.js",
+      "importedBy": [
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-soundscape-graph.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/simbiguity-soundscape.js::createSoundscape": {
+      "filePath": "site/js/simbiguity-soundscape.js",
+      "importedBy": [
+        "site/demos/flagship-room/sound.js::createFlagshipSoundController",
+        "site/demos/house/sound.js::createHouseSoundController",
+        "site/demos/walk/sound.js::bindWalkSound",
+        "site/js/simbiguity-soundscape.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/simbiguity-soundscape-graph.js::bindVisibilityPause",
+        "site/js/simbiguity-soundscape-graph.js::buildSoundscapeResources",
+        "site/js/simbiguity-soundscape-graph.js::normalizeSoundscapeReadouts",
+        "site/js/simbiguity-soundscape-graph.js::scheduleSoundEvent"
+      ],
+      "name": "createSoundscape"
+    },
+    "site/js/simbiguity-soundscape.test.js::__file_root__": {
+      "filePath": "site/js/simbiguity-soundscape.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/sound.js::createFlagshipSoundController",
+        "site/demos/house/sound.js::createHouseSoundController",
+        "site/demos/walk/sound.js::bindWalkSound",
+        "site/js/simbiguity-soundscape-graph.js::bindVisibilityPause",
+        "site/js/simbiguity-soundscape-graph.js::buildSoundscapeResources",
+        "site/js/simbiguity-soundscape-graph.js::createAudioBuffer",
+        "site/js/simbiguity-soundscape-graph.js::normalizeSoundscapeReadouts",
+        "site/js/simbiguity-soundscape-graph.js::scheduleSoundEvent",
+        "site/js/simbiguity-soundscape.js::__file_root__",
+        "site/js/simbiguity-soundscape.js::createSoundscape"
       ],
       "name": "__file_root__"
     },
@@ -7060,7 +7233,6 @@
     "site/js/sw-core.js::normalizeSitePath": {
       "filePath": "site/js/sw-core.js",
       "importedBy": [
-        "site/js/sw-core.js::isolationHeaders",
         "site/js/sw-core.js::routeRequest",
         "site/js/sw-core.test.js::__file_root__",
         "site/js/sw-ops.js::applyManifestUpdate",
@@ -7169,11 +7341,9 @@
       "filePath": "site/js/sw-core.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/sw-core.js::ISOLATION_HEADERS",
         "site/js/sw-core.js::__file_root__",
         "site/js/sw-core.js::cacheNameForVersion",
         "site/js/sw-core.js::isNeverCachedPath",
-        "site/js/sw-core.js::isolationHeaders",
         "site/js/sw-core.js::normalizeSitePath",
         "site/js/sw-core.js::planUpdate",
         "site/js/sw-core.js::prunableVersions",
@@ -7182,7 +7352,6 @@
         "site/js/sw-core.js::shouldAttemptRegistration",
         "site/js/sw-core.js::versionForClient",
         "site/js/sw-core.js::versionFromCacheName",
-        "site/js/sw-core.js::withIsolationHeaders",
         "site/js/sw-ops.js::__file_root__",
         "site/js/sw-ops.js::applyManifestUpdate",
         "site/js/sw-ops.js::pruneUnused",
@@ -8223,8 +8392,7 @@
       "importedBy": [
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/controls.js::wireHouseInteractions",
-        "site/demos/walk/demo.js::main",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::bindWalkInputs",
         "site/js/touch-walk.test.js::__file_root__"
       ],
       "imports": [],
@@ -10485,6 +10653,7 @@
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/house/demo.js::createHouseStateTransitions",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
@@ -12965,7 +13134,6 @@
     },
     "site/js/command-decode.js": {
       "importedBy": [
-        "site/demos/analogies/analogies.js",
         "site/demos/sea/gpu-compute.js",
         "site/demos/sea/gpu-compute.test.js",
         "site/integration/analogies.test.js",
@@ -13162,7 +13330,7 @@
         "site/js/early-start.test.js",
         "site/js/engines/bridge.js",
         "site/js/engines/bridge.test.js",
-        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-client.js",
         "site/js/webgl2-executor.js"
       ],
       "imports": [
@@ -14320,6 +14488,13 @@
         "site/js/simbiguity-audio-mixer.js"
       ]
     },
+    "site/js/simbiguity-audio-world.js": {
+      "importedBy": [
+        "site/js/simbiguity-audio.js",
+        "site/js/simbiguity-audio.test.js"
+      ],
+      "imports": []
+    },
     "site/js/simbiguity-audio.js": {
       "importedBy": [
         "site/demos/acoustics/components/band-table.js",
@@ -14327,11 +14502,14 @@
         "site/js/engines/audio.js",
         "site/js/simbiguity-audio.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/simbiguity-audio-world.js"
+      ]
     },
     "site/js/simbiguity-audio.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/simbiguity-audio-world.js",
         "site/js/simbiguity-audio.js"
       ]
     },
@@ -14383,6 +14561,34 @@
       "importedBy": [],
       "imports": [
         "site/js/simbiguity-render.js"
+      ]
+    },
+    "site/js/simbiguity-soundscape-graph.js": {
+      "importedBy": [
+        "site/js/simbiguity-soundscape.js",
+        "site/js/simbiguity-soundscape.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/simbiguity-soundscape.js": {
+      "importedBy": [
+        "site/demos/flagship-room/sound.js",
+        "site/demos/house/sound.js",
+        "site/demos/walk/sound.js",
+        "site/js/simbiguity-soundscape.test.js"
+      ],
+      "imports": [
+        "site/js/simbiguity-soundscape-graph.js"
+      ]
+    },
+    "site/js/simbiguity-soundscape.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/sound.js",
+        "site/demos/house/sound.js",
+        "site/demos/walk/sound.js",
+        "site/js/simbiguity-soundscape-graph.js",
+        "site/js/simbiguity-soundscape.js"
       ]
     },
     "site/js/simbiguity-waves.js": {

@@ -6,18 +6,13 @@
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{
-    LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, Scene, Shadow,
-};
+use simbiguity_render::{Look, Material, MeshId, NodeId, ProbeGrid, Scene, Shadow};
 
 use crate::indirect_scene::{make_foyer_probes, Foyer, BULB_LIT, FOYER, WALL};
 use crate::surface_weather_scenes::{
-    add_at, add_slab_one, add_slabs, add_unit_cube, cat_raw, cat_raw_tinted,
+    add_at, add_point_light, add_slab_one, add_slabs, add_sphere, add_sun_light, add_unit_cube,
+    cat_raw, cat_raw_tinted,
 };
-
-fn add_slab(s: &mut Scene, cube: MeshId, min: Vec3, max: Vec3, material: Material) -> NodeId {
-    add_slab_one(s, cube, min, max, material)
-}
 
 fn lamp_glass(color: [f32; 3]) -> Material {
     Material::unlit(color).with_emissive(1.0)
@@ -70,7 +65,7 @@ fn build_sofa_furnishings(s: &mut Scene, cube: MeshId) {
     ];
     add_slabs(s, cube, &[sofa_wood, red_sofa, rug], FURNISHINGS);
 
-    let orb = s.add_mesh(Mesh::sphere(0.14, 16, 24));
+    let orb = add_sphere(s, 0.14, 16, 24);
     add_at(s, orb, Vec3::new(0.58, 0.70, -4.90), brass);
 }
 
@@ -89,7 +84,7 @@ fn build_sofa_pendant_lamp(
         (0.012, lamp_at.y + 0.08, h),
         (0.18, lamp_at.y + 0.06, lamp_at.y + 0.14),
     ] {
-        let id = add_slab(
+        let id = add_slab_one(
             s,
             cube,
             Vec3::new(lamp_at.x - half, y0, lamp_at.z - half),
@@ -114,7 +109,7 @@ pub fn sofa_studio() -> Foyer {
     s.ambient_lux = 12.0;
     s.clear = [0.45, 0.62, 0.88, 1.0];
     let cube = add_unit_cube(&mut s);
-    let bulb = s.add_mesh(Mesh::sphere(0.06, 10, 14));
+    let bulb = add_sphere(&mut s, 0.06, 10, 14);
 
     build_sofa_room_shell(&mut s, cube);
     build_sofa_furnishings(&mut s, cube);
@@ -122,17 +117,13 @@ pub fn sofa_studio() -> Foyer {
     let (bulb_node, lamp_nodes) = build_sofa_pendant_lamp(&mut s, cube, bulb, lamp_at);
 
     let lamp_lumens = 6_000.0;
-    s.lights.push(LightSource::Point {
-        position: lamp_at,
-        lumens: lamp_lumens,
-        range: 0.0,
-        color: [1.0, 0.92, 0.80],
-    });
-    s.lights.push(LightSource::Sun {
-        direction: Vec3::new(0.93, 0.36, 0.04).normalize().unwrap_or(Vec3::Y),
-        lux: 36_000.0,
-        color: [1.0, 0.98, 0.95],
-    });
+    add_point_light(&mut s, lamp_at, lamp_lumens, 0.0, [1.0, 0.92, 0.80]);
+    add_sun_light(
+        &mut s,
+        Vec3::new(0.93, 0.36, 0.04),
+        36_000.0,
+        [1.0, 0.98, 0.95],
+    );
     for (light, size) in [(0, 0.06), (1, 0.009)] {
         s.shadows.push(Shadow { light, size });
     }
@@ -150,6 +141,7 @@ pub fn sofa_studio() -> Foyer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use simbiguity_render::LightSource;
 
     /// Verifies sofa_studio contains the crimson sofa, glossy floor, movable
     /// pendant lamp, sunlit east window sun light, and an interior probe grid.

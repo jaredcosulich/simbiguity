@@ -43,6 +43,13 @@ pub mod raster;
 pub mod render;
 pub mod state;
 pub mod status;
+pub mod world;
+
+pub use world::{
+    audio_world_bank_count, audio_world_bank_len, audio_world_bank_ptr, audio_world_events_ptr,
+    audio_world_ir_count, audio_world_ir_len, audio_world_ir_ptr, audio_world_layout_buf,
+    audio_world_load, audio_world_set_portal, audio_world_step, world_event, WORLD_EVENT_STRIDE,
+};
 
 use std::cell::RefCell;
 use std::string::ToString;

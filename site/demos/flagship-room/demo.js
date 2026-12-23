@@ -21,6 +21,7 @@ import {
   yieldTask,
 } from "./room-lifecycle.js";
 import { wireFlagshipInteractions } from "./session.js";
+import { createFlagshipSoundController } from "./sound.js";
 import { governorReplayFromHash, motionReplayFromHash } from "./state.js";
 
 /** Builds the GI-mode and baked-lightmap toggle callbacks for flagship interactions. */
@@ -265,6 +266,17 @@ async function main() {
       photo.stop();
     },
   });
+  const soundCtrl = createFlagshipSoundController({
+    getView: () => view,
+    getSeed: () => state.seed,
+    isBreezeActive: () => loop.isBreezeActive(),
+    doc: document,
+  });
+  const rebuildWithSound = async (...args) => {
+    const res = await rebuild(...args);
+    soundCtrl.refreshLayout();
+    return res;
+  };
   wireFlagshipInteractions({
     doc: document,
     win: window,
@@ -281,7 +293,8 @@ async function main() {
     },
     loop,
     photo,
-    rebuild,
+    rebuild: rebuildWithSound,
+    onToggleSound: soundCtrl.toggle,
     onUserInput: () => {
       tourCtrl?.stop();
       giSettle.cancel();

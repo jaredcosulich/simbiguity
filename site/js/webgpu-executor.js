@@ -31,6 +31,11 @@ import {
   readWgpuPreTonemapHdr,
 } from "./wgpu-readback.js";
 import {
+  ensureExecutorCausticEngine,
+  getExecutorCausticStats,
+  syncExecutorCausticSceneBuffers,
+} from "./wgpu-caustic-map.js";
+import {
   ensureExecutorGiEngine,
   setExecutorGiQuality,
   setExecutorRtGiEnabled,
@@ -295,6 +300,12 @@ function runExecutorFrame(exec, words) {
   flushFrameEncoder(exec, frame, false);
 }
 
+async function uploadExecutorTraceSceneSynced(exec, bytes, options) {
+  const res = await uploadExecutorTraceScene(exec, bytes, options);
+  syncExecutorCausticSceneBuffers(exec);
+  return res;
+}
+
 /** WebGPU draw-command buffer executor at full API and visual parity with `WebGL2Executor`. */
 export class WebGPUExecutor {
   /** Fetches all WGSL shader sources, configures the canvas context, and returns a ready executor. */
@@ -302,13 +313,9 @@ export class WebGPUExecutor {
     if (!canvas || !device) throw new Error("WebGPU canvas and device are required");
     const sources = await loadWgslSources(options);
     const modules = new Map();
-    // Verify shaders BEFORE calling canvas.getContext("webgpu") so a compile
-    // error never locks the canvas against falling back to WebGL2.
     if (options.verifyShaders !== false) await precompileModules(device, modules, sources);
     const exec = new WebGPUExecutor(canvas, adapter, device, sources, { ...options, modules });
-    if (options.prewarm !== false) {
-      exec.prewarmPipelines(options.prewarmKeys);
-    }
+    if (options.prewarm !== false) exec.prewarmPipelines(options.prewarmKeys);
     return exec;
   }
 
@@ -319,103 +326,56 @@ export class WebGPUExecutor {
     this.#pacer = createWgpuFramePacer(device, (words) => runExecutorFrame(this, words));
   }
 
-  /** Pre-compiles core PBR & HDR pass shader modules and checks compilation info. */
-  async precompileCoreModules() {
-    await precompileModules(this.device, this.modules, this.sources);
-  }
-
-  /** Compiles render pipeline variants asynchronously via `createRenderPipelineAsync`. */
+  async precompileCoreModules() { await precompileModules(this.device, this.modules, this.sources); }
   prewarmPipelines(keys = undefined) { return startExecutorPrewarm(this, keys); }
-
-  /** Resolves once all in-flight asynchronous pipeline prewarm tasks have settled. */
   waitForPrewarm() { return this.prewarmPromise ?? Promise.resolve({ warmed: 0, failed: 0, total: 0 }); }
-
-  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent, lightmap UVs, and skinning). */
   uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
     uploadExecutorMesh(this, id, vertices, indices, surface, lightmapUvs, skin);
   }
-
-  /** Whether mesh `id` has been uploaded. */
   hasMesh(id) { return this.meshes.has(id); }
-
-  /** Uploads (or replaces) RGBA8 / SRGB8_ALPHA8 2D texture `id` with mipmaps. */
   uploadTexture(id, width, height, pixels, srgb) {
     replaceWgpuTexture(this, id, createWgpuTexture(this.device, width, height, pixels, srgb));
   }
-
-  /** Uploads (or updates in place) a 2D `rgba16float` texture `id` from packed binary16 `Uint16Array` words. */
-  uploadHalfFloatTexture(id, width, height, halfPixels) {
-    uploadExecutorHalfFloat(this, id, width, height, halfPixels);
-  }
-
-  /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this device supports. */
+  uploadHalfFloatTexture(id, width, height, halfPixels) { uploadExecutorHalfFloat(this, id, width, height, halfPixels); }
   supportedCompressedFormats() { return querySupportedCompressedFormats(this.device); }
-
-  /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
   uploadCompressedTexture(id, mips, formatTag, srgb) {
     replaceWgpuTexture(this, id, createWgpuCompressedTexture(this.device, mips, formatTag, srgb));
   }
-
-  /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
   uploadMipChainTexture(id, mips, srgb) {
     replaceWgpuTexture(this, id, createWgpuMipChainTexture(this.device, mips, srgb));
   }
-
-  /** Allocates mipmapped GPU storage once for texture `id` at `topDim` with `levels`. */
   allocateStreamedTexture(id, formatTag, srgb, topDim, levels) {
     allocateWgpuStreamedSlot(this, id, formatTag, srgb, topDim, levels, replaceWgpuTexture);
   }
-
-  /** Writes one mip level into a previously allocated streamed texture slot `id`. */
-  writeStreamedLevel(id, level, mip) {
-    writeWgpuStreamedSlot(this, id, level, mip, invalidateGroup1BindGroupCache);
-  }
-
-  /** Releases or shrinks streamed texture `id` (`keepTopDim > 0` reallocates smaller). */
+  writeStreamedLevel(id, level, mip) { writeWgpuStreamedSlot(this, id, level, mip, invalidateGroup1BindGroupCache); }
   releaseStreamedTexture(id, keepTopDim = 0) {
     releaseWgpuStreamedSlot(this, id, keepTopDim, replaceWgpuTexture, invalidateGroup1BindGroupCache);
   }
-
-  /** Attaches a GPU-resident `GPUTexture` directly to slot `id` with zero CPU readback. */
   attachExternalTexture(id, texture, view = null, width = 0, height = 0, srgb = false) {
     attachExecutorExternalTexture(this, id, texture, view, width, height, srgb);
   }
-
   detachExternalTexture(id) { detachExecutorExternalTexture(this, id); }
   hasExternalTexture(id) { return Boolean(this.textures.get(id)?.external); }
-
-  /** Compatibility timer view mirroring `WebGL2Executor.gpuTimer` for paced demos. */
   get gpuTimer() { return { busy: () => false, lastMs: () => this.lastMeasuredGpuMs }; }
-
-  /** Uploads (or refreshes in place) 3D density volume `id`. */
   uploadVolume(id, width, height, depth, data, repeat = false) {
     uploadExecutorVolume(this, id, width, height, depth, data, repeat);
   }
-
-  /** Attaches a GPU-resident 3D `GPUTexture` directly to volume slot `id` with zero CPU readback. */
   attachExternalVolume(id, texture, view = null, width = 0, height = 0, depth = 0) {
     attachExecutorExternalVolume(this, id, texture, view, width, height, depth);
   }
-
   detachExternalVolume(id) { detachExecutorExternalVolume(this, id); }
   hasExternalVolume(id) { return Boolean(this.volumes.get(id)?.external); }
-
-  /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.lastMeasuredGpuMs; }
-  /** Polls the latest completed GPU frustum-cull compute time in milliseconds, or `null`. */
   lastCullGpuMsValue() { return this.lastCullGpuMs; }
-  /** Reads back the GPU `DrawIndexedIndirectArgs` for cached static segment `segmentId`. */
   readSegmentIndirectArgs(segmentId) { return readSegmentIndirectArgs(this, segmentId); }
-  /** Verifies GPU frustum-cull agreement with CPU `planes_intersect_aabb` and measures advisory Hi-Z occlusion potential. */
   evaluateSegmentCullAndHiz(segmentId = 0, opts = {}) { return evaluateSegmentCullAndHiz(this, segmentId, opts); }
-  /** Returns and clears the production segment-miss flag set when an unknown segment replay occurs. */
   consumeSegmentMiss() { return consumeExecutorSegmentMiss(this); }
-  /** Returns cumulative segment record/replay/re-record/cull dispatch counters. */
   getSegmentStats() { return { ...this.segmentStats }; }
-  /** Resets cumulative segment counters. */
   resetSegmentStats() { this.segmentStats = { recorded: 0, replayed: 0, rerecorded: 0, cullDispatches: 0 }; }
   ensureGiEngine(options = {}) { return ensureExecutorGiEngine(this, options); }
-  uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
+  ensureCausticEngine(options = {}) { return ensureExecutorCausticEngine(this, options); }
+  uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceSceneSynced(this, bytes, options); }
+  causticStats() { return getExecutorCausticStats(this); }
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
   setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }
   setRtGiScale(scale) { setExecutorRtGiScale(this, scale); }
@@ -432,31 +392,14 @@ export class WebGPUExecutor {
   ensureScreenDepth(width, height) { ensureExecutorScreenDepth(this, width, height); }
   ensureTargetValues(id, width, height, format) { ensureExecutorTarget(this, id, width, height, format); }
   ensureTarget(c) { ensureExecutorTarget(this, c.id, c.width, c.height, c.format); }
-
   getTarget(id) {
     const t = this.targets.get(id);
     if (!t) throw new CommandBufferError(`render target ${id} was never created`);
     return t;
   }
-
-  /** Replays one draw-command buffer frame synchronously onto the WebGPU queue. */
-  execute(words) {
-    this.#pacer.invalidate();
-    runExecutorFrame(this, words);
-  }
-
-  /** Resolves once the previous paced GPU frame's work has completed. */
+  execute(words) { this.#pacer.invalidate(); runExecutorFrame(this, words); }
   whenSlotFree() { return this.#pacer.whenSlotFree(); }
-
-  /** Submits one paced frame and calls `onDone(now)` when GPU work finishes. */
   submitPaced(words, onDone) { return this.#pacer.submit(words, onDone); }
-
-  /** Replays one frame asynchronously with at most one GPU frame in flight. */
   executePaced(words, onDone) { return this.#pacer.executePaced(words, onDone); }
-
-  /** Releases all GPU buffers, textures, and query sets owned by this executor. */
-  destroy() {
-    this.#pacer.invalidate();
-    destroyExecutorResources(this);
-  }
+  destroy() { this.#pacer.invalidate(); destroyExecutorResources(this); }
 }

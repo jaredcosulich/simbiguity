@@ -48,6 +48,7 @@ uniform int u_lightCount;
 // sharing unit 12. crates/simbiguity-render/src/projector.rs is the CPU reference.
 uniform sampler2D u_projMap;
 uniform vec4 u_cloudShadow; // xy anchor xz, z inv_span, w active (>0.5)
+uniform mat4 u_causticMap;  // col 0/1 light-space uv, col 2 sun+w_emit, col 3.x mode (0/1/2)
 // Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
 // generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut), or when
 // u_lightLutParams.w > 0.5 the combined RGBA16F LTC + IES lighting LUT
@@ -2549,6 +2550,16 @@ void main() {
           vec2 cuv = (v_world.xz - u_cloudShadow.xy) * u_cloudShadow.z + 0.5;
           if (all(greaterThanEqual(cuv, vec2(0.0))) && all(lessThanEqual(cuv, vec2(1.0)))) {
             eBack *= textureLod(u_projMap, cuv, 0.0).r;
+          }
+        }
+        if (u_causticMap[3].x > 0.5) {
+          float cu = dot(v_world, u_causticMap[0].xyz) + u_causticMap[0].w;
+          float cv = dot(v_world, u_causticMap[1].xyz) + u_causticMap[1].w;
+          if (cu >= 0.0 && cu <= 1.0 && cv >= 0.0 && cv <= 1.0) {
+            vec3 cRatio = u_causticMap[3].x > 1.5
+              ? textureLod(u_reflProbes, vec2(cu, cv), 0.0).rgb
+              : textureLod(u_projMap, vec2(cu, cv), 0.0).rgb;
+            tint *= cRatio;
           }
         }
       } else {

@@ -152,6 +152,16 @@ pub struct FrameBuf {
     /// Persistent GPU-driven static segment cache and opt-in flag (`gpu_driven`).
     #[cfg(feature = "gpu-driven")]
     pub static_segments: StaticSegments,
+    /// Last [`crate::trace::CausticFrame::revision`] for which a caustic map
+    /// build op was emitted on this buffer (`None` until first build or after
+    /// caustics are disabled). Kept across frames so walking emits 0 rebuilds.
+    #[cfg(feature = "caustics")]
+    pub caustic_revision_sent: Option<u64>,
+    /// Whether the previous frame emitted caustic uniforms on this buffer, so
+    /// disabling [`Scene::caustics`] clears `Uniform::CausticMap` once while
+    /// scenes without caustics emit zero extra words.
+    #[cfg(feature = "caustics")]
+    pub(crate) caustics_active: bool,
 }
 
 impl FrameBuf {
@@ -456,6 +466,16 @@ fn encode_inner(
         buf.refl_probes_active = active;
         emit
     };
+    #[cfg(feature = "caustics")]
+    let emit_caustics = {
+        let active = scene.caustics.is_some();
+        let emit = active || buf.caustics_active;
+        buf.caustics_active = active;
+        if !active {
+            buf.caustic_revision_sent = None;
+        }
+        emit
+    };
     #[cfg(feature = "reflection-probes")]
     gi::upload_reflection_probes(scene, &mut buf.refl_probes_sent, out);
     let has_light_lut = gi::upload_light_lut(scene, buf, out);
@@ -500,6 +520,8 @@ fn encode_inner(
         has_foliage: false,
         #[cfg(feature = "reflection-probes")]
         emit_refl_probes,
+        #[cfg(feature = "caustics")]
+        emit_caustics,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -591,6 +613,8 @@ fn encode_inner(
     if let Some(p) = &hdr {
         enc.encode_cloud_shadow_pass(p, eye);
     }
+    #[cfg(feature = "caustics")]
+    enc.encode_caustic_map_pass(&mut buf.caustic_revision_sent);
     match &hdr {
         Some(p) => p.begin_with(gi || has_sss, enc.out),
         None => enc.out.push_op2(2, w, h),
@@ -1086,6 +1110,10 @@ struct Encoder<'a> {
     /// now, or clearing the uniform once after reflection probes were removed).
     #[cfg(feature = "reflection-probes")]
     emit_refl_probes: bool,
+    /// Whether caustic map uniforms must be emitted this frame (active now, or
+    /// clearing the uniform once after `scene.caustics` was removed).
+    #[cfg(feature = "caustics")]
+    emit_caustics: bool,
 }
 
 impl Encoder<'_> {
@@ -1225,6 +1253,8 @@ impl Encoder<'_> {
                 };
                 o.push_vec4(Uniform::LightLutParams, light_lut_params);
                 self.push_cloud_shadow_uniform();
+                #[cfg(feature = "caustics")]
+                self.push_caustic_map_uniform();
             }
             self.shadows
                 .push_uniforms_with_frame(self.shadow_frame, self.out);
@@ -1415,6 +1445,63 @@ impl Encoder<'_> {
     #[cfg(not(feature = "clouds"))]
     fn push_cloud_shadow_uniform(&mut self) {
         self.out.push_vec4_zero(Uniform::CloudShadow);
+    }
+
+    /// Emits a `Program`-less [`crate::Command::BuildCausticMap`] op before
+    /// the main scene pass only when `scene.caustics` carries a new revision.
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    fn encode_caustic_map_pass(&mut self, revision_sent: &mut Option<u64>) {
+        let Some(cfg) = self.scene.caustics else {
+            return;
+        };
+        if *revision_sent == Some(cfg.frame.revision) {
+            return;
+        }
+        *revision_sent = Some(cfg.frame.revision);
+        // Build uses world-space coordinates matching the uploaded WGPT BVH.
+        let frame_mat = cfg.frame.uniform_mat4(Vec3::ZERO, 1.0);
+        self.out.push_build_caustic_map(
+            crate::pipeline::CAUSTIC_MAP_TARGET,
+            cfg.resolution,
+            cfg.photons_per_texel,
+            cfg.seed,
+            cfg.frame.revision,
+            &frame_mat,
+        );
+    }
+
+    /// Binds `Uniform::CausticMap` and [`crate::Command::BindCausticMap`] using
+    /// the Rust slot policy (`t_projMap` when neither clouds nor a projector is
+    /// active, dedicated slot otherwise).
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    fn push_caustic_map_uniform(&mut self) {
+        if !self.emit_caustics {
+            return;
+        }
+        if let Some(cfg) = self.scene.caustics {
+            #[cfg(feature = "clouds")]
+            let has_clouds = active_clouds(self.scene).is_some();
+            #[cfg(not(feature = "clouds"))]
+            let has_clouds = false;
+            let has_projector = self
+                .scene
+                .lights
+                .iter()
+                .any(|l| l.projected_image().is_some());
+            let slot = crate::trace::caustic_map::caustic_texture_slot(has_clouds, has_projector);
+            let mode = match slot {
+                crate::trace::caustic_map::CausticTextureSlot::SharedProjMap => 1.0,
+                crate::trace::caustic_map::CausticTextureSlot::Dedicated => 2.0,
+            };
+            let mat = cfg.frame.uniform_mat4(self.origin, mode);
+            self.out.push_mat4(Uniform::CausticMap, &mat);
+            self.out
+                .push_bind_caustic_map(crate::pipeline::CAUSTIC_MAP_TARGET, slot as u32);
+        } else {
+            self.out.push_mat4(Uniform::CausticMap, &[0.0; 16]);
+        }
     }
 
     /// Bakes the 2D cloud shadow map before the main scene pass when clouds

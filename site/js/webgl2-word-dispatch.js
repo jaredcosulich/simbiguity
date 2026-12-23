@@ -8,6 +8,7 @@ import {
   HEIGHT_UNIT,
   LUT_UNIT,
   PROJECTOR_UNIT,
+  REFL_PROBES_UNIT,
   attachCubeFace,
   attachShadowLayer,
   bindCloudDetailAtlas,
@@ -215,6 +216,16 @@ function dispatchGlTargetWord(exec, gl, op, words, p) {
     case 29: // cloudShadow
       bindCloudShadowTarget(gl, exec.getTarget(words[p]), words[p]);
       return true;
+    case 48: // buildCausticMap (CPU fallback on WebGL2; records latest revision)
+      exec._lastCausticRevisionKey = `${words[p + 4]}:${words[p + 5]}`;
+      return true;
+    case 49: { // bindCausticMap
+      const unit = words[p + 1] === 1 ? REFL_PROBES_UNIT : PROJECTOR_UNIT;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, exec.causticMap ? exec.causticMap.tex : exec.neutral[0]);
+      gl.activeTexture(gl.TEXTURE0);
+      return true;
+    }
     default:
       return false;
   }

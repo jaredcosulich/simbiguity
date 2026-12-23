@@ -61,26 +61,33 @@ fn fallback_scanned_prop(id: &str, seed: u64) -> Prop {
         [0.0, 0.26],
     ];
 
-    let mut prop = Prop::new();
-    let (mesh, mat, tint) = if id == "alarm_clock" {
-        let body = TriMesh::bevelled_cylinder(0.056, 0.044, 0.004, 14, 2).transformed(&Transform {
+    const CLOCK_PROF: &[[f32; 2]] = &[
+        [0.0, -0.022],
+        [0.052, -0.022],
+        [0.056, -0.018],
+        [0.056, 0.018],
+        [0.052, 0.022],
+        [0.0, 0.022],
+    ];
+    let (profile, mat, tint) = match id {
+        "alarm_clock" => (CLOCK_PROF, "brushed-steel", [1.0, 1.0, 1.0]),
+        "brass_vase" => (BRASS_VASE, "brass", [1.0, 0.96, 0.88]),
+        "brass_lantern" => (BRASS_LANTERN, "brass", [1.0, 0.94, 0.82]),
+        _ => (CERAMIC_VASE, "porcelain", [0.92, 0.90, 0.85]),
+    };
+    let mut pts = Vec::with_capacity(profile.len());
+    for &[r, y] in profile {
+        pts.push([f64::from(r), f64::from(y)]);
+    }
+    let mut mesh = TriMesh::lathe(&pts, 14);
+    if id == "alarm_clock" {
+        mesh = mesh.transformed(&Transform {
             position: Vec3::new(0.0, 0.056, 0.0),
             rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
             ..Transform::IDENTITY
         });
-        (body, "brushed-steel", [1.0, 1.0, 1.0])
-    } else {
-        let (profile, mat, tint) = match id {
-            "brass_vase" => (BRASS_VASE, "brass", [1.0, 0.96, 0.88]),
-            "brass_lantern" => (BRASS_LANTERN, "brass", [1.0, 0.94, 0.82]),
-            _ => (CERAMIC_VASE, "porcelain", [0.92, 0.90, 0.85]),
-        };
-        let mut pts = [[0.0f64; 2]; 7];
-        for (dst, &[r, y]) in pts.iter_mut().zip(profile) {
-            *dst = [f64::from(r), f64::from(y)];
-        }
-        (TriMesh::lathe(&pts, 14), mat, tint)
-    };
+    }
+    let mut prop = Prop::new();
     prop.push_part(PropPart::new(mesh, mat, Finish::Polished, seed).with_tint(tint));
     prop
 }
@@ -127,6 +134,7 @@ pub(super) fn place_dressed_clutter(
         ([1.24, 0.08, -0.10], [0.18, 0.14, 0.22], 0),
         ([1.08, 0.06, 0.16], [0.13, 0.10, 0.13], 0),
         ([1.42, 0.16, 0.28], [0.11, 0.18, 0.11], 0),
+        ([1.22, 0.06, 0.40], [0.09, 0.08, 0.09], 0),
         ([1.64, 0.14, 0.26], [0.13, 0.18, 0.13], 1),
         ([1.98, 0.05, 0.30], [0.10, 0.08, 0.10], 1),
     ];

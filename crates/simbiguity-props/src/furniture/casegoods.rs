@@ -8,8 +8,8 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 
 use crate::{
-    append_at, append_bevel_box, append_bevel_boxes, append_transformed, bevel_box, check_positive,
-    ConvexPart, Imperfection, Prop, PropError, SlidingPart,
+    append_at, append_bevel_box, append_bevel_boxes_f32, append_transformed, bevel_box,
+    check_positive, ConvexPart, Imperfection, Prop, PropError, SlidingPart,
 };
 
 use super::turned_leg_mesh;
@@ -43,13 +43,20 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
     );
 
     let apron_y = height - top_thick - apron_h * 0.5 + 0.004;
+    let (ayf, ixf, izf, ahf, atf) = (
+        apron_y as f32,
+        inset_x as f32,
+        inset_z as f32,
+        apron_h as f32,
+        apron_t as f32,
+    );
     let aprons = [
-        ([0.0, apron_y, inset_z], [inset_x * 2.0, apron_h, apron_t]),
-        ([0.0, apron_y, -inset_z], [inset_x * 2.0, apron_h, apron_t]),
-        ([inset_x, apron_y, 0.0], [apron_t, apron_h, inset_z * 2.0]),
-        ([-inset_x, apron_y, 0.0], [apron_t, apron_h, inset_z * 2.0]),
+        ([0.0, ayf, izf], [ixf * 2.0, ahf, atf]),
+        ([0.0, ayf, -izf], [ixf * 2.0, ahf, atf]),
+        ([ixf, ayf, 0.0], [atf, ahf, izf * 2.0]),
+        ([-ixf, ayf, 0.0], [atf, ahf, izf * 2.0]),
     ];
-    append_bevel_boxes(&mut wood, &aprons, 0.003, 2);
+    append_bevel_boxes_f32(&mut wood, &aprons, 0.003, 2);
 
     let mut brass = TriMesh::default();
     let leg_positions = [
@@ -61,11 +68,11 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
     for (i, pos) in leg_positions.into_iter().enumerate() {
         let leg = turned_leg_mesh(leg_h, 0.018, 0.028, seed.wrapping_add(i as u64 * 13 + 7));
         append_at(&mut wood, &leg, pos);
-        let ferrule = TriMesh::bevelled_cylinder(0.020, 0.035, 0.002, 12, 2);
+        let ferrule = crate::bevel_cyl(0.020, 0.035, 0.002, 12);
         append_at(&mut brass, &ferrule, pos + Vec3::new(0.0, 0.0175, 0.0));
     }
 
-    const KNOB_PROFILE: &[[f64; 2]] = &[
+    const KNOB_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.010, 0.0],
         [0.007, 0.008],
@@ -73,7 +80,7 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
         [0.014, 0.024],
         [0.0, 0.027],
     ];
-    let knob = TriMesh::lathe(KNOB_PROFILE, 12).transformed(&Transform {
+    let knob = crate::lathe_f32(KNOB_PROFILE, 12).transformed(&Transform {
         position: Vec3::new(0.0, apron_y, inset_z + apron_t * 0.5 - 0.002),
         rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
         ..Transform::IDENTITY
@@ -128,21 +135,20 @@ pub fn shelf(
     let inner_w = (width - 2.0 * board).max(0.10);
 
     let mut wood = TriMesh::default();
+    let (wf, df, bf, phf, chf, iwf) = (
+        width as f32,
+        depth as f32,
+        board as f32,
+        plinth_h as f32,
+        (height - crown_h) as f32,
+        inner_w as f32,
+    );
     let carcase = [
-        (
-            [-(width * 0.5 - board * 0.5), (height - crown_h) * 0.5, 0.0],
-            [board, height - crown_h, depth],
-        ),
-        (
-            [width * 0.5 - board * 0.5, (height - crown_h) * 0.5, 0.0],
-            [board, height - crown_h, depth],
-        ),
-        (
-            [0.0, plinth_h * 0.5, 0.0],
-            [inner_w + 0.004, plinth_h, depth - 0.012],
-        ),
+        ([-(wf * 0.5 - bf * 0.5), chf * 0.5, 0.0], [bf, chf, df]),
+        ([wf * 0.5 - bf * 0.5, chf * 0.5, 0.0], [bf, chf, df]),
+        ([0.0, phf * 0.5, 0.0], [iwf + 0.004, phf, df - 0.012]),
     ];
-    append_bevel_boxes(&mut wood, &carcase, 0.003, 2);
+    append_bevel_boxes_f32(&mut wood, &carcase, 0.003, 2);
     append_bevel_box(
         &mut wood,
         Vec3::new(0.0, height - crown_h * 0.5, 0.008),
@@ -210,22 +216,25 @@ pub fn bed(width: f64, length: f64, seed: u64) -> Result<Prop, PropError> {
         let foot = turned_leg_mesh(foot_h, 0.026, post_r, seed.wrapping_add(17));
         append_at(&mut wood, &foot, Vec3::new(sx, 0.0, hz));
     }
-    let rail_l = length - 2.0 * post_r;
-    let span_w = width - 2.0 * post_r;
-    append_bevel_boxes(
+    let (hxf, hzf, fyf, hhf, fhf, rlf, swf, wf, lf) = (
+        hx as f32,
+        hz as f32,
+        frame_y as f32,
+        head_h as f32,
+        foot_h as f32,
+        (length - 2.0 * post_r) as f32,
+        (width - 2.0 * post_r) as f32,
+        width as f32,
+        length as f32,
+    );
+    append_bevel_boxes_f32(
         &mut wood,
         &[
-            ([-hx, frame_y, 0.0], [0.036, 0.14, rail_l]),
-            ([hx, frame_y, 0.0], [0.036, 0.14, rail_l]),
-            (
-                [0.0, (head_h + 0.24) * 0.5, -hz],
-                [span_w, head_h - 0.32, 0.038],
-            ),
-            (
-                [0.0, (foot_h + 0.22) * 0.5, hz],
-                [span_w, foot_h - 0.26, 0.038],
-            ),
-            ([0.0, frame_y, 0.0], [width - 0.06, 0.05, length - 0.08]),
+            ([-hxf, fyf, 0.0], [0.036, 0.14, rlf]),
+            ([hxf, fyf, 0.0], [0.036, 0.14, rlf]),
+            ([0.0, (hhf + 0.24) * 0.5, -hzf], [swf, hhf - 0.32, 0.038]),
+            ([0.0, (fhf + 0.22) * 0.5, hzf], [swf, fhf - 0.26, 0.038]),
+            ([0.0, fyf, 0.0], [wf - 0.06, 0.05, lf - 0.08]),
         ],
         0.004,
         2,
@@ -334,41 +343,69 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
     const FOOT_ZB: f64 = Z_BACK + 0.032;
 
     let mut wood = TriMesh::default();
-    const CARCASE_BOXES: &[([f64; 3], [f64; 3])] = &[
-        ([-FOOT_X, PLINTH_H * 0.5, FOOT_ZF], [0.068, PLINTH_H, 0.060]),
-        ([FOOT_X, PLINTH_H * 0.5, FOOT_ZF], [0.068, PLINTH_H, 0.060]),
-        ([-FOOT_X, PLINTH_H * 0.5, FOOT_ZB], [0.068, PLINTH_H, 0.060]),
-        ([FOOT_X, PLINTH_H * 0.5, FOOT_ZB], [0.068, PLINTH_H, 0.060]),
+    const CARCASE_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [0.0, PLINTH_H * 0.62, Z_FRONT - 0.016],
-            [BODY_W - 0.02, PLINTH_H * 0.74, 0.024],
+            [-FOOT_X as f32, (PLINTH_H * 0.5) as f32, FOOT_ZF as f32],
+            [0.068, PLINTH_H as f32, 0.060],
         ),
         (
-            [-BODY_W * 0.5 + 0.014, PLINTH_H * 0.62, BODY_ZC],
-            [0.024, PLINTH_H * 0.74, BODY_D - 0.02],
+            [FOOT_X as f32, (PLINTH_H * 0.5) as f32, FOOT_ZF as f32],
+            [0.068, PLINTH_H as f32, 0.060],
         ),
         (
-            [BODY_W * 0.5 - 0.014, PLINTH_H * 0.62, BODY_ZC],
-            [0.024, PLINTH_H * 0.74, BODY_D - 0.02],
+            [-FOOT_X as f32, (PLINTH_H * 0.5) as f32, FOOT_ZB as f32],
+            [0.068, PLINTH_H as f32, 0.060],
         ),
         (
-            [-(BODY_W * 0.5 - SIDE_T * 0.5), CARCASE_YC, BODY_ZC],
-            [SIDE_T, CARCASE_H, BODY_D],
+            [FOOT_X as f32, (PLINTH_H * 0.5) as f32, FOOT_ZB as f32],
+            [0.068, PLINTH_H as f32, 0.060],
         ),
         (
-            [BODY_W * 0.5 - SIDE_T * 0.5, CARCASE_YC, BODY_ZC],
-            [SIDE_T, CARCASE_H, BODY_D],
+            [0.0, (PLINTH_H * 0.62) as f32, (Z_FRONT - 0.016) as f32],
+            [(BODY_W - 0.02) as f32, (PLINTH_H * 0.74) as f32, 0.024],
         ),
         (
-            [0.0, CARCASE_YC, Z_BACK + BACK_T * 0.5],
-            [INNER_W + 0.008, CARCASE_H, BACK_T],
+            [
+                (-BODY_W * 0.5 + 0.014) as f32,
+                (PLINTH_H * 0.62) as f32,
+                BODY_ZC as f32,
+            ],
+            [0.024, (PLINTH_H * 0.74) as f32, (BODY_D - 0.02) as f32],
         ),
         (
-            [0.0, H - TOP_T * 0.5, BODY_ZC + 0.009],
-            [W, TOP_T, BODY_D + 0.018],
+            [
+                (BODY_W * 0.5 - 0.014) as f32,
+                (PLINTH_H * 0.62) as f32,
+                BODY_ZC as f32,
+            ],
+            [0.024, (PLINTH_H * 0.74) as f32, (BODY_D - 0.02) as f32],
+        ),
+        (
+            [
+                -(BODY_W * 0.5 - SIDE_T * 0.5) as f32,
+                CARCASE_YC as f32,
+                BODY_ZC as f32,
+            ],
+            [SIDE_T as f32, CARCASE_H as f32, BODY_D as f32],
+        ),
+        (
+            [
+                (BODY_W * 0.5 - SIDE_T * 0.5) as f32,
+                CARCASE_YC as f32,
+                BODY_ZC as f32,
+            ],
+            [SIDE_T as f32, CARCASE_H as f32, BODY_D as f32],
+        ),
+        (
+            [0.0, CARCASE_YC as f32, (Z_BACK + BACK_T * 0.5) as f32],
+            [(INNER_W + 0.008) as f32, CARCASE_H as f32, BACK_T as f32],
+        ),
+        (
+            [0.0, (H - TOP_T * 0.5) as f32, (BODY_ZC + 0.009) as f32],
+            [W as f32, TOP_T as f32, (BODY_D + 0.018) as f32],
         ),
     ];
-    append_bevel_boxes(&mut wood, CARCASE_BOXES, 0.003, 2);
+    crate::append_bevel_boxes_f32(&mut wood, CARCASE_BOXES, 0.003, 2);
 
     // Graduated drawer openings (bottom deepest to top shallowest) summing to 0.820 m.
     const OPENINGS: [f64; 4] = [0.240, 0.215, 0.195, 0.170];
@@ -442,14 +479,15 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
     crate::push_colliders_min_max_f32(&mut body, BODY_COLLIDERS);
 
     // Turned brass knob shared by all drawers (length = KNOB_PROJ = 0.028 m).
-    let knob = TriMesh::lathe(
+    let ks = knob_swell as f32;
+    let knob = crate::lathe_f32(
         &[
             [0.0, 0.0],
             [0.011, 0.0],
             [0.007, 0.008],
-            [0.016 * knob_swell, 0.017],
-            [0.015 * knob_swell, 0.025],
-            [0.0, KNOB_PROJ],
+            [0.016 * ks, 0.017],
+            [0.015 * ks, 0.025],
+            [0.0, KNOB_PROJ as f32],
         ],
         12,
     );
@@ -489,24 +527,31 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
         let mut box_pine = TriMesh::default();
         let side_d = drawer_d - front_t;
         let side_zc = drawer_z0 + side_d * 0.5;
-        append_bevel_boxes(
+        let (dwf, wtf, byf, bhf, szf, sdf, dz0f, ycf, dhf, dzcf, ftf) = (
+            drawer_w as f32,
+            wall_t as f32,
+            box_yc as f32,
+            box_h as f32,
+            side_zc as f32,
+            side_d as f32,
+            drawer_z0 as f32,
+            yc as f32,
+            dh as f32,
+            drawer_zc as f32,
+            front_t as f32,
+        );
+        append_bevel_boxes_f32(
             &mut box_pine,
             &[
                 (
-                    [-(drawer_w * 0.5 - wall_t * 0.5 - 0.004), box_yc, side_zc],
-                    [wall_t, box_h, side_d],
+                    [-(dwf * 0.5 - wtf * 0.5 - 0.004), byf, szf],
+                    [wtf, bhf, sdf],
                 ),
+                ([dwf * 0.5 - wtf * 0.5 - 0.004, byf, szf], [wtf, bhf, sdf]),
+                ([0.0, byf, dz0f + wtf * 0.5], [dwf - 0.008, bhf, wtf]),
                 (
-                    [drawer_w * 0.5 - wall_t * 0.5 - 0.004, box_yc, side_zc],
-                    [wall_t, box_h, side_d],
-                ),
-                (
-                    [0.0, box_yc, drawer_z0 + wall_t * 0.5],
-                    [drawer_w - 0.008, box_h, wall_t],
-                ),
-                (
-                    [0.0, yc - dh * 0.5 + 0.012, drawer_zc - front_t * 0.35],
-                    [drawer_w - 0.012, 0.010, side_d],
+                    [0.0, ycf - dhf * 0.5 + 0.012, dzcf - ftf * 0.35],
+                    [dwf - 0.012, 0.010, sdf],
                 ),
             ],
             0.0015,

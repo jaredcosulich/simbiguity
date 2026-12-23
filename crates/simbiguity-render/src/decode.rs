@@ -490,6 +490,33 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 max: [f(3), f(4), f(5)],
             }
         }
+        #[cfg(feature = "caustics")]
+        48 => {
+            need(22)?;
+            let mut m = Box::new([0.0f32; 16]);
+            for (k, dst) in m.iter_mut().enumerate() {
+                *dst = f(6 + k);
+            }
+            Command::BuildCausticMap {
+                target: p[0],
+                resolution: p[1],
+                photons_per_texel: p[2],
+                seed: p[3],
+                revision: u64::from(p[4]) | (u64::from(p[5]) << 32),
+                frame_mat: m,
+            }
+        }
+        #[cfg(feature = "caustics")]
+        49 => {
+            need(2)?;
+            if p[1] > 1 {
+                return Err(bad);
+            }
+            Command::BindCausticMap {
+                target: p[0],
+                slot: p[1],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -706,6 +733,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         CameraGlare,
         AirFroxel,
         AirTemporal,
+        CausticMap,
     ]
     .get(v as usize)
     .copied()
@@ -1022,8 +1050,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 48]),
-            Err(DecodeError::UnknownOp { op: 48, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 50]),
+            Err(DecodeError::UnknownOp { op: 50, at: 2 })
         );
     }
 
@@ -1374,8 +1402,58 @@ mod tests {
         assert_eq!(uniform(122), Some(Uniform::CameraGlare));
         assert_eq!(uniform(123), Some(Uniform::AirFroxel));
         assert_eq!(uniform(124), Some(Uniform::AirTemporal));
-        assert_eq!(uniform(125), None);
-        assert_eq!(Uniform::COUNT, 125);
+        assert_eq!(uniform(125), Some(Uniform::CausticMap));
+        assert_eq!(uniform(126), None);
+        assert_eq!(Uniform::COUNT, 126);
+    }
+
+    /// BuildCausticMap (opcode 48) and BindCausticMap (opcode 49) roundtrip cleanly
+    /// and reject wrong payload lengths.
+    #[cfg(feature = "caustics")]
+    #[test]
+    fn caustic_map_opcodes_roundtrip_and_reject_bad_length() {
+        let mut buf = CommandBuffer::new();
+        let frame_mat = [
+            1.0f32, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 3.0, 1.0, 512.0, 2.0, 2.0,
+        ];
+        buf.push_build_caustic_map(31, 512, 1, 0, 0x1122_3344_5566_7788, &frame_mat);
+        buf.push_bind_caustic_map(31, 0);
+        buf.push_bind_caustic_map(31, 1);
+        let decoded = CommandBuffer::decode(buf.words()).expect("caustic commands decode");
+        assert_eq!(decoded.len(), 3);
+        assert_eq!(
+            decoded[0],
+            Command::BuildCausticMap {
+                target: 31,
+                resolution: 512,
+                photons_per_texel: 1,
+                seed: 0,
+                revision: 0x1122_3344_5566_7788,
+                frame_mat: alloc::boxed::Box::new(frame_mat),
+            }
+        );
+        assert_eq!(
+            decoded[1],
+            Command::BindCausticMap {
+                target: 31,
+                slot: 0
+            }
+        );
+        assert_eq!(
+            decoded[2],
+            Command::BindCausticMap {
+                target: 31,
+                slot: 1
+            }
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 48 | (2 << 8), 0, 0]),
+            Err(DecodeError::BadLength { op: 48, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 49 | (1 << 8), 0]),
+            Err(DecodeError::BadLength { op: 49, at: 2 })
+        );
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

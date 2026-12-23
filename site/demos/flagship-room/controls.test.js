@@ -10,6 +10,7 @@ import {
   LOOK_RAD_PER_PX,
   setLoadStage,
   syncButtons,
+  syncCausticsReadout,
   syncGpuErrorsReadout,
   syncIndirectReadout,
   writeReadouts,
@@ -197,6 +198,45 @@ describe("syncIndirectReadout", () => {
     assert.equal(els["r-indirect"].textContent, "Live probes");
     assert.equal(els["r-indirect"].title, "");
     assert.equal(els["r-gi-passes"].textContent, "–");
+  });
+});
+
+describe("syncCausticsReadout", () => {
+  // Formats off, WebGPU with and without GPU timing, and WebGL2 CPU caustic HUD states.
+  it("writes WebGPU WebGL2 and off caustic HUD lines plus dataset telemetry", () => {
+    const el = { textContent: "" };
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-caustics" ? el : null),
+    };
+    syncCausticsReadout(doc, { backend: "webgpu", causticStats: () => ({ active: false, rebuildCount: 0 }) }, null, { mode: "room", preset: "lamplight" });
+    assert.equal(el.textContent, "Caustics: off");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgpu", causticStats: () => ({ active: true, resolution: 512, rebuildCount: 1, lastRebuildGpuMs: 2.14 }) },
+      null,
+      { mode: "room", preset: "noon" },
+    );
+    assert.equal(el.textContent, "Caustics: live · WebGPU 512² · rebuilt 2.1 ms");
+    assert.equal(doc.body.dataset.causticRebuilds, "1");
+    assert.equal(doc.body.dataset.causticRebuildMs, "2.14");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgpu", causticStats: () => ({ active: true, resolution: 512, rebuildCount: 1, lastRebuildGpuMs: null }) },
+      null,
+      { mode: "room", preset: "noon" },
+    );
+    assert.equal(el.textContent, "Caustics: live · WebGPU 512²");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgl2", causticStats: () => ({ active: true, resolution: 256, rebuildCount: 1, lastRebuildGpuMs: null }) },
+      null,
+      { mode: "room", preset: "golden" },
+    );
+    assert.equal(el.textContent, "Caustics: CPU (WebGL2) · 256²");
   });
 });
 

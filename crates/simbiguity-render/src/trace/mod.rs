@@ -8,6 +8,8 @@
 
 pub mod bsdf;
 mod build;
+pub mod caustic_frame;
+pub mod caustic_map;
 pub mod gpu_pack;
 mod gpu_pack_refit;
 mod gpu_pack_shading;
@@ -33,6 +35,11 @@ pub use bsdf::{
     ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso,
     smith_g1, smith_g1_aniso, Bsdf, BsdfSample,
 };
+pub use caustic_map::{
+    caustic_texture_slot, find_sun_direction, format_caustics_hud, CausticConfig, CausticFrame,
+    CausticMap, CausticPowerStats, CausticTextureSlot, CAUSTIC_ACCUM_SCALE, CAUSTIC_MAX_INTERFACES,
+    DISPERSION_WAVELENGTHS_NM,
+};
 pub use gpu_pack::{
     pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only,
     pack_trace_scene_refit, pack_trace_scene_refit_dirty, FRESNEL_LUT_SAMPLES,
@@ -51,5 +58,7 @@ pub use photo_mode::{
 };
 pub use scene::{SpectralMode, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};
 
+#[cfg(test)]
+mod caustic_map_tests;
 #[cfg(test)]
 mod tests;

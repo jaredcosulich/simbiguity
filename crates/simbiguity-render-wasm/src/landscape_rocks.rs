@@ -94,20 +94,18 @@ pub fn rock_mesh(detailed: bool) -> Mesh {
         tris = next;
     }
 
-    let deform = |d: Vec3| -> Vec3 {
+    for d in &mut dirs {
         let wave = 0.16 * simbiguity_math::float::sin(d.x * 4.3 + d.z * 2.9)
             + 0.12 * simbiguity_math::float::cos(d.y * 5.1 - d.x * 3.2)
             + 0.08 * simbiguity_math::float::sin(d.z * 6.7 + d.y * 2.1);
         let r = 0.88 + wave;
-        Vec3::new(d.x * r * 1.15, d.y * r * 0.72, d.z * r * 1.05)
-    };
+        *d = Vec3::new(d.x * r * 1.15, d.y * r * 0.72, d.z * r * 1.05);
+    }
 
     let mut vertices = Vec::with_capacity(tris.len() * 3 * 6);
     let mut indices = Vec::with_capacity(tris.len() * 3);
     for [a, b, c] in tris {
-        let p0 = deform(dirs[a as usize]);
-        let p1 = deform(dirs[b as usize]);
-        let p2 = deform(dirs[c as usize]);
+        let (p0, p1, p2) = (dirs[a as usize], dirs[b as usize], dirs[c as usize]);
         let n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
         let base = (vertices.len() / 6) as u32;
         for p in [p0, p1, p2] {

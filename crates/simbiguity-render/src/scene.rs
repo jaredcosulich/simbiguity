@@ -2157,6 +2157,10 @@ pub struct Scene {
     /// Volumetric cloud layer shaped by weather ([`crate::clouds::CloudLayer`]).
     /// `None` (or `cover = 0`) skips both the cloud shadow and ray-march passes.
     pub clouds: Option<CloudLayer>,
+    /// Optional light-space sun caustic transmittance-ratio map configuration
+    /// and cached frame ([`crate::trace::CausticConfig`]).
+    #[cfg(feature = "caustics")]
+    pub caustics: Option<crate::trace::caustic_map::CausticConfig>,
     /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
     /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
     pub render_scale: f64,
@@ -2239,6 +2243,8 @@ impl Default for Scene {
             screen_gi: ScreenGi::default(),
             energy_lut: None,
             clouds: None,
+            #[cfg(feature = "caustics")]
+            caustics: None,
             render_scale: 1.0,
             shadow_cascade_size: crate::shadow::CASCADE_MAP_SIZE,
             ies_profiles: Vec::new(),
@@ -2287,6 +2293,31 @@ impl Scene {
     #[inline(never)]
     pub fn new() -> Scene {
         Scene::default()
+    }
+
+    /// Fits and attaches a light-space sun caustic frame to [`Self::caustics`]
+    /// at `resolution × resolution` texels when the scene has an active
+    /// directional [`LightSource::Sun`] and at least one visible transmissive
+    /// node; otherwise clears [`Self::caustics`] to `None`.
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    pub fn update_caustic_frame(&mut self, resolution: u32) -> bool {
+        let Some(sun_dir) = crate::trace::caustic_map::find_sun_direction(&self.lights) else {
+            self.caustics = None;
+            return false;
+        };
+        let Some(frame) = crate::trace::caustic_map::CausticFrame::fit(self, sun_dir, resolution)
+        else {
+            self.caustics = None;
+            return false;
+        };
+        self.caustics = Some(crate::trace::caustic_map::CausticConfig {
+            resolution: frame.texels,
+            photons_per_texel: 1,
+            seed: 0,
+            frame,
+        });
+        true
     }
 
     /// Lights the scene with `daylight`: the first [`LightSource::Sun`] in

@@ -176,8 +176,12 @@ pub fn sky_scene() -> Scene {
     s.ambient_lux = AMBIENT_LUX;
     let rad = AMBIENT_LUX / PI * exposure(EV100);
     let mapped = tonemap([rad; 3]);
-    let srgb = mapped.map(|c| srgb_encode(c) as f32);
-    s.clear = [srgb[0], srgb[1], srgb[2], 1.0];
+    s.clear = [
+        srgb_encode(mapped[0]) as f32,
+        srgb_encode(mapped[1]) as f32,
+        srgb_encode(mapped[2]) as f32,
+        1.0,
+    ];
     Look::realistic().apply_to_scene(&mut s);
     s
 }
@@ -311,6 +315,17 @@ pub fn sheen_scene() -> Scene {
     s
 }
 
+#[inline(never)]
+fn sweep_pipe(path: &[Vec3], r: f64) -> Mesh {
+    let mut prof = [[0.0; 2]; 12];
+    for (i, slot) in prof.iter_mut().enumerate() {
+        let a = (i as f64) * (core::f64::consts::TAU / 12.0);
+        let (s, c) = simbiguity_math::float::sin_cos(a);
+        *slot = [r * c, r * s];
+    }
+    Mesh::from_trimesh(&simbiguity_geometry::TriMesh::sweep(&prof, path))
+}
+
 /// Brushed-steel kettle (left, horizontal lathe brushing) next to a rotated
 /// brushed-steel cylinder (right, 90° rotated anisotropy) showing perpendicular
 /// stretched specular streaks.
@@ -321,16 +336,15 @@ pub fn aniso_scene() -> Scene {
     let body = add_cyl(&mut s, 0.28, 0.40, 48);
     let dome = add_sphere(&mut s, 0.27, 24, 48);
     let knob = add_sphere(&mut s, 0.045, 12, 16);
-    let spout = s.add_mesh(Mesh::tube(
+    let spout = s.add_mesh(sweep_pipe(
         &[
             Vec3::new(0.22, 0.14, 0.0),
             Vec3::new(0.36, 0.26, 0.0),
             Vec3::new(0.41, 0.40, 0.0),
         ],
         0.032,
-        16,
     ));
-    let handle = s.add_mesh(Mesh::tube(
+    let handle = s.add_mesh(sweep_pipe(
         &[
             Vec3::new(-0.26, 0.36, 0.0),
             Vec3::new(-0.40, 0.32, 0.0),
@@ -338,7 +352,6 @@ pub fn aniso_scene() -> Scene {
             Vec3::new(-0.26, 0.08, 0.0),
         ],
         0.022,
-        16,
     ));
     let bulb = add_sphere(&mut s, 0.032, 12, 16);
 

@@ -2317,6 +2317,18 @@ fn fs_main(in: FsIn) -> FragOut {
             eBack *= textureSampleLevel(t_projMap, s_linear_clamp, cuv, 0.0).r;
           }
         }
+        if (u.u_causticMap[3].x > 0.5) {
+          let cu = dot(in.v_world, u.u_causticMap[0].xyz) + u.u_causticMap[0].w;
+          let cv = dot(in.v_world, u.u_causticMap[1].xyz) + u.u_causticMap[1].w;
+          if (cu >= 0.0 && cu <= 1.0 && cv >= 0.0 && cv <= 1.0) {
+            let cRatio = select(
+              textureSampleLevel(t_projMap, s_linear_clamp, vec2<f32>(cu, cv), 0.0).rgb,
+              textureSampleLevel(t_reflProbes, s_linear_clamp, vec2<f32>(cu, cv), 0.0).rgb,
+              u.u_causticMap[3].x > 1.5,
+            );
+            tint *= cRatio;
+          }
+        }
       } else {
         eBack = c.w / d2 * range_window(d, s.w);
         if (lightKind == 3) { tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, in.v_world); }

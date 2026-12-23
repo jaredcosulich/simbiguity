@@ -214,3 +214,39 @@ pub extern "C" fn render_flagship_acoustic_layout_len(handle: u32) -> i32 {
 pub extern "C" fn render_flagship_acoustic_layout_ptr(handle: u32) -> *const f64 {
     with_view_ptr_u32(handle, 0, |v, _| v.room.acoustic_layout.as_ptr().cast()).cast()
 }
+
+/// Traces the flagship room's light-space sun caustic ratio map on the CPU at
+/// `resolution × resolution` (default `256` when `resolution == 0`) for the
+/// WebGL2 fallback path. Returns the number of `f32` elements (`res * res * 4`)
+/// at [`render_flagship_caustic_map_cpu_ptr`], or `0` if caustics are inactive.
+#[no_mangle]
+pub extern "C" fn render_flagship_caustic_map_cpu(handle: u32, resolution: u32) -> i32 {
+    with_view_i32_u32(handle, resolution, |v, res| {
+        let Some(cfg) = v.room.scene.caustics else {
+            v.caustic_cpu_rgba.clear();
+            return 0;
+        };
+        #[allow(clippy::manual_clamp)]
+        let texels = if res == 0 { 256 } else { res.max(16).min(1024) };
+        let trace = simbiguity_render::TraceScene::from_scene(&v.room.scene);
+        let mut frame = cfg.frame;
+        frame.texels = texels;
+        let map = simbiguity_render::CausticMap::trace_cpu(&trace, &frame, 1, 0);
+        v.caustic_cpu_rgba = map.to_rgba_f32();
+        v.caustic_cpu_rgba.len() as i32
+    })
+}
+
+/// Pointer to the RGBA `f32` caustic ratio map produced by
+/// [`render_flagship_caustic_map_cpu`], or null if empty / invalid handle.
+#[no_mangle]
+pub extern "C" fn render_flagship_caustic_map_cpu_ptr(handle: u32) -> *const f32 {
+    with_view_ptr_u32(handle, 0, |v, _| {
+        if v.caustic_cpu_rgba.is_empty() {
+            core::ptr::null()
+        } else {
+            v.caustic_cpu_rgba.as_ptr().cast()
+        }
+    })
+    .cast()
+}

@@ -295,9 +295,10 @@ pub use texture_residency::{
 };
 pub use tonemap::GradingPreset;
 pub use trace::{
-    doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer,
-    PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
-    PHOTO_SETTLE_FRAMES,
+    caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig,
+    CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase,
+    PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP,
+    PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES,
 };
 pub use wire::{
     wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC,

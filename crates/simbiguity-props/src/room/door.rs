@@ -11,8 +11,8 @@ use crate::dimensions::{
 };
 use crate::mouldings;
 use crate::{
-    append_bevel_boxes, append_transformed, check_positive, ConvexPart, Imperfection, Prop,
-    PropError,
+    append_bevel_box, append_bevel_boxes_f32, append_transformed, check_positive, ConvexPart,
+    Imperfection, Prop, PropError,
 };
 
 /// Specification for a panelled door assembly (frame, leaf, architrave and
@@ -118,13 +118,14 @@ pub fn door(spec: DoorSpec, seed: u64) -> Result<Prop, PropError> {
 
 fn build_door_frame(w: f64, h: f64, fd: f64, ft: f64) -> TriMesh {
     let mut frame = TriMesh::default();
-    let sx = w * 0.5 + ft * 0.5;
-    append_bevel_boxes(
+    let (wf, hf, fdf, ftf) = (w as f32, h as f32, fd as f32, ft as f32);
+    let sx = wf * 0.5 + ftf * 0.5;
+    append_bevel_boxes_f32(
         &mut frame,
         &[
-            ([-sx, (h + ft) * 0.5, 0.0], [ft, h + ft, fd]),
-            ([sx, (h + ft) * 0.5, 0.0], [ft, h + ft, fd]),
-            ([0.0, h + ft * 0.5, 0.0], [w + 2.0 * ft, ft, fd]),
+            ([-sx, (hf + ftf) * 0.5, 0.0], [ftf, hf + ftf, fdf]),
+            ([sx, (hf + ftf) * 0.5, 0.0], [ftf, hf + ftf, fdf]),
+            ([0.0, hf + ftf * 0.5, 0.0], [wf + 2.0 * ftf, ftf, fdf]),
         ],
         0.003,
         2,
@@ -142,19 +143,34 @@ fn build_door_leaf(w: f64, h: f64, t: f64) -> TriMesh {
     let sx = w * 0.5 - stile_w * 0.5;
     let lock_y = 0.96_f64.min(h * 0.48);
 
-    append_bevel_boxes(
+    // Outer stiles & top rail stay in f64 so BS 4787 leaf bounds stay exact (2.04 × 0.82 m).
+    for sign in [-1.0_f64, 1.0] {
+        append_bevel_box(
+            &mut leaf,
+            Vec3::new(sign * sx, h * 0.5, 0.0),
+            Vec3::new(stile_w, h, t),
+            0.003,
+            2,
+        );
+    }
+    append_bevel_box(
+        &mut leaf,
+        Vec3::new(0.0, h - top_rail * 0.5, 0.0),
+        Vec3::new(inner_w + 0.004, top_rail, t),
+        0.003,
+        2,
+    );
+    let (wf, hf, tf, iw) = (w as f32, h as f32, t as f32, inner_w as f32);
+    append_bevel_boxes_f32(
         &mut leaf,
         &[
-            ([0.0, h * 0.5, 0.0], [w - 0.01, h - 0.01, t * 0.45]),
-            ([-sx, h * 0.5, 0.0], [stile_w, h, t]),
-            ([sx, h * 0.5, 0.0], [stile_w, h, t]),
-            ([0.0, bot_rail * 0.5, 0.0], [inner_w + 0.004, bot_rail, t]),
-            ([0.0, lock_y, 0.0], [inner_w + 0.004, mid_rail, t]),
+            ([0.0, hf * 0.5, 0.0], [wf - 0.01, hf - 0.01, tf * 0.45]),
             (
-                [0.0, h - top_rail * 0.5, 0.0],
-                [inner_w + 0.004, top_rail, t],
+                [0.0, (bot_rail * 0.5) as f32, 0.0],
+                [iw + 0.004, bot_rail as f32, tf],
             ),
-            ([0.0, h * 0.5, 0.0], [0.075, h - 0.02, t * 0.92]),
+            ([0.0, lock_y as f32, 0.0], [iw + 0.004, mid_rail as f32, tf]),
+            ([0.0, hf * 0.5, 0.0], [0.075, hf - 0.02, tf * 0.92]),
         ],
         0.003,
         2,
@@ -166,7 +182,7 @@ fn build_door_hardware(w: f64, h: f64, t: f64) -> TriMesh {
     let mut brass = TriMesh::default();
     let handle_x = w * 0.5 - 0.068;
     let handle_y = 1.0_f64.min(h * 0.5);
-    const KNOB_PROFILE: &[[f64; 2]] = &[
+    const KNOB_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.028, 0.0],
         [0.026, 0.008],
@@ -176,7 +192,7 @@ fn build_door_hardware(w: f64, h: f64, t: f64) -> TriMesh {
         [0.026, 0.062],
         [0.0, 0.066],
     ];
-    let knob = TriMesh::lathe(KNOB_PROFILE, 14);
+    let knob = crate::lathe_f32(KNOB_PROFILE, 14);
     for sign in [1.0_f64, -1.0_f64] {
         append_transformed(
             &mut brass,

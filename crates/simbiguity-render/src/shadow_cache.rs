@@ -16,7 +16,8 @@ use crate::shadow::{self, MapKind, ShadowMap, MAX_SHADOWS};
 #[cfg(feature = "instanced-shadows")]
 use crate::shadow_instances::{draw_instanced_casters, fingerprint_instanced_casters};
 use crate::shadow_pass::{
-    bind_alpha_cutout_shadow, casts_shadow, clear_shadow_view, f32x4, Shadows,
+    bind_alpha_cutout_shadow, casts_shadow_for, clear_shadow_view, exclude_transmissive_for_sun,
+    f32x4, Shadows,
 };
 #[cfg(feature = "gpu-driven")]
 use crate::static_segments::{
@@ -237,9 +238,10 @@ fn view_fingerprint(
     fnv_f64s(&mut h, &vp.m);
     let mut static_count = 0u64;
     let mut dynamic_count = 0u64;
+    let exclude_transmissive = exclude_transmissive_for_sun(ctx.scene, map.light[3]);
     for &i in ctx.opaque {
         let n = &ctx.scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
             continue;
         }
         // Static casters only feed topology and mesh-version identity so
@@ -357,9 +359,10 @@ fn emit_shadow_casters(
     let mut alpha_active = false;
     #[cfg(feature = "skinning")]
     let mut has_skinned = false;
+    let exclude_transmissive = exclude_transmissive_for_sun(ctx.scene, shadow_light[3]);
     for &i in ctx.opaque {
         let n = &ctx.scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
             continue;
         }
         #[cfg(feature = "skinning")]
@@ -398,7 +401,7 @@ fn emit_shadow_casters(
         out.push_vec4_zero(Uniform::Foliage);
         for &i in ctx.opaque {
             let n = &ctx.scene.nodes[i];
-            if !casts_shadow(n) {
+            if !casts_shadow_for(n, exclude_transmissive) {
                 continue;
             }
             let Some(pal) = n

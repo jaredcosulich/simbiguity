@@ -8,7 +8,7 @@ import { CommandBufferError, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./comman
 /** Minimum WebGPU dynamic uniform buffer offset alignment (bytes). */
 export const UNIFORM_ALIGN_BYTES = 256;
 
-const MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82]);
+const MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125]);
 const F32_SLOTS = new Set([6, 7, 9, 10, 13, 41, 58, 80]);
 
 /** Per-draw uniform slots packed into the 256-byte `DrawUniforms` block (binding 5). */

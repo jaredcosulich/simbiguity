@@ -160,7 +160,7 @@ pub(crate) fn eval_bsdf_opt(
                 Some(h) => h.lift_refl(albedo),
                 None => albedo,
             };
-            alb.map(lambert)
+            [lambert(alb[0]), lambert(alb[1]), lambert(alb[2])]
         }
         #[cfg(not(target_arch = "wasm32"))]
         Bsdf::Ggx {
@@ -203,23 +203,43 @@ pub(crate) fn eval_bsdf_opt(
             let Some(hero) = hero else {
                 return brdf_in_frame_channels(n, t, b, v, l, &mat, lut, None, None, None);
             };
+            let mat_rgb = [
+                f64::from(mat.color[0]),
+                f64::from(mat.color[1]),
+                f64::from(mat.color[2]),
+            ];
             #[cfg(not(target_arch = "wasm32"))]
             let color = match measured {
                 Some(spec) => hero.sample_spectrum(spec),
-                None => hero.lift_refl(mat.color.map(f64::from)),
+                None => hero.lift_refl(mat_rgb),
             };
             #[cfg(target_arch = "wasm32")]
-            let color = hero.lift_refl(mat.color.map(f64::from));
-            let sheen_rgb = mat.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+            let color = hero.lift_refl(mat_rgb);
+            let sheen_rgb = [
+                f64::from(mat.sheen_color[0]).clamp(0.0, 1.0),
+                f64::from(mat.sheen_color[1]).clamp(0.0, 1.0),
+                f64::from(mat.sheen_color[2]).clamp(0.0, 1.0),
+            ];
             let sheen = if sheen_rgb[0].max(sheen_rgb[1]).max(sheen_rgb[2]) > 0.0 {
-                hero.lift_refl(sheen_rgb).map(|c| c.clamp(0.0, 1.0))
+                let s = hero.lift_refl(sheen_rgb);
+                [
+                    s[0].clamp(0.0, 1.0),
+                    s[1].clamp(0.0, 1.0),
+                    s[2].clamp(0.0, 1.0),
+                ]
             } else {
                 [0.0; 3]
             };
             let f_override = (v + l).normalize().and_then(|h| {
                 let vh = v.dot(h).clamp(0.0, 1.0);
-                spectral_fresnel(&mat, vh)
-                    .map(|f_rgb| hero.lift_refl(f_rgb).map(|c| c.clamp(0.0, 1.0)))
+                spectral_fresnel(&mat, vh).map(|f_rgb| {
+                    let lifted = hero.lift_refl(f_rgb);
+                    [
+                        lifted[0].clamp(0.0, 1.0),
+                        lifted[1].clamp(0.0, 1.0),
+                        lifted[2].clamp(0.0, 1.0),
+                    ]
+                })
             });
             brdf_in_frame_channels(
                 n,

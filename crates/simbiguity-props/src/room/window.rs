@@ -10,7 +10,7 @@ use simbiguity_math::{Quat, Vec3};
 use crate::dimensions::ARCHITRAVE_WIDTH;
 use crate::mouldings;
 use crate::{
-    append_at, append_bevel_boxes, append_transformed, bevel_box, check_positive, ConvexPart,
+    append_at, append_bevel_boxes_f32, append_transformed, bevel_box, check_positive, ConvexPart,
     HingedPart, Imperfection, Prop, PropError,
 };
 
@@ -288,16 +288,14 @@ fn build_shutter_leaves(w: f64, h: f64, d: f64, frame_t: f64, base_seed: u64) ->
     let inner_w = (leaf_w - 2.0 * stile_w).max(0.02);
     let panel_h = ((leaf_h - 3.0 * rail_h) * 0.5).max(0.03);
 
-    let knob = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [0.007, 0.0],
-            [0.005, 0.006],
-            [0.011, 0.012],
-            [0.0, 0.016],
-        ],
-        10,
-    );
+    const KNOB: &[[f32; 2]] = &[
+        [0.0, 0.0],
+        [0.007, 0.0],
+        [0.005, 0.006],
+        [0.011, 0.012],
+        [0.0, 0.016],
+    ];
+    let knob = crate::lathe_f32(KNOB, 10);
 
     let mut leaves = Vec::with_capacity(2);
     for (idx, is_left) in [true, false].into_iter().enumerate() {
@@ -308,30 +306,33 @@ fn build_shutter_leaves(w: f64, h: f64, d: f64, frame_t: f64, base_seed: u64) ->
         let inner_stile_x = xc - sign * (leaf_w * 0.5 - stile_w * 0.5);
 
         let mut pine = TriMesh::default();
-        append_bevel_boxes(
+        let (osx, isx, xcf, lzc, sw, lhf, ltf, rhf, iwf, phf) = (
+            outer_stile_x as f32,
+            inner_stile_x as f32,
+            xc as f32,
+            leaf_zc as f32,
+            stile_w as f32,
+            leaf_h as f32,
+            leaf_t as f32,
+            rail_h as f32,
+            (inner_w + 0.004) as f32,
+            panel_h as f32,
+        );
+        append_bevel_boxes_f32(
             &mut pine,
             &[
-                // Outer (hinge) and inner (meeting) stiles.
-                ([outer_stile_x, 0.0, leaf_zc], [stile_w, leaf_h, leaf_t]),
-                ([inner_stile_x, 0.0, leaf_zc], [stile_w, leaf_h, leaf_t]),
-                // Top, middle lock and bottom rails.
+                ([osx, 0.0, lzc], [sw, lhf, ltf]),
+                ([isx, 0.0, lzc], [sw, lhf, ltf]),
+                ([xcf, lhf * 0.5 - rhf * 0.5, lzc], [iwf, rhf, ltf]),
+                ([xcf, 0.0, lzc], [iwf, rhf, ltf]),
+                ([xcf, -(lhf * 0.5 - rhf * 0.5), lzc], [iwf, rhf, ltf]),
                 (
-                    [xc, leaf_h * 0.5 - rail_h * 0.5, leaf_zc],
-                    [inner_w + 0.004, rail_h, leaf_t],
-                ),
-                ([xc, 0.0, leaf_zc], [inner_w + 0.004, rail_h, leaf_t]),
-                (
-                    [xc, -(leaf_h * 0.5 - rail_h * 0.5), leaf_zc],
-                    [inner_w + 0.004, rail_h, leaf_t],
-                ),
-                // Upper and lower recessed raised panels.
-                (
-                    [xc, (rail_h + panel_h) * 0.5, leaf_zc],
-                    [inner_w + 0.004, panel_h + 0.004, leaf_t * 0.50],
+                    [xcf, (rhf + phf) * 0.5, lzc],
+                    [iwf, phf + 0.004, ltf * 0.50],
                 ),
                 (
-                    [xc, -(rail_h + panel_h) * 0.5, leaf_zc],
-                    [inner_w + 0.004, panel_h + 0.004, leaf_t * 0.50],
+                    [xcf, -(rhf + phf) * 0.5, lzc],
+                    [iwf, phf + 0.004, ltf * 0.50],
                 ),
             ],
             0.002,

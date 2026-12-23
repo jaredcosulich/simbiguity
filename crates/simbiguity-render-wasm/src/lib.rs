@@ -208,7 +208,8 @@ pub extern "C" fn render_bake_procedural(
     let Some(recipe) = simbiguity_render::TextureRecipe::from_code(recipe_code) else {
         return status::fail_str(ERR_INDEX, "unknown texture recipe code");
     };
-    let clamped = size.clamp(16, 2048);
+    #[allow(clippy::manual_clamp)]
+    let clamped = size.max(16).min(2048);
     let dsz = detail_size.max(16).min(clamped.min(512));
     match recipe.bake(u64::from(seed), clamped) {
         Ok(maps) => {

@@ -2,14 +2,16 @@
 // Params uniform packing, hardware WebGPU adapter probing, and 2D canvas
 // presentation helpers for Photo Mode.
 
+export { fitCausticFrameFromWgpt } from "./webgpu-photo-caustics.js";
+
 /** Expected magic word in packed `WGPT` scene buffers ("WGPT" little-endian). */
 export const SCENE_BIN_MAGIC = 0x57475054;
 /** Supported binary format version for `WGPT` scene buffers. */
 export const SCENE_BIN_VERSION = 2;
 /** Byte length of the `WGPT` v2 scene header (`24 × u32 = 96` bytes). */
 export const WGPT_HEADER_BYTES = 96;
-/** Byte length of the WGSL `Params` uniform buffer (7 vec4 + mat4x4 = 176 bytes). */
-export const PARAMS_BYTE_LENGTH = 176;
+/** Byte length of the WGSL `Params` uniform buffer (7 vec4 + 2 mat4x4 = 240 bytes). */
+export const PARAMS_BYTE_LENGTH = 240;
 /** `f32` count produced by `render_*_trace_camera`. */
 export const CAMERA_UNIFORM_FLOATS = 28;
 
@@ -125,7 +127,7 @@ export function cameraMetaFromArray(arr) {
   };
 }
 
-/** Packs the 160-byte WGSL `Params` uniform buffer for a progressive pass. */
+/** Packs the 224-byte WGSL `Params` uniform buffer for a progressive pass. */
 export function buildParamsUniformBuffer({
   width,
   height,
@@ -134,6 +136,7 @@ export function buildParamsUniformBuffer({
   header,
   meta,
   lutOffsets,
+  causticMat = null,
 }) {
   const raw = new ArrayBuffer(PARAMS_BYTE_LENGTH);
   const u32 = new Uint32Array(raw);
@@ -173,6 +176,11 @@ export function buildParamsUniformBuffer({
   u32[41] = (header.spectralMode ?? 0) >>> 0;
   u32[42] = (header.fixedLambdaBits ?? 0) >>> 0;
   u32[43] = 0;
+  if (causticMat && causticMat.length >= 16) {
+    for (let i = 0; i < 16; i++) {
+      f32[44 + i] = causticMat[i];
+    }
+  }
   return { raw, u32, f32 };
 }
 

@@ -48,8 +48,10 @@ pub(crate) fn resolve_prop_material(
     let mut mat = base.unwrap_or_else(|_| catalog_material(material_id, finish, 0.0, seed));
     if mat.maps.albedo.is_none()
         && emissive <= 0.0
+        && !mat.is_transmissive()
         && material_id != "glass"
         && material_id != "bottle-glass"
+        && material_id != "water"
     {
         let fallback_recipe = if material_id == "cast-iron" {
             "slate"

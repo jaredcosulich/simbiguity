@@ -5,7 +5,8 @@
 
 use std::vec::Vec;
 
-use simbiguity_math::{float, Mat4, Vec3};
+use simbiguity_geometry::TriMesh;
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{Look, Material, Mesh, MeshId, Scene};
 
 use crate::metal_scenes::add_point_lamps;
@@ -134,66 +135,27 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
 /// rays through the thick base and grazing edges travel through 5–10× more
 /// glass so Beer–Lambert absorption deepens into rich emerald green.
 pub fn hollow_bottle_mesh(segments: u32) -> Mesh {
-    // Closed (r, y) loop ordered so counter-clockwise winding faces outward
-    // from the glass wall (outer profile bottom->top, lip, inner cavity top->bottom).
-    const PROFILE: &[(f32, f32)] = &[
-        (0.0001, 0.00), // outer base center
-        (0.165, 0.00),  // outer base rim
-        (0.175, 0.03),  // lower heel
-        (0.175, 0.33),  // cylinder body
-        (0.155, 0.40),  // lower shoulder
-        (0.085, 0.48),  // upper shoulder
-        (0.062, 0.54),  // neck
-        (0.062, 0.62),  // lip outer
-        (0.044, 0.62),  // lip inner
-        (0.044, 0.53),  // inner neck
-        (0.140, 0.38),  // inner shoulder
-        (0.156, 0.32),  // inner cylinder wall (1.9 cm thin wall vs 15+ cm grazing rim)
-        (0.156, 0.085), // thick solid punt/base (8.5 cm thick!)
-        (0.0001, 0.085),
+    const PROFILE: &[[f32; 2]] = &[
+        [0.0, 0.00],
+        [0.165, 0.00],
+        [0.175, 0.03],
+        [0.175, 0.33],
+        [0.155, 0.40],
+        [0.085, 0.48],
+        [0.062, 0.54],
+        [0.062, 0.62],
+        [0.044, 0.62],
+        [0.044, 0.53],
+        [0.140, 0.38],
+        [0.156, 0.32],
+        [0.156, 0.085],
+        [0.0, 0.085],
     ];
-    let segs = segments.max(12) as usize;
-    let rings = PROFILE.len();
-    let mut vertices = Vec::with_capacity((segs + 1) * rings * 6);
-    let mut indices = Vec::with_capacity(segs * (rings - 1) * 6);
-
-    for j in 0..rings {
-        let prev = PROFILE[j.saturating_sub(1)];
-        let next = PROFILE[(j + 1).min(rings - 1)];
-        let dr = f64::from(next.0) - f64::from(prev.0);
-        let dy = f64::from(next.1) - f64::from(prev.1);
-        let len = float::sqrt(dy * dy + dr * dr).max(1e-9);
-        let (nr, ny) = (dy / len, -dr / len);
-        let (r, y) = (f64::from(PROFILE[j].0), f64::from(PROFILE[j].1));
-        for i in 0..=segs {
-            let theta = (i as f64) / (segs as f64) * core::f64::consts::TAU;
-            let (s, c) = float::sin_cos(theta);
-            let px = r * c;
-            let pz = -r * s;
-            let nx = nr * c;
-            let nz = -nr * s;
-            vertices.extend_from_slice(&[
-                px as f32, y as f32, pz as f32, nx as f32, ny as f32, nz as f32,
-            ]);
-        }
+    let mut pts = [[0.0; 2]; 14];
+    for i in 0..14 {
+        pts[i] = [f64::from(PROFILE[i][0]), f64::from(PROFILE[i][1])];
     }
-
-    let stride = (segs + 1) as u32;
-    for j in 0..(rings - 1) as u32 {
-        for i in 0..segs as u32 {
-            let a = j * stride + i;
-            let b = a + 1;
-            let c = (j + 1) * stride + i;
-            let d = c + 1;
-            indices.extend_from_slice(&[a, b, d, a, d, c]);
-        }
-    }
-
-    Mesh {
-        vertices,
-        indices,
-        surface: Vec::new(),
-    }
+    Mesh::from_trimesh(&TriMesh::lathe(&pts, segments.max(12)))
 }
 
 /// Thick green glass bottle on a striped tablecloth, showing Beer–Lambert

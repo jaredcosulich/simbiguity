@@ -317,4 +317,46 @@ describe("flagship-room session helpers", () => {
     const maxDiff = syncFrames[0].reduce((m, v, i) => Math.max(m, Math.abs(v - pacedFrames[0][i])), 0);
     assert.ok(maxDiff <= 0.01, `expected <= 0.01 command drift, got ${maxDiff}`);
   });
+
+  // Verifies drawQueue wires Rust caustic HUD status and rebuild telemetry into #r-caustics and body dataset.
+  it("reports caustic HUD status and rebuild timing on live flagship draws", () => {
+    const fakeRaf = makeFakeRaf();
+    const doc = makeFakeDoc();
+    doc.body = { dataset: {} };
+    const canvas = { clientWidth: 640, clientHeight: 360, width: 0, height: 0 };
+    const overlay = { hidden: false, querySelector: () => ({ textContent: "" }) };
+    const exec = {
+      backend: "webgpu",
+      execute: () => {},
+      causticStats: () => ({
+        active: true,
+        resolution: 512,
+        rebuildCount: 1,
+        lastRebuildGpuMs: 1.8,
+      }),
+    };
+    const view = {
+      frame: () => Uint32Array.of(0x53424443, 1),
+      readouts: () => makeFakeReadouts({
+        preset: "noon",
+        mode: "room",
+        causticsStatus: "Caustics: live · WebGPU 512²",
+      }),
+    };
+
+    const queue = createDrawQueue(
+      canvas,
+      exec,
+      overlay,
+      () => view,
+      () => {},
+      null,
+      { doc, getDevicePixelRatio: () => 1, now: () => 0, raf: fakeRaf.raf, cancelRaf: fakeRaf.cancelRaf },
+    );
+
+    queue.drawSync();
+    assert.match(doc.getElementById("r-caustics").textContent, /Caustics: live · WebGPU 512²/);
+    assert.equal(doc.body.dataset.causticRebuilds, "1");
+    assert.equal(doc.body.dataset.causticRebuildMs, "1.80");
+  });
 });

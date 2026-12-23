@@ -733,9 +733,28 @@ fn direct_analytic_inner(
             &scene.ies_profiles,
             &scene.ies_avg_cd,
         );
-        if e <= 0.0 || scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+        if e <= 0.0 {
             continue;
         }
+        let is_sun = matches!(light, LightSource::Sun { .. });
+        let caustic_ratio = if is_sun {
+            if let Some(cmap) = scene.caustic_map.as_ref() {
+                if scene.occluded_opaque(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                    continue;
+                }
+                cmap.ratio_at(hit_point)
+            } else {
+                if scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                    continue;
+                }
+                [1.0; 3]
+            }
+        } else {
+            if scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                continue;
+            }
+            [1.0; 3]
+        };
         let light_col = {
             #[cfg(not(target_arch = "wasm32"))]
             match hero {
@@ -756,7 +775,7 @@ fn direct_analytic_inner(
         };
         if is_back {
             for c in 0..3 {
-                out[c] += diff_alb[c] * (td / PI) * e * light_col[c];
+                out[c] += diff_alb[c] * (td / PI) * e * light_col[c] * f64::from(caustic_ratio[c]);
             }
         } else {
             let f = eval_bsdf_opt(bsdf, measured, n, t, b, v, l_dir, lut, hero);
@@ -766,7 +785,7 @@ fn direct_analytic_inner(
                 } else {
                     f[c]
                 };
-                out[c] += fc * e * light_col[c];
+                out[c] += fc * e * light_col[c] * f64::from(caustic_ratio[c]);
             }
         }
     }

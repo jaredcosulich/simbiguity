@@ -91,6 +91,7 @@ export const UNIFORMS = Object.freeze([
   "u_cameraGlare",
   "u_airFroxel",
   "u_airTemporal",
+  "u_causticMap",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -132,7 +133,7 @@ export const SKIN_STRIDE = 8;
 
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–42 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2, 43: 3, 44: 0, 45: 3, 46: 25, 47: 6,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2, 43: 3, 44: 0, 45: 3, 46: 25, 47: 6, 48: 22, 49: 2,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -225,6 +226,9 @@ function validateCommandAt(words, i, op, p, len) {
   }
   if (op === 42 && len / 16 > MAX_BONES) {
     throw new CommandBufferError(`${len / 16} bones at word ${i}; at most ${MAX_BONES}`);
+  }
+  if (op === 49 && words[p + 1] > 1) {
+    throw new CommandBufferError(`unknown caustic slot ${words[p + 1]} at word ${i}`);
   }
 }
 
@@ -388,6 +392,21 @@ export function decodeCommands(words) {
           min: [f32[p], f32[p + 1], f32[p + 2]],
           max: [f32[p + 3], f32[p + 4], f32[p + 5]],
         });
+        break;
+      case 48:
+        out.push({
+          op: "buildCausticMap",
+          target: words[p],
+          resolution: words[p + 1],
+          photonsPerTexel: words[p + 2],
+          seed: words[p + 3],
+          revisionLo: words[p + 4],
+          revisionHi: words[p + 5],
+          frameMat: f32.slice(p + 6, p + 22),
+        });
+        break;
+      case 49:
+        out.push({ op: "bindCausticMap", target: words[p], slot: words[p + 1] });
         break;
     }
     i = p + len;

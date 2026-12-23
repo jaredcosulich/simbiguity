@@ -144,7 +144,11 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
         12.0
     };
 
-    let sun_color = sun.color.map(|c| c as f32);
+    let sun_color = [
+        sun.color[0] as f32,
+        sun.color[1] as f32,
+        sun.color[2] as f32,
+    ];
     let daylight = Daylight {
         sun_toward: sun_dir,
         sun_lux: sun.lux,
@@ -153,8 +157,16 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
     };
 
     // Zenith optical depths directly from simbiguity-sky's atmosphere model.
-    let tau_r = WAVELENGTHS.map(rayleigh_depth);
-    let tau_a = WAVELENGTHS.map(|w| aerosol_depth(w, turb));
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
 
     // Sky horizon tint shifts smoothly from cool alpine blue at noon to warm
     // golden-amber at sunset so distant ridges fade into the true sky colour.

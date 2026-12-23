@@ -61,7 +61,9 @@ function collectGroup1Views(exec, programId, family, passSpec, out) {
     out[12] = safeView(s.fresnelLutView, n.whiteLin.view, passSpec);
     out[13] = probeView;
     out[14] = exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view;
-    out[15] = exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view;
+    out[15] = s.causticDedicatedView
+      ? safeView(s.causticDedicatedView, n.whiteLin.view, passSpec)
+      : (exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view);
     return 16;
   }
   if (family === "pass") {

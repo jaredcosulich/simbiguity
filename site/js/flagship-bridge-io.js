@@ -227,6 +227,23 @@ export function readFlagshipPhotoPixels(w, check, h) {
   return new Uint8ClampedArray(w.memory.buffer, w.render_flagship_photo_pixels_ptr(h), len).slice();
 }
 
+/** Traces the CPU light-space caustic ratio map (RGBA `Float32Array`) for WebGL2 fallback. */
+export function readFlagshipCausticMapCpu(w, check, h, resolution = 256) {
+  if (
+    typeof w.render_flagship_caustic_map_cpu !== "function" ||
+    typeof w.render_flagship_caustic_map_cpu_ptr !== "function"
+  ) {
+    return null;
+  }
+  const len = check(w.render_flagship_caustic_map_cpu(h, resolution >>> 0));
+  if (len <= 0) return null;
+  const ptr = w.render_flagship_caustic_map_cpu_ptr(h);
+  if (!ptr) return null;
+  const floats = new Float32Array(w.memory.buffer, ptr, len).slice();
+  const side = Math.round(Math.sqrt(len / 4));
+  return { width: side, height: side, floats };
+}
+
 /**
  * Copies two interleaved linear HDR RGB `Float32Array` buffers into render-wasm
  * linear memory and computes Rust's doubling noise estimate.

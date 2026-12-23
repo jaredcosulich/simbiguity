@@ -8,6 +8,7 @@ import {
   loadFlagshipBake,
   loadFlagshipScannedModel,
   readFlagshipAcousticLayout,
+  readFlagshipCausticMapCpu,
   readFlagshipCommands,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
@@ -171,6 +172,10 @@ function buildFlagshipTraceAndPhotoMethods(w, check) {
     /** Encoded `AcousticLayout` `Float64Array` describing the flagship room's acoustics. */
     acousticLayout() {
       return readFlagshipAcousticLayout(w, check, this.handle);
+    },
+    /** Traces the CPU caustic ratio map (`{ width, height, floats }`) for WebGL2 fallback. */
+    causticMapCpu(resolution = 256) {
+      return readFlagshipCausticMapCpu(w, check, this.handle, resolution);
     },
     free() {
       check(w.render_flagship_free(this.handle));

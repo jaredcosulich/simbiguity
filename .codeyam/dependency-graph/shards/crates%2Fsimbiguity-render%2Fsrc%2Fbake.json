@@ -275,7 +275,8 @@
         "crates/simbiguity-render/src/bake/baker.rs::bake_scene_combined",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "xtask/src/bake.rs::load_or_bake_asset",
-        "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference"
+        "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/lightmap_uv.rs::LightmapAtlasConfig",
@@ -380,8 +381,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader<'a>::new",
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader::bytes",
@@ -543,8 +543,7 @@
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
         "crates/simbiguity-render/src/bake.rs::__file_root__",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::exp2_f64"
@@ -693,8 +692,7 @@
     "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32": {
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader",
@@ -777,7 +775,6 @@
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
         "crates/simbiguity-render/src/bake/format.rs::decode_baked",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -818,8 +815,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/format.rs::BakeError",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
       ],
       "imports": [],
       "name": "BakeError::InvalidDimensions"
@@ -886,14 +882,15 @@
         "crates/simbiguity-render/src/bake/format.rs::BakeError::InvalidDimensions",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::TooManyLights",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::UnsupportedVersion",
-        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid"
       ],
       "name": "decode_baked",
       "namedMethods": [
+        "and_then",
         "checked_mul",
         "clone",
         "enumerate",
+        "extend_from_slice",
         "iter",
         "new",
         "ok_or",
@@ -1251,6 +1248,7 @@
       "name": "rasterize_lightmap_surfaces",
       "namedMethods": [
         "chunks_exact",
+        "clamp",
         "cross",
         "enumerate",
         "floor",
@@ -1887,7 +1885,8 @@
         "xtask/src/bake.rs",
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
-        "xtask/src/bake_tests.rs"
+        "xtask/src/bake_tests.rs",
+        "xtask/src/caustics_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/lightmap_uv.rs",

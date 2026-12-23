@@ -467,23 +467,39 @@ pub(crate) fn push_colliders_cs_f32(prop: &mut Prop, boxes: &[([f32; 3], [f32; 3
     }
 }
 
-/// Helper: appends multiple bevelled boxes `(centre, size)` to `mesh`.
+/// Helper: appends multiple bevelled boxes `(centre, size)` from a compact `f32` table.
 #[inline(never)]
-pub(crate) fn append_bevel_boxes(
+pub(crate) fn append_bevel_boxes_f32(
     mesh: &mut TriMesh,
-    boxes: &[([f64; 3], [f64; 3])],
+    boxes: &[([f32; 3], [f32; 3])],
     radius: f64,
     segs: u32,
 ) {
     for &(c, s) in boxes {
         append_bevel_box(
             mesh,
-            Vec3::new(c[0], c[1], c[2]),
-            Vec3::new(s[0], s[1], s[2]),
+            Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+            Vec3::new(f64::from(s[0]), f64::from(s[1]), f64::from(s[2])),
             radius,
             segs,
         );
     }
+}
+
+/// Helper: builds a lathed mesh from a compact `f32` `(radius, y)` profile with optional `y_scale`.
+#[inline(never)]
+pub(crate) fn lathe_f32_scaled(profile: &[[f32; 2]], y_scale: f64, segs: u32) -> TriMesh {
+    let mut pts = Vec::with_capacity(profile.len());
+    for &[r, y] in profile {
+        pts.push([f64::from(r), f64::from(y) * y_scale]);
+    }
+    TriMesh::lathe(&pts, segs)
+}
+
+/// Helper: builds a lathed mesh from a compact `f32` `(radius, y)` profile.
+#[inline(never)]
+pub(crate) fn lathe_f32(profile: &[[f32; 2]], segs: u32) -> TriMesh {
+    lathe_f32_scaled(profile, 1.0, segs)
 }
 
 /// Deterministic micro-imperfections drawn from `simbiguity-core`'s [`Rng`].
@@ -557,6 +573,24 @@ pub(crate) fn check_positive(val: f64, what: &'static str) -> Result<(), PropErr
 #[inline(never)]
 pub(crate) fn bevel_box(centre: Vec3, size: Vec3, radius: f64, segs: u32) -> TriMesh {
     TriMesh::rounded_cuboid(size, radius, segs).transformed(&Transform::from_position(centre))
+}
+
+/// Helper: a closed bevelled cylinder along +Y centred at the origin, built via `TriMesh::lathe`.
+#[inline(never)]
+pub(crate) fn bevel_cyl(radius: f64, height: f64, bevel: f64, segs: u32) -> TriMesh {
+    let hy = height * 0.5;
+    let b = bevel.min(radius * 0.45).min(hy * 0.45);
+    TriMesh::lathe(
+        &[
+            [0.0, -hy],
+            [radius - b, -hy],
+            [radius, -hy + b],
+            [radius, hy - b],
+            [radius - b, hy],
+            [0.0, hy],
+        ],
+        segs,
+    )
 }
 
 #[cfg(test)]
@@ -676,7 +710,7 @@ mod tests {
         assert!((moved - (pivot + Vec3::new(0.0, 0.0, -1.0))).length() < 1e-12);
 
         let mut mesh = TriMesh::default();
-        append_bevel_boxes(
+        append_bevel_boxes_f32(
             &mut mesh,
             &[
                 ([0.0, 0.1, 0.0], [0.2, 0.2, 0.2]),

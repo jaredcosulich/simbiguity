@@ -27,6 +27,7 @@ import {
   resetWgpuFrameState,
 } from "./wgpu-frame.js";
 import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
+import { syncExecutorCausticSceneBuffers } from "./wgpu-caustic-map.js";
 import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-dispatch.js";
 import { updateWgpuMesh } from "./wgpu-resources.js";
 import {
@@ -75,7 +76,11 @@ export function scanWgpuFrameStream(exec, words) {
       passNeedSlot = true;
       return;
     }
-    if (op === 46 || op === 47) return;
+    if (op === 46 || op === 47 || op === 48) return;
+    if (op === 49) {
+      passNeedSlot = true;
+      return;
+    }
     if (inSegment) return;
     switch (op) {
       case 15:
@@ -194,6 +199,23 @@ function dispatchFullscreenPassOp(exec, frame, passId) {
   recordWgpuDrawStream(exec, frame, openPass, "pass", 0, 0);
 }
 
+function dispatchBuildCausticMapOp(exec, frame, frameParams) {
+  closePass(frame);
+  syncExecutorCausticSceneBuffers(exec);
+  const eng = exec.causticEngine;
+  if (eng?.hasScene) {
+    const dispatched = eng.dispatch(frame.encoder, frameParams);
+    if (dispatched) {
+      exec.causticView = eng.ratioView;
+      exec.causticPendingFrame = null;
+      frame.hasOps = true;
+      frame.causticDispatched = true;
+      return;
+    }
+  }
+  exec.causticPendingFrame = frameParams;
+}
+
 const CLEAR_SCRATCH = [0, 0, 0, 1];
 
 /** Dispatches one validated command word directly from `(words, f32)` with zero per-command allocations. */
@@ -224,6 +246,23 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
   }
   if (op === 47) {
     return;
+  }
+  if (op === 48) {
+    dispatchBuildCausticMapOp(exec, frame, {
+      target: words[p],
+      resolution: words[p + 1],
+      photonsPerTexel: words[p + 2],
+      seed: words[p + 3],
+      revisionKey: `${words[p + 4]}:${words[p + 5]}`,
+      frameMat: f32.slice(p + 6, p + 22),
+      clear: true,
+      passIndex: 0,
+      totalPasses: Math.max(1, words[p + 2]),
+    });
+    return;
+  }
+  if (exec.causticPendingFrame && exec.causticEngine?.hasScene) {
+    dispatchBuildCausticMapOp(exec, frame, exec.causticPendingFrame);
   }
   if (
     dispatchResourceWord(exec, frame, op, words, p, closePass) ||
@@ -321,6 +360,20 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
 
 /** Dispatches one decoded draw-command buffer opcode object onto the WebGPU executor. */
 export function dispatchWgpuCommand(exec, frame, c) {
+  if (c.op === "buildCausticMap") {
+    dispatchBuildCausticMapOp(exec, frame, {
+      target: c.target,
+      resolution: c.resolution,
+      photonsPerTexel: c.photonsPerTexel,
+      seed: c.seed,
+      revisionKey: `${c.revisionLo}:${c.revisionHi}`,
+      frameMat: c.frameMat,
+      clear: true,
+      passIndex: 0,
+      totalPasses: Math.max(1, c.photonsPerTexel),
+    });
+    return;
+  }
   if (
     dispatchResourceCommand(exec, frame, c, closePass) ||
     dispatchAtlasUpload(exec, frame, c, flushBeforeMidFrameUpload)

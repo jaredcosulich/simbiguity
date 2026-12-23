@@ -37,6 +37,7 @@ struct Params {
   sky_pad: vec4<f32>,       // sky.rgb, indirect_cap
   inv_vp: mat4x4<f32>,
   spectral: vec4<u32>,      // spectral_off_f32, spectral_mode (0=Rgb, 1=Hero), fixed_lambda_bits, 0
+  caustic_mat: mat4x4<f32>, // col 0/1 light-space uv, col 2 sun+w_emit, col 3.x active (>0.5)
 };
 
 struct BvhNode {
@@ -91,6 +92,8 @@ struct AreaLight {
 @group(0) @binding(6) var<storage, read> luts: array<f32>;
 @group(0) @binding(7) var<storage, read_write> accum: array<vec4<f32>>;
 @group(0) @binding(8) var<storage, read_write> out_pixels: array<u32>;
+@group(0) @binding(9) var caustic_map: texture_2d<f32>;
+@group(0) @binding(10) var caustic_sampler: sampler;
 
 // --- Deterministic 64-bit PCG-XSH-RR-32 RNG (bit-identical to simbiguity_core::Rng) + SplitMix64 pixel_seed_with + Halton ---
 
@@ -464,7 +467,7 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
   return res;
 }
 
-fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+fn occluded_scene_inner(ro: vec3<f32>, rd: vec3<f32>, max_t: f32, skip_transmissive: bool) -> bool {
   if (max_t <= EPSILON || params.counts.y == 0u) {
     return false;
   }
@@ -491,6 +494,12 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
         if ((flags & 1u) == 0u) {
           continue;
         }
+        if (skip_transmissive) {
+          let mat_idx = bitcast<u32>(tri.p0_mat.w);
+          if (u32(round(materials[mat_idx].v0.x)) == 2u) {
+            continue;
+          }
+        }
         let th = intersect_triangle_mt(ro, rd, tri, EPSILON, max_t);
         if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) {
           return true;
@@ -512,6 +521,26 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
     }
   }
   return false;
+}
+
+fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+  return occluded_scene_inner(ro, rd, max_t, false);
+}
+
+fn occluded_opaque_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+  return occluded_scene_inner(ro, rd, max_t, true);
+}
+
+fn sample_caustic_ratio(world_pt: vec3<f32>) -> vec3<f32> {
+  if (params.caustic_mat[3].x <= 0.5) {
+    return vec3<f32>(1.0);
+  }
+  let cu = dot(world_pt, params.caustic_mat[0].xyz) + params.caustic_mat[0].w;
+  let cv = dot(world_pt, params.caustic_mat[1].xyz) + params.caustic_mat[1].w;
+  if (cu < 0.0 || cu > 1.0 || cv < 0.0 || cv > 1.0) {
+    return vec3<f32>(1.0);
+  }
+  return textureSampleLevel(caustic_map, caustic_sampler, vec2<f32>(cu, cv), 0.0).rgb;
 }
 
 // --- LUT lookups ---
@@ -1182,9 +1211,15 @@ fn eval_direct_analytic(
     }
 
     if (e <= 0.0) { continue; }
-    if (occluded_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
+    var caustic_ratio = vec3<f32>(1.0);
+    if (kind == 0u && params.caustic_mat[3].x > 0.5) {
+      if (occluded_opaque_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
+      caustic_ratio = sample_caustic_ratio(hit_pt);
+    } else {
+      if (occluded_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
+    }
     let f = eval_bsdf(mat, n, t, b, v, l_dir, min_r, hero);
-    out += f * (e * col);
+    out += f * (e * col * caustic_ratio);
   }
   return out;
 }

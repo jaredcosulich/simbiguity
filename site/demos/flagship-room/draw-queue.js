@@ -6,7 +6,7 @@ import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import { effectiveDpr } from "./baked.js";
-import { writeReadouts } from "./controls.js";
+import { syncCausticsReadout, writeReadouts } from "./controls.js";
 
 /** Creates a DPR-aware canvas backing-store resizer returning `[width, height]`. */
 export function createCanvasResizer(
@@ -87,6 +87,13 @@ async function executeTrackedPacedDraw({
   else await drawPacedImpl(exec, words, unsupported);
 }
 
+function finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, ms) {
+  onFrameMs(ms);
+  const readouts = onSyncQuality?.() ?? view.readouts();
+  writeReadoutsImpl(doc, readouts, ms);
+  syncCausticsReadout(doc, exec, view, readouts);
+}
+
 /**
  * Wraps `createFrameScheduler` for the Flagship Room demo so interactive redraws
  * coalesce to at most one paced frame per animation frame while keeping `drawSync`
@@ -160,10 +167,7 @@ export function createDrawQueue(
         const retryWords = await view.frame(w, h);
         await drawPacedImpl(exec, retryWords, unsupported);
       }
-      const ms = clock() - t0;
-      onFrameMs(ms);
-      const readouts = onSyncQuality?.() ?? view.readouts();
-      writeReadoutsImpl(doc, readouts, ms);
+      finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
     })();
     const settled = run.catch(() => {});
     inFlight = settled;
@@ -193,10 +197,7 @@ export function createDrawQueue(
           await view.invalidateSegments?.();
           drawImpl(exec, await view.frame(w, h), unsupported);
         }
-        const ms = clock() - t0;
-        onFrameMs(ms);
-        const readouts = onSyncQuality?.() ?? view.readouts();
-        writeReadoutsImpl(doc, readouts, ms);
+        finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
       })();
       const settled = run.catch(() => {});
       inFlight = settled;
@@ -214,10 +215,7 @@ export function createDrawQueue(
       view.invalidateSegments?.();
       drawImpl(exec, view.frame(w, h), unsupported);
     }
-    const ms = clock() - t0;
-    onFrameMs(ms);
-    const readouts = onSyncQuality?.() ?? view.readouts();
-    writeReadoutsImpl(doc, readouts, ms);
+    finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
     return undefined;
   }
 

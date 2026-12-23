@@ -30,6 +30,8 @@ mod browser_bench_load;
 mod browser_bench_parse;
 #[cfg(test)]
 mod budget_restore;
+#[cfg(test)]
+mod caustics_tests;
 mod circuit_bench;
 mod coverage;
 mod coverage_args;

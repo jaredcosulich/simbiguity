@@ -61,6 +61,8 @@
 //! | 45 | `ReplaySegment`  | id (`u32`), hash_lo (`u32`), hash_hi (`u32`) |
 //! | 46 | `CullSegment`    | id (`u32`), 6 × 4 `f32` inward-facing frustum planes |
 //! | 47 | `DrawBounds`     | min xyz, max xyz (`6 × f32`) world AABB of the next draw |
+//! | 48 | `BuildCausticMap`| target, resolution, photons, seed, rev_lo, rev_hi (`6 × u32`), frame mat4 (`16 × f32`) |
+//! | 49 | `BindCausticMap` | target (`u32`), slot (`0` shared `t_projMap`, `1` dedicated) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -566,11 +568,17 @@ pub enum Uniform {
     AirFroxel = 123,
     /// `vec4 u_airTemporal`: froxel temporal reprojection `[prev_eye.x, prev_eye.y, prev_eye.z, history_weight]`.
     AirTemporal = 124,
+    /// `mat4 u_causticMap`: light-space sun caustic ratio-map projection —
+    /// col 0 = `(u_axis / span_u, -u_min / span_u)`,
+    /// col 1 = `(v_axis / span_v, -v_min / span_v)`,
+    /// col 2 = `(sun_dir.xyz, w_emit)`,
+    /// col 3 = `(active_mode: 0 off / 1 shared / 2 dedicated, texels, span_u, span_v)`.
+    CausticMap = 125,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 125;
+    pub const COUNT: u32 = 126;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1071,6 +1079,34 @@ pub enum Command {
         /// Maximum corner `[x, y, z]`.
         max: [f32; 3],
     },
+    /// Program-less compute dispatch instructing the GPU backend to rebuild the
+    /// light-space caustic transmittance-ratio map into render target `target`.
+    /// Emitted only when [`crate::Scene::caustics`] carries a new revision.
+    #[cfg(feature = "caustics")]
+    BuildCausticMap {
+        /// Render target id ([`crate::pipeline::CAUSTIC_MAP_TARGET`]).
+        target: u32,
+        /// Map side resolution in texels.
+        resolution: u32,
+        /// Photons traced per texel.
+        photons_per_texel: u32,
+        /// Deterministic RNG seed (`0` = unjittered regular grid).
+        seed: u32,
+        /// 64-bit caustic frame revision hash.
+        revision: u64,
+        /// Packed light-space frame matrix (see [`Uniform::CausticMap`]).
+        frame_mat: Box<[f32; 16]>,
+    },
+    /// Binds caustic map target `target` onto the selected PBR texture slot
+    /// (`0` = shared `t_projMap` / `u_projMap`, `1` = dedicated slot).
+    #[cfg(feature = "caustics")]
+    BindCausticMap {
+        /// Render target id ([`crate::pipeline::CAUSTIC_MAP_TARGET`]).
+        target: u32,
+        /// Slot policy code (`0` = [`crate::trace::CausticTextureSlot::SharedProjMap`],
+        /// `1` = [`crate::trace::CausticTextureSlot::Dedicated`]).
+        slot: u32,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1358,6 +1394,31 @@ impl CommandBuffer {
                 push_f32_bits(w, max);
                 47
             }
+            #[cfg(feature = "caustics")]
+            Command::BuildCausticMap {
+                target,
+                resolution,
+                photons_per_texel,
+                seed,
+                revision,
+                frame_mat,
+            } => {
+                w.extend_from_slice(&[
+                    *target,
+                    *resolution,
+                    *photons_per_texel,
+                    *seed,
+                    *revision as u32,
+                    (*revision >> 32) as u32,
+                ]);
+                push_f32_bits(w, frame_mat.as_slice());
+                48
+            }
+            #[cfg(feature = "caustics")]
+            Command::BindCausticMap { target, slot } => {
+                w.extend_from_slice(&[*target, *slot]);
+                49
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -1472,6 +1533,39 @@ impl CommandBuffer {
     #[inline(never)]
     pub fn push_draw_bounds(&mut self, min: [f32; 3], max: [f32; 3]) {
         self.push_cmd_f32(47, &[], &[min[0], min[1], min[2], max[0], max[1], max[2]]);
+    }
+
+    /// Appends a [`Command::BuildCausticMap`] command directly.
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    pub fn push_build_caustic_map(
+        &mut self,
+        target: u32,
+        resolution: u32,
+        photons_per_texel: u32,
+        seed: u32,
+        revision: u64,
+        frame_mat: &[f32; 16],
+    ) {
+        self.push_cmd_f32(
+            48,
+            &[
+                target,
+                resolution,
+                photons_per_texel,
+                seed,
+                revision as u32,
+                (revision >> 32) as u32,
+            ],
+            frame_mat,
+        );
+    }
+
+    /// Appends a [`Command::BindCausticMap`] command directly.
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    pub fn push_bind_caustic_map(&mut self, target: u32, slot: u32) {
+        self.push_op2(49, target, slot);
     }
 
     /// Appends pre-encoded command words (excluding any header) directly.
@@ -1750,14 +1844,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_airTemporal`, 124).
+    /// new. Uniform::COUNT is one past the last slot (`u_causticMap`, 125).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::AirTemporal as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::CausticMap as u32 + 1);
+        assert_eq!(Uniform::CausticMap as u32, Uniform::AirTemporal as u32 + 1);
         assert_eq!(Uniform::AirTemporal as u32, Uniform::AirFroxel as u32 + 1);
         assert_eq!(Uniform::AirFroxel as u32, Uniform::CameraGlare as u32 + 1);
         assert_eq!(Uniform::CameraGlare as u32, Uniform::LodFade as u32 + 1);

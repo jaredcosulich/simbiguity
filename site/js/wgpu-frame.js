@@ -81,6 +81,7 @@ export function createWgpuFrameState(exec) {
     velocityRendered: false,
     screenDepthReady: false,
     giTs: null,
+    causticDispatched: false,
     capturingSegment: null,
     pendingCullPlanes: new Map(),
     culledSegments: new Set(),
@@ -174,6 +175,7 @@ export function resetWgpuFrameState(exec) {
   s.volumeEntry = n.zeroVolume3d;
   s.heightView = n.whiteLin.view;
   s.projView = n.whiteLin.view;
+  s.causticDedicatedView = null;
   s.essLutView = n.whiteLin.view;
   s.fresnelLutView = n.whiteLin.view;
   s.viewport.x = 0;
@@ -353,6 +355,10 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
     startCullTimestampReadback(exec, cullTsCount);
     frame.cullTimestampCount = 0;
     frame.cullDispatchCount = 0;
+  }
+  if (!reopen && frame.causticDispatched && exec.causticEngine) {
+    exec.causticEngine.startTimestampReadback();
+    frame.causticDispatched = false;
   }
   if (!reopen && frame.giTs?.hasTimestamps && exec.giEngine) {
     exec.giEngine.startTimestampReadback(

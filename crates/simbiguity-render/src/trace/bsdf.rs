@@ -338,7 +338,11 @@ fn unit_f32(x: f32) -> f64 {
 impl Bsdf {
     /// Converts a scene [`Material`] into its path-tracer [`Bsdf`].
     pub fn from_material(material: &Material) -> Bsdf {
-        let color = material.color.map(unit_f32);
+        let color = [
+            unit_f32(material.color[0]),
+            unit_f32(material.color[1]),
+            unit_f32(material.color[2]),
+        ];
         match material.shading {
             Shading::Pbr if material.is_transmissive() => Bsdf::Dielectric {
                 ior: f64::from(material.ior).max(1.0),
@@ -349,7 +353,11 @@ impl Bsdf {
             Shading::Pbr if material.has_subsurface() => {
                 let sss = &material.subsurface;
                 let scale = f64::from(sss.scale).max(0.0);
-                let mfp = sss.mfp.map(|m| f64::from(m).max(0.0) * scale);
+                let mfp = [
+                    f64::from(sss.mfp[0]).max(0.0) * scale,
+                    f64::from(sss.mfp[1]).max(0.0) * scale,
+                    f64::from(sss.mfp[2]).max(0.0) * scale,
+                ];
                 let mut alpha = [0.0; 3];
                 for c in 0..3 {
                     alpha[c] = if sss.single_scatter_albedo[c] > 0.0 {
@@ -374,7 +382,11 @@ impl Bsdf {
                 let metallic = unit_f32(material.metallic);
                 let clearcoat = unit_f32(material.clearcoat);
                 let clearcoat_roughness = unit_f32(material.clearcoat_roughness);
-                let sheen_color = material.sheen_color.map(unit_f32);
+                let sheen_color = [
+                    unit_f32(material.sheen_color[0]),
+                    unit_f32(material.sheen_color[1]),
+                    unit_f32(material.sheen_color[2]),
+                ];
                 let sheen_roughness = unit_f32(material.sheen_roughness);
                 let anisotropy =
                     simbiguity_math::float::clamp_f64(f64::from(material.anisotropy), -1.0, 1.0);
@@ -460,20 +472,12 @@ impl Bsdf {
     /// evaluation through [`crate::brdf::brdf_in_frame`].
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn as_material(&self) -> Material {
+        let f3 = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32];
         let mut m = Material::pbr([1.0; 3], 0.5, 0.0);
         match *self {
             Bsdf::Lambert { albedo } => {
                 m.shading = Shading::Lit;
-                m.color = albedo.map(|c| c as f32);
-            }
-            Bsdf::Ggx {
-                color,
-                roughness,
-                metallic,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
+                m.color = f3(albedo);
             }
             Bsdf::Dielectric {
                 ior,
@@ -486,94 +490,111 @@ impl Bsdf {
                 m.ior = ior as f32;
                 m.dispersion = dispersion as f32;
             }
-            Bsdf::Clearcoat {
-                color,
-                roughness,
-                metallic,
-                clearcoat,
-                clearcoat_roughness,
-                multiscatter,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
-                m.clearcoat = clearcoat as f32;
-                m.clearcoat_roughness = clearcoat_roughness as f32;
-                m.multiscatter = multiscatter;
-            }
-            Bsdf::Sheen {
-                color,
-                roughness,
-                metallic,
-                sheen_color,
-                sheen_roughness,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
-                m.sheen_color = sheen_color.map(|c| c as f32);
-                m.sheen_roughness = sheen_roughness as f32;
-            }
-            Bsdf::AnisoGgx {
-                color,
-                roughness,
-                metallic,
-                anisotropy,
-                anisotropy_rotation,
-                multiscatter,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
-                m.anisotropy = anisotropy as f32;
-                m.anisotropy_rotation = anisotropy_rotation as f32;
-                m.multiscatter = multiscatter;
-            }
-            Bsdf::Layered {
-                color,
-                roughness,
-                metallic,
-                clearcoat,
-                clearcoat_roughness,
-                sheen_color,
-                sheen_roughness,
-                anisotropy,
-                anisotropy_rotation,
-                multiscatter,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
-                m.clearcoat = clearcoat as f32;
-                m.clearcoat_roughness = clearcoat_roughness as f32;
-                m.sheen_color = sheen_color.map(|c| c as f32);
-                m.sheen_roughness = sheen_roughness as f32;
-                m.anisotropy = anisotropy as f32;
-                m.anisotropy_rotation = anisotropy_rotation as f32;
-                m.multiscatter = multiscatter;
-            }
-            Bsdf::Spectral {
-                color,
-                roughness,
-                metallic,
-                optical_metal,
-                film_thickness_nm,
-                film_ior,
-                substrate_ior,
-                multiscatter,
-            } => {
-                m.color = color.map(|c| c as f32);
-                m.roughness = roughness as f32;
-                m.metallic = metallic as f32;
-                m.ior = substrate_ior as f32;
-                m.multiscatter = multiscatter;
-                m.optical_metal = optical_metal;
-                m.film_thickness_nm = film_thickness_nm as f32;
-                m.film_ior = film_ior as f32;
-            }
             Bsdf::Subsurface { ior, roughness, .. } => {
                 m.roughness = roughness as f32;
                 m.ior = ior as f32;
+            }
+            Bsdf::Ggx {
+                color,
+                roughness,
+                metallic,
+            }
+            | Bsdf::Clearcoat {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Sheen {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::AnisoGgx {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Layered {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Spectral {
+                color,
+                roughness,
+                metallic,
+                ..
+            } => {
+                m.color = f3(color);
+                m.roughness = roughness as f32;
+                m.metallic = metallic as f32;
+                match *self {
+                    Bsdf::Clearcoat {
+                        clearcoat,
+                        clearcoat_roughness,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.clearcoat = clearcoat as f32;
+                        m.clearcoat_roughness = clearcoat_roughness as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Sheen {
+                        sheen_color,
+                        sheen_roughness,
+                        ..
+                    } => {
+                        m.sheen_color = f3(sheen_color);
+                        m.sheen_roughness = sheen_roughness as f32;
+                    }
+                    Bsdf::AnisoGgx {
+                        anisotropy,
+                        anisotropy_rotation,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.anisotropy = anisotropy as f32;
+                        m.anisotropy_rotation = anisotropy_rotation as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Layered {
+                        clearcoat,
+                        clearcoat_roughness,
+                        sheen_color,
+                        sheen_roughness,
+                        anisotropy,
+                        anisotropy_rotation,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.clearcoat = clearcoat as f32;
+                        m.clearcoat_roughness = clearcoat_roughness as f32;
+                        m.sheen_color = f3(sheen_color);
+                        m.sheen_roughness = sheen_roughness as f32;
+                        m.anisotropy = anisotropy as f32;
+                        m.anisotropy_rotation = anisotropy_rotation as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Spectral {
+                        optical_metal,
+                        film_thickness_nm,
+                        film_ior,
+                        substrate_ior,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.ior = substrate_ior as f32;
+                        m.multiscatter = multiscatter;
+                        m.optical_metal = optical_metal;
+                        m.film_thickness_nm = film_thickness_nm as f32;
+                        m.film_ior = film_ior as f32;
+                    }
+                    _ => {}
+                }
             }
         }
         m

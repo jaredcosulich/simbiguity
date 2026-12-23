@@ -121,11 +121,16 @@ pub fn average_luminance(lux: f64, lamp: bool) -> f64 {
         0.0
     };
     let tint = |c: [f32; 3], e: f64| {
-        c.map(|v| f64::from(v) * e * AVERAGE_REFLECTANCE / core::f64::consts::PI)
+        let s = e * AVERAGE_REFLECTANCE / core::f64::consts::PI;
+        [
+            f64::from(c[0]) * s,
+            f64::from(c[1]) * s,
+            f64::from(c[2]) * s,
+        ]
     };
     let moon = tint(MOON, lux);
     let warm = tint(TUNGSTEN, lamp_lux);
-    let rgb = [0, 1, 2].map(|i| moon[i] + warm[i]);
+    let rgb = [moon[0] + warm[0], moon[1] + warm[1], moon[2] + warm[2]];
     mesopic(photopic_luminance(rgb), scotopic_luminance(rgb)).luminance
 }
 

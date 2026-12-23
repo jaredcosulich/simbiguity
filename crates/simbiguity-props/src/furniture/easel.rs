@@ -9,7 +9,7 @@ use crate::dimensions::{
     EASEL_CANVAS_HEIGHT, EASEL_CANVAS_WIDTH, EASEL_DEPTH, EASEL_HEIGHT, EASEL_WIDTH,
 };
 use crate::{
-    append_bevel_box, append_bevel_box_tf, append_bevel_boxes, append_transformed, bevel_box,
+    append_bevel_box, append_bevel_box_tf, append_bevel_boxes_f32, append_transformed, bevel_box,
     check_positive, ConvexPart, Imperfection, Prop, PropError,
 };
 
@@ -99,15 +99,20 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
 
     let mut oak = TriMesh::default();
     // Three level floor-contact foot blocks resting strictly at y = 0.
-    append_bevel_boxes(
+    let (fx0, fh, fw, fd, fz0, rz0) = (
+        front_x0 as f32,
+        foot_h as f32,
+        foot_w as f32,
+        foot_d as f32,
+        front_z0 as f32,
+        rear_z0 as f32,
+    );
+    append_bevel_boxes_f32(
         &mut oak,
         &[
-            (
-                [-front_x0, foot_h * 0.5, front_z0],
-                [foot_w, foot_h, foot_d],
-            ),
-            ([front_x0, foot_h * 0.5, front_z0], [foot_w, foot_h, foot_d]),
-            ([0.0, foot_h * 0.5, rear_z0], [foot_w, foot_h, foot_d]),
+            ([-fx0, fh * 0.5, fz0], [fw, fh, fd]),
+            ([fx0, fh * 0.5, fz0], [fw, fh, fd]),
+            ([0.0, fh * 0.5, rz0], [fw, fh, fd]),
         ],
         0.003,
         2,
@@ -176,32 +181,24 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
         rotation: tilt_rot,
         ..Transform::IDENTITY
     };
+    let canvas_d = 0.022;
+    let canvas_local_y = 0.011 + spec.canvas_height * 0.5;
+    let canvas_local_z = 0.014 + canvas_d * 0.5 + 0.004;
+    let clamp_local_y = 0.011 + spec.canvas_height + 0.018;
     let mut ledge_local = TriMesh::default();
-    append_bevel_boxes(
+    let (lw, ld, cly) = (ledge_w as f32, ledge_d as f32, clamp_local_y as f32);
+    append_bevel_boxes_f32(
         &mut ledge_local,
         &[
-            ([0.0, 0.0, ledge_d * 0.5 + 0.010], [ledge_w, 0.022, ledge_d]),
-            ([0.0, 0.016, ledge_d + 0.005], [ledge_w, 0.026, 0.014]),
+            ([0.0, 0.0, ld * 0.5 + 0.010], [lw, 0.022, ld]),
+            ([0.0, 0.016, ld + 0.005], [lw, 0.026, 0.014]),
             ([0.0, -0.018, -0.004], [0.084, 0.064, 0.044]),
+            ([0.0, cly, 0.016], [0.072, 0.036, 0.056]),
         ],
         0.003,
         2,
     );
     append_transformed(&mut oak, &ledge_local, &ledge_tf);
-
-    // Sliding top canvas clamp holding the upper edge of the stretched canvas.
-    let canvas_d = 0.022;
-    let canvas_local_y = 0.011 + spec.canvas_height * 0.5;
-    let canvas_local_z = 0.014 + canvas_d * 0.5 + 0.004;
-    let clamp_local_y = 0.011 + spec.canvas_height + 0.018;
-    append_bevel_box_tf(
-        &mut oak,
-        Vec3::new(0.0, clamp_local_y, 0.016),
-        Vec3::new(0.072, 0.036, 0.056),
-        0.003,
-        2,
-        &ledge_tf,
-    );
 
     // Brass hardware: rear hinge bracket, ledge carriage thumb-screw, top clamp thumb-screw.
     let mut brass = TriMesh::default();
@@ -212,13 +209,14 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
         0.002,
         2,
     );
-    let thumb_screw = TriMesh::lathe(
+    let ss = screw_swell as f32;
+    let thumb_screw = crate::lathe_f32(
         &[
             [0.0, 0.0],
             [0.005, 0.0],
             [0.005, 0.016],
-            [0.014 * screw_swell, 0.020],
-            [0.013 * screw_swell, 0.027],
+            [0.014 * ss, 0.020],
+            [0.013 * ss, 0.027],
             [0.0, 0.029],
         ],
         10,
@@ -240,25 +238,32 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
     let ch = spec.canvas_height;
     let bar_w = 0.034;
     let mut stretcher = TriMesh::default();
-    let sz = canvas_local_z - 0.003;
-    append_bevel_boxes(
+    let (cwf, chf, bwf, clyf, szf, cdf) = (
+        cw as f32,
+        ch as f32,
+        bar_w as f32,
+        canvas_local_y as f32,
+        (canvas_local_z - 0.003) as f32,
+        (canvas_d - 0.004) as f32,
+    );
+    append_bevel_boxes_f32(
         &mut stretcher,
         &[
             (
-                [0.0, canvas_local_y + ch * 0.5 - bar_w * 0.5, sz],
-                [cw - 0.004, bar_w, canvas_d - 0.004],
+                [0.0, clyf + chf * 0.5 - bwf * 0.5, szf],
+                [cwf - 0.004, bwf, cdf],
             ),
             (
-                [0.0, canvas_local_y - ch * 0.5 + bar_w * 0.5, sz],
-                [cw - 0.004, bar_w, canvas_d - 0.004],
+                [0.0, clyf - chf * 0.5 + bwf * 0.5, szf],
+                [cwf - 0.004, bwf, cdf],
             ),
             (
-                [-(cw * 0.5 - bar_w * 0.5), canvas_local_y, sz],
-                [bar_w, ch - 2.0 * bar_w, canvas_d - 0.004],
+                [-(cwf * 0.5 - bwf * 0.5), clyf, szf],
+                [bwf, chf - 2.0 * bwf, cdf],
             ),
             (
-                [cw * 0.5 - bar_w * 0.5, canvas_local_y, sz],
-                [bar_w, ch - 2.0 * bar_w, canvas_d - 0.004],
+                [cwf * 0.5 - bwf * 0.5, clyf, szf],
+                [bwf, chf - 2.0 * bwf, cdf],
             ),
         ],
         0.002,

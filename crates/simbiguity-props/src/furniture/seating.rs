@@ -7,8 +7,8 @@ use simbiguity_math::{Quat, Vec3};
 
 use crate::dimensions::{CHAIR_BACK_HEIGHT, CHAIR_SEAT_DEPTH, CHAIR_SEAT_HEIGHT, CHAIR_SEAT_WIDTH};
 use crate::{
-    append_at, append_bevel_box, append_bevel_boxes, append_transformed, bevel_box, check_positive,
-    ConvexPart, Imperfection, Prop, PropError,
+    append_at, append_bevel_box, append_bevel_boxes_f32, append_transformed, bevel_box,
+    check_positive, ConvexPart, Imperfection, Prop, PropError,
 };
 
 use super::turned_leg_mesh;
@@ -57,13 +57,15 @@ pub fn chair(seed: u64) -> Prop {
         append_at(&mut wood, &leg, pos);
     }
 
-    let stretch_y = leg_h * 0.34;
+    let stretch_y = (leg_h * 0.34) as f32;
+    let lxf = lx as f32;
+    let lzf = (lz * 2.0 + leg_splay) as f32;
     let stretchers = [
-        ([-lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
-        ([lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
-        ([0.0, stretch_y + 0.02, 0.0], [lx * 2.0, 0.020, 0.020]),
+        ([-lxf, stretch_y, 0.0], [0.020, 0.022, lzf]),
+        ([lxf, stretch_y, 0.0], [0.020, 0.022, lzf]),
+        ([0.0, stretch_y + 0.02, 0.0], [lxf * 2.0, 0.020, 0.020]),
     ];
-    append_bevel_boxes(&mut wood, &stretchers, 0.003, 2);
+    append_bevel_boxes_f32(&mut wood, &stretchers, 0.003, 2);
 
     let back_len = back_h - seat_top + 0.02;
     let back_rot = Quat::from_axis_angle(Vec3::X, -rake_rad);
@@ -109,12 +111,14 @@ pub fn chair(seed: u64) -> Prop {
 #[inline(never)]
 fn chair_backrest(seat_w: f64, lx: f64, back_len: f64) -> TriMesh {
     let mut back_mesh = TriMesh::default();
+    let lxf = lx as f32;
+    let blf = back_len as f32;
     let uprights = [
-        ([-lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
-        ([lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
-        ([0.0, 0.11, 0.0], [lx * 2.0, 0.032, 0.022]),
+        ([-lxf, blf * 0.5, 0.0], [0.032, blf, 0.030]),
+        ([lxf, blf * 0.5, 0.0], [0.032, blf, 0.030]),
+        ([0.0, 0.11, 0.0], [lxf * 2.0, 0.032, 0.022]),
     ];
-    append_bevel_boxes(&mut back_mesh, &uprights, 0.004, 2);
+    append_bevel_boxes_f32(&mut back_mesh, &uprights, 0.004, 2);
     append_bevel_box(
         &mut back_mesh,
         Vec3::new(0.0, back_len - 0.038, 0.0),

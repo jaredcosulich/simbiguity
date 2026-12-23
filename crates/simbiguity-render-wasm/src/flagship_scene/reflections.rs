@@ -73,7 +73,7 @@ mod tests {
     fn flagship_reflections_places_metallic_spheres_and_captures_live_probe() {
         let room = build_flagship_reflections(FlagshipPreset::Noon, DEFAULT_SEED);
         assert_eq!(room.mode, FlagshipViewMode::Reflections);
-        assert_eq!(room.prop_count, 38);
+        assert_eq!(room.prop_count, 39);
         let rp = room
             .scene
             .reflection_probes

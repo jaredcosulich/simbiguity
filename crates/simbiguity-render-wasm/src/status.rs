@@ -357,6 +357,13 @@ pub(crate) fn begin_hero_photo(
     let mut trace = simbiguity_render::TraceScene::from_scene(scene);
     trace.spectral = simbiguity_render::trace::SpectralMode::Hero;
     trace.fixed_wavelength_nm = fixed_wavelength_nm;
+    if let Some(cfg) = scene.caustics {
+        let mut frame = cfg.frame;
+        frame.texels = 256;
+        trace.caustic_map = Some(simbiguity_render::CausticMap::trace_cpu(
+            &trace, &frame, 4, 0,
+        ));
+    }
     simbiguity_render::PhotoRenderer::with_camera_frame(trace, eye, vp, width, height, 0)
 }
 

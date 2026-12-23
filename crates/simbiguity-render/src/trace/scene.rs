@@ -129,6 +129,9 @@ pub struct TraceScene {
     /// Cached 32×32 GGX directional-albedo LUT when any material uses
     /// multiple-scattering energy compensation.
     pub ess_lut: Option<Texture>,
+    /// Optional light-space sun caustic transmittance-ratio map used by
+    /// next-event estimation (`direct_analytic_inner`) for directional suns.
+    pub caustic_map: Option<crate::trace::caustic_map::CausticMap>,
     /// Per-triangle world AABBs (original triangle order) for partial BVH refit.
     pub(super) boxes: Vec<Aabb>,
     /// Single packed buffer storing all static-topology refit tables:
@@ -216,5 +219,34 @@ impl TraceScene {
     pub fn update_lights_from_scene(&mut self, scene: &Scene) {
         let (lights, area_lights, _promoted) = collect_scene_lights(scene);
         self.sync_scene_lighting(scene, lights, area_lights, true);
+    }
+
+    /// Fits and traces a CPU light-space sun caustic map for this `TraceScene`
+    /// and attaches it to [`Self::caustic_map`]. Returns `true` if a sun light
+    /// and at least one dielectric triangle were present.
+    #[inline(never)]
+    pub fn build_caustic_map(
+        &mut self,
+        resolution: u32,
+        photons_per_texel: u32,
+        seed: u64,
+    ) -> bool {
+        let Some(sun_dir) = crate::trace::caustic_map::find_sun_direction(&self.lights) else {
+            self.caustic_map = None;
+            return false;
+        };
+        let Some(frame) =
+            crate::trace::caustic_map::CausticFrame::fit_trace(self, sun_dir, resolution)
+        else {
+            self.caustic_map = None;
+            return false;
+        };
+        self.caustic_map = Some(crate::trace::caustic_map::CausticMap::trace_cpu(
+            self,
+            &frame,
+            photons_per_texel,
+            seed,
+        ));
+        true
     }
 }

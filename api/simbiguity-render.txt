@@ -576,7 +576,8 @@ commands.rs: Uniform :: LodFade = 121
 commands.rs: Uniform :: CameraGlare = 122
 commands.rs: Uniform :: AirFroxel = 123
 commands.rs: Uniform :: AirTemporal = 124
-commands.rs: impl Uniform :: pub const COUNT: u32 = 125
+commands.rs: Uniform :: CausticMap = 125
+commands.rs: impl Uniform :: pub const COUNT: u32 = 126
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -652,6 +653,8 @@ commands.rs: Command :: EndSegment
 commands.rs: Command :: ReplaySegment
 commands.rs: Command :: CullSegment
 commands.rs: Command :: DrawBounds
+commands.rs: Command :: BuildCausticMap
+commands.rs: Command :: BindCausticMap
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -662,6 +665,8 @@ commands.rs: impl CommandBuffer :: pub fn push_end_segment(&mut self)
 commands.rs: impl CommandBuffer :: pub fn push_replay_segment(&mut self, id: u32, hash: u64)
 commands.rs: impl CommandBuffer :: pub fn push_cull_segment(&mut self, id: u32, planes: &[[f32; 4]; 6])
 commands.rs: impl CommandBuffer :: pub fn push_draw_bounds(&mut self, min: [f32; 3], max: [f32; 3])
+commands.rs: impl CommandBuffer :: pub fn push_build_caustic_map(&mut self, target: u32, resolution: u32, photons_per_texel: u32, seed: u32, revision: u64, frame_mat: &[f32; 16])
+commands.rs: impl CommandBuffer :: pub fn push_bind_caustic_map(&mut self, target: u32, slot: u32)
 commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_texture(&mut self, id: u32, width: u32, height: u32, srgb: bool, pixels: &[u8])
 commands.rs: impl CommandBuffer :: pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]])
@@ -826,6 +831,7 @@ frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
 frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
 frame.rs: struct FrameBuf :: pub static_segments: StaticSegments
+frame.rs: struct FrameBuf :: pub caustic_revision_sent: Option<u64>
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn with_shadow_cache() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
@@ -1102,7 +1108,7 @@ lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
 lib.rs: pub use texture_residency::{mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency, DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES, DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER}
 lib.rs: pub use tonemap::GradingPreset
-lib.rs: pub use trace::{doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+lib.rs: pub use trace::{caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig, CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
@@ -1627,6 +1633,8 @@ pipeline.rs: pub const AIR_FROXEL_TARGET_A: u32 = 44
 pipeline.rs: pub const AIR_FROXEL_TARGET_B: u32 = 45
 pipeline.rs: pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_FROXEL_TARGET_B]
 pipeline.rs: pub const AIR_INTEGRATED_TARGET: u32 = 46
+pipeline.rs: pub const CAUSTIC_MAP_TARGET: u32 = 44
+pipeline.rs: pub const CAUSTIC_MAP_SIZE: u32 = 512
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -2230,6 +2238,7 @@ scene.rs: struct Scene :: pub probes: Option<Probes>
 scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
+scene.rs: struct Scene :: pub caustics: Option<crate::trace::caustic_map::CausticConfig>
 scene.rs: struct Scene :: pub render_scale: f64
 scene.rs: struct Scene :: pub shadow_cascade_size: u32
 scene.rs: struct Scene :: pub ies_profiles: Vec<IesProfile>
@@ -2249,6 +2258,7 @@ scene.rs: struct Daylight :: pub sun_lux: f64
 scene.rs: struct Daylight :: pub sun_color: [f32; 3]
 scene.rs: struct Daylight :: pub ambient_lux: f64
 scene.rs: impl Scene :: pub fn new() -> Scene
+scene.rs: impl Scene :: pub fn update_caustic_frame(&mut self, resolution: u32) -> bool
 scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> usize
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn bump_mesh_version(&mut self, mesh: MeshId)
@@ -2396,6 +2406,7 @@ shadow_pass.rs: struct ShadowAllocation :: pub score: f64
 shadow_pass.rs: pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64
 shadow_pass.rs: pub fn allocate_shadow_budget(scene: &Scene, eye: Vec3, bounds: &Aabb, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> (Vec<ShadowAllocation>, Vec<usize>)
 shadow_pass.rs: pub fn casts_shadow(n: &Node) -> bool
+shadow_pass.rs: pub fn casts_shadow_for(n: &Node, has_caustic_map: bool) -> bool
 shadow_pass.rs: pub struct Shadows
 shadow_pass.rs: struct Shadows :: pub count: usize
 shadow_pass.rs: struct Shadows :: pub light: [usize; MAX_SHADOWS]
@@ -2788,6 +2799,54 @@ trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng
 trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
 trace/build.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
 trace/build.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
+trace/caustic_frame.rs: pub enum CausticTextureSlot
+trace/caustic_frame.rs: CausticTextureSlot :: SharedProjMap = 0
+trace/caustic_frame.rs: CausticTextureSlot :: Dedicated = 1
+trace/caustic_frame.rs: pub const fn caustic_texture_slot(has_clouds: bool, has_projector: bool) -> CausticTextureSlot
+trace/caustic_frame.rs: pub struct CausticFrame
+trace/caustic_frame.rs: struct CausticFrame :: pub sun_dir: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub u_axis: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub v_axis: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub u_min: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub v_min: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub span_u: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub span_v: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub w_emit: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub texels: u32
+trace/caustic_frame.rs: struct CausticFrame :: pub revision: u64
+trace/caustic_frame.rs: pub struct CausticConfig
+trace/caustic_frame.rs: struct CausticConfig :: pub resolution: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub photons_per_texel: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub seed: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub frame: CausticFrame
+trace/caustic_frame.rs: impl CausticFrame :: pub fn fit(scene: &Scene, sun_dir: Vec3, texels: u32) -> Option<CausticFrame>
+trace/caustic_frame.rs: impl CausticFrame :: pub fn fit_trace(trace: &TraceScene, sun_dir: Vec3, texels: u32) -> Option<CausticFrame>
+trace/caustic_frame.rs: impl CausticFrame :: pub fn world_to_uv(&self, world_pos: Vec3) -> (f64, f64)
+trace/caustic_frame.rs: impl CausticFrame :: pub fn uv_to_emit_origin(&self, u: f64, v: f64) -> Vec3
+trace/caustic_frame.rs: impl CausticFrame :: pub fn cell_area(&self) -> f64
+trace/caustic_frame.rs: impl CausticFrame :: pub fn uniform_mat4(&self, floating_origin: Vec3, active_mode: f32) -> [f32; 16]
+trace/caustic_frame.rs: pub fn find_sun_direction(lights: &[LightSource]) -> Option<Vec3>
+trace/caustic_frame.rs: pub fn format_caustics_hud(active: bool, is_webgpu: bool, resolution: u32, rebuild_ms: Option<f64>) -> String
+trace/caustic_map.rs: pub use crate::trace::caustic_frame::{caustic_texture_slot, find_sun_direction, format_caustics_hud, CausticConfig, CausticFrame, CausticTextureSlot}
+trace/caustic_map.rs: pub const CAUSTIC_ACCUM_SCALE: u32 = 65_536
+trace/caustic_map.rs: pub const CAUSTIC_MAX_INTERFACES: usize = 8
+trace/caustic_map.rs: pub const DISPERSION_WAVELENGTHS_NM: [f64; 3] = [628.0, 550.0, 459.0]
+trace/caustic_map.rs: pub struct CausticPowerStats
+trace/caustic_map.rs: struct CausticPowerStats :: pub footprint_area: f64
+trace/caustic_map.rs: struct CausticPowerStats :: pub reflected: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub absorbed: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub escaped: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub deposited: [f64; 3]
+trace/caustic_map.rs: pub struct CausticMap
+trace/caustic_map.rs: struct CausticMap :: pub frame: CausticFrame
+trace/caustic_map.rs: struct CausticMap :: pub photons_per_texel: u32
+trace/caustic_map.rs: struct CausticMap :: pub accum: Vec<u32>
+trace/caustic_map.rs: struct CausticMap :: pub ratio: Vec<[f32; 3]>
+trace/caustic_map.rs: struct CausticMap :: pub stats: CausticPowerStats
+trace/caustic_map.rs: impl CausticMap :: pub fn trace_cpu(scene: &TraceScene, frame: &CausticFrame, photons_per_texel: u32, seed: u64) -> CausticMap
+trace/caustic_map.rs: impl CausticMap :: pub fn ratio_at(&self, world_pos: Vec3) -> [f32; 3]
+trace/caustic_map.rs: impl CausticMap :: pub fn to_rgba_f32(&self) -> Vec<f32>
+trace/caustic_map.rs: impl CausticMap :: pub fn integrated_power(&self) -> [f64; 3]
 trace/gpu_pack.rs: pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit, pack_trace_scene_refit_dirty}
 trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
 trace/gpu_pack.rs: pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246
@@ -2821,6 +2880,7 @@ trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, ma
 trace/intersect.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
 trace/intersect.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
 trace/intersect.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
+trace/intersect.rs: impl TraceScene :: pub fn occluded_opaque(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
 trace/intersect.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/live_gpu.rs: pub struct LiveGpuScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene(scene: &Scene) -> Self
@@ -2831,6 +2891,8 @@ trace/live_gpu.rs: impl LiveGpuScene :: pub fn trace(&self) -> &TraceScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn refit_count(&self) -> u64
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn rebuild_count(&self) -> u64
 trace/mod.rs: pub mod bsdf
+trace/mod.rs: pub mod caustic_frame
+trace/mod.rs: pub mod caustic_map
 trace/mod.rs: pub mod gpu_pack
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod live_gpu
@@ -2839,6 +2901,7 @@ trace/mod.rs: pub mod photo_mode
 trace/mod.rs: pub mod scene
 trace/mod.rs: pub mod sphere_light
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
+trace/mod.rs: pub use caustic_map::{caustic_texture_slot, find_sun_direction, format_caustics_hud, CausticConfig, CausticFrame, CausticMap, CausticPowerStats, CausticTextureSlot, CAUSTIC_ACCUM_SCALE, CAUSTIC_MAX_INTERFACES, DISPERSION_WAVELENGTHS_NM}
 trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, pack_trace_scene_refit, pack_trace_scene_refit_dirty, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION, WGRF_FLAG_SPARSE}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use live_gpu::LiveGpuScene
@@ -2921,6 +2984,7 @@ trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64
 trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
+trace/scene.rs: struct TraceScene :: pub caustic_map: Option<crate::trace::caustic_map::CausticMap>
 trace/scene.rs: struct TraceScene :: pub spectral: SpectralMode
 trace/scene.rs: struct TraceScene :: pub fixed_wavelength_nm: Option<f64>
 trace/scene.rs: struct TraceScene :: pub light_spectra: Vec<Option<Spectrum>>
@@ -2935,6 +2999,7 @@ trace/scene.rs: impl TraceScene :: pub fn last_dirty_bvh_nodes(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn last_dirty_tri_slots(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
 trace/scene.rs: impl TraceScene :: pub fn update_lights_from_scene(&mut self, scene: &Scene)
+trace/scene.rs: impl TraceScene :: pub fn build_caustic_map(&mut self, resolution: u32, photons_per_texel: u32, seed: u64) -> bool
 trace/sphere_light.rs: pub struct SphereLight
 trace/sphere_light.rs: struct SphereLight :: pub center: Vec3
 trace/sphere_light.rs: struct SphereLight :: pub radius: f64

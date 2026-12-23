@@ -180,6 +180,20 @@ const double* render_flagship_acoustic_layout_ptr(uint32_t handle);
  */
 int32_t render_flagship_bake_probes(uint32_t handle);
 
+/*
+ * Traces the flagship room's light-space sun caustic ratio map on the CPU at
+ * `resolution × resolution` (default `256` when `resolution == 0`) for the
+ * WebGL2 fallback path. Returns the number of `f32` elements (`res * res * 4`)
+ * at [`render_flagship_caustic_map_cpu_ptr`], or `0` if caustics are inactive.
+ */
+int32_t render_flagship_caustic_map_cpu(uint32_t handle, uint32_t resolution);
+
+/*
+ * Pointer to the RGBA `f32` caustic ratio map produced by
+ * [`render_flagship_caustic_map_cpu`], or null if empty / invalid handle.
+ */
+const float* render_flagship_caustic_map_cpu_ptr(uint32_t handle);
+
 /* Pointer to the encoded draw-command words. */
 const uint32_t* render_flagship_commands_ptr(uint32_t handle);
 

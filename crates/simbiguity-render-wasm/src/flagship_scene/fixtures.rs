@@ -256,6 +256,12 @@ fn place_desk_and_wall_clutter(
         0.0,
         0,
     );
+    p.add(
+        &clutter::tumbler(seed + 75, 0.78),
+        [1.22, TABLE_HEIGHT, 0.40],
+        0.0,
+        0,
+    );
     p.add_res(
         clutter::book_stack(3, seed + 79),
         [1.04, TABLE_HEIGHT, -0.44],

@@ -233,10 +233,19 @@ fn push_node_material(
 
     let mat_idx = acc.materials.len();
     let emission = match mat.shading {
-        Shading::Unlit => mat.color.map(|c| f64::from(c) / exp),
-        _ if mat.emissive > 0.0 => mat
-            .color
-            .map(|c| f64::from(c) * f64::from(mat.emissive) / exp),
+        Shading::Unlit => [
+            f64::from(mat.color[0]) / exp,
+            f64::from(mat.color[1]) / exp,
+            f64::from(mat.color[2]) / exp,
+        ],
+        _ if mat.emissive > 0.0 => {
+            let s = f64::from(mat.emissive) / exp;
+            [
+                f64::from(mat.color[0]) * s,
+                f64::from(mat.color[1]) * s,
+                f64::from(mat.color[2]) * s,
+            ]
+        }
         _ => [0.0; 3],
     };
     if mat.multiscatter {
@@ -440,6 +449,7 @@ impl TraceScene {
             sky_ibl: None,
             ev100: scene.ev100,
             ess_lut,
+            caustic_map: None,
             boxes,
             refit_data,
             refit_ranges_off,
@@ -495,6 +505,7 @@ impl TraceScene {
             sky_ibl: None,
             ev100: 4.0,
             ess_lut: needs_lut.then(multiscatter_lut),
+            caustic_map: None,
             boxes,
             refit_data,
             refit_ranges_off,

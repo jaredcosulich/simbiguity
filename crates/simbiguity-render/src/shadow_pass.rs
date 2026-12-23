@@ -291,6 +291,29 @@ pub fn casts_shadow(n: &Node) -> bool {
     n.visible && !n.material.is_blended() && n.material.emissive <= 0.0
 }
 
+#[inline]
+pub(crate) fn exclude_transmissive_for_sun(scene: &Scene, shadow_light_w: f64) -> bool {
+    #[cfg(feature = "caustics")]
+    {
+        scene.caustics.is_some() && shadow_light_w == 0.0
+    }
+    #[cfg(not(feature = "caustics"))]
+    {
+        let _ = (scene, shadow_light_w);
+        false
+    }
+}
+
+/// Whether node `n` casts opaque shadows when a caustic map may be active.
+///
+/// When `has_caustic_map` is `true`, transmissive nodes stop casting opaque
+/// sun shadows so the light-space caustic transmittance-ratio map provides
+/// their true Fresnel, absorption, and focusing attenuation instead. Without
+/// a caustic map (`false`), behaviour is identical to [`casts_shadow`].
+pub fn casts_shadow_for(n: &Node, has_caustic_map: bool) -> bool {
+    casts_shadow(n) && !(has_caustic_map && n.material.is_transmissive())
+}
+
 /// The shadow maps of one frame: up to [`MAX_SHADOWS`], in slot order.
 /// Fixed-size, so planning them allocates nothing.
 #[derive(Debug, Clone, Copy)]
@@ -800,9 +823,10 @@ fn draw_shadow_view_uncached(
     let mut alpha_active = false;
     #[cfg(feature = "skinning")]
     let mut has_skinned = false;
+    let exclude_transmissive = exclude_transmissive_for_sun(scene, shadow_light[3]);
     for &i in opaque {
         let n = &scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
             continue;
         }
         #[cfg(feature = "skinning")]
@@ -838,9 +862,10 @@ fn draw_skinned_shadow_casters(
     out.push_mat4_f64(Uniform::ViewProj, &vp.m);
     out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
     out.push_vec4_zero(Uniform::Foliage);
+    let exclude_transmissive = exclude_transmissive_for_sun(scene, shadow_light[3]);
     for &i in opaque {
         let n = &scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
             continue;
         }
         let Some(pal) = n

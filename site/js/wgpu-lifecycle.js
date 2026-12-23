@@ -19,6 +19,36 @@ import {
   createUniformBank,
 } from "./wgpu-uniforms.js";
 
+function createInitialWgpuState(exec, canvas) {
+  return {
+    currentId: -1,
+    boundTarget: null,
+    boundSlice: 0,
+    blendMode: 0,
+    depthTest: false,
+    depthWrite: true,
+    cullMode: 0,
+    boundMesh: null,
+    boundTextures: exec.neutral.neutral.map((e) => e.view),
+    passViews: [null, null, null, null, null],
+    passTargetIds: [null, null, null, null, null],
+    shadowArrayView: exec.neutral.shadowArray.view,
+    shadowCubeViews: [
+      exec.neutral.shadowCube.view,
+      exec.neutral.shadowCube.view,
+      exec.neutral.shadowCube.view,
+      exec.neutral.shadowCube.view,
+    ],
+    volumeEntry: exec.neutral.zeroVolume3d,
+    heightView: exec.neutral.whiteLin.view,
+    projView: exec.neutral.whiteLin.view,
+    causticDedicatedView: null,
+    essLutView: exec.neutral.whiteLin.view,
+    fresnelLutView: exec.neutral.whiteLin.view,
+    viewport: { x: 0, y: 0, width: Math.max(1, canvas.width | 0), height: Math.max(1, canvas.height | 0) },
+  };
+}
+
 /** Initializes all canvas context, GPU resource maps, neutral bindings, and state on `exec`. */
 export function initExecutorResources(exec, canvas, adapter, device, sources, options) {
   exec.backend = "webgpu";
@@ -109,6 +139,10 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
   exec.screenDepthH = 0;
   exec.giEngine = null;
   exec.giEnginePromise = null;
+  exec.causticEngine = null;
+  exec.causticEnginePromise = null;
+  exec.causticView = null;
+  exec.causticPendingFrame = null;
   exec.rtGiEnabled = true;
   exec.rtGiScale = undefined;
   exec.lastPreTonemapTargetId = null;
@@ -132,32 +166,7 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
     exec.timestampReadBuf = device.createBuffer({ size: 16, usage: U.COPY_DST | U.MAP_READ });
   }
 
-  exec.state = {
-    currentId: -1,
-    boundTarget: null,
-    boundSlice: 0,
-    blendMode: 0,
-    depthTest: false,
-    depthWrite: true,
-    cullMode: 0,
-    boundMesh: null,
-    boundTextures: exec.neutral.neutral.map((e) => e.view),
-    passViews: [null, null, null, null, null],
-    passTargetIds: [null, null, null, null, null],
-    shadowArrayView: exec.neutral.shadowArray.view,
-    shadowCubeViews: [
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-    ],
-    volumeEntry: exec.neutral.zeroVolume3d,
-    heightView: exec.neutral.whiteLin.view,
-    projView: exec.neutral.whiteLin.view,
-    essLutView: exec.neutral.whiteLin.view,
-    fresnelLutView: exec.neutral.whiteLin.view,
-    viewport: { x: 0, y: 0, width: Math.max(1, canvas.width | 0), height: Math.max(1, canvas.height | 0) },
-  };
+  exec.state = createInitialWgpuState(exec, canvas);
 
   if (device.lost && typeof device.lost.then === "function") {
     device.lost.then((info) => {
@@ -207,6 +216,10 @@ export function destroyExecutorResources(exec) {
   }
   exec.giEngine?.destroy?.();
   exec.giEngine = null;
+  exec.causticEngine?.destroy?.();
+  exec.causticEngine = null;
+  exec.causticView = null;
+  exec.causticPendingFrame = null;
   destroyAllSegments(exec);
   destroyCullResources(exec);
   exec.neutral?.destroy?.();

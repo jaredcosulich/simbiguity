@@ -127,6 +127,16 @@ export function dispatchResourceWord(exec, frame, op, words, p, closePass) {
     case 28: // heightMap
       s.heightView = requireUploadedTexture(exec, words[p]);
       return true;
+    case 49: { // bindCausticMap
+      const view = exec.causticView ?? exec.neutral.whiteLin.view;
+      if (words[p + 1] === 1) {
+        s.causticDedicatedView = view;
+      } else {
+        s.projView = view;
+        s.causticDedicatedView = null;
+      }
+      return true;
+    }
     default:
       return false;
   }
@@ -215,6 +225,16 @@ export function dispatchResourceCommand(exec, frame, c, closePass) {
       const t = exec.getTarget(c.target);
       if (!t.attachments[0]) throw new CommandBufferError(`cloud shadow target ${c.target} has no colour image`);
       s.projView = t.attachments[0];
+      return true;
+    }
+    case "bindCausticMap": {
+      const view = exec.causticView ?? exec.neutral.whiteLin.view;
+      if (c.slot === 1) {
+        s.causticDedicatedView = view;
+      } else {
+        s.projView = view;
+        s.causticDedicatedView = null;
+      }
       return true;
     }
     case "lut":

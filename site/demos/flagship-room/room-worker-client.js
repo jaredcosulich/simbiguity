@@ -260,6 +260,9 @@ function buildWorkerControlMethods(rpc) {
     async photoProgress() { return (await rpc.call("photoProgress")).progress; },
     async photoPixels() { return (await rpc.call("photoPixels")).pixels; },
     async photoStill() { return (await rpc.call("photoStill")).phase; },
+    async causticMapCpu(resolution = 256) {
+      return (await rpc.call("causticMapCpu", { resolution })).causticCpu ?? null;
+    },
     async photoNoise(halfF32, fullF32, width, height) {
       const half = halfF32 instanceof Float32Array ? halfF32.slice() : new Float32Array(halfF32);
       const full = fullF32 instanceof Float32Array ? fullF32.slice() : new Float32Array(fullF32);

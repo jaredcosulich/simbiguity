@@ -101,6 +101,35 @@ export function syncGpuErrorsReadout(doc, count = 0) {
   return n;
 }
 
+/** Updates the `#r-caustics` HUD line and records caustic rebuild telemetry on `body.dataset`. */
+export function syncCausticsReadout(doc, exec, _view = null, state = null) {
+  const el = doc?.getElementById?.("r-caustics");
+  const isWebGpu = exec?.backend === "webgpu";
+  const stats = exec?.causticStats?.() ?? null;
+  const presetHasSun = !state || state.mode !== "room"
+    ? false
+    : (state.preset === "noon" || state.preset === "golden" || state.preset === "moonlight");
+  const active = Boolean(stats?.active || presetHasSun);
+  const res = stats?.resolution || (isWebGpu ? 512 : 256);
+  const rebuildMs = typeof stats?.lastRebuildGpuMs === "number" && Number.isFinite(stats.lastRebuildGpuMs)
+    ? stats.lastRebuildGpuMs
+    : -1;
+  if (doc?.body?.dataset && stats) {
+    doc.body.dataset.causticRebuilds = String(stats.rebuildCount ?? 0);
+    if (rebuildMs >= 0) doc.body.dataset.causticRebuildMs = rebuildMs.toFixed(2);
+  }
+  if (!el) return;
+  if (!active) {
+    el.textContent = "Caustics: off";
+  } else if (isWebGpu) {
+    el.textContent = rebuildMs >= 0
+      ? `Caustics: live · WebGPU ${res}² · rebuilt ${rebuildMs.toFixed(1)} ms`
+      : `Caustics: live · WebGPU ${res}²`;
+  } else {
+    el.textContent = `Caustics: CPU (WebGL2) · ${res}²`;
+  }
+}
+
 /** Writes formatted readout values into the side-panel `<dd>` elements. */
 export function writeReadouts(doc, readouts, frameMs = 0) {
   const texts = formatReadouts(readouts, frameMs);

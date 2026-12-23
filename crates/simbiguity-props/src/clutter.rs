@@ -8,7 +8,7 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{float, Quat, Vec3};
 
 use crate::{
-    append_at, append_bevel_box_tf, append_bevel_boxes, append_cyl_rot, append_transformed,
+    append_at, append_bevel_box_tf, append_bevel_boxes_f32, append_cyl_rot, append_transformed,
     bevel_box, check_positive, ConvexPart, HingedPart, Imperfection, Prop, PropError, PropPart,
 };
 
@@ -108,7 +108,7 @@ pub fn cup(seed: u64) -> Prop {
     let imp = Imperfection::from_seed(seed, core::f64::consts::TAU, 0.006, 0.0);
 
     // Saucer resting on y = 0.
-    const SAUCER: &[[f64; 2]] = &[
+    const SAUCER: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.038, 0.0],
         [0.068, 0.011],
@@ -117,10 +117,10 @@ pub fn cup(seed: u64) -> Prop {
         [0.036, 0.008],
         [0.0, 0.007],
     ];
-    let mut porcelain = TriMesh::lathe(SAUCER, 20);
+    let mut porcelain = crate::lathe_f32(SAUCER, 20);
 
     // Cup bowl sitting inside the saucer well (y = 0.006..0.078).
-    const BOWL: &[[f64; 2]] = &[
+    const BOWL: &[[f32; 2]] = &[
         [0.0, 0.006],
         [0.025, 0.006],
         [0.034, 0.022],
@@ -132,7 +132,7 @@ pub fn cup(seed: u64) -> Prop {
         [0.020, 0.014],
         [0.0, 0.014],
     ];
-    porcelain.append(&TriMesh::lathe(BOWL, 20));
+    porcelain.append(&crate::lathe_f32(BOWL, 20));
 
     // Curved ear handle swept along a D-shaped path on +X.
     let handle_profile = [
@@ -170,36 +170,63 @@ pub fn cup(seed: u64) -> Prop {
     prop
 }
 
-/// A lathed green glass wine / apothecary bottle resting on `y = 0` (height
-/// ~0.29 m) with a tapered shoulder, lip and cork stopper.
+const BOTTLE_PROFILE: &[[f32; 2]] = &[
+    [0.0, 0.0],
+    [0.036, 0.0],
+    [0.039, 0.012],
+    [0.039, 0.165],
+    [0.034, 0.195],
+    [0.018, 0.225],
+    [0.014, 0.245],
+    [0.014, 0.275],
+    [0.017, 0.282],
+    [0.017, 0.290],
+    [0.011, 0.290],
+    [0.011, 0.245],
+    [0.015, 0.223],
+    [0.031, 0.193],
+    [0.036, 0.163],
+    [0.036, 0.020],
+    [0.031, 0.018],
+    [0.0, 0.024],
+];
+
+const TUMBLER_GLASS_PROFILE: &[[f32; 2]] = &[
+    [0.0, 0.0],
+    [0.033, 0.0],
+    [0.034, 0.005],
+    [0.035, 0.098],
+    [0.0345, 0.100],
+    [0.0335, 0.100],
+    [0.033, 0.098],
+    [0.031, 0.008],
+    [0.030, 0.006],
+    [0.0, 0.006],
+];
+
+/// A hollow, lathed green glass wine / apothecary bottle resting on `y = 0`
+/// (height ~0.29 m, 3 mm wall, thick punt base, 48 segments) with a tapered
+/// shoulder, lip and cork stopper.
 pub fn bottle(seed: u64) -> Prop {
     let mut rng = Rng::with_stream(seed, 79);
     let h_scale = 0.92 + rng.next_f64() * 0.16;
     let wear_seed = rng.next_u64() | 1;
 
-    let glass = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [0.036, 0.0],
-            [0.039, 0.012 * h_scale],
-            [0.039, 0.165 * h_scale],
-            [0.034, 0.195 * h_scale],
-            [0.018, 0.225 * h_scale],
-            [0.014, 0.245 * h_scale],
-            [0.014, 0.275 * h_scale],
-            [0.017, 0.282 * h_scale],
-            [0.017, 0.290 * h_scale],
-            [0.011, 0.290 * h_scale],
-            [0.0, 0.286 * h_scale],
-        ],
-        20,
-    );
-    let cork = TriMesh::bevelled_cylinder(0.011, 0.022, 0.002, 12, 2).transformed(
-        &Transform::from_position(Vec3::new(0.0, 0.294 * h_scale, 0.0)),
-    );
+    // Closed hollow (r, y) loop: outer profile bottom->top, lip, inner cavity
+    // 3 mm inside the wall down to a thick 18 mm glass punt/base.
+    let glass = crate::lathe_f32_scaled(BOTTLE_PROFILE, h_scale, 48);
+    let cork = crate::bevel_cyl(0.011, 0.022, 0.002, 12).transformed(&Transform::from_position(
+        Vec3::new(0.0, 0.294 * h_scale, 0.0),
+    ));
 
     let mut prop = Prop::new();
-    prop.push_mesh(glass, "bottle-glass", Finish::Polished, wear_seed);
+    prop.push_mesh_tinted(
+        glass,
+        "bottle-glass",
+        Finish::Polished,
+        wear_seed,
+        [0.16, 0.72, 0.16],
+    );
     prop.push_mesh_tinted(
         cork,
         "pine",
@@ -210,6 +237,53 @@ pub fn bottle(seed: u64) -> Prop {
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.15 * h_scale, 0.0),
         Vec3::new(0.078, 0.30 * h_scale, 0.078),
+    ));
+    prop
+}
+
+/// A clear glass water tumbler resting on `y = 0` (`0.035 m` outer radius,
+/// `0.10 m` tall, `2 mm` wall thickness, 48 lathe segments) containing a
+/// separate closed `"water"` volume `0.3 mm` inside the inner wall (standard
+/// air-gap dielectric approximation) filled to `fill ∈ [0, 1]`.
+pub fn tumbler(seed: u64, fill: f64) -> Prop {
+    let mut rng = Rng::with_stream(seed, 81);
+    let wear_seed = rng.next_u64() | 1;
+    #[allow(clippy::manual_clamp)]
+    let fill = fill.max(0.0).min(0.92);
+
+    let glass = crate::lathe_f32(TUMBLER_GLASS_PROFILE, 48);
+
+    let mut prop = Prop::new();
+    prop.push_part(PropPart::new(glass, "glass", Finish::Polished, wear_seed));
+
+    // Separate closed water cylinder sitting 0.3 mm inside the glass inner wall.
+    let water_h = 0.088 * fill;
+    if water_h > 0.004 {
+        let y0 = 0.0063;
+        let y1 = y0 + water_h;
+        let rw0 = (0.031 + 0.002 * ((y0 - 0.006) / 0.094) - 0.0003).max(0.005);
+        let rw1 = (0.031 + 0.002 * ((y1 - 0.006) / 0.094) - 0.0003).max(0.005);
+        let water = TriMesh::lathe(
+            &[
+                [0.0, y0],
+                [rw0, y0],
+                [rw1, y1],
+                [rw1 - 0.001, y1 - 0.0005],
+                [0.0, y1 - 0.0005],
+            ],
+            48,
+        );
+        prop.push_part(PropPart::new(
+            water,
+            "water",
+            Finish::Raw,
+            wear_seed.wrapping_add(1),
+        ));
+    }
+
+    prop.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, 0.05, 0.0),
+        Vec3::new(0.070, 0.10, 0.070),
     ));
     prop
 }
@@ -236,24 +310,21 @@ pub fn picture_frame(width: f64, height: f64, seed: u64) -> Result<Prop, PropErr
 
     // Build four mitred bars around the perimeter cleanly in XY.
     let mut frame = TriMesh::default();
-    let top_bot_w = width;
-    let side_h = (height - 2.0 * bar).max(0.02);
-    append_bevel_boxes(
+    let (hwf, hhf, bf, df, twf, shf) = (
+        hw as f32,
+        hh as f32,
+        bar as f32,
+        depth as f32,
+        width as f32,
+        (height - 2.0 * bar).max(0.02) as f32,
+    );
+    append_bevel_boxes_f32(
         &mut frame,
         &[
-            ([0.0, hh - bar * 0.5, depth * 0.5], [top_bot_w, bar, depth]),
-            (
-                [0.0, -(hh - bar * 0.5), depth * 0.5],
-                [top_bot_w, bar, depth],
-            ),
-            (
-                [-(hw - bar * 0.5), 0.0, depth * 0.5],
-                [bar, side_h + 0.004, depth],
-            ),
-            (
-                [hw - bar * 0.5, 0.0, depth * 0.5],
-                [bar, side_h + 0.004, depth],
-            ),
+            ([0.0, hhf - bf * 0.5, df * 0.5], [twf, bf, df]),
+            ([0.0, -(hhf - bf * 0.5), df * 0.5], [twf, bf, df]),
+            ([-(hwf - bf * 0.5), 0.0, df * 0.5], [bf, shf + 0.004, df]),
+            ([hwf - bf * 0.5, 0.0, df * 0.5], [bf, shf + 0.004, df]),
         ],
         0.004,
         2,
@@ -379,9 +450,9 @@ impl Candlestick {
     /// teardrop placed at [`Self::flame_position`].
     pub fn to_prop_lit(&self) -> Prop {
         let mut out = self.to_prop();
-        let r = self.flame_diameter * 0.24;
-        let h = 0.036;
-        let flame = TriMesh::lathe(
+        let r = (self.flame_diameter * 0.24) as f32;
+        let h = 0.036_f32;
+        let flame = crate::lathe_f32(
             &[
                 [0.0, 0.0],
                 [r * 0.72, h * 0.14],
@@ -428,25 +499,30 @@ pub fn candlestick(seed: u64) -> Result<Candlestick, PropError> {
     let candle_r = CANDLE_DIAMETER * 0.5; // 0.01125 m
 
     // Turned brass saucer + flared rim + central stem + beaded candle nozzle.
-    let mut brass = TriMesh::lathe(
+    let sr = saucer_r as f32;
+    let cs = collar_swell as f32;
+    let cr = candle_r as f32;
+    let hf = h as f32;
+    let sf = socket_floor_y as f32;
+    let mut brass = crate::lathe_f32(
         &[
             [0.0, 0.0],
-            [saucer_r * 0.62, 0.0],
-            [saucer_r * 0.94, 0.010],
-            [saucer_r, 0.018],
-            [saucer_r * 0.96, 0.022],
-            [saucer_r * 0.88, 0.014],
+            [sr * 0.62, 0.0],
+            [sr * 0.94, 0.010],
+            [sr, 0.018],
+            [sr * 0.96, 0.022],
+            [sr * 0.88, 0.014],
             [0.024, 0.009],
             [0.022, 0.024],
-            [0.015 * collar_swell, 0.044],
-            [0.020 * collar_swell, 0.058],
+            [0.015 * cs, 0.044],
+            [0.020 * cs, 0.058],
             [0.015, 0.074],
             [0.017, 0.092],
-            [0.024 * collar_swell, h - 0.002],
-            [0.024 * collar_swell, h],
-            [candle_r + 0.002, h],
-            [candle_r + 0.0015, socket_floor_y],
-            [0.0, socket_floor_y],
+            [0.024 * cs, hf - 0.002],
+            [0.024 * cs, hf],
+            [cr + 0.002, hf],
+            [cr + 0.0015, sf],
+            [0.0, sf],
         ],
         20,
     );
@@ -482,16 +558,18 @@ pub fn candlestick(seed: u64) -> Result<Candlestick, PropError> {
     // Separable paraffin-wax candle seated in the brass socket with cupped top and cotton wick.
     let c_top = socket_floor_y + CANDLE_HEIGHT;
     let cup_y = c_top - 0.004 + wax_dip;
-    let wax = TriMesh::lathe(
+    let ct = c_top as f32;
+    let cy = cup_y as f32;
+    let wax = crate::lathe_f32(
         &[
-            [0.0, socket_floor_y],
-            [candle_r * 0.96, socket_floor_y],
-            [candle_r, socket_floor_y + 0.010],
-            [candle_r, c_top - 0.008],
-            [candle_r * 0.94, c_top],
-            [candle_r * 0.68, c_top - 0.0015],
-            [0.003, cup_y],
-            [0.0, cup_y],
+            [0.0, sf],
+            [cr * 0.96, sf],
+            [cr, sf + 0.010],
+            [cr, ct - 0.008],
+            [cr * 0.94, ct],
+            [cr * 0.68, ct - 0.0015],
+            [0.003, cy],
+            [0.0, cy],
         ],
         16,
     );
@@ -597,32 +675,45 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
 
     // Lower walnut case (hollow 5-sided box with pen-tray divider).
     let mut body_wood = TriMesh::default();
-    const BODY_BOXES: &[([f64; 3], [f64; 3])] = &[
-        ([0.0, FLOOR_T * 0.5, 0.0], [W, FLOOR_T, D]),
-        ([-(W * 0.5 - WALL * 0.5), WALL_YC, 0.0], [WALL, WALL_H, D]),
-        ([W * 0.5 - WALL * 0.5, WALL_YC, 0.0], [WALL, WALL_H, D]),
+    const BODY_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [0.0, WALL_YC, D * 0.5 - WALL * 0.5],
-            [INNER_W + 0.004, WALL_H, WALL],
+            [0.0, (FLOOR_T * 0.5) as f32, 0.0],
+            [W as f32, FLOOR_T as f32, D as f32],
         ),
         (
-            [0.0, WALL_YC, -(D * 0.5 - WALL * 0.5)],
-            [INNER_W + 0.004, WALL_H, WALL],
+            [-(W * 0.5 - WALL * 0.5) as f32, WALL_YC as f32, 0.0],
+            [WALL as f32, WALL_H as f32, D as f32],
         ),
         (
-            [0.0, FLOOR_T + WALL_H * 0.42, -(INNER_D * 0.5 - 0.048)],
-            [INNER_W, WALL_H * 0.84, 0.008],
+            [(W * 0.5 - WALL * 0.5) as f32, WALL_YC as f32, 0.0],
+            [WALL as f32, WALL_H as f32, D as f32],
+        ),
+        (
+            [0.0, WALL_YC as f32, (D * 0.5 - WALL * 0.5) as f32],
+            [(INNER_W + 0.004) as f32, WALL_H as f32, WALL as f32],
+        ),
+        (
+            [0.0, WALL_YC as f32, -(D * 0.5 - WALL * 0.5) as f32],
+            [(INNER_W + 0.004) as f32, WALL_H as f32, WALL as f32],
         ),
         (
             [
-                INNER_W * 0.5 - 0.048,
-                FLOOR_T + WALL_H * 0.42,
-                -(INNER_D * 0.5 - 0.024),
+                0.0,
+                (FLOOR_T + WALL_H * 0.42) as f32,
+                -(INNER_D * 0.5 - 0.048) as f32,
             ],
-            [0.008, WALL_H * 0.84, 0.044],
+            [INNER_W as f32, (WALL_H * 0.84) as f32, 0.008],
+        ),
+        (
+            [
+                (INNER_W * 0.5 - 0.048) as f32,
+                (FLOOR_T + WALL_H * 0.42) as f32,
+                -(INNER_D * 0.5 - 0.024) as f32,
+            ],
+            [0.008, (WALL_H * 0.84) as f32, 0.044],
         ),
     ];
-    append_bevel_boxes(&mut body_wood, BODY_BOXES, 0.002, 2);
+    crate::append_bevel_boxes_f32(&mut body_wood, BODY_BOXES, 0.002, 2);
 
     // Green baize writing surface inside the main compartment.
     let baize = bevel_box(
@@ -640,33 +731,33 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
         0.003,
         2,
     );
-    let mut body_brass = TriMesh::bevelled_cylinder(0.011, 0.010, 0.002, 12, 2).transformed(
+    let mut body_brass = crate::bevel_cyl(0.011, 0.010, 0.002, 12).transformed(
         &Transform::from_position(ink_pos + Vec3::new(0.0, 0.041, 0.0)),
     );
     // Front keyhole escutcheon, brass corner straps, and two rear hinge barrels.
-    const BODY_BRASS_BOXES: &[([f64; 3], [f64; 3])] = &[
+    const BODY_BRASS_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [0.0, SPLIT_Y - 0.024, D * 0.5 - 0.001],
+            [0.0, (SPLIT_Y - 0.024) as f32, (D * 0.5 - 0.001) as f32],
             [0.026, 0.034, 0.004],
         ),
         (
-            [-(W * 0.5 - 0.012), 0.014, D * 0.5 - 0.001],
+            [-(W * 0.5 - 0.012) as f32, 0.014, (D * 0.5 - 0.001) as f32],
             [0.026, 0.024, 0.004],
         ),
         (
-            [W * 0.5 - 0.012, 0.014, D * 0.5 - 0.001],
+            [(W * 0.5 - 0.012) as f32, 0.014, (D * 0.5 - 0.001) as f32],
             [0.026, 0.024, 0.004],
         ),
         (
-            [-(W * 0.5 - 0.012), 0.014, -(D * 0.5 - 0.001)],
+            [-(W * 0.5 - 0.012) as f32, 0.014, -(D * 0.5 - 0.001) as f32],
             [0.026, 0.024, 0.004],
         ),
         (
-            [W * 0.5 - 0.012, 0.014, -(D * 0.5 - 0.001)],
+            [(W * 0.5 - 0.012) as f32, 0.014, -(D * 0.5 - 0.001) as f32],
             [0.026, 0.024, 0.004],
         ),
     ];
-    append_bevel_boxes(&mut body_brass, BODY_BRASS_BOXES, 0.001, 1);
+    crate::append_bevel_boxes_f32(&mut body_brass, BODY_BRASS_BOXES, 0.001, 1);
     for hx in [-w * 0.30, w * 0.30] {
         append_cyl_rot(
             &mut body_brass,
@@ -743,45 +834,70 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
 
     // Hinged walnut lid (hollow skirt + bevelled top + brass corner plates + nameplate cartouche).
     let mut lid_wood = TriMesh::default();
-    const LID_BOXES: &[([f64; 3], [f64; 3])] = &[
-        ([0.0, H - LID_TOP_T * 0.5, 0.0], [W, LID_TOP_T, D]),
-        ([-(W * 0.5 - WALL * 0.5), SKIRT_YC, 0.0], [WALL, SKIRT_H, D]),
-        ([W * 0.5 - WALL * 0.5, SKIRT_YC, 0.0], [WALL, SKIRT_H, D]),
+    const LID_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [0.0, SKIRT_YC, D * 0.5 - WALL * 0.5],
-            [INNER_W + 0.004, SKIRT_H, WALL],
+            [0.0, (H - LID_TOP_T * 0.5) as f32, 0.0],
+            [W as f32, LID_TOP_T as f32, D as f32],
         ),
         (
-            [0.0, SKIRT_YC, -(D * 0.5 - WALL * 0.5)],
-            [INNER_W + 0.004, SKIRT_H, WALL],
+            [-(W * 0.5 - WALL * 0.5) as f32, SKIRT_YC as f32, 0.0],
+            [WALL as f32, SKIRT_H as f32, D as f32],
+        ),
+        (
+            [(W * 0.5 - WALL * 0.5) as f32, SKIRT_YC as f32, 0.0],
+            [WALL as f32, SKIRT_H as f32, D as f32],
+        ),
+        (
+            [0.0, SKIRT_YC as f32, (D * 0.5 - WALL * 0.5) as f32],
+            [(INNER_W + 0.004) as f32, SKIRT_H as f32, WALL as f32],
+        ),
+        (
+            [0.0, SKIRT_YC as f32, -(D * 0.5 - WALL * 0.5) as f32],
+            [(INNER_W + 0.004) as f32, SKIRT_H as f32, WALL as f32],
         ),
     ];
-    append_bevel_boxes(&mut lid_wood, LID_BOXES, 0.0025, 2);
+    crate::append_bevel_boxes_f32(&mut lid_wood, LID_BOXES, 0.0025, 2);
     let mut lid_brass = bevel_box(
         Vec3::new(0.0, h - 0.001, 0.0),
         Vec3::new(cartouche_w, 0.004, 0.024),
         0.001,
         1,
     );
-    const LID_CORNERS: &[([f64; 3], [f64; 3])] = &[
+    const LID_CORNERS: &[([f32; 3], [f32; 3])] = &[
         (
-            [-(W * 0.5 - 0.015), H - 0.001, D * 0.5 - 0.015],
+            [
+                -(W * 0.5 - 0.015) as f32,
+                (H - 0.001) as f32,
+                (D * 0.5 - 0.015) as f32,
+            ],
             [0.028, 0.004, 0.028],
         ),
         (
-            [W * 0.5 - 0.015, H - 0.001, D * 0.5 - 0.015],
+            [
+                (W * 0.5 - 0.015) as f32,
+                (H - 0.001) as f32,
+                (D * 0.5 - 0.015) as f32,
+            ],
             [0.028, 0.004, 0.028],
         ),
         (
-            [-(W * 0.5 - 0.015), H - 0.001, -(D * 0.5 - 0.015)],
+            [
+                -(W * 0.5 - 0.015) as f32,
+                (H - 0.001) as f32,
+                -(D * 0.5 - 0.015) as f32,
+            ],
             [0.028, 0.004, 0.028],
         ),
         (
-            [W * 0.5 - 0.015, H - 0.001, -(D * 0.5 - 0.015)],
+            [
+                (W * 0.5 - 0.015) as f32,
+                (H - 0.001) as f32,
+                -(D * 0.5 - 0.015) as f32,
+            ],
             [0.028, 0.004, 0.028],
         ),
     ];
-    append_bevel_boxes(&mut lid_brass, LID_CORNERS, 0.001, 1);
+    crate::append_bevel_boxes_f32(&mut lid_brass, LID_CORNERS, 0.001, 1);
 
     let mut lid_prop = Prop::new();
     lid_prop.push_mesh_tinted(
@@ -879,26 +995,27 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
     let hands_pivot = Vec3::new(0.0, 0.0113, 0.0);
 
     // 1. Turned open-face case with curved back, bezel rim, winding pendant crown & bow.
-    const CASE_PROFILE: &[[f64; 2]] = &[
+    const CASE_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
-        [R * 0.72, 0.0],
-        [R * 0.94, 0.0022],
-        [R, 0.0062],
-        [R * 0.98, 0.0106],
-        [R * 0.92, 0.0126],
-        [R * 0.86, 0.0126],
-        [R * 0.85, DIAL_Y],
-        [0.0, DIAL_Y],
+        [(R * 0.72) as f32, 0.0],
+        [(R * 0.94) as f32, 0.0022],
+        [R as f32, 0.0062],
+        [(R * 0.98) as f32, 0.0106],
+        [(R * 0.92) as f32, 0.0126],
+        [(R * 0.86) as f32, 0.0126],
+        [(R * 0.85) as f32, DIAL_Y as f32],
+        [0.0, DIAL_Y as f32],
     ];
-    let mut case_mesh = TriMesh::lathe(CASE_PROFILE, 24);
+    let mut case_mesh = crate::lathe_f32(CASE_PROFILE, 24);
     // Compact winding crown at 12 o'clock (-Z), kept within ±2% of 0.050 m overall Z.
-    let crown = TriMesh::lathe(
+    let cs = crown_swell as f32;
+    let crown = crate::lathe_f32(
         &[
             [0.0, 0.0],
             [0.0024, 0.0],
             [0.0024, 0.0010],
-            [0.0038 * crown_swell, 0.0014],
-            [0.0038 * crown_swell, 0.0032],
+            [0.0038 * cs, 0.0014],
+            [0.0038 * cs, 0.0032],
             [0.0, 0.0036],
         ],
         12,
@@ -1091,5 +1208,24 @@ mod tests {
                 assert_eq!(part.mesh.validate(), Ok(()));
             }
         }
+    }
+
+    /// Clear glass water tumbler builds a closed glass shell plus an inner
+    /// water volume when filled, and omits the water mesh when empty.
+    #[test]
+    fn tumbler_builds_valid_glass_and_water_meshes() {
+        let filled = tumbler(81, 0.72);
+        assert_eq!(filled.parts.len(), 2);
+        assert_eq!(filled.parts[0].material, "glass");
+        assert_eq!(filled.parts[1].material, "water");
+        assert!(filled.bounds().min.y.abs() < 1e-9);
+        for part in &filled.parts {
+            assert_eq!(part.mesh.validate(), Ok(()));
+        }
+
+        let empty = tumbler(81, 0.0);
+        assert_eq!(empty.parts.len(), 1);
+        assert_eq!(empty.parts[0].material, "glass");
+        assert_eq!(empty.parts[0].mesh.validate(), Ok(()));
     }
 }

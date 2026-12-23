@@ -15,7 +15,7 @@ import {
   syncDemoRtGi,
 } from "../../js/wgpu-gi-demo.js";
 import { fetchBakeBytes, syncBakedState } from "./baked.js";
-import { syncButtons } from "./controls.js";
+import { syncButtons, syncCausticsReadout } from "./controls.js";
 import { advanceInitialAdaptation } from "./loop.js";
 import { createWorkerFlagshipClient, shouldUseFlagshipWorker } from "./room-worker-client.js";
 import {
@@ -39,6 +39,48 @@ export function installFlagshipModels(view, state, scannedModels) {
   for (const [id, bytes] of scannedModels) {
     view.loadModel(id, bytes);
   }
+}
+
+/** Reports whether `state` has directional sun caustics in the furnished room. */
+export function wantCausticsForState(state) {
+  return (
+    state?.mode === "room" &&
+    (state.preset === "noon" || state.preset === "golden" || state.preset === "moonlight")
+  );
+}
+
+/** Synchronizes the live caustic map engine (WebGPU compute or WebGL2 CPU fallback) for `state`. */
+export async function syncFlagshipCaustics(exec, view, state, { traceBytes = null, doc = globalThis.document } = {}) {
+  if (!exec || !view) return;
+  if (!wantCausticsForState(state)) {
+    exec._causticBound = false;
+    syncCausticsReadout(doc, exec, view, state);
+    return;
+  }
+  if (exec.backend === "webgpu") {
+    try {
+      const eng = await exec.ensureCausticEngine?.();
+      if (eng && !eng.hasScene) {
+        const bytes = traceBytes ?? (await view.packTraceScene?.());
+        if (bytes) eng.uploadTraceScene(bytes);
+      }
+      exec._causticBound = true;
+    } catch {
+      // Non-fatal if shader/compute unavailable in mock tests.
+    }
+  } else if (typeof exec.uploadCausticMap === "function" && typeof view.causticMapCpu === "function") {
+    try {
+      const cpu = await view.causticMapCpu(256);
+      if (cpu && cpu.floats && cpu.width > 0) {
+        exec.uploadCausticMap(cpu.width, cpu.height, cpu.floats);
+        exec._causticRebuildCount = (exec._causticRebuildCount ?? 0) + 1;
+        exec._causticBound = true;
+      }
+    } catch {
+      // Non-fatal in mock tests without CPU caustic export.
+    }
+  }
+  syncCausticsReadout(doc, exec, view, state);
 }
 
 /** Reports whether `state` requests a shipped `.sbbake` file (`noon` or `lamplight` room). */
@@ -143,6 +185,7 @@ export async function initializeFlagshipSession({
   const phoneOverride = tierInfo.tier === "phone" && tierInfo.source === "override";
   const wantRtGi =
     !phoneOverride && shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+  const wantCausticTrace = exec?.backend === "webgpu" && wantCausticsForState(state);
   const probesHint = wantRtGi ? "lazy" : "eager";
   const lockedScale = renderScaleFromHash(loc.hash, loc.search);
   const pose = cameraPoseFromHash(loc.hash, loc.search);
@@ -152,7 +195,7 @@ export async function initializeFlagshipSession({
   let view;
   if (workerClient) {
     view = workerClient;
-    // Compile ReSTIR GI shaders on the main thread in parallel while the worker builds the room & BVH.
+    // Compile ReSTIR GI and caustic photon shaders on the main thread in parallel while the worker builds the room & BVH.
     const [initRes] = await Promise.all([
       view.init({
         state,
@@ -163,10 +206,11 @@ export async function initializeFlagshipSession({
         lockedScale,
         pose,
         surfaceDetail: effectiveSurface.textures !== "legacy",
-        wantTracePack: wantRtGi,
+        wantTracePack: wantRtGi || wantCausticTrace,
         gpuDriven,
       }),
       wantRtGi ? exec.ensureGiEngine?.() : Promise.resolve(null),
+      wantCausticTrace ? exec.ensureCausticEngine?.().catch(() => null) : Promise.resolve(null),
     ]);
     state = { ...state, preset: initRes.preset ?? state.preset };
     await uploadAssetsImpl(exec, initRes.meshes, initRes.textures, { yieldTask: yieldImpl });
@@ -175,6 +219,7 @@ export async function initializeFlagshipSession({
       enabled: !state.baked && !phoneOverride,
       location: loc,
     });
+    await syncFlagshipCaustics(exec, view, state, { traceBytes: initRes.tracePack, doc });
   } else {
     view = new Flagship({ ...state, probes: probesHint });
     installFlagshipModels(view, state, scannedModels);
@@ -192,6 +237,7 @@ export async function initializeFlagshipSession({
       enabled: !state.baked && !phoneOverride,
       location: loc,
     });
+    await syncFlagshipCaustics(exec, view, state, { doc });
   }
 
   if (typeof exec?.waitForPrewarm === "function") {
@@ -251,6 +297,7 @@ export function createFlagshipRebuilder({
     const tierInfo = getTierInfo();
     const phoneOverride = tierInfo?.tier === "phone" && tierInfo?.source === "override";
     const wantRtGi = !phoneOverride && shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+    const wantCausticTrace = exec?.backend === "webgpu" && wantCausticsForState(state);
     const probesHint = wantRtGi ? "lazy" : "eager";
     let view = getView();
     if (view.isWorker) {
@@ -265,7 +312,7 @@ export function createFlagshipRebuilder({
         bakeBytes,
         tier: tierInfo?.code ?? null,
         surfaceDetail: surfaces.isDetailEnabled(),
-        wantTracePack: wantRtGi,
+        wantTracePack: wantRtGi || wantCausticTrace,
         traceMode: presetOnly ? "refit" : "full",
       });
       await uploadAssetsImpl(exec, res.meshes, res.textures, { yieldTask: yieldImpl });
@@ -274,6 +321,7 @@ export function createFlagshipRebuilder({
         enabled: !state.baked && !phoneOverride,
         location: loc,
       });
+      await syncFlagshipCaustics(exec, view, state, { traceBytes: res.tracePack, doc });
     } else {
       if (presetOnly) {
         view.setPreset(state.preset);
@@ -295,6 +343,7 @@ export function createFlagshipRebuilder({
         enabled: !state.baked && !phoneOverride,
         location: loc,
       });
+      await syncFlagshipCaustics(exec, view, state, { doc });
     }
     await yieldImpl();
     syncButtons(doc, { ...state, textures: surfaces.getOptions().textures }, exec, view.readouts?.());

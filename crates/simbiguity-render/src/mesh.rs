@@ -247,16 +247,15 @@ impl Mesh {
     /// both the outer fabric and the glowing interior are visible from below.
     pub fn drum_shade(radius: f64, height: f64, segments: u32) -> Mesh {
         let half_h = height * 0.5;
-        let outer = Mesh::tube(
-            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
-            radius,
+        let outer = Mesh::from_trimesh(&TriMesh::lathe(
+            &[[radius, -half_h], [radius, half_h]],
             segments,
-        );
-        let inner = Mesh::tube(
-            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
-            (radius - 0.004).max(0.01),
+        ));
+        let inner_r = (radius - 0.004).max(0.01);
+        let inner = Mesh::from_trimesh(&TriMesh::lathe(
+            &[[inner_r, -half_h], [inner_r, half_h]],
             segments,
-        );
+        ));
         let base_v = outer.vertex_count() as u32;
         let mut vertices = outer.vertices;
         let mut indices = outer.indices;

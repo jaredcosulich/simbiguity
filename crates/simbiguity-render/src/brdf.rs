@@ -209,7 +209,11 @@ pub fn visibility(n_dot_v: f64, n_dot_l: f64, alpha: f64) -> f64 {
 pub fn schlick_f(f0: [f64; 3], v_dot_h: f64) -> [f64; 3] {
     let x = (1.0 - v_dot_h).clamp(0.0, 1.0);
     let x5 = x * x * x * x * x;
-    f0.map(|c| c + (1.0 - c) * x5)
+    [
+        f0[0] + (1.0 - f0[0]) * x5,
+        f0[1] + (1.0 - f0[1]) * x5,
+        f0[2] + (1.0 - f0[2]) * x5,
+    ]
 }
 
 /// Lambert's diffuse BRDF, `albedo / π`. The `π` is what makes a white
@@ -231,7 +235,11 @@ pub fn diffuse_transmission(albedo_t: [f64; 3], n_dot_l: f64) -> [f64; 3] {
         return [0.0; 3];
     }
     let k = back / PI;
-    albedo_t.map(|c| c.clamp(0.0, 1.0) * k)
+    [
+        albedo_t[0].clamp(0.0, 1.0) * k,
+        albedo_t[1].clamp(0.0, 1.0) * k,
+        albedo_t[2].clamp(0.0, 1.0) * k,
+    ]
 }
 
 /// The full BRDF `f(l, v)` of `material`, per RGB channel, for unit
@@ -298,11 +306,17 @@ pub(crate) fn brdf_in_frame_channels(
     let r = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let a = r * r;
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
-    let color = color_override
-        .copied()
-        .unwrap_or_else(|| material.color.map(f64::from));
+    let color = color_override.copied().unwrap_or([
+        f64::from(material.color[0]),
+        f64::from(material.color[1]),
+        f64::from(material.color[2]),
+    ]);
     let df0 = dielectric_f0(f64::from(material.ior));
-    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
+    let f0 = [
+        df0 * (1.0 - metallic) + color[0] * metallic,
+        df0 * (1.0 - metallic) + color[1] * metallic,
+        df0 * (1.0 - metallic) + color[2] * metallic,
+    ];
     let f = f_override
         .copied()
         .or_else(|| spectral_fresnel(material, v_dot_h))
@@ -346,9 +360,11 @@ pub(crate) fn brdf_in_frame_channels(
         out[k] = (1.0 - f[k]) * diffuse + dv * f[k] * ms[k];
     }
 
-    let sheen = sheen_override
-        .copied()
-        .unwrap_or_else(|| material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0)));
+    let sheen = sheen_override.copied().unwrap_or([
+        f64::from(material.sheen_color[0]).clamp(0.0, 1.0),
+        f64::from(material.sheen_color[1]).clamp(0.0, 1.0),
+        f64::from(material.sheen_color[2]).clamp(0.0, 1.0),
+    ]);
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
     if sheen_max > 0.0 {
         let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
@@ -390,16 +406,28 @@ pub(crate) fn brdf_in_frame_channels(
 pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3] {
     let nv = n_dot_v.clamp(0.0, 1.0);
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
-    let color = material.color.map(f64::from);
+    let color = [
+        f64::from(material.color[0]),
+        f64::from(material.color[1]),
+        f64::from(material.color[2]),
+    ];
     let df0 = dielectric_f0(f64::from(material.ior));
-    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
+    let f0 = [
+        df0 * (1.0 - metallic) + color[0] * metallic,
+        df0 * (1.0 - metallic) + color[1] * metallic,
+        df0 * (1.0 - metallic) + color[2] * metallic,
+    ];
     let f = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
     let radiance = lux / PI;
     let mut out = [0.0; 3];
     for k in 0..3 {
         out[k] = (1.0 - f[k]) * color[k] * (1.0 - metallic) + f[k];
     }
-    let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+    let sheen = [
+        f64::from(material.sheen_color[0]).clamp(0.0, 1.0),
+        f64::from(material.sheen_color[1]).clamp(0.0, 1.0),
+        f64::from(material.sheen_color[2]).clamp(0.0, 1.0),
+    ];
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
     if sheen_max > 0.0 {
         let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
@@ -849,10 +877,18 @@ pub fn beer_lambert(sigma_a: [f64; 3], distance: f64) -> [f64; 3] {
         return if d == 0.0 {
             [1.0; 3]
         } else {
-            sigma_a.map(|s| if s > 0.0 { 0.0 } else { 1.0 })
+            [
+                if sigma_a[0] > 0.0 { 0.0 } else { 1.0 },
+                if sigma_a[1] > 0.0 { 0.0 } else { 1.0 },
+                if sigma_a[2] > 0.0 { 0.0 } else { 1.0 },
+            ]
         };
     }
-    sigma_a.map(|s| float::exp(-s.max(0.0) * d))
+    [
+        float::exp(-sigma_a[0].max(0.0) * d),
+        float::exp(-sigma_a[1].max(0.0) * d),
+        float::exp(-sigma_a[2].max(0.0) * d),
+    ]
 }
 
 /// Converts glTF `KHR_materials_volume` `attenuation_color` (linear RGB
@@ -862,13 +898,16 @@ pub fn attenuation_to_sigma_a(attenuation_color: [f64; 3], attenuation_distance:
     if !attenuation_distance.is_finite() || attenuation_distance <= 0.0 {
         return [0.0; 3];
     }
-    attenuation_color.map(|c| {
-        if c >= 1.0 {
+    let mut out = [0.0; 3];
+    for c in 0..3 {
+        let v = attenuation_color[c];
+        out[c] = if v >= 1.0 {
             0.0
         } else {
-            -float::ln(c.clamp(1e-6, 1.0)) / attenuation_distance
-        }
-    })
+            -float::ln(v.clamp(1e-6, 1.0)) / attenuation_distance
+        };
+    }
+    out
 }
 
 /// Cauchy's two-term dispersion equation `n(λ) = a + b / λ²`, where `b` is in

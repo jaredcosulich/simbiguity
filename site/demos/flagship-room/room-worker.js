@@ -35,6 +35,7 @@ export function collectRoomTransfers(result) {
   addBuf(result.bytes);
   addBuf(result.floats);
   addBuf(result.pixels);
+  addBuf(result.causticCpu?.floats);
   return [...seen];
 }
 
@@ -248,6 +249,8 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       };
     case "photoConfig":
       return { noiseTarget: v.photoNoiseTarget(), maxSpp: v.photoMaxSpp() };
+    case "causticMapCpu":
+      return { causticCpu: v.causticMapCpu(msg.resolution ?? 256) };
     default:
       throw new Error(`Unknown flagship room worker op: ${String(msg.op)}`);
   }

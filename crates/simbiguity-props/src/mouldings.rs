@@ -16,74 +16,134 @@ use crate::dimensions::{
 };
 use crate::{check_material, ConvexPart, Prop, PropError, PropPart};
 
-const SKIRTING_PROFILE: &[[f64; 2]] = &[
+const SKIRTING_PROFILE: &[[f32; 2]] = &[
     [0.0, 0.0],
-    [SKIRTING_THICKNESS, 0.0],
-    [SKIRTING_THICKNESS, SKIRTING_HEIGHT * 0.62],
-    [SKIRTING_THICKNESS * 0.82, SKIRTING_HEIGHT * 0.72],
-    [SKIRTING_THICKNESS * 0.94, SKIRTING_HEIGHT * 0.82],
-    [SKIRTING_THICKNESS * 0.68, SKIRTING_HEIGHT * 0.92],
-    [SKIRTING_THICKNESS * 0.25, SKIRTING_HEIGHT],
-    [0.0, SKIRTING_HEIGHT],
+    [SKIRTING_THICKNESS as f32, 0.0],
+    [SKIRTING_THICKNESS as f32, (SKIRTING_HEIGHT * 0.62) as f32],
+    [
+        (SKIRTING_THICKNESS * 0.82) as f32,
+        (SKIRTING_HEIGHT * 0.72) as f32,
+    ],
+    [
+        (SKIRTING_THICKNESS * 0.94) as f32,
+        (SKIRTING_HEIGHT * 0.82) as f32,
+    ],
+    [
+        (SKIRTING_THICKNESS * 0.68) as f32,
+        (SKIRTING_HEIGHT * 0.92) as f32,
+    ],
+    [(SKIRTING_THICKNESS * 0.25) as f32, SKIRTING_HEIGHT as f32],
+    [0.0, SKIRTING_HEIGHT as f32],
 ];
 
-const ARCHITRAVE_PROFILE: &[[f64; 2]] = &[
+const ARCHITRAVE_PROFILE: &[[f32; 2]] = &[
     [0.0, 0.0],
-    [ARCHITRAVE_THICKNESS * 0.55, 0.0],
-    [ARCHITRAVE_THICKNESS * 0.70, ARCHITRAVE_WIDTH * 0.16],
-    [ARCHITRAVE_THICKNESS, ARCHITRAVE_WIDTH * 0.30],
-    [ARCHITRAVE_THICKNESS, ARCHITRAVE_WIDTH * 0.66],
-    [ARCHITRAVE_THICKNESS * 0.76, ARCHITRAVE_WIDTH * 0.80],
-    [ARCHITRAVE_THICKNESS * 0.42, ARCHITRAVE_WIDTH * 0.92],
-    [0.0, ARCHITRAVE_WIDTH],
+    [(ARCHITRAVE_THICKNESS * 0.55) as f32, 0.0],
+    [
+        (ARCHITRAVE_THICKNESS * 0.70) as f32,
+        (ARCHITRAVE_WIDTH * 0.16) as f32,
+    ],
+    [
+        ARCHITRAVE_THICKNESS as f32,
+        (ARCHITRAVE_WIDTH * 0.30) as f32,
+    ],
+    [
+        ARCHITRAVE_THICKNESS as f32,
+        (ARCHITRAVE_WIDTH * 0.66) as f32,
+    ],
+    [
+        (ARCHITRAVE_THICKNESS * 0.76) as f32,
+        (ARCHITRAVE_WIDTH * 0.80) as f32,
+    ],
+    [
+        (ARCHITRAVE_THICKNESS * 0.42) as f32,
+        (ARCHITRAVE_WIDTH * 0.92) as f32,
+    ],
+    [0.0, ARCHITRAVE_WIDTH as f32],
 ];
 
-const CORNICE_PROFILE: &[[f64; 2]] = &[
-    [0.0, -CORNICE_HEIGHT],
-    [CORNICE_PROJECTION * 0.18, -CORNICE_HEIGHT],
-    [CORNICE_PROJECTION * 0.24, -(CORNICE_HEIGHT * 0.84)],
-    [CORNICE_PROJECTION * 0.34, -(CORNICE_HEIGHT * 0.66)],
-    [CORNICE_PROJECTION * 0.50, -(CORNICE_HEIGHT * 0.45)],
-    [CORNICE_PROJECTION * 0.70, -(CORNICE_HEIGHT * 0.26)],
-    [CORNICE_PROJECTION * 0.88, -(CORNICE_HEIGHT * 0.14)],
-    [CORNICE_PROJECTION, -(CORNICE_HEIGHT * 0.08)],
-    [CORNICE_PROJECTION, 0.0],
+const CORNICE_PROFILE: &[[f32; 2]] = &[
+    [0.0, -CORNICE_HEIGHT as f32],
+    [(CORNICE_PROJECTION * 0.18) as f32, -CORNICE_HEIGHT as f32],
+    [
+        (CORNICE_PROJECTION * 0.24) as f32,
+        -(CORNICE_HEIGHT * 0.84) as f32,
+    ],
+    [
+        (CORNICE_PROJECTION * 0.34) as f32,
+        -(CORNICE_HEIGHT * 0.66) as f32,
+    ],
+    [
+        (CORNICE_PROJECTION * 0.50) as f32,
+        -(CORNICE_HEIGHT * 0.45) as f32,
+    ],
+    [
+        (CORNICE_PROJECTION * 0.70) as f32,
+        -(CORNICE_HEIGHT * 0.26) as f32,
+    ],
+    [
+        (CORNICE_PROJECTION * 0.88) as f32,
+        -(CORNICE_HEIGHT * 0.14) as f32,
+    ],
+    [CORNICE_PROJECTION as f32, -(CORNICE_HEIGHT * 0.08) as f32],
+    [CORNICE_PROJECTION as f32, 0.0],
     [0.0, 0.0],
 ];
 
-const PICTURE_RAIL_PROFILE: &[[f64; 2]] = &[
+const PICTURE_RAIL_PROFILE: &[[f32; 2]] = &[
     [0.0, 0.0],
-    [PICTURE_RAIL_PROJECTION * 0.45, 0.0],
-    [PICTURE_RAIL_PROJECTION * 0.72, PICTURE_RAIL_HEIGHT * 0.25],
-    [PICTURE_RAIL_PROJECTION, PICTURE_RAIL_HEIGHT * 0.55],
-    [PICTURE_RAIL_PROJECTION * 0.92, PICTURE_RAIL_HEIGHT * 0.85],
-    [PICTURE_RAIL_PROJECTION * 0.55, PICTURE_RAIL_HEIGHT],
-    [0.0, PICTURE_RAIL_HEIGHT],
+    [(PICTURE_RAIL_PROJECTION * 0.45) as f32, 0.0],
+    [
+        (PICTURE_RAIL_PROJECTION * 0.72) as f32,
+        (PICTURE_RAIL_HEIGHT * 0.25) as f32,
+    ],
+    [
+        PICTURE_RAIL_PROJECTION as f32,
+        (PICTURE_RAIL_HEIGHT * 0.55) as f32,
+    ],
+    [
+        (PICTURE_RAIL_PROJECTION * 0.92) as f32,
+        (PICTURE_RAIL_HEIGHT * 0.85) as f32,
+    ],
+    [
+        (PICTURE_RAIL_PROJECTION * 0.55) as f32,
+        PICTURE_RAIL_HEIGHT as f32,
+    ],
+    [0.0, PICTURE_RAIL_HEIGHT as f32],
 ];
+
+#[inline(never)]
+fn to_f64_profile(profile: &[[f32; 2]]) -> Vec<[f64; 2]> {
+    let mut out = Vec::with_capacity(profile.len());
+    for &[u, v] in profile {
+        out.push([f64::from(u), f64::from(v)]);
+    }
+    out
+}
 
 /// Standard period torus/ogee skirting board cross-section `(projection, height)`
 /// in metres: back sits on `u = 0`, base sits on `v = 0`, face projects into `+u`.
 pub fn skirting_profile() -> Vec<[f64; 2]> {
-    SKIRTING_PROFILE.to_vec()
+    to_f64_profile(SKIRTING_PROFILE)
 }
 
 /// Stepped ogee architrave profile `(projection, width)` in metres for framing
 /// doorways and windows.
 pub fn architrave_profile() -> Vec<[f64; 2]> {
-    ARCHITRAVE_PROFILE.to_vec()
+    to_f64_profile(ARCHITRAVE_PROFILE)
 }
 
 /// Classic coved ceiling cornice profile `(projection, drop)` in metres:
 /// top edge meets the ceiling at `v = 0`, back meets the wall at `u = 0`,
 /// hanging down to `v = -CORNICE_HEIGHT`.
 pub fn cornice_profile() -> Vec<[f64; 2]> {
-    CORNICE_PROFILE.to_vec()
+    to_f64_profile(CORNICE_PROFILE)
 }
 
 /// Period picture rail profile `(projection, height)` in metres with an upper
 /// hook lip for picture brass hooks.
 pub fn picture_rail_profile() -> Vec<[f64; 2]> {
-    PICTURE_RAIL_PROFILE.to_vec()
+    to_f64_profile(PICTURE_RAIL_PROFILE)
 }
 
 /// Sweeps a skirting board along `path` (e.g. a wall segment or closed room
@@ -110,14 +170,15 @@ pub fn picture_rail(path: &[Vec3], material: &'static str, seed: u64) -> Result<
 
 #[inline(never)]
 fn build_moulding(
-    profile: &[[f64; 2]],
+    profile: &[[f32; 2]],
     path: &[Vec3],
     material: &'static str,
     finish: Finish,
     seed: u64,
 ) -> Result<Prop, PropError> {
     check_material(material)?;
-    let mesh = TriMesh::sweep(profile, path);
+    let prof = to_f64_profile(profile);
+    let mesh = TriMesh::sweep(&prof, path);
     if mesh.triangle_count() == 0 {
         return Err(PropError::InvalidDimension(
             "moulding path needs >= 2 distinct points",

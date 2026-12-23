@@ -11,8 +11,8 @@ use crate::dimensions::{
     FIREPLACE_WIDTH, POKER_LENGTH,
 };
 use crate::{
-    append_at, append_bevel_box, append_bevel_boxes, append_cyl_rot, bevel_box,
-    push_colliders_cs_f32, ConvexPart, Imperfection, Prop, PropError,
+    append_at, append_bevel_box, append_cyl_rot, bevel_box, push_colliders_cs_f32, ConvexPart,
+    Imperfection, Prop, PropError,
 };
 
 /// A period bedroom fireplace assembly resting on `y = 0` (facing `+Z`):
@@ -93,44 +93,81 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
 
     // 2. Walnut chimneypiece surround, jamb pilasters, frieze, corbels and swept mantel moulding.
     let mut wood = TriMesh::default();
-    const WOOD_BOXES: &[([f64; 3], [f64; 3])] = &[
-        ([-JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
-        ([JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
+    const WOOD_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [-JAMB_X, HEARTH_H + 0.075, JAMB_Z + 0.012],
-            [JAMB_W + 0.014, 0.15, JAMB_D + 0.016],
+            [-JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
         ),
         (
-            [JAMB_X, HEARTH_H + 0.075, JAMB_Z + 0.012],
-            [JAMB_W + 0.014, 0.15, JAMB_D + 0.016],
+            [JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
         ),
         (
-            [-JAMB_X, FRIEZE_Y0 * 0.5 + 0.06, Z_BACK + JAMB_D + 0.008],
-            [JAMB_W * 0.56, OPEN_H - 0.16, 0.016],
+            [
+                -JAMB_X as f32,
+                (HEARTH_H + 0.075) as f32,
+                (JAMB_Z + 0.012) as f32,
+            ],
+            [(JAMB_W + 0.014) as f32, 0.15, (JAMB_D + 0.016) as f32],
         ),
         (
-            [JAMB_X, FRIEZE_Y0 * 0.5 + 0.06, Z_BACK + JAMB_D + 0.008],
-            [JAMB_W * 0.56, OPEN_H - 0.16, 0.016],
+            [
+                JAMB_X as f32,
+                (HEARTH_H + 0.075) as f32,
+                (JAMB_Z + 0.012) as f32,
+            ],
+            [(JAMB_W + 0.014) as f32, 0.15, (JAMB_D + 0.016) as f32],
         ),
-        ([0.0, FRIEZE_YC, JAMB_Z], [SURROUND_W, FRIEZE_H, JAMB_D]),
         (
-            [0.0, FRIEZE_YC, Z_BACK + JAMB_D + 0.008],
-            [OPEN_W + 0.08, FRIEZE_H * 0.58, 0.016],
+            [
+                -JAMB_X as f32,
+                (FRIEZE_Y0 * 0.5 + 0.06) as f32,
+                (Z_BACK + JAMB_D + 0.008) as f32,
+            ],
+            [(JAMB_W * 0.56) as f32, (OPEN_H - 0.16) as f32, 0.016],
         ),
         (
-            [-JAMB_X, H - SHELF_T - 0.075, Z_BACK + JAMB_D + 0.022],
+            [
+                JAMB_X as f32,
+                (FRIEZE_Y0 * 0.5 + 0.06) as f32,
+                (Z_BACK + JAMB_D + 0.008) as f32,
+            ],
+            [(JAMB_W * 0.56) as f32, (OPEN_H - 0.16) as f32, 0.016],
+        ),
+        (
+            [0.0, FRIEZE_YC as f32, JAMB_Z as f32],
+            [SURROUND_W as f32, FRIEZE_H as f32, JAMB_D as f32],
+        ),
+        (
+            [0.0, FRIEZE_YC as f32, (Z_BACK + JAMB_D + 0.008) as f32],
+            [(OPEN_W + 0.08) as f32, (FRIEZE_H * 0.58) as f32, 0.016],
+        ),
+        (
+            [
+                -JAMB_X as f32,
+                (H - SHELF_T - 0.075) as f32,
+                (Z_BACK + JAMB_D + 0.022) as f32,
+            ],
             [0.064, 0.13, 0.048],
         ),
         (
-            [JAMB_X, H - SHELF_T - 0.075, Z_BACK + JAMB_D + 0.022],
+            [
+                JAMB_X as f32,
+                (H - SHELF_T - 0.075) as f32,
+                (Z_BACK + JAMB_D + 0.022) as f32,
+            ],
             [0.064, 0.13, 0.048],
         ),
         (
-            [0.0, H - SHELF_T * 0.5, Z_BACK + (JAMB_D + 0.056) * 0.5],
-            [W, SHELF_T, JAMB_D + 0.056],
+            [
+                0.0,
+                (H - SHELF_T * 0.5) as f32,
+                (Z_BACK + (JAMB_D + 0.056) * 0.5) as f32,
+            ],
+            [W as f32, SHELF_T as f32, (JAMB_D + 0.056) as f32],
         ),
     ];
-    append_bevel_boxes(&mut wood, WOOD_BOXES, 0.003, 2);
+    crate::append_bevel_boxes_f32(&mut wood, WOOD_BOXES, 0.003, 2);
     // Swept ogee bed-moulding tucked beneath the mantel shelf front and sides.
     const OGEE_PROFILE: &[[f64; 2]] = &[
         [-0.012, -0.014],
@@ -149,65 +186,93 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
 
     // 3. Cast-iron register frame, fireback, fire cheeks, coal basket grate and fender kerb.
     let mut iron = TriMesh::default();
-    const IRON_BOXES: &[([f64; 3], [f64; 3])] = &[
+    const IRON_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [-(OPEN_W * 0.5 - 0.024), HEARTH_H + OPEN_H * 0.5, PLATE_Z],
-            [0.048, OPEN_H, 0.022],
+            [
+                -(OPEN_W * 0.5 - 0.024) as f32,
+                (HEARTH_H + OPEN_H * 0.5) as f32,
+                PLATE_Z as f32,
+            ],
+            [0.048, OPEN_H as f32, 0.022],
         ),
         (
-            [OPEN_W * 0.5 - 0.024, HEARTH_H + OPEN_H * 0.5, PLATE_Z],
-            [0.048, OPEN_H, 0.022],
+            [
+                (OPEN_W * 0.5 - 0.024) as f32,
+                (HEARTH_H + OPEN_H * 0.5) as f32,
+                PLATE_Z as f32,
+            ],
+            [0.048, OPEN_H as f32, 0.022],
         ),
         (
-            [0.0, HEARTH_H + OPEN_H - 0.042, PLATE_Z],
-            [OPEN_W, 0.084, 0.022],
+            [0.0, (HEARTH_H + OPEN_H - 0.042) as f32, PLATE_Z as f32],
+            [OPEN_W as f32, 0.084, 0.022],
         ),
         (
-            [0.0, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.014],
-            [FIREBOX_W + 0.04, FIREBOX_H, 0.024],
+            [
+                0.0,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.014) as f32,
+            ],
+            [(FIREBOX_W + 0.04) as f32, FIREBOX_H as f32, 0.024],
         ),
         (
-            [-CHEEK_X, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.085],
-            [0.024, FIREBOX_H, 0.15],
+            [
+                -CHEEK_X as f32,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.085) as f32,
+            ],
+            [0.024, FIREBOX_H as f32, 0.15],
         ),
         (
-            [CHEEK_X, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.085],
-            [0.024, FIREBOX_H, 0.15],
+            [
+                CHEEK_X as f32,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.085) as f32,
+            ],
+            [0.024, FIREBOX_H as f32, 0.15],
         ),
         (
-            [-0.155, HEARTH_H + 0.145, Z_BACK + 0.125],
+            [-0.155, (HEARTH_H + 0.145) as f32, (Z_BACK + 0.125) as f32],
             [0.018, 0.16, 0.13],
         ),
         (
-            [0.155, HEARTH_H + 0.145, Z_BACK + 0.125],
+            [0.155, (HEARTH_H + 0.145) as f32, (Z_BACK + 0.125) as f32],
             [0.018, 0.16, 0.13],
         ),
         (
-            [-0.150, HEARTH_H + 0.042, Z_BACK + 0.178],
+            [-0.150, (HEARTH_H + 0.042) as f32, (Z_BACK + 0.178) as f32],
             [0.024, 0.084, 0.024],
         ),
         (
-            [0.150, HEARTH_H + 0.042, Z_BACK + 0.178],
+            [0.150, (HEARTH_H + 0.042) as f32, (Z_BACK + 0.178) as f32],
             [0.024, 0.084, 0.024],
         ),
         (
-            [0.0, HEARTH_H + 0.036, Z_BACK + 0.168],
+            [0.0, (HEARTH_H + 0.036) as f32, (Z_BACK + 0.168) as f32],
             [0.30, 0.068, 0.014],
         ),
         (
-            [-0.02, HEARTH_H + 0.026, Z_FRONT - 0.024],
-            [HEARTH_W - 0.036, 0.052, 0.036],
+            [-0.02, (HEARTH_H + 0.026) as f32, (Z_FRONT - 0.024) as f32],
+            [(HEARTH_W - 0.036) as f32, 0.052, 0.036],
         ),
         (
-            [-0.02 - (HEARTH_W * 0.5 - 0.032), HEARTH_H + 0.026, 0.075],
+            [
+                (-0.02 - (HEARTH_W * 0.5 - 0.032)) as f32,
+                (HEARTH_H + 0.026) as f32,
+                0.075,
+            ],
             [0.036, 0.052, 0.17],
         ),
         (
-            [-0.02 + (HEARTH_W * 0.5 - 0.032), HEARTH_H + 0.026, 0.075],
+            [
+                (-0.02 + (HEARTH_W * 0.5 - 0.032)) as f32,
+                (HEARTH_H + 0.026) as f32,
+                0.075,
+            ],
             [0.036, 0.052, 0.17],
         ),
     ];
-    append_bevel_boxes(&mut iron, IRON_BOXES, 0.002, 2);
+    crate::append_bevel_boxes_f32(&mut iron, IRON_BOXES, 0.002, 2);
     // Horizontal front basket grate bars (5 bars) and bottom coal-bed bars (5 bars).
     for i in 0..5 {
         let gy = HEARTH_H + 0.095 + (i as f64) * 0.032;
@@ -332,16 +397,16 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
     // 5. Removable cast-iron fire poker with turned brass pommel resting on y = 0.
     let poker_pos = Vec3::new(W * 0.5 - 0.034, 0.0, 0.10);
     const GRIP_Y: f64 = POKER_LENGTH - 0.115;
-    const POKER_PROFILE: &[[f64; 2]] = &[
+    const POKER_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.004, 0.0],
         [0.006, 0.035],
-        [0.0055, GRIP_Y - 0.018],
-        [0.011, GRIP_Y - 0.008],
-        [0.007, GRIP_Y],
-        [0.0, GRIP_Y],
+        [0.0055, (GRIP_Y - 0.018) as f32],
+        [0.011, (GRIP_Y - 0.008) as f32],
+        [0.007, GRIP_Y as f32],
+        [0.0, GRIP_Y as f32],
     ];
-    let mut poker_iron = TriMesh::lathe(POKER_PROFILE, 12);
+    let mut poker_iron = crate::lathe_f32(POKER_PROFILE, 12);
     // Forged stoking hook lug near the poker tip.
     append_bevel_box(
         &mut poker_iron,
@@ -350,16 +415,19 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
         0.002,
         1,
     );
-    let poker_brass = TriMesh::lathe(
+    let fs = finial_swell as f32;
+    let gy = GRIP_Y as f32;
+    let pl = POKER_LENGTH as f32;
+    let poker_brass = crate::lathe_f32(
         &[
-            [0.0, GRIP_Y],
-            [0.009, GRIP_Y],
-            [0.013 * finial_swell, GRIP_Y + 0.012],
-            [0.009, GRIP_Y + 0.024],
-            [0.010, GRIP_Y + 0.082],
-            [0.016 * finial_swell, GRIP_Y + 0.098],
-            [0.014 * finial_swell, POKER_LENGTH - 0.006],
-            [0.0, POKER_LENGTH],
+            [0.0, gy],
+            [0.009, gy],
+            [0.013 * fs, gy + 0.012],
+            [0.009, gy + 0.024],
+            [0.010, gy + 0.082],
+            [0.016 * fs, gy + 0.098],
+            [0.014 * fs, pl - 0.006],
+            [0.0, pl],
         ],
         12,
     );

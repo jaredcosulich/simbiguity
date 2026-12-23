@@ -105,8 +105,8 @@ describe("UNIFORMS indirect light slots", () => {
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
   // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage, lod-fade
   // and camera-glare slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare and air froxel slots at 32 to 124", () => {
-    assert.equal(UNIFORMS.length, 125);
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel and caustic map slots at 32 to 125", () => {
+    assert.equal(UNIFORMS.length, 126);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -131,8 +131,30 @@ describe("UNIFORMS indirect light slots", () => {
       "u_reflProbePos0", "u_reflProbePos1", "u_reflProbePos2", "u_reflProbePos3",
       "u_reflProbeMin0", "u_reflProbeMin1", "u_reflProbeMin2", "u_reflProbeMin3",
       "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
-      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade", "u_cameraGlare", "u_airFroxel", "u_airTemporal",
+      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade", "u_cameraGlare", "u_airFroxel", "u_airTemporal", "u_causticMap",
     ]);
+  });
+
+  // BuildCausticMap opcode 48 and BindCausticMap opcode 49 roundtrip and reject bad lengths.
+  it("decodes opcodes 48 and 49 caustic map commands and rejects bad lengths", () => {
+    const frameMat = [1, 0, 0, -0.5, 0, 1, 0, -0.5, 0, 1, 0, 3, 1, 512, 2, 2];
+    const cmds = decodeCommands(words([
+      head(48, 22), 31, 512, 1, 0, 0x55667788, 0x11223344, ...frameMat.map(f),
+      head(49, 2), 31, 1,
+    ]));
+    assert.equal(cmds.length, 2);
+    assert.equal(cmds[0].op, "buildCausticMap");
+    assert.equal(cmds[0].target, 31);
+    assert.equal(cmds[0].resolution, 512);
+    assert.equal(cmds[0].photonsPerTexel, 1);
+    assert.equal(cmds[0].seed, 0);
+    assert.equal(cmds[0].revisionLo, 0x55667788);
+    assert.equal(cmds[0].revisionHi, 0x11223344);
+    assert.deepEqual(Array.from(cmds[0].frameMat), frameMat);
+    assert.deepEqual(cmds[1], { op: "bindCausticMap", target: 31, slot: 1 });
+    assert.throws(() => decodeCommands(words([head(48, 21), ...Array(21).fill(0)])), /bad length 21 for opcode 48/);
+    assert.throws(() => decodeCommands(words([head(49, 1), 0])), /bad length 1 for opcode 49/);
+    assert.throws(() => decodeCommands(words([head(49, 2), 31, 2])), /unknown caustic slot 2/);
   });
 
   // UploadReflectionProbes opcode 40 carries width, height, and width*height*4 floats.

@@ -134,6 +134,14 @@ pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_FROXEL_TARGET
 /// written by [`Program::AirIntegrate`] and sampled by [`Program::Air`].
 pub const AIR_INTEGRATED_TARGET: u32 = 46;
 
+/// 2D light-space sun caustic transmittance-ratio map (`CAUSTIC_MAP_SIZE²`,
+/// `rgba16float`) built by [`crate::commands::Command::BuildCausticMap`] and
+/// bound via [`crate::commands::Command::BindCausticMap`].
+pub const CAUSTIC_MAP_TARGET: u32 = 44;
+
+/// Default live WebGPU resolution (texels per side) of [`CAUSTIC_MAP_TARGET`].
+pub const CAUSTIC_MAP_SIZE: u32 = 512;
+
 /// Tile edge size in pixels for the motion-blur tile-maximum pass.
 pub const VELOCITY_TILE_SIZE: u32 = 16;
 

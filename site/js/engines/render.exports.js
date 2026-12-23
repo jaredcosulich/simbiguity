@@ -45,6 +45,8 @@ export const EXPORTS = Object.freeze([
   "render_flagship_acoustic_layout_len",
   "render_flagship_acoustic_layout_ptr",
   "render_flagship_bake_probes",
+  "render_flagship_caustic_map_cpu",
+  "render_flagship_caustic_map_cpu_ptr",
   "render_flagship_commands_ptr",
   "render_flagship_encode",
   "render_flagship_free",

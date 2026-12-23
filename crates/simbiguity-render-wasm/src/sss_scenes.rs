@@ -150,6 +150,19 @@ fn soap_sss() -> Material {
     sss_preset(5)
 }
 
+#[inline(never)]
+fn capsule_mesh(radius: f64, length: f64, segments: u32) -> Mesh {
+    let half = length * 0.5;
+    let mut prof = [[0.0; 2]; 10];
+    for i in 0..5 {
+        let a = -core::f64::consts::FRAC_PI_2 + (i as f64) * (core::f64::consts::FRAC_PI_2 / 4.0);
+        let (s, c) = simbiguity_math::float::sin_cos(a);
+        prof[i] = [radius * c.max(0.0), -half + radius * s];
+        prof[9 - i] = [radius * c.max(0.0), half - radius * s];
+    }
+    Mesh::from_trimesh(&simbiguity_geometry::TriMesh::lathe(&prof, segments))
+}
+
 /// Adds a classical sculpted bust (pedestal, shoulders, neck, head, nose ridge
 /// and ear rims) centred at `x` with `mat`.
 #[inline(never)]
@@ -158,7 +171,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
     let torso = add_sphere(s, 0.19, 28, 40);
     let neck = add_cyl(s, 0.065, 0.13, 28);
     let head = add_sphere(s, 0.145, 32, 48);
-    let nose = s.add_mesh(Mesh::capsule(0.022, 0.045, 12, 16));
+    let nose = s.add_mesh(capsule_mesh(0.022, 0.045, 16));
     let ear = add_sphere(s, 0.036, 16, 24);
     let dark_plinth = cat_raw("slate", 0.55);
 
@@ -318,8 +331,8 @@ pub fn backlit_skin_scene() -> Scene {
     // Sculpted palm (thicker core) + five slender fingers (thin edges glow red)
     let palm = add_sphere(&mut s, 0.14, 28, 40);
     let wrist = add_cyl(&mut s, 0.065, 0.16, 24);
-    let finger = s.add_mesh(Mesh::capsule(0.022, 0.13, 16, 24));
-    let thumb = s.add_mesh(Mesh::capsule(0.024, 0.095, 16, 24));
+    let finger = s.add_mesh(capsule_mesh(0.022, 0.13, 24));
+    let thumb = s.add_mesh(capsule_mesh(0.024, 0.095, 24));
     let ear_helix = add_sphere(&mut s, 0.115, 28, 40);
     let ear_core = add_sphere(&mut s, 0.072, 24, 32);
     let ear_lobe = add_sphere(&mut s, 0.052, 20, 28);

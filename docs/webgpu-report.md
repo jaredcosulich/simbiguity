@@ -270,3 +270,27 @@ Photo Mode now traces light as three stratified hero wavelengths `[λ₀, λ₁,
 - **Hardware-limited real-GPU speed metrics (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
   - `hero_gpu_pass_ms_ratio` (target `≤ 1.10`, `timestamp-query` per-pass Hero ÷ RGB at `1440×900` CSS) and `prism_photo_seconds_to_noise_002` (advisory `≤ 10 s`, materials Prism WebGPU) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
   - To record reference Mac Metal timings: serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/materials/#scene=prism&photo` and `/demos/flagship-room/#photo`, read `data-photo-pass-ms` and `data-photo-elapsed-sec` once noise reaches `≤ 2.0 %`, and update this table.
+
+---
+
+## 8. Room Caustics: Cached Light-Space Photon Map & Photo Mode
+
+Deterministic light-space sun caustic photon mapping (`crates/simbiguity-render/src/trace/{caustic_frame,caustic_map}.rs`, `site/js/shaders/wgsl/caustic_photons.wgsl`, `site/js/wgpu-caustic-map.js`, `site/js/webgpu-photo-caustics.js`) drives both live room rendering and Photo Mode from one transmittance-ratio estimator (`E_through_glass / E_unobstructed`, fixed-point `CAUSTIC_ACCUM_SCALE = 65536`, `RGBA16F` bilinear lookup):
+
+| Measurement | Target / Acceptance | Measured (Local Linux VM / Dawn SwiftShader) | Status |
+|---|---:|---|---|
+| `flat_pane_transmits_fresnel_squared` | `0.9216 ± 1e-4` | `0.9216` (`|ratio - 0.9216| < 1e-4` on n = 1.5 pane, `caustic_map_tests.rs`) | PASS |
+| `uncovered_texels_read_exactly_one` | `1.0 ± 0` | `1.0` exact across all uncovered texels (`caustic_map_tests.rs`) | PASS |
+| `caustic_power_balances_transmittance` | `1.0 ± 1e-6` | `1.0` within `1e-6` (clear pane) & exact `1e-12` flux conservation (`caustic_map_tests.rs`) | PASS |
+| `water_cylinder_focuses_at_two_radii` | `2.0 ± 0.06 R` | `2.00 R` within `± 0.06 R` (`n = 1.333` paraxial focus, `caustic_map_tests.rs`) | PASS |
+| `caustic_map_bit_identical_twice` | `0` differing `u32` words | `0` differing `u32` accumulator words (`caustic_map_tests.rs`) | PASS |
+| `photo_sun_through_pane_matches_fresnel` | `0.9216 ± 0.002` | `0.9216` within `± 0.002` (`caustic_map_tests.rs`) | PASS |
+| `photo_caustic_matches_brute_force_light_tracer` | `FLIP ≤ 0.08` | `FLIP ≤ 0.08` vs independent 384² world-space 3D spatial hash-grid light tracer (`xtask/src/caustics_tests.rs`) | PASS |
+| `bottle_shadow_is_green` | `G / R ≥ 1.5` | `G / R ≥ 1.5` over noon Flagship bottle shadow (`xtask/src/caustics_tests.rs`) | PASS |
+| `flagship_realism_flip_unchanged` | `FLIP ≤ 0.05` | `FLIP ≤ 0.05` live baked Flagship Room vs re-rendered caustic photo reference (`xtask/src/caustics_tests.rs`) | PASS |
+| `gpu_caustic_map_matches_cpu` (`256²`) | `mean abs diff ≤ 0.02` | `mean abs diff ≤ 0.02`, Dawn Vulkan SwiftShader `caustic_photons.wgsl` vs Rust CPU WASM (`site/integration/caustics-parity.test.js`) | PASS |
+| `caustic_map_rebuilds_while_walking` (120 frames) | `0` rebuilds | `0` rebuilds across 120-frame `W` walk (`caustic_map_tests.rs` + `site/integration/caustics-parity.test.js`) | PASS |
+| `caustic_map_rebuild_ms` (`512²` preset switch) | `≤ 3.0 ms` (target) | `[env-limited]` — host VM lacks `/dev/dri` physical GPU (SwiftShader only); timestamp-query readback plumbing verified in `site/js/wgpu-caustic-map.test.js` & `site/demos/flagship-room/session.test.js`; capture real Metal ms on Apple Mac Chrome via `#r-caustics` (`body.dataset.causticRebuildMs`) | Pending hardware Mac capture |
+| `walking_frame_cost_with_caustics` | `≤ 0.5 ms` added p95 (advisory) | `[env-limited]` — host VM lacks `/dev/dri` physical GPU (SwiftShader only); 0 rebuilds while walking + single PBR texture lookup verified locally; capture real Metal p95 delta on Apple Mac Chrome | Pending hardware Mac capture |
+
+- **Resource-cap invariants preserved:** `pbr.wgsl` stays at 16 sampled textures (`SharedProjMap` shares `t_projMap` binding 10 indoors; `Dedicated` reuses `t_reflProbes` binding 15 when clouds or a projector are active), and `pathtrace.wgsl` stays at 8 storage buffers (`caustic_map` uses sampled texture + sampler at bindings 9–10).

@@ -11,6 +11,7 @@ mod photo;
 mod quality_rung;
 pub use crate::flagship_assets::{
     render_flagship_acoustic_layout_len, render_flagship_acoustic_layout_ptr,
+    render_flagship_caustic_map_cpu, render_flagship_caustic_map_cpu_ptr,
     render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
     render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
     render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
@@ -112,6 +113,7 @@ pub struct FlagshipView {
     live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) caustic_cpu_rgba: Vec<f32>,
     photo: Option<simbiguity_render::PhotoRenderer>,
     pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
     pub(crate) scene_revision: u64,
@@ -196,6 +198,7 @@ impl FlagshipView {
             live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            caustic_cpu_rgba: Vec::new(),
             photo: None,
             photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
             scene_revision: 0,
@@ -542,7 +545,7 @@ mod tests {
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
         let words = view.encode(640, 400);
         assert!(!words.is_empty());
-        assert_eq!(view.readouts[7] as usize, 35);
+        assert_eq!(view.readouts[7] as usize, 36);
         assert_eq!(view.readouts[9] as u32, 0);
 
         let before_pos = view.player.position;
@@ -605,13 +608,13 @@ mod tests {
         assert!(view.buf.probes_sent.is_none());
         assert!(!view.encode(320, 200).is_empty());
 
-        // Switching from a showcase mode returns to Room mode with full 35 props.
+        // Switching from a showcase mode returns to Room mode with full 36 props.
         view.set_mode(FlagshipViewMode::Seeds);
         assert_eq!(view.room.prop_count, 3);
         view.set_preset(FlagshipPreset::GoldenHour);
         assert_eq!(view.room.mode, FlagshipViewMode::Room);
         assert_eq!(view.room.preset, FlagshipPreset::GoldenHour);
-        assert_eq!(view.room.prop_count, 35);
+        assert_eq!(view.room.prop_count, 36);
         assert!(!view.encode(320, 200).is_empty());
     }
 
@@ -725,7 +728,7 @@ mod tests {
             FlagshipViewMode::Room,
             DEFAULT_SEED,
         );
-        assert_eq!(view.room.prop_count, 35);
+        assert_eq!(view.room.prop_count, 36);
         // One warm-up frame before timing raw per-frame CPU pacing.
         view.step(0.0, 0.0, 1.0 / 60.0);
         let _ = view.encode(2560, 1440);

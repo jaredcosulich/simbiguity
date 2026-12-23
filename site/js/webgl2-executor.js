@@ -35,7 +35,7 @@ import {
   uploadVolumeTexture,
 } from "./gl-ops.js";
 import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
-import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
+import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture } from "./gl-setup.js";
 import {
   compileEagerPrograms,
   compileProgramAsync,
@@ -226,6 +226,23 @@ export function ensureGlTarget(exec, id, width, height, format) {
   exec._boundTex0 = null;
 }
 
+function uploadGlCausticMap(exec, width, height, floats) {
+  const prev = exec.causticMap;
+  const same = Boolean(prev && prev.width === width && prev.height === height);
+  const tex = uploadProbeTexture(exec.gl, width, height, floats, prev?.tex ?? null, same);
+  exec.causticMap = { tex, width, height };
+}
+
+function getGlCausticStats(exec) {
+  return {
+    active: Boolean(exec.causticMap && (exec._causticBound ?? true)),
+    resolution: exec.causticMap?.width ?? 0,
+    rebuildCount: exec._causticRebuildCount ?? 0,
+    lastRebuildGpuMs: null,
+    lastRevisionKey: exec._lastCausticRevisionKey ?? null,
+  };
+}
+
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
@@ -246,78 +263,52 @@ export class WebGL2Executor {
     initWebGL2ExecutorFields(this, gl, sources, options);
   }
 
-  /**
-   * Uploads (or replaces) mesh `id`: interleaved position+normal floats,
-   * u32 triangle indices, optional surface (UV + tangent) floats, optional
-   * non-overlapping lightmap UV floats (`a_uv2`, location 8), and optional
-   * skinning attributes (`a_joints` / `a_weights`, locations 9 and 10).
-   */
+  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional surface/lightmap/skin). */
   uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
     this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs, skin));
     this._boundMeshId = -1;
   }
-
   /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
   hasMesh(id) { return this.meshes.has(id); }
-
-  /**
-   * Uploads (or replaces) texture `id`: `width × height` RGBA8 texels,
-   * rows from v = 0. `srgb` marks colour (decoded to linear on sampling).
-   */
+  /** Uploads (or replaces) texture `id`: `width × height` RGBA8 texels (`srgb` decodes to linear). */
   uploadTexture(id, width, height, pixels, srgb) {
     replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
   }
-
-  /**
-   * Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from
-   * packed IEEE-754 binary16 `Uint16Array` texels (`width × height × 4`).
-   */
-  uploadHalfFloatTexture(id, width, height, halfPixels) {
-    uploadGlHalfFloatTexture(this, id, width, height, halfPixels);
-  }
-
+  /** Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from `Uint16Array`. */
+  uploadHalfFloatTexture(id, width, height, halfPixels) { uploadGlHalfFloatTexture(this, id, width, height, halfPixels); }
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
   supportedCompressedFormats() {
     const { bc3, etc2, astc } = probeGlCompressedFormats(this.gl);
     return { bc3, etc2, astc };
   }
-
   /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
   uploadCompressedTexture(id, mips, formatTag, srgb) {
     replaceGlTexture(this, id, createCompressedTexture(this.gl, mips, formatTag, srgb));
   }
-
   /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
   uploadMipChainTexture(id, mips, srgb) {
     replaceGlTexture(this, id, createMipChainTexture(this.gl, mips, srgb));
   }
-
   /** Allocates immutable mipmapped GPU storage once for texture `id` at `topDim` with `levels`. */
   allocateStreamedTexture(id, formatTag, srgb, topDim, levels) {
     allocateGlStreamedSlot(this, id, formatTag, srgb, topDim, levels, replaceGlTexture);
   }
-
   /** Uploads one mip level into a previously allocated streamed texture slot `id`. */
-  writeStreamedLevel(id, level, mip) {
-    writeGlStreamedSlot(this, id, level, mip);
-  }
-
+  writeStreamedLevel(id, level, mip) { writeGlStreamedSlot(this, id, level, mip); }
   /** Releases or shrinks streamed texture `id` (`keepTopDim > 0` reallocates smaller). */
-  releaseStreamedTexture(id, keepTopDim = 0) {
-    releaseGlStreamedSlot(this, id, keepTopDim, replaceGlTexture);
-  }
-
+  releaseStreamedTexture(id, keepTopDim = 0) { releaseGlStreamedSlot(this, id, keepTopDim, replaceGlTexture); }
   /** Uploads (or refreshes in place) 3D density volume `id`. */
   uploadVolume(id, width, height, depth, data, repeat = false) {
     upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
   }
-
+  /** Uploads (or refreshes in place) the CPU-traced RGBA float light-space caustic ratio map. */
+  uploadCausticMap(width, height, floats) { uploadGlCausticMap(this, width, height, floats); }
+  /** Reports caustic map status for the WebGL2 CPU fallback path. */
+  causticStats() { return getGlCausticStats(this); }
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.gpuTimer.poll(); }
-
   /** Reads the last pre-tonemap HDR offscreen target as top-down linear RGB floats. */
   readPreTonemapHdr() { return readPreTonemapHdrFrame(this); }
-
   /** Reads the tone-mapped default canvas framebuffer as top-down RGBA8 bytes. */
   readCanvasRgba() { return readCanvasRgbaFrame(this); }
 

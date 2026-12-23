@@ -285,6 +285,289 @@ pub(crate) fn compact_skirting_prop(half_len: f64, seed: u64) -> Prop {
     compact_box_prop(&parts, seed)
 }
 
+/// Builds a compact woven floor rug (`width × depth` in XZ) resting flush on
+/// `y = 0` with an outer border and raised inner field via [`compact_box_prop`].
+pub(crate) fn compact_rug_prop(width: f64, depth: f64, seed: u64) -> Prop {
+    let thick = 0.009;
+    let border = 0.14_f64.min(width * 0.16).min(depth * 0.16);
+    let parts = [
+        (
+            [width, thick, depth],
+            [0.0, thick * 0.5, 0.0],
+            "linen",
+            Finish::Raw,
+            [0.36, 0.14, 0.12],
+        ),
+        (
+            [width - 2.0 * border, thick, depth - 2.0 * border],
+            [0.0, thick * 0.5 + 0.001, 0.0],
+            "linen",
+            Finish::Raw,
+            [0.52, 0.24, 0.16],
+        ),
+    ];
+    compact_box_prop(&parts, seed)
+}
+
+/// Builds a compact walnut picture frame around a recessed linen canvas via
+/// [`compact_box_prop`].
+pub(crate) fn compact_picture_frame_prop(width: f64, height: f64, seed: u64) -> Prop {
+    let (hw, hh, bar, depth) = (width * 0.5, height * 0.5, 0.036, 0.028);
+    let side_h = (height - 2.0 * bar).max(0.02) + 0.004;
+    let slip_w = (width - 2.0 * bar).max(0.04) + 0.006;
+    let slip_h = (height - 2.0 * bar).max(0.04) + 0.006;
+    let parts = [
+        (
+            [width, bar, depth],
+            [0.0, hh - bar * 0.5, depth * 0.5],
+            "walnut",
+            Finish::Varnished,
+            [1.0, 1.0, 1.0],
+        ),
+        (
+            [width, bar, depth],
+            [0.0, -(hh - bar * 0.5), depth * 0.5],
+            "walnut",
+            Finish::Varnished,
+            [1.0, 1.0, 1.0],
+        ),
+        (
+            [bar, side_h, depth],
+            [-(hw - bar * 0.5), 0.0, depth * 0.5],
+            "walnut",
+            Finish::Varnished,
+            [1.0, 1.0, 1.0],
+        ),
+        (
+            [bar, side_h, depth],
+            [hw - bar * 0.5, 0.0, depth * 0.5],
+            "walnut",
+            Finish::Varnished,
+            [1.0, 1.0, 1.0],
+        ),
+        (
+            [slip_w, slip_h, 0.014],
+            [0.0, 0.0, 0.009],
+            "linen",
+            Finish::Raw,
+            [0.42, 0.48, 0.40],
+        ),
+    ];
+    compact_box_prop(&parts, seed)
+}
+
+/// Builds a compact backed four-tier oak bookcase matching `furniture::shelf`
+/// dimensions via [`compact_box_prop`].
+pub(crate) fn compact_shelf_prop(width: f64, depth: f64, height: f64, seed: u64) -> Prop {
+    let (board, plinth_h, crown_h) = (0.026, 0.085, 0.042);
+    let inner_w = (width - 2.0 * board).max(0.10);
+    let body_h = height - crown_h;
+    let span = (body_h - board - plinth_h).max(0.1);
+    let tint = [1.0, 1.0, 1.0];
+    let mut parts: std::vec::Vec<BoxPart> = std::vec![
+        (
+            [board, body_h, depth],
+            [-(width * 0.5 - board * 0.5), body_h * 0.5, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [board, body_h, depth],
+            [width * 0.5 - board * 0.5, body_h * 0.5, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [inner_w + 0.004, plinth_h, depth - 0.012],
+            [0.0, plinth_h * 0.5, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [width + 0.036, crown_h, depth + 0.024],
+            [0.0, height - crown_h * 0.5, 0.008],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [width - 0.01, body_h, 0.014],
+            [0.0, body_h * 0.5, -(depth * 0.5 - 0.008)],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+    ];
+    for i in 1..=4 {
+        let y = plinth_h + span * (i as f64) / 5.0;
+        parts.push((
+            [inner_w + 0.004, board, depth - 0.014],
+            [0.0, y, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ));
+    }
+    compact_box_prop(&parts, seed)
+}
+
+const BOOK_TINTS: [[f32; 3]; 8] = [
+    [0.46, 0.11, 0.10],
+    [0.13, 0.25, 0.17],
+    [0.13, 0.19, 0.36],
+    [0.58, 0.42, 0.14],
+    [0.34, 0.22, 0.14],
+    [0.24, 0.25, 0.28],
+    [0.64, 0.57, 0.46],
+    [0.36, 0.14, 0.24],
+];
+
+/// Builds a compact row of upright books along `+X` resting on `y = 0` via
+/// [`compact_box_prop`].
+pub(crate) fn compact_book_row_prop(max_width: f64, seed: u64) -> Prop {
+    let mut parts = std::vec::Vec::new();
+    let mut x = -max_width * 0.5 + 0.008;
+    let limit = max_width * 0.5 - 0.015;
+    let mut h = seed
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(71);
+    let mut idx = 0usize;
+    while x < limit {
+        h = h.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let u0 = ((h >> 33) as f64) / f64::from(u32::MAX);
+        h = h.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let u1 = ((h >> 33) as f64) / f64::from(u32::MAX);
+        let thick = 0.022 + u0 * 0.024;
+        if x + thick > limit {
+            break;
+        }
+        let height = 0.18 + u1 * 0.075;
+        let depth = 0.14 + u0 * 0.045;
+        let tint = BOOK_TINTS[(idx + (h as usize)) % BOOK_TINTS.len()];
+        let mat = if idx % 2 == 0 { "linen" } else { "leather" };
+        parts.push((
+            [thick, height, depth],
+            [x + thick * 0.5, height * 0.5, (u1 - 0.5) * 0.016],
+            mat,
+            Finish::Raw,
+            tint,
+        ));
+        x += thick + 0.005;
+        idx += 1;
+    }
+    compact_box_prop(&parts, seed)
+}
+
+/// Builds a compact horizontal stack of `count` books resting on `y = 0` via
+/// [`compact_box_prop`].
+pub(crate) fn compact_book_stack_prop(count: usize, seed: u64) -> Prop {
+    let mut parts = std::vec::Vec::with_capacity(count);
+    let mut y = 0.0;
+    let mut h = seed
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(73);
+    for i in 0..count {
+        h = h.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let u = ((h >> 33) as f64) / f64::from(u32::MAX);
+        let shrink = (1.0 - (i as f64) * 0.04).max(0.75);
+        let (w, d, bh) = (
+            (0.21 + u * 0.03) * shrink,
+            (0.15 + u * 0.025) * shrink,
+            0.024 + u * 0.014,
+        );
+        let mat = if i % 2 == 0 { "leather" } else { "linen" };
+        parts.push((
+            [w, bh, d],
+            [(u - 0.5) * 0.01, y + bh * 0.5, (0.5 - u) * 0.01],
+            mat,
+            Finish::Raw,
+            BOOK_TINTS[(i + (h as usize)) % BOOK_TINTS.len()],
+        ));
+        y += bh - 0.001;
+    }
+    compact_box_prop(&parts, seed)
+}
+
+/// Builds a compact oak writing/dining table resting on `y = 0` with its top
+/// surface at exact `height` via [`compact_box_prop`].
+pub(crate) fn compact_table_prop(width: f64, depth: f64, height: f64, seed: u64) -> Prop {
+    let (top_t, apron_h, apron_t) = (0.036, 0.085, 0.024);
+    let ix = (width * 0.5 - 0.075).max(0.08);
+    let iz = (depth * 0.5 - 0.065).max(0.08);
+    let leg_h = height - top_t * 0.6;
+    let apron_y = height - top_t - apron_h * 0.5 + 0.004;
+    let tint = [1.0, 1.0, 1.0];
+    let parts = [
+        (
+            [width, top_t, depth],
+            [0.0, height - top_t * 0.5, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [ix * 2.0, apron_h, apron_t],
+            [0.0, apron_y, iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [ix * 2.0, apron_h, apron_t],
+            [0.0, apron_y, -iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [apron_t, apron_h, iz * 2.0],
+            [ix, apron_y, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [apron_t, apron_h, iz * 2.0],
+            [-ix, apron_y, 0.0],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [0.048, leg_h, 0.048],
+            [-ix, leg_h * 0.5, -iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [0.048, leg_h, 0.048],
+            [ix, leg_h * 0.5, -iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [0.048, leg_h, 0.048],
+            [-ix, leg_h * 0.5, iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+        (
+            [0.048, leg_h, 0.048],
+            [ix, leg_h * 0.5, iz],
+            "oak",
+            Finish::Varnished,
+            tint,
+        ),
+    ];
+    compact_box_prop(&parts, seed)
+}
+
 /// Builds a multi-part stacked-cylinder [`Prop`] resting on local `y = 0`.
 pub(crate) fn compact_cylinder_prop(parts: &[CylPart], seed: u64) -> Prop {
     let mut prop = Prop::new();

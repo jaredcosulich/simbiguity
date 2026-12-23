@@ -7,16 +7,17 @@ use std::vec::Vec;
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_props::dimensions::TABLE_HEIGHT;
-use simbiguity_props::{clutter, furniture, Prop};
+use simbiguity_props::{furniture, Prop};
 use simbiguity_render::{
     CellId, Finish, IesId, LodLevel, Luminaire, Material, MaterialCache, Mesh, MeshId, NodeId,
     Scene,
 };
 
 use crate::furnishing::compact::{
-    compact_box_prop, compact_cylinder_prop, compact_skirting_prop, BED_PARTS, BOTTLE_PARTS,
-    CANDLESTICK_PARTS, CHEST_PARTS, CUP_PARTS, EASEL_PARTS, SOFA_PARTS, WATCH_PARTS,
-    WRITING_BOX_PARTS,
+    compact_book_row_prop, compact_book_stack_prop, compact_box_prop, compact_cylinder_prop,
+    compact_picture_frame_prop, compact_rug_prop, compact_shelf_prop, compact_skirting_prop,
+    compact_table_prop, BED_PARTS, BOTTLE_PARTS, CANDLESTICK_PARTS, CHEST_PARTS, CUP_PARTS,
+    EASEL_PARTS, SOFA_PARTS, WATCH_PARTS, WRITING_BOX_PARTS,
 };
 use crate::furnishing::scanned::build_fallback_scanned_props;
 use crate::house_scene::{Builder, EV100, ROOM, WALL};
@@ -307,21 +308,6 @@ impl RoomFixtures {
 }
 
 #[inline(never)]
-fn push_opt(
-    out: &mut Vec<UploadedProp>,
-    scene: &mut Scene,
-    materials: &mut MaterialCache,
-    prop: Option<Prop>,
-    triplanar: bool,
-    merge_parts: bool,
-) {
-    out.push(
-        prop.map(|p| UploadedProp::upload(scene, materials, &p, triplanar, merge_parts, false))
-            .unwrap_or_else(|| UploadedProp(Vec::new())),
-    );
-}
-
-#[inline(never)]
 fn push_compact_boxes(
     out: &mut Vec<UploadedProp>,
     scene: &mut Scene,
@@ -378,28 +364,28 @@ fn push_major_furniture(
         false,
     ));
     for (w, d, off) in [(2.1, 1.45, 31u64), (2.25, 0.86, 37)] {
-        push_opt(
-            out,
+        out.push(UploadedProp::upload(
             scene,
             materials,
-            clutter::rug(w, d, seed.wrapping_add(off)).ok(),
+            &compact_rug_prop(w, d, seed.wrapping_add(off)),
             false,
             true,
-        );
+            false,
+        ));
     }
     for (w, d, h, off) in [
         (1.22, 0.72, TABLE_HEIGHT, 41u64),
         (1.12, 0.40, TABLE_HEIGHT, 43),
         (0.88, 0.54, 0.45, 47),
     ] {
-        push_opt(
-            out,
+        out.push(UploadedProp::upload(
             scene,
             materials,
-            furniture::table(w, d, h, seed.wrapping_add(off)).ok(),
+            &compact_table_prop(w, d, h, seed.wrapping_add(off)),
+            true,
             true,
             false,
-        );
+        ));
     }
     for d in [0u64, 101, 202] {
         out.push(UploadedProp::upload(
@@ -411,14 +397,14 @@ fn push_major_furniture(
             false,
         ));
     }
-    push_opt(
-        out,
+    out.push(UploadedProp::upload(
         scene,
         materials,
-        furniture::shelf(SHELF_W, SHELF_D, SHELF_H, 4, true, seed.wrapping_add(53)).ok(),
+        &compact_shelf_prop(SHELF_W, SHELF_D, SHELF_H, seed.wrapping_add(53)),
         true,
         true,
-    );
+        false,
+    ));
     for (parts, off) in [
         (CHEST_PARTS, 59u64),
         (SOFA_PARTS, 61),
@@ -445,24 +431,24 @@ fn push_clutter_templates(
     seed: u64,
 ) {
     for (w, off) in [(BOOK_ROW_WIDE_W, 73u64), (BOOK_ROW_NARROW_W, 79)] {
-        push_opt(
-            out,
+        out.push(UploadedProp::upload(
             scene,
             materials,
-            clutter::book_row(w, 0.22, seed.wrapping_add(off)).ok(),
+            &compact_book_row_prop(w, seed.wrapping_add(off)),
             false,
             false,
-        );
+            false,
+        ));
     }
     for (n, off) in [(2usize, 83u64), (3, 89), (4, 97)] {
-        push_opt(
-            out,
+        out.push(UploadedProp::upload(
             scene,
             materials,
-            clutter::book_stack(n, seed.wrapping_add(off)).ok(),
+            &compact_book_stack_prop(n, seed.wrapping_add(off)),
             false,
             false,
-        );
+            false,
+        ));
     }
     for (parts, off, merge, lod) in [
         (CUP_PARTS, 103u64, true, true),
@@ -497,14 +483,14 @@ fn push_clutter_templates(
         true,
         false,
     );
-    push_opt(
-        out,
+    out.push(UploadedProp::upload(
         scene,
         materials,
-        clutter::picture_frame(PICTURE_BASE_W, PICTURE_BASE_H, seed.wrapping_add(131)).ok(),
+        &compact_picture_frame_prop(PICTURE_BASE_W, PICTURE_BASE_H, seed.wrapping_add(131)),
         false,
         false,
-    );
+        false,
+    ));
 }
 
 impl RoomFixtures {

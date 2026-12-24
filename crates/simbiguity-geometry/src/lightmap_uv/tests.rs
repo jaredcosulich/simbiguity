@@ -185,3 +185,38 @@ fn lightmap_handles_empty_degenerate_and_room_shell() {
     assert!(shell.has_lightmap_uvs());
     assert_eq!(count_overlapping_texels(&[&shell], 256), 0);
 }
+
+/// A subdivided flat coplanar floor grid exceeding `max_chart_triangles` stays
+/// packed as one seamless lightmap chart with zero overlapping texels.
+#[test]
+fn subdivided_coplanar_grid_stays_single_chart() {
+    let (nu, nv) = (16usize, 16usize);
+    let cols = nu + 1;
+    let mut grid = TriMesh::default();
+    for j in 0..=nv {
+        for i in 0..=nu {
+            grid.positions
+                .push(Vec3::new((i as f64) * 0.25, 0.0, (j as f64) * 0.25));
+            grid.normals.push(Vec3::Y);
+        }
+    }
+    for j in 0..nv {
+        for i in 0..nu {
+            let a = (j * cols + i) as u32;
+            let b = a + 1;
+            let c = a + (cols as u32) + 1;
+            let d = c - 1;
+            grid.indices.extend_from_slice(&[a, d, c, a, c, b]);
+            grid.materials.extend_from_slice(&[0, 0]);
+        }
+    }
+    assert_eq!(grid.triangle_count(), 512);
+    let cfg = LightmapAtlasConfig {
+        resolution: 128,
+        padding: 2,
+        max_chart_triangles: 128,
+    };
+    let (unwrapped, stats) = unwrap_lightmap_uvs(&grid, cfg);
+    assert_eq!(stats.chart_count, 1);
+    assert_eq!(count_overlapping_texels(&[&unwrapped], cfg.resolution), 0);
+}

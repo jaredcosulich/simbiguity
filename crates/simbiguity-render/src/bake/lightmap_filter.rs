@@ -1,6 +1,14 @@
 //! Post-trace linear coplanar denoising and seam gutter dilation for baked
 //! diffuse lightmap layers.
 
+#[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+use alloc::vec;
+#[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+use alloc::vec::Vec;
+
+use simbiguity_geometry::TriMesh;
+use simbiguity_math::{Mat4, Vec3};
+
 use super::lightmap::TexelSurface;
 
 /// Geometry-only (strictly linear in radiance) 3×3 coplanar filter.
@@ -124,4 +132,77 @@ pub(super) fn dilate_lightmap_layer(
             break;
         }
     }
+}
+
+/// Applies `m` to positions, normals, and tangents of `src`.
+pub(super) fn transform_trimesh_mat4(src: &TriMesh, m: &Mat4) -> TriMesh {
+    let normal_m = m.inverse().map(|inv| inv.transpose()).unwrap_or(*m);
+    let mut dst = src.clone();
+    for p in &mut dst.positions {
+        *p = m.transform_point(*p);
+    }
+    for n in &mut dst.normals {
+        *n = normal_m.transform_vector(*n).normalize().unwrap_or(Vec3::Y);
+    }
+    for t in &mut dst.tangents {
+        let d = m
+            .transform_vector(Vec3::new(t[0], t[1], t[2]))
+            .normalize()
+            .unwrap_or(Vec3::X);
+        *t = [d.x, d.y, d.z, t[3]];
+    }
+    dst
+}
+
+/// Remaps per-vertex RGBA8 wear bytes from `src` onto `dst` after lightmap UV
+/// chart packing splits seam vertices (preserving exact `(pos, normal)` pairs).
+#[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+#[inline(never)]
+pub(super) fn remap_packed_wear(src: &TriMesh, old_wear: &[u8], dst: &TriMesh) -> Vec<u8> {
+    fn vhash(p: Vec3, n: Vec3) -> usize {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for bits in [
+            p.x.to_bits(),
+            p.y.to_bits(),
+            p.z.to_bits(),
+            n.x.to_bits(),
+            n.y.to_bits(),
+            n.z.to_bits(),
+        ] {
+            h ^= bits;
+            h = h.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        }
+        (h ^ (h >> 32)) as usize
+    }
+    let n_src = src.positions.len();
+    let cap = (n_src.saturating_mul(2)).next_power_of_two().max(4);
+    let mask = cap - 1;
+    let mut table = vec![u32::MAX; cap];
+    for sv in 0..n_src {
+        let n = src.normals.get(sv).copied().unwrap_or(Vec3::Y);
+        let mut slot = vhash(src.positions[sv], n) & mask;
+        while table[slot] != u32::MAX {
+            slot = (slot + 1) & mask;
+        }
+        table[slot] = sv as u32;
+    }
+    let mut out = vec![0u8; dst.positions.len() * 4];
+    for (dv, &p) in dst.positions.iter().enumerate() {
+        let n = dst.normals.get(dv).copied().unwrap_or(Vec3::Y);
+        let mut slot = vhash(p, n) & mask;
+        loop {
+            let entry = table[slot];
+            if entry == u32::MAX {
+                break;
+            }
+            let sv = entry as usize;
+            let sn = src.normals.get(sv).copied().unwrap_or(Vec3::Y);
+            if src.positions[sv] == p && sn == n {
+                out[dv * 4..dv * 4 + 4].copy_from_slice(&old_wear[sv * 4..sv * 4 + 4]);
+                break;
+            }
+            slot = (slot + 1) & mask;
+        }
+    }
+    out
 }

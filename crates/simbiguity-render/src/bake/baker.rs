@@ -26,6 +26,9 @@ use crate::scene::{LightShape, LightSource, Scene, Shading};
 use crate::trace::scene::{SphereLight, TraceScene};
 
 use super::lightmap::{bake_lightmap_layer, rasterize_lightmap_surfaces};
+#[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+use super::lightmap_filter::remap_packed_wear;
+use super::lightmap_filter::transform_trimesh_mat4;
 use super::probes::{
     bake_irradiance_volume, bake_reflection_probe_layer, choose_volume_grid, static_room_bounds,
 };
@@ -115,7 +118,13 @@ pub fn prepare_scene_for_bake(
         let mid = scene.nodes[ni].mesh.0 as usize;
         if mid < seen_meshes.len() && seen_meshes[mid] {
             let cloned = scene.meshes[mid].clone();
+            #[cfg(feature = "wear")]
+            let cloned_wear = scene.mesh_wear.get(mid).cloned().unwrap_or_default();
             let new_id = scene.add_mesh(cloned);
+            #[cfg(feature = "wear")]
+            if !cloned_wear.is_empty() {
+                scene.set_mesh_wear(new_id, cloned_wear);
+            }
             scene.nodes[ni].mesh = new_id;
             seen_meshes.push(true);
         } else if mid < seen_meshes.len() {
@@ -124,7 +133,6 @@ pub fn prepare_scene_for_bake(
     }
 
     // Extract world-space TriMeshes for uniform world-metre atlas packing.
-    let mut items: Vec<(TriMesh, Transform)> = Vec::with_capacity(static_nodes.len());
     let mut world_meshes: Vec<TriMesh> = Vec::with_capacity(static_nodes.len());
     for &ni in &static_nodes {
         let node = &scene.nodes[ni];
@@ -132,17 +140,8 @@ pub fn prepare_scene_for_bake(
         let local_tm = mesh.to_trimesh();
         let world_tm = transform_trimesh_mat4(&local_tm, &node.transform);
         world_meshes.push(world_tm);
-        items.push((local_tm, Transform::IDENTITY));
     }
 
-    // Pack using world-transformed meshes for exact world-metre chart sizing,
-    // then map the resulting split vertices back onto each node's local space
-    // via the inverse model transform (or keep exact local coordinates by
-    // running chart packing on world positions and inverting only positions/normals).
-    // Even simpler and exact: pass world-transformed meshes into
-    // `pack_scene_lightmap_uvs` and store the packed lightmap UVs alongside the
-    // exact local-space coordinates by storing inverse-transformed copies, OR
-    // keep identity-transformed meshes with their node transform.
     let world_items: Vec<(TriMesh, Transform)> = world_meshes
         .into_iter()
         .map(|m| (m, Transform::IDENTITY))
@@ -156,7 +155,9 @@ pub fn prepare_scene_for_bake(
             .resize_with(scene.meshes.len(), Vec::new);
     }
 
-    for (&ni, packed_w) in static_nodes.iter().zip(packed_world.iter()) {
+    for idx in 0..static_nodes.len() {
+        let ni = static_nodes[idx];
+        let packed_w = &packed_world[idx];
         let node = &scene.nodes[ni];
         let inv = node.transform.inverse().unwrap_or(Mat4::IDENTITY);
         let local_tm = transform_trimesh_mat4(packed_w, &inv);
@@ -167,30 +168,26 @@ pub fn prepare_scene_for_bake(
             .flat_map(|uv| [uv[0] as f32, uv[1] as f32])
             .collect();
         let mid = node.mesh.0 as usize;
+        #[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+        let remapped_wear = if let Some(old_wear) = scene.mesh_wear.get(mid) {
+            let orig_w = &world_items[idx].0;
+            if old_wear.len() == orig_w.positions.len() * 4 {
+                Some(remap_packed_wear(orig_w, old_wear, packed_w))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         scene.meshes[mid] = new_mesh;
         scene.mesh_lightmap_uvs[mid] = lm_uvs;
+        #[cfg(all(feature = "wear", not(target_arch = "wasm32")))]
+        if let Some(wear) = remapped_wear {
+            scene.mesh_wear[mid] = wear;
+        }
     }
 
     stats
-}
-
-fn transform_trimesh_mat4(src: &TriMesh, m: &Mat4) -> TriMesh {
-    let normal_m = m.inverse().map(|inv| inv.transpose()).unwrap_or(*m);
-    let mut dst = src.clone();
-    for p in &mut dst.positions {
-        *p = m.transform_point(*p);
-    }
-    for n in &mut dst.normals {
-        *n = normal_m.transform_vector(*n).normalize().unwrap_or(Vec3::Y);
-    }
-    for t in &mut dst.tangents {
-        let d = m
-            .transform_vector(Vec3::new(t[0], t[1], t[2]))
-            .normalize()
-            .unwrap_or(Vec3::X);
-        *t = [d.x, d.y, d.z, t[3]];
-    }
-    dst
 }
 
 /// One isolated light channel to bake independently.

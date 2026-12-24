@@ -3,11 +3,64 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float;
+use simbiguity_math::{float, Vec3};
 
 use crate::trimesh::TriMesh;
 
-use super::{Chart, LightmapAtlasConfig, LightmapAtlasStats};
+use super::{
+    finalize_chart, orthonormal_basis_for, project_mesh_tri, tris_strictly_overlap_2d, Chart,
+    LightmapAtlasConfig, LightmapAtlasStats,
+};
+
+/// Fast path for strictly coplanar meshes (e.g. subdivided flat walls and
+/// floors): keeps the entire non-overlapping planar face as ONE lightmap chart
+/// regardless of `max_chart_tris`.
+#[inline(never)]
+pub(super) fn try_extract_planar_chart(
+    mesh_idx: usize,
+    mesh: &TriMesh,
+    world_pos: &[Vec3],
+    tri_buckets: &[usize],
+    tri_normals: &[Vec3],
+    tri_areas: &[f64],
+) -> Option<Chart> {
+    let n_tris = mesh.triangle_count();
+    let first = (0..n_tris).find(|&t| tri_areas[t] > 1e-15)?;
+    let bucket = tri_buckets[first];
+    let n0 = tri_normals[first];
+    let p0 = world_pos[mesh.indices[first * 3] as usize];
+    for t in 0..n_tris {
+        if tri_areas[t] <= 1e-15 {
+            continue;
+        }
+        if tri_buckets[t] != bucket || tri_normals[t].dot(n0) < 0.9999 {
+            return None;
+        }
+        for k in 0..3 {
+            let vi = mesh.indices[t * 3 + k] as usize;
+            if vi >= world_pos.len() || (world_pos[vi] - p0).dot(n0).abs() > 1e-4 {
+                return None;
+            }
+        }
+    }
+
+    let (u_m, v_m) = orthonormal_basis_for(n0);
+    let mut proj_2d = Vec::with_capacity(n_tris);
+    for (t, &area) in tri_areas.iter().enumerate().take(n_tris) {
+        let p = project_mesh_tri(mesh, world_pos, t, u_m, v_m);
+        if area > 1e-15 && p.signed_area2() <= 1e-15 {
+            return None;
+        }
+        for existing in &proj_2d {
+            if tris_strictly_overlap_2d(&p, existing) {
+                return None;
+            }
+        }
+        proj_2d.push(p);
+    }
+
+    Some(finalize_chart(mesh_idx, (0..n_tris).collect(), &proj_2d))
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct PlacedRect {
@@ -328,6 +381,9 @@ pub(super) fn apply_packed_charts(
         })
         .collect();
 
+    let mut chart_remap: Vec<u32> = Vec::new();
+    let mut touched: Vec<u32> = Vec::new();
+
     for (chart, rect) in charts.iter().zip(placed.iter()) {
         let src = &meshes[chart.mesh_idx];
         let dst = &mut out[chart.mesh_idx];
@@ -337,18 +393,22 @@ pub(super) fn apply_packed_charts(
         let max_u_span = f64::from(rect.inner_w.saturating_sub(1));
         let max_v_span = f64::from(rect.inner_h.saturating_sub(1));
 
-        let mut chart_remap: Vec<(u32, u32)> = Vec::new();
+        if chart_remap.len() < src.positions.len() {
+            chart_remap.resize(src.positions.len(), u32::MAX);
+        }
+        for &idx in &touched {
+            chart_remap[idx as usize] = u32::MAX;
+        }
+        touched.clear();
 
         for (local_ti, &src_tri) in chart.triangles.iter().enumerate() {
             let mut new_tri = [0u32; 3];
             for (k, dst_corner) in new_tri.iter_mut().enumerate() {
                 let src_vi = src.indices[src_tri * 3 + k];
-                let existing = chart_remap
-                    .iter()
-                    .find(|&&(sv, _)| sv == src_vi)
-                    .map(|&(_, dv)| dv);
-                let dst_vi = if let Some(dv) = existing {
-                    dv
+                let svi = src_vi as usize;
+                let existing = chart_remap.get(svi).copied().unwrap_or(u32::MAX);
+                let dst_vi = if existing != u32::MAX {
+                    existing
                 } else {
                     let [lx, ly] = chart.local_uvs[local_ti * 3 + k];
                     let (px_off, py_off) = if rect.rotated {
@@ -365,7 +425,6 @@ pub(super) fn apply_packed_charts(
                     let u = (x0 + px_off) * inv_res;
                     let v = (y0 + py_off) * inv_res;
                     let dv = dst.positions.len() as u32;
-                    let svi = src_vi as usize;
                     dst.positions.push(src.positions[svi]);
                     dst.normals.push(src.normals[svi]);
                     if has_surf {
@@ -373,7 +432,8 @@ pub(super) fn apply_packed_charts(
                         dst.tangents.push(src.tangents[svi]);
                     }
                     dst.lightmap_uvs.push([u, v]);
-                    chart_remap.push((src_vi, dv));
+                    chart_remap[svi] = dv;
+                    touched.push(src_vi);
                     dv
                 };
                 *dst_corner = dst_vi;

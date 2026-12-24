@@ -1,6 +1,7 @@
 // quality.js — Flagship room adaptive quality-ladder synchronization,
 // deterministic hash replay for scenarios, and boot performance marks.
 
+import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import {
   settleDemoRtGi,
   settleDemoRtGiProgressive,
@@ -161,7 +162,7 @@ export async function finishInitialFlagshipBoot({
     await view.refreshReadouts();
   }
   onStage?.("first-frame");
-  await (draw ? draw() : drawSync());
+  await (drawSync && isSoftwareExecutor(exec) ? drawSync() : (draw ? draw() : drawSync()));
   markPerformance("flagship:first-picture", perf);
   if (replayedMs > 0) {
     setLastFrameMs(replayedMs);

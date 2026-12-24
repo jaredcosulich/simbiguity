@@ -260,7 +260,7 @@ async function main() {
       v.step(0, 0, 1 / 60);
       if (lastFrameMs > 0) v.reportFrameMs(lastFrameMs);
     },
-    renderFrame: () => drawSync(),
+    renderFrame: () => draw(),
     onStart: () => {
       giSettle.cancel();
       photo.stop();

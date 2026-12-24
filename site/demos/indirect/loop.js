@@ -245,7 +245,10 @@ export function createIndirectLoop({
       return false;
     }
     if (live) {
-      const simDt = dt > 0 ? dt : (lightTransitionActive ? 0.1 : 0);
+      const simDt =
+        lightTransitionActive && softwareIdleStop
+          ? Math.max(dt, 0.25)
+          : (dt > 0 ? dt : (lightTransitionActive ? 0.1 : 0));
       if (simDt > 0) {
         const t0 = now();
         view.advance(simDt);

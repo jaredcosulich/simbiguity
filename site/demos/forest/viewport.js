@@ -2,7 +2,7 @@
 // controller for the photoreal 3D Forest Succession demo.
 
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
-import { prewarmProgram } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, prewarmProgram } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { applyReadoutTexts, syncControlsUi } from "./controls.js";
 import { drawBasalAreaPlot, drawYodaPlot } from "./plots.js";
@@ -63,9 +63,10 @@ export function createGpuSyncer(exec) {
   };
 }
 
-/** Measures and resizes the forest WebGL2 canvas to match DPR. */
-function sizeStandCanvas(standCanvas) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+/** Measures and resizes the forest WebGL2 canvas to match DPR (capped at 1 on software rasterisers). */
+function sizeStandCanvas(standCanvas, exec) {
+  const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = rawDpr > 1 && isSoftwareExecutor(exec) ? 1 : rawDpr;
   const [w, h] = canvasSize(standCanvas.clientWidth || 720, standCanvas.clientHeight || 450, dpr);
   if (standCanvas.width !== w || standCanvas.height !== h) {
     standCanvas.width = w;
@@ -199,7 +200,7 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
   let lastFingerprintHex = "–";
   let texStreamer = null;
 
-  const sizeCanvas = () => sizeStandCanvas(standCanvas);
+  const sizeCanvas = () => sizeStandCanvas(standCanvas, exec);
   const drawChartsAndReadouts = () => {
     lastFingerprintHex = renderForestChartsAndReadouts(ctrl, { baCanvas, yodaCanvas, pacer, lastFingerprintHex });
   };

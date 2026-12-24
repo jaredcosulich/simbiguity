@@ -147,6 +147,7 @@ async function main() {
 
   const softwareRenderer = isSoftwareExecutor(exec);
   let drawInFlight = false;
+  let hasPaintedInitial = false;
 
   function draw() {
     if (softwareRenderer && drawInFlight) return;
@@ -158,7 +159,9 @@ async function main() {
       canvas.height = h;
     }
     const cmds = view.frame(w, h);
-    if (softwareRenderer && typeof exec.executePaced === "function") {
+    const usePaced = !frozen && hasPaintedInitial && softwareRenderer && typeof exec.executePaced === "function";
+    hasPaintedInitial = true;
+    if (usePaced) {
       drawInFlight = true;
       void exec.executePaced(cmds).finally(() => {
         drawInFlight = false;

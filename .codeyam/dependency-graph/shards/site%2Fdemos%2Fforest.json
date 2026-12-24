@@ -22,7 +22,7 @@
       "filePath": "site/demos/forest/controls.js",
       "importedBy": [
         "site/demos/forest/controls.test.js::__file_root__",
-        "site/demos/forest/demo.js::main"
+        "site/demos/forest/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "bindForestControls"
@@ -94,15 +94,21 @@
         "site/demos/forest/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
+        "site/demos/forest/controls.js::bindForestControls",
+        "site/demos/forest/viewport.js::createForestController",
+        "site/demos/forest/viewport.js::warmForestPrograms",
+        "site/js/boot.js::boot",
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/plants.js::loadPlants",
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/tour-controller.js::createDemoTourController"
       ],
       "name": "__file_root__"
     },
     "site/demos/forest/demo.js::buildControlHandlers": {
       "filePath": "site/demos/forest/demo.js",
-      "importedBy": [
-        "site/demos/forest/demo.js::main"
-      ],
+      "importedBy": [],
       "imports": [
         "site/demos/forest/controls.js::applyReadoutTexts",
         "site/demos/forest/controls.js::computeFireRect",
@@ -119,30 +125,6 @@
         "site/demos/forest/state.js::temperatureForDoy"
       ],
       "name": "buildControlHandlers"
-    },
-    "site/demos/forest/demo.js::main": {
-      "filePath": "site/demos/forest/demo.js",
-      "importedBy": [],
-      "imports": [
-        "site/demos/forest/controls.js::bindForestControls",
-        "site/demos/forest/demo.js::buildControlHandlers",
-        "site/demos/forest/demo.js::wantAutoPlay",
-        "site/demos/forest/viewport.js::createForestController",
-        "site/demos/forest/viewport.js::warmForestPrograms",
-        "site/js/engines/bridge.js::__file_root__",
-        "site/js/engines/plants.js::loadPlants",
-        "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/renderer-select.js::pickExecutor"
-      ],
-      "name": "main"
-    },
-    "site/demos/forest/demo.js::wantAutoPlay": {
-      "filePath": "site/demos/forest/demo.js",
-      "importedBy": [
-        "site/demos/forest/demo.js::main"
-      ],
-      "imports": [],
-      "name": "wantAutoPlay"
     },
     "site/demos/forest/index.html::__file_root__": {
       "filePath": "site/demos/forest/index.html",
@@ -407,6 +389,7 @@
         "site/demos/forest/viewport-stream.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/texture-assets.js::streamSceneMaterials"
       ],
       "name": "attachForestTextureStream"
@@ -470,7 +453,7 @@
     "site/demos/forest/viewport.js::createForestController": {
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [],
@@ -488,14 +471,15 @@
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize"
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/js/renderer-select.js::isSoftwareExecutor"
       ],
       "name": "sizeStandCanvas"
     },
     "site/demos/forest/viewport.js::warmForestPrograms": {
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [
@@ -541,7 +525,8 @@
       "imports": [
         "site/demos/forest/controls.js::syncControlsUi",
         "site/demos/forest/worker-playback.js::awaitFrameComplete",
-        "site/js/frame-pacer.js::startFrameLoop"
+        "site/js/frame-pacer.js::startFrameLoop",
+        "site/js/renderer-select.js::isSoftwareExecutor"
       ],
       "name": "createForestWorkerPlayback"
     },
@@ -612,7 +597,8 @@
         "site/js/engines/bridge.js",
         "site/js/engines/plants.js",
         "site/js/orbit-input.js",
-        "site/js/renderer-select.js"
+        "site/js/renderer-select.js",
+        "site/js/tour-controller.js"
       ]
     },
     "site/demos/forest/index.html": {
@@ -693,6 +679,7 @@
         "site/demos/forest/controls.js",
         "site/demos/forest/readouts.js",
         "site/demos/forest/state.js",
+        "site/js/renderer-select.js",
         "site/js/texture-assets.js"
       ]
     },

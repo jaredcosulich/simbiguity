@@ -4,7 +4,6 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add"
       ],
@@ -27,7 +26,7 @@
       ],
       "name": "accumulate_prop_absorbers",
       "namedMethods": [
-        "area_per_material"
+        "area"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::add_absorber_area": {
@@ -1048,7 +1047,6 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
-        "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room"
       ],
       "imports": [
@@ -1249,7 +1247,11 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_lit_pair",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
-        "crates/simbiguity-render-wasm/src/room_kit.rs::place_built_room"
+        "crates/simbiguity-render-wasm/src/room_kit.rs::place_built_room",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::add_prop_to_cell",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::build_cottage_door",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::build_cottage_lamp_and_clutter",
+        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs::build_cottage_exterior"
       ],
       "imports": [
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
@@ -2125,6 +2127,7 @@
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs::flagship_walking_frame_shadow_draws",
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
         "xtask/src/realism_builders.rs::build_interior_demo",
         "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
@@ -2199,6 +2202,8 @@
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake.rs::score_and_write_compare",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/caustics_tests.rs::bottle_shadow_is_green",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
         "xtask/src/realism_builders.rs::build_interior_demo",
         "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
@@ -3029,6 +3034,8 @@
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs::flagship_walking_frame_shadow_draws",
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/caustics_tests.rs::bottle_shadow_is_green",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
         "xtask/src/realism_builders.rs::build_interior_demo",
         "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
@@ -3592,7 +3599,6 @@
       ],
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -3767,7 +3773,9 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
         "crates/simbiguity-render-wasm/src/room_kit.rs",
-        "crates/simbiguity-render-wasm/src/weather_room_build.rs"
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs",
+        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
@@ -3877,8 +3885,23 @@
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship_controls.rs",
         "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
@@ -3890,6 +3913,9 @@
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
+        "xtask/src/caustics_tests.rs",
+        "xtask/src/caustics_tests.rs",
+        "xtask/src/caustics_tests.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",

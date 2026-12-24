@@ -629,15 +629,6 @@
       "imports": [],
       "name": "DAYLIGHT_RAYS"
     },
-    "crates/simbiguity-render/src/wear/sampling.rs::F": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy"
-      ],
-      "imports": [],
-      "name": "F"
-    },
     "crates/simbiguity-render/src/wear/sampling.rs::Occluder": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
       "importedBy": [
@@ -656,7 +647,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded"
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "Occluder"
     },
@@ -680,7 +672,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded"
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "Occluder::occluded"
     },
@@ -700,7 +693,8 @@
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded"
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "TraceScene"
     },
@@ -726,7 +720,8 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded"
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "TraceScene::occluded",
       "namedMethods": [
@@ -752,18 +747,28 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
-        "crates/simbiguity-render/src/wear/sampling.rs::F",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::boxes",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::tris",
-        "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "WearBvh"
+    },
+    "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::boxes": {
+      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
+      ],
+      "name": "WearBvh::boxes"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -783,36 +788,22 @@
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh"
       ],
       "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-math/src/mat.rs::IDENTITY",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::tris",
-        "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy"
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::boxes",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh"
       ],
       "inherentMethod": true,
       "name": "WearBvh::from_scene",
       "namedMethods": [
-        "around",
         "build",
-        "chunks_exact",
         "contains",
-        "enumerate",
-        "get",
-        "is_blended",
-        "is_transmissive",
-        "iter",
+        "is_wear_node",
+        "len",
         "new",
-        "position",
         "push",
-        "transform_point",
-        "triangle_count",
-        "vertex_count",
         "world_bounds"
       ]
     },
@@ -839,14 +830,14 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::boxes",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::tris"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "WearBvh::occluded",
       "namedMethods": [
         "get",
         "intersect",
-        "intersect_triangle",
         "is_empty",
         "is_some_and",
         "len",
@@ -855,23 +846,6 @@
         "nodes",
         "order"
       ]
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::tris": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "WearBvh::tris"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::WindowRect": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -896,19 +870,17 @@
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_min",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::axis",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::area",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::du",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::dv",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::outward",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::plane",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_min"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::normal",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "WindowRect"
     },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_max": {
+    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::area": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
       "importedBy": [
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
@@ -916,27 +888,7 @@
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
       ],
       "imports": [],
-      "name": "WindowRect::along_max"
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_min": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
-      ],
-      "imports": [],
-      "name": "WindowRect::along_min"
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::axis": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
-      ],
-      "imports": [],
-      "name": "WindowRect::axis"
+      "name": "WindowRect::area"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -955,24 +907,52 @@
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_min",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::axis",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::outward",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::plane",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_min"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::area",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::du",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::dv",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::normal",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "inherentMethod": true,
       "name": "WindowRect::daylight_form_factor",
       "namedMethods": [
         "dot",
         "length_squared",
-        "max",
-        "new",
         "occluded",
         "sqrt"
       ]
+    },
+    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::du": {
+      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WindowRect::du"
+    },
+    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::dv": {
+      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WindowRect::dv"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -984,57 +964,66 @@
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/room.rs::Opening",
         "crates/simbiguity-geometry/src/room.rs::Wall",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::along_min",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::axis",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::outward",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::plane",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_max",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_min"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::area",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::du",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::dv",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::normal",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "inherentMethod": true,
-      "name": "WindowRect::from_opening"
+      "name": "WindowRect::from_opening",
+      "namedMethods": [
+        "max",
+        "new"
+      ]
     },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::outward": {
+    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::normal": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
       "importedBy": [
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor"
       ],
-      "imports": [],
-      "name": "WindowRect::outward"
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "WindowRect::normal"
     },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::plane": {
+    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/wear/sampling.rs::Occluder",
+        "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::TraceScene",
+        "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor_rects",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_vertex_ao"
       ],
-      "imports": [],
-      "name": "WindowRect::plane"
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_max": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
-      "imports": [],
-      "name": "WindowRect::y_max"
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::y_min": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
-      ],
-      "imports": [],
-      "name": "WindowRect::y_min"
+      "name": "WindowRect::origin"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -1059,6 +1048,8 @@
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::normal",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin",
         "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor_rects",
         "crates/simbiguity-render/src/wear/sampling.rs::hemisphere_uv"
       ],
@@ -1088,7 +1079,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder",
         "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
-        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor"
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::daylight_form_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin"
       ],
       "name": "compute_daylight_factor_rects",
       "namedMethods": [
@@ -1114,6 +1106,7 @@
         "crates/simbiguity-render/src/wear/sampling.rs::Occluder::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::TraceScene::occluded",
         "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::origin",
         "crates/simbiguity-render/src/wear/sampling.rs::hemisphere_uv"
       ],
       "name": "compute_vertex_ao",
@@ -1121,19 +1114,15 @@
         "occluded"
       ]
     },
-    "crates/simbiguity-render/src/wear/sampling.rs::dist_to_segment_2d": {
+    "crates/simbiguity-render/src/wear/sampling.rs::dist2_to_segment_2d": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
       "importedBy": [
         "crates/simbiguity-render/src/wear/sampling.rs::min_traffic_distance"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
       ],
-      "name": "dist_to_segment_2d",
-      "namedMethods": [
-        "sqrt"
-      ]
+      "name": "dist2_to_segment_2d"
     },
     "crates/simbiguity-render/src/wear/sampling.rs::hemisphere_uv": {
       "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
@@ -1153,36 +1142,14 @@
         "crates/simbiguity-render/src/wear/mod.rs::sample_node_wear_vertices"
       ],
       "imports": [
-        "crates/simbiguity-render/src/wear/sampling.rs::dist_to_segment_2d"
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-render/src/wear/sampling.rs::dist2_to_segment_2d"
       ],
       "name": "min_traffic_distance",
       "namedMethods": [
         "is_finite",
+        "sqrt",
         "windows"
-      ]
-    },
-    "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy": {
-      "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/wear/sampling.rs::F",
-        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::tris"
-      ],
-      "name": "push_aabb_proxy",
-      "namedMethods": [
-        "around",
-        "chunks_exact",
-        "new",
-        "push"
       ]
     },
     "crates/simbiguity-render/src/wear/sampling.rs::vertex_hash": {
@@ -1297,11 +1264,9 @@
         "crates/simbiguity-geometry/src/room.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs"

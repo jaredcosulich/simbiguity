@@ -88549,6 +88549,12 @@
     "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
+    "description": "Remaps per-vertex RGBA8 wear bytes from source vertices onto lightmap-UV-packed split vertices by matching exact position and normal pairs.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+    "name": "remap_packed_wear",
+    "testFile": "xtask/src/caustics_tests.rs"
+  },
+  {
     "description": "Invokes the headless Chromium harness on a single over-budget demo key to supply real retry re-measurements to gate_browser_ratios.",
     "filePath": "xtask/src/browser_bench.rs",
     "name": "remeasure_demo_ratio",
@@ -114058,7 +114064,7 @@
   },
   {
     "description": "Transforms a TriMesh's positions and normals by a 4x4 node matrix prior to shared lightmap UV packing.",
-    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
     "name": "transform_trimesh_mat4",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
@@ -114263,6 +114269,12 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Fast path for strictly coplanar meshes (such as subdivided flat walls and floors) that keeps the entire non-overlapping planar face as one lightmap chart regardless of max_chart_tris.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "try_extract_planar_chart",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Scene: turns a key in the five-lever demo lock and reports bolt, key angle and highest lever lifts.",
@@ -117337,6 +117349,12 @@
       "rheology"
     ],
     "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Hashes a vertex position and normal bit-pattern into a bucket index for open-addressed wear remapping in remap_packed_wear.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+    "name": "vhash",
+    "testFile": "xtask/src/caustics_tests.rs"
   },
   {
     "description": "Computes analytical Vialov 1958 divide ice thickness H0 for a steady-state isothermal ice cap.",

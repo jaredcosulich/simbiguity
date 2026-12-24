@@ -298,7 +298,10 @@ pub mod abi {
             assert!((with(h, 0.0, |s| s.render_scale) - 0.67).abs() < 1e-12);
             assert_eq!(physics_smooth_set_render_scale(h, 0.1), OK);
             assert_eq!(with(h, 0.0, |s| s.render_scale), 0.5);
+            assert_eq!(physics_smooth_set_lens(h, 50.0, 11.0), OK);
+            assert_eq!(physics_smooth_set_lens(h, 0.0, 11.0), -2);
             assert_eq!(physics_smooth_free(h), OK);
+            assert_eq!(physics_smooth_set_lens(h, 50.0, 11.0), ERR_HANDLE);
         }
     }
 }

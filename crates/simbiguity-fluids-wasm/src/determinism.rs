@@ -99,17 +99,16 @@ pub extern "C" fn fluids_fingerprint(h: u32) -> u64 {
     if h == 0 {
         return 0;
     }
-    crate::SLOTS.with(|slots| {
-        let slots = slots.borrow();
-        match slots.get((h - 1) as usize).and_then(Option::as_ref) {
+    crate::with_slots_ref(
+        |slots| match slots.get((h - 1) as usize).and_then(Option::as_ref) {
             Some(slot) => match &slot.session {
                 crate::Session::Room(r) => fingerprint_fluid(&r.fluid),
                 crate::Session::Tank(t) => fingerprint_fluid(&t.fluid),
                 crate::Session::Pool(p) => fingerprint_liquid(&p.liquid),
             },
             None => 0,
-        }
-    })
+        },
+    )
 }
 
 #[cfg(test)]

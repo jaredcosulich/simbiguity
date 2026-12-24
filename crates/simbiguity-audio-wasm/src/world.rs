@@ -392,5 +392,20 @@ mod tests {
         assert_eq!(audio_world_set_portal(0, 0.0), OK);
         assert!(audio_world_set_portal(99, 0.0) < 0);
         assert!(audio_world_step(f64::NAN, 1.6, 2.0, 0.0, 1, 0.0) < 0);
+        // Exercise `layout_err_msg` via an invalid layout buffer and direct variant check.
+        assert_eq!(
+            layout_err_msg(GeometryError::InvalidAcousticLayout("bad layout")),
+            "bad layout"
+        );
+        assert_eq!(
+            layout_err_msg(GeometryError::NotTriangles { indices: 1 }),
+            "invalid acoustic layout"
+        );
+        let bad_ptr = audio_world_layout_buf(2);
+        unsafe {
+            *bad_ptr = -1.0;
+            *bad_ptr.add(1) = -1.0;
+        }
+        assert!(audio_world_load(2, 7) < 0);
     }
 }

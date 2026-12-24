@@ -92,15 +92,35 @@ export async function verifyFlagshipGpuDrivenInBrowser({
       await device.queue.onSubmittedWorkDone();
       const rgbaOn = await exec.readCanvasRgba();
 
-      // Steady main-thread executor ms (12 repeated executions each).
+      // Steady main-thread executor ms (12 repeated executions per burst, matching
+      // the legacy harness, taking the median across 3 paired trials and draining
+      // the GPU queue between bursts so SwiftShader IPC backpressure from
+      // `offWords2` cannot stall `onWords2`).
       const benchIters = 12;
-      const tOff0 = performance.now();
-      for (let k = 0; k < benchIters; k++) exec.execute(offWords2);
-      const offSteadyMs = (performance.now() - tOff0) / benchIters;
-
-      const tOn0 = performance.now();
-      for (let k = 0; k < benchIters; k++) exec.execute(onWords2);
-      const onSteadyMs = (performance.now() - tOn0) / benchIters;
+      const measureBurst = async (words) => {
+        exec.execute(words);
+        await device.queue.onSubmittedWorkDone();
+        const t0 = performance.now();
+        for (let k = 0; k < benchIters; k++) exec.execute(words);
+        const ms = (performance.now() - t0) / benchIters;
+        await device.queue.onSubmittedWorkDone();
+        return ms;
+      };
+      const offSamples = [];
+      const onSamples = [];
+      for (let trial = 0; trial < 3; trial++) {
+        if ((trial & 1) === 0) {
+          offSamples.push(await measureBurst(offWords2));
+          onSamples.push(await measureBurst(onWords2));
+        } else {
+          onSamples.push(await measureBurst(onWords2));
+          offSamples.push(await measureBurst(offWords2));
+        }
+      }
+      offSamples.sort((a, b) => a - b);
+      onSamples.sort((a, b) => a - b);
+      const offSteadyMs = offSamples[1];
+      const onSteadyMs = onSamples[1];
 
       // 2. Scripted 60-frame walk: compare GPU cull indirect args vs CPU planes_intersect_aabb.
       let totalCpuVisibleDropped = 0;

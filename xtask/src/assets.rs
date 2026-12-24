@@ -334,3 +334,45 @@ fn build_one_material(
         files,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use simbiguity_texture::Image;
+
+    /// Verifies `write_hi_container` encodes a high-res `.sbtex` bundle,
+    /// writes it to disk, and returns matching file metadata and sha256.
+    #[test]
+    fn write_hi_container_writes_valid_sbtex_and_record() {
+        let dir = std::env::temp_dir().join(format!(
+            "simbiguity-write-hi-container-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+
+        let img = Image {
+            width: 8,
+            height: 8,
+            pixels: vec![128u8; 8 * 8 * 4],
+        };
+        let spec = &SCANNED_ASSETS[0];
+        let rec = write_hi_container(
+            &dir,
+            spec,
+            std::slice::from_ref(&img),
+            std::slice::from_ref(&img),
+            GpuFormat::Bc3,
+        )
+        .expect("write hi container");
+        assert!(rec.path.starts_with(spec.id));
+        assert_eq!(rec.width, 8);
+        assert_eq!(rec.height, 8);
+        assert_eq!(rec.mips, 1);
+        assert!(rec.bytes > 0);
+        assert_eq!(rec.sha256.len(), 64);
+        assert!(dir.join(&rec.path).is_file());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

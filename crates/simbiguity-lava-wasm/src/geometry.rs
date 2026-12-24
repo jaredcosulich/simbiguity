@@ -198,3 +198,22 @@ pub(crate) fn hottest_glow_position(primary: &LavaFlow, secondary: Option<&LavaF
         world_to_render(Vec3::new(60.0, 35.0, 128.0))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::{build_preset_flows, SceneKind};
+
+    /// Verifies `build_terrain_mesh` emits a finite `GRID_N × GRID_N` heightfield
+    /// combining primary and optional secondary lava flow thicknesses.
+    #[test]
+    fn build_terrain_mesh_produces_valid_volcanic_heightfield() {
+        let (primary, secondary) =
+            build_preset_flows(SceneKind::Compare).expect("compare lava preset");
+        let mesh = build_terrain_mesh(&primary, secondary.as_ref());
+        assert_eq!(mesh.vertices.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.surface.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.indices.len(), (GRID_N - 1) * (GRID_N - 1) * 6);
+        assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+}

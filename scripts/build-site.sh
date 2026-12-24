@@ -22,9 +22,12 @@ cd "$root"
 bridges="$(for d in crates/*-wasm/Cargo.toml; do d=${d%/Cargo.toml}; basename $d; done)"
 MT_BRIDGES=""
 for _mt_candidate in simbiguity-fluids-wasm; do
-  case " $bridges " in
-    *" $_mt_candidate "*) MT_BRIDGES="${MT_BRIDGES:+$MT_BRIDGES }$_mt_candidate" ;;
-  esac
+  for _b in $bridges; do
+    if [ "$_b" = "$_mt_candidate" ]; then
+      MT_BRIDGES="${MT_BRIDGES:+$MT_BRIDGES }$_mt_candidate"
+      break
+    fi
+  done
 done
 
 crate_to_stem() {
@@ -197,10 +200,14 @@ check_mt_bridges() {
   cmb_pkg_dir="$2"
   cmb_bridges="$3"
   for cmb_crate in $MT_BRIDGES; do
-    case " $cmb_bridges " in
-      *" $cmb_crate "*) ;;
-      *) continue ;;
-    esac
+    cmb_matched=0
+    for _b in $cmb_bridges; do
+      if [ "$_b" = "$cmb_crate" ]; then
+        cmb_matched=1
+        break
+      fi
+    done
+    [ "$cmb_matched" -eq 1 ] || continue
     crate_to_stem "$cmb_crate"
     cmb_file="${cmb_pkg_dir}/${cts_out}.mt.wasm"
     if [ ! -f "$cmb_file" ]; then
@@ -247,9 +254,12 @@ build_mt_bridges() {
     if [ "$bmb_force" -eq 1 ] || [ ! -s "$bmb_out" ]; then
       bmb_need=1
     else
-      case " $bmb_dirty " in
-        *" $bmb_crate "*) bmb_need=1 ;;
-      esac
+      for _b in $bmb_dirty; do
+        if [ "$_b" = "$bmb_crate" ]; then
+          bmb_need=1
+          break
+        fi
+      done
     fi
     if [ "$bmb_need" -eq 1 ]; then
       RUSTFLAGS="$bmb_rustflags" CARGO_TARGET_DIR="$bmb_target" \

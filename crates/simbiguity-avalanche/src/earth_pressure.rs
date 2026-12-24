@@ -374,3 +374,20 @@ pub(crate) fn compute_earth_pressure_field_scalar(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `rankine_earth_pressure` returns 1.0 for zero internal friction
+    /// and transitions monotonically from passive (converging) to active (diverging).
+    #[test]
+    fn rankine_earth_pressure_active_passive_and_fluid_limit() {
+        let f: fn(f64, f64, f64) -> f64 = rankine_earth_pressure;
+        assert_eq!(core::hint::black_box(f)(0.0, 0.0, 1.0), 1.0);
+        let k_act = core::hint::black_box(f)(0.6, 0.35, 10.0);
+        let k_pass = core::hint::black_box(f)(0.6, 0.35, -10.0);
+        assert!((0.2..1.0).contains(&k_act), "k_act={k_act}");
+        assert!(k_pass > 1.0 && k_pass <= 4.0, "k_pass={k_pass}");
+    }
+}

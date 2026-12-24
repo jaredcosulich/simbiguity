@@ -217,3 +217,18 @@ pub fn load_sidecars(root: &Path) -> Result<Vec<PairSidecar>, String> {
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `parse_u32_array4` parses valid 4-element integer arrays and
+    /// rejects malformed brackets, non-integers, and wrong element counts.
+    #[test]
+    fn parse_u32_array4_valid_and_invalid_inputs() {
+        assert_eq!(parse_u32_array4("[10, 20, 30, 40]"), Ok([10, 20, 30, 40]));
+        assert!(parse_u32_array4("10, 20, 30, 40").is_err());
+        assert!(parse_u32_array4("[1, 2, 3]").is_err());
+        assert!(parse_u32_array4("[1, 2, x, 4]").is_err());
+    }
+}

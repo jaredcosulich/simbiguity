@@ -299,8 +299,15 @@ export async function runGiBatchInBrowser(cfg) {
   const ptCenterSrc = ptSrc
     .replace("let ndc_x = 2.0 * (f32(gid.x) + jx) / f32(w) - 1.0;", "let ndc_x = 2.0 * (f32(gid.x) + 0.5) / f32(w) - 1.0;")
     .replace("let ndc_y = 1.0 - 2.0 * (f32(gid.y) + jy) / f32(h);", "let ndc_y = 1.0 - 2.0 * (f32(gid.y) + 0.5) / f32(h);");
+  // Direct-only reference: let rays pass through transmissive dielectrics (e.g.
+  // hollow glass bottle / water tumbler) so glass pixels aren't blacked out,
+  // then terminate right after direct lighting on the first opaque surface
+  // (zero indirect diffuse/glossy GI bounce).
   const ptDirectSrc = ptCenterSrc
-    .replace("const MAX_BOUNCES: u32 = 12u;", "const MAX_BOUNCES: u32 = 1u;")
+    .replace(
+      "add_capped(&total, weight, analytic + area, cap);",
+      "add_capped(&total, weight, analytic + area, cap); break;",
+    )
     .replace("let mis_w = balance_heuristic(p_light, p_bsdf);", "let mis_w = 1.0;");
 
   const renderMod = await loadRender(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);

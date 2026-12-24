@@ -407,6 +407,8 @@ mod tests {
 
             assert_eq!(optics_caustics_set_camera(h, 0.5, 0.7, 2.5), 0);
             assert!(optics_caustics_set_camera(h, 0.5, 0.7, -1.0) < 0);
+            assert_eq!(optics_caustics_set_lens(h, 50.0, 12.0), 0);
+            assert!(optics_caustics_set_lens(h, 0.0, 12.0) < 0);
             assert_eq!(optics_caustics_orbit(h, 5.0, -3.0), 0);
             assert!(optics_caustics_orbit(h, f64::NAN, 0.0) < 0);
             assert_eq!(optics_caustics_zoom(h, 1.05), 0);

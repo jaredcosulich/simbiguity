@@ -314,6 +314,7 @@
     ".gitignore",
     "CONVENTIONS.md",
     "docs/coupling.md",
+    "scripts/coverage-workspace.sh",
     "scripts/golden_hashes_gen.rs",
     "scripts/invariants_prototype.rs",
     "scripts/package-release.sh",
@@ -719,7 +720,8 @@
         "site/status/fixtures/pr-gallery/fork-software/index.html",
         "site/status/fixtures/pr-gallery/fork-software/summary.md",
         "site/status/fixtures/pr-gallery/no-baseline/index.html",
-        "site/status/fixtures/pr-gallery/no-baseline/summary.md"
+        "site/status/fixtures/pr-gallery/no-baseline/summary.md",
+        "site/compare/index.html"
       ]
     },
     {
@@ -955,6 +957,7 @@
       "name": "node-browser",
       "runner": "node",
       "runnerArgs": [
+        "--test-concurrency=1",
         "site/integration/browser-bench.test.js",
         "site/integration/caustics-parity.test.js",
         "site/integration/clouds-parity.test.js",
@@ -3440,7 +3443,7 @@
       "changedCommand": "cargo test --no-fail-fast $(codeyam-editor editor cargo-packages-for {changed_files})",
       "changedPartitionRoot": "crates/*",
       "command": "cargo test --workspace --no-fail-fast",
-      "coverageCommand": "cargo llvm-cov --workspace --no-fail-fast --lcov --output-path target/llvm-cov/lcov.info",
+      "coverageCommand": "sh scripts/coverage-workspace.sh",
       "coverageExcludePaths": [
         "**/tests/**",
         "**/examples/**",

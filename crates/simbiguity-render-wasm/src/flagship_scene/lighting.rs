@@ -142,6 +142,7 @@ pub(super) fn apply_preset_lighting(
             });
         }
     }
+    scene.update_caustic_frame(simbiguity_render::pipeline::CAUSTIC_MAP_SIZE);
 }
 
 /// Applies `initial_preset` to `scene` and, when `prebake_probes` is `true`,

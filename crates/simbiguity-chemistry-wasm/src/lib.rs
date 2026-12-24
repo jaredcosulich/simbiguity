@@ -429,6 +429,10 @@ mod tests {
         let candle = chemistry_flame_new(0);
         assert_eq!(chemistry_set_lamp(candle, 1), ERR_PARAM);
         assert_eq!(last_error(), "this scene has no lamp");
+        assert_eq!(chemistry_set_lens(letter, 50.0, 10.0), ERR_PARAM);
+        assert_eq!(last_error(), "this scene has no lens");
+        assert_eq!(chemistry_set_lens(candle, 50.0, 10.0), OK);
+        assert_eq!(chemistry_set_lens(0, 50.0, 10.0), ERR_HANDLE);
         assert_eq!(chemistry_set_door(0, 1), ERR_HANDLE);
     }
 

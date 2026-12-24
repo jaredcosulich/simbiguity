@@ -140,9 +140,9 @@ pub(super) struct Placer<'a> {
 impl Placer<'_> {
     /// Places `prop` at `pos` rotated by `yaw` (rad); `flags`: bit 0 = triplanar, bit 1 = colliders.
     #[inline(never)]
-    pub(super) fn add(&mut self, prop: &Prop, pos: [f64; 3], yaw: f64, flags: u8) {
+    pub(super) fn add(&mut self, prop: Prop, pos: [f64; 3], yaw: f64, flags: u8) {
         if let Some(abs) = self.absorbers.as_deref_mut() {
-            accumulate_prop_absorbers(abs, prop);
+            accumulate_prop_absorbers(abs, &prop);
         }
         let tf = if yaw == 0.0 {
             Transform::from_position(Vec3::new(pos[0], pos[1], pos[2]))
@@ -157,7 +157,7 @@ impl Placer<'_> {
             self.scene,
             self.cache,
             self.colliders,
-            prop,
+            &prop,
             &tf,
             (flags & 1) != 0,
             (flags & 2) != 0,
@@ -175,7 +175,7 @@ impl Placer<'_> {
         flags: u8,
     ) {
         if let Ok(p) = res {
-            self.add(&p, pos, yaw, flags);
+            self.add(p, pos, yaw, flags);
         }
     }
 }
@@ -321,7 +321,7 @@ pub(super) fn place_furniture_and_books(
             absorbers: None,
         };
         rug_placer.add(
-            &r,
+            r,
             [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
             imp.yaw,
             0,
@@ -347,7 +347,7 @@ pub(super) fn place_furniture_and_books(
     let chair_imp = Imperfection::from_seed(seed + 23, 0.16, 0.025, 0.0);
     let ch = furniture::chair(seed + 23);
     p.add(
-        &ch,
+        ch,
         [
             0.48 + chair_imp.offset_xz[0],
             0.0,

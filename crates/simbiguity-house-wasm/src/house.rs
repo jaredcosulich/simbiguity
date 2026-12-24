@@ -1912,6 +1912,41 @@ mod tests {
         assert_eq!(house_invalidate_segments(h), ERR_HANDLE);
     }
 
+    /// Exercises `house_mesh_wear_ptr`, `house_mesh_wear_len`, `house_set_lived_in`,
+    /// `house_acoustic_layout_len`, and `house_acoustic_layout_ptr` on a live handle
+    /// and verifies handle-error behavior after free.
+    #[test]
+    fn house_wear_and_acoustic_layout_exports_work() {
+        let h = house_new();
+        assert_ne!(h, 0);
+        assert_eq!(house_set_lived_in(h, 25.0, 0.7), OK);
+        let mc = house_mesh_count(h);
+        assert!(mc > 0);
+        let mut saw_wear = false;
+        for i in 0..mc as u32 {
+            let len = house_mesh_wear_len(h, i);
+            let ptr = house_mesh_wear_ptr(h, i);
+            if len > 0 {
+                assert!(!ptr.is_null());
+                saw_wear = true;
+            }
+        }
+        assert!(
+            saw_wear,
+            "expected at least one mesh with lived-in wear bytes"
+        );
+        let layout_len = crate::house_acoustic::house_acoustic_layout_len(h);
+        assert!(layout_len > 0);
+        assert!(!crate::house_acoustic::house_acoustic_layout_ptr(h).is_null());
+        assert_eq!(house_free(h), OK);
+        assert_eq!(house_set_lived_in(h, 10.0, 0.5), ERR_HANDLE);
+        assert_eq!(
+            crate::house_acoustic::house_acoustic_layout_len(h),
+            ERR_HANDLE
+        );
+        assert!(crate::house_acoustic::house_acoustic_layout_ptr(h).is_null());
+    }
+
     /// Target acceptance test (`house_one_room_walk_replay_fraction >= 0.9`):
     /// while walking and looking around inside Room 1 of the House, at least
     /// 90% of steady frames replay every visible cell segment without

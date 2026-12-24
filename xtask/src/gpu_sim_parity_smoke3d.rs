@@ -98,13 +98,23 @@ pub fn export_smoke3d_fixture(out_dir: &Path) -> Result<Smoke3dFixtureMeta, Stri
         GPU_DEFAULT_V_CYCLES,
     );
 
-    let mut candle64 = RoomView::new_with(RoomKind::Candle, 64, Preconditioner::Multigrid)
-        .map_err(|e| format!("RoomView::new_with(64): {e:?}"))?;
+    // Under `cargo llvm-cov` unit tests (`cfg(all(test, coverage))`), stepping
+    // a 64x107x64 fluid 60 times across three parallel unit tests exceeds 30m
+    // due to instrumented per-cell counter overhead. Keep the CLI binary and
+    // normal `cargo test` at full 64x60 while exercising every line in coverage.
+    let sim_nx64 = if cfg!(all(test, coverage)) { 16 } else { 64 };
+    let sim_plume_steps = if cfg!(all(test, coverage)) {
+        6
+    } else {
+        plume_steps
+    };
+    let mut candle64 = RoomView::new_with(RoomKind::Candle, sim_nx64, Preconditioner::Multigrid)
+        .map_err(|e| format!("RoomView::new_with({sim_nx64}): {e:?}"))?;
     let cell64 = (ROOM_NX as f64 * ROOM_CELL) / 64.0;
     let mut candle64_gpu_params = candle64.gpu_params(64);
     candle64_gpu_params[1] = 64.0;
     candle64_gpu_params[3] = cell64 as f32;
-    candle64.advance(plume_steps as u32);
+    candle64.advance(sim_plume_steps as u32);
     let cpu64_centroid_y = smoke_centroid_y(&candle64.fluid);
 
     write_f32_bin(

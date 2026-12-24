@@ -315,3 +315,91 @@ impl Drop for WorktreeGuard {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `aggregate_median_runs`, `ensure_worktree_manifest`,
+    /// `build_worktree_site`, `run_worktree_sweeps`, `create_temp_worktree`,
+    /// `collect_worktree_flips`, and `run_backfill_cli` in isolated temp dirs.
+    #[test]
+    fn backfill_helpers_and_cli_validation_work_in_isolation() {
+        // 1. aggregate_median_runs
+        let mut r1 = BTreeMap::new();
+        r1.insert("alpha".to_string(), (Some(100.0), Some(8.0)));
+        r1.insert("beta".to_string(), (None, Some(12.0)));
+        let mut r2 = BTreeMap::new();
+        r2.insert("alpha".to_string(), (Some(140.0), Some(10.0)));
+        r2.insert("beta".to_string(), (Some(50.0), Some(16.0)));
+        let mut r3 = BTreeMap::new();
+        r3.insert("alpha".to_string(), (Some(120.0), Some(9.0)));
+        let agg = aggregate_median_runs(&[r1, r2, r3]);
+        assert_eq!(agg.get("alpha"), Some(&(Some(120.0), Some(9.0))));
+        assert_eq!(agg.get("beta"), Some(&(Some(50.0), Some(14.0))));
+
+        let tmp = std::env::temp_dir().join(format!(
+            "simbiguity-backfill-helpers-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(tmp.join("site/demos/demo-a")).expect("create demo-a");
+        fs::create_dir_all(tmp.join("site/demos/demo-b")).expect("create demo-b");
+        fs::write(tmp.join("site/demos/demo-a/index.html"), "<html></html>").expect("write a");
+        fs::write(tmp.join("site/demos/demo-b/index.html"), "<html></html>").expect("write b");
+
+        // 2. ensure_worktree_manifest (fallback synthesis + existing manifest)
+        let synth = ensure_worktree_manifest(&tmp).expect("synthesize manifest");
+        let text = fs::read_to_string(&synth).expect("read synthesized");
+        assert!(text.contains("\"demo-a\"") && text.contains("\"demo-b\""));
+        let real_manifest = tmp.join("site/demos/manifest.json");
+        fs::write(&real_manifest, "[]").expect("write real manifest");
+        assert_eq!(
+            ensure_worktree_manifest(&tmp).expect("existing manifest"),
+            real_manifest
+        );
+
+        // 3. build_worktree_site (missing script, ok script, failing script)
+        build_worktree_site(&tmp, "v0.0.0").expect("no build script is ok");
+        fs::create_dir_all(tmp.join("scripts")).expect("create scripts");
+        let script = tmp.join("scripts/build-site.sh");
+        fs::write(&script, "#!/bin/sh\nexit 0\n").expect("write ok script");
+        build_worktree_site(&tmp, "v0.0.0").expect("ok build script");
+        fs::write(&script, "#!/bin/sh\nexit 1\n").expect("write fail script");
+        assert!(build_worktree_site(&tmp, "v0.0.0").is_err());
+
+        // 4. run_worktree_sweeps (missing runner, then failing stub runner)
+        assert!(run_worktree_sweeps(&tmp, &tmp, "v0.0.0", &real_manifest, 1, false).is_err());
+        fs::create_dir_all(tmp.join("scripts/browser-bench")).expect("create browser-bench");
+        fs::write(
+            tmp.join("scripts/browser-bench/demo-health.js"),
+            "process.stderr.write('stub fail\\n'); process.exit(1);\n",
+        )
+        .expect("write stub");
+        assert!(run_worktree_sweeps(&tmp, &tmp, "v0.0.0", &real_manifest, 1, true).is_err());
+
+        // 5. create_temp_worktree (non-git temp dir returns Err cleanly)
+        assert!(create_temp_worktree(&tmp, "v0.0.0/bad").is_err());
+
+        // 6. collect_worktree_flips (non-cargo temp dir returns empty map)
+        assert!(collect_worktree_flips(&tmp).is_empty());
+
+        // 7. run_backfill_cli validation paths
+        assert!(run_backfill_cli(&tmp, &[]).is_err());
+        assert!(run_backfill_cli(&tmp, &["--runs".into()]).is_err());
+        assert!(run_backfill_cli(&tmp, &["--runs".into(), "abc".into()]).is_err());
+        assert!(run_backfill_cli(&tmp, &["--unknown".into()]).is_err());
+        assert!(run_backfill_cli(
+            &tmp,
+            &[
+                "v0.0.0".into(),
+                "--runs".into(),
+                "0".into(),
+                "--allow-software".into(),
+            ],
+        )
+        .is_err());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+}

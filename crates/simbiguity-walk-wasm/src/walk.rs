@@ -526,7 +526,11 @@ mod tests {
 
         assert_eq!(walk_step_exposure(h, -1.0), ERR_PARAM);
         assert_eq!(walk_step_exposure(h, 0.1), OK);
+        assert!(walk_acoustic_layout_len(h) > 0);
+        assert!(!walk_acoustic_layout_ptr(h).is_null());
         assert_eq!(walk_free(h), OK);
+        assert_eq!(walk_acoustic_layout_len(h), ERR_HANDLE);
+        assert!(walk_acoustic_layout_ptr(h).is_null());
         assert_eq!(walk_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(walk_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(walk_mesh_surface_ptr(h, 0).is_null());

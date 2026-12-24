@@ -1488,6 +1488,7 @@ impl CommandBuffer {
     }
 
     /// Appends a [`Command::SetUniformMat4`] directly without building `Command`.
+    #[inline(never)]
     pub(crate) fn push_mat4(&mut self, u: Uniform, m: &[f32; 16]) {
         self.push_cmd_f32(4, &[u as u32], m);
     }

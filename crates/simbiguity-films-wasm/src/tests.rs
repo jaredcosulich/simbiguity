@@ -223,4 +223,12 @@ fn geometry_textures_readouts_and_status_helpers() {
     assert_eq!(read_last_error(), "test status message");
     clear_error();
     assert_eq!(films_last_error_len(), 0);
+
+    // Lens C-ABI validation and live update.
+    assert_eq!(crate::films_set_lens(0, 0.0, 10.0), -2);
+    assert_eq!(crate::films_set_lens(0, 50.0, 10.0), -1);
+    let h = crate::films_new(0, 7);
+    assert_ne!(h, 0);
+    assert_eq!(crate::films_set_lens(h, 50.0, 11.0), 0);
+    crate::films_free(h);
 }

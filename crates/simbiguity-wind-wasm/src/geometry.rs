@@ -510,3 +510,21 @@ fn append_ribbon(out: &mut Mesh, pts: &[Vec3], half_width: f64) {
             .extend_from_slice(&[a, b, c, b, d, c, a, c, b, b, c, d]);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::build_preset_terrain;
+
+    /// Verifies `build_terrain_mesh` emits a finite `GRID_N × GRID_N` mesh
+    /// from preset elevation heights.
+    #[test]
+    fn build_terrain_mesh_produces_valid_wind_heightfield() {
+        let terrain = build_preset_terrain(SceneKind::WindOverRidge, 0.05);
+        let mesh = build_terrain_mesh(&terrain.heights);
+        assert_eq!(mesh.vertices.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.surface.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.indices.len(), (GRID_N - 1) * (GRID_N - 1) * 6);
+        assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+}

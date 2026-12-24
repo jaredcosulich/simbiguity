@@ -5,11 +5,12 @@
 use crate::{
     glaciers_abi_version, glaciers_advance, glaciers_fingerprint, glaciers_free,
     glaciers_last_error_len, glaciers_last_error_ptr, glaciers_mesh_count,
-    glaciers_mesh_indices_len, glaciers_mesh_version, glaciers_mesh_vertices_len, glaciers_new,
-    glaciers_orbit, glaciers_readouts, glaciers_scene_wire, glaciers_set_climate,
-    glaciers_set_hide_ice, glaciers_text_ptr, glaciers_texture_count, glaciers_texture_height,
-    glaciers_texture_pixels_len, glaciers_texture_srgb, glaciers_texture_width, glaciers_wire_ptr,
-    glaciers_zoom, GlacierView, SceneKind, ABI_VERSION, GLACIER_TEX_SIZE,
+    glaciers_mesh_indices_len, glaciers_mesh_surface_len, glaciers_mesh_version,
+    glaciers_mesh_vertices_len, glaciers_new, glaciers_orbit, glaciers_readouts,
+    glaciers_scene_wire, glaciers_set_climate, glaciers_set_hide_ice, glaciers_text_ptr,
+    glaciers_texture_count, glaciers_texture_height, glaciers_texture_pixels_len,
+    glaciers_texture_srgb, glaciers_texture_width, glaciers_wire_ptr, glaciers_zoom, GlacierView,
+    SceneKind, ABI_VERSION, GLACIER_TEX_SIZE,
 };
 use simbiguity_core::timing::{check_ratio_budget, measure_interleaved_ratio};
 use simbiguity_render::{
@@ -150,6 +151,9 @@ fn c_abi_lifecycle_errors_and_determinism() {
     assert_eq!(glaciers_fingerprint(h1), glaciers_fingerprint(h2));
 
     assert_eq!(glaciers_set_hide_ice(h1, 1), 0);
+    assert_eq!(glaciers_mesh_surface_len(0, 0), 0);
+    assert!(glaciers_mesh_surface_len(h1, 0) <= glaciers_mesh_vertices_len(h1, 0));
+    assert_eq!(glaciers_mesh_surface_len(h1, 99), 0);
     assert_eq!(glaciers_orbit(h1, 0.1, -0.05), 0);
     assert_eq!(glaciers_zoom(h1, 0.9), 0);
     assert!(glaciers_scene_wire(h1) > 12);
@@ -174,6 +178,13 @@ fn scene_kind_defaults_and_set_climate_params() {
     assert!(SceneKind::Retreat.default_warming() > 2.0);
 
     let mut view = GlacierView::new(SceneKind::Grow).expect("grow builds");
+    let full_mesh = crate::geometry::build_glacier_mesh(&view.glacier, false);
+    let bed_mesh = crate::geometry::build_glacier_mesh(&view.glacier, true);
+    assert_eq!(full_mesh.vertices.len(), bed_mesh.vertices.len());
+    assert!(full_mesh.vertices.iter().all(|v| v.is_finite()));
+    let f_w2r: fn(simbiguity_math::Vec3) -> simbiguity_math::Vec3 = crate::presets::world_to_render;
+    let mapped = core::hint::black_box(f_w2r)(simbiguity_math::Vec3::new(0.0, 2000.0, 0.0));
+    assert!(mapped.x.is_finite() && mapped.y.is_finite() && mapped.z.is_finite());
     let v0 = view.mesh_version();
     view.set_climate_params(2950.0, 0.0075, 1.5)
         .expect("climate updates");

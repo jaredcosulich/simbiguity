@@ -16,7 +16,10 @@ rust-version.workspace = true
 features = ["std"]
 
 [features]
-default = ["lightmap-uv", "all-rooms"]
+# `lightmap-uv` is opt-in (enabled when baking lightmaps or testing `--features lightmap-uv`)
+# so Cargo workspace feature unification does not mutate prop vertex layouts for
+# WASM bridges that depend on `simbiguity-props` with `default-features = false`.
+default = ["all-rooms"]
 std = [
     "simbiguity-math/std",
     "simbiguity-geometry/std",

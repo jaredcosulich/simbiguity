@@ -639,5 +639,14 @@ mod tests {
         assert_eq!(daylight_through(0.0), 1.0);
         assert!((daylight_through(0.5) - 0.928_95).abs() < 1e-4);
         assert!((daylight_through(1.0) - 0.25).abs() < 1e-9);
+        // Also verify `gusts` produces deterministic finite wind samples for a seed.
+        let mut g1 = gusts(42);
+        let mut g2 = gusts(42);
+        g1.advance(0.1);
+        g2.advance(0.1);
+        let a = g1.factor(0.5);
+        let b = g2.factor(0.5);
+        assert_eq!(a, b);
+        assert!(a.is_finite());
     }
 }

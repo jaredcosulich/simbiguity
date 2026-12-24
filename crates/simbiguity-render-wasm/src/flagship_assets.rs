@@ -263,3 +263,55 @@ pub extern "C" fn render_flagship_caustic_map_cpu_ptr(handle: u32) -> *const f32
     })
     .cast()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::flagship::{render_flagship_free, render_flagship_new};
+    use crate::flagship_controls::{render_flagship_set_air, render_flagship_set_lived_in};
+    use crate::status::OK;
+
+    /// Exercises the flagship lived-in wear, air toggle, acoustic layout, and
+    /// CPU caustic map C-ABI exports on a live flagship view and on an invalid handle.
+    #[test]
+    fn flagship_wear_air_acoustic_and_caustic_exports_work() {
+        let h = render_flagship_new(0, 0, 7);
+        assert_ne!(h, 0);
+
+        assert_eq!(render_flagship_set_air(h, 0), OK);
+        assert_eq!(render_flagship_set_air(h, 1), OK);
+        assert_eq!(render_flagship_set_lived_in(h, 30.0, 0.8), 0);
+        assert_eq!(render_flagship_set_lived_in(0, 30.0, 0.8), 1);
+
+        let mc = render_flagship_mesh_count(h);
+        assert!(mc > 0);
+        let mut saw_wear = false;
+        for i in 0..mc as u32 {
+            let len = render_flagship_mesh_wear_len(h, i);
+            let ptr = render_flagship_mesh_wear_ptr(h, i);
+            if len > 0 {
+                assert!(!ptr.is_null());
+                saw_wear = true;
+            }
+        }
+        assert!(
+            saw_wear,
+            "expected at least one flagship mesh with wear bytes"
+        );
+
+        assert!(render_flagship_acoustic_layout_len(h) > 0);
+        assert!(!render_flagship_acoustic_layout_ptr(h).is_null());
+
+        assert!(render_flagship_caustic_map_cpu_ptr(h).is_null());
+        let caustic_len = render_flagship_caustic_map_cpu(h, 16);
+        assert!(caustic_len >= 0);
+        if caustic_len > 0 {
+            assert_eq!(caustic_len, 16 * 16 * 4);
+            assert!(!render_flagship_caustic_map_cpu_ptr(h).is_null());
+        }
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert!(render_flagship_acoustic_layout_ptr(h).is_null());
+        assert!(render_flagship_caustic_map_cpu_ptr(h).is_null());
+    }
+}

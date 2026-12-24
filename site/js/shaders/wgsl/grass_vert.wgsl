@@ -43,8 +43,9 @@ fn vs_main(in: VsIn) -> VsOut {
 
   // Display-only per-clump stiffness and phase jitter from the root position so
   // neighbouring clumps inside one bend tile sway naturally rather than in lockstep.
-  let h1 = fract(sin(dot(in.a_instPosScale.xz, vec2<f32>(127.1, 311.7))) * 43758.5453);
-  let h2 = fract(sin(dot(in.a_instPosScale.xz, vec2<f32>(269.5, 183.3))) * 43758.5453);
+  // Uses a transcendental-free IGN hash (matching grass.wgsl) for cross-GPU parity.
+  let h1 = fract(52.9829189 * fract(dot(in.a_instPosScale.xz, vec2<f32>(0.06711056, 0.00583715))));
+  let h2 = fract(52.9829189 * fract(dot(in.a_instPosScale.xz + vec2<f32>(17.0, 31.0), vec2<f32>(0.06711056, 0.00583715))));
   let stiffness = 0.78 + 0.44 * h1;
   let phaseAngle = (h2 - 0.5) * 0.28;
   let cp = cos(phaseAngle);

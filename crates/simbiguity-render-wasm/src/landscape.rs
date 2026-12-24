@@ -845,7 +845,10 @@ mod tests {
             assert!(!render_landscape_mesh_surface_ptr(h, i).is_null());
         }
         assert!(render_landscape_mesh_surface_ptr(h, mc as u32).is_null());
+        assert_eq!(render_landscape_set_air(h, 0), OK);
+        assert_eq!(render_landscape_set_air(h, 1), OK);
         assert_eq!(render_landscape_free(h), OK);
+        assert_eq!(render_landscape_set_air(h, 1), ERR_HANDLE);
         assert!(render_landscape_mesh_surface_ptr(h, 0).is_null());
         assert!(render_landscape_mesh_surface_ptr(0, 0).is_null());
     }

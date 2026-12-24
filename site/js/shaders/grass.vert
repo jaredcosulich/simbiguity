@@ -50,8 +50,9 @@ void main() {
 
   // Display-only per-clump stiffness and phase jitter from the root position so
   // neighbouring clumps inside one bend tile sway naturally rather than in lockstep.
-  float h1 = fract(sin(dot(a_instPosScale.xz, vec2(127.1, 311.7))) * 43758.5453);
-  float h2 = fract(sin(dot(a_instPosScale.xz, vec2(269.5, 183.3))) * 43758.5453);
+  // Uses a transcendental-free IGN hash (matching grass.frag) for cross-GPU parity.
+  float h1 = fract(52.9829189 * fract(dot(a_instPosScale.xz, vec2(0.06711056, 0.00583715))));
+  float h2 = fract(52.9829189 * fract(dot(a_instPosScale.xz + vec2(17.0, 31.0), vec2(0.06711056, 0.00583715))));
   float stiffness = 0.78 + 0.44 * h1;
   float phaseAngle = (h2 - 0.5) * 0.28;
   float cp = cos(phaseAngle);

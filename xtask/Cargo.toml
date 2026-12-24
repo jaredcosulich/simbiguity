@@ -71,3 +71,9 @@ simbiguity-weather-wasm = { path = "../crates/simbiguity-weather-wasm" }
 simbiguity-wildfire = { path = "../crates/simbiguity-wildfire" }
 simbiguity-wildfire-wasm = { path = "../crates/simbiguity-wildfire-wasm" }
 simbiguity-wind-wasm = { path = "../crates/simbiguity-wind-wasm" }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets unit tests
+# scale down multi-minute instrumented 3D grid sweeps while keeping CLI and
+# normal `cargo test` runs at full resolution.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

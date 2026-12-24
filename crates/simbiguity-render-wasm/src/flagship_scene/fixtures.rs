@@ -171,7 +171,7 @@ pub(super) fn place_fixtures_and_clutter(
             absorbers: Some(absorbers),
         };
         p.add(
-            &rad,
+            rad,
             [hx - 0.11, 0.0, -0.15],
             -core::f64::consts::FRAC_PI_2,
             2,
@@ -266,26 +266,26 @@ fn place_desk_and_wall_clutter(
         absorbers: Some(absorbers),
     };
     p.add(
-        &fixtures::light_switch(seed + 61),
+        fixtures::light_switch(seed + 61),
         [-0.74, SWITCH_HEIGHT, -hz],
         0.0,
         0,
     );
     p.add(
-        &fixtures::power_socket(seed + 67),
+        fixtures::power_socket(seed + 67),
         [1.48, SOCKET_HEIGHT, -hz],
         0.0,
         0,
     );
-    p.add(&clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16], 0.0, 0);
+    p.add(clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16], 0.0, 0);
     p.add(
-        &clutter::bottle(seed + 73),
+        clutter::bottle(seed + 73),
         [1.42, TABLE_HEIGHT, 0.28],
         0.0,
         0,
     );
     p.add(
-        &clutter::tumbler(seed + 75, 0.78),
+        clutter::tumbler(seed + 75, 0.78),
         [1.22, TABLE_HEIGHT, 0.40],
         0.0,
         0,

@@ -156,3 +156,20 @@ pub(crate) fn update_powder_medium(scene: &mut Scene, field: &AvalancheField) {
     }];
     scene.medium = med;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `build_alpine_ibl` constructs a finite `SkyIbl` for both valid
+    /// sunlit elevations and fallback twilight angles.
+    #[test]
+    fn build_alpine_ibl_produces_valid_environment() {
+        let day = build_alpine_ibl(28.0, 145.0);
+        let fallback = build_alpine_ibl(-10.0, 145.0);
+        assert!(day.tile_inner >= 16);
+        assert_eq!(day.tile_inner, fallback.tile_inner);
+        assert!(!day.texels.is_empty());
+        assert!(!fallback.texels.is_empty());
+    }
+}

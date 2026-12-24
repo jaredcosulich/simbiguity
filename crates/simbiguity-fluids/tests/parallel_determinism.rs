@@ -59,7 +59,21 @@ fn build_stirred_room(nx: usize) -> Fluid {
 /// 64-bit state hashes (0 differing bits).
 #[test]
 fn fluids_room_hash_identical_serial_vs_pool() {
-    for (nx, steps) in [(24usize, 100usize), (64usize, 100usize)] {
+    // Under `cargo llvm-cov` (`cfg(coverage)`), 600 instrumented steps of 64³
+    // exceed 30+ minutes due to per-cell counter contention across threads;
+    // keep both below-threshold (24³) and above-threshold (32³ > 28_000)
+    // bit-identical sweeps so coverage hits every parallel path cleanly.
+    #[cfg(not(coverage))]
+    let cases: &[(usize, usize)] = &[(24, 100), (64, 100)];
+    #[cfg(coverage)]
+    let cases: &[(usize, usize)] = &[(24, 4), (32, 4)];
+
+    #[cfg(not(coverage))]
+    let thread_counts: &[usize] = &[1, 2, 3, 4, 8];
+    #[cfg(coverage)]
+    let thread_counts: &[usize] = &[1, 2, 4];
+
+    for &(nx, steps) in cases {
         let mut serial_fluid = build_stirred_room(nx);
         assert_eq!(serial_fluid.threads(), 1);
         for _ in 0..steps {
@@ -67,7 +81,7 @@ fn fluids_room_hash_identical_serial_vs_pool() {
         }
         let baseline = fingerprint_fluid(&serial_fluid);
 
-        for threads in [1usize, 2, 3, 4, 8] {
+        for &threads in thread_counts {
             let mut fluid = build_stirred_room(nx);
             let pool = Arc::new(ThreadPool::with_min_work(threads, 0));
             fluid.set_executor(pool as Arc<dyn Executor>);

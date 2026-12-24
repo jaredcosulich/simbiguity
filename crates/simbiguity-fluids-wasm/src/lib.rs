@@ -39,6 +39,7 @@ pub mod status;
 pub mod tank;
 mod threads;
 
+#[cfg(not(target_os = "wasi"))]
 use std::cell::RefCell;
 use std::string::ToString;
 use std::vec::Vec;
@@ -70,14 +71,57 @@ struct Slot {
     readouts: [f64; READOUT_COUNT],
 }
 
+#[cfg(not(target_os = "wasi"))]
 thread_local! {
     static SLOTS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
+#[cfg(target_os = "wasi")]
+struct WasiSlots(std::sync::Mutex<Vec<Option<Slot>>>);
+
+#[cfg(target_os = "wasi")]
+// SAFETY: On `wasm32-wasip1-threads`, `Fluid` holds `Option<Arc<dyn Executor>>`
+// which is always populated with `Arc<ThreadPool>` (`Send + Sync`), and all
+// `extern "C"` bridge exports run on the main host thread while `SLOTS` is
+// synchronized by `Mutex`.
+unsafe impl Sync for WasiSlots {}
+
+#[cfg(target_os = "wasi")]
+static SLOTS: WasiSlots = WasiSlots(std::sync::Mutex::new(Vec::new()));
+
+pub(crate) fn with_slots_mut<R>(f: impl FnOnce(&mut Vec<Option<Slot>>) -> R) -> R {
+    #[cfg(not(target_os = "wasi"))]
+    {
+        SLOTS.with(|slots| f(&mut slots.borrow_mut()))
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let mut guard = match SLOTS.0.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        f(&mut guard)
+    }
+}
+
+pub(crate) fn with_slots_ref<R>(f: impl FnOnce(&Vec<Option<Slot>>) -> R) -> R {
+    #[cfg(not(target_os = "wasi"))]
+    {
+        SLOTS.with(|slots| f(&slots.borrow()))
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let guard = match SLOTS.0.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        f(&guard)
+    }
+}
+
 fn insert(mut session: Session) -> u32 {
     threads::attach_current_pool(&mut session);
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
+    with_slots_mut(|slots| {
         let slot = Slot {
             session,
             readouts: [0.0; READOUT_COUNT],
@@ -107,12 +151,9 @@ pub extern "C" fn fluids_threads() -> u32 {
 }
 
 fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(Some(s)) => f(s),
-            _ => fail(ERR_HANDLE, "no such room or tank".to_string()),
-        }
+    with_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
+        Some(Some(s)) => f(s),
+        _ => fail(ERR_HANDLE, "no such room or tank".to_string()),
     })
 }
 
@@ -307,15 +348,12 @@ pub extern "C" fn fluids_tank_new_scaled(scale: u32, precon: u32) -> u32 {
 /// Frees a room or tank.
 #[no_mangle]
 pub extern "C" fn fluids_free(h: u32) -> i32 {
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(s @ Some(_)) => {
-                *s = None;
-                OK
-            }
-            _ => fail(ERR_HANDLE, "no such room or tank".to_string()),
+    with_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
+        Some(s @ Some(_)) => {
+            *s = None;
+            OK
         }
+        _ => fail(ERR_HANDLE, "no such room or tank".to_string()),
     })
 }
 
@@ -928,5 +966,28 @@ mod tests {
         assert_ne!(fluids_fingerprint(a), 0);
         fluids_free(a);
         fluids_free(b);
+    }
+
+    /// `fluids_set_threads` and `fluids_threads` attach and clear the solver
+    /// thread pool across active room, tank, and pool sessions, returning `1`
+    /// when reset to serial execution.
+    #[test]
+    fn fluids_thread_pool_exports_attach_and_reset() {
+        assert_eq!(fluids_threads(), 1);
+        let room = fluids_room_new(0);
+        let tank = fluids_tank_new();
+        let pool = fluids_pool_new_scaled(2, 1, 0, 3);
+        let n = fluids_set_threads(2);
+        assert_eq!(n, 2);
+        assert_eq!(fluids_threads(), 2);
+        let room2 = fluids_room_new(0);
+        assert_eq!(fluids_advance(room, 1), OK);
+        assert_eq!(fluids_advance(room2, 1), OK);
+        assert_eq!(fluids_set_threads(1), 1);
+        assert_eq!(fluids_threads(), 1);
+        fluids_free(room);
+        fluids_free(room2);
+        fluids_free(tank);
+        fluids_free(pool);
     }
 }

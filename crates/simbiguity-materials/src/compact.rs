@@ -583,4 +583,41 @@ mod tests {
             Err(MaterialError::InvalidParameter("wetness"))
         );
     }
+
+    /// Exercises the `const fn` compact-table builders and counters at runtime
+    /// so they stay covered and agree with the compile-time constants.
+    #[test]
+    fn runtime_compact_table_builders_match_constants() {
+        let f_trans: fn() -> usize = count_trans;
+        let f_layers: fn() -> usize = count_layers;
+        let f_sss: fn() -> usize = count_sss;
+        let f_porous: fn() -> usize = count_porous;
+        let f_geology: fn() -> usize = count_geology;
+        let f_elastic: fn() -> usize = count_elastic;
+        assert_eq!(core::hint::black_box(f_trans)(), TRANS_COUNT);
+        assert_eq!(core::hint::black_box(f_layers)(), LAYERS_COUNT);
+        assert_eq!(core::hint::black_box(f_sss)(), SSS_COUNT);
+        assert_eq!(core::hint::black_box(f_porous)(), POROUS_COUNT);
+        assert_eq!(core::hint::black_box(f_geology)(), GEOLOGY_COUNT);
+        assert_eq!(core::hint::black_box(f_elastic)(), ELASTIC_COUNT);
+
+        let f_opt: fn() -> BuiltTables = build_optical_tables;
+        let built = core::hint::black_box(f_opt)();
+        assert_eq!(built.rows.len(), MAT_COUNT);
+        assert_eq!(built.trans.len(), TRANS_COUNT);
+        assert_eq!(built.layers.len(), LAYERS_COUNT);
+        assert_eq!(built.sss.len(), SSS_COUNT);
+        assert_eq!(built.porous.len(), POROUS_COUNT);
+
+        let f_geo: fn() -> [(&'static str, f64, f64); GEOLOGY_COUNT] = build_geology_table;
+        let geo = core::hint::black_box(f_geo)();
+        assert_eq!(geo.len(), GEOLOGY_COUNT);
+        assert_eq!(geo[0].0, GEOLOGY_TABLE[0].0);
+
+        type ElasticTable = [(&'static str, f64, f64, f64); ELASTIC_COUNT];
+        let f_el: fn() -> ElasticTable = build_elastic_table;
+        let el = core::hint::black_box(f_el)();
+        assert_eq!(el.len(), ELASTIC_COUNT);
+        assert_eq!(el[0].0, ELASTIC_TABLE[0].0);
+    }
 }

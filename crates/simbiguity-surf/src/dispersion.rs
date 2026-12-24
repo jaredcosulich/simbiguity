@@ -237,4 +237,22 @@ mod tests {
         let l_deep = deep_wavelength(10.0);
         assert!(l_local > 0.0 && l_local < l_deep);
     }
+
+    /// Exercises `angular_frequency` and `deep_wavenumber` directly on valid
+    /// and non-positive inputs and checks round-trip consistency with `wavenumber`.
+    #[test]
+    fn angular_frequency_round_trip_and_invalid_guards() {
+        let f: fn(f64, f64) -> f64 = angular_frequency;
+        assert_eq!(core::hint::black_box(f)(0.0, 5.0), 0.0);
+        assert_eq!(core::hint::black_box(f)(0.2, -1.0), 0.0);
+        assert_eq!(core::hint::black_box(f)(f64::NAN, 5.0), 0.0);
+        let omega = core::hint::black_box(f)(0.25, 8.0);
+        let k_back = wavenumber(omega, 8.0);
+        assert!((k_back - 0.25).abs() < 1e-10, "k_back={k_back}");
+        let dk: fn(f64) -> f64 = deep_wavenumber;
+        assert_eq!(core::hint::black_box(dk)(0.0), 0.0);
+        assert_eq!(core::hint::black_box(dk)(-1.0), 0.0);
+        assert_eq!(core::hint::black_box(dk)(f64::NAN), 0.0);
+        assert!((core::hint::black_box(dk)(omega) - omega * omega / GRAVITY).abs() < 1e-12);
+    }
 }

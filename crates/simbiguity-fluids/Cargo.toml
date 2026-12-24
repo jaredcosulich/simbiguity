@@ -26,6 +26,12 @@ simbiguity-core = { path = "../simbiguity-core", version = "0.5.0" }
 [dev-dependencies]
 simbiguity-core = { path = "../simbiguity-core", version = "0.5.0", features = ["std"] }
 
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# scale down multi-minute instrumented grid sweeps that cannot finish under
+# LLVM coverage counters while keeping full sweeps in normal `cargo test`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
 [[example]]
 name = "fluids_quickstart"
 test = true

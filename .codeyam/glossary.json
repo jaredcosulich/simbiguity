@@ -2533,6 +2533,16 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Replay-only WebGPU compute engine that traces light-space dispersive sun caustic photon maps.",
+    "filePath": "site/js/wgpu-caustic-map.js",
+    "name": "WebGpuCausticEngine",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Public facade driving GPU triangle-traced probes, ReSTIR GI diffuse bounce, glossy reflections, and SVGF denoising.",
     "filePath": "site/js/wgpu-restir-gi.js",
     "name": "WebGpuGiEngine",
@@ -2653,6 +2663,16 @@
       "bvh"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Projects an axis-aligned bounding box onto an arbitrary axis vector, returning (min, max) extents.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "aabb_project",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Aborts any in-flight .hi.sbtex fetch for a binding and clears its fetch handle.",
@@ -3200,7 +3220,7 @@
   },
   {
     "description": "Non-inlined helper uploading a procedural cylinder mesh into a Scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_cyl",
     "tags": [
       "render-wasm"
@@ -3303,6 +3323,16 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Adds hidden bulb and cube player-marker nodes to the house scene for diagnostic overlays.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
+    "name": "add_hidden_player_markers",
+    "tags": [
+      "house",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Builds and attaches the GPU-skinned winter walker, sculpted snowmobile, car, and safety beacon nodes to the ice scene.",
     "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
     "name": "add_ice_load_nodes",
@@ -3381,6 +3411,16 @@
     "testFile": "crates/simbiguity-physics/src/locks.rs"
   },
   {
+    "description": "Accumulates a scaled RGB triple into dst, optionally restricted to a single spectral channel.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_map.rs",
+    "name": "add_masked",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Helper for add_opamp",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_opamp",
@@ -3439,6 +3479,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
     "name": "add_point_lamps",
     "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
+    "description": "Appends a point light source to a surface-weather showcase scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_point_light",
+    "tags": [
+      "render-wasm",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
   },
   {
     "description": "Appends static decorative scenery nodes (table legs, window frame, height posts) for a BreakagePreset.",
@@ -3547,16 +3597,6 @@
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
   },
   {
-    "description": "Adds even/odd row-parity constraint batches to a cloth XPBD grid.",
-    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
-    "name": "add_row_parity_batch",
-    "tags": [
-      "physics",
-      "cloth"
-    ],
-    "testFile": "crates/simbiguity-physics/src/xpbd_grid.rs"
-  },
-  {
     "description": "Builds and places a woven rug prop on the floor if clear of RoomPreset keep-out volumes.",
     "filePath": "crates/simbiguity-props/src/preset/util.rs",
     "name": "add_rug",
@@ -3574,6 +3614,16 @@
       "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Attaches a shadow-map entry for light index with the given frustum size to a showcase scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_shadow",
+    "tags": [
+      "render-wasm",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
   },
   {
     "description": "Builds and places a bookcase prop and registers its interior shelf tiers as clutter PlacementSurfaces.",
@@ -3605,16 +3655,6 @@
     }
   },
   {
-    "description": "Adds an axis-aligned cuboid node spanning min to max with the given PBR material to a scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
-    "name": "add_slab",
-    "tags": [
-      "webgpu-gi",
-      "indirect-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
-  },
-  {
     "description": "Adds a single axis-aligned slab defined by min and max corner vectors to a surface weather scene.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_slab_one",
@@ -3628,7 +3668,7 @@
   },
   {
     "description": "Non-inlined helper uploading a procedural sphere mesh into a Scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_sphere",
     "tags": [
       "render-wasm"
@@ -3655,6 +3695,16 @@
       "motion-blur"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
+    "description": "Appends a directional spotlight source to a surface-weather showcase scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_spot_light",
+    "tags": [
+      "render-wasm",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
   },
   {
     "description": "Adds the rolling terrain, LineOccluder-matched dry-stone wall, and wooden torch stake nodes to the Scene.",
@@ -3695,6 +3745,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Appends a normalized directional sun light to a surface-weather showcase scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_sun_light",
+    "tags": [
+      "render-wasm",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
   },
   {
     "description": "Adds the switch base, posts, lever and knob, all pickable as the switch; returns the lever and knob.",
@@ -5122,11 +5182,12 @@
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
-    "description": "Appends a slice of centre-and-size bevelled boxes into a shared TriMesh.",
+    "description": "Appends multiple bevelled cuboids specified as compact f32 (centre, size) tables into a TriMesh.",
     "filePath": "crates/simbiguity-props/src/lib.rs",
-    "name": "append_bevel_boxes",
+    "name": "append_bevel_boxes_f32",
     "tags": [
-      "props"
+      "props",
+      "mesh"
     ],
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
@@ -6352,6 +6413,16 @@
     "testFile": "crates/simbiguity-life/src/spatial.rs"
   },
   {
+    "description": "Configures realistic Look parameters and optional scale on a showcase scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "apply_look",
+    "tags": [
+      "render-wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
+  },
+  {
     "description": "Applies one RK4 substep of local Lotka-Volterra dynamics per cell while suspending predation inside refuges.",
     "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
     "name": "apply_lv_substep",
@@ -6389,6 +6460,16 @@
       "masked"
     ],
     "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
+    "description": "Folds the mean RGBA8 vertex wear of a mesh onto a Material for coarse probe/GI scenes.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "apply_mean_mesh_wear",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Applies volumetric participating-medium transmittance and in-scattering along a path segment.",
@@ -6489,6 +6570,17 @@
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "apply_packed_charts",
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
+    "description": "Appends quantized wear-derived TraceMaterials after base materials and returns the derived-to-base index mapping.",
+    "filePath": "crates/simbiguity-render/src/trace/wear.rs",
+    "name": "apply_pending_worn_materials",
+    "tags": [
+      "render",
+      "trace",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Applies Leonardo pipe-model tapering across the root segment topology",
@@ -6825,6 +6917,16 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies normalized [dust, worn, smudge, tint] wear weights onto a Material matching the PBR shaders.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "apply_wear_to_material",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Applies `masks` to `base`, thinning clearcoat, breaking up anisotropy, roughening fingerprints, growing rust crust and settling dust on top. `bare_albedo` is the exposed substrate colour revealed where varnish or finish wears through on edges.",
@@ -7171,6 +7273,17 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Buckets a worn mesh's triangles into a 4x4 wear quantization grid and assigns derived TraceMaterial slots.",
+    "filePath": "crates/simbiguity-render/src/trace/wear.rs",
+    "name": "assign_worn_triangle_materials",
+    "tags": [
+      "render",
+      "trace",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Derives fundamental tidal astronomical angles s, h, p, N, p' from lunar_arguments.",
     "filePath": "crates/simbiguity-sky/src/tides.rs",
     "name": "astro_angles",
@@ -7263,7 +7376,7 @@
   },
   {
     "description": "Attaches a caller-owned GPUTexture directly to an executor texture slot without destroying caller resources.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "attachExecutorExternalTexture",
     "tags": [
       "webgpu-renderer"
@@ -7272,7 +7385,7 @@
   },
   {
     "description": "Attaches a GPU-resident 3D texture to a WebGPUExecutor volume slot without CPU readback or redundant bind-group cache invalidation.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "attachExecutorExternalVolume",
     "tags": [
       "gpu-sim",
@@ -8992,6 +9105,16 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes lived-in per-vertex wear once across all ten rooms of the house scene using corridor walking paths.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_wear.rs",
+    "name": "bake_house_wear",
+    "tags": [
+      "house",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Bakes the 256x256 ice surface albedo (bubbles, cracks, snow-ice, polar floes) and crack normal map.",
     "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
     "name": "bake_ice_surface_textures",
@@ -9201,6 +9324,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Bakes scene-wide lived-in wear into scene.mesh_wear for the given WearInputs and returns WearStats.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "bake_scene_wear",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Bakes the procedural snow-dusted boreal granite shoreline albedo texture.",
     "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
     "name": "bake_shore_texture",
@@ -9342,6 +9475,16 @@
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "bake_water_textures",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes per-vertex wear geometry factors once and bakes initial scene.mesh_wear, returning a reusable WearGeometry cache.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "bake_wear_geometry",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
@@ -9727,6 +9870,17 @@
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
   },
   {
+    "description": "Interpolates spectral reflectance basis functions and D65 illuminant power at wavelength nm from the hero LUT.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "basis_and_d65",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Interpolates the reflectance-safe sRGB spectral basis and normalised CIE D65 factor at a given wavelength in one grid lookup.",
     "filePath": "crates/simbiguity-colour/src/uplift.rs",
     "name": "basis_and_d65_at",
@@ -9735,6 +9889,17 @@
       "spectral-photo"
     ],
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Evaluates spectral basis and D65 at wavelength nm using the cached HeroLut on std hosts or direct math on wasm.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "basis_and_d65_fast",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Interpolates the three reflectance-safe linear-sRGB basis functions at a given wavelength clamped to 380-780 nm.",
@@ -10263,6 +10428,16 @@
     "description": "Helper: a bevelled box of `size` centred at `centre`.",
     "filePath": "crates/simbiguity-props/src/lib.rs",
     "name": "bevel_box",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Builds a closed bevelled cylinder along +Y centred at the origin via TriMesh::lathe.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "bevel_cyl",
+    "tags": [
+      "props",
+      "mesh"
+    ],
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
@@ -11313,18 +11488,6 @@
     "testFile": "site/js/simbiguity-soundscape.test.js"
   },
   {
-    "description": "Wires pointer lock, keyboard, touch, and click controls for the walkable room demo.",
-    "filePath": "site/demos/walk/demo.js",
-    "name": "bindWalkInputs",
-    "scenarios": [
-      "walk-soundscape-enabled-on-pine-ramp"
-    ],
-    "tags": [
-      "soundscape",
-      "walk"
-    ]
-  },
-  {
     "description": "Tracks WASD / arrow walk keys on `win` and calls `onStartWalk` on the first key down.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "bindWalkKeys",
@@ -11802,6 +11965,16 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
+  },
+  {
+    "description": "Returns the ISO 105-B02 Blue Wool just-noticeable-fade cumulative light dose in megalux-hours.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "blue_wool_jnf_mlux_h",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "A light-dose rate law scaled to a just noticeable fade at a Blue Wool grade's dose.",
@@ -12958,12 +13131,12 @@
     "testFile": "site/demos/perception/state.test.js"
   },
   {
-    "description": "Builds the acoustic layout, trace-scene, and photo-mode prototype methods for the House bridge class.",
+    "description": "Builds acoustic layout, trace, lived-in wear, and Photo Mode bridge methods for the ten-room house WASM wrapper.",
     "filePath": "site/js/house-bridge.js",
-    "name": "buildHouseTraceAndAudioMethods",
+    "name": "buildHouseTraceAndPhotoMethods",
     "tags": [
-      "soundscape",
-      "house"
+      "house",
+      "bridge"
     ],
     "testFile": "site/js/house-bridge.test.js"
   },
@@ -13190,6 +13363,17 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Builds the bind-group entry list for pathtrace.wgsl including optional caustic map texture and sampler bindings.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "buildPhotoBindGroupEntries",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
   },
   {
     "description": "Builds the Picture axis card view model (headline, status, metric rows, note) for the engine status scorecard.",
@@ -14306,7 +14490,7 @@
   },
   {
     "description": "Constructs and settles the pinned XPBD cloth curtain beside the flagship room east window.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
     "name": "build_curtain",
     "tags": [
       "flagship-room",
@@ -14534,6 +14718,16 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Const-constructs the compact elastic mechanics lookup table (Young's modulus, density, loss factor) from the material catalog.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "build_elastic_table",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Builds an octahedron mesh used for self-lit glowing wind-carried wildfire ember particles.",
@@ -14851,6 +15045,16 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Const-constructs the compact geological lookup table (erodibility, talus angle) from the material catalog.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "build_geology_table",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Helper build geometric cdf supporting fast-path Werner slab transport for flat bedrock, zero obstacles, uniform u*, and cardinal X-aligned wind (wz == 0).",
@@ -15584,6 +15788,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
+    "description": "Const-constructs compact optical, transmissive, subsurface, layer, and porosity tables for renderer WASM builds.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "build_optical_tables",
+    "tags": [
+      "materials",
+      "compact",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Builds a compact unit sphere mesh shared by fireflies, star tiers, moon disk, and torch flame.",
@@ -17574,6 +17789,17 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Builds a subdivided unit floor slab mesh whose top face grid captures walking lanes and corner dust wear.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_wear.rs",
+    "name": "build_wear_floor_mesh",
+    "tags": [
+      "house",
+      "wear",
+      "mesh"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Builds the furnished sitting room with a framed window, cloth curtain, outdoor sill, paving and garden wall, rain-on-glass pane and meadow.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_room_build.rs",
     "name": "build_weather_room",
@@ -18635,6 +18861,16 @@
     "testFile": "crates/simbiguity-physics/src/mesh_collider_tests.rs"
   },
   {
+    "description": "Builds a lathed capsule mesh with rounded endcaps for subsurface scattering scenes.",
+    "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+    "name": "capsule_mesh",
+    "tags": [
+      "render-wasm",
+      "sss"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
     "description": "The caption under the material library picture for a view, falling back to the gallery's.",
     "filePath": "site/demos/material-library/state.js",
     "name": "captionFor",
@@ -18841,6 +19077,17 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Determines whether a node casts an opaque shadow map silhouette, excluding transmissive glass when a caustic map is active.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "casts_shadow_for",
+    "tags": [
+      "render",
+      "shadows",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Creates a transmissive catalog glass or water Material with roughness, IOR, and Beer-Lambert attenuation.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "cat_glass",
@@ -18876,6 +19123,36 @@
       "render-wasm"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Returns the material catalog id at index without linking the full material table into WASM.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "catalog_id",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Returns the stable catalog index for a material id without linking the full material table.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "catalog_index",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Returns the number of entries in the material catalog without linking the full table.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "catalog_len",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Convenience wrapper over render_material for built-in catalog material ids, falling back cleanly to raw concrete if an id is unknown.",
@@ -19019,6 +19296,16 @@
     "testFile": "crates/simbiguity-optics/src/spectral.rs"
   },
   {
+    "description": "Selects whether the caustic ratio map shares t_projMap or uses a dedicated texture slot.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "caustic_texture_slot",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "The cube root of a positive number.",
     "filePath": "crates/simbiguity-colour/src/difference.rs",
     "name": "cbrt",
@@ -19080,6 +19367,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes clamped ceiling division ceil(a / b) in [1, max] for room shell quad tessellation.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "ceil_div",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/shell.rs"
   },
   {
     "description": "Computes no_std ceiling of an f64 value using floor.",
@@ -24790,6 +25087,16 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Builds the encoded ten-room acoustic layout from level geometry, doors, and furniture absorption.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+    "name": "collect_house_acoustic",
+    "tags": [
+      "house",
+      "acoustics"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_acoustic.rs"
+  },
+  {
     "description": "Gathers instanced leaf transforms for focal, storm-sapling, and competitor canopies with parent-branch sway and high-frequency twig flutter.",
     "filePath": "crates/simbiguity-plants-wasm/src/scene_build.rs",
     "name": "collect_leaf_instances",
@@ -26257,6 +26564,28 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Computes cosine-weighted daylight factor (0..=1) at a surface point through room windows or open sky.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "compute_daylight_factor",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
+    "description": "Computes cosine-weighted daylight factor against pre-extracted WindowRect portals and an Occluder.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "compute_daylight_factor_rects",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Evaluates per-bridge transitive input digests against cached stamps to select which WASM bridges require rebuilding.",
     "filePath": "scripts/build-site-cache.py",
     "name": "compute_dirty_bridges",
@@ -26843,6 +27172,17 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Computes cosine-weighted hemisphere ambient openness at a mesh vertex via deterministic ray casts.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "compute_vertex_ao",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Recomputes MikkTSpace-style orthogonal vertex tangents and handedness from simplified mesh positions, normals, and UVs.",
     "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
     "name": "compute_vertex_tangents",
@@ -27150,15 +27490,6 @@
       "sky"
     ],
     "testFile": "crates/simbiguity-sky/src/tides.rs"
-  },
-  {
-    "description": "Consumes and resets the WebGPU executor static-segment cache miss flag.",
-    "filePath": "site/js/webgpu-executor.js",
-    "name": "consumeExecutorSegmentMiss",
-    "tags": [
-      "webgpu-renderer"
-    ],
-    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Consumes indented YAML lines belonging to an active job env map or multiline needs list.",
@@ -27782,6 +28113,36 @@
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
+    "description": "Const-counts catalog materials that carry elastic mechanics data.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_elastic",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Const-counts catalog materials that carry geological properties.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_geology",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Const-counts total dielectric/coating layers across the material catalog.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_layers",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
     "description": "Counts mesh vertex, index, and surface payload bytes inside a SEC_MESHES wire section.",
     "filePath": "crates/simbiguity-render/src/wire/mirror.rs",
     "name": "count_meshes_payload",
@@ -27814,6 +28175,16 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Const-counts catalog materials with porosity/wetting data.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_porous",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
     "description": "Recursively counts target script executions reachable from one shell command up to depth 3.",
     "filePath": "repo-rules/src/ci_workflow_audit.rs",
     "name": "count_script_invocations_in_cmd",
@@ -27832,6 +28203,16 @@
       "wire"
     ],
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
+  },
+  {
+    "description": "Const-counts catalog materials with subsurface scattering profiles.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_sss",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Counts clipmap atlas payload bytes inside a SEC_TERRAIN wire section.",
@@ -27853,6 +28234,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_proof.rs"
+  },
+  {
+    "description": "Const-counts catalog materials with optical transmission parameters.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "count_trans",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Counts interior pixels that exceed 3x their 3x3 neighbourhood median above TWINKLE_LUMA_FLOOR in some post-warmup frame while changing state across frames.",
@@ -28144,6 +28535,46 @@
       "demo"
     ],
     "testFile": "site/demos/flagship-room/draw-queue.test.js"
+  },
+  {
+    "description": "Creates the WebGPU compute bind group connecting scene buffers, accumulator, and ratio texture for caustic_photons.wgsl.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "createCausticBindGroup",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
+    "description": "Creates the bind-group layout and clear/trace/resolve compute pipelines for caustic_photons.wgsl.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "createCausticLayoutAndPipelines",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
+    "description": "Allocates the fixed-point atomic photon accumulator buffer and rgba16float ratio texture for caustic maps.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "createCausticTargets",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
+    "description": "Allocates opportunistic GPU timestamp-query resources for measuring caustic rebuild duration.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "createCausticTimestampResources",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
   },
   {
     "description": "Manages the GPU `GpuCausticsSim` lifecycle, texture hand-off, and DOM path badge.",
@@ -28683,18 +29114,6 @@
     "testFile": "site/js/house-bridge.test.js"
   },
   {
-    "description": "Creates rebuildForSeed and go navigation handlers for the House 3D demo.",
-    "filePath": "site/demos/house/demo.js",
-    "name": "createHouseNavigation",
-    "scenarios": [
-      "house-walk-down-the-row-of-doorways"
-    ],
-    "tags": [
-      "guided-tours",
-      "house-demo"
-    ]
-  },
-  {
     "description": "Creates the lazy, gesture-gated soundscape controller with door-portal synchronization for the house demo.",
     "filePath": "site/demos/house/sound.js",
     "name": "createHouseSoundController",
@@ -28783,6 +29202,16 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/state.test.js"
+  },
+  {
+    "description": "Constructs the initial per-executor WebGPU resource, uniform bank, and render-pass tracking state.",
+    "filePath": "site/js/wgpu-lifecycle.js",
+    "name": "createInitialWgpuState",
+    "tags": [
+      "webgpu",
+      "executor"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Tracks per-input event-to-estimated-present latency by coalescing pointermoves, consuming pending inputs before frame encoding, recording GPU completion, and snapping to the next rAF vsync plus one refresh interval.",
@@ -28907,6 +29336,17 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Allocates a 1x1 neutral white rgba16float fallback texture and linear-clamp sampler for inactive caustics.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "createNeutralCausticBinding",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
+  },
+  {
     "description": "Allocates 1x1 neutral placeholder textures so unbound Group 1 texture slots remain valid.",
     "filePath": "site/js/wgpu-resources.js",
     "name": "createNeutralResources",
@@ -28972,6 +29412,17 @@
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "createPaddockController",
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Opportunistically creates a WebGpuCausticEngine for Photo Mode on the given WebGPU device.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "createPhotoCausticEngine",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
   },
   {
     "description": "Initializes the mutable controller state and lifecycle callbacks backing createAutoPhotoMode.",
@@ -32430,6 +32881,16 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Deposits unoccluded direct-sun baseline energy into a caustic map texel index.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_map.rs",
+    "name": "deposit_uncovered_idx",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Applies exact mass-conserving impact splash reptation distributing 8 percent to each accessible cardinal neighbour.",
     "filePath": "crates/simbiguity-aeolian/src/werner.rs",
     "name": "deposit_with_splash",
@@ -32717,6 +33178,16 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Safely destroys GPU buffers, textures, and timestamp query sets owned by a WebGpuCausticEngine.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "destroyCausticEngineResources",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Releases GPU buffers owned by a segment culling compute dispatch.",
     "filePath": "site/js/wgpu-cull.js",
     "name": "destroyCullResources",
@@ -32759,6 +33230,16 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Tears down and releases all GPU buffers, textures, caustic engine, and query sets held by a WebGpuPhotoExecutor.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "destroyPhotoExecutor",
+    "tags": [
+      "webgpu",
+      "photo"
+    ],
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Releases GPU buffers and bind groups owned by one cached segment (deferring `.destroy()` when `exec` is active).",
     "filePath": "site/js/wgpu-bundles.js",
     "name": "destroySegmentGpuResources",
@@ -32785,7 +33266,7 @@
   },
   {
     "description": "Detaches an external texture from a WebGPUExecutor slot without destroying it and invalidates the Group 1 bind-group cache.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "detachExecutorExternalTexture",
     "tags": [
       "webgpu-renderer",
@@ -32795,7 +33276,7 @@
   },
   {
     "description": "Detaches an externally owned 3D volume texture from a WebGPUExecutor slot without destroying the caller texture.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "detachExecutorExternalVolume",
     "tags": [
       "gpu-sim",
@@ -33295,6 +33776,17 @@
     "testFile": "site/js/wgpu-perf.test.js"
   },
   {
+    "description": "Handles the WebGPU command-buffer opcode that triggers a light-space caustic photon map pass.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchBuildCausticMapOp",
+    "tags": [
+      "webgpu",
+      "caustics",
+      "dispatch"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Dispatches one decoded render command against a WebGL2Executor instance, including baked atlas uploads.",
     "filePath": "site/js/webgl2-dispatch.js",
     "name": "dispatchCommand",
@@ -33610,6 +34102,17 @@
     "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
     "name": "dist2_point_seg",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Returns squared Euclidean distance from a 2D XZ point to a 2D line segment.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "dist2_to_segment_2d",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Euclidean distance between two `N`-dimensional points.",
@@ -37412,6 +37915,16 @@
     "testFile": "site/js/engines/optics.test.js"
   },
   {
+    "description": "Encodes optional clear_caustics, trace_photons, and resolve_ratio compute passes onto a GPUCommandEncoder.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "encodeCausticPasses",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Encodes SVGF temporal accumulation and four variance-guided edge-stopping a-trous wavelet passes.",
     "filePath": "site/js/wgpu-restir-gi-passes.js",
     "name": "encodeDenoisePasses",
@@ -38139,6 +38652,16 @@
     "testFile": "site/js/texture-residency.test.js"
   },
   {
+    "description": "Lazily initializes and caches a WebGpuCausticEngine instance on a WebGPUExecutor.",
+    "filePath": "site/js/wgpu-caustic-map.js",
+    "name": "ensureExecutorCausticEngine",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Lazily creates and caches exec.giEngine once so zero-copy trace views and parallel startup compile share one engine.",
     "filePath": "site/js/wgpu-restir-gi.js",
     "name": "ensureExecutorGiEngine",
@@ -38151,7 +38674,7 @@
   },
   {
     "description": "Lazily creates or resizes the WebGPUExecutor screen depth texture and view to match canvas dimensions.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "ensureExecutorScreenDepth",
     "tags": [
       "webgpu-renderer"
@@ -38160,7 +38683,7 @@
   },
   {
     "description": "Allocates or resizes a WebGPU render target for an id/size/format tuple and invalidates the Group 1 bind-group cache when replacing an old target.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "ensureExecutorTarget",
     "tags": [
       "webgpu-renderer",
@@ -39588,6 +40111,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Evaluates a summarized walkable-world benchmark report against streaming slice and frame-time targets.",
+    "filePath": "scripts/browser-bench/world-walk.js",
+    "name": "evaluateWorldWalkTargets",
+    "tags": [
+      "bench",
+      "world"
+    ],
+    "testFile": "site/js/world-walk.test.js"
+  },
+  {
     "description": "Evaluates per-bridge WASM byte deltas, percentage growth, and advisory-threshold flags across a batch of before/after pairs.",
     "filePath": "repo-rules/src/wasm_profile.rs",
     "name": "evaluate_bridge_size_growth",
@@ -40066,6 +40599,17 @@
     "testFile": "crates/simbiguity-anim/src/spring.rs"
   },
   {
+    "description": "Checks whether the current directional sun shadow pass should omit transmissive nodes because caustics handle them.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "exclude_transmissive_for_sun",
+    "tags": [
+      "render",
+      "shadows",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Checks that no *-wasm bridge crate or transitive runtime/build dependency is excluded by the build-site static check.",
     "filePath": "repo-rules/src/build_site.rs",
     "name": "excluded_wasm_dependency_violations",
@@ -40148,6 +40692,16 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Evaluates clamped saturating exponential response 1 - exp(-x) in [0, 1].",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "exp_sat",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Horner-evaluated Taylor series for e^r on the reduced interval.",
@@ -40873,6 +41427,16 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
+  },
+  {
+    "description": "Decodes an IEEE-754 binary16 half-float u16 bit pattern into a JavaScript number.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "f16ToF32",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
   },
   {
     "description": "Decodes an IEEE-754 half-precision float word from an rgba16float GPU readback buffer into float32.",
@@ -43265,6 +43829,16 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Finalizes orthographic light-space frame matrices and texel dimensions for caustic photon projection.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "finalize_frame",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Validates top-level invariants (non-empty cases, stateless reason) and builds a GoldenFile.",
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "finalize_golden_file",
@@ -43495,6 +44069,16 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Looks up (youngs_modulus_pa, density_kg_m3, loss_factor) for a catalog material from the compact elastic table.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "find_elastic_mechanics",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
     "description": "Searches for a distinct cortical lesion (border-straddling or blind-spot-masked) producing the same visual-field scotoma.",
     "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
     "name": "find_equivalent_lesions",
@@ -43503,6 +44087,16 @@
       "retinotopy"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Looks up (erodibility, talus_angle_rad) for a catalog material from the compact geology table.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "find_geology",
+    "tags": [
+      "materials",
+      "compact"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Conditional 2D marginal-conditional warp & interpolant matching `powitacq_rgb::Marginal2D<Dimension>`. Bisection interval finder matching `powitacq::find_interval`.",
@@ -43550,6 +44144,17 @@
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "find_max_sample",
     "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
+    "description": "Looks up the compact OpticalMaterial view of a catalog material without linking full mechanics/citation tables.",
+    "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "name": "find_optical",
+    "tags": [
+      "materials",
+      "compact",
+      "optics"
+    ],
+    "testFile": "crates/simbiguity-materials/src/compact.rs"
   },
   {
     "description": "Helper for find_pairs_broadphase",
@@ -43616,6 +44221,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Finds the first active directional Sun light direction from a scene's light slice.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "find_sun_direction",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Lists every scanned realtime_budget test lacking serial coverage across CI, check-all.sh, or editor.json testRunners.",
@@ -44308,6 +44923,16 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Records frame duration, refreshes quality/HUD readouts, and syncs the caustics status line after a draw.",
+    "filePath": "site/demos/flagship-room/draw-queue.js",
+    "name": "finishDrawReadouts",
+    "tags": [
+      "flagship-room",
+      "hud"
+    ],
+    "testFile": "site/demos/flagship-room/draw-queue.test.js"
+  },
+  {
     "description": "Executes the first-picture draw, emits flagship:first-picture and flagship:ready performance marks, replays optional governor hashes, settles RT GI, and starts surface streaming.",
     "filePath": "site/demos/flagship-room/quality.js",
     "name": "finishInitialFlagshipBoot",
@@ -44882,6 +45507,17 @@
       "chemistry"
     ],
     "testFile": "site/js/chart-canvas.test.js"
+  },
+  {
+    "description": "Fits the orthographic light-space caustic projection frame from a packed WGPT binary scene buffer.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "fitCausticFrameFromWgpt",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
   },
   {
     "description": "Runs a deterministic coarse-to-fine 1D grid search for optimal scalar channel base colour minimising log-space BRDF error.",
@@ -46642,6 +47278,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
+    "description": "Hashes a slice of f64 values (normalizing -0.0 to +0.0) into an FNV-1a accumulator for caustic cache keys.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "fnv_f64_slice",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Mixes a slice of f64 values normalizing negative zero into a running 64-bit FNV-1a shadow-view fingerprint.",
     "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
     "name": "fnv_f64s",
@@ -46660,6 +47306,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Mixes one u64 word into a 64-bit FNV-1a hash state.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "fnv_u64",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Returns the world-space placement offset of the focal tree for each garden showcase scene.",
@@ -48316,6 +48972,26 @@
     "testFile": "site/demos/rivers/format.test.js"
   },
   {
+    "description": "Formats the lived-in Age slider value (0..=100 years) into a concise HUD label.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "formatWearAgeLabel",
+    "tags": [
+      "flagship-room",
+      "wear"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Formats the lived-in Use slider value (0..=1) into a concise HUD label.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "formatWearUseLabel",
+    "tags": [
+      "flagship-room",
+      "wear"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Formats meteorological wind-from degrees with its eight-point compass abbreviation.",
     "filePath": "site/demos/dunes/controls.js",
     "name": "formatWindDir",
@@ -48362,6 +49038,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Formats the caustics HUD status string without pulling core::fmt::float into WASM.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "format_caustics_hud",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Formats a [`ColorCheckerReport`] as a human-readable CLI summary.",
@@ -49942,6 +50628,16 @@
     }
   },
   {
+    "description": "Returns structured live caustic map statistics and rebuild timing for a WebGPUExecutor.",
+    "filePath": "site/js/wgpu-caustic-map.js",
+    "name": "getExecutorCausticStats",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Lazily evaluates and caches the natural wingbeat frequency and wing-loading comparison table across all four bird presets.",
     "filePath": "site/demos/gaits/demo.js",
     "name": "getFlyFreqTable",
@@ -49953,6 +50649,16 @@
       "locomotion",
       "gaits-demo"
     ]
+  },
+  {
+    "description": "Returns structured CPU caustic map telemetry (active state, resolution, backend) from a WebGL2Executor.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "getGlCausticStats",
+    "tags": [
+      "webgl2",
+      "caustics"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Packages ServiceWorkerGlobalScope handles (store, clients, caches, scope, fetch) for sw-ops helpers.",
@@ -51079,6 +51785,17 @@
       "spectral-photo"
     ],
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Computes clamped LUT indices and interpolation fraction for wavelength nm on the hero spectral grid.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "grid_lerp",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Sorted, de-duplicated cut positions along a wall and up it: the wall's ends plus every opening edge.",
@@ -53177,6 +53894,17 @@
     "testFile": "crates/simbiguity-neurons/src/axon.rs"
   },
   {
+    "description": "Generates deterministic quasi-random (u1, u2) hemisphere sample pairs rotated by a per-vertex hash.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "hemisphere_uv",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Builds the ergonomic JavaScript API over a verified hemodynamics WASM Bridge instance.",
     "filePath": "site/js/engines/hemodynamics.js",
     "name": "hemodynamicsApi",
@@ -53465,6 +54193,17 @@
       "spectral-photo"
     ],
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Samples stratified hero-wavelength triples from uniform parameter u using fast LUT or direct formula.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "hero_wavelengths_fast",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Duration `τ` (s) of a Hertzian impact pulse: `τ = 2.94 · δ_max / v`. Hard contacts (steel on stone, glass on granite) last tenths of a millisecond; soft contacts (on wool carpet) last tens of milliseconds.",
@@ -54181,6 +54920,28 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "WASM export returning the RGBA8 lived-in vertex wear byte count (4 * vertex_count, or 0 when absent) for house mesh i.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_mesh_wear_len",
+    "tags": [
+      "house",
+      "wasm",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to packed RGBA8 per-vertex lived-in wear bytes for house mesh i.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_mesh_wear_ptr",
+    "tags": [
+      "house",
+      "wasm",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Bridge export: builds the ten-room house view and returns a handle, never 0.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_new",
@@ -54329,6 +55090,17 @@
     "name": "house_set_head_bob",
     "tags": [
       "house-culling"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "WASM export updating house-wide lived-in wear age (0..=100 years) and use level (0..=1).",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_set_lived_in",
+    "tags": [
+      "house",
+      "wasm",
+      "wear"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
@@ -55766,6 +56538,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Infers a WearFamily classification from a Material's physical properties when no explicit tag is set.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "infer_wear_family",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Computes electric potential V = p·d / (4πσ|d|³) of a current dipole in an infinite homogeneous conductor.",
     "filePath": "crates/simbiguity-bioelectric/src/dipole.rs",
     "name": "infinite_medium_potential",
@@ -56605,6 +57387,26 @@
       "worker"
     ],
     "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Installs texture, streamed-mipmap, volume, readback, target, and program prototype methods on WebGL2Executor.",
+    "filePath": "site/js/webgl2-executor-methods.js",
+    "name": "installWebGL2ExecutorMethods",
+    "tags": [
+      "webgl2",
+      "executor"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Installs GI, segment, readback, external-attachment, and render-target prototype methods on WebGPUExecutor.",
+    "filePath": "site/js/wgpu-executor-methods.js",
+    "name": "installWgpuExecutorMethods",
+    "tags": [
+      "webgpu",
+      "executor"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Exposes lightweight telemetry and scripted walk controls on globalThis.__worldBench for browser tests.",
@@ -58004,6 +58806,16 @@
       "justification": "Spawns live cargo package/info/publish subprocesses against crates.io; pure parsing, retry, and ordering logic in publish.rs is unit-tested in xtask/src/publish_tests.rs.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Reports whether a scene node is eligible to receive baked lived-in vertex wear.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "is_wear_node",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Returns true when a YAML run value header introduces a literal or folded block scalar.",
@@ -59477,6 +60289,26 @@
     "testFile": "crates/simbiguity-plants/src/rings.rs"
   },
   {
+    "description": "Builds a lathed TriMesh from a compact f32 (radius, y) profile table.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "lathe_f32",
+    "tags": [
+      "props",
+      "mesh"
+    ],
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Builds a lathed TriMesh from a compact f32 (radius, y) profile with a vertical y_scale factor.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "lathe_f32_scaled",
+    "tags": [
+      "props",
+      "mesh"
+    ],
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Revolves a 2D (y, radius) profile into a triangulated 3D glass hourglass or funnel mesh.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "lathe_mesh",
@@ -60773,6 +61605,16 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
+  },
+  {
+    "description": "Computes cumulative daylight exposure in megalux-hours under museum conservation reciprocity.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "light_dose_mlux_h",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Computes photosynthetic light-response growth multiplier from relative irradiance and species shade tolerance.",
@@ -64224,6 +65066,17 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "Lazily initializes and returns the static HeroLut spectral lookup table.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "lut",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Formats a lux figure with precision by size: whole above 10, one decimal above 1, two below.",
     "filePath": "site/demos/indirect/readouts.js",
     "name": "lux",
@@ -66613,6 +67466,17 @@
     "testFile": "crates/simbiguity-render/src/skinning.rs"
   },
   {
+    "description": "Resolves a material catalog id to its u16 acoustic material index, defaulting to 0.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+    "name": "mat_idx",
+    "tags": [
+      "house",
+      "acoustics",
+      "materials"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_acoustic.rs"
+  },
+  {
     "description": "Resolves a catalog material identifier to its u16 index with zero fallback for flagship acoustic layout encoding.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
     "name": "mat_idx",
@@ -67216,6 +68080,17 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Measures WebGPU air-on vs air-off GPU frame timestamp deltas across Flagship Noon and Landscape Morning.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "measureAirAb",
+    "tags": [
+      "bench",
+      "air",
+      "webgpu"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Runs browser demo-variant measurements across a bounded worker pool so full-catalog sweeps complete reliably.",
@@ -67886,12 +68761,6 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
-    "description": "Looks up a house scene mesh by handle and index and returns a raw buffer pointer via a non-generic function pointer.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "mesh_ptr",
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
-  },
-  {
     "description": "Resolves an opaque MeadowScene handle and mesh id into a shared Mesh reference.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
     "name": "mesh_ref",
@@ -67902,9 +68771,14 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
-    "description": "Looks up a house scene mesh by handle and index and returns an integer count or error status via a non-generic function pointer.",
+    "description": "Looks up a house mesh buffer pointer and byte/element count by kind (vertices, indices, skinning, or wear).",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "mesh_stat",
+    "name": "mesh_slice",
+    "tags": [
+      "house",
+      "wasm",
+      "mesh"
+    ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
@@ -68152,6 +69026,17 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Computes the shortest horizontal distance in metres from (x, z) to any walking-traffic polyline.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "min_traffic_distance",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Computes minimum sustained flight speed sqrt(2 * W / (rho * S * CL_max)) from mass, wing area, air density, and maximum lift coefficient.",
     "filePath": "crates/simbiguity-locomotion/src/fly/aero.rs",
     "name": "minimum_flight_speed",
@@ -68360,6 +69245,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Linearly blends a 3-component f32 colour in place toward target b by factor t.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "mix3_f32",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Adds one sound into another from a sample offset, growing the buffer if the added sound runs past its end.",
@@ -70904,6 +71799,28 @@
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
+    "description": "Interpolates CIE observer linear-sRGB conversion weights at wavelength nm from the hero LUT.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "observer_weight",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
+    "description": "Evaluates CIE observer RGB weights at wavelength nm via the cached HeroLut or direct computation.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "observer_weight_fast",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Non-generic f64 getter helper for OceanWorld WASM bridge exports.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "ocean_f64",
@@ -72301,6 +73218,16 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Packs the 96-byte CausticParams uniform buffer for the caustic photon compute passes.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "packCausticParams",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
   },
   {
     "description": "Packs the 192-byte caustics compute uniform buffer including sun direction, dispersion indices, and Fresnel transmittance.",
@@ -78425,7 +79352,7 @@
   },
   {
     "description": "Places the brass curtain rail, wall brackets and dynamic linen cloth curtain in the flagship scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
     "name": "place_curtain_and_rail",
     "tags": [
       "flagship-room",
@@ -78509,12 +79436,6 @@
       "flagship-room",
       "props"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
-  },
-  {
-    "description": "Places a procedural prop at a world position and yaw angle in the flagship scene, optionally adding mesh colliders.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
-    "name": "place_prop_at",
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
@@ -80251,6 +81172,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Computes the total Euclidean length in metres of a 2D walking-traffic polyline.",
+    "filePath": "crates/simbiguity-props/src/traffic.rs",
+    "name": "polyline_length",
+    "tags": [
+      "props",
+      "traffic"
+    ],
+    "testFile": "crates/simbiguity-props/src/traffic.rs"
   },
   {
     "description": "Builds an elliptical horizontal disc mesh with radial UVs for the garden pond and stone rim.",
@@ -82371,7 +83302,7 @@
     "description": "Serial pressure projection path compiled only for single-threaded wasm32-unknown-unknown to avoid dyn Executor codegen bloat.",
     "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
     "name": "project_with_preconditioner_serial",
-    "testFile": "site/js/engines/determinism.test.js"
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Projects a MAC velocity field with target divergence sources using SIMD RHS assembly.",
@@ -83170,6 +84101,17 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Appends corridor walking-traffic centre-line polylines extracted from room keep-out AABBs for lived-in wear baking.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
+    "name": "push_corridor_traffic_paths",
+    "tags": [
+      "house",
+      "wear",
+      "furnishing"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Appends the Per-Crate Line Coverage Markdown table to the coverage report.",
     "filePath": "xtask/src/coverage_report.rs",
     "name": "push_crate_table",
@@ -83721,13 +84663,15 @@
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
   },
   {
-    "description": "Appends a table of point lights from compact f32 descriptors into a Scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
-    "name": "push_point_lights",
+    "description": "Records an opaque PBR node with non-zero RGBA8 vertex wear bytes for deferred TraceScene material bucketing.",
+    "filePath": "crates/simbiguity-render/src/trace/wear.rs",
+    "name": "push_pending_worn_mesh",
     "tags": [
-      "render-wasm"
+      "render",
+      "trace",
+      "wear"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Uploads a procedural Prop by value and appends it to the house RoomFixtures table",
@@ -84034,6 +84978,16 @@
       "render"
     ],
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Appends the base-10 ASCII digits of a u64 directly onto a String buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_frame.rs",
+    "name": "push_u64_dec",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Appends a JSON unsigned integer field to the readout string buffer.",
@@ -85831,11 +86785,33 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Invokes the flagship WASM CPU caustic map tracer and returns a copied RGBA Float32Array for WebGL2 fallback.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipCausticMapCpu",
+    "tags": [
+      "flagship",
+      "bridge",
+      "caustics"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Reads encoded render command stream words from Flagship WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipCommands",
     "tags": [
       "taa-upscaler"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Copies per-vertex RGBA8 lived-in wear byte streams from flagship WASM memory for every worn mesh.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipMeshWears",
+    "tags": [
+      "flagship",
+      "bridge",
+      "wear"
     ],
     "testFile": "site/js/flagship-bridge.test.js"
   },
@@ -87060,6 +88036,16 @@
       "sbmesh"
     ],
     "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
+  },
+  {
+    "description": "Copies an rgba16float caustic ratio texture back to CPU memory as a Float32Array.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "readbackCausticRatioRgba",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
   },
   {
     "description": "Dioptre power of reading glasses that let an eye with near point p read at 25 cm: P = 1/0.25 − 1/p, so a 1 m near point needs +3 D.",
@@ -90354,6 +91340,17 @@
     "testFile": "site/integration/realism-capture.test.js"
   },
   {
+    "description": "Browser-side WebGPU Dawn runner executing air_inject.wgsl and air_integrate.wgsl parity passes.",
+    "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+    "name": "renderWgslAirParityInPage",
+    "tags": [
+      "shader-parity",
+      "air",
+      "webgpu"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Browser-side Dawn WebGPU runner evaluating composite.wgsl post-processing stages into rgba32float.",
     "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
     "name": "renderWgslCompositeParityInPage",
@@ -90849,6 +91846,28 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM export tracing the CPU light-space RGBA f32 caustic ratio map for the WebGL2 fallback path.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_caustic_map_cpu",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to the CPU caustic ratio map float buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_caustic_map_cpu_ptr",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Returns pointer to the latest encoded draw-command words for a flagship handle.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_commands_ptr",
@@ -90990,6 +92009,28 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM export returning the RGBA8 lived-in vertex wear byte count for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_mesh_wear_len",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to packed RGBA8 per-vertex lived-in wear bytes for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_mesh_wear_ptr",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Allocates a new flagship period room view and returns its handle (never 0).",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_new",
@@ -91082,6 +92123,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM export toggling volumetric light shafts in the air on a flagship view.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_set_air",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "WASM export toggling baked lighting versus live irradiance probes on a flagship view.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
     "name": "render_flagship_set_bake_enabled",
@@ -91109,6 +92161,17 @@
     "description": "WASM export updating live per-light and sky scale multipliers on both direct lights and baked channels.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
     "name": "render_flagship_set_light_scales",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export updating flagship room lived-in age_years and use_level and restyling cached vertex wear in place.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_set_lived_in",
+    "tags": [
+      "render-wasm",
+      "flagship",
+      "wear"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -94192,7 +95255,7 @@
   },
   {
     "description": "Replaces a tracked WebGL2 texture slot while safely deleting any previous GPU texture handle.",
-    "filePath": "site/js/webgl2-executor.js",
+    "filePath": "site/js/webgl2-executor-methods.js",
     "name": "replaceGlTexture",
     "tags": [
       "photographic-surfaces",
@@ -95672,6 +96735,16 @@
     "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
+    "description": "Recombines cached WearGeometry with updated LivedIn Age/Use sliders without retracing occlusion rays.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "restyle_scene_wear",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "Turns an engine result into the bridge's status code.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "result",
@@ -96862,6 +97935,16 @@
     "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
   },
   {
+    "description": "Builds an axis-angle rotation Mat4 for placing showcase scene props.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "rot_axis",
+    "tags": [
+      "render-wasm",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
+  },
+  {
     "description": "Turns a vector by a unit quaternion.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "rotate",
@@ -97775,6 +98858,28 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Executes air_inject.frag in headless WebGL2 across an 8x8 froxel atlas for local and aerial parity.",
+    "filePath": "scripts/shader-parity/p1-vol-passes.js",
+    "name": "runAirInjectPass",
+    "tags": [
+      "shader-parity",
+      "air",
+      "webgl2"
+    ],
+    "testFile": "site/integration/p1-p2-shader-parity.test.js"
+  },
+  {
+    "description": "Executes air_integrate.frag front-to-back over injected froxel slices in WebGL2 for parity verification.",
+    "filePath": "scripts/shader-parity/p1-vol-passes.js",
+    "name": "runAirIntegratePass",
+    "tags": [
+      "shader-parity",
+      "air",
+      "webgl2"
+    ],
+    "testFile": "site/integration/p1-p2-shader-parity.test.js"
+  },
+  {
     "description": "Executes air.frag in WebGL2 across local volumetric fog, combined aerial perspective, and curved sky dome cases.",
     "filePath": "scripts/shader-parity/p1-vol-passes.js",
     "name": "runAirPass",
@@ -98428,6 +99533,17 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Runs WGSL froxel air inject/integrate parity checks in headless WebGPU against Rust reference outputs.",
+    "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+    "name": "runWgslAirParityInBrowser",
+    "tags": [
+      "shader-parity",
+      "air",
+      "webgpu"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Runs WGSL composite.wgsl tonemap, vision, bloom, vignette, LUT, and grain parity against Rust truth.",
     "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
     "name": "runWgslCompositeParityInBrowser",
@@ -99002,6 +100118,16 @@
     "testFile": "site/demos/rivers/render.test.js"
   },
   {
+    "description": "Opens a demo page in Playwright and collects per-frame WebGPU GPU timestamp samples.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "sampleDemoGpuTimestamps",
+    "tags": [
+      "bench",
+      "webgpu"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Returns the night cooling series entry closest to the inspected hour.",
     "filePath": "site/demos/clouds/readouts.js",
     "name": "sampleNightAtHour",
@@ -99397,6 +100523,16 @@
       "layered-surfaces"
     ],
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
+  },
+  {
+    "description": "Samples per-vertex AO, daylight exposure, traffic distance, and curvature factors for a worn scene node.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "sample_node_wear_vertices",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Bilinearly samples displacement and slope derivatives from a single ocean wave cascade texture.",
@@ -99826,6 +100962,16 @@
     "testFile": "site/demos/neurons/chart-primitives.test.js"
   },
   {
+    "description": "Scales an RGB colour triple and adds an offset for lived-in material target derivation.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "scale_add_rgb",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
+  },
+  {
     "description": "Scales an f32 slice in place by a constant factor using four-wide F32x4 SIMD lanes.",
     "filePath": "crates/simbiguity-math/src/fft/f32_kernel.rs",
     "name": "scale_f32_simd",
@@ -100142,15 +101288,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
-    "description": "Scatters two-species geological rock instances over terrain using a dynamic height sampler.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
-    "name": "scatter_rocks_species_dyn",
-    "tags": [
-      "render-wasm"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
     "description": "The scene number the chemistry bridge expects.",
     "filePath": "site/demos/chemistry/state.js",
     "name": "sceneCode",
@@ -100259,6 +101396,16 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
+    "description": "Creates a new showcase Scene initialized with an opaque black clear colour.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "scene_black",
+    "tags": [
+      "render-wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
+  },
+  {
     "description": "Computes a deterministic hash over Scene, Camera, resolution, samples, and outdoor primitives for reference cache lookup.",
     "filePath": "crates/simbiguity-reference/src/render/cache.rs",
     "name": "scene_cache_hash",
@@ -100342,6 +101489,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "scene_tex_stat",
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
+    "description": "Creates a showcase Scene configured with explicit EV100 exposure, ambient lux, and clear colour.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "scene_with",
+    "tags": [
+      "render-wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
   },
   {
     "description": "Streams scanned CC0 materials into the 4x2 terrain atlas after initial render and queues a single serialized redraw.",
@@ -106297,6 +107454,16 @@
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
   },
   {
+    "description": "Performs energy-conserving fixed-point bilinear splatting of photon energy into one RGB channel accumulator.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_map.rs",
+    "name": "splat_bilinear_channel",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Bitmask-wrapped energy-conserving bilinear splat for power-of-two caustic floor grids.",
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "splat_bilinear_pow2",
@@ -106467,6 +107634,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Clones mesh assets shared across multiple wear-eligible nodes so each instance stores its own vertex wear stream.",
+    "filePath": "crates/simbiguity-render/src/wear/mod.rs",
+    "name": "split_shared_wear_meshes",
+    "tags": [
+      "render",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
     "description": "Splits a TOML inline table or array slice on commas outside quotes and nested brackets.",
@@ -106996,6 +108173,16 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Initiates async GPU timestamp readback to record the latest caustic rebuild latency in milliseconds.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "startCausticTimestampReadback",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Starts the requestAnimationFrame loop animating drifting 3D volumetric clouds and moving terrain shadows.",
     "filePath": "site/demos/clouds/demo.js",
     "name": "startCloudDriftLoop",
@@ -107057,7 +108244,7 @@
   },
   {
     "description": "Maps the WebGPUExecutor timestamp readback buffer asynchronously and updates lastGpuMs on completion.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-executor-methods.js",
     "name": "startExecutorTimestampReadback",
     "tags": [
       "webgpu-renderer"
@@ -108162,6 +109349,17 @@
       "worker"
     ],
     "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
+    "description": "Runs one progressive caustic photon-map compute pass for Photo Mode and rebinds the ratio view if changed.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "stepPhotoCausticPass",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
   },
   {
     "description": "Executes one adaptive compute pass slice, presents to the overlay canvas, and runs Rust doubling noise estimation at checkpoints.",
@@ -109668,7 +110866,7 @@
     "description": "Serial pressure-gradient subtraction compiled only for single-threaded wasm32-unknown-unknown to avoid dyn Executor codegen bloat.",
     "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
     "name": "subtract_gradient_serial",
-    "testFile": "site/js/engines/determinism.test.js"
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Subtracts superficial scalp/skull interference from a long-separation channel (`~30 mm`) using linear least-squares regression against a simultaneously recorded short-separation channel (`~8 mm`).",
@@ -109719,6 +110917,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Aggregates WebGPU frame-timestamp A/B sample deltas (air on minus air off) for Flagship and Landscape.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "summarizeAirAb",
+    "tags": [
+      "bench",
+      "air"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Computes peak flow, peak volume, minimum deoxy-Hb, peak BOLD % and Mosso blood mass from Balloon traces.",
@@ -109886,6 +111094,28 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Summarizes same-session idle frame p95 deltas comparing lived-in wear enabled vs disabled for house and flagship-room.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "summarizeWearIdleBench",
+    "tags": [
+      "bench",
+      "scorecard",
+      "wear"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes max absolute and relative errors of WGSL air_inject/air_integrate renders against Rust reference data.",
+    "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+    "name": "summarizeWgslAirParity",
+    "tags": [
+      "shader-parity",
+      "air",
+      "webgpu"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Aggregates walkable world browser telemetry into p50/p95 walk time, threshold crossing max frame time, and streaming metrics.",
     "filePath": "scripts/browser-bench/world-walk.js",
     "name": "summarizeWorldWalk",
@@ -110013,6 +111243,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Computes solar fading fraction (0..=1) from cumulative megalux-hour light dose and Blue Wool class.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "sun_fade",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "The Sun's low-accuracy orbit elements for a time in Julian centuries, Meeus chapter 25: mean longitude, mean anomaly, eccentricity, equation of centre and the Moon's node; shared by the sun's position and the Moon's phase.",
@@ -110682,6 +111922,16 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Sweeps a 12-segment circular cross-section of radius r along a 3D path to build pipe geometry.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+    "name": "sweep_pipe",
+    "tags": [
+      "render-wasm",
+      "materials"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
     "description": "Runs one delta-form ADI sweep (row then column) for a single species on a doubly periodic planar Gray-Scott domain.",
     "filePath": "crates/simbiguity-morphogenesis/src/tridiag.rs",
     "name": "sweep_plane_species",
@@ -110840,6 +112090,17 @@
     "filePath": "site/demos/softbodies/controls.js",
     "name": "syncButtons",
     "testFile": "site/demos/softbodies/controls.test.js"
+  },
+  {
+    "description": "Updates the #r-caustics HUD readout and records caustic rebuild telemetry on document.body.dataset.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "syncCausticsReadout",
+    "tags": [
+      "flagship-room",
+      "caustics",
+      "hud"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Synchronizes the 3D atmospheric scene with the active parcel or night panel thermodynamics state.",
@@ -111330,12 +112591,32 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Shares the GI engine's uploaded WGPT BVH buffers with the executor's WebGpuCausticEngine.",
+    "filePath": "site/js/wgpu-caustic-map.js",
+    "name": "syncExecutorCausticSceneBuffers",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Synchronizes baked lightmap bytes and state across either a worker-backed flagship client or a main-thread Flagship view.",
     "filePath": "site/demos/flagship-room/room-lifecycle.js",
     "name": "syncFlagshipBakedState",
     "tags": [
       "flagship-room",
       "baked-light"
+    ],
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
+  },
+  {
+    "description": "Synchronizes the live caustic map engine (WebGPU compute or WebGL2 CPU fallback) for the current room state.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
+    "name": "syncFlagshipCaustics",
+    "tags": [
+      "flagship-room",
+      "caustics"
     ],
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
@@ -112216,6 +113497,16 @@
     "testFile": "site/demos/lightning/format.test.js"
   },
   {
+    "description": "Computes metallic tarnish mask (0..=1) from crevice curvature, cavity occlusion, humidity, and age.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "tarnish",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
+  },
+  {
     "description": "Ready-made scene: a 250 ml cup of tea in a porcelain mug cooling in a 20 °C room by convection and radiation.",
     "filePath": "crates/simbiguity-thermal/src/scenes.rs",
     "name": "tea_cup",
@@ -112677,6 +113968,17 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Subdivides planar room floor, wall, and ceiling quads into finer grids for per-vertex lived-in wear resolution.",
+    "filePath": "crates/simbiguity-props/src/room/shell.rs",
+    "name": "tessellate_quad_mesh",
+    "tags": [
+      "props",
+      "room",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/shell.rs"
+  },
+  {
     "description": "Reads one libtest result line into a test path and status, stripping the should-panic suffix.",
     "filePath": "xtask/src/libtest_output.rs",
     "name": "test_line",
@@ -112695,6 +113997,17 @@
     "testFile": "crates/simbiguity-geometry/src/measure.rs"
   },
   {
+    "description": "Looks up a house texture pixel pointer or dimension/sRGB metadata field by kind.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "tex_info",
+    "tags": [
+      "house",
+      "wasm",
+      "texture"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Resolves an opaque MeadowScene handle and texture id into a shared Texture reference.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
     "name": "tex_ref",
@@ -112703,12 +114016,6 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
-  },
-  {
-    "description": "Looks up a house scene texture by handle and index and returns an integer dimension or flag via a non-generic function pointer.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "tex_stat",
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "Measures minimum and maximum world-space texel density across all triangles in a packed lightmap atlas.",
@@ -113346,6 +114653,17 @@
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
+    "description": "Normalizes an ArrayBuffer or TypedArray view into a Uint8Array without copying.",
+    "filePath": "site/js/webgpu-photo-caustics.js",
+    "name": "toBytes",
+    "tags": [
+      "webgpu",
+      "photo",
+      "caustics"
+    ],
+    "testFile": "site/js/webgpu-photo-caustics.test.js"
+  },
+  {
     "description": "Helper for toPixels",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "toPixels",
@@ -113405,6 +114723,16 @@
       "taa-upscaler"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Expands a compact f32 moulding cross-section profile into an owned Vec<[f64; 2]> for extrusion.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "to_f64_profile",
+    "tags": [
+      "props",
+      "mouldings"
+    ],
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Serializes the joined engine status Report and Build identity into pretty-printed JSON.",
@@ -113607,6 +114935,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Quantizes a normalized [0, 1] scalar into a packed u8 wear channel.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "to_u8_norm",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Converts an sRGB RgbImage into separate Y, Cx, and Cz opponent colour planes.",
@@ -113871,6 +115209,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Traces a dispersive photon ray through dielectric/water surfaces with Fresnel reflection, refraction, and Beer-Lambert absorption.",
+    "filePath": "crates/simbiguity-render/src/trace/caustic_map.rs",
+    "name": "trace_glass_walk",
+    "tags": [
+      "render",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
+  },
+  {
     "description": "Path-traces multi-bounce indirect radiance along a ray in a TraceScene for offline lightmap and probe baking.",
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "trace_indirect_radiance",
@@ -113997,6 +115345,27 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/trace.rs"
+  },
+  {
+    "description": "Routes 8-connected obstacle-avoiding walking paths from doors to room use-points and simplifies them via string pulling.",
+    "filePath": "crates/simbiguity-props/src/traffic.rs",
+    "name": "traffic_paths",
+    "tags": [
+      "props",
+      "traffic",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-props/src/traffic.rs"
+  },
+  {
+    "description": "Computes the walking-corridor dust suppression multiplier (0..=1) from distance to traffic path.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "traffic_suppression",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Deterministically shuffles and splits 0..n into disjoint train and test index sets.",
@@ -114330,6 +115699,17 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Builds a clear glass water tumbler prop with a separate closed inner water volume filled to the given level.",
+    "filePath": "crates/simbiguity-props/src/clutter.rs",
+    "name": "tumbler",
+    "tags": [
+      "props",
+      "clutter",
+      "caustics"
+    ],
+    "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
     "description": "Luminous efficacy of a bare tungsten filament at `kelvin`, in lumens per watt of total radiated power. Higher than a black body at the same temperature because tungsten emits more strongly in the visible than in the infrared. Returns `0.0` at or below room temperature ([`ROOM_KELVIN`]) or for non-finite temperatures.",
@@ -114818,6 +116198,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs an unlit emissive glow Material for light-bulb and accent meshes.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "unlit_glow",
+    "tags": [
+      "render-wasm",
+      "materials"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
+  },
+  {
     "description": "Computes the fraction of non-emissive scene surfaces using unlit shading.",
     "filePath": "xtask/src/realism_plausibility.rs",
     "name": "unlit_surface_fraction",
@@ -115280,6 +116670,16 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Overwrites a WebGL2 mesh's RGBA8 wear attribute VBO in place when the byte length matches.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "updateMeshWear",
+    "tags": [
+      "webgl2",
+      "wear"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
     "description": "Writes formatted monthly harmonic station readouts into the Month panel DOM slots.",
     "filePath": "site/demos/tides/readouts.js",
     "name": "updateMonthReadouts",
@@ -115451,6 +116851,16 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
+    "description": "Updates a WebGPU mesh's normalized RGBA8 wear vertex buffer in place when byte count matches.",
+    "filePath": "site/js/wgpu-resources.js",
+    "name": "updateWgpuMeshWear",
+    "tags": [
+      "webgpu",
+      "wear"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Update two-lane best dot-product and vertex-index accumulators with a pair of candidate hull vertices",
@@ -115695,6 +117105,16 @@
     "testFile": "site/js/engines/optics.test.js"
   },
   {
+    "description": "Uploads a 4-byte-aligned read-only storage buffer slice onto the WebGPU device for caustic tracing.",
+    "filePath": "site/js/wgpu-caustic-passes.js",
+    "name": "uploadCausticSlice",
+    "tags": [
+      "webgpu",
+      "caustics"
+    ],
+    "testFile": "site/js/wgpu-caustic-map.test.js"
+  },
+  {
     "description": "Reads dynamic or full RGBA8 3D caustics textures and sRGB flags from WASM memory and uploads them to WebGL2Executor.",
     "filePath": "site/js/engines/optics-scene.js",
     "name": "uploadCausticTextures",
@@ -115792,6 +117212,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Uploads or updates a CPU-traced RGBA float caustic ratio texture on a WebGL2Executor.",
+    "filePath": "site/js/webgl2-executor.js",
+    "name": "uploadGlCausticMap",
+    "tags": [
+      "webgl2",
+      "caustics"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Uploads or updates a 2D RGBA16F half-float texture on a WebGL2Executor and invalidates cached texture unit bindings.",
@@ -115959,6 +117389,16 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "uploadSceneBuffers",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Uploads updated per-vertex RGBA8 lived-in wear streams to the active GPU executor on slider changes.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
+    "name": "uploadSceneMeshWears",
+    "tags": [
+      "flagship-room",
+      "wear"
+    ],
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
   },
   {
     "description": "Uploads mesh geometry, surface buffers, and lightmap UVs from a flagship-room WASM view into the GPU executor.",
@@ -117332,6 +118772,17 @@
     "testFile": "site/js/wgpu-vertex-layouts.test.js"
   },
   {
+    "description": "Mixes seed, node index, and vertex index with FNV-1a for deterministic per-vertex ray rotation.",
+    "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
+    "name": "vertex_hash",
+    "tags": [
+      "render",
+      "wear",
+      "sampling"
+    ],
+    "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
     "description": "The shared mesh vertex where the surface crosses an edge between two samples, with its normal from the interpolated gradient.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "vertex_on_edge",
@@ -117339,6 +118790,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Evaluates packed RGBA8 [dust, worn, smudge, tint] lived-in vertex wear for a surface point.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "vertex_wear",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Evaluates silicate melt viscosity from the Giordano et al. (2008) Vogel-Fulcher-Tammann relation.",
@@ -118200,6 +119661,16 @@
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
+    "description": "Reports whether the current flagship room mode and preset should enable directional sun caustics.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
+    "name": "wantCausticsForState",
+    "tags": [
+      "flagship-room",
+      "caustics"
+    ],
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
+  },
+  {
     "description": "Parses whether the URL query string requests executor frame recording (`?record`, `?record=1`, or `?record=true`, and not `?record=0`/`false`). @param {string} [search] @returns {boolean}",
     "filePath": "site/js/executor-recorder.js",
     "name": "wantsExecutorRecording",
@@ -118577,6 +120048,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes three evenly stratified hero wavelengths across the visible spectrum from u in [0, 1).",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "wavelengths",
+    "tags": [
+      "render",
+      "spectral",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
     "description": "Solves the exact finite-depth linear dispersion relation omega^2 = g * k * tanh(k * h) via Fenton-McKee seed and Newton-Raphson iterations.",
@@ -122058,6 +123540,28 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Runs a closure with exclusive mutable access to the fluids WASM session slot table, using thread-local RefCell on native/wasm32-unknown-unknown and a Mutex-guarded static on wasm32-wasip1-threads.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_slots_mut",
+    "tags": [
+      "fluids",
+      "wasm",
+      "bridge"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs a closure with shared immutable access to the fluids WASM session slot table, using thread-local RefCell on native/wasm32-unknown-unknown and a Mutex-guarded static on wasm32-wasip1-threads.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "with_slots_ref",
+    "tags": [
+      "fluids",
+      "wasm",
+      "bridge"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Internal helper borrowing thread-local BridgeState mutably for C-ABI exports",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "with_state",
@@ -122292,12 +123796,6 @@
     }
   },
   {
-    "description": "Dispatches a zero-argument i32-returning flagship view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
-    "name": "with_view_i32_0",
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
     "description": "Runs a dynamic i32-returning closure on a live FlagshipView stored in the shared ViewTable, returning ERR_HANDLE when absent.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "with_view_i32_dyn",
@@ -122314,15 +123812,29 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Dispatches a flagship view operation taking a fixed [f64; 5] argument slice and returning an i32 status.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_i32_f64s",
+    "tags": [
+      "render-wasm",
+      "flagship"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Dispatches a u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_u32",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Dispatches a two-u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
+    "description": "Dispatches a flagship view operation taking three u32 arguments and returning an i32 status.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
-    "name": "with_view_i32_u32_2",
+    "name": "with_view_i32_u32_3",
+    "tags": [
+      "render-wasm",
+      "flagship"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -122340,21 +123852,6 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-orbits-wasm/src/tests.rs"
-  },
-  {
-    "description": "Dispatches a zero-argument pointer-returning flagship view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
-    "name": "with_view_ptr_0",
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Dispatches a flagship view handle lookup via dynamic closure returning a const byte pointer.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
-    "name": "with_view_ptr_dyn",
-    "tags": [
-      "render-wasm"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Typed *const f32 wrapper around with_view_raw returning null on invalid life handles.",
@@ -123270,6 +124767,16 @@
       "fireflies"
     ],
     "testFile": "crates/simbiguity-rhythms/src/fireflies/mod.rs"
+  },
+  {
+    "description": "Wraps an arbitrary float into the half-open unit interval [0, 1) for deterministic wear noise.",
+    "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+    "name": "wrap_unit",
+    "tags": [
+      "texture",
+      "wear"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lived_in.rs"
   },
   {
     "description": "Wraps a real coordinate into the periodic unit interval [0, 1).",

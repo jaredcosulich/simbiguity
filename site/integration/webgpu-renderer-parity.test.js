@@ -332,7 +332,7 @@ describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => 
     }
   });
 
-  // Verifies all 51 pickExecutor demos fall back cleanly to WebGL2 with zero page errors when navigator.gpu is hidden.
+  // Verifies all 52 pickExecutor demos fall back cleanly to WebGL2 with zero page errors when navigator.gpu is hidden.
   it("webgpu_fallback_every_migrated_demo", { timeout: 600_000 }, async (t) => {
     const report = await getDemoHealthReport();
     if (!report.available) {
@@ -347,8 +347,8 @@ describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => 
       ];
     });
     assert.deepEqual(failures, [], `WebGL2 fallback failures:\n${failures.join("\n")}`);
-    assert.equal(report.demos.length, 51, `expected 51 migrated demos, got ${report.demos.length}`);
-    assert.equal(report.fallbackPassedCount, 51, `expected 51 fallback passes, got ${report.fallbackPassedCount}`);
+    assert.equal(report.demos.length, 52, `expected 52 migrated demos, got ${report.demos.length}`);
+    assert.equal(report.fallbackPassedCount, 52, `expected 52 fallback passes, got ${report.fallbackPassedCount}`);
   });
 
   // Verifies zero GLSL .frag or .vert shader files are fetched when demos boot on the WebGPU path.

@@ -363,3 +363,22 @@ pub(crate) fn build_snow_fence_mesh(obstacles: &[f64]) -> Mesh {
 
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::{build_preset_field, SceneKind};
+
+    /// Verifies `build_dune_mesh` emits a valid GRID_N x GRID_N heightfield mesh
+    /// with finite vertices, UVs, and triangle indices.
+    #[test]
+    fn build_dune_mesh_produces_valid_heightfield() {
+        let (field, _) = build_preset_field(SceneKind::Barchans, MaterialKind::Sand, 0.48, 270.0)
+            .expect("barchans preset");
+        let mesh = build_dune_mesh(&field);
+        assert_eq!(mesh.vertices.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.surface.len(), GRID_N * GRID_N * 6);
+        assert_eq!(mesh.indices.len(), (GRID_N - 1) * (GRID_N - 1) * 6);
+        assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+}

@@ -75,7 +75,7 @@ fn place_chair_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
         let ch = furniture::chair(s);
         let imp = Imperfection::from_seed(s, 0.14, 0.015, 0.0);
         p.add(
-            &ch,
+            ch,
             [XS[i] + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]],
             YAWS[i] + imp.yaw,
             3,

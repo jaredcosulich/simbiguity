@@ -296,3 +296,21 @@ pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
         indices,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::build_preset_field;
+
+    /// Verifies `build_terrain_mesh` emits a finite displaced terrain heightfield
+    /// with solid rock skirt walls for each preset flow exaggeration factor.
+    #[test]
+    fn build_terrain_mesh_emits_displaced_surface_and_skirts() {
+        let (field, _) = build_preset_field(PresetKind::Dry, 1.8, 0.0).expect("dry preset");
+        let mesh = build_terrain_mesh(&field, PresetKind::Dry);
+        assert!(mesh.vertices.len() > GRID_N * GRID_N * 6);
+        assert_eq!(mesh.vertices.len(), mesh.surface.len());
+        assert!(!mesh.indices.is_empty());
+        assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+}

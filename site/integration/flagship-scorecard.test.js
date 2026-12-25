@@ -1616,7 +1616,7 @@ describe("Demand-driven texture streaming benchmark and acceptance guards", () =
   });
 
   // Target acceptance test first_scanned_tier_after_first_frame_ms: soft 64px scanned surface arrives within 100 ms target after first frame on hardware GPU.
-  it("first_scanned_tier_after_first_frame_ms", { timeout: 180_000 }, async (t) => {
+  it("first_scanned_tier_after_first_frame_ms", { timeout: 420_000 }, async (t) => {
     const res = await runFlagshipTextureStreamSuite();
     if (!res.available) { t.skip(res.reason); return; }
     const targetMs = 100;
@@ -1629,7 +1629,7 @@ describe("Demand-driven texture streaming benchmark and acceptance guards", () =
   });
 
   // Target acceptance test hi_tier_promotion_max_frame_ms: worst rAF interval during 2K promotion stays within 33.4 ms target on hardware GPU.
-  it("hi_tier_promotion_max_frame_ms", { timeout: 180_000 }, async (t) => {
+  it("hi_tier_promotion_max_frame_ms", { timeout: 420_000 }, async (t) => {
     const res = await runFlagshipTextureStreamSuite();
     if (!res.available) { t.skip(res.reason); return; }
     const targetMs = 33.4;

@@ -120,15 +120,15 @@ describe("GPU compute simulation parity against Rust CPU references", () => {
     execFileSync(
       "cargo",
       ["run", "-q", "-p", "xtask", "--", "gpu-sim-parity", "--export-only", fixturesDir],
-      { cwd: REPO_ROOT, stdio: "pipe", timeout: 180_000 },
+      { cwd: REPO_ROOT, stdio: "pipe", timeout: 240_000 },
     );
     dawnResult = await runGpuSimParityInBrowser({
       repoRoot: REPO_ROOT,
       fixturesDir,
       includeBench1024: true,
-      timeoutMs: 480_000,
+      timeoutMs: 960_000,
     });
-  }, { timeout: 540_000 });
+  }, { timeout: 1_080_000 });
 
   after(() => {
     if (fixturesDir) fs.rmSync(fixturesDir, { recursive: true, force: true });

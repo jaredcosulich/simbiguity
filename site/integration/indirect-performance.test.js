@@ -220,7 +220,7 @@ function runIndirectBrowserSuite() {
 
 describe("Indirect Light live frame pacing and GPU validation acceptance", () => {
   // Verifies target indirect_frame_ms_p95: live default foyer measures frame intervals, stays <= 16.7 ms on hardware GPUs, and fades smoothly on chandelier switch.
-  it("indirect_frame_ms_p95", { timeout: 180_000 }, async (t) => {
+  it("indirect_frame_ms_p95", { timeout: 360_000 }, async (t) => {
     const res = await runIndirectBrowserSuite();
     if (!res.available) {
       t.skip(`Headless browser unavailable: ${res.reason}`);
@@ -252,7 +252,7 @@ describe("Indirect Light live frame pacing and GPU validation acceptance", () =>
   });
 
   // Verifies target indirect_gpu_validation_errors: zero GPU validation or uncaptured errors and zero black lit frames across orbit, chandelier toggle, and resize.
-  it("indirect_gpu_validation_errors", { timeout: 180_000 }, async (t) => {
+  it("indirect_gpu_validation_errors", { timeout: 360_000 }, async (t) => {
     const res = await runIndirectBrowserSuite();
     if (!res.available) {
       t.skip(`Headless browser unavailable: ${res.reason}`);

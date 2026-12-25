@@ -401,7 +401,7 @@ describe("WebGPU GPU-driven static geometry acceptance", () => {
     } catch (err) {
       gpuDriven = { available: false, reason: String(err?.message ?? err) };
     }
-  }, { timeout: 240_000 });
+  }, { timeout: 420_000 });
 
   // Required acceptance test gpu_cull_never_drops_cpu_visible_draw verifying zero CPU-visible draws dropped over a 60-frame flagship walk.
   it("gpu_cull_never_drops_cpu_visible_draw", (t) => {

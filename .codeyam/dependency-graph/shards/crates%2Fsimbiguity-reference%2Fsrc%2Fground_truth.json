@@ -2625,6 +2625,7 @@
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -2633,14 +2634,20 @@
         "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::in_plane_dir",
         "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT",
         "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
         "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
         "crates/simbiguity-render/src/scene.rs::Material"
       ],
       "name": "evaluate_model_grid",
       "namedMethods": [
+        "clamp",
         "enumerate",
+        "from",
+        "is_finite",
+        "is_none",
         "iter",
-        "map"
+        "map",
+        "sqrt"
       ]
     },
     "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::grid_log_rmse": {
@@ -2674,8 +2681,7 @@
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -2685,9 +2691,8 @@
       ],
       "name": "in_plane_dir",
       "namedMethods": [
-        "cos",
         "new",
-        "sin"
+        "sin_cos"
       ]
     },
     "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name": {
@@ -3028,16 +3033,12 @@
     },
     "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs": {
       "declaredBy": [
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs"
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
@@ -3048,9 +3049,6 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs"
       ],
       "imports": [
@@ -3188,7 +3186,6 @@
     },
     "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs": {
       "declaredBy": [
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs"
       ],
       "importedBy": [
@@ -3203,29 +3200,8 @@
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
         "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
-        "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
@@ -3237,9 +3213,6 @@
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "xtask/src/measured_brdf_fetch.rs",
-        "xtask/src/realism_ground_truth.rs",
-        "xtask/src/realism_ground_truth.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs"
@@ -3262,21 +3235,18 @@
         "crates/simbiguity-reference/src/measured_brdf_data.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs": {
       "declaredBy": [
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs"
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
-        "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
-        "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "xtask/src/measured_brdf_fetch.rs"
       ],

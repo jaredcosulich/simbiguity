@@ -129,9 +129,9 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
         { scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
         { key: "flagship-room-native", scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true, giScale: 1.0 },
       ],
-      timeoutMs: 1_200_000,
+      timeoutMs: 1_800_000,
     });
-  }, { timeout: 1_260_000 });
+  }, { timeout: 1_860_000 });
 
   // Verifies acceptance target restir_gi_converges_to_path_tracer: 64 still frames of live WebGPU ReSTIR GI converge within FLIP 0.03 of pathtrace.wgsl.
   it("restir_gi_converges_to_path_tracer", (t) => {

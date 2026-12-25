@@ -658,23 +658,22 @@ mod tests {
             let _ = v.encode(1280, 720);
         }
 
+        // Keep each half-round short (~1-2 ms, well inside one OS scheduling
+        // quantum) across 100 balanced rounds so rare VM preemption stalls stay
+        // isolated outliers in the median instead of skewing multi-quantum runs.
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
-            36,
+            100,
             || {
                 let mut v = view.borrow_mut();
                 v.scene.ies_profiles.clone_from(&derived_profiles);
-                for _ in 0..24 {
-                    let words = v.encode(1280, 720);
-                    let _ = core::hint::black_box(words.len());
-                }
+                let words = v.encode(1280, 720);
+                let _ = core::hint::black_box(words.len());
             },
             || {
                 let mut v = view.borrow_mut();
                 v.scene.ies_profiles.clone_from(&legacy_profiles);
-                for _ in 0..24 {
-                    let words = v.encode(1280, 720);
-                    let _ = core::hint::black_box(words.len());
-                }
+                let words = v.encode(1280, 720);
+                let _ = core::hint::black_box(words.len());
             },
         );
         if let Err(msg) = simbiguity_core::timing::check_ratio_budget(

@@ -8,7 +8,7 @@ Light transport in turbid media: diffusion theory, seeded Monte Carlo photon tra
 
 ```toml
 [dependencies]
-simbiguity-turbid = "0.5"
+simbiguity-turbid = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-turbid>.

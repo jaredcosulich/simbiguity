@@ -8,7 +8,7 @@ Cooling Bingham gravity-current lava flow over terrain: depth-averaged Jeffreys/
 
 ```toml
 [dependencies]
-simbiguity-lava = "0.5"
+simbiguity-lava = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-lava>.

@@ -10,7 +10,7 @@ Perceptual image comparison and deterministic reference rendering for `simbiguit
 
 ```toml
 [dependencies]
-simbiguity-reference = "0.5"
+simbiguity-reference = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-reference>.

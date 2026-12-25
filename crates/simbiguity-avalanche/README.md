@@ -8,7 +8,7 @@ Depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow over 3D terr
 
 ```toml
 [dependencies]
-simbiguity-avalanche = "0.5"
+simbiguity-avalanche = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-avalanche>.

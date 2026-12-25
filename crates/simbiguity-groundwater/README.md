@@ -10,7 +10,7 @@ Subsurface hydrology and karst speleogenesis for `simbiguity`.
 
 ```toml
 [dependencies]
-simbiguity-groundwater = "0.5"
+simbiguity-groundwater = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-groundwater>.

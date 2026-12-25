@@ -8,7 +8,7 @@
 
 ```toml
 [dependencies]
-simbiguity-lightning = "0.5"
+simbiguity-lightning = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-lightning>.

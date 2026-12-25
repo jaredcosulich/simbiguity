@@ -10,7 +10,7 @@ Where the sun is for any date, time and place, how bright and what colour its li
 
 ```toml
 [dependencies]
-simbiguity-sky = "0.5"
+simbiguity-sky = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-sky>.

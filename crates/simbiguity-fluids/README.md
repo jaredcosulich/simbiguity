@@ -10,7 +10,7 @@ Moving air you can see: candle smoke curling upward, steam from a kettle, a drau
 
 ```toml
 [dependencies]
-simbiguity-fluids = "0.5"
+simbiguity-fluids = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-fluids>.

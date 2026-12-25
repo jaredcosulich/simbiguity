@@ -84,7 +84,7 @@ run_browser() {
     esac
     set -- "$@" "$f"
   done
-  node --test "$@"
+  node --test --test-concurrency=1 "$@"
   # Run browser timing repeatability serially after sibling suites (which invoke
   # cargo/xtask and Rust fixtures without holding the Chromium lock) complete.
   node --test site/integration/browser-bench.test.js

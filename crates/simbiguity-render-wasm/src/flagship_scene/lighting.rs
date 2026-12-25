@@ -163,7 +163,11 @@ pub(super) fn configure_lighting_and_cache(
         Some(sk) => (sk.daylight.sun_color, sk.window_color),
         None => ([1.0, 0.96, 0.90], [0.74, 0.86, 1.0]),
     };
-    let mut golden_sky_ibl = None;
+    let mut golden_sky_ibl = if prebake_probes {
+        flagship_sky(true).map(|sk| sk.sky_ibl)
+    } else {
+        None
+    };
 
     scene.probes = None;
     scene.reflection_probes = None;

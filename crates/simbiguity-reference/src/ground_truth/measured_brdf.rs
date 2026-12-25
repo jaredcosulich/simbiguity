@@ -17,7 +17,7 @@ use core::f64::consts::PI;
 
 use simbiguity_colour::{cie::white_point, delta_e_2000, Spectrum, Xyz};
 use simbiguity_math::{float, Vec3};
-use simbiguity_render::brdf::brdf_in_frame;
+use simbiguity_render::brdf::{brdf_in_frame, MIN_ROUGHNESS};
 use simbiguity_render::scene::Material;
 
 pub use crate::ground_truth::measured_brdf_fit::fit_ggx_material;
@@ -72,8 +72,8 @@ fn deg_to_rad(deg: f64) -> f64 {
 /// lying in the `x–z` plane of incidence at signed polar angle `theta_deg`.
 #[inline]
 pub fn in_plane_dir(theta_deg: f64) -> Vec3 {
-    let rad = deg_to_rad(theta_deg);
-    Vec3::new(float::sin(rad), 0.0, float::cos(rad))
+    let (sin_t, cos_t) = float::sin_cos(deg_to_rad(theta_deg));
+    Vec3::new(sin_t, 0.0, cos_t)
 }
 
 /// Evaluates `simbiguity_render::brdf::brdf_in_frame` over the `6 × 17`
@@ -83,15 +83,111 @@ pub fn evaluate_model_grid(
     theta_o_deg: &[f64; MEASURED_THETA_O_COUNT],
     material: &Material,
 ) -> [[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT] {
-    let n = Vec3::Z;
-    let t = Vec3::X;
-    let b = Vec3::Y;
     let v_dirs: [Vec3; MEASURED_THETA_O_COUNT] = theta_o_deg.map(in_plane_dir);
     let mut out = [[[0.0_f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT];
+
+    let is_plain_pbr = material.anisotropy == 0.0
+        && !material.multiscatter
+        && material.sheen_color[0] <= 0.0
+        && material.sheen_color[1] <= 0.0
+        && material.sheen_color[2] <= 0.0
+        && material.clearcoat <= 0.0
+        && material.optical_metal.is_none()
+        && material.film_thickness_nm <= 0.0;
+
+    if !is_plain_pbr {
+        let n = Vec3::Z;
+        let t = Vec3::X;
+        let b = Vec3::Y;
+        for (ii, &ti) in theta_i_deg.iter().enumerate() {
+            let l = in_plane_dir(ti);
+            for (io, &v) in v_dirs.iter().enumerate() {
+                out[ii][io] = brdf_in_frame(n, t, b, v, l, material, None);
+            }
+        }
+        return out;
+    }
+
+    // Hoist material-invariant terms and per-angle Smith visibility square
+    // roots outside the 6 × 17 loop; the arithmetic matches `brdf_in_frame`
+    // for isotropic single-layer PBR materials.
+    let r = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
+    let a = r * r;
+    let a2 = a * a;
+    let one_minus_a2 = 1.0 - a2;
+    let a2_minus_1 = a2 - 1.0;
+    let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
+    let ior_raw = f64::from(material.ior);
+    let ior = if ior_raw.is_finite() && ior_raw > 1.0 {
+        ior_raw
+    } else {
+        1.5
+    };
+    let r0 = (ior - 1.0) / (ior + 1.0);
+    let df0 = r0 * r0;
+    let td = f64::from(material.transmission_diffuse).clamp(0.0, 1.0);
+    let tr = f64::from(material.transmission).clamp(0.0, 1.0);
+    let diff_scale = (1.0 - metallic) * (1.0 - tr) * (1.0 - td) / PI;
+    let color = [
+        f64::from(material.color[0]),
+        f64::from(material.color[1]),
+        f64::from(material.color[2]),
+    ];
+    let f0 = [
+        df0 * (1.0 - metallic) + color[0] * metallic,
+        df0 * (1.0 - metallic) + color[1] * metallic,
+        df0 * (1.0 - metallic) + color[2] * metallic,
+    ];
+    let one_minus_f0 = [1.0 - f0[0], 1.0 - f0[1], 1.0 - f0[2]];
+    let diffuse = [
+        color[0] * diff_scale,
+        color[1] * diff_scale,
+        color[2] * diff_scale,
+    ];
+
+    let mut v_sqrt = [0.0_f64; MEASURED_THETA_O_COUNT];
+    for (io, &v) in v_dirs.iter().enumerate() {
+        if v.z > 0.0 {
+            v_sqrt[io] = float::sqrt(v.z * v.z * one_minus_a2 + a2);
+        }
+    }
+
     for (ii, &ti) in theta_i_deg.iter().enumerate() {
         let l = in_plane_dir(ti);
+        let nl = l.z;
+        if nl <= 0.0 {
+            continue;
+        }
+        let l_sqrt = float::sqrt(nl * nl * one_minus_a2 + a2);
         for (io, &v) in v_dirs.iter().enumerate() {
-            out[ii][io] = brdf_in_frame(n, t, b, v, l, material, None);
+            let nv = v.z;
+            if nv <= 0.0 {
+                continue;
+            }
+            let hx = v.x + l.x;
+            let hz = nv + nl;
+            let len2 = hx * hx + hz * hz;
+            if len2 <= 0.0 {
+                continue;
+            }
+            let inv_len = 1.0 / float::sqrt(len2);
+            let nh = (hz * inv_len).clamp(0.0, 1.0);
+            let vh = ((v.x * hx + nv * hz) * inv_len).clamp(0.0, 1.0);
+            let denom = nh * nh * a2_minus_1 + 1.0;
+            let d = a2 / (PI * denom * denom);
+            let vis = 0.5 / (nl * v_sqrt[io] + nv * l_sqrt);
+            let dv = d * vis;
+            let x = (1.0 - vh).clamp(0.0, 1.0);
+            let x2 = x * x;
+            let x5 = x2 * x2 * x;
+            let f_r = f0[0] + one_minus_f0[0] * x5;
+            let f_g = f0[1] + one_minus_f0[1] * x5;
+            let f_b = f0[2] + one_minus_f0[2] * x5;
+            out[ii][io] = [
+                (1.0 - f_r) * diffuse[0] + dv * f_r,
+                (1.0 - f_g) * diffuse[1] + dv * f_g,
+                (1.0 - f_b) * diffuse[2] + dv * f_b,
+            ];
         }
     }
     out
@@ -228,6 +324,33 @@ mod tests {
         assert_eq!(measured_brdf_index_by_name("cc-ibiza-sunset"), Some(2));
         assert_eq!(measured_brdf_index_by_name("satin-white"), Some(3));
         assert_eq!(measured_brdf_index_by_name("unknown-material"), None);
+
+        // Fast path and fallback path in `evaluate_model_grid` must match `brdf_in_frame`.
+        let mut coated = Material::pbr([0.2, 0.4, 0.6], 0.35, 0.0);
+        coated.clearcoat = 0.5;
+        for mat in [
+            Material::pbr([0.12, 0.42, 0.24], 0.22, 0.0),
+            Material::pbr([0.85, 0.52, 0.18], 0.35, 0.92),
+            coated,
+        ] {
+            let fast = evaluate_model_grid(&table.theta_i_deg, &table.theta_o_deg, &mat);
+            for (ii, &ti) in table.theta_i_deg.iter().enumerate() {
+                let l = in_plane_dir(ti);
+                for (io, &to) in table.theta_o_deg.iter().enumerate() {
+                    let v = in_plane_dir(to);
+                    let direct = brdf_in_frame(Vec3::Z, Vec3::X, Vec3::Y, v, l, &mat, None);
+                    for k in 0..3 {
+                        let tol = 1e-12 * (1.0 + direct[k].abs());
+                        assert!(
+                            (fast[ii][io][k] - direct[k]).abs() <= tol,
+                            "grid mismatch at ({ii},{io},{k}): fast={} direct={}",
+                            fast[ii][io][k],
+                            direct[k]
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// Required acceptance test: a synthetic BRDF table generated directly from

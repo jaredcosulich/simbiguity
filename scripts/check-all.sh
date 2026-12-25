@@ -6,6 +6,7 @@ set -e
 BROWSER_TESTS="
 site/integration/browser-bench.test.js
 site/integration/clouds-parity.test.js
+site/integration/demo-health.test.js
 site/integration/flagship-scorecard.test.js
 site/integration/gpu-sim-parity.test.js
 site/integration/indirect-performance.test.js
@@ -17,6 +18,7 @@ site/integration/webgpu-prototype.test.js
 site/integration/webgpu-renderer-parity.test.js
 site/integration/webgpu-restir-gi.test.js
 site/integration/worker-offload.test.js
+site/js/repeat-visit.test.js
 "
 
 run_lint() {

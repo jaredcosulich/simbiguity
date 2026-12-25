@@ -243,6 +243,8 @@
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::new",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies::world",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::new",
         "crates/simbiguity-stigmergy/tests/acceptance.rs::unit_invariants_errors_and_lockstep",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::clock",
@@ -1023,6 +1025,9 @@
         "crates/simbiguity-locomotion/tests/acceptance.rs::swim_fly_deterministic",
         "crates/simbiguity-morphogenesis/tests/unit.rs::snapshot_restore_and_lockstep_are_bit_exact",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::lockstep",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::new",
         "crates/simbiguity-stigmergy/tests/acceptance.rs::unit_invariants_errors_and_lockstep",
         "crates/simbiguity-weather/tests/moist_acceptance.rs::lockstep_composition_and_point_queries",
         "crates/simbiguity-wildfire/tests/acceptance.rs::snapshot_restore_and_lockstep_are_bit_exact",
@@ -1192,6 +1197,535 @@
       ],
       "name": "clock"
     },
+    "crates/simbiguity-core/src/parallel.rs::Chunks": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/poisson/apply.rs::PressureSystem::apply_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_into_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_on",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::add_buoyancy_and_body_force",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::is_empty",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "name": "Chunks"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Chunks::for_len": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::add_buoyancy_and_body_force",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "inherentMethod": true,
+      "name": "Chunks::for_len",
+      "namedMethods": [
+        "clamp",
+        "div_ceil",
+        "max"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::Chunks::is_empty": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "inherentMethod": true,
+      "name": "Chunks::is_empty"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Chunks::len": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::is_empty",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::len",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "inherentMethod": true,
+      "name": "Chunks::len"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Chunks::new": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "inherentMethod": true,
+      "name": "Chunks::new",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::Chunks::range": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "inherentMethod": true,
+      "name": "Chunks::range",
+      "namedMethods": [
+        "from",
+        "min"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::ClaimSlot": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::claimed",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice"
+      ],
+      "name": "ClaimSlot"
+    },
+    "crates/simbiguity-core/src/parallel.rs::ClaimSlot::claimed": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::take_once"
+      ],
+      "imports": [],
+      "name": "ClaimSlot::claimed"
+    },
+    "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::take_once",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "imports": [],
+      "name": "ClaimSlot::slice"
+    },
+    "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::claimed",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice"
+      ],
+      "inherentMethod": true,
+      "name": "ClaimSlot<'a, T>::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::take_once": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::claimed",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice"
+      ],
+      "inherentMethod": true,
+      "name": "ClaimSlot<'a, T>::take_once",
+      "namedMethods": [
+        "get",
+        "swap",
+        "take"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::Executor": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on",
+        "crates/simbiguity-fluids/src/poisson/apply.rs::PressureSystem::apply_on",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_into_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_on",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::executor",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::project_velocity",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::set_executor",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_64_pool4_speedup_native",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_identical_serial_vs_pool",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads",
+        "crates/simbiguity-core/src/parallel.rs::Serial::run",
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads",
+        "crates/simbiguity-core/src/parallel.rs::chunks"
+      ],
+      "name": "Executor"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Executor::run": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::Serial::run"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Serial::run",
+        "crates/simbiguity-core/src/parallel.rs::chunks"
+      ],
+      "name": "Executor::run"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Executor::run_work": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::Serial::run",
+        "crates/simbiguity-core/src/parallel.rs::chunks"
+      ],
+      "name": "Executor::run_work",
+      "namedMethods": [
+        "run"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::Executor::threads": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads"
+      ],
+      "name": "Executor::threads"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Serial": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::project_velocity",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads",
+        "crates/simbiguity-core/src/parallel.rs::Serial::run",
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads",
+        "crates/simbiguity-core/src/parallel.rs::chunks"
+      ],
+      "name": "Serial"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Serial::run": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Serial"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::chunks"
+      ],
+      "name": "Serial::run"
+    },
+    "crates/simbiguity-core/src/parallel.rs::Serial::threads": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads"
+      ],
+      "name": "Serial::threads"
+    },
+    "crates/simbiguity-core/src/parallel.rs::__file_root__": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::DEFAULT_MIN_PARALLEL_WORK",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-core/src/parallel.rs::chunks": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::Serial::run",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "imports": [],
+      "name": "chunks"
+    },
+    "crates/simbiguity-core/src/parallel.rs::len": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::is_empty",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len"
+      ],
+      "name": "len"
+    },
+    "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/poisson/apply.rs::PressureSystem::apply_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_into_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_on",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::add_buoyancy_and_body_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::take_once",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads",
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "name": "parallel_for_chunks_mut",
+      "namedMethods": [
+        "chunks",
+        "collect",
+        "get",
+        "into_iter",
+        "len",
+        "map",
+        "min",
+        "new",
+        "range",
+        "run_work",
+        "saturating_mul",
+        "take_once",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::new",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::new",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot<'a, T>::take_once",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Executor::run_work",
+        "crates/simbiguity-core/src/parallel.rs::Executor::threads",
+        "crates/simbiguity-core/src/parallel.rs::Serial::threads",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "name": "parallel_for_chunks_pair_mut",
+      "namedMethods": [
+        "chunks",
+        "collect",
+        "get",
+        "into_iter",
+        "len",
+        "map",
+        "min",
+        "new",
+        "range",
+        "run_work",
+        "saturating_mul",
+        "take_once",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs::split_disjoint_mut": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut"
+      ],
+      "name": "split_disjoint_mut"
+    },
+    "crates/simbiguity-core/src/parallel.rs::split_disjoint_strided_mut": {
+      "filePath": "crates/simbiguity-core/src/parallel.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-core/src/parallel.rs::split_disjoint_mut"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::len",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::range",
+        "crates/simbiguity-core/src/parallel.rs::ClaimSlot::slice",
+        "crates/simbiguity-core/src/parallel.rs::chunks",
+        "crates/simbiguity-core/src/parallel.rs::len"
+      ],
+      "name": "split_disjoint_strided_mut",
+      "namedMethods": [
+        "chunks",
+        "len",
+        "min",
+        "push",
+        "range",
+        "saturating_mul",
+        "saturating_sub",
+        "split_at_mut",
+        "with_capacity"
+      ]
+    },
     "crates/simbiguity-core/src/rng.rs::DEFAULT_STREAM": {
       "filePath": "crates/simbiguity-core/src/rng.rs",
       "importedBy": [
@@ -1227,6 +1761,10 @@
         "crates/simbiguity-aeolian/src/werner_flat_x.rs::step_slab_transport_flat_x_uniform_scalar",
         "crates/simbiguity-audio/src/contact.rs::random_profile",
         "crates/simbiguity-audio/src/impulse.rs::impulse_response",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape::step_gait",
+        "crates/simbiguity-audio/src/soundscape/synth.rs::synth_curtain_rustle",
+        "crates/simbiguity-audio/src/soundscape/synth.rs::synth_footstep",
         "crates/simbiguity-aurora-wasm/src/fjord.rs::build_starfield_positions",
         "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim",
         "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim::new",
@@ -1423,9 +1961,9 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_seed",
         "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep",
         "crates/simbiguity-life/src/tests.rs::same_seed_same_offspring",
-        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_initial",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::new",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::rng",
@@ -1434,7 +1972,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::new",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::rng",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-locomotion/src/animal.rs::Animal::build_validated",
         "crates/simbiguity-locomotion/src/animal.rs::Animal::cpg",
@@ -1557,6 +2094,7 @@
         "crates/simbiguity-props/src/clutter.rs::candlestick",
         "crates/simbiguity-props/src/clutter.rs::picture_frame",
         "crates/simbiguity-props/src/clutter.rs::pocket_watch",
+        "crates/simbiguity-props/src/clutter.rs::tumbler",
         "crates/simbiguity-props/src/clutter.rs::writing_box",
         "crates/simbiguity-props/src/dress.rs::dress_room",
         "crates/simbiguity-props/src/dress/surfaces.rs::dress_floor",
@@ -1586,9 +2124,13 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_rgb_pipeline",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_8band_patch",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_rgb_patch",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::sample_cornell_region",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::trace_batch_sum",
+        "crates/simbiguity-render-wasm/src/landscape_rocks.rs::make_rock_instance",
         "crates/simbiguity-render-wasm/src/landscape_rocks.rs::push_hero_boulders",
-        "crates/simbiguity-render-wasm/src/landscape_rocks.rs::scatter_rocks_species",
+        "crates/simbiguity-render-wasm/src/landscape_rocks_scatter.rs::RockScatterState",
+        "crates/simbiguity-render-wasm/src/landscape_rocks_scatter.rs::RockScatterState::new",
+        "crates/simbiguity-render-wasm/src/landscape_rocks_scatter.rs::RockScatterState::rng",
         "crates/simbiguity-render/src/bake/lightmap.rs::bake_lightmap_row",
         "crates/simbiguity-render/src/bake/probes.rs::bake_irradiance_volume",
         "crates/simbiguity-render/src/bake/probes.rs::bake_reflection_probe_layer",
@@ -1598,6 +2140,8 @@
         "crates/simbiguity-render/src/cloud_noise.rs::generate_base_shape_volume",
         "crates/simbiguity-render/src/cloud_noise.rs::generate_detail_curl_volume",
         "crates/simbiguity-render/src/cloud_noise.rs::worley_points",
+        "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow_dyn",
         "crates/simbiguity-render/src/motes.rs::Motes",
         "crates/simbiguity-render/src/motes.rs::Motes::new",
         "crates/simbiguity-render/src/motes.rs::MotesState",
@@ -1617,10 +2161,15 @@
         "crates/simbiguity-render/src/subsurface.rs::hg_sample",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_dir_and_pdf_stratified",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_in_frame",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_in_frame_stratified",
         "crates/simbiguity-render/src/trace/bsdf.rs::sample_dielectric",
+        "crates/simbiguity-render/src/trace/caustic_map.rs::CausticMap",
+        "crates/simbiguity-render/src/trace/caustic_map.rs::CausticMap::trace_cpu",
+        "crates/simbiguity-render/src/trace/caustic_map_tests.rs::photo_sun_through_pane_matches_fresnel",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
+        "crates/simbiguity-render/src/trace/integrator.rs::russian_roulette",
         "crates/simbiguity-render/src/trace/integrator.rs::sample_surface_bounce",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_indirect_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
@@ -1638,7 +2187,10 @@
         "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
         "crates/simbiguity-render/src/trace/tests.rs::clear_glass_slab_transmits_92_percent",
         "crates/simbiguity-render/src/trace/tests.rs::dielectric_bsdf_absorption_and_dispersion_work",
+        "crates/simbiguity-render/src/trace/tests.rs::fixed_wavelength_dielectric_slab_obeys_snell",
         "crates/simbiguity-render/src/trace/tests.rs::ggx_furnace_loses_energy_only_when_rough",
+        "crates/simbiguity-render/src/trace/tests.rs::hero_monochrome_chromaticity_on_locus",
+        "crates/simbiguity-render/src/trace/tests.rs::hero_white_furnace_matches_rgb",
         "crates/simbiguity-render/src/trace/tests.rs::lambert_white_furnace_is_invisible",
         "crates/simbiguity-render/src/trace/tests.rs::layered_bsdf_variants_and_aniso_vndf_work",
         "crates/simbiguity-render/src/trace/tests.rs::lit_plane_matches_rho_over_pi_times_e",
@@ -1647,6 +2199,7 @@
         "crates/simbiguity-render/src/trace/tests.rs::rough_dielectric_furnace_conserves_energy",
         "crates/simbiguity-render/src/trace/tests.rs::rough_metal_without_compensation_loses_light",
         "crates/simbiguity-render/src/trace/tests.rs::sphere_light_and_scene_promotion_work_together",
+        "crates/simbiguity-render/src/trace/tests.rs::trace_radiance_qmc_matches_lambert_radiance_in_hero_mode",
         "crates/simbiguity-render/src/trace/vndf.rs::uniform_hemisphere",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs::build_meadow_positions",
         "crates/simbiguity-rhythms/src/fireflies/mod.rs::Swarm",
@@ -2055,6 +2608,7 @@
         "crates/simbiguity-aeolian/src/tests.rs::simulation_snapshot_and_lockstep_are_bit_exact",
         "crates/simbiguity-aeolian/tests/acceptance.rs::bagnold_flux_cube_law",
         "crates/simbiguity-aeolian/tests/acceptance.rs::sand_threshold_friction_velocity",
+        "crates/simbiguity-audio/src/soundscape/tests.rs::soundscape_replay_is_bit_identical",
         "crates/simbiguity-aurora-wasm/src/determinism.rs::DT",
         "crates/simbiguity-aurora-wasm/src/scene.rs::AuroraView",
         "crates/simbiguity-aurora-wasm/src/scene.rs::AuroraView::mesh_version",
@@ -2259,6 +2813,7 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::step",
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden",
         "crates/simbiguity-glaciers-wasm/src/determinism.rs::DT",
         "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::run",
         "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
@@ -2331,6 +2886,7 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::advance_days",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::set_salinity",
         "crates/simbiguity-ice/examples/ice_quickstart.rs::main",
         "crates/simbiguity-ice/src/column.rs::IceColumn",
@@ -2436,6 +2992,7 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::step_fixed",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
@@ -2610,7 +3167,15 @@
         "crates/simbiguity-quakes/tests/acceptance.rs::ofc_conservative_stress_conserved",
         "crates/simbiguity-quakes/tests/acceptance.rs::single_block_stick_slip_period",
         "crates/simbiguity-quakes/tests/acceptance.rs::triangulation_attenuation_chain_and_determinism",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors_dyn",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::dew_mm",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::new",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::sheet",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::step_day_dyn",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::new",
+        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::tick_dyn",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs::record_cortex_trace",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_wilson_cowan_eval",
         "crates/simbiguity-rhythms-wasm/src/determinism.rs::DT",
@@ -2883,6 +3448,7 @@
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField",
         "crates/simbiguity-aeolian/src/tests.rs::__file_root__",
         "crates/simbiguity-aeolian/tests/acceptance.rs::__file_root__",
+        "crates/simbiguity-audio/src/soundscape/tests.rs::soundscape_replay_is_bit_identical",
         "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs::__file_root__",
         "crates/simbiguity-aurora-wasm/src/determinism.rs::__file_root__",
         "crates/simbiguity-aurora-wasm/src/fjord_view.rs::__file_root__",
@@ -2981,6 +3547,7 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::__file_root__",
         "crates/simbiguity-fluids/examples/fluids_quickstart.rs::__file_root__",
         "crates/simbiguity-fluids/tests/alloc_free.rs::__file_root__",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::__file_root__",
         "crates/simbiguity-glaciers-wasm/src/determinism.rs::__file_root__",
         "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs::__file_root__",
         "crates/simbiguity-glaciers/src/glacier.rs::Glacier",
@@ -3013,7 +3580,7 @@
         "crates/simbiguity-ice-wasm/src/presets.rs::__file_root__",
         "crates/simbiguity-ice-wasm/src/readouts.rs::__file_root__",
         "crates/simbiguity-ice-wasm/src/scene.rs::__file_root__",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::__file_root__",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes",
         "crates/simbiguity-ice-wasm/src/textures.rs::__file_root__",
         "crates/simbiguity-ice/examples/ice_quickstart.rs::__file_root__",
         "crates/simbiguity-ice/src/column.rs::IceColumn",
@@ -3061,7 +3628,9 @@
         "crates/simbiguity-lightning-wasm/src/bolt.rs::__file_root__",
         "crates/simbiguity-lightning-wasm/src/determinism.rs::__file_root__",
         "crates/simbiguity-lightning-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::__file_root__",
         "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::__file_root__",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::__file_root__",
         "crates/simbiguity-lightning-wasm/src/textures.rs::__file_root__",
         "crates/simbiguity-lightning/examples/lightning_quickstart.rs::__file_root__",
@@ -3074,6 +3643,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_terrain",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::step_chase_camera",
@@ -3169,6 +3740,7 @@
         "crates/simbiguity-quakes/src/ofc.rs::OfcFault",
         "crates/simbiguity-quakes/tests/acceptance.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::__file_root__",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::__file_root__",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs::__file_root__",
         "crates/simbiguity-rhythms-wasm/src/determinism.rs::__file_root__",
         "crates/simbiguity-rhythms-wasm/src/fireflies.rs::__file_root__",
@@ -3185,6 +3757,7 @@
         "crates/simbiguity-rhythms/src/wilson_cowan.rs::WilsonCowan::state",
         "crates/simbiguity-rhythms/tests/acceptance.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/determinism.rs::__file_root__",
+        "crates/simbiguity-rivers-wasm/src/ground.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/scene.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::__file_root__",
@@ -3328,6 +3901,8 @@
         "crates/simbiguity-aeolian/src/field_step.rs::DuneField::snapshot",
         "crates/simbiguity-aeolian/src/field_step.rs::Snapshot",
         "crates/simbiguity-aeolian/src/tests.rs::__file_root__",
+        "crates/simbiguity-audio-wasm/src/determinism.rs::__file_root__",
+        "crates/simbiguity-audio/src/soundscape/tests.rs::__file_root__",
         "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim",
         "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim::restore",
         "crates/simbiguity-aurora/src/curtain.rs::AuroraCurtainSim::snapshot",
@@ -3707,7 +4282,7 @@
         "crates/simbiguity-physics/src/solver.rs::record_impacts_and_cache",
         "crates/simbiguity-render/src/frame.rs::draw_order_kept",
         "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc",
-        "crates/simbiguity-render/src/portals.rs::Level::frame_lights",
+        "crates/simbiguity-render/src/portals_query.rs::Level::frame_lights_with_outside",
         "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc"
       ],
       "imports": [
@@ -4081,7 +4656,10 @@
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/tests/acceptance.rs::dune_field_256x256_step",
+        "crates/simbiguity-audio/src/soundscape/tests.rs::world_step_ratio_guard",
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
+        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_wire_frame_overhead_ratio",
         "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
@@ -4089,6 +4667,8 @@
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio",
+        "crates/simbiguity-render/src/trace/tests.rs::hero_cpu_trace_ratio",
         "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time",
         "crates/simbiguity-texture/tests/wood_budget.rs::wood_512_generation_time"
       ],
@@ -4175,7 +4755,10 @@
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
         "crates/simbiguity-aeolian/tests/acceptance.rs::dune_field_256x256_step",
+        "crates/simbiguity-audio/src/soundscape/tests.rs::world_step_ratio_guard",
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
+        "crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_wire_frame_overhead_ratio",
         "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
@@ -4183,6 +4766,8 @@
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio",
+        "crates/simbiguity-render/src/trace/tests.rs::hero_cpu_trace_ratio",
         "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time",
         "crates/simbiguity-texture/tests/wood_budget.rs::wood_512_generation_time"
       ],
@@ -4273,10 +4858,12 @@
     "crates/simbiguity-core/src/timing.rs::reference_work_loop": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
+        "crates/simbiguity-audio/src/soundscape/tests.rs::world_step_ratio_guard",
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
-        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step"
+        "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::lcg_next",
@@ -4373,6 +4960,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-render-wasm/src/weather_view.rs",
         "crates/simbiguity-render/src/interp.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
@@ -4437,6 +5025,7 @@
         "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/field.rs",
         "crates/simbiguity-core/src/lockstep.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/sort.rs",
@@ -4465,6 +5054,7 @@
         "crates/simbiguity-core/src/lockstep.rs",
         "crates/simbiguity-core/src/lockstep.rs",
         "crates/simbiguity-core/src/lockstep.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
@@ -4497,6 +5087,7 @@
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/unit.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-render-wasm/src/weather_view.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",
         "crates/simbiguity-weather/tests/moist_acceptance.rs",
         "crates/simbiguity-wildfire/tests/acceptance.rs",
@@ -4508,6 +5099,64 @@
         "crates/simbiguity-core/src/clock.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs"
+      ]
+    },
+    "crates/simbiguity-core/src/parallel.rs": {
+      "declaredBy": [
+        "crates/simbiguity-core/src/lib.rs",
+        "crates/simbiguity-core/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-core/src/parallel/pool.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-core/src/lib.rs",
+        "crates/simbiguity-core/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/poisson/apply.rs",
+        "crates/simbiguity-fluids/src/poisson/apply.rs",
+        "crates/simbiguity-fluids/src/poisson/apply.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs",
+        "crates/simbiguity-core/src/parallel/pool.rs",
+        "crates/simbiguity-core/src/parallel/pool.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-core/src/rng.rs": {
@@ -4522,6 +5171,8 @@
         "crates/simbiguity-aeolian/src/werner_flat_x.rs",
         "crates/simbiguity-audio/src/contact.rs",
         "crates/simbiguity-audio/src/impulse.rs",
+        "crates/simbiguity-audio/src/soundscape/step.rs",
+        "crates/simbiguity-audio/src/soundscape/synth.rs",
         "crates/simbiguity-aurora-wasm/src/fjord.rs",
         "crates/simbiguity-aurora/src/curtain.rs",
         "crates/simbiguity-aurora/src/curtain_state.rs",
@@ -4609,7 +5260,6 @@
         "crates/simbiguity-lightning/src/dbm/mod.rs",
         "crates/simbiguity-lightning/src/strike.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/fly/mod.rs",
         "crates/simbiguity-locomotion/src/swim/mod.rs",
@@ -4664,10 +5314,13 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
+        "crates/simbiguity-render-wasm/src/landscape_rocks_scatter.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs",
         "crates/simbiguity-render/src/bake/probes.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/cloud_noise.rs",
+        "crates/simbiguity-render/src/meadow/cover.rs",
+        "crates/simbiguity-render/src/meadow/scatter.rs",
         "crates/simbiguity-render/src/motes.rs",
         "crates/simbiguity-render/src/ocean_spray.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
@@ -4675,6 +5328,8 @@
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/subsurface.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/caustic_map.rs",
+        "crates/simbiguity-render/src/trace/caustic_map_tests.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/sphere_light.rs",
@@ -4755,6 +5410,13 @@
         "crates/simbiguity-aeolian/src/tests.rs",
         "crates/simbiguity-aeolian/tests/acceptance.rs",
         "crates/simbiguity-aeolian/tests/acceptance.rs",
+        "crates/simbiguity-audio-wasm/src/determinism.rs",
+        "crates/simbiguity-audio/src/soundscape/mod.rs",
+        "crates/simbiguity-audio/src/soundscape/mod.rs",
+        "crates/simbiguity-audio/src/soundscape/mod.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
         "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
         "crates/simbiguity-aurora-wasm/src/determinism.rs",
         "crates/simbiguity-aurora-wasm/src/determinism.rs",
@@ -4976,6 +5638,8 @@
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "crates/simbiguity-glaciers-wasm/src/determinism.rs",
         "crates/simbiguity-glaciers-wasm/src/determinism.rs",
         "crates/simbiguity-glaciers/examples/glaciers_quickstart.rs",
@@ -5132,10 +5796,13 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/determinism.rs",
         "crates/simbiguity-lightning-wasm/src/determinism.rs",
         "crates/simbiguity-lightning-wasm/src/lib.rs",
+        "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/textures.rs",
         "crates/simbiguity-lightning/examples/lightning_quickstart.rs",
@@ -5153,6 +5820,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion/examples/locomotion_quickstart.rs",
@@ -5164,6 +5832,7 @@
         "crates/simbiguity-locomotion/src/fly/mod.rs",
         "crates/simbiguity-locomotion/src/fly/mod.rs",
         "crates/simbiguity-locomotion/src/fly/mod.rs",
+        "crates/simbiguity-locomotion/src/skeleton.rs",
         "crates/simbiguity-locomotion/src/swim/mod.rs",
         "crates/simbiguity-locomotion/src/swim/mod.rs",
         "crates/simbiguity-locomotion/src/swim/mod.rs",
@@ -5348,8 +6017,13 @@
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs",
+        "crates/simbiguity-render-wasm/src/weather_view.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/determinism.rs",
@@ -5380,6 +6054,7 @@
         "crates/simbiguity-rhythms/tests/acceptance.rs",
         "crates/simbiguity-rivers-wasm/src/determinism.rs",
         "crates/simbiguity-rivers-wasm/src/determinism.rs",
+        "crates/simbiguity-rivers-wasm/src/ground.rs",
         "crates/simbiguity-rivers-wasm/src/lib.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/scenes.rs",
@@ -5600,7 +6275,7 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/portals.rs",
+        "crates/simbiguity-render/src/portals_query.rs",
         "crates/simbiguity-render/src/trace/refit.rs"
       ],
       "imports": [
@@ -5615,17 +6290,26 @@
         "crates/simbiguity-aeolian/tests/acceptance.rs",
         "crates/simbiguity-aeolian/tests/acceptance.rs",
         "crates/simbiguity-aeolian/tests/acceptance.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
+        "crates/simbiguity-audio/src/soundscape/tests.rs",
         "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-glaciers-wasm/src/tests.rs",
+        "crates/simbiguity-glaciers-wasm/src/tests.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-house-wasm/src/house_scene.rs",
+        "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
@@ -5649,6 +6333,10 @@
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
@@ -5659,14 +6347,25 @@
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/landscape.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+        "crates/simbiguity-render-wasm/src/world.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
         "crates/simbiguity-render/tests/hdr_budget.rs",
         "crates/simbiguity-render/tests/shadow_budget.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",

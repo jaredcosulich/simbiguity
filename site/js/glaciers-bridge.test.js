@@ -20,7 +20,7 @@ function makeFakeWasm(overrides = {}) {
   u32.set([0, 1, 2], 640 / 4);
   f32.set([0.25, 0.75, 1, 0, 0, 1], 768 / 4);
   u8.set([180, 215, 240, 255], 1024);
-  u32.set([11, 22, 33], 1280 / 4);
+  u8.set([0x52, 0x57, 0x42, 0x53, 1, 0, 0, 0, 1, 0, 0, 0], 1280);
 
   const calls = [];
   return {
@@ -67,14 +67,38 @@ function makeFakeWasm(overrides = {}) {
     glaciers_texture_srgb: () => 1,
     glaciers_texture_pixels_ptr: () => 1024,
     glaciers_texture_pixels_len: () => 4,
-    glaciers_encode: () => 3,
-    glaciers_commands_ptr: () => 1280,
+    glaciers_scene_wire: () => 12,
+    glaciers_wire_ptr: () => 1280,
     glaciers_readouts: () => jsonMsg.length,
     glaciers_text_ptr: () => 128,
     glaciers_free: (h) => {
       calls.push(["free", h]);
     },
     ...overrides,
+  };
+}
+
+function makeFakeFrameHost() {
+  const calls = [];
+  let nextHandle = 41;
+  return {
+    calls,
+    create() {
+      const h = nextHandle++;
+      calls.push(["create", h]);
+      return h;
+    },
+    apply(handle, wire) {
+      calls.push(["apply", handle, Array.from(wire)]);
+      return 0;
+    },
+    encode(handle, w, h) {
+      calls.push(["encode", handle, w, h]);
+      return new Uint32Array([11, 22, 33]);
+    },
+    free(handle) {
+      calls.push(["free", handle]);
+    },
   };
 }
 
@@ -89,7 +113,8 @@ describe("GlacierScene", () => {
   // Forwards advance, setClimate, setHideIce, orbit, zoom, meshVersion, fingerprint, and idempotent free.
   it("forwards climate hideIce orbit zoom and idempotent free calls", () => {
     const w = makeFakeWasm();
-    const scene = new GlacierScene(w, SCENES.retreat);
+    const frameHost = makeFakeFrameHost();
+    const scene = new GlacierScene(w, SCENES.retreat, frameHost);
     scene.advance(25);
     scene.setClimate(2750, 0.0065, 1.5);
     scene.setHideIce(true);
@@ -111,12 +136,17 @@ describe("GlacierScene", () => {
       ["zoom", 9, 0.85],
       ["free", 9],
     ]);
+    assert.deepEqual(frameHost.calls, [
+      ["create", 41],
+      ["free", 41],
+    ]);
   });
 
-  // Copies meshes, textures, command buffers, and JSON readouts out of linear memory.
-  it("copies meshes textures frames and parsed readouts from WASM memory", () => {
+  // Copies meshes, textures, scene-wire bytes paired through frameHost, and JSON readouts out of linear memory.
+  it("copies meshes textures paired frames and parsed readouts from WASM memory", () => {
     const w = makeFakeWasm();
-    const scene = new GlacierScene(w, SCENES.carve);
+    const frameHost = makeFakeFrameHost();
+    const scene = new GlacierScene(w, SCENES.carve, frameHost);
 
     const meshes = scene.meshes();
     assert.equal(meshes.length, 2);
@@ -131,7 +161,19 @@ describe("GlacierScene", () => {
     assert.deepEqual(Array.from(textures[0].pixels), [180, 215, 240, 255]);
 
     assert.deepEqual(Array.from(scene.frame(640, 480)), [11, 22, 33]);
+    assert.deepEqual(frameHost.calls, [
+      ["create", 41],
+      ["apply", 41, [0x52, 0x57, 0x42, 0x53, 1, 0, 0, 0, 1, 0, 0, 0]],
+      ["encode", 41, 640, 480],
+    ]);
     assert.deepEqual(scene.readouts(), { scene: "grow", maxThicknessM: 94.5 });
+  });
+
+  // Throws a descriptive error if frame is invoked without a paired shared frameHost.
+  it("throws when frame is called without a frameHost", () => {
+    const w = makeFakeWasm();
+    const scene = new GlacierScene(w, SCENES.grow);
+    assert.throws(() => scene.frame(640, 480), /frameHost/);
   });
 
   // Throws decoded WASM error text whenever any C-ABI call returns a negative status code.

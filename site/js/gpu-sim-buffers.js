@@ -8,6 +8,7 @@ export const GPU_SIM_SHADERS = Object.freeze({
   reactionDiffusion: "reaction_diffusion.wgsl",
   wildfire: "wildfire.wgsl",
   caustics: "caustics.wgsl",
+  smoke3d: "smoke3d.wgsl",
 });
 
 /** Aligns a byte count up to a 4-byte boundary (minimum 4 bytes) for WebGPU buffers. */

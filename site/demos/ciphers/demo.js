@@ -1,4 +1,5 @@
 import { loadCiphers } from '../../js/engines/ciphers.js';
+import { markReadyAfterFirstFrame } from '../../js/frame-pacer.js';
 import { State } from './state.js';
 import { Readouts } from './readouts.js';
 
@@ -12,6 +13,7 @@ async function main() {
     setupEvents();
     state.loadFromHash();
     updateUI();
+    markReadyAfterFirstFrame();
   } catch (err) {
     readouts.showError("Failed to load WebAssembly module.");
     console.error(err);

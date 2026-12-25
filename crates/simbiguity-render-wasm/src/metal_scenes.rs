@@ -15,13 +15,14 @@
 use simbiguity_colour::metals::{
     BRASS_OXIDE_IOR, IRON_OXIDE_IOR, METALS, OIL_FILM_IOR, SOAP_FILM_IOR,
 };
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
-};
+use simbiguity_render::{catalog_material, Finish, Material, MeshId, Scene};
 
-use crate::surface_weather_scenes::add_boxes;
+use crate::surface_weather_scenes::{
+    add_at, add_cyl, add_point_light, add_sphere, build_studio_room, cat_mat, cat_raw,
+    cat_raw_tinted,
+};
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -41,44 +42,30 @@ pub const DEFAULT_FILM_THICKNESS_NM: f64 = 48.0;
 pub const TEMPER_MAX_THICKNESS_NM: f64 = 400.0;
 
 /// Dark matte studio backdrop so metallic reflections and iridescence stand out.
-#[inline(never)]
 fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = [0.015, 0.016, 0.02, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let floor = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.75, 0.75, 0.80])
-        .with_roughness(0.85);
-    let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.55, 0.55, 0.65])
-        .with_roughness(0.92);
-    const WALLS: &[([f32; 3], [f32; 3], u8)] = &[
-        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0),
-        ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 1),
-    ];
-    add_boxes(&mut s, slab, &[floor, wall], WALLS);
-    s
+    build_studio_room(
+        ev100,
+        ambient_lux,
+        [0.015, 0.016, 0.02, 1.0],
+        cat_raw_tinted("slate", 0.85, [0.75, 0.75, 0.80]),
+        cat_raw_tinted("slate", 0.92, [0.55, 0.55, 0.65]),
+        -1.2,
+    )
 }
 
 #[inline(never)]
 pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f32, [f32; 3])]) {
     for &(p, lumens, color) in lamps {
         let pos = Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens: f64::from(lumens),
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
+        add_point_light(s, pos, f64::from(lumens), f64::INFINITY, color);
+        add_at(
+            s,
             bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
+            pos,
+            crate::surface_weather_scenes::unlit_glow(color),
         );
     }
-    Look::realistic().apply_to_scene(s);
+    crate::surface_weather_scenes::apply_look(s, 0.0);
 }
 
 /// Gold, copper, silver and aluminium spheres rendered with exact measured
@@ -87,8 +74,8 @@ pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f
 #[inline(never)]
 pub fn metals_scene() -> Scene {
     let mut s = dark_studio_room(4.4, 24.0);
-    let ball = s.add_mesh(Mesh::sphere(0.27, 32, 48));
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let ball = add_sphere(&mut s, 0.27, 32, 48);
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
 
     // Gold, Copper, Silver, Aluminium — matching the plan's showcase quartet.
     let quartet = [
@@ -105,10 +92,8 @@ pub fn metals_scene() -> Scene {
         } else {
             metal.id
         };
-        let mat = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
-            .with_roughness(0.14)
-            .with_optical_metal(metal.id, lut);
-        s.add_node(ball, Mat4::translation(Vec3::new(x, 0.27, 0.0)), mat);
+        let mat = cat_mat(catalog_id, true, 0, 0.14).with_optical_metal(metal.id, lut);
+        add_at(&mut s, ball, Vec3::new(x, 0.27, 0.0), mat);
     }
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
@@ -140,35 +125,23 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
         metal.id
     };
 
-    let main_ball = s.add_mesh(Mesh::sphere(0.36, 36, 56));
-    let ref_ball = s.add_mesh(Mesh::sphere(0.20, 28, 40));
-    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+    let main_ball = add_sphere(&mut s, 0.36, 36, 56);
+    let ref_ball = add_sphere(&mut s, 0.20, 28, 40);
+    let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     // Main sphere: coated with the interactive thin film (node index 2).
-    let mut coated = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
-        .with_roughness(0.14)
-        .with_thin_film(
-            film_lut,
-            d as f32,
-            IRON_OXIDE_IOR as f32,
-            TEMPER_MAX_THICKNESS_NM as f32,
-        );
-    coated.optical_metal = Some(metal.id);
-    s.add_node(
-        main_ball,
-        Mat4::translation(Vec3::new(-0.18, 0.36, 0.0)),
-        coated,
+    let mut coated = cat_mat(catalog_id, true, 0, 0.14).with_thin_film(
+        film_lut,
+        d as f32,
+        IRON_OXIDE_IOR as f32,
+        TEMPER_MAX_THICKNESS_NM as f32,
     );
+    coated.optical_metal = Some(metal.id);
+    add_at(&mut s, main_ball, Vec3::new(-0.18, 0.36, 0.0), coated);
 
     // Smaller bare reference sphere on the right (0 nm oxide).
-    let bare = catalog_material(catalog_id, Finish::Polished, 0.0, 0)
-        .with_roughness(0.14)
-        .with_optical_metal(metal.id, bare_lut);
-    s.add_node(
-        ref_ball,
-        Mat4::translation(Vec3::new(0.56, 0.20, 0.12)),
-        bare,
-    );
+    let bare = cat_mat(catalog_id, true, 0, 0.14).with_optical_metal(metal.id, bare_lut);
+    add_at(&mut s, ref_ball, Vec3::new(0.56, 0.20, 0.12), bare);
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
         ([-0.25, 1.30, 1.05], 1800.0, [1.0, 0.99, 0.97]),
@@ -179,14 +152,43 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     s
 }
 
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn thin_film_mat(
+    id: &str,
+    seed: u64,
+    tint: [f32; 3],
+    rough: f32,
+    ior: f32,
+    alpha: f32,
+    lut: simbiguity_render::TextureId,
+    thickness: f32,
+    film_ior: f32,
+    max_nm: f32,
+    var_nm: f32,
+) -> Material {
+    let mut m = catalog_material(id, Finish::Raw, 0.0, seed)
+        .with_transmission(0.0)
+        .with_tint(tint)
+        .with_roughness(rough)
+        .with_metallic(1.0)
+        .with_ior(ior)
+        .with_thin_film(lut, thickness, film_ior, max_nm)
+        .with_film_variation(var_nm);
+    if alpha < 1.0 {
+        m = m.with_alpha(alpha);
+    }
+    m
+}
+
 /// Soap bubble floating above a dark oil-on-water puddle, both shaded with
 /// Airy thin-film LUTs whose thickness varies smoothly across each surface.
 #[inline(never)]
 pub fn thin_film_scene() -> Scene {
     let mut s = dark_studio_room(3.6, 42.0);
-    let bubble_mesh = s.add_mesh(Mesh::sphere(0.32, 40, 64));
-    let puddle_mesh = s.add_mesh(Mesh::cylinder(0.88, 0.015, 64));
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let bubble_mesh = add_sphere(&mut s, 0.32, 40, 64);
+    let puddle_mesh = add_cyl(&mut s, 0.88, 0.015, 64);
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
 
     let soap = ThinFilm::soap_bubble();
     let oil = ThinFilm::oil_on_water();
@@ -194,44 +196,36 @@ pub fn thin_film_scene() -> Scene {
     let oil_lut = s.add_texture(thin_film_lut(&oil));
 
     // Oil-on-water pool on the floor.
-    let oil_mat = catalog_material("water", Finish::Raw, 0.0, 1)
-        .with_transmission(0.0)
-        .with_tint([0.02, 0.02, 0.03])
-        .with_roughness(0.06)
-        .with_metallic(1.0)
-        .with_ior(1.333)
-        .with_thin_film(
-            oil_lut,
-            300.0,
-            OIL_FILM_IOR as f32,
-            oil.max_thickness_nm as f32,
-        )
-        .with_film_variation(250.0);
-    s.add_node(
-        puddle_mesh,
-        Mat4::translation(Vec3::new(0.0, 0.012, 0.05)),
-        oil_mat,
+    let oil_mat = thin_film_mat(
+        "water",
+        1,
+        [0.02, 0.02, 0.03],
+        0.06,
+        1.333,
+        1.0,
+        oil_lut,
+        300.0,
+        OIL_FILM_IOR as f32,
+        oil.max_thickness_nm as f32,
+        250.0,
     );
+    add_at(&mut s, puddle_mesh, Vec3::new(0.0, 0.012, 0.05), oil_mat);
 
     // Translucent iridescent soap bubble hovering above the pool.
-    let soap_mat = catalog_material("soap", Finish::Raw, 0.0, 2)
-        .with_tint([0.0, 0.0, 0.0])
-        .with_roughness(0.05)
-        .with_metallic(1.0)
-        .with_ior(1.0)
-        .with_alpha(0.74)
-        .with_thin_film(
-            soap_lut,
-            340.0,
-            SOAP_FILM_IOR as f32,
-            soap.max_thickness_nm as f32,
-        )
-        .with_film_variation(240.0);
-    s.add_node(
-        bubble_mesh,
-        Mat4::translation(Vec3::new(0.0, 0.42, 0.05)),
-        soap_mat,
+    let soap_mat = thin_film_mat(
+        "soap",
+        2,
+        [0.0, 0.0, 0.0],
+        0.05,
+        1.0,
+        0.74,
+        soap_lut,
+        340.0,
+        SOAP_FILM_IOR as f32,
+        soap.max_thickness_nm as f32,
+        240.0,
     );
+    add_at(&mut s, bubble_mesh, Vec3::new(0.0, 0.42, 0.05), soap_mat);
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
         ([-0.85, 1.25, 1.05], 1600.0, [1.0, 0.99, 0.98]),
@@ -247,37 +241,25 @@ pub fn thin_film_scene() -> Scene {
 #[inline(never)]
 pub fn brass_tarnish_scene() -> Scene {
     let mut s = dark_studio_room(4.3, 24.0);
-    let ball = s.add_mesh(Mesh::sphere(0.34, 36, 56));
-    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+    let ball = add_sphere(&mut s, 0.34, 36, 56);
+    let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     let brass = &METALS[5];
     let bare_lut = s.add_texture(metal_fresnel_lut(brass));
     let tarnish = ThinFilm::brass_tarnish();
     let tarnish_lut = s.add_texture(thin_film_lut(&tarnish));
 
-    let polished = catalog_material("brass", Finish::Polished, 0.0, 0)
-        .with_roughness(0.14)
-        .with_optical_metal("brass", bare_lut);
-    let mut old_brass = catalog_material("brass", Finish::Raw, 0.0, 0)
-        .with_roughness(0.24)
-        .with_thin_film(
-            tarnish_lut,
-            34.0,
-            BRASS_OXIDE_IOR as f32,
-            tarnish.max_thickness_nm as f32,
-        );
+    let polished = cat_mat("brass", true, 0, 0.14).with_optical_metal("brass", bare_lut);
+    let mut old_brass = cat_raw("brass", 0.24).with_thin_film(
+        tarnish_lut,
+        34.0,
+        BRASS_OXIDE_IOR as f32,
+        tarnish.max_thickness_nm as f32,
+    );
     old_brass.optical_metal = Some("brass");
 
-    s.add_node(
-        ball,
-        Mat4::translation(Vec3::new(-0.54, 0.34, 0.0)),
-        polished,
-    );
-    s.add_node(
-        ball,
-        Mat4::translation(Vec3::new(0.54, 0.34, 0.0)),
-        old_brass,
-    );
+    add_at(&mut s, ball, Vec3::new(-0.54, 0.34, 0.0), polished);
+    add_at(&mut s, ball, Vec3::new(0.54, 0.34, 0.0), old_brass);
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
         ([0.0, 1.30, 1.05], 1800.0, [1.0, 0.97, 0.92]),

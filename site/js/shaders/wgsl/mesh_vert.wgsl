@@ -5,6 +5,7 @@ struct VsIn {
   @location(3) a_uv: vec2<f32>,
   @location(4) a_tangent: vec4<f32>,
   @location(8) a_uv2: vec2<f32>,
+  @location(9) a_wear: vec4<f32>,
 };
 
 struct VsOut {
@@ -15,6 +16,7 @@ struct VsOut {
   @location(3) v_tangent: vec4<f32>,
   @location(4) v_tint: vec4<f32>,
   @location(5) v_uv2: vec2<f32>,
+  @location(6) v_wear: vec4<f32>,
 };
 
 fn inverse_mat3(m: mat3x3<f32>) -> mat3x3<f32> {
@@ -41,6 +43,7 @@ fn vs_main(in: VsIn) -> VsOut {
   out.v_uv = in.a_uv;
   out.v_tint = vec4<f32>(1.0);
   out.v_uv2 = in.a_uv2;
+  out.v_wear = in.a_wear;
   out.pos = gl_clip_to_wgpu(u.u_viewProj * world);
   return out;
 }

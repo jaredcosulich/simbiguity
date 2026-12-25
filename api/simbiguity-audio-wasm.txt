@@ -23,6 +23,8 @@ lib.rs: pub mod raster
 lib.rs: pub mod render
 lib.rs: pub mod state
 lib.rs: pub mod status
+lib.rs: pub mod world
+lib.rs: pub use world::{audio_world_bank_count, audio_world_bank_len, audio_world_bank_ptr, audio_world_events_ptr, audio_world_ir_count, audio_world_ir_len, audio_world_ir_ptr, audio_world_layout_buf, audio_world_load, audio_world_set_portal, audio_world_step, world_event, WORLD_EVENT_STRIDE}
 lib.rs: pub use catalog::{floor_stiffness, material_index, materials, DOOR, WALL}
 lib.rs: pub use state::{heard, RoomSpec, State, DOOR_HEIGHT, DOOR_WIDTH, HEARD_LEN}
 lib.rs: pub const MAX_IMPULSE_SECONDS: f64 = 5.0
@@ -118,3 +120,32 @@ status.rs: pub extern "C" fn audio_abi_version() -> u32
 status.rs: pub extern "C" fn audio_last_error_ptr() -> *const u8
 status.rs: pub extern "C" fn audio_last_error_len() -> u32
 status.rs: pub fn last_error() -> String
+world.rs: pub const WORLD_EVENT_STRIDE: usize = 16
+world.rs: pub mod world_event
+world.rs: mod world_event :: pub const BANK: usize = 0
+world.rs: mod world_event :: pub const OFFSET_SAMPLES: usize = 1
+world.rs: mod world_event :: pub const GAIN: usize = 2
+world.rs: mod world_event :: pub const DRY: usize = 3
+world.rs: mod world_event :: pub const WET: usize = 4
+world.rs: mod world_event :: pub const ROOM: usize = 5
+world.rs: mod world_event :: pub const CUTOFF_HZ: usize = 6
+world.rs: mod world_event :: pub const DELAY_L: usize = 7
+world.rs: mod world_event :: pub const DELAY_R: usize = 8
+world.rs: mod world_event :: pub const L_B0: usize = 9
+world.rs: mod world_event :: pub const L_B1: usize = 10
+world.rs: mod world_event :: pub const L_A1: usize = 11
+world.rs: mod world_event :: pub const R_B0: usize = 12
+world.rs: mod world_event :: pub const R_B1: usize = 13
+world.rs: mod world_event :: pub const R_A1: usize = 14
+world.rs: mod world_event :: pub const KIND: usize = 15
+world.rs: pub extern "C" fn audio_world_layout_buf(len: u32) -> *mut f64
+world.rs: pub extern "C" fn audio_world_load(len: u32, seed: u32) -> i32
+world.rs: pub extern "C" fn audio_world_step(x: f64, y: f64, z: f64, yaw_deg: f64, grounded: u32, curtain_speed: f64) -> i32
+world.rs: pub extern "C" fn audio_world_set_portal(i: u32, open: f64) -> i32
+world.rs: pub extern "C" fn audio_world_events_ptr() -> *const f64
+world.rs: pub extern "C" fn audio_world_bank_count() -> u32
+world.rs: pub extern "C" fn audio_world_bank_len(i: u32) -> i32
+world.rs: pub extern "C" fn audio_world_bank_ptr(i: u32) -> *const f32
+world.rs: pub extern "C" fn audio_world_ir_count() -> u32
+world.rs: pub extern "C" fn audio_world_ir_len(room: u32) -> i32
+world.rs: pub extern "C" fn audio_world_ir_ptr(room: u32) -> *const f32

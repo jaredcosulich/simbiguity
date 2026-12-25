@@ -100,7 +100,9 @@ async function readRgba16fTexture(device, tex, w, h) {
 
 /** Uploads meshes and textures (optionally flattened to linear means matching `TraceScene`). */
 function uploadViewAssets(exec, view, flatTextures) {
-  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null);
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
+  }
   if (typeof view.textures !== "function") return;
   for (const t of view.textures()) {
     if (!flatTextures) {
@@ -232,8 +234,27 @@ async function runSingleGiJob(ctx, job) {
   const refKey = `${scene}:${w}x${h}:${refSamples}:${seed}`;
   let cachedRef = ctx.refCache?.get(refKey);
   if (!cachedRef) {
-    const refFull = await ctx.photoFull.renderReference({ sceneBytes, meta, width: w, height: h, samples: refSamples, seed });
-    const refDir = await ctx.photoDirect.renderReference({ sceneBytes, meta, width: w, height: h, samples: 64, seed });
+    // Live ReSTIR GI (`restir_gi.wgsl`) transports bounce light in linear sRGB;
+    // compare it against RGB `pathtrace.wgsl` (`spectralMode = 0`) while leaving
+    // production `packTraceScene()` in Hero spectral mode (`spectralMode = 1`).
+    const refSceneBytes = new Uint8Array(sceneBytes);
+    new DataView(refSceneBytes.buffer, refSceneBytes.byteOffset, 96).setUint32(80, 0, true);
+    const refFull = await ctx.photoFull.renderReference({
+      sceneBytes: refSceneBytes,
+      meta,
+      width: w,
+      height: h,
+      samples: refSamples,
+      seed,
+    });
+    const refDir = await ctx.photoDirect.renderReference({
+      sceneBytes: refSceneBytes,
+      meta,
+      width: w,
+      height: h,
+      samples: 64,
+      seed,
+    });
     cachedRef = { refFull, refDir };
     ctx.refCache?.set(refKey, cachedRef);
   }
@@ -278,8 +299,15 @@ export async function runGiBatchInBrowser(cfg) {
   const ptCenterSrc = ptSrc
     .replace("let ndc_x = 2.0 * (f32(gid.x) + jx) / f32(w) - 1.0;", "let ndc_x = 2.0 * (f32(gid.x) + 0.5) / f32(w) - 1.0;")
     .replace("let ndc_y = 1.0 - 2.0 * (f32(gid.y) + jy) / f32(h);", "let ndc_y = 1.0 - 2.0 * (f32(gid.y) + 0.5) / f32(h);");
+  // Direct-only reference: let rays pass through transmissive dielectrics (e.g.
+  // hollow glass bottle / water tumbler) so glass pixels aren't blacked out,
+  // then terminate right after direct lighting on the first opaque surface
+  // (zero indirect diffuse/glossy GI bounce).
   const ptDirectSrc = ptCenterSrc
-    .replace("const MAX_BOUNCES: u32 = 12u;", "const MAX_BOUNCES: u32 = 1u;")
+    .replace(
+      "add_capped(&total, weight, analytic + area, cap);",
+      "add_capped(&total, weight, analytic + area, cap); break;",
+    )
     .replace("let mis_w = balance_heuristic(p_light, p_bsdf);", "let mis_w = 1.0;");
 
   const renderMod = await loadRender(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);

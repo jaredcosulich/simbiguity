@@ -99,17 +99,16 @@ pub extern "C" fn fluids_fingerprint(h: u32) -> u64 {
     if h == 0 {
         return 0;
     }
-    crate::SLOTS.with(|slots| {
-        let slots = slots.borrow();
-        match slots.get((h - 1) as usize).and_then(Option::as_ref) {
+    crate::with_slots_ref(
+        |slots| match slots.get((h - 1) as usize).and_then(Option::as_ref) {
             Some(slot) => match &slot.session {
                 crate::Session::Room(r) => fingerprint_fluid(&r.fluid),
                 crate::Session::Tank(t) => fingerprint_fluid(&t.fluid),
                 crate::Session::Pool(p) => fingerprint_liquid(&p.liquid),
             },
             None => 0,
-        }
-    })
+        },
+    )
 }
 
 #[cfg(test)]
@@ -124,5 +123,24 @@ mod tests {
             super::replay,
         )
         .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Required acceptance test `fluids_state_hash_unchanged`:
+    /// verifies the committed 64-bit FNV-1a fluid state hash (`determinism.toml`)
+    /// and snapshot-replay parity remain bit-identical after all solver
+    /// optimizations (0 diff).
+    #[test]
+    fn fluids_state_hash_unchanged() {
+        simbiguity_core::determinism::check_golden(
+            include_str!("../determinism.toml"),
+            super::probe,
+            super::replay,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let fp = super::fluids_det_probe(0, 1, 8);
+        assert_eq!(fp, 10_410_605_048_409_439_277u64);
+        let fp12 = super::fluids_det_probe(0, 1, 12);
+        assert_eq!(super::fluids_det_replay(0, 1, 8, 4), fp12);
+        assert_eq!(super::fluids_fingerprint(0), 0);
     }
 }

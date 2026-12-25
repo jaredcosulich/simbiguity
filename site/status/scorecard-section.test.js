@@ -108,10 +108,14 @@ let fmtMs;
 let fmtFps;
 let fmtFlip;
 let fmtRung;
+let fmtRatio;
+let fmtPercent;
+let fmtCount;
 let buildScorecardMetaParts;
 let buildLoadCardModel;
 let buildUsabilityCardModel;
 let buildRealismCardModel;
+let buildPictureCardModel;
 let renderScorecardAxisCard;
 let renderScorecardAlert;
 let renderFlagshipScorecard;
@@ -134,10 +138,14 @@ before(async () => {
     fmtFps,
     fmtFlip,
     fmtRung,
+    fmtRatio,
+    fmtPercent,
+    fmtCount,
     buildScorecardMetaParts,
     buildLoadCardModel,
     buildUsabilityCardModel,
     buildRealismCardModel,
+    buildPictureCardModel,
   } = await import("./scorecard-data.js"));
   ({ renderScorecardAxisCard } = await import("./scorecard-axis-card.js"));
   ({ renderScorecardAlert } = await import("./scorecard-alert.js"));
@@ -162,9 +170,17 @@ describe("scorecard-data helpers", () => {
     assert.equal(shouldFocusScorecard("", "#flagship-scorecard"), true);
   });
 
-  // Validates scorecard payload shape and degrades cleanly to null on network HTTP or schema errors.
+  // Validates scorecard payload shape including optional picture axis and degrades cleanly to null on network HTTP or schema errors.
   it("validates scorecard data and handles fetch failures in loadScorecard", async () => {
     assert.equal(isScorecardData(SAMPLE_SCORECARD), true);
+    assert.equal(
+      isScorecardData({ ...SAMPLE_SCORECARD, axes: { ...SAMPLE_SCORECARD.axes, picture: { status: "pass" } } }),
+      true,
+    );
+    assert.equal(
+      isScorecardData({ ...SAMPLE_SCORECARD, axes: { ...SAMPLE_SCORECARD.axes, picture: null } }),
+      false,
+    );
     assert.equal(isScorecardData(null), false);
     assert.equal(isScorecardData({ axes: { load: {} } }), false);
 
@@ -224,6 +240,12 @@ describe("scorecard-data helpers", () => {
     assert.equal(fmtFlip(null), "—");
     assert.equal(fmtRung("probe-gi"), "Probe GI");
     assert.equal(fmtRung(""), "—");
+    assert.equal(fmtRatio(0.842), "0.84");
+    assert.equal(fmtRatio(null), "—");
+    assert.equal(fmtPercent(0.0125), "1.25%");
+    assert.equal(fmtPercent(undefined), "—");
+    assert.equal(fmtCount(3), "3");
+    assert.equal(fmtCount(null), "—");
 
     const meta = buildScorecardMetaParts({
       ...SAMPLE_SCORECARD,
@@ -238,6 +260,35 @@ describe("scorecard-data helpers", () => {
     assert.equal(usabilityModel.headline, "27 fps · p95 645.0 ms");
     const realismModel = buildRealismCardModel(SAMPLE_SCORECARD.axes.realism);
     assert.equal(realismModel.headline, "Floor ≤ 0.09");
+
+    const greenPic = buildPictureCardModel({
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      sharpnessRatio: 0.84,
+      maxSpeckleFraction: 0.0012,
+      uncapturedErrorCount: 0,
+      status: "pass",
+      note: "All clean",
+    });
+    assert.equal(greenPic.title, "Picture");
+    assert.equal(greenPic.status, "pass");
+    assert.equal(greenPic.headline, "Sharpness 0.84 · 0 black");
+    assert.equal(greenPic.rows.length, 5);
+
+    const badPic = buildPictureCardModel({
+      blackFrameCount: 2,
+      frozenFrameCount: 1,
+      sharpnessRatio: 0.28,
+      maxSpeckleFraction: 0.032,
+      uncapturedErrorCount: 3,
+      status: "regression",
+    });
+    assert.equal(badPic.headline, "2 black · 1 frozen · 3 GPU err");
+    assert.equal(badPic.status, "regression");
+
+    const pendingPic = buildPictureCardModel({});
+    assert.equal(pendingPic.headline, "Pending GPU walk");
+    assert.equal(pendingPic.status, "advisory");
   });
 });
 
@@ -291,5 +342,39 @@ describe("scorecard UI components", () => {
     const alerts = findAll(regNodes, "div").filter((d) => d.attributes.role === "alert");
     assert.equal(alerts.length, 1);
     assert.match(text(alerts[0]), /48\.6 ms exceeded baseline/);
+
+    const fourAxis = {
+      ...SAMPLE_SCORECARD,
+      verdict: "regression",
+      regressions: ["Picture regression: 2 black frame(s) detected (mean luminance < 5%)"],
+      axes: {
+        ...SAMPLE_SCORECARD.axes,
+        picture: {
+          frameCount: 10,
+          blackFrameCount: 2,
+          frozenFrameCount: 0,
+          sharpnessRatio: 0.28,
+          maxSpeckleFraction: 0.014,
+          uncapturedErrorCount: 1,
+          targetBlackFrames: 0,
+          targetFrozenFrames: 0,
+          targetMinSharpnessRatio: 0.5,
+          targetMaxSpeckleFraction: 0.01,
+          targetUncapturedErrors: 0,
+          status: "regression",
+          note: "Black canvas after stop+look",
+        },
+      },
+    };
+    const fourNodes = renderFlagshipScorecard(fourAxis);
+    const fourArticles = findAll(fourNodes, "article");
+    assert.equal(fourArticles.length, 4);
+    assert.deepEqual(
+      fourArticles.map((a) => a.attributes["data-axis"]),
+      ["load", "usability", "realism", "picture"],
+    );
+    assert.equal(fourArticles[3].className, "scorecard-card failing");
+    assert.match(text(fourArticles[3]), /2 black · 1 GPU err/);
+    assert.match(text(fourArticles[3]), /0\.28/);
   });
 });

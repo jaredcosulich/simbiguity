@@ -15,6 +15,23 @@ import {
 import { loadPlaywright } from "./webgl2-harness.js";
 import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba } from "./flip-metric.js";
+import {
+  BUCKET_E_WEBGL2_ALLOWLIST,
+  checkDemosFallbackAndWebGpuHealth,
+  discoverDirectWebGl2Demos,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
+} from "./wgsl-demo-replay.js";
+
+export {
+  BUCKET_E_WEBGL2_ALLOWLIST,
+  checkDemosFallbackAndWebGpuHealth,
+  discoverDirectWebGl2Demos,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
+};
 
 /** Starts a local static HTTP server serving `siteDir` on `127.0.0.1:0` with CORS enabled. */
 export async function startSiteServer(siteDir) {
@@ -42,6 +59,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
 
       const { WGSL_PROGRAMS, WGPU_PASS_PROGRAMS, getOrCompileModule, getOrCreatePipeline } =
         await import("/js/wgpu-pipelines.js");
+      const { ensureCullPipeline } = await import("/js/wgpu-cull.js");
       const { WebGPUExecutor } = await import("/js/webgpu-executor.js");
 
       const canvas = document.createElement("canvas");
@@ -58,6 +76,13 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
         name,
         mod: getOrCompileModule(device, exec.modules, exec.sources, name),
       }));
+      // Also compile standalone compute shader `cull.wgsl` (no render Uniforms preamble).
+      if (typeof exec.sources["cull.wgsl"] === "string") {
+        compiled.push({
+          name: "cull.wgsl",
+          mod: device.createShaderModule({ label: "cull.wgsl", code: exec.sources["cull.wgsl"] }),
+        });
+      }
       const infos = await Promise.all(compiled.map(({ mod }) => mod.getCompilationInfo()));
       for (let i = 0; i < compiled.length; i++) {
         const { name } = compiled[i];
@@ -69,9 +94,10 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
       }
 
       if (shaderErrors.length === 0) {
+        ensureCullPipeline(exec);
         for (let id = 0; id < WGSL_PROGRAMS.length; id++) {
           const isPass = WGPU_PASS_PROGRAMS.has(id);
-          const isDepth = id === 8 || id === 29;
+          const isDepth = id === 8 || id === 29 || id === 31;
           const isVel = id === 28;
           const spec = isDepth
             ? { colorFormat: "r32float", colorCount: 1, hasDepth: true }
@@ -188,7 +214,7 @@ async function renderDemosOnBackendInPage(cfg) {
   for (const slug of cfg.demos) {
     const view = await loadDemoView(slug);
     for (const m of view.meshes()) {
-      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null);
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
     }
     if (typeof view.textures === "function") {
       for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
@@ -300,7 +326,12 @@ export async function compareFlagshipDemosWebGpuVsWebGl2({
 export async function checkDemoFallbackAndOverrides({
   repoRoot,
   demoPath = "/demos/flagship-room/",
+  demos = null,
+  checkWebGpuPath = true,
 } = {}) {
+  if (Array.isArray(demos)) {
+    return checkDemosFallbackAndWebGpuHealth({ repoRoot, demos, checkWebGpuPath });
+  }
   const pw = loadPlaywright(repoRoot);
   if (!pw) return { available: false, reason: "Playwright not installed" };
   return withChromiumLock("shared", async () => {

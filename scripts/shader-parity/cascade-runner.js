@@ -222,7 +222,7 @@ export function renderCascadeSelectionInPage({
     gl.useProgram(airProg);
     bindCommonShadowUniforms(airProg);
     const u = (name) => gl.getUniformLocation(airProg, name);
-    gl.uniform1i(u("u_src2"), 0);
+    gl.uniform1i(u("u_src0"), 0);
     const invVp = new Float32Array([
       0.001, 0, 0, 0,
       0, 0.001, 0, 0,
@@ -230,17 +230,20 @@ export function renderCascadeSelectionInPage({
       point[0], point[1], point[2] - 0.05, 1,
     ]);
     gl.uniformMatrix4fv(u("u_invViewProj"), false, invVp);
+    gl.uniformMatrix4fv(u("u_reproject"), false, invVp);
     gl.uniform4f(u("u_eye"), point[0], point[1], point[2] + 0.05, 1.0);
     gl.uniform1f(u("u_exposure"), 100.0);
     gl.uniform1f(u("u_ambient"), 0.0);
-    gl.uniform4f(u("u_airMedium"), 1.0, 0.0, 0.0, 100.0);
-    gl.uniform4f(u("u_airGrid"), 1.0, 4.0, 0.01, 0.0);
+    gl.uniform4f(u("u_airMedium"), 1.0, 0.0, 0.0, 0.1);
+    gl.uniform4f(u("u_airGrid"), 1.0, 1.0, 0.01, 0.0);
     gl.uniform4f(u("u_airVolume0Min"), 0, 0, 0, 0);
     gl.uniform4f(u("u_airVolume0Max"), 0, 0, 0, 0);
     gl.uniform4f(u("u_airVolume1Min"), 0, 0, 0, 0);
     gl.uniform4f(u("u_airVolume1Max"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_airFroxel"), fboSize, fboSize, 1.0, 1.0);
+    gl.uniform4f(u("u_airTemporal"), 0, 0, 0, 0);
     gl.uniform4f(u("u_atmosRayleigh"), 0, 0, 0, 0);
-    gl.uniform4f(u("u_pass"), 0, 0, 1 / fboSize, 1 / fboSize);
+    gl.uniform4f(u("u_pass"), 0.5, 0, 1 / fboSize, 1 / fboSize);
     gl.viewport(0, 0, fboSize, fboSize);
     gl.bindVertexArray(emptyVao);
     gl.clearColor(0, 0, 0, 1);

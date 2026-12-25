@@ -7,9 +7,11 @@ advect.rs: pub fn advect_into(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64
 advect.rs: pub fn advect(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64>
 advect.rs: pub fn advect_scalar(grid: &Grid, u: &[Vec<f64>; 3], q: &[f64], dt: f64) -> Vec<f64>
 advect.rs: pub fn advect_pair_into(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64, out0: &mut [f64], out1: &mut [f64])
+advect.rs: pub fn advect_pair_into_on(exec: &dyn Executor, grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64, out0: &mut [f64], out1: &mut [f64])
 advect.rs: pub fn advect_pair(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2]
 advect.rs: pub fn advect_pair_scalar(grid: &Grid, u: &[Vec<f64>; 3], q: [&[f64]; 2], dt: f64) -> [Vec<f64>; 2]
 advect.rs: pub fn advect_faces_into(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64, out: &mut [f64])
+advect.rs: pub fn advect_faces_into_on(exec: &dyn Executor, grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64, out: &mut [f64])
 advect.rs: pub fn advect_faces(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64>
 advect.rs: pub fn advect_faces_scalar(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64) -> Vec<f64>
 diffuse.rs: pub struct Stencil
@@ -132,6 +134,7 @@ grid/sample.rs: impl Grid :: pub fn sample_cell(&self, field: &[f64], p: [f64; 3
 grid/sample.rs: impl Grid :: pub fn velocity_at(&self, u: &[Vec<f64>; 3], p: [f64; 3]) -> [f64; 3]
 grid/sample.rs: impl Grid :: pub fn sample_face_x2(&self, a: usize, field: &[f64], p: [F64x2; 3]) -> F64x2
 grid/sample.rs: impl Grid :: pub fn sample_cell_x2(&self, field: &[f64], p: [F64x2; 3]) -> F64x2
+grid/sample.rs: impl Grid :: pub fn sample_cell_pair_x2(&self, q0: &[f64], q1: &[f64], p: [F64x2; 3]) -> [F64x2; 2]
 grid/sample.rs: impl Grid :: pub fn velocity_at_x2(&self, u: &[Vec<f64>; 3], p: [F64x2; 3]) -> [F64x2; 3]
 grid.rs: pub enum Boundary
 grid.rs: Boundary :: Wall
@@ -186,9 +189,11 @@ lib.rs: pub use error::FluidError
 lib.rs: pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY}
 lib.rs: pub use grid::{Boundaries, Boundary, Face, Grid}
 lib.rs: pub use multigrid::{CellKind, MultigridHierarchy, MultigridScratch}
-lib.rs: pub use poisson::{conjugate_gradient, project, project_with_preconditioner, project_with_sources, Preconditioner, PressureSystem, SolveStats}
+lib.rs: pub use poisson::{conjugate_gradient, project, project_on, project_with_preconditioner, project_with_preconditioner_on, project_with_sources, Preconditioner, PressureSystem, SolveStats}
 lib.rs: pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY}
 lib.rs: pub use surface::{marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh}
+multigrid/vcycle.rs: impl MultigridHierarchy :: pub fn v_cycle(&self, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
+multigrid/vcycle.rs: impl MultigridHierarchy :: pub fn v_cycle_on(&self, exec: &dyn Executor, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
 multigrid.rs: pub enum CellKind
 multigrid.rs: CellKind :: Interior
 multigrid.rs: CellKind :: Dirichlet
@@ -201,7 +206,6 @@ multigrid.rs: impl MultigridHierarchy :: pub fn levels(&self) -> usize
 multigrid.rs: impl MultigridHierarchy :: pub fn level_dims(&self, level: usize) -> Option<[usize; 3]>
 multigrid.rs: impl MultigridHierarchy :: pub fn new_scratch(&self) -> MultigridScratch
 multigrid.rs: impl MultigridHierarchy :: pub fn rebuild(&mut self, grid: &Grid, diag: &[f64], plus: &[Vec<f64>; 3], liquid: Option<&[bool]>)
-multigrid.rs: impl MultigridHierarchy :: pub fn v_cycle(&self, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
 params.rs: pub const GRAVITY: f64 = 9.81
 params.rs: pub const AIR_VISCOSITY: f64 = 1.5e-5
 params.rs: pub struct FluidParams
@@ -240,6 +244,7 @@ params.rs: FluidInput :: Inject
 params.rs: FluidInput :: AddEmitter(Emitter)
 params.rs: FluidInput :: ClearEmitters
 params.rs: FluidInput :: Calm
+poisson/apply.rs: impl PressureSystem :: pub fn apply_on(&self, exec: &dyn Executor, x: &[f64], out: &mut [f64])
 poisson/apply.rs: impl PressureSystem :: pub fn apply(&self, x: &[f64], out: &mut [f64])
 poisson/apply.rs: impl PressureSystem :: pub fn apply_scalar(&self, x: &[f64], out: &mut [f64])
 poisson/cg.rs: pub use simbiguity_math::cg::{conjugate_gradient, conjugate_gradient_scalar, conjugate_gradient_with_scratch, CgScratch, SolveStats}
@@ -247,12 +252,14 @@ poisson/mic0.rs: impl PressureSystem :: pub fn precondition(&self, r: &[f64], ou
 poisson/mic0.rs: impl PressureSystem :: pub fn precondition_scalar(&self, r: &[f64], out: &mut [f64])
 poisson/project.rs: pub fn cell_divergence(grid: &Grid, u: &[Vec<f64>; 3], c: usize) -> f64
 poisson/project.rs: pub fn project(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
+poisson/project.rs: pub fn project_on(exec: &dyn Executor, grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson/project.rs: pub fn project_with_sources(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson/project.rs: pub fn project_with_preconditioner(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], preconditioner: Preconditioner, tolerance: f64, max_iterations: u32) -> SolveStats
+poisson/project.rs: pub fn project_with_preconditioner_on(exec: &dyn Executor, grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], preconditioner: Preconditioner, tolerance: f64, max_iterations: u32) -> SolveStats
 poisson/project.rs: pub fn project_with_sources_scalar(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
 poisson.rs: pub mod cg
 poisson.rs: pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats}
-poisson.rs: pub use project::{cell_divergence, project, project_with_preconditioner, project_with_sources, project_with_sources_scalar}
+poisson.rs: pub use project::{cell_divergence, project, project_on, project_with_preconditioner, project_with_preconditioner_on, project_with_sources, project_with_sources_scalar}
 poisson.rs: pub enum Preconditioner
 poisson.rs: Preconditioner :: Mic0
 poisson.rs: Preconditioner :: Multigrid
@@ -266,6 +273,9 @@ poisson.rs: impl PressureSystem :: pub fn with_free_surface_preconditioner(grid:
 poisson.rs: impl PressureSystem :: pub fn preconditioner(&self) -> Preconditioner
 poisson.rs: impl PressureSystem :: pub fn is_singular(&self) -> bool
 poisson.rs: impl PressureSystem :: pub fn rebuild_liquid(&mut self, grid: &Grid, liquid: &[bool], level: Option<&[f64]>)
+stable/step.rs: impl Fluid :: pub fn set_executor(&mut self, executor: Arc<dyn Executor>)
+stable/step.rs: impl Fluid :: pub fn clear_executor(&mut self)
+stable/step.rs: impl Fluid :: pub fn threads(&self) -> usize
 stable/types.rs: pub struct FluidState
 stable/types.rs: struct FluidState :: pub u: [Vec<f64>; 3]
 stable/types.rs: struct FluidState :: pub smoke: Vec<f64>

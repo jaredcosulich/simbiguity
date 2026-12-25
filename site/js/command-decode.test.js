@@ -103,10 +103,10 @@ describe("decodeCommands projector", () => {
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
-  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage and lod-fade
-  // slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage and lod fade slots at 32 to 121", () => {
-    assert.equal(UNIFORMS.length, 122);
+  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage, lod-fade
+  // and camera-glare slots follow in the exact order Rust numbers them in commands.rs.
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel caustic map and wear slots at 32 to 127", () => {
+    assert.equal(UNIFORMS.length, 128);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -131,8 +131,31 @@ describe("UNIFORMS indirect light slots", () => {
       "u_reflProbePos0", "u_reflProbePos1", "u_reflProbePos2", "u_reflProbePos3",
       "u_reflProbeMin0", "u_reflProbeMin1", "u_reflProbeMin2", "u_reflProbeMin3",
       "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
-      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade",
+      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade", "u_cameraGlare", "u_airFroxel", "u_airTemporal", "u_causticMap",
+      "u_wearBare", "u_wearTint",
     ]);
+  });
+
+  // BuildCausticMap opcode 48 and BindCausticMap opcode 49 roundtrip and reject bad lengths.
+  it("decodes opcodes 48 and 49 caustic map commands and rejects bad lengths", () => {
+    const frameMat = [1, 0, 0, -0.5, 0, 1, 0, -0.5, 0, 1, 0, 3, 1, 512, 2, 2];
+    const cmds = decodeCommands(words([
+      head(48, 22), 31, 512, 1, 0, 0x55667788, 0x11223344, ...frameMat.map(f),
+      head(49, 2), 31, 1,
+    ]));
+    assert.equal(cmds.length, 2);
+    assert.equal(cmds[0].op, "buildCausticMap");
+    assert.equal(cmds[0].target, 31);
+    assert.equal(cmds[0].resolution, 512);
+    assert.equal(cmds[0].photonsPerTexel, 1);
+    assert.equal(cmds[0].seed, 0);
+    assert.equal(cmds[0].revisionLo, 0x55667788);
+    assert.equal(cmds[0].revisionHi, 0x11223344);
+    assert.deepEqual(Array.from(cmds[0].frameMat), frameMat);
+    assert.deepEqual(cmds[1], { op: "bindCausticMap", target: 31, slot: 1 });
+    assert.throws(() => decodeCommands(words([head(48, 21), ...Array(21).fill(0)])), /bad length 21 for opcode 48/);
+    assert.throws(() => decodeCommands(words([head(49, 1), 0])), /bad length 1 for opcode 49/);
+    assert.throws(() => decodeCommands(words([head(49, 2), 31, 2])), /unknown caustic slot 2/);
   });
 
   // UploadReflectionProbes opcode 40 carries width, height, and width*height*4 floats.
@@ -486,5 +509,76 @@ describe("validateCommandStream forEachCommand and forEachValidatedCommand", () 
     assert.equal(res.sliceCalls, 0);
     assert.deepEqual(res.first, [[4, 17], [5, 5], [13, 32], [8, 2]]);
     assert.deepEqual(res.second, res.first);
+  });
+});
+
+describe("decodeCommands bonePalette", () => {
+  // Opcode 42 SetBonePalette carries 16 column-major floats per bone up to 32 bones.
+  it("decodes bone palette matrices and validates bone count bounds", () => {
+    const idMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1].map(f);
+    const buf = words([head(42, 16), ...idMat]);
+    const [cmd] = decodeCommands(buf);
+    assert.equal(cmd.op, "bonePalette");
+    assert.equal(cmd.count, 1);
+    assert.equal(cmd.matrices.length, 16);
+    assert.equal(cmd.matrices[12], 2);
+    assert.equal(cmd.matrices[13], 3);
+    assert.equal(cmd.matrices[14], 4);
+
+    // Rejects zero bones, >32 bones, and non-multiple-of-16 payload lengths.
+    assert.throws(() => decodeCommands(words([head(42, 0)])), /bad length 0 for opcode 42/);
+    assert.throws(() => decodeCommands(words([head(42, 33 * 16), ...Array(33 * 16).fill(0)])), /33 bones at word 2; at most 32/);
+    assert.throws(() => decodeCommands(words([head(42, 15), ...idMat.slice(0, 15)])), /bad length 15 for opcode 42/);
+  });
+});
+
+describe("decodeCommands static segments and frustum culling", () => {
+  // Decodes opcodes 43 through 47 for segment begin end replay frustum cull and draw bounds bit-identically.
+  it("decodes static segment and cull opcodes 43 to 47", () => {
+    const planes = [
+      1, 0, 0, 2.5,
+      -1, 0, 0, 2.5,
+      0, 1, 0, 1.5,
+      0, -1, 0, 3.0,
+      0, 0, 1, 0.25,
+      0, 0, -1, 50.0,
+    ];
+    const buf = words(
+      [head(46, 25), 7, ...planes.map(f)],
+      [head(43, 3), 7, 0x9abcdef0, 0x12345678],
+      [head(47, 6), f(-1.5), f(0), f(-2.25), f(1.5), f(2.75), f(2.25)],
+      [head(8, 2), 36, 0],
+      [head(44, 0)],
+      [head(45, 3), 7, 0x9abcdef0, 0x12345678],
+    );
+    const cmds = decodeCommands(buf);
+    assert.equal(cmds.length, 6);
+    assert.equal(cmds[0].op, "cullSegment");
+    assert.equal(cmds[0].id, 7);
+    assert.deepEqual(Array.from(cmds[0].planes), planes);
+    assert.deepEqual(cmds[1], { op: "beginSegment", id: 7, hashLo: 0x9abcdef0, hashHi: 0x12345678 });
+    assert.deepEqual(cmds[2], { op: "drawBounds", min: [-1.5, 0, -2.25], max: [1.5, 2.75, 2.25] });
+    assert.deepEqual(cmds[3], { op: "draw", count: 36, first: 0 });
+    assert.deepEqual(cmds[4], { op: "endSegment" });
+    assert.deepEqual(cmds[5], { op: "replaySegment", id: 7, hashLo: 0x9abcdef0, hashHi: 0x12345678 });
+
+    // Streaming validator accepts the exact same word buffer and visits every opcode in order.
+    const collectStreamOps = (stream) => {
+      const seen = [];
+      validateCommandStream(stream, (op) => seen.push(op));
+      return seen;
+    };
+    const f32View = validateCommandStream(buf);
+    assert.equal(f32View.length, buf.length);
+    assert.deepEqual(collectStreamOps(buf), [46, 43, 47, 8, 44, 45]);
+  });
+
+  // Rejects malformed payload lengths for opcodes 43 through 47 matching the Rust decoder.
+  it("rejects malformed lengths for segment and cull opcodes", () => {
+    assert.throws(() => decodeCommands(words([head(43, 2), 0, 0])), /bad length 2 for opcode 43/);
+    assert.throws(() => decodeCommands(words([head(44, 1), 0])), /bad length 1 for opcode 44/);
+    assert.throws(() => decodeCommands(words([head(45, 4), 0, 0, 0, 0])), /bad length 4 for opcode 45/);
+    assert.throws(() => decodeCommands(words([head(46, 24), ...Array(24).fill(0)])), /bad length 24 for opcode 46/);
+    assert.throws(() => decodeCommands(words([head(47, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 47/);
   });
 });

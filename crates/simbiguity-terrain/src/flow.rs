@@ -445,3 +445,29 @@ pub fn boundary_outlet_sum(width: usize, height: usize, area_cells: &[f64]) -> f
 pub const fn d8_distance_factor(k: usize) -> f64 {
     D8_DIST[k]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `d8_distance_factor` returns 1.0 for cardinal neighbours and
+    /// √2 for diagonal neighbours across all eight D8 slots.
+    #[test]
+    fn d8_distance_factor_matches_cardinal_and_diagonal_steps() {
+        let f: fn(usize) -> f64 = d8_distance_factor;
+        let mut cardinals = 0;
+        let mut diagonals = 0;
+        for k in 0..8 {
+            let d = core::hint::black_box(f)(k);
+            if (d - 1.0).abs() < 1e-12 {
+                cardinals += 1;
+            } else if (d - core::f64::consts::SQRT_2).abs() < 1e-12 {
+                diagonals += 1;
+            } else {
+                panic!("unexpected D8 distance {d} at slot {k}");
+            }
+        }
+        assert_eq!(cardinals, 4);
+        assert_eq!(diagonals, 4);
+    }
+}

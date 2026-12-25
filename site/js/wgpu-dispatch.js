@@ -3,6 +3,12 @@
 
 import { CommandBufferError, LIGHT_STRIDE, NO_TEXTURE, validateCommandStream } from "./command-decode.js";
 import { computeWgpuViewport } from "./wgpu-bindgroups.js";
+import {
+  beginSegmentCapture,
+  endSegmentCapture,
+  handleCullSegmentWord,
+  replaySegment,
+} from "./wgpu-bundles.js";
 import { recordWgpuDraw, recordWgpuDrawStream } from "./wgpu-draw.js";
 import {
   dispatchAtlasUpload,
@@ -21,10 +27,13 @@ import {
   resetWgpuFrameState,
 } from "./wgpu-frame.js";
 import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
+import { syncExecutorCausticSceneBuffers } from "./wgpu-caustic-map.js";
 import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-dispatch.js";
 import { updateWgpuMesh } from "./wgpu-resources.js";
 import {
   isDrawUniformSlot,
+  writeUniformBones,
+  writeUniformBonesAt,
   writeUniformF32,
   writeUniformLights,
   writeUniformLightsAt,
@@ -52,7 +61,27 @@ export function scanWgpuFrameStream(exec, words) {
   let passSlots = 0;
   let passNeedSlot = true;
   let instanceFloats = 0;
+  let inSegment = false;
   const f32 = validateCommandStream(words, (op, w, _f, p, len) => {
+    if (op === 43) {
+      inSegment = true;
+      return;
+    }
+    if (op === 44) {
+      inSegment = false;
+      passNeedSlot = true;
+      return;
+    }
+    if (op === 45) {
+      passNeedSlot = true;
+      return;
+    }
+    if (op === 46 || op === 47 || op === 48) return;
+    if (op === 49) {
+      passNeedSlot = true;
+      return;
+    }
+    if (inSegment) return;
     switch (op) {
       case 15:
         exec.ensureTargetValues(w[p], w[p + 1], w[p + 2], w[p + 3]);
@@ -117,7 +146,7 @@ function selectWgpuProgram(exec, id) {
     throw new CommandBufferError(`unknown program ${id}`);
   }
   exec.state.currentId = id;
-  if ((id === 4 || id === 21 || id === 22 || id === 24 || id === 25) && exec.lightLut) {
+  if ((id === 4 || id === 21 || id === 22 || id === 24 || id === 25 || id === 30) && exec.lightLut) {
     exec.state.essLutView = exec.lightLut.view;
   }
 }
@@ -170,10 +199,71 @@ function dispatchFullscreenPassOp(exec, frame, passId) {
   recordWgpuDrawStream(exec, frame, openPass, "pass", 0, 0);
 }
 
+function dispatchBuildCausticMapOp(exec, frame, frameParams) {
+  closePass(frame);
+  syncExecutorCausticSceneBuffers(exec);
+  const eng = exec.causticEngine;
+  if (eng?.hasScene) {
+    const dispatched = eng.dispatch(frame.encoder, frameParams);
+    if (dispatched) {
+      exec.causticView = eng.ratioView;
+      exec.causticPendingFrame = null;
+      frame.hasOps = true;
+      frame.causticDispatched = true;
+      return;
+    }
+  }
+  exec.causticPendingFrame = frameParams;
+}
+
 const CLEAR_SCRATCH = [0, 0, 0, 1];
 
 /** Dispatches one validated command word directly from `(words, f32)` with zero per-command allocations. */
 export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
+  if (frame.capturingSegment) {
+    if (op === 44) {
+      endSegmentCapture(exec, frame, words, p - 1);
+    } else if (op === 43) {
+      beginSegmentCapture(exec, frame, words[p], words[p + 1], words[p + 2], p + len);
+    }
+    return;
+  }
+  if (op === 43) {
+    beginSegmentCapture(exec, frame, words[p], words[p + 1], words[p + 2], p + len);
+    return;
+  }
+  if (op === 44) {
+    endSegmentCapture(exec, frame, words, p - 1);
+    return;
+  }
+  if (op === 45) {
+    replaySegment(exec, frame, words[p], words[p + 1], words[p + 2]);
+    return;
+  }
+  if (op === 46) {
+    handleCullSegmentWord(exec, frame, words[p], f32, p + 1);
+    return;
+  }
+  if (op === 47) {
+    return;
+  }
+  if (op === 48) {
+    dispatchBuildCausticMapOp(exec, frame, {
+      target: words[p],
+      resolution: words[p + 1],
+      photonsPerTexel: words[p + 2],
+      seed: words[p + 3],
+      revisionKey: `${words[p + 4]}:${words[p + 5]}`,
+      frameMat: f32.slice(p + 6, p + 22),
+      clear: true,
+      passIndex: 0,
+      totalPasses: Math.max(1, words[p + 2]),
+    });
+    return;
+  }
+  if (exec.causticPendingFrame && exec.causticEngine?.hasScene) {
+    dispatchBuildCausticMapOp(exec, frame, exec.causticPendingFrame);
+  }
   if (
     dispatchResourceWord(exec, frame, op, words, p, closePass) ||
     dispatchAtlasWord(exec, frame, op, words, f32, p, len, flushBeforeMidFrameUpload)
@@ -224,6 +314,13 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
         frame.passDirty = true;
       }
       break;
+    case 42: // bonePalette
+      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
+      exec.state.bonePalette = f32.subarray(p, p + len);
+      if (writeUniformBonesAt(exec.uniformBank[s.currentId], len / 16, f32, p)) {
+        frame.passDirty = true;
+      }
+      break;
     case 7: { // mesh
       const m = exec.meshes.get(words[p]);
       if (!m) throw new CommandBufferError(`mesh ${words[p]} was never uploaded`);
@@ -263,6 +360,20 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
 
 /** Dispatches one decoded draw-command buffer opcode object onto the WebGPU executor. */
 export function dispatchWgpuCommand(exec, frame, c) {
+  if (c.op === "buildCausticMap") {
+    dispatchBuildCausticMapOp(exec, frame, {
+      target: c.target,
+      resolution: c.resolution,
+      photonsPerTexel: c.photonsPerTexel,
+      seed: c.seed,
+      revisionKey: `${c.revisionLo}:${c.revisionHi}`,
+      frameMat: c.frameMat,
+      clear: true,
+      passIndex: 0,
+      totalPasses: Math.max(1, c.photonsPerTexel),
+    });
+    return;
+  }
   if (
     dispatchResourceCommand(exec, frame, c, closePass) ||
     dispatchAtlasUpload(exec, frame, c, flushBeforeMidFrameUpload)
@@ -306,6 +417,13 @@ export function dispatchWgpuCommand(exec, frame, c) {
     case "lights":
       if (s.currentId < 0) throw new CommandBufferError("lights set before any program");
       if (writeUniformLights(exec.uniformBank[s.currentId], c.count, c.value)) {
+        frame.passDirty = true;
+      }
+      break;
+    case "bonePalette":
+      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
+      exec.state.bonePalette = c.matrices;
+      if (writeUniformBones(exec.uniformBank[s.currentId], c.matrices)) {
         frame.passDirty = true;
       }
       break;

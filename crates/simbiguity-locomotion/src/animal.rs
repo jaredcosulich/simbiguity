@@ -18,8 +18,8 @@ use crate::stepping::{init_leg_pose, update_legs_and_ik, LegTracker, StepLegCont
 /// SLIP running, a coupled-oscillator CPG, and two-link leg IK.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Animal {
-    plan: BodyPlan,
-    cpg: CentralPatternGenerator,
+    pub(crate) plan: BodyPlan,
+    pub(crate) cpg: CentralPatternGenerator,
     rng: Rng,
     gait_override: Option<Gait>,
     default_ground_y: f64,
@@ -27,7 +27,7 @@ pub struct Animal {
     smoothed_pitch_rad: f64,
     cadence_jitter: f64,
     legs: [LegTracker; 4],
-    state: AnimalState,
+    pub(crate) state: AnimalState,
 }
 
 impl Animal {

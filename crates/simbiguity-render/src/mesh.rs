@@ -137,6 +137,7 @@ impl Mesh {
     /// The draw mesh for a shared [`TriMesh`]: each `f64` position, normal,
     /// UV and tangent narrowed to the GPU's `f32` and interleaved. Material
     /// slots are dropped (the renderer draws one material per node).
+    #[inline(never)]
     pub fn from_trimesh(t: &TriMesh) -> Mesh {
         let mut m = Mesh {
             vertices: Vec::with_capacity(t.vertex_count() * VERTEX_STRIDE),
@@ -190,6 +191,7 @@ impl Mesh {
 
     /// An axis-aligned box of `size`, centred on the origin (see
     /// [`TriMesh::cuboid`]).
+    #[inline(never)]
     pub fn cuboid(size: Vec3) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cuboid(size))
     }
@@ -202,6 +204,7 @@ impl Mesh {
 
     /// A closed cylinder along +Y, centred on the origin (see
     /// [`TriMesh::cylinder`]).
+    #[inline(never)]
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cylinder(radius, height, segments))
     }
@@ -225,6 +228,7 @@ impl Mesh {
     }
 
     /// A UV sphere centred on the origin (see [`TriMesh::sphere`]).
+    #[inline(never)]
     pub fn sphere(radius: f64, rings: u32, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::sphere(radius, rings, segments))
     }
@@ -242,28 +246,50 @@ impl Mesh {
 
     /// A double-sided open cylindrical drum lampshade centred on the origin so
     /// both the outer fabric and the glowing interior are visible from below.
+    #[inline(never)]
     pub fn drum_shade(radius: f64, height: f64, segments: u32) -> Mesh {
-        let half_h = height * 0.5;
-        let outer = Mesh::tube(
-            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
-            radius,
-            segments,
-        );
-        let inner = Mesh::tube(
-            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
-            (radius - 0.004).max(0.01),
-            segments,
-        );
-        let base_v = outer.vertex_count() as u32;
-        let mut vertices = outer.vertices;
-        let mut indices = outer.indices;
-        for v in inner.vertices.chunks_exact(6) {
-            vertices.extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
-        }
-        for tri in inner.indices.chunks_exact(3) {
-            indices.push(base_v + tri[0]);
-            indices.push(base_v + tri[2]);
-            indices.push(base_v + tri[1]);
+        let segs = segments.max(3);
+        let half_h = (height * 0.5) as f32;
+        let r_out = radius.max(0.01) as f32;
+        let r_in = (radius - 0.004).max(0.01) as f32;
+        let ring = segs + 1;
+        let mut vertices = Vec::with_capacity((ring as usize) * 4 * 6);
+        let mut indices = Vec::with_capacity((segs as usize) * 12);
+        let two_pi = core::f64::consts::TAU;
+        for wall in 0..2u32 {
+            let (rad, nsign, flip) = if wall == 0 {
+                (r_out, 1.0f32, false)
+            } else {
+                (r_in, -1.0f32, true)
+            };
+            let base = (vertices.len() / 6) as u32;
+            for row in 0..2 {
+                let y = if row == 0 { -half_h } else { half_h };
+                for s in 0..=segs {
+                    let a = two_pi * f64::from(s) / f64::from(segs);
+                    let nx = simbiguity_math::float::cos(a) as f32;
+                    let nz = simbiguity_math::float::sin(a) as f32;
+                    vertices.extend_from_slice(&[
+                        rad * nx,
+                        y,
+                        rad * nz,
+                        nsign * nx,
+                        0.0,
+                        nsign * nz,
+                    ]);
+                }
+            }
+            for s in 0..segs {
+                let a = base + s;
+                let b = a + 1;
+                let c = base + ring + s;
+                let d = c + 1;
+                if !flip {
+                    indices.extend_from_slice(&[a, c, b, b, c, d]);
+                } else {
+                    indices.extend_from_slice(&[a, b, c, b, d, c]);
+                }
+            }
         }
         Mesh {
             vertices,

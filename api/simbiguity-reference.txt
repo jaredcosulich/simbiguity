@@ -11,6 +11,8 @@ colorchecker_data.rs: struct ColorCheckerPatch :: pub reflectance: [f64; SAMPLES
 colorchecker_data.rs: impl ColorCheckerPatch :: pub const fn spectrum(&self) -> Spectrum
 colorchecker_data.rs: impl ColorCheckerPatch :: pub const fn is_saturated(&self) -> bool
 colorchecker_data.rs: pub const COLORCHECKER_PATCHES: [ColorCheckerPatch; COLORCHECKER_PATCH_COUNT] = [
+colorchecker_data.rs: pub use crate::colorchecker_xrite_data::XRITE_2014_LAB_D50
+colorchecker_xrite_data.rs: pub const XRITE_2014_LAB_D50: [[f64; 3]; COLORCHECKER_PATCH_COUNT] = [
 cornell_data.rs: pub const CORNELL_START_NM: f64 = 400.0
 cornell_data.rs: pub const CORNELL_STEP_NM: f64 = 4.0
 cornell_data.rs: pub const CORNELL_SAMPLES: usize = 76
@@ -75,8 +77,10 @@ flip.rs: pub const DEFAULT_SAMPLES: u32 = 16
 flip.rs: pub fn srgb_to_linear(c: f64) -> f64
 flip.rs: pub fn flip(reference: &RgbImage, test: &RgbImage) -> (f64, Vec<f64>)
 flip.rs: pub fn flip_with_ppd(reference: &RgbImage, test: &RgbImage, ppd: f64) -> (f64, Vec<f64>)
+ground_truth/colorchecker.rs: pub use crate::ground_truth::colorchecker_xrite::{evaluate_colorchecker_vs_xrite_2014, ohta_vs_xrite_2014_spread, XriteColorCheckerReport}
 ground_truth/colorchecker.rs: pub enum Illuminant
 ground_truth/colorchecker.rs: Illuminant :: A
+ground_truth/colorchecker.rs: Illuminant :: D50
 ground_truth/colorchecker.rs: Illuminant :: D65
 ground_truth/colorchecker.rs: impl Illuminant :: pub const fn name(self) -> &'static str
 ground_truth/colorchecker.rs: impl Illuminant :: pub fn spectrum(self) -> Spectrum
@@ -107,14 +111,21 @@ ground_truth/colorchecker.rs: struct ColorCheckerReport :: pub pathtrace_shade_s
 ground_truth/colorchecker.rs: struct ColorCheckerReport :: pub live_saturated_improvement: f64
 ground_truth/colorchecker.rs: pub fn build_colorchecker_scene(illuminant: Illuminant, use_spectral: bool, use_pbr: bool) -> Scene
 ground_truth/colorchecker.rs: pub fn evaluate_colorchecker(illuminant: Illuminant, samples_per_patch: usize, seed: u64) -> ColorCheckerReport
+ground_truth/colorchecker_xrite.rs: pub struct XriteColorCheckerReport
+ground_truth/colorchecker_xrite.rs: struct XriteColorCheckerReport :: pub pathtrace_vs_xrite_2014: ColorCheckerRun
+ground_truth/colorchecker_xrite.rs: struct XriteColorCheckerReport :: pub ohta_vs_xrite_2014_spread: f64
+ground_truth/colorchecker_xrite.rs: pub fn ohta_vs_xrite_2014_spread() -> f64
+ground_truth/colorchecker_xrite.rs: pub fn evaluate_colorchecker_vs_xrite_2014(samples_per_patch: usize, seed: u64) -> XriteColorCheckerReport
 ground_truth/cornell.rs: pub struct CornellRegionResult
 ground_truth/cornell.rs: struct CornellRegionResult :: pub name: &'static str
 ground_truth/cornell.rs: struct CornellRegionResult :: pub spectral_8band_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub shade_spectral_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub spectral_full_rgb: [f64; 3]
+ground_truth/cornell.rs: struct CornellRegionResult :: pub hero_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub linear_srgb_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub published_rgbe: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_8band_vs_full: f64
+ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_hero_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_shade_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_rgb_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_8band_vs_rgbe: f64
@@ -147,6 +158,8 @@ ground_truth/cornell.rs: struct CornellBoxReport :: pub all_mean_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub all_max_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_linear_srgb_mean_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_linear_srgb_max_delta_e: f64
+ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_hero_mean_delta_e_vs_4nm: f64
+ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_rgb_mean_delta_e_vs_4nm: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_mean_delta_e_vs_rgbe: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_max_delta_e_vs_rgbe: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub white_surfaces_mean_delta_e_vs_rgbe: f64
@@ -158,8 +171,45 @@ ground_truth/cornell.rs: struct CornellBoxReport :: pub color_bleed: CornellColo
 ground_truth/cornell.rs: pub fn cornell_camera_ray(px: f64, py: f64) -> Ray
 ground_truth/cornell.rs: pub fn build_cornell_scene() -> Scene
 ground_truth/cornell.rs: pub fn evaluate_cornell_box(samples_per_ray: usize, seed: u64) -> CornellBoxReport
-ground_truth.rs: pub use colorchecker::{build_colorchecker_scene, evaluate_colorchecker, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, Illuminant}
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_DISTANCE_M: f64 = 0.40
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_BULB_HEIGHT_M: f64 = 1.20
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_EXPECTED_CUTOFF_DROP_M: f64 = 0.210
+ground_truth/lamp_wall.rs: pub struct LampWallReport
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub wall_mean_rel_err: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub live_cutoff_drop_m: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub reference_cutoff_drop_m: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub shade_mean_luminance_cd_m2: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub expected_shade_luminance_cd_m2: f64
+ground_truth/lamp_wall.rs: pub fn build_lamp_wall_scene() -> (Scene, Luminaire)
+ground_truth/lamp_wall.rs: pub fn lamp_wall_camera() -> OrbitCamera
+ground_truth/lamp_wall.rs: pub fn evaluate_lamp_wall(width: u32, height: u32, samples: u32, seed: u64) -> LampWallReport
+ground_truth/measured_brdf.rs: pub use crate::ground_truth::measured_brdf_fit::fit_ggx_material
+ground_truth/measured_brdf.rs: pub const LOG_RMSE_EPS: f64 = 1e-2
+ground_truth/measured_brdf.rs: pub struct MeasuredBrdfReport
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub material_name: &'static str
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub label: &'static str
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub category: &'static str
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub source_url: &'static str
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub licence: &'static str
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub fitted_base_color: [f64; 3]
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub fitted_roughness: f64
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub fitted_metallic: f64
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub log_rmse: f64
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub peak_angle_error_deg: f64
+ground_truth/measured_brdf.rs: struct MeasuredBrdfReport :: pub delta_e_45_0: f64
+ground_truth/measured_brdf.rs: pub fn in_plane_dir(theta_deg: f64) -> Vec3
+ground_truth/measured_brdf.rs: pub fn evaluate_model_grid(theta_i_deg: &[f64; MEASURED_THETA_I_COUNT], theta_o_deg: &[f64; MEASURED_THETA_O_COUNT], material: &Material) -> [[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT]
+ground_truth/measured_brdf.rs: pub fn grid_log_rmse(model: &[[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT], measured: &[[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT]) -> f64
+ground_truth/measured_brdf.rs: pub fn peak_outgoing_angle_deg(theta_o_deg: &[f64; MEASURED_THETA_O_COUNT], slice: &[[f64; 3]; MEASURED_THETA_O_COUNT]) -> f64
+ground_truth/measured_brdf.rs: pub fn delta_e_at_45_0(measured_rgb: [f64; 3], model_rgb: [f64; 3]) -> f64
+ground_truth/measured_brdf.rs: pub fn score_material_against_measured(table: &MeasuredBrdf, material: &Material) -> MeasuredBrdfReport
+ground_truth/measured_brdf.rs: pub fn evaluate_measured_brdf(index: usize) -> MeasuredBrdfReport
+ground_truth/measured_brdf.rs: pub fn measured_brdf_index_by_name(name: &str) -> Option<usize>
+ground_truth/measured_brdf_fit.rs: pub fn fit_ggx_material(theta_i_deg: &[f64; MEASURED_THETA_I_COUNT], theta_o_deg: &[f64; MEASURED_THETA_O_COUNT], rgb: &[[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT]) -> Material
+ground_truth.rs: pub use colorchecker::{build_colorchecker_scene, evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014, ohta_vs_xrite_2014_spread, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, Illuminant, XriteColorCheckerReport}
 ground_truth.rs: pub use cornell::{build_cornell_scene, cornell_camera_ray, evaluate_cornell_box, CornellBoxReport, CornellColorBleed, CornellRegionResult}
+ground_truth.rs: pub use lamp_wall::{build_lamp_wall_scene, evaluate_lamp_wall, lamp_wall_camera, LampWallReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M}
+ground_truth.rs: pub use measured_brdf::{delta_e_at_45_0, evaluate_measured_brdf, evaluate_model_grid, fit_ggx_material, grid_log_rmse, in_plane_dir, measured_brdf_index_by_name, peak_outgoing_angle_deg, score_material_against_measured, MeasuredBrdfReport, LOG_RMSE_EPS}
 image.rs: pub const FLOAT_IMAGE_MAGIC: [u8; 4] = *b"SBF3"
 image.rs: pub struct FloatImage
 image.rs: struct FloatImage :: pub width: u32
@@ -186,20 +236,72 @@ lib.rs: pub mod detail
 lib.rs: pub mod flip
 lib.rs: pub mod ground_truth
 lib.rs: pub mod image
+lib.rs: pub mod measured_brdf_data
+lib.rs: pub mod photo_match
 lib.rs: pub mod render
-lib.rs: pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT}
+lib.rs: pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT, XRITE_2014_LAB_D50}
 lib.rs: pub use cornell_data::{cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance, cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum, cornell_white_spectrum, sample_cornell_4nm, CornellQuad, CornellReferenceRegion, CornellSurfaceKind, CORNELL_CAMERA_DIR, CORNELL_CAMERA_EYE_M, CORNELL_CAMERA_FOCAL_M, CORNELL_CAMERA_SENSOR_M, CORNELL_CAMERA_UP, CORNELL_GREEN_4NM, CORNELL_LIGHT_EMISSION_POINTS, CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS, CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM}
 lib.rs: pub use detail::{detail_energy, detail_energy_report, temporal_stability, temporal_stability_report, texture_repetition_score, DetailEnergyReport, TemporalStabilityReport, REFERENCE_HEIGHT, REFERENCE_SAMPLES, REFERENCE_WIDTH}
 lib.rs: pub use flip::{flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_PPD, DEFAULT_SAMPLES, DEFAULT_WIDTH}
-lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, cornell_camera_ray, evaluate_colorchecker, evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant}
+lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray, delta_e_at_45_0, evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014, evaluate_cornell_box, evaluate_lamp_wall, evaluate_measured_brdf, evaluate_model_grid, fit_ggx_material, grid_log_rmse, in_plane_dir, lamp_wall_camera, measured_brdf_index_by_name, ohta_vs_xrite_2014_spread, peak_outgoing_angle_deg, score_material_against_measured, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, MeasuredBrdfReport, XriteColorCheckerReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M, LOG_RMSE_EPS}
 lib.rs: pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC}
+lib.rs: pub use measured_brdf_data::{MeasuredBrdf, MEASURED_BRDFS, MEASURED_BRDF_COUNT, MEASURED_THETA_I_COUNT, MEASURED_THETA_O_COUNT}
+lib.rs: pub use photo_match::{colour_stats, crop_rgb, exposure_gap_stops, log_lum_emd, match_exposure, resize_rgb, score_pair, ColourStats, PhotoPairScore, Rect, GLANCE_FLIP_PPD, GLANCE_FLIP_WIDTH, LOG_LUM_BINS, LOG_LUM_BIN_WIDTH, LOG_LUM_MIN}
 lib.rs: pub use render::render_reference_cached
-lib.rs: pub use render::{render_live, render_live_linear, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
+lib.rs: pub use render::{render_live, render_live_linear, render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
+measured_brdf_data.rs: pub const MEASURED_THETA_I_COUNT: usize = 6
+measured_brdf_data.rs: pub const MEASURED_THETA_O_COUNT: usize = 17
+measured_brdf_data.rs: pub const MEASURED_BRDF_COUNT: usize = 4
+measured_brdf_data.rs: pub struct MeasuredBrdf
+measured_brdf_data.rs: struct MeasuredBrdf :: pub name: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub label: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub category: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub source_url: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub sha256: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub licence: &'static str
+measured_brdf_data.rs: struct MeasuredBrdf :: pub theta_i_deg: [f64; MEASURED_THETA_I_COUNT]
+measured_brdf_data.rs: struct MeasuredBrdf :: pub theta_o_deg: [f64; MEASURED_THETA_O_COUNT]
+measured_brdf_data.rs: struct MeasuredBrdf :: pub rgb: [[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT]
+measured_brdf_data.rs: pub const MEASURED_BRDFS: [MeasuredBrdf; MEASURED_BRDF_COUNT] = [
+photo_match.rs: pub use crate::photo_match_ops::{crop_rgb, resize_rgb, Rect}
+photo_match.rs: pub const LOG_LUM_BINS: usize = 32
+photo_match.rs: pub const LOG_LUM_BIN_WIDTH: f64 = 0.25
+photo_match.rs: pub const LOG_LUM_MIN: f64 = -6.0
+photo_match.rs: pub const GLANCE_FLIP_WIDTH: u32 = 256
+photo_match.rs: pub const GLANCE_FLIP_PPD: f64 = 10.0
+photo_match.rs: pub struct ColourStats
+photo_match.rs: struct ColourStats :: pub mean_lab: [f64; 3]
+photo_match.rs: struct ColourStats :: pub log_lum_std: f64
+photo_match.rs: struct ColourStats :: pub colourfulness: f64
+photo_match.rs: struct ColourStats :: pub log_lum_hist: Vec<f64>
+photo_match.rs: pub struct PhotoPairScore
+photo_match.rs: struct PhotoPairScore :: pub exposure_gap_stops: f64
+photo_match.rs: struct PhotoPairScore :: pub delta_e_mean: f64
+photo_match.rs: struct PhotoPairScore :: pub cast_ab: [f64; 2]
+photo_match.rs: struct PhotoPairScore :: pub contrast_ratio: f64
+photo_match.rs: struct PhotoPairScore :: pub colourfulness_ratio: f64
+photo_match.rs: struct PhotoPairScore :: pub hist_emd: f64
+photo_match.rs: struct PhotoPairScore :: pub flip_glance: f64
+photo_match.rs: pub fn exposure_gap_stops(photo: &RgbImage, render: &RgbImage, region: Rect) -> f64
+photo_match.rs: pub fn match_exposure(render_hdr: &FloatImage, gap_stops: f64) -> RgbImage
+photo_match.rs: pub fn colour_stats(image: &RgbImage, region: Rect) -> ColourStats
+photo_match.rs: pub fn log_lum_emd(a: &[f64], b: &[f64]) -> f64
+photo_match.rs: pub fn score_pair(photo: &RgbImage, render_srgb: &RgbImage, render_hdr: &FloatImage, region: Rect) -> PhotoPairScore
+photo_match_ops.rs: pub struct Rect
+photo_match_ops.rs: struct Rect :: pub x: u32
+photo_match_ops.rs: struct Rect :: pub y: u32
+photo_match_ops.rs: struct Rect :: pub width: u32
+photo_match_ops.rs: struct Rect :: pub height: u32
+photo_match_ops.rs: impl Rect :: pub const fn full(width: u32, height: u32) -> Self
+photo_match_ops.rs: impl Rect :: pub fn from_normalized(width: u32, height: u32, norm: [f64; 4]) -> Self
+photo_match_ops.rs: pub fn crop_rgb(image: &RgbImage, region: Rect) -> RgbImage
+photo_match_ops.rs: pub fn resize_rgb(image: &RgbImage, target_width: u32, target_height: u32) -> RgbImage
 render/cache.rs: pub fn scene_cache_hash(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32) -> u64
+render/cache.rs: pub fn render_reference_trace_with_seed(trace_scene: TraceScene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
 render/cache.rs: pub fn render_reference_with_seed(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
 render/cache.rs: pub fn render_reference_cached(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, cache_dir: Option<&Path>) -> RgbImage
 render.rs: pub use self::cache::render_reference_cached
-render.rs: pub use self::cache::{render_reference_with_seed, scene_cache_hash}
+render.rs: pub use self::cache::{render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash}
 render.rs: pub struct GBufferPixel
 render.rs: struct GBufferPixel :: pub depth: f64
 render.rs: struct GBufferPixel :: pub normal: Vec3

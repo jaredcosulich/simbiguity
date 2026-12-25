@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { formatStepMs, poolReadoutText, readoutText, readoutTextFor, scientific } from "./format.js";
+import {
+  formatStepMs,
+  formatStepReadout,
+  poolReadoutText,
+  readoutText,
+  readoutTextFor,
+  scientific,
+} from "./format.js";
 
 describe("poolReadoutText", () => {
   const r = { time: 2.34, litres: 0.1234, level: 0.405, jet: 2.7, torricelli: 2.819, fastest: 3.1 };
@@ -114,5 +121,57 @@ describe("formatStepMs", () => {
     const out = readoutTextFor("fill", water, true, null, { iterations: 9, stepMs: 4.5 });
     assert.equal(out.iterations, "9");
     assert.equal(out.stepMs, "4.50 ms");
+  });
+});
+
+describe("formatStepReadout", () => {
+  // Formats multi-threaded, non-isolated, mt=0, and isolated single-thread readouts cleanly.
+  it("formats thread count, isolation fallback reason, and step timing", () => {
+    assert.equal(
+      formatStepReadout({ stepMs: 7.9, threads: 8, isolated: true, mtDisabled: false }),
+      "8 threads · step 7.90 ms",
+    );
+    assert.equal(
+      formatStepReadout({ stepMs: null, threads: 4, isolated: true, mtDisabled: false }),
+      "4 threads",
+    );
+    assert.equal(
+      formatStepReadout({ stepMs: 20.2, threads: 1, isolated: false, mtDisabled: false }),
+      "1 thread (page not cross-origin isolated) · step 20.2 ms",
+    );
+    assert.equal(
+      formatStepReadout({ stepMs: null, threads: 1, isolated: false, mtDisabled: false }),
+      "1 thread (page not cross-origin isolated)",
+    );
+    assert.equal(
+      formatStepReadout({ stepMs: 20.2, threads: 1, isolated: true, mtDisabled: true }),
+      "1 thread (?mt=0) · step 20.2 ms",
+    );
+    assert.equal(
+      formatStepReadout({ stepMs: 12.3, threads: 1, isolated: true, mtDisabled: false }),
+      "1 thread · step 12.3 ms",
+    );
+  });
+
+  // readoutTextFor uses formatStepReadout whenever perf.threads is provided.
+  it("formats threaded step readout through readoutTextFor", () => {
+    const air = { time: 1, iterations: 12, divergence: 3e-9, smoke: 0.9, fastest: 0.2 };
+    const mt = readoutTextFor("candle", air, false, null, {
+      iterations: 12,
+      stepMs: 7.9,
+      threads: 8,
+      isolated: true,
+      mtDisabled: false,
+    });
+    assert.equal(mt.stepMs, "8 threads · step 7.90 ms");
+
+    const nonIso = readoutTextFor("candle", air, false, null, {
+      iterations: 12,
+      stepMs: 20.2,
+      threads: 1,
+      isolated: false,
+      mtDisabled: false,
+    });
+    assert.equal(nonIso.stepMs, "1 thread (page not cross-origin isolated) · step 20.2 ms");
   });
 });

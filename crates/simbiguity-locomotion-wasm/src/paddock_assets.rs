@@ -2,9 +2,8 @@
 //! prop meshes (paddock fence, grass tuft, dust puff) for the 3D paddock view.
 
 use std::vec;
-use std::vec::Vec;
 
-use simbiguity_math::float::{clamp_f64, cos, powf, sin};
+use simbiguity_math::float::{clamp_f64, powf, sin};
 use simbiguity_math::Vec3;
 use simbiguity_render::{Mesh, Texture};
 
@@ -168,86 +167,26 @@ pub(crate) fn build_fence_section_mesh() -> Mesh {
 }
 
 /// Evaluates sunlit outdoor sky radiance (linear RGB) for `SkyIbl`.
+/// Evaluates procedural golden-hour sky & ground-bounce radiance (cd/m²) for
+/// `SkyIbl` matching `ambient_lux = 14_500` under `ev100 = 13.7`.
 pub(crate) fn sky_radiance(dir: Vec3, sun_dir: Vec3) -> [f64; 3] {
+    const SKY_SCALE: f64 = 900.0;
     let up = clamp_f64(dir.y, -1.0, 1.0);
     if up < 0.0 {
         let t = clamp_f64(-up, 0.0, 1.0);
         return [
-            1.7 * (1.0 - 0.42 * t),
-            1.55 * (1.0 - 0.44 * t),
-            1.15 * (1.0 - 0.50 * t),
+            SKY_SCALE * 1.7 * (1.0 - 0.42 * t),
+            SKY_SCALE * 1.55 * (1.0 - 0.44 * t),
+            SKY_SCALE * 1.15 * (1.0 - 0.50 * t),
         ];
     }
     let horizon = powf(1.0 - up, 2.5);
     let sun_dot = dir.dot(sun_dir).max(0.0);
     let sun_halo = powf(sun_dot, 18.0) * 4.2;
-    let r = 1.9 + 3.4 * horizon + sun_halo * 1.15;
-    let g = 3.3 + 2.9 * horizon + sun_halo * 0.96;
-    let b = 6.1 + 2.1 * horizon + sun_halo * 0.72;
+    let r = SKY_SCALE * (1.9 + 3.4 * horizon + sun_halo * 1.15);
+    let g = SKY_SCALE * (3.3 + 2.9 * horizon + sun_halo * 0.96);
+    let b = SKY_SCALE * (6.1 + 2.1 * horizon + sun_halo * 0.72);
     [r, g, b]
-}
-
-/// Builds a 3-blade grass tuft mesh (`y ∈ [0, 1]`) for `GrassLayer`.
-pub(crate) fn build_grass_tuft_mesh() -> Mesh {
-    let mut vertices = Vec::new();
-    let mut indices = Vec::new();
-    let blades: [(f64, f64, f64, f64); 3] = [
-        (0.0, 0.0, 0.0, 1.0),
-        (0.032, 0.020, 2.094, 0.86),
-        (-0.026, 0.024, 4.188, 0.78),
-    ];
-    let hw = 0.028;
-    for &(ox, oz, yaw, h) in &blades {
-        let base = (vertices.len() / 6) as u32;
-        let cy = cos(yaw);
-        let sy = sin(yaw);
-        let right = Vec3::new(cy, 0.0, sy);
-        let lean = Vec3::new(-sy, 0.0, cy) * 0.08;
-        let normal = Vec3::new(-sy, 0.35, cy).normalize().unwrap_or(Vec3::Y);
-        let pts = [
-            Vec3::new(ox, 0.0, oz) - right * hw,
-            Vec3::new(ox, 0.0, oz) + right * hw,
-            Vec3::new(ox, 0.52 * h, oz) - right * (hw * 0.55) + lean * 0.35,
-            Vec3::new(ox, 0.52 * h, oz) + right * (hw * 0.55) + lean * 0.35,
-            Vec3::new(ox, h, oz) + lean,
-        ];
-        for p in pts {
-            vertices.extend_from_slice(&[
-                p.x as f32,
-                p.y as f32,
-                p.z as f32,
-                normal.x as f32,
-                normal.y as f32,
-                normal.z as f32,
-            ]);
-        }
-        indices.extend_from_slice(&[
-            base,
-            base + 1,
-            base + 3,
-            base,
-            base + 3,
-            base + 2,
-            base + 2,
-            base + 3,
-            base + 4,
-            // Back faces so grass reads solid from every orbit angle.
-            base,
-            base + 3,
-            base + 1,
-            base,
-            base + 2,
-            base + 3,
-            base + 2,
-            base + 4,
-            base + 3,
-        ]);
-    }
-    Mesh {
-        vertices,
-        indices,
-        surface: Vec::new(),
-    }
 }
 
 /// Builds a low-poly soft dust puff sphere for instanced touchdown puffs.

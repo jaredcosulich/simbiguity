@@ -58,6 +58,8 @@ impl TraceBuilder<'_> {
         self.materials.push(TraceMaterial {
             bsdf: Bsdf::from_material(mat),
             emission,
+            #[cfg(not(target_arch = "wasm32"))]
+            measured: None,
         });
         self.casts_shadow.push(casts_shadow);
         self.alpha_cutoffs.push(alpha_cutoff);

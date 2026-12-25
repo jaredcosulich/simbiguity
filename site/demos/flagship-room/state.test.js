@@ -8,9 +8,12 @@ import {
   formatLoadStage,
   formatQualityRung,
   formatReadouts,
+  formatWearAgeLabel,
+  formatWearUseLabel,
   governorReplayFromHash,
   hashFromState,
   indirectLightLabel,
+  motionReplayFromHash,
   renderScaleFromHash,
   stateFromHash,
   walkAxes,
@@ -31,6 +34,9 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
+      age: 40,
+      use: 0.5,
     });
   });
 
@@ -50,6 +56,9 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -70,6 +79,9 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
+        age: 40,
+        use: 0.5,
       },
     );
     assert.equal(stateFromHash("#compare=0").compare, false);
@@ -104,6 +116,9 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -124,6 +139,9 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -142,6 +160,9 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
+      age: 40,
+      use: 0.5,
     });
     assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
       preset: "noon",
@@ -155,7 +176,18 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
+      age: 40,
+      use: 0.5,
     });
+  });
+
+  // Parses air=0 and air=false overrides to disable volumetric air light shafts.
+  it("parses volumetric air toggle flag from hash", () => {
+    assert.equal(stateFromHash("#air=0").air, false);
+    assert.equal(stateFromHash("#air=false").air, false);
+    assert.equal(stateFromHash("#air=off").air, false);
+    assert.equal(stateFromHash("#air=1").air, true);
   });
 });
 
@@ -180,7 +212,17 @@ describe("hashFromState", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
+      age: 40,
+      use: 0.5,
     });
+  });
+
+  // Serializes air=0 when volumetric air is disabled and round-trips through stateFromHash.
+  it("round-trips disabled volumetric air in hash", () => {
+    const hash = hashFromState({ preset: "noon", mode: "room", seed: DEFAULT_SEED, air: false });
+    assert.equal(hash, "#air=0");
+    assert.equal(stateFromHash(hash).air, false);
   });
 
   // Round-trips baked mode, lamp-only switch, lamp dimmer and carry-box position.
@@ -408,6 +450,22 @@ describe("governorReplayFromHash", () => {
       { walk: { ms: 500, frames: 120 }, still: null },
     );
   });
+
+  // Parses optional govCalm replay phase alone or alongside govWalk and govStill with clamping.
+  it("parses optional govCalm phase alongside walk and still phases", () => {
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=165,1&govCalm=3,24", ""),
+      { walk: { ms: 165, frames: 1 }, calm: { ms: 3, frames: 24 }, still: null },
+    );
+    assert.deepEqual(
+      governorReplayFromHash("#govCalm=0.2,300&govStill=16,5", ""),
+      { walk: null, calm: { ms: 1, frames: 120 }, still: { ms: 16, frames: 5 } },
+    );
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=65,16&govCalm=invalid", ""),
+      { walk: { ms: 65, frames: 16 }, still: null },
+    );
+  });
 });
 
 describe("formatLoadStage", () => {
@@ -423,5 +481,87 @@ describe("formatLoadStage", () => {
     assert.equal(formatLoadStage("ready"), "Ready");
     assert.equal(formatLoadStage("custom-stage"), "custom-stage");
     assert.equal(formatLoadStage(""), "");
+  });
+});
+
+describe("motionReplayFromHash", () => {
+  // Returns null when motionFrames is missing, empty, non-positive, or non-numeric.
+  it("returns null when motionFrames is absent or invalid", () => {
+    assert.equal(motionReplayFromHash("", ""), null);
+    assert.equal(motionReplayFromHash("#preset=noon", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=0", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=-3", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=abc", ""), null);
+  });
+
+  // Merges query and hash parameters with hash taking precedence and defaults unspecified axes.
+  it("parses motion frames walk axes yaw and dt with hash precedence", () => {
+    assert.deepEqual(
+      motionReplayFromHash(
+        "#motionFrames=4&motionFwd=0.5&motionStr=0.8&motionDt=0.025",
+        "?motionFrames=2&motionYaw=6",
+      ),
+      { frames: 4, fwd: 0.5, str: 0.8, yawDeg: 6, dt: 0.025 },
+    );
+    const defaults = motionReplayFromHash("#motionFrames=2");
+    assert.equal(defaults.frames, 2);
+    assert.equal(defaults.fwd, 0);
+    assert.equal(defaults.str, 0);
+    assert.equal(defaults.yawDeg, 0);
+    assert.ok(Math.abs(defaults.dt - 1 / 60) < 1e-9);
+  });
+
+  // Clamps out-of-range frames, walk axes, yaw degrees, and timestep to safe limits.
+  it("clamps extreme motion replay parameters to safe bounds", () => {
+    assert.deepEqual(
+      motionReplayFromHash("#motionFrames=99&motionFwd=5&motionStr=-4&motionYaw=120&motionDt=1"),
+      { frames: 30, fwd: 1, str: -1, yawDeg: 30, dt: 0.05 },
+    );
+    assert.deepEqual(
+      motionReplayFromHash("#motionFrames=3&motionYaw=-90&motionDt=0.0001"),
+      { frames: 3, fwd: 0, str: 0, yawDeg: -30, dt: 0.005 },
+    );
+  });
+
+  // Falls back to defaults when optional axis values are non-numeric or empty.
+  it("falls back to safe defaults for non-numeric optional fields", () => {
+    const parsed = motionReplayFromHash("#motionFrames=3&motionFwd=bad&motionStr=&motionYaw=NaN&motionDt=inf");
+    assert.equal(parsed.frames, 3);
+    assert.equal(parsed.fwd, 0);
+    assert.equal(parsed.str, 0);
+    assert.equal(parsed.yawDeg, 0);
+    assert.ok(Math.abs(parsed.dt - 1 / 60) < 1e-9);
+  });
+});
+
+describe("lived-in wear state and labels", () => {
+  // Formats lived-in Age and Use slider values into readable HUD labels across bounds and invalid inputs.
+  it("formats wear age and use labels across bounds and defaults", () => {
+    assert.equal(formatWearAgeLabel(0), "New");
+    assert.equal(formatWearAgeLabel(1), "1 yr");
+    assert.equal(formatWearAgeLabel(40), "40 yrs");
+    assert.equal(formatWearAgeLabel(150), "100 yrs");
+    assert.equal(formatWearAgeLabel(-5), "New");
+    assert.equal(formatWearAgeLabel(NaN), "40 yrs");
+
+    assert.equal(formatWearUseLabel(0), "Shut up (0.00)");
+    assert.equal(formatWearUseLabel(0.1), "Shut up (0.10)");
+    assert.equal(formatWearUseLabel(0.5), "Lived in (0.50)");
+    assert.equal(formatWearUseLabel(1), "Family home (1.00)");
+    assert.equal(formatWearUseLabel(2), "Family home (1.00)");
+    assert.equal(formatWearUseLabel(NaN), "Lived in (0.50)");
+  });
+
+  // Round-trips non-default age and use query/hash parameters and clamps invalid inputs.
+  it("parses and serializes age and use hash parameters", () => {
+    const s = stateFromHash("#preset=golden&age=100&use=0.10");
+    assert.equal(s.age, 100);
+    assert.equal(s.use, 0.1);
+    const h = hashFromState(s);
+    assert.match(h, /age=100/);
+    assert.match(h, /use=0\.10/);
+    const spotless = stateFromHash("#age=0&use=0");
+    assert.equal(spotless.age, 0);
+    assert.equal(spotless.use, 0);
   });
 });

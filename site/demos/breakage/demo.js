@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { loadPhysics } from "../../js/engines/physics.js";
-import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
+import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { breakageApi } from "./breakage.js";
 import { bindControls, showReadouts, syncControls } from "./controls.js";
@@ -8,12 +9,13 @@ import { defaultFloorForPreset, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const { bridge } = await loadPhysics(
     new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),
   );
   const Breakage = breakageApi(bridge.exports);
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
   const demo = new Breakage();
 

@@ -6,23 +6,32 @@
 mod bake;
 mod dispatch;
 mod governor;
+mod motion;
 mod photo;
+mod quality_rung;
 pub use crate::flagship_assets::{
+    render_flagship_acoustic_layout_len, render_flagship_acoustic_layout_ptr,
+    render_flagship_caustic_map_cpu, render_flagship_caustic_map_cpu_ptr,
     render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
     render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
     render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
-    render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts,
+    render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr,
+    render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_readouts,
     render_flagship_readouts_ptr, render_flagship_set_surface_detail,
-    render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr,
-    render_flagship_texture_count, render_flagship_texture_height,
-    render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr,
-    render_flagship_texture_srgb, render_flagship_texture_width,
+    render_flagship_set_texture_budget, render_flagship_texture_bindings_len,
+    render_flagship_texture_bindings_ptr, render_flagship_texture_count,
+    render_flagship_texture_height, render_flagship_texture_needs_len,
+    render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len,
+    render_flagship_texture_pixels_ptr, render_flagship_texture_srgb,
+    render_flagship_texture_width,
 };
 pub use crate::flagship_controls::{
-    render_flagship_bake_probes, render_flagship_look, render_flagship_report_frame_ms,
-    render_flagship_reset, render_flagship_set_mode, render_flagship_set_preset,
-    render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_step,
-    render_flagship_step_exposure,
+    render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
+    render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air,
+    render_flagship_set_gpu_driven, render_flagship_set_lived_in, render_flagship_set_mode,
+    render_flagship_set_pose, render_flagship_set_preset, render_flagship_set_render_scale,
+    render_flagship_set_seed, render_flagship_set_tier, render_flagship_step,
+    render_flagship_step_exposure, render_tier_classify,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -30,35 +39,37 @@ pub use bake::{
     render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales,
 };
 pub(crate) use dispatch::{
-    with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
-    with_view_ptr_0, with_view_ptr_u32,
+    with_view_f64_0, with_view_i32_f64, with_view_i32_f64s, with_view_i32_u32, with_view_i32_u32_3,
+    with_view_ptr_u32,
 };
 pub use governor::{QualityLadder, QualityRung, QualityState};
 pub use photo::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
-    render_flagship_trace_camera, render_flagship_trace_camera_ptr,
+    render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
     render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 
-use std::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
-use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
+use simbiguity_physics::{CharacterController, CharacterSettings};
 use simbiguity_render::{
-    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look,
+    device_tier::settings as tier_settings, encode_frame, AutoExposure, Camera, CommandBuffer,
+    DeviceTier, FirstPersonCamera, FrameBuf, Look, ResidencyBudget, TextureResidency,
 };
 
 use crate::flagship_scene::{
     build_flagship_reflections, build_flagship_room, build_flagship_room_for_bake, build_showcase,
     FlagshipPreset, FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
-use crate::status::{fail, ERR_HANDLE, OK};
+use crate::status::ERR_HANDLE;
+#[cfg(test)]
+use crate::status::OK;
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 18;
+pub const FLAGSHIP_READOUT_COUNT: usize = 19;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -89,16 +100,25 @@ pub struct FlagshipView {
     pub look: Look,
     /// Ordered adaptive quality-ladder governor (render scale -> GI -> shadows -> probe GI).
     pub quality: QualityLadder,
+    /// Active device quality tier (default [`DeviceTier::Desktop`]).
+    pub tier: DeviceTier,
     still_mode: bool,
+    pose_driven_moving: bool,
     buf: FrameBuf,
     pub(crate) cmds: CommandBuffer,
     pub(crate) readouts: [f64; FLAGSHIP_READOUT_COUNT],
     pub(crate) bindings_json: Vec<u8>,
     pub(crate) saved_surface_detail: Vec<(f32, f32, u8)>,
+    pub(crate) texture_residency: TextureResidency,
+    pub(crate) texture_budget: ResidencyBudget,
     live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) caustic_cpu_rgba: Vec<f32>,
     photo: Option<simbiguity_render::PhotoRenderer>,
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
+    pub(crate) last_encode_size: (u32, u32),
     pub(crate) prebake_probes: bool,
 }
 
@@ -115,6 +135,7 @@ impl FlagshipView {
         FlagshipView::new_inner(preset, mode, seed, false)
     }
 
+    #[inline(never)]
     pub(crate) fn new_inner(
         preset: FlagshipPreset,
         mode: FlagshipViewMode,
@@ -159,29 +180,77 @@ impl FlagshipView {
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
         let mut buf = FrameBuf::with_shadow_cache();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
-        let bindings_json =
-            simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
-                .into_bytes();
         let mut view = FlagshipView {
             room,
             player,
             camera,
             look,
             quality: QualityLadder::new(),
+            tier: DeviceTier::Desktop,
             still_mode: false,
+            pose_driven_moving: false,
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
-            bindings_json,
+            bindings_json: Vec::new(),
             saved_surface_detail: Vec::new(),
+            texture_residency: TextureResidency::new(),
+            texture_budget: ResidencyBudget::desktop(),
             live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            caustic_cpu_rgba: Vec::new(),
             photo: None,
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
+            last_encode_size: (16, 10),
             prebake_probes,
         };
+        view.refresh_bindings_json();
         view.refresh_readouts();
         view
+    }
+
+    #[inline(never)]
+    fn refresh_bindings_json(&mut self) {
+        self.bindings_json =
+            simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
+                .into_bytes();
+    }
+
+    #[inline(never)]
+    fn apply_tier_governor(
+        &mut self,
+        tier: DeviceTier,
+        render_scale: Option<f64>,
+        auto_exposure: AutoExposure,
+    ) {
+        let air_enabled = self.look.flags.air;
+        let mut look = Look::realistic();
+        if let Some(rs) = render_scale {
+            look = look.with_render_scale(rs);
+        }
+        self.look = look.with_auto_exposure(auto_exposure).for_tier(tier);
+        self.set_air_enabled(air_enabled);
+        let s = tier_settings(tier);
+        self.quality = QualityLadder::with_ceiling(QualityRung::from_code(s.ladder_ceiling_code));
+        self.room.scene.render_scale = self.look.governor.scale();
+        self.room.scene.shadow_cascade_size = s
+            .shadow_cascade_size
+            .min(self.quality.rung().shadow_resolution());
+    }
+
+    #[inline(never)]
+    pub(crate) fn rebuild_view(&mut self, mode: FlagshipViewMode, seed: u64) {
+        let gpu_driven = self.buf.is_gpu_driven();
+        let air_enabled = self.look.flags.air;
+        let tier = self.tier;
+        *self = FlagshipView::new_inner(self.room.preset, mode, seed, self.prebake_probes);
+        self.buf.set_gpu_driven(gpu_driven);
+        self.set_air_enabled(air_enabled);
+        if tier != DeviceTier::Desktop {
+            self.set_tier(tier);
+        }
     }
 
     /// Lazily bakes live irradiance and reflection probes for this flagship
@@ -223,31 +292,46 @@ impl FlagshipView {
             } else {
                 build_flagship_room_for_bake(preset, seed)
             };
-            self.bindings_json =
-                simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
-                    .into_bytes();
+            self.refresh_bindings_json();
             self.saved_surface_detail.clear();
+            self.texture_residency = TextureResidency::new();
             let ltc_tables = self.buf.ltc_tables.take();
+            let gpu_driven = self.buf.is_gpu_driven();
             self.buf = FrameBuf::with_shadow_cache();
             self.buf.ltc_tables = ltc_tables;
+            self.buf.set_gpu_driven(gpu_driven);
         }
-        self.look = Look::realistic()
-            .with_render_scale(self.room.scene.render_scale)
-            .with_auto_exposure(prev_auto_exposure);
-        self.quality.reset();
+        let rs = self.room.scene.render_scale;
+        self.apply_tier_governor(self.tier, Some(rs), prev_auto_exposure);
         self.still_mode = false;
-        self.room.scene.shadow_cascade_size = self.quality.rung().shadow_resolution();
         self.room.scene.ev100 = self.look.ev100();
+        self.bump_scene_revision();
         self.refresh_readouts();
     }
 
     /// Switches between the walkable furnished room and the 3-seed chair showcase.
     pub fn set_mode(&mut self, mode: FlagshipViewMode) {
-        if self.room.mode == mode {
+        if self.room.mode != mode {
+            self.rebuild_view(mode, self.room.seed);
+        }
+    }
+
+    /// Applies a [`DeviceTier`] quality preset to this view's [`Look`] governor
+    /// and [`QualityLadder`] ceiling, updating scene render scale, shadow
+    /// cascade size, and readouts. [`DeviceTier::Desktop`] on an already-Desktop
+    /// view is a no-op that preserves today's defaults bit-for-bit.
+    pub fn set_tier(&mut self, tier: DeviceTier) {
+        if tier == DeviceTier::Desktop
+            && self.tier == DeviceTier::Desktop
+            && self.quality.ceiling() == QualityRung::Full
+        {
             return;
         }
-        *self =
-            FlagshipView::new_inner(self.room.preset, mode, self.room.seed, self.prebake_probes);
+        self.tier = tier;
+        let auto_exp = self.look.auto_exposure;
+        self.apply_tier_governor(tier, None, auto_exp);
+        self.buf.invalidate_shadows();
+        self.refresh_readouts();
     }
 
     /// Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
@@ -259,125 +343,107 @@ impl FlagshipView {
         bytes: &[u8],
     ) -> Result<usize, std::string::String> {
         let upgraded = self.room.load_scanned_model(id, bytes)?;
-        self.bindings_json =
-            simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
-                .into_bytes();
+        self.refresh_bindings_json();
         self.saved_surface_detail.clear();
+        self.bump_scene_revision();
         self.refresh_readouts();
         Ok(upgraded)
     }
 
     /// Rebuilds the active view with a new base `seed`.
     pub fn set_seed(&mut self, seed: u64) {
-        let seed = seed.max(1);
-        *self =
-            FlagshipView::new_inner(self.room.preset, self.room.mode, seed, self.prebake_probes);
+        self.rebuild_view(self.room.mode, seed.max(1));
     }
 
-    /// Turns the first-person camera by `(d_yaw, d_pitch)` radians.
-    pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
-        if d_yaw.abs() > 1e-6 || d_pitch.abs() > 1e-6 {
-            self.still_mode = false;
-        }
-        self.camera.yaw += d_yaw;
-        let lim = 80_f64.to_radians();
-        self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
+    /// Enables or disables volumetric light in the air (froxel shafts) on this view.
+    #[inline(never)]
+    pub fn set_air_enabled(&mut self, enabled: bool) {
+        self.look.flags.air = enabled;
+        self.look.post.air = enabled;
+        self.room.scene.post.air = enabled;
+        self.buf.froxel_history.reset();
     }
 
-    /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
-    /// by `dt` seconds.
-    pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
-        if clamped_dt > 0.0 {
-            self.still_mode = forward.abs() <= 1e-6 && strafe.abs() <= 1e-6;
-            let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
-            let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
-            self.camera.position = self.player.eye();
-            self.room.step_cloth(clamped_dt);
-            if self.room.refl_dirty_faces > 0 {
-                self.room.step_reflection_probe();
-            }
-            self.look
-                .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
-        }
-        self.refresh_readouts();
+    /// Returns `true` when volumetric light in the air is enabled on this view.
+    pub fn is_air_enabled(&self) -> bool {
+        self.look.flags.air
     }
 
-    /// Advances eye auto-exposure by `dt` seconds (without moving the walker or
-    /// cloth) and returns the adapted EV₁₀₀.
-    pub fn step_exposure(&mut self, dt: f64) -> f64 {
-        let ev = if dt.is_finite() && dt > 0.0 {
-            self.look
-                .step_exposure(&mut self.room.scene, self.camera.position, dt)
-        } else {
-            self.room.scene.ev100
-        };
-        self.refresh_readouts();
-        ev
+    /// Enables or disables GPU-driven static segments and frustum culling.
+    pub fn set_gpu_driven(&mut self, enabled: bool) {
+        self.buf.set_gpu_driven(enabled);
     }
 
-    /// Current eye adaptation luminance, cd/m².
-    pub fn adaptation_luminance(&self) -> f64 {
-        self.look.adaptation_luminance()
+    /// Returns `true` when GPU-driven static segments are enabled on this view.
+    pub fn is_gpu_driven(&self) -> bool {
+        self.buf.is_gpu_driven()
     }
 
-    /// Current active camera EV₁₀₀.
-    pub fn ev100(&self) -> f64 {
-        self.room.scene.ev100
+    /// Invalidates all cached static segments so the next frame re-records them.
+    pub fn invalidate_segments(&mut self) {
+        self.buf.invalidate_segments();
     }
 
-    /// Snapshot of the current adaptive quality-ladder state.
-    pub fn quality_state(&self) -> QualityState {
-        self.quality.state(&self.look.governor)
+    /// Restyles lived-in vertex wear (`age_years` in `0..=100`, `use_level` in `0..=1`)
+    /// in place without rebuilding meshes or casting rays.
+    pub fn set_lived_in(&mut self, age_years: f64, use_level: f64) {
+        self.room.set_lived_in(age_years, use_level);
+        self.buf.invalidate_segments();
+        self.bump_scene_revision();
+    }
+    /// Bumps the monotonic scene revision so automatic Photo Mode restarts.
+    pub(crate) fn bump_scene_revision(&mut self) {
+        self.scene_revision = self.scene_revision.wrapping_add(1);
     }
 
-    /// Feeds measured frame cost (milliseconds) and explicit camera motion state
-    /// into the ordered quality-ladder governor, updating scene render scale and
-    /// shadow-cascade resolution.
-    pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState {
-        let state = self
-            .quality
-            .step(&mut self.look.governor, frame_ms, camera_moving);
-        self.room.scene.render_scale = state.render_scale;
-        self.room.scene.shadow_cascade_size = state.shadow_resolution;
-        self.refresh_readouts();
-        state
+    /// Evaluates one frame of the deterministic [`simbiguity_render::trace::PhotoStillGate`]
+    /// against the current 28-float GPU trace camera and `scene_revision`.
+    pub fn observe_photo_still(&mut self) -> simbiguity_render::trace::PhotoPhase {
+        let (w, h) = self.last_encode_size;
+        let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
+        self.photo_gate.observe_scene(
+            &self.room.scene,
+            self.camera.eye(),
+            self.camera.view_projection(aspect),
+            self.scene_revision,
+        )
     }
 
-    /// Feeds measured frame cost (milliseconds) into the ordered quality-ladder
-    /// governor, using the latest `step`/`look_delta` motion state.
-    pub fn report_frame_ms(&mut self, frame_ms: f64) {
-        let moving = !self.still_mode;
-        let _ = self.report_frame_with_motion(frame_ms, moving);
+    /// Configures the GPU memory budget and format byte-density multiplier
+    /// used by the per-frame texture residency planner.
+    pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32) {
+        self.texture_budget = ResidencyBudget::new(bytes, bytes_per_texel_x4);
     }
 
-    /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
-    /// upscaling while keeping the output canvas at native resolution.
-    pub fn set_render_scale(&mut self, scale: f64) {
-        if scale.is_finite() {
-            self.look.governor.set_scale(scale);
-            self.room.scene.render_scale = self.look.governor.scale();
-            self.quality.sync_render_scale(
-                self.room.scene.render_scale,
-                self.look.governor.config.max_scale,
-            );
-        }
-        self.refresh_readouts();
+    /// Per-binding requested texture tiers from the most recent [`Self::encode`].
+    pub fn texture_needs(&self) -> &[u32] {
+        self.texture_residency.requested_tiers()
     }
 
     /// Encodes one frame into draw commands.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        let (w, h) = (width.max(1), height.max(1));
+        self.last_encode_size = (w, h);
         encode_frame(
             &self.room.scene,
             &self.camera,
-            width.max(1),
-            height.max(1),
+            w,
+            h,
             &mut self.buf,
             &mut self.cmds,
+        );
+        self.texture_residency.step(
+            &self.room.scene,
+            self.camera.eye(),
+            self.camera.fov_y(),
+            h,
+            &self.room.scene.texture_bindings,
+            &self.texture_budget,
         );
         self.cmds.words()
     }
 
+    #[inline(never)]
     pub(crate) fn refresh_readouts(&mut self) {
         let eye = self.camera.position;
         let q = self.quality.state(&self.look.governor);
@@ -400,41 +466,46 @@ impl FlagshipView {
             q.gi_samples,
             f64::from(q.shadow_resolution),
             if q.use_probe_gi { 1.0 } else { 0.0 },
+            self.room.curtain_mean_speed(),
         ];
     }
 }
 
+impl crate::status::BridgeSlot for FlagshipView {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.room.scene
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.cmds.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.refresh_readouts();
+        FLAGSHIP_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.readouts.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<FlagshipView>>> = const { RefCell::new(Vec::new()) };
+    pub(crate) static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("flagship") };
 }
 
 #[inline(never)]
-pub(crate) fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        let idx = handle.checked_sub(1).map(|i| i as usize);
-        match idx.and_then(|i| list.get_mut(i)).and_then(Option::as_mut) {
-            Some(v) => {
-                f(v);
-                true
-            }
-            None => {
-                crate::status::fail_str(ERR_HANDLE, "invalid flagship handle");
-                false
-            }
-        }
+pub(crate) fn with_view_i32_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView) -> i32) -> i32 {
+    VIEWS.with(|t| match t.borrow_slot(handle) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<FlagshipView>() {
+            Some(v) => f(v),
+            None => ERR_HANDLE,
+        },
+        None => ERR_HANDLE,
     })
-}
-
-pub(crate) fn with_view<T>(
-    handle: u32,
-    mut default: T,
-    mut f: impl FnMut(&mut FlagshipView) -> T,
-) -> T {
-    with_view_dyn(handle, &mut |v| {
-        default = f(v);
-    });
-    default
 }
 
 /// Allocates a new flagship period room view and returns its handle (never 0).
@@ -459,36 +530,14 @@ fn alloc_flagship_view(preset: u32, mode: u32, seed: u32, prebake_probes: bool) 
     };
     let preset = FlagshipPreset::from_code(preset);
     let mode = FlagshipViewMode::from_code(mode);
-    let view = if prebake_probes {
-        FlagshipView::new(preset, mode, seed)
-    } else {
-        FlagshipView::new_for_bake(preset, mode, seed)
-    };
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        if let Some(slot) = list.iter().position(Option::is_none) {
-            list[slot] = Some(view);
-            (slot + 1) as u32
-        } else {
-            list.push(Some(view));
-            list.len() as u32
-        }
-    })
+    let view = FlagshipView::new_inner(preset, mode, seed, prebake_probes);
+    VIEWS.with(|t| t.push(std::boxed::Box::new(view)) as u32)
 }
 
 /// Frees a flagship view handle.
 #[no_mangle]
 pub extern "C" fn render_flagship_free(handle: u32) -> i32 {
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        if let Some(slot) = handle.checked_sub(1).and_then(|i| list.get_mut(i as usize)) {
-            if slot.is_some() {
-                *slot = None;
-                return OK;
-            }
-        }
-        fail(ERR_HANDLE, "invalid flagship handle".into())
-    })
+    VIEWS.with(|t| t.free(handle))
 }
 
 #[cfg(test)]
@@ -504,7 +553,7 @@ mod tests {
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
         let words = view.encode(640, 400);
         assert!(!words.is_empty());
-        assert_eq!(view.readouts[7] as usize, 35);
+        assert_eq!(view.readouts[7] as usize, 36);
         assert_eq!(view.readouts[9] as u32, 0);
 
         let before_pos = view.player.position;
@@ -567,13 +616,13 @@ mod tests {
         assert!(view.buf.probes_sent.is_none());
         assert!(!view.encode(320, 200).is_empty());
 
-        // Switching from a showcase mode returns to Room mode with full 35 props.
+        // Switching from a showcase mode returns to Room mode with full 36 props.
         view.set_mode(FlagshipViewMode::Seeds);
         assert_eq!(view.room.prop_count, 3);
         view.set_preset(FlagshipPreset::GoldenHour);
         assert_eq!(view.room.mode, FlagshipViewMode::Room);
         assert_eq!(view.room.preset, FlagshipPreset::GoldenHour);
-        assert_eq!(view.room.prop_count, 35);
+        assert_eq!(view.room.prop_count, 36);
         assert!(!view.encode(320, 200).is_empty());
     }
 
@@ -687,7 +736,7 @@ mod tests {
             FlagshipViewMode::Room,
             DEFAULT_SEED,
         );
-        assert_eq!(view.room.prop_count, 35);
+        assert_eq!(view.room.prop_count, 36);
         // One warm-up frame before timing raw per-frame CPU pacing.
         view.step(0.0, 0.0, 1.0 / 60.0);
         let _ = view.encode(2560, 1440);
@@ -1019,10 +1068,29 @@ mod tests {
         };
         assert!(json.contains("\"scanned\":\"plaster\""));
         assert!(json.contains("\"scanned\":\"wood-floor\""));
+        assert!(json.contains("\"maxTier\":2048"));
+        assert!(render_flagship_encode(h, 1280, 900) > 2);
+        let nlen = render_flagship_texture_needs_len(h);
+        assert!(nlen > 0, "expected non-empty texture needs array");
+        let nptr = render_flagship_texture_needs_ptr(h);
+        assert!(!nptr.is_null());
+        let needs = unsafe { core::slice::from_raw_parts(nptr, nlen as usize) };
+        assert!(needs.iter().any(|&t| t >= 64));
+        assert_eq!(
+            render_flagship_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            OK
+        );
+        assert!(render_flagship_encode(h, 1280, 900) > 2);
         assert_eq!(render_flagship_set_surface_detail(h, 0), OK);
         assert_eq!(render_flagship_set_surface_detail(h, 1), OK);
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_set_surface_detail(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_texture_needs_len(h), ERR_HANDLE);
+        assert!(render_flagship_texture_needs_ptr(h).is_null());
+        assert_eq!(
+            render_flagship_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            ERR_HANDLE
+        );
 
         let baked_len = crate::render_bake_procedural(0, 1, 16, 16);
         assert_eq!(baked_len, 16 * 16 * 4 * 3);
@@ -1140,6 +1208,7 @@ mod tests {
         let overloaded = view.quality_state();
         assert_eq!(overloaded.rung, QualityRung::ProbeGi);
         assert!(overloaded.use_probe_gi);
+        assert!(overloaded.render_scale >= 0.75 - 1e-6);
         assert_eq!(view.room.scene.shadow_cascade_size, 1024);
         assert_eq!(view.readouts[13] as u8, QualityRung::ProbeGi.code());
         assert_eq!(view.readouts[14], 0.5);
@@ -1162,9 +1231,15 @@ mod tests {
         assert_eq!(view.readouts[13] as u8, QualityRung::Full.code());
         assert_eq!(view.readouts[17], 0.0);
 
-        // Explicit motion API and preset switch reset also work cleanly.
-        let s = view.report_frame_with_motion(35.0, true);
-        assert_eq!(s.rung, QualityRung::RenderScale);
+        // Explicit motion API respects still->moving grace on frame 1, then demotes to GiScale,
+        // and preset switch resets cleanly back to Full.
+        let s0 = view.report_frame_with_motion(165.0, true);
+        assert_eq!(s0.rung, QualityRung::Full);
+        let mut s = s0;
+        for _ in 0..3 {
+            s = view.report_frame_with_motion(35.0, true);
+        }
+        assert_eq!(s.rung, QualityRung::GiScale);
         view.set_preset(FlagshipPreset::GoldenHour);
         assert_eq!(view.quality_state().rung, QualityRung::Full);
         assert_eq!(
@@ -1310,6 +1385,190 @@ mod tests {
             "flagship_new_lazy_probes_ms_ratio",
         ) {
             panic!("{msg}");
+        }
+    }
+
+    /// Required acceptance test (`gpu_driven_off_stream_is_bit_identical`,
+    /// tolerance 0): with `gpu_driven` disabled on `FlagshipView`, the encoded
+    /// frame command stream matches a fresh baseline view word-for-word (0 diff)
+    /// and toggling `render_flagship_set_gpu_driven` / `render_flagship_invalidate_segments`
+    /// over the C FFI works and rejects stale handles.
+    #[test]
+    fn gpu_driven_off_stream_is_bit_identical() {
+        let mut baseline =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mut toggled =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        toggled.set_gpu_driven(true);
+        toggled.set_gpu_driven(false);
+        assert!(!baseline.is_gpu_driven());
+        assert!(!toggled.is_gpu_driven());
+
+        let w_base = baseline.encode(640, 400).to_vec();
+        let w_off = toggled.encode(640, 400).to_vec();
+        let diff_words = w_base
+            .iter()
+            .zip(w_off.iter())
+            .filter(|(a, b)| a != b)
+            .count()
+            + w_base.len().abs_diff(w_off.len());
+        assert_eq!(diff_words, 0, "gpu_driven=false must be bit-identical");
+
+        // FFI exports: set_gpu_driven and invalidate_segments.
+        let h = render_flagship_new_baked(0, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(render_flagship_set_gpu_driven(h, 1), OK);
+        let cold_len = render_flagship_encode(h, 640, 400);
+        assert!(cold_len > 2);
+        let warm_len = render_flagship_encode(h, 640, 400);
+        assert!(
+            warm_len < cold_len,
+            "warm replay frame must be smaller than cold record frame"
+        );
+        assert_eq!(render_flagship_invalidate_segments(h), OK);
+        let rerecord_len = render_flagship_encode(h, 640, 400);
+        assert!(
+            rerecord_len > warm_len,
+            "invalidate_segments must force re-record"
+        );
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_gpu_driven(h, 1), ERR_HANDLE);
+        assert_eq!(render_flagship_invalidate_segments(h), ERR_HANDLE);
+    }
+
+    /// Target acceptance test (`flagship_steady_frame_command_words_ratio <= 0.15`):
+    /// on a steady walking frame of the flagship room with `gpu_driven` enabled,
+    /// the emitted command word count drops to at most 15% of the legacy
+    /// (`gpu_driven=false`) frame.
+    #[test]
+    fn flagship_steady_frame_command_words_ratio() {
+        let mut legacy =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mut gpu =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        gpu.set_gpu_driven(true);
+
+        // Warm up frame 1 so segments and shadow maps are recorded.
+        let _ = legacy.encode(1280, 720);
+        let _ = gpu.encode(1280, 720);
+
+        // Step the camera slightly (walking + yaw) so cascades/view_proj update while static geometry replays.
+        legacy.camera.walk(0.05, 0.0);
+        legacy.camera.look(0.02, 0.0);
+        gpu.camera.walk(0.05, 0.0);
+        gpu.camera.look(0.02, 0.0);
+
+        let before_words = legacy.encode(1280, 720).len();
+        let after_buf = gpu.encode(1280, 720);
+        let after_words = after_buf.len();
+        let decoded = simbiguity_render::commands::CommandBuffer::decode(after_buf)
+            .expect("steady walking frame command stream must decode");
+        assert!(
+            decoded.iter().any(|c| matches!(
+                c,
+                simbiguity_render::commands::Command::ReplaySegment { .. }
+            )),
+            "steady walking frame must emit Command::ReplaySegment"
+        );
+        let ratio = after_words as f64 / before_words as f64;
+        std::println!(
+            "flagship_steady_frame_command_words_ratio: {:.4} ({after_words} / {before_words} words)",
+            ratio
+        );
+        assert!(
+            ratio <= 0.15,
+            "expected steady walking frame word ratio <= 0.15, got {ratio:.4} ({after_words} vs {before_words})"
+        );
+    }
+
+    /// Calling `FlagshipView::set_tier(DeviceTier::Desktop)` on a fresh Desktop
+    /// view is a bit-identical no-op, while Laptop and Phone tiers set render
+    /// scale, shadow cascades, and ladder ceiling and survive preset/mode/seed/reset.
+    #[test]
+    fn set_tier_desktop_is_noop() {
+        let mut view =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let before_readouts = view.readouts;
+        let before_look = view.look;
+        let before_quality = view.quality;
+        let before_cascades = view.room.scene.shadow_cascade_size;
+
+        view.set_tier(DeviceTier::Desktop);
+        assert_eq!(view.readouts, before_readouts);
+        assert_eq!(view.look, before_look);
+        assert_eq!(view.quality, before_quality);
+        assert_eq!(view.room.scene.shadow_cascade_size, before_cascades);
+
+        // Laptop tier caps scale at 0.85 and ladder ceiling at GiScale (code 1).
+        view.set_tier(DeviceTier::Laptop);
+        assert_eq!(view.tier, DeviceTier::Laptop);
+        assert!((view.room.scene.render_scale - 0.85).abs() < 1e-12);
+        assert_eq!(view.quality.ceiling(), QualityRung::GiScale);
+        assert_eq!(view.quality.rung(), QualityRung::GiScale);
+        assert_eq!(view.room.scene.shadow_cascade_size, 2048);
+
+        // Tier survives preset switch, mode switch, and seed change.
+        view.set_preset(FlagshipPreset::Lamplight);
+        assert_eq!(view.tier, DeviceTier::Laptop);
+        assert_eq!(view.quality.ceiling(), QualityRung::GiScale);
+        assert!((view.room.scene.render_scale - 0.85).abs() < 1e-12);
+
+        // Phone tier caps scale at 0.75, cascades at 1024, and ceiling at ProbeGi (code 5).
+        view.set_tier(DeviceTier::Phone);
+        assert_eq!(view.tier, DeviceTier::Phone);
+        assert!((view.room.scene.render_scale - 0.75).abs() < 1e-12);
+        assert_eq!(view.room.scene.shadow_cascade_size, 1024);
+        assert_eq!(view.quality.ceiling(), QualityRung::ProbeGi);
+        assert!(view.quality_state().use_probe_gi);
+
+        // C ABI `render_flagship_set_tier` and `render_flagship_reset` preserve tier.
+        let h = render_flagship_new_baked(0, 0, DEFAULT_SEED as u32);
+        assert_eq!(render_flagship_set_tier(h, DeviceTier::Phone.code()), OK);
+        assert_eq!(render_flagship_reset(h), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        // SAFETY: `h` is live and `readouts` holds `FLAGSHIP_READOUT_COUNT` entries.
+        let r = unsafe {
+            core::slice::from_raw_parts(render_flagship_readouts_ptr(h), FLAGSHIP_READOUT_COUNT)
+        };
+        assert!((r[6] - 0.75).abs() < 1e-12);
+        assert_eq!(r[13], 5.0);
+        assert_eq!(r[16], 1024.0);
+        assert_eq!(r[17], 1.0);
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_tier(h, 1), ERR_HANDLE);
+    }
+
+    /// The `render_tier_classify` C ABI export matches `simbiguity_render::device_tier::classify`
+    /// across software, small-texture, coarse-small-screen, bad-probe, and all three tier bands.
+    #[test]
+    fn tier_classify_bridge_matches_rust() {
+        let cases = [
+            (1.5, false, 16384, false, 2560 * 1440),
+            (9.0, false, 16384, false, 2560 * 1440),
+            (22.0, false, 16384, false, 2560 * 1440),
+            (1.0, true, 16384, false, 2560 * 1440),
+            (1.0, false, 4096, false, 2560 * 1440),
+            (1.0, false, 8192, true, 390 * 2 * 844 * 2),
+            (f64::NAN, false, 16384, false, 2560 * 1440),
+        ];
+        for (probe_ms, software, max_texture_dim, coarse_pointer, physical_pixels) in cases {
+            let expected =
+                simbiguity_render::device_tier::classify(&simbiguity_render::TierProbe {
+                    probe_ms,
+                    software,
+                    max_texture_dim,
+                    coarse_pointer,
+                    physical_pixels,
+                })
+                .code();
+            let got = render_tier_classify(
+                probe_ms,
+                u32::from(software),
+                max_texture_dim,
+                u32::from(coarse_pointer),
+                physical_pixels,
+            );
+            assert_eq!(got, expected);
         }
     }
 }

@@ -7,7 +7,9 @@
 use std::fs;
 use std::path::Path;
 
-use repo_rules::{bridge_exports, bridge_headers, public_api, publish as publish_rules};
+use repo_rules::{
+    bridge_exports, bridge_headers, demo_preloads, public_api, publish as publish_rules,
+};
 
 pub use crate::new_engine_plan::{apply, format_dry_run, plan, PlannedEdit};
 use crate::{new_engine_edits, release};
@@ -214,6 +216,7 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     // Regenerate derived files in-process in dependency order.
     bridge_exports::write_all(root)?;
     bridge_headers::write_all(root)?;
+    demo_preloads::write_all(root)?;
     public_api::write_all(root)?;
     publish_rules::write_crate_readmes(root).map_err(|e| e.to_string())?;
     release::readme(root)?;

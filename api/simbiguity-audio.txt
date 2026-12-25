@@ -24,6 +24,16 @@ acoustics.rs: impl Room :: pub fn rt60_eyring(&self) -> Result<[f64; 6], AudioEr
 acoustics.rs: impl Room :: pub fn room_constant(&self) -> [f64; 6]
 acoustics.rs: pub fn sabine_rt60(volume: f64, absorption: f64) -> Result<f64, AudioError>
 acoustics.rs: pub fn eyring_rt60(volume: f64, surface: f64, mean_alpha: f64) -> Result<f64, AudioError>
+binaural.rs: pub const HEAD_RADIUS: f64 = 0.0875
+binaural.rs: pub fn woodworth_itd(azimuth: f64) -> f64
+binaural.rs: pub fn head_shadow_alpha(angle_from_ear: f64) -> f64
+binaural.rs: pub fn head_shadow_gain_db(angle_from_ear: f64, frequency: f64) -> f64
+binaural.rs: pub fn head_shadow_iir(angle_from_ear: f64, sample_rate: f64) -> ([f64; 2], [f64; 2])
+binaural.rs: pub struct Ears
+binaural.rs: struct Ears :: pub delay_s: [f64; 2]
+binaural.rs: struct Ears :: pub iir: [([f64; 2], [f64; 2]); 2]
+binaural.rs: impl Ears :: pub fn for_direction(listener_yaw: f64, source_dir: [f64; 3]) -> Ears
+binaural.rs: impl Ears :: pub fn for_direction_at(listener_yaw: f64, source_dir: [f64; 3], sample_rate: f64) -> Ears
 contact.rs: pub const GRAVITY: f64 = 9.81
 contact.rs: pub const REFERENCE_IMPULSE: f64 = 0.3
 contact.rs: pub const REFERENCE_SPEED: f64 = 1.0
@@ -73,6 +83,7 @@ impulse.rs: pub fn impulse_response(rt60: &[f64; 6], sample_rate: f64, max_secon
 impulse.rs: pub fn schroeder_decay_db(response: &[f32]) -> Vec<f64>
 impulse.rs: pub fn measure_rt60(response: &[f32], sample_rate: f64) -> Result<f64, AudioError>
 lib.rs: pub mod acoustics
+lib.rs: pub mod binaural
 lib.rs: pub mod contact
 lib.rs: pub mod error
 lib.rs: pub mod impact
@@ -80,14 +91,17 @@ lib.rs: pub mod impulse
 lib.rs: pub mod materials
 lib.rs: pub mod modal
 lib.rs: pub mod scene
+lib.rs: pub mod soundscape
 lib.rs: pub mod spatial
 lib.rs: pub use acoustics::{eyring_rt60, sabine_rt60, Room, Surface}
+lib.rs: pub use binaural::{head_shadow_alpha, head_shadow_gain_db, head_shadow_iir, woodworth_itd, Ears, HEAD_RADIUS}
 lib.rs: pub use contact::{contact_spectrum, effective_modulus, rolling_contact_width, slide, strike, Collision, Hit, Slide}
 lib.rs: pub use error::AudioError
 lib.rs: pub use impact::{contact_time, impact_sound, Impact}
 lib.rs: pub use impulse::{impulse_response, measure_rt60, schroeder_decay_db}
 lib.rs: pub use modal::{modes, t60, Ends, Mode, Shape, Solid}
 lib.rs: pub use scene::Scene
+lib.rs: pub use soundscape::{SoundEvent, SoundEventKind, Soundscape, SoundscapeSnapshot, WorldInput, FOOTSTEP_VARIANTS, MAX_VOICES, RUSTLE_THRESHOLD_M_S, STEP_DT, STRIDE_M, TICKS_PER_S}
 lib.rs: pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source}
 lib.rs: pub const BANDS_HZ: [f64; 6] = simbiguity_materials::OCTAVE_BANDS_HZ
 lib.rs: pub const SPEED_OF_SOUND: f64 = 343.0
@@ -131,6 +145,45 @@ scene.rs: impl Scene :: pub fn room_at(&self, p: [f64; 2]) -> Option<usize>
 scene.rs: impl Scene :: pub fn reverberant_levels(&self, source: &Source) -> Result<Vec<[f64; 6]>, AudioError>
 scene.rs: impl Scene :: pub fn hear(&self, source: &Source, listener: &Listener) -> Result<Heard, AudioError>
 scene.rs: pub const MUFFLE_DB: f64 = 9.0
+soundscape/mod.rs: pub const STEP_DT: f64 = 1.0 / 60.0
+soundscape/mod.rs: pub const STRIDE_M: f64 = 0.70
+soundscape/mod.rs: pub const TICKS_PER_S: f64 = 2.0
+soundscape/mod.rs: pub const RUSTLE_THRESHOLD_M_S: f64 = 0.02
+soundscape/mod.rs: pub const MAX_VOICES: usize = 16
+soundscape/mod.rs: pub const FOOTSTEP_VARIANTS: usize = 4
+soundscape/mod.rs: pub enum SoundEventKind
+soundscape/mod.rs: SoundEventKind :: Footstep = 0
+soundscape/mod.rs: SoundEventKind :: Clock = 1
+soundscape/mod.rs: SoundEventKind :: Curtain = 2
+soundscape/mod.rs: pub struct SoundEvent
+soundscape/mod.rs: struct SoundEvent :: pub kind: SoundEventKind
+soundscape/mod.rs: struct SoundEvent :: pub bank: usize
+soundscape/mod.rs: struct SoundEvent :: pub offset_samples: f64
+soundscape/mod.rs: struct SoundEvent :: pub gain: f64
+soundscape/mod.rs: struct SoundEvent :: pub dry: f64
+soundscape/mod.rs: struct SoundEvent :: pub wet: f64
+soundscape/mod.rs: struct SoundEvent :: pub room: usize
+soundscape/mod.rs: struct SoundEvent :: pub cutoff_hz: f64
+soundscape/mod.rs: struct SoundEvent :: pub ears: Ears
+soundscape/mod.rs: pub struct WorldInput
+soundscape/mod.rs: struct WorldInput :: pub eye: [f64; 3]
+soundscape/mod.rs: struct WorldInput :: pub yaw: f64
+soundscape/mod.rs: struct WorldInput :: pub grounded: bool
+soundscape/mod.rs: struct WorldInput :: pub door_open: Vec<f64>
+soundscape/mod.rs: struct WorldInput :: pub curtain_speed: f64
+soundscape/mod.rs: pub struct SoundscapeSnapshot
+soundscape/mod.rs: pub struct Soundscape
+soundscape/mod.rs: impl Soundscape :: pub fn from_layout(layout: &AcousticLayout, seed: u64) -> Result<Soundscape, AudioError>
+soundscape/mod.rs: impl Soundscape :: pub fn scene(&self) -> &Scene
+soundscape/mod.rs: impl Soundscape :: pub fn banks(&self) -> &[Vec<f32>]
+soundscape/mod.rs: impl Soundscape :: pub fn impulse_responses(&self) -> &[Vec<f32>]
+soundscape/mod.rs: impl Soundscape :: pub fn footstep_bank_for(&self, mat_idx: u16) -> Option<usize>
+soundscape/mod.rs: impl Soundscape :: pub fn clock_bank(&self) -> usize
+soundscape/mod.rs: impl Soundscape :: pub fn curtain_bank(&self) -> usize
+soundscape/mod.rs: impl Soundscape :: pub fn last_events(&self) -> &[SoundEvent]
+soundscape/mod.rs: impl Soundscape :: pub fn set_portal(&mut self, index: usize, open: f64) -> Result<(), AudioError>
+soundscape/mod.rs: impl Soundscape :: pub fn active_voice_count(&self) -> usize
+soundscape/step.rs: impl Soundscape :: pub fn step(&mut self, input: &WorldInput) -> &[SoundEvent]
 spatial.rs: pub fn inverse_square_drop_db(near: f64, far: f64) -> Result<f64, AudioError>
 spatial.rs: pub const MIN_DISTANCE: f64 = 0.1
 spatial.rs: pub struct PlacedRoom

@@ -37,7 +37,7 @@ use simbiguity_math::{float, Vec3};
 
 use crate::mesh::Mesh;
 use crate::scene::{Material, MeshId};
-use crate::terrain_material::TerrainCellSample;
+use crate::terrain_material::{GroundLayerWeights, TerrainCellSample};
 
 /// Any source of terrain elevations: a procedural landscape, an imported DEM,
 /// or a flat test pattern.
@@ -52,7 +52,8 @@ pub trait Heightfield {
     ///   `128..=255` = standing lake depth.
     /// - `layer_code`: `255` (default) selects natural altitude/slope shading;
     ///   `0..=5` selects exposed bedrock strata (granite, slate, sandstone,
-    ///   limestone, soil, sediment).
+    ///   limestone, soil, sediment); `251..=254` select `GroundLayers` surface
+    ///   overlays (tint, basalt, blue ice, char/ash).
     fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8) {
         (0, 255)
     }
@@ -62,6 +63,15 @@ pub trait Heightfield {
     /// [`Clipmap::layered_splat`] is enabled. Returning `None` derives default
     /// weights from [`Heightfield::height_at`] and [`Heightfield::surface_at`].
     fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample> {
+        None
+    }
+
+    /// Optional simulation-driven [`GroundLayerWeights`] evaluated directly
+    /// from [`crate::terrain_material::GroundLayers`] (snow depth, burned
+    /// fraction, wetness, lava basalt, glacial ice, or satellite biome tint).
+    /// When `Some`, [`Clipmap::update_layered`] packs its splat weights,
+    /// overlay surface mode, and far-ground colour/roughness directly.
+    fn ground_layers_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<GroundLayerWeights> {
         None
     }
 }
@@ -563,6 +573,37 @@ impl ClipmapLevel {
         }
     }
 
+    /// Constructs a mirror [`ClipmapLevel`] from scene-wire metadata (the
+    /// renderer's frame pass reads only level geometry metadata and the packed
+    /// [`Clipmap::atlas_rgba`] buffer, never the heightfield staging caches).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_wire(
+        level: usize,
+        spacing: f64,
+        origin_gx: i64,
+        origin_gz: i64,
+        trim_dx: u8,
+        trim_dz: u8,
+        tile_size: usize,
+    ) -> ClipmapLevel {
+        ClipmapLevel {
+            level,
+            spacing,
+            origin_gx,
+            origin_gz,
+            trim_dx,
+            trim_dz,
+            tile_size,
+            cache_min_gx: 0,
+            cache_min_gz: 0,
+            initialized: false,
+            heights_u16: Vec::new(),
+            attrs_u16: Vec::new(),
+            layered_rgba: Vec::new(),
+            last_updated_texels: 0,
+        }
+    }
+
     /// World-space origin `(x, z)` of this level, metres.
     pub fn world_origin(&self) -> (f64, f64) {
         (
@@ -710,6 +751,10 @@ pub struct Clipmap {
     /// When `true`, streams per-level 8-layer splat weights and far-distance
     /// colour/roughness maps into Bands 1–3 of the toroidal GPU atlas.
     pub layered_splat: bool,
+    /// Number of finest rings currently active (`1..=levels.len()`). Defaults
+    /// to `levels.len()`; streaming loaders may start with inner rings and
+    /// expand to the full count without reallocating the atlas.
+    pub active_levels: usize,
     /// Incremented whenever the atlas changes, so the frame encoder only
     /// uploads when a ring has shifted.
     pub version: u64,
@@ -732,6 +777,7 @@ impl Clipmap {
             ring_slices,
             atlas_rgba: vec![0; num_levels * tile * tile],
             layered_splat: false,
+            active_levels: num_levels,
             version: 0,
         }
     }
@@ -795,11 +841,11 @@ impl Clipmap {
         &self.atlas_rgba
     }
 
-    /// Total vertices drawn per frame across all rings: depends ONLY on
-    /// `grid_size` and `levels`, never on world size.
+    /// Total vertices drawn per frame across all active rings: depends ONLY on
+    /// `grid_size` and active `levels`, never on world size.
     pub fn drawn_vertex_count(&self) -> usize {
         let side = self.config.validated_grid_size() + 1;
-        self.levels.len() * side * side
+        self.active_levels.min(self.levels.len()) * side * side
     }
 
     /// Evaluates the exact morphed elevation of ring `level` at integer grid

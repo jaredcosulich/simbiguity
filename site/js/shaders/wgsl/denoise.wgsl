@@ -13,10 +13,10 @@
 //      while converging smoothly on still frames.
 
 struct DenoiseParams {
-  dims: vec4<u32>,       // w, h, frame_idx, flags (bit0=has_vel, bit1=lights_changed, bit2=atrous_step_1, bit3=sss, bit4=standalone, bits6-7=amort_mode, bits8-9=amort_phase, bit10=geom_changed)
+  dims: vec4<u32>,       // w, h, frame_idx, flags (bit0=has_vel, bit1=lights_changed, bit2=atrous_step_1, bit3=sss, bit4=standalone, bit5=still_settled, bits6-7=amort_mode, bits8-9=amort_phase, bit10=geom_changed, bit11=walking_mode)
   step_cfg: vec4<f32>,   // step_size_px, alpha_min, phi_color, phi_normal
   depth_cfg: vec4<f32>,  // phi_depth, max_history, indirect_cap, spec_phi_color
-  eye_pad: vec4<f32>,    // eye.xyz, 0
+  eye_pad: vec4<f32>,    // eye.xyz, bitcast<f32>(packed_prev_gi_dims)
   inv_vp: mat4x4<f32>,
   prev_vp: mat4x4<f32>,
 };
@@ -85,8 +85,8 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   let gb = textureLoad(t_gbuf, p, 0);
-  let cur_diff = max(textureLoad(t_raw_diff, p, 0).rgb, vec3<f32>(0.0));
-  let cur_spec = max(textureLoad(t_raw_spec, p, 0).rgb, vec3<f32>(0.0));
+  var cur_diff = max(textureLoad(t_raw_diff, p, 0).rgb, vec3<f32>(0.0));
+  var cur_spec = max(textureLoad(t_raw_spec, p, 0).rgb, vec3<f32>(0.0));
 
   if (gb.w >= 9e3) {
     textureStore(out_diff, p, vec4<f32>(0.0));
@@ -130,8 +130,13 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   var hist_len = 0.0;
   var valid_w = 0.0;
 
+  let prev_packed = bitcast<u32>(dn.eye_pad.w);
+  let prev_w = select(w, prev_packed & 0xFFFFu, (prev_packed & 0xFFFFu) > 0u);
+  let prev_h = select(h, prev_packed >> 16u, (prev_packed >> 16u) > 0u);
+  let max_prev = vec2<i32>(i32(prev_w) - 1, i32(prev_h) - 1);
+
   if (frame_idx > 0u && prev_uv.x >= 0.0 && prev_uv.y >= 0.0 && prev_uv.x < 1.0 && prev_uv.y < 1.0) {
-    let fpos = prev_uv * vec2<f32>(f32(w), f32(h)) - 0.5;
+    let fpos = prev_uv * vec2<f32>(f32(prev_w), f32(prev_h)) - 0.5;
     let base = vec2<i32>(floor(fpos));
     let frac = clamp(fpos - vec2<f32>(base), vec2<f32>(0.0), vec2<f32>(1.0));
     let bw = array<f32, 4>(
@@ -145,7 +150,7 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     );
     for (var k = 0u; k < 4u; k += 1u) {
       let q = base + offs[k];
-      if (q.x < 0 || q.y < 0 || q.x > max_p.x || q.y > max_p.y) { continue; }
+      if (q.x < 0 || q.y < 0 || q.x > max_prev.x || q.y > max_prev.y) { continue; }
       let pgb = textureLoad(t_prev_gbuf, q, 0);
       if (pgb.w >= 9e3) { continue; }
       let pn = normalize(pgb.xyz + vec3<f32>(1e-7));
@@ -164,14 +169,14 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
-  let cur_l = luma(cur_diff);
-  let cur_m = vec2<f32>(cur_l, cur_l * cur_l);
   let alpha_min = clamp(dn.step_cfg.y, 0.01, 1.0);
   let max_hist = max(dn.depth_cfg.y, 1.0);
+  let cap = dn.depth_cfg.z;
 
   var out_d = cur_diff;
   var out_s = cur_spec;
-  var out_m = cur_m;
+  var cur_l = luma(cur_diff);
+  var out_m = vec2<f32>(cur_l, cur_l * cur_l);
   var new_len = 1.0;
 
   if (valid_w > 1e-4) {
@@ -180,6 +185,25 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     hist_spec *= inv_w;
     hist_m *= inv_w;
     hist_len *= inv_w;
+
+    // Clamp outlier firefly spikes against the running reservoir luminance mean
+    // while walking/moving so a single 1000x spike cannot poison history; leave
+    // stationary still convergence unbiased.
+    let walking_mode = (dn.dims.w & 2048u) != 0u;
+    if (walking_mode && !lights_changed && hist_len >= 2.0) {
+      let diff_bound = min(max(hist_m.x * 4.0, 0.05), cap);
+      if (cur_l > diff_bound && cur_l > 1e-9) {
+        cur_diff *= diff_bound / cur_l;
+        cur_l = diff_bound;
+      }
+      let spec_mean = luma(hist_spec);
+      let spec_l = luma(cur_spec);
+      let spec_bound = min(max(spec_mean * 4.0, 0.15), cap);
+      if (spec_l > spec_bound && spec_l > 1e-9) {
+        cur_spec *= spec_bound / spec_l;
+      }
+    }
+    let cur_m = vec2<f32>(cur_l, cur_l * cur_l);
 
     if (lights_changed) {
       // Drop accumulated history length so bounce light tracks a moving lamp within 2-4 frames.
@@ -225,7 +249,6 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
-  let cap = dn.depth_cfg.z;
   out_d = min(max(out_d, vec3<f32>(0.0)), vec3<f32>(cap));
   out_s = min(max(out_s, vec3<f32>(0.0)), vec3<f32>(cap));
   let spec_var = max(luma(cur_spec - out_s) * luma(cur_spec - out_s), variance * 0.5);
@@ -239,14 +262,21 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
 // ENTRY POINT 2: Variance-Guided Edge-Stopping À-Trous Wavelet Filter
 // ============================================================================
 
-fn filtered_variance_3x3(p: vec2<i32>, max_p: vec2<i32>) -> f32 {
+fn filtered_variance_3x3(p: vec2<i32>, max_p: vec2<i32>, use_moments_var: bool) -> f32 {
   const K3 = array<f32, 3>(0.25, 0.5, 0.25);
   var sum = 0.0;
   for (var dy = -1; dy <= 1; dy += 1) {
     for (var dx = -1; dx <= 1; dx += 1) {
       let q = clamp(p + vec2<i32>(dx, dy), vec2<i32>(0), max_p);
       let k = K3[dx + 1] * K3[dy + 1];
-      sum += max(textureLoad(t_raw_diff, q, 0).a, 0.0) * k;
+      let v_buf = max(textureLoad(t_raw_diff, q, 0).a, 0.0);
+      var v_eff = v_buf;
+      if (use_moments_var) {
+        let hm_q = textureLoad(t_hist_moments, q, 0);
+        let v_mom = max(hm_q.y - hm_q.x * hm_q.x, 0.0);
+        v_eff = max(v_buf, v_mom);
+      }
+      sum += v_eff * k;
     }
   }
   return sum;
@@ -286,7 +316,10 @@ fn denoise_atrous(@builtin(global_invocation_id) gid: vec3<u32>) {
   // Keep tight edge-stopping SVGF (steps 1-2 px) active on converged still frames to
   // eliminate residual Monte Carlo variance while tapering wide steps (>= 4 px) so
   // fine bounce-light gradients remain bias-free.
-  let hist_len = max(textureLoad(t_hist_moments, p, 0).z, 1.0);
+  let hm = textureLoad(t_hist_moments, p, 0);
+  let hist_len = max(hm.z, 1.0);
+  let mom_mean = max(hm.x, 0.0);
+  let mom_var = max(hm.y - mom_mean * mom_mean, 0.0);
   let conv_scale = clamp(sqrt(12.0 / hist_len), 0.35, 1.0);
   var still_relax = 1.0;
   if (step_px >= 4) {
@@ -295,10 +328,18 @@ fn denoise_atrous(@builtin(global_invocation_id) gid: vec3<u32>) {
     still_relax = mix(1.0, 0.25, clamp((hist_len - 12.0) / 12.0, 0.0, 1.0));
   }
 
+  let walking_mode = (dn.dims.w & 2048u) != 0u;
   let center_l = luma(center_d.rgb);
   let center_sl = luma(center_s.rgb);
-  let filt_var = filtered_variance_3x3(p, max_p);
-  let d_floor = 0.05 * center_l + 1e-3;
+  let filt_var = max(
+    filtered_variance_3x3(p, max_p, walking_mode),
+    select(0.0, mom_var, walking_mode),
+  );
+  // While walking, anchor outlier spikes above 3x the running mean to the mean so
+  // clean neighbors suppress fireflies; leave stationary still convergence unbiased.
+  let is_firefly_center = walking_mode && hist_len >= 2.0 && mom_mean > 1e-4 && center_l > mom_mean * 3.0;
+  let ref_l = select(center_l, mom_mean * 1.5, is_firefly_center);
+  let d_floor = 0.05 * ref_l + 1e-3;
   let s_floor = 0.04 * center_sl + 1e-3;
   let sigma_l = phi_c * conv_scale * sqrt(max(filt_var, 0.0) + d_floor * d_floor) + 1e-4;
   let sigma_sl = phi_s * conv_scale * sqrt(max(center_s.a, 0.0) + s_floor * s_floor) + 1e-4;
@@ -343,7 +384,7 @@ fn denoise_atrous(@builtin(global_invocation_id) gid: vec3<u32>) {
       if (k_w <= 1e-6) { continue; }
 
       let qd = textureLoad(t_raw_diff, q, 0);
-      let wl = exp(-abs(center_l - luma(qd.rgb)) / sigma_l);
+      let wl = exp(-abs(ref_l - luma(qd.rgb)) / sigma_l);
       let wd = k_w * wl * still_relax;
       sum_d += qd.rgb * wd;
       sum_dv += qd.a * (wd * wd);

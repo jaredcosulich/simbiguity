@@ -1,10 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import {
   ADAPT_STOP_DELTA_EV,
+  MAX_CONSECUTIVE_ERROR_REDRAWS,
   advanceInitialAdaptation,
   createFlagshipLoop,
+  needsQualityRecovery,
 } from "./loop.js";
 
 function fakeView(initialEv = 4.0, evDeltaPerStep = 0.05) {
@@ -105,6 +108,7 @@ describe("createFlagshipLoop", () => {
     const keys = new Set(["KeyW"]);
     const rafs = [];
     let draws = 0;
+    let telemetrySyncs = 0;
     const loop = createFlagshipLoop({
       getView: () => view,
       getState: () => ({ mode: "room" }),
@@ -112,6 +116,9 @@ describe("createFlagshipLoop", () => {
       keys,
       draw: () => {
         draws += 1;
+      },
+      onSyncGiTelemetry: () => {
+        telemetrySyncs += 1;
       },
       now: () => 1000,
       raf: (fn) => rafs.push(fn),
@@ -122,7 +129,22 @@ describe("createFlagshipLoop", () => {
     assert.deepEqual(view.calls[0], ["step", 1, 0, 0.02]);
     assert.deepEqual(view.calls[1], ["reportFrameMs", 8.5]);
     assert.equal(draws, 1);
-    assert.equal(rafs.length, 1);
+    assert.equal(telemetrySyncs, 1);
+    // Also supports analog touch stick vectors without keyboard input.
+    keys.clear();
+    const touchLoop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys,
+      getTouchVector: () => ({ forward: 0.75, strafe: -0.5 }),
+      draw: () => {},
+      now: () => 2000,
+      raf: (fn) => rafs.push(fn),
+    });
+    touchLoop.startLoop();
+    rafs.pop()(2020);
+    assert.deepEqual(view.calls.at(-1), ["step", 0.75, -0.5, 0.02]);
   });
 
   // Auto-exposure loops while EV changes above threshold and stops cleanly once converged.
@@ -252,5 +274,139 @@ describe("createFlagshipLoop", () => {
     loop.toggleBreeze();
     rafs.shift()(112);
     assert.equal(refits, 3);
+  });
+
+  // Recovers an idle loop after a WebGPU uncapturederror by incrementing gpuErrors, drawing once, and capping runaway loops.
+  it("recovers idle loop on device uncapturederror and detaches on dispose", () => {
+    const view = fakeView();
+    const rafs = [];
+    let draws = 0;
+    let errorCounts = [];
+    const listeners = new Map();
+    const device = {
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      removeEventListener(type, fn) {
+        if (listeners.get(type) === fn) listeners.delete(type);
+      },
+    };
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys: new Set(),
+      draw: () => {
+        draws += 1;
+      },
+      now: () => 100,
+      raf: (fn) => rafs.push(fn),
+      device,
+      onGpuError: (count) => {
+        errorCounts = errorCounts.concat([count]);
+      },
+      maxErrorRedraws: 2,
+    });
+    assert.equal(MAX_CONSECUTIVE_ERROR_REDRAWS, 4);
+    assert.equal(loop.isRunning(), false);
+    assert.equal(loop.gpuErrors(), 0);
+
+    listeners.get("uncapturederror")({ error: { message: "Destroyed texture" } });
+    assert.equal(loop.gpuErrors(), 1);
+    assert.deepEqual(errorCounts, [1]);
+    assert.equal(loop.isRunning(), true);
+    assert.equal(rafs.length, 1);
+
+    // Idle tick executes the recovery redraw and stops cleanly.
+    rafs.shift()(116);
+    assert.equal(draws, 1);
+    assert.equal(loop.isRunning(), false);
+
+    // Second error also triggers a redraw, third stops at cap without looping.
+    listeners.get("uncapturederror")({});
+    rafs.shift()(132);
+    assert.equal(draws, 2);
+    listeners.get("uncapturederror")({});
+    assert.equal(loop.gpuErrors(), 3);
+    assert.equal(rafs.length, 0);
+
+    // markDirty overrides cap and schedules a fresh draw.
+    loop.markDirty();
+    assert.equal(rafs.length, 1);
+    rafs.shift()(148);
+    assert.equal(draws, 3);
+
+    loop.dispose();
+    assert.equal(listeners.has("uncapturederror"), false);
+  });
+
+  // One fake rAF tick while walking produces exactly 1 view.step and 1 draw in the same animation frame via requestFrame.
+  it("flagship_loop_steps_and_draws_in_the_same_animation_frame", () => {
+    const view = fakeView();
+    const keys = new Set(["KeyW"]);
+    const pendingRaf = [];
+    let order = [];
+    let draws = 0;
+    const scheduler = createFrameScheduler({
+      draw: (ts) => {
+        draws += 1;
+        order = order.concat([["draw", ts]]);
+      },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+      cancelRaf: () => {},
+    });
+    const origStep = view.step;
+    view.step = (f, s, dt) => {
+      order = order.concat([["step", f, s]]);
+      origStep(f, s, dt);
+    };
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 8.0,
+      keys,
+      draw: scheduler.requestRedraw,
+      requestFrame: scheduler.requestRedraw,
+      now: () => 1000,
+    });
+
+    loop.startLoop();
+    assert.equal(pendingRaf.length, 1);
+    assert.equal(draws, 0);
+
+    // A single animation frame callback runs view.step and draw together, and schedules the next frame.
+    pendingRaf.shift()(1016.7);
+    assert.equal(view.calls.filter(([op]) => op === "step").length, 1);
+    assert.equal(draws, 1);
+    assert.deepEqual(order, [
+      ["step", 1, 0],
+      ["draw", 1016.7],
+    ]);
+    assert.equal(pendingRaf.length, 1);
+
+    // Releasing walk keys stops scheduling after the trailing idle tick.
+    keys.clear();
+    pendingRaf.shift()(1033.4);
+    assert.equal(loop.isRunning(), false);
+    assert.equal(pendingRaf.length, 0);
+  });
+});
+
+describe("needsQualityRecovery", () => {
+  // Returns false for missing or full-quality readouts and true for lowered numeric or string rungs.
+  it("detects degraded quality rungs from numeric codes and string labels", () => {
+    assert.equal(needsQualityRecovery(null), false);
+    assert.equal(needsQualityRecovery(undefined), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 0, qualityRung: "full" }), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 2, qualityRung: "full" }), true);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 0, qualityRung: "gi-scale" }), true);
+    assert.equal(needsQualityRecovery({ qualityRung: "probe-gi" }), true);
+    // Laptop and Phone tier ceilings stop recovery once the ladder reaches the tier ceiling.
+    assert.equal(needsQualityRecovery({ qualityRungCode: 1, qualityRung: "gi-scale" }, 1), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 2, qualityRung: "gi-samples" }, 1), true);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 5, qualityRung: "probe-gi" }, 5), false);
   });
 });

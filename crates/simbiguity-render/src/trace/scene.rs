@@ -5,8 +5,12 @@
 //! [`simbiguity_geometry::Bvh`], per-triangle materials, and lights directly
 //! from the [`crate::scene::Scene`] the live WebGL2 renderer draws.
 
+#[cfg(not(target_arch = "wasm32"))]
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_colour::Spectrum;
 use simbiguity_geometry::{Aabb, Bvh};
 use simbiguity_math::Vec3;
 
@@ -36,13 +40,30 @@ pub struct TraceTriangle {
     pub material: usize,
 }
 
+/// Spectral transport mode for a [`TraceScene`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpectralMode {
+    /// Legacy linear-sRGB three-channel path tracing (bit-identical to pre-spectral renders).
+    #[default]
+    Rgb,
+    /// Hero-wavelength spectral path tracing (Wilkie et al. 2014): each path
+    /// carries three wavelengths `[λ₀, λ₁, λ₂]` across 380–780 nm and converts
+    /// through the CIE 1931 2° standard observer before linear sRGB accumulation.
+    Hero,
+}
+
 /// Surface BSDF and self-emission stored in a [`TraceScene`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TraceMaterial {
     /// Scattering model.
     pub bsdf: Bsdf,
     /// Self-emitted radiance per RGB channel, nits (`cd/m²`).
     pub emission: [f64; 3],
+    /// Optional measured reflectance (or pure-emitter radiance) spectrum on the
+    /// 81-sample 380–780 nm grid. Sampled directly in [`SpectralMode::Hero`]
+    /// instead of uplifting RGB values.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub measured: Option<Box<Spectrum>>,
 }
 
 /// Where a ray hits a triangle in a [`TraceScene`].
@@ -108,6 +129,9 @@ pub struct TraceScene {
     /// Cached 32×32 GGX directional-albedo LUT when any material uses
     /// multiple-scattering energy compensation.
     pub ess_lut: Option<Texture>,
+    /// Optional light-space sun caustic transmittance-ratio map used by
+    /// next-event estimation (`direct_analytic_inner`) for directional suns.
+    pub caustic_map: Option<crate::trace::caustic_map::CausticMap>,
     /// Per-triangle world AABBs (original triangle order) for partial BVH refit.
     pub(super) boxes: Vec<Aabb>,
     /// Single packed buffer storing all static-topology refit tables:
@@ -121,6 +145,19 @@ pub struct TraceScene {
     pub(super) last_dirty_bvh_nodes: Vec<u32>,
     /// GPU leaf-ordered triangle slots modified during the most recent refit.
     pub(super) last_dirty_tri_slots: Vec<u32>,
+    /// Spectral transport mode (`Rgb` by default; photo-mode packs use `Hero`).
+    pub spectral: SpectralMode,
+    /// Optional fixed wavelength in nanometres (for monochrome teaching probes
+    /// and Snell's law tests: every channel traces at this λ with no hero draw).
+    pub fixed_wavelength_nm: Option<f64>,
+    /// Optional per-light measured radiance spectra (parallel to [`Self::lights`],
+    /// sampled directly in [`SpectralMode::Hero`] when present).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub light_spectra: Vec<Option<Spectrum>>,
+    /// Maps wear-derived material indices `(derived_idx, base_idx)` back to
+    /// their originating base node material index.
+    #[cfg(feature = "trace-wear")]
+    pub(super) worn_material_base: Vec<(usize, usize)>,
 }
 
 impl TraceScene {
@@ -161,6 +198,18 @@ impl TraceScene {
         &self.tangents
     }
 
+    /// Maps a wear-derived material index back to its originating node's base
+    /// material index, or returns `material_idx` unchanged for base materials.
+    pub fn base_material_index(&self, material_idx: usize) -> usize {
+        #[cfg(feature = "trace-wear")]
+        for &(derived, base) in &self.worn_material_base {
+            if derived == material_idx {
+                return base;
+            }
+        }
+        material_idx
+    }
+
     /// BVH node indices updated by the most recent [`Self::refit_from_scene`]
     /// call (empty when only lights changed or before any refit).
     pub fn last_dirty_bvh_nodes(&self) -> &[u32] {
@@ -186,5 +235,34 @@ impl TraceScene {
     pub fn update_lights_from_scene(&mut self, scene: &Scene) {
         let (lights, area_lights, _promoted) = collect_scene_lights(scene);
         self.sync_scene_lighting(scene, lights, area_lights, true);
+    }
+
+    /// Fits and traces a CPU light-space sun caustic map for this `TraceScene`
+    /// and attaches it to [`Self::caustic_map`]. Returns `true` if a sun light
+    /// and at least one dielectric triangle were present.
+    #[inline(never)]
+    pub fn build_caustic_map(
+        &mut self,
+        resolution: u32,
+        photons_per_texel: u32,
+        seed: u64,
+    ) -> bool {
+        let Some(sun_dir) = crate::trace::caustic_map::find_sun_direction(&self.lights) else {
+            self.caustic_map = None;
+            return false;
+        };
+        let Some(frame) =
+            crate::trace::caustic_map::CausticFrame::fit_trace(self, sun_dir, resolution)
+        else {
+            self.caustic_map = None;
+            return false;
+        };
+        self.caustic_map = Some(crate::trace::caustic_map::CausticMap::trace_cpu(
+            self,
+            &frame,
+            photons_per_texel,
+            seed,
+        ));
+        true
     }
 }

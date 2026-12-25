@@ -6,22 +6,26 @@ import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import { effectiveDpr } from "./baked.js";
-import { writeReadouts } from "./controls.js";
+import { syncCausticsReadout, writeReadouts } from "./controls.js";
 
 /** Creates a DPR-aware canvas backing-store resizer returning `[width, height]`. */
 export function createCanvasResizer(
   canvas,
   exec,
   dprOption = () => globalThis.window?.devicePixelRatio ?? 1,
+  dprCapOption = null,
 ) {
   const getDpr = typeof dprOption === "function"
     ? dprOption
     : (dprOption?.getDpr ?? dprOption?.getDevicePixelRatio ?? (() => globalThis.window?.devicePixelRatio ?? 1));
+  const getDprCap = typeof dprCapOption === "function"
+    ? dprCapOption
+    : () => (typeof dprCapOption === "number" ? dprCapOption : null);
   return () => {
     const [w, h] = canvasSize(
       canvas.clientWidth,
       canvas.clientHeight,
-      effectiveDpr(exec, getDpr()),
+      effectiveDpr(exec, getDpr(), getDprCap()),
     );
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -29,6 +33,65 @@ export function createCanvasResizer(
     }
     return [w, h];
   };
+}
+
+function createVsyncProbeScheduler(latencyTracker, rafFn, clock) {
+  let pending = false;
+  function schedule() {
+    if (pending || !latencyTracker?.hasPendingVsync?.()) return;
+    pending = true;
+    rafFn((nextTs) => {
+      pending = false;
+      const ts = typeof nextTs === "number" && Number.isFinite(nextTs) ? nextTs : clock();
+      latencyTracker.vsync(ts);
+      if (latencyTracker.hasPendingVsync?.()) schedule();
+    });
+  }
+  return schedule;
+}
+
+async function executeTrackedPacedDraw({
+  exec,
+  view,
+  w,
+  h,
+  unsupported,
+  drawPacedImpl,
+  latencyTracker,
+  scheduleVsyncProbe,
+  onTextureNeeds,
+}) {
+  let token = null;
+  const onDone = latencyTracker
+    ? (tDone) => {
+        latencyTracker.gpuDone(token, tDone);
+        scheduleVsyncProbe();
+      }
+    : null;
+  if (typeof exec?.whenSlotFree === "function" && typeof exec?.submitPaced === "function") {
+    await drawPacedImpl(exec, null, unsupported, {
+      sample: async () => {
+        token = latencyTracker?.consume() ?? null;
+        const words = await view.frame(w, h);
+        onTextureNeeds?.(view.textureNeeds?.());
+        return words;
+      },
+      onDone,
+    });
+    return;
+  }
+  token = latencyTracker?.consume() ?? null;
+  const words = await view.frame(w, h);
+  onTextureNeeds?.(view.textureNeeds?.());
+  if (onDone) await drawPacedImpl(exec, words, unsupported, { onDone });
+  else await drawPacedImpl(exec, words, unsupported);
+}
+
+function finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, ms) {
+  onFrameMs(ms);
+  const readouts = onSyncQuality?.() ?? view.readouts();
+  writeReadoutsImpl(doc, readouts, ms);
+  syncCausticsReadout(doc, exec, view, readouts);
 }
 
 /**
@@ -52,38 +115,18 @@ export function createDrawQueue(
     nowMs,
     getDevicePixelRatio,
     getDpr,
+    getDprCap = null,
     raf,
     cancelRaf,
     onSyncQuality = null,
+    latencyTracker = null,
+    onTextureNeeds = null,
   } = {},
 ) {
   const clock = now ?? nowMs ?? (() => performance.now());
   const dprGetter = getDevicePixelRatio ?? getDpr ?? (() => globalThis.window?.devicePixelRatio ?? 1);
-  const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter);
+  const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter, getDprCap);
   let inFlight = null;
-
-  async function renderFrame() {
-    const run = (async () => {
-      const [w, h] = resizeCanvas();
-      onSyncQuality?.();
-      const t0 = clock();
-      if (onBeforeDraw) await onBeforeDraw();
-      const view = getView();
-      const words = await view.frame(w, h);
-      await drawPacedImpl(exec, words, unsupported);
-      const ms = clock() - t0;
-      onFrameMs(ms);
-      const readouts = onSyncQuality?.() ?? view.readouts();
-      writeReadoutsImpl(doc, readouts, ms);
-    })();
-    const settled = run.catch(() => {});
-    inFlight = settled;
-    try {
-      await run;
-    } finally {
-      if (inFlight === settled) inFlight = null;
-    }
-  }
 
   const rafFn =
     raf ??
@@ -95,6 +138,46 @@ export function createDrawQueue(
     (typeof globalThis.cancelAnimationFrame === "function"
       ? (id) => globalThis.cancelAnimationFrame(id)
       : (id) => clearTimeout(id));
+
+  const scheduleVsyncProbe = createVsyncProbeScheduler(latencyTracker, rafFn, clock);
+
+  async function renderFrame(ts) {
+    if (typeof ts === "number" && Number.isFinite(ts)) {
+      latencyTracker?.vsync(ts);
+    }
+    const run = (async () => {
+      const [w, h] = resizeCanvas();
+      onSyncQuality?.();
+      const t0 = clock();
+      if (onBeforeDraw) await onBeforeDraw();
+      const view = getView();
+      await executeTrackedPacedDraw({
+        exec,
+        view,
+        w,
+        h,
+        unsupported,
+        drawPacedImpl,
+        latencyTracker,
+        scheduleVsyncProbe,
+        onTextureNeeds,
+      });
+      if (exec.consumeSegmentMiss?.()) {
+        await view.invalidateSegments?.();
+        const retryWords = await view.frame(w, h);
+        await drawPacedImpl(exec, retryWords, unsupported);
+      }
+      finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
+    })();
+    const settled = run.catch(() => {});
+    inFlight = settled;
+    try {
+      await run;
+    } finally {
+      if (inFlight === settled) inFlight = null;
+    }
+  }
+
   const scheduler = createFrameScheduler({ draw: renderFrame, raf: rafFn, cancelRaf: cancelRafFn });
 
   function drawSync() {
@@ -108,11 +191,13 @@ export function createDrawQueue(
         onSyncQuality?.();
         const t0 = clock();
         const words = await view.frame(w, h);
+        onTextureNeeds?.(view.textureNeeds?.());
         drawImpl(exec, words, unsupported);
-        const ms = clock() - t0;
-        onFrameMs(ms);
-        const readouts = onSyncQuality?.() ?? view.readouts();
-        writeReadoutsImpl(doc, readouts, ms);
+        if (exec.consumeSegmentMiss?.()) {
+          await view.invalidateSegments?.();
+          drawImpl(exec, await view.frame(w, h), unsupported);
+        }
+        finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
       })();
       const settled = run.catch(() => {});
       inFlight = settled;
@@ -123,11 +208,14 @@ export function createDrawQueue(
     const [w, h] = resizeCanvas();
     onSyncQuality?.();
     const t0 = clock();
-    drawImpl(exec, view.frame(w, h), unsupported);
-    const ms = clock() - t0;
-    onFrameMs(ms);
-    const readouts = onSyncQuality?.() ?? view.readouts();
-    writeReadoutsImpl(doc, readouts, ms);
+    const words = view.frame(w, h);
+    onTextureNeeds?.(view.textureNeeds?.());
+    drawImpl(exec, words, unsupported);
+    if (exec.consumeSegmentMiss?.()) {
+      view.invalidateSegments?.();
+      drawImpl(exec, view.frame(w, h), unsupported);
+    }
+    finishDrawReadouts(doc, exec, view, onFrameMs, onSyncQuality, writeReadoutsImpl, clock() - t0);
     return undefined;
   }
 

@@ -132,6 +132,17 @@ const uint32_t* fluids_room_commands_ptr(uint32_t h);
 int32_t fluids_room_encode(uint32_t h, uint32_t width, uint32_t height);
 
 /*
+ * Packs the room's GPU compute parameters for horizontal resolution `nx`
+ * (`8..=256`, or `0` to clear the GPU volume dimension override and revert
+ * ray-march step counts to the CPU grid). Returns the float count (0 when
+ * cleared), or a negative status code.
+ */
+int32_t fluids_room_gpu_params(uint32_t h, uint32_t nx);
+
+/* Where the `f32` parameter block from the last `fluids_room_gpu_params` is. */
+const float* fluids_room_gpu_params_ptr(uint32_t h);
+
+/*
  * Builds 3D scene `kind`: 0 a candle in still air, 1 the candle in a
  * draught from an open window, 2 a kettle's steam. Returns a handle, or 0.
  */
@@ -158,6 +169,13 @@ const uint8_t* fluids_room_volume_ptr(uint32_t h);
 /* Moves the camera in (`factor` < 1) or out. */
 int32_t fluids_room_zoom(uint32_t h, double factor);
 
+/*
+ * Configures the number of worker threads used by the fluids pressure solver
+ * (`1..=16`; `0` or `1` runs single-threaded). Returns the number of threads
+ * actually started (`1` on non-threads WASM targets).
+ */
+uint32_t fluids_set_threads(uint32_t n);
+
 /* A 2D tank of water with dye in it. Returns a handle, or 0. */
 uint32_t fluids_tank_new(void);
 
@@ -178,6 +196,12 @@ int32_t fluids_tank_stir(uint32_t h, double fx, double fy, double vx, double vy,
 
 /* Sets the tank turning like a whirlpool at `speed` m/s. */
 int32_t fluids_tank_swirl(uint32_t h, double speed);
+
+/*
+ * Returns the active thread count for the fluids solver (`1` when serial or
+ * on non-threads targets).
+ */
+uint32_t fluids_threads(void);
 
 #ifdef __cplusplus
 }

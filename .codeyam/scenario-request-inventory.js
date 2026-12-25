@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 78f9cfb48701b8f9fb3babe21c1e4454212a3c275b51c0c0735bc0435ed38b52
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: e1564e6e1765d045fd2673de67aef52179287e29ecf7585aab5b61081805a7ec
 // The capture's request inventory: every request the page made, grouped by
 // origin, so a report can say which hosts a scenario actually talked to. Split
 // out of `scenario-mocks.js`, which composes it into the mock observer; it is
@@ -52,10 +52,30 @@ function createRequestInventory(appOrigin, internalOrigins = []) {
     return row;
   }
 
+  // Same-origin data reads the live server answered, once per path, in the
+  // order the page first made them. See `liveServedRouteFrom`.
+  const liveServed = new Map();
+
   return {
     recordRequest(url, mocked) {
       if (internal.has(originOf(url))) return;
       groupFor(url, mocked).count += 1;
+    },
+    recordResponse({ method, url, status, resourceType, mocked }) {
+      const origin = originOf(url);
+      if (internal.has(origin)) return;
+      const route = liveServedRouteFrom({
+        method,
+        url,
+        status,
+        resourceType,
+        mocked,
+        sameOrigin: !!appOrigin && origin === appOrigin,
+      });
+      if (route && !liveServed.has(route.path)) liveServed.set(route.path, route);
+    },
+    get liveServedRoutes() {
+      return [...liveServed.values()];
     },
     recordFailure(url, mocked) {
       if (internal.has(originOf(url))) return;
@@ -70,7 +90,36 @@ function createRequestInventory(appOrigin, internalOrigins = []) {
   };
 }
 
-module.exports = { originOf, createRequestInventory };
+// The browser's own classification of a request that carries app data rather
+// than the app's code, styles, media or dev-server channels: `fetch` and `xhr`
+// are programmatic calls, while `document`, `script`, `stylesheet`, `image`,
+// `font` and `media` are the page and its assets, and `websocket` /
+// `eventsource` are what dev servers run HMR over. Keyed on Playwright's
+// `resourceType()` instead of a path prefix, because a stack's API prefix is
+// not always `/api/`.
+const API_RESOURCE_TYPES = new Set(["fetch", "xhr"]);
+
+// The live-served row for one response, or null when it is not one: a
+// same-origin, API-shaped `GET` that no declared mock answered and that the
+// live server answered with a 2xx/3xx. That answer is this host's state at
+// capture time, so the frame depends on it. A 4xx is not a row here; it
+// travels in `unmockedRoutes`, the `stub-unmocked-routes` self-heal set, which
+// must never start stubbing healthy routes.
+function liveServedRouteFrom({ method, url, status, resourceType, mocked, sameOrigin }) {
+  if (mocked || !sameOrigin) return null;
+  if (String(method).toUpperCase() !== "GET") return null;
+  if (!API_RESOURCE_TYPES.has(resourceType)) return null;
+  if (!(status >= 200 && status < 400)) return null;
+  let path = url;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    /* malformed URL — fall back to the raw string for the mock key */
+  }
+  return { method: "GET", path, status };
+}
+
+module.exports = { originOf, createRequestInventory, liveServedRouteFrom };
 
 // Pixel-path script: its code and this number both feed the capture pipeline
 // id. Bump the number for a change that alters pixels without changing code.

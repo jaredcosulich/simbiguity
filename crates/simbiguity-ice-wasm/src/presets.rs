@@ -128,6 +128,8 @@ pub(crate) fn snow_props_for_temp(air_temp_c: f64) -> (f64, f64) {
 }
 
 /// Builds and warms the initial [`IceColumn`] and [`IcePack`] for `kind`.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_preset_sim(kind: PresetKind) -> Result<(IceColumn, IcePack), IceError> {
     let d = kind.defaults();
     let (snow_rho, snow_k) = snow_props_for_temp(d.air_temp_c);
@@ -227,6 +229,7 @@ pub(crate) fn preset_camera(kind: PresetKind) -> OrbitCamera {
 }
 
 /// Applies crisp winter boreal / polar sunlight and sky fill to `scene`.
+#[inline(never)]
 pub(crate) fn apply_winter_lighting(scene: &mut Scene, is_polar: bool) {
     scene.lights.clear();
     if is_polar {

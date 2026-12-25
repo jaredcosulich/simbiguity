@@ -232,19 +232,25 @@ fn shade_indirect(
 ) -> [f64; 3] {
     let n = hit.normal;
     let nv = n.dot(v).clamp(0.0, 1.0);
-    let outdoor_ibl = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
-    let irrad = if !outdoor_ibl {
-        if let Some(probes) = &scene.probes {
-            probes.irradiance_or(scene.ambient_lux, hit.point, n)
-        } else if let Some(ibl) = &scene.sky_ibl {
-            ibl.sh.irradiance(n)
-        } else if scene.ambient_lux > 0.0 {
-            return ambient(material, nv, scene.ambient_lux);
-        } else {
-            return [0.0; 3];
-        }
-    } else if let Some(ibl) = &scene.sky_ibl {
-        ibl.sh.irradiance(n)
+    let probe_covers = scene
+        .probes
+        .as_ref()
+        .is_some_and(|p| p.grid.coverage().contains(hit.point));
+    let use_sky_ibl = scene
+        .sky_ibl
+        .as_ref()
+        .is_some_and(|ibl| ibl.outdoor || !probe_covers);
+    let irrad = if use_sky_ibl {
+        scene
+            .sky_ibl
+            .as_ref()
+            .expect("use_sky_ibl implies sky_ibl")
+            .sh
+            .irradiance(n)
+    } else if let Some(probes) = &scene.probes {
+        probes.irradiance_or(scene.ambient_lux, hit.point, n)
+    } else if scene.ambient_lux > 0.0 {
+        return ambient(material, nv, scene.ambient_lux);
     } else {
         return [0.0; 3];
     };
@@ -310,7 +316,7 @@ fn shade_indirect(
     }
     let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
     let reflected = if let Some(ibl) = &scene.sky_ibl {
-        if ibl.outdoor || scene.probes.is_none() {
+        if use_sky_ibl {
             ibl.sample_prefiltered(refl_dir, roughness)
         } else {
             let env_irrad = scene.probes.as_ref().map_or(irrad, |p| {

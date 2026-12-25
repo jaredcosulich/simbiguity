@@ -16,7 +16,9 @@ export function computeWgpuViewport(vp, targetWidth, targetHeight) {
 
 /** Clears cached Group 1 bind groups after any texture, volume, atlas, or target recreation. */
 export function invalidateGroup1BindGroupCache(exec) {
-  exec?.group1Cache?.clear?.();
+  if (!exec) return;
+  exec.group1Cache?.clear?.();
+  exec.group1Generation = (exec.group1Generation ?? 0) + 1;
 }
 
 function isActiveAttachment(view, passSpec) {
@@ -59,7 +61,9 @@ function collectGroup1Views(exec, programId, family, passSpec, out) {
     out[12] = safeView(s.fresnelLutView, n.whiteLin.view, passSpec);
     out[13] = probeView;
     out[14] = exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view;
-    out[15] = exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view;
+    out[15] = s.causticDedicatedView
+      ? safeView(s.causticDedicatedView, n.whiteLin.view, passSpec)
+      : (exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view);
     return 16;
   }
   if (family === "pass") {
@@ -84,7 +88,8 @@ function collectGroup1Views(exec, programId, family, passSpec, out) {
     out[3] = safeView(s.shadowCubeViews[1], n.shadowCube.view, passSpec);
     out[4] = safeView(s.shadowCubeViews[2], n.shadowCube.view, passSpec);
     out[5] = safeView(s.shadowCubeViews[3], n.shadowCube.view, passSpec);
-    return 6;
+    out[6] = safeView(s.passViews[0], n.zeroFloat2d.view, passSpec);
+    return 7;
   }
   if (family === "volume_clouds") {
     out[0] = s.volumeEntry.view;

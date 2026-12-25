@@ -36,8 +36,9 @@ export class Viewport3D {
     const [w, h] = resizeCanvas(this.canvas, dpr);
 
     const texCount = this.api.textureCount();
+    const locked = this.exec._scannedTerrainAtlasIds;
     for (let i = 0; i < texCount; i++) {
-      if (this.exec.hasExternalTexture?.(i)) continue;
+      if (this.exec.hasExternalTexture?.(i) || locked?.has(i)) continue;
       this.exec.uploadTexture(
         i,
         this.api.textureWidth(i),

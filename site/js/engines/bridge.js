@@ -17,12 +17,33 @@
 // No simulation logic lives here (or in any engine module): the numbers come
 // from Rust. See site/docs/browser-api.md for the conventions in full.
 
+import { takeEarlyModule } from "../early-start.js";
+import {
+  canUseThreads,
+  instantiateThreaded,
+  isMtDisabled,
+  mtDisabledReason,
+  mtWasmUrlFor,
+  recommendedThreads,
+} from "./wasm-threads.js";
+import { preferSimd, supportsSimd, wasmUrlFor } from "./wasm-url.js";
 import {
   SimWorkerClient,
   createWorkerBridge,
   preferWorker,
   supportsWorker,
 } from "./worker-client.js";
+
+export {
+  canUseThreads,
+  isMtDisabled,
+  mtDisabledReason,
+  mtWasmUrlFor,
+  preferSimd,
+  recommendedThreads,
+  supportsSimd,
+  wasmUrlFor,
+};
 
 /** Thrown when a bridge call returns a negative status code. */
 export class BridgeError extends Error {
@@ -50,80 +71,6 @@ export class BridgeVersionError extends Error {
   }
 }
 
-/**
- * Minimal valid WebAssembly module containing one `v128.const` instruction.
- * `WebAssembly.validate(SIMD_PROBE)` returns `true` iff the engine supports
- * baseline WebAssembly 128-bit SIMD (`simd128`).
- */
-const SIMD_PROBE = new Uint8Array([
-  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-  0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b,
-  0x03, 0x02, 0x01, 0x00,
-  0x0a, 0x16, 0x01, 0x14, 0x00,
-  0xfd, 0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0x0b,
-]);
-
-let cachedSimdSupport;
-
-/**
- * Reports whether this JavaScript runtime supports WebAssembly SIMD (`simd128`),
- * tested via `WebAssembly.validate` on [`SIMD_PROBE`].
- */
-export function supportsSimd() {
-  if (cachedSimdSupport === undefined) {
-    cachedSimdSupport =
-      typeof WebAssembly === "object" &&
-      typeof WebAssembly.validate === "function" &&
-      WebAssembly.validate(SIMD_PROBE);
-  }
-  return cachedSimdSupport;
-}
-
-/**
- * Whether to prefer the `.simd.wasm` build for URL loads: respects an explicit
- * `?simd=0` / `?simd=1` query override in browsers, otherwise [`supportsSimd`].
- */
-export function preferSimd() {
-  try {
-    const search = globalThis.location?.search;
-    if (typeof search === "string" && search.length > 1) {
-      const params = new URLSearchParams(search);
-      if (params.get("simd") === "0") return false;
-      if (params.get("simd") === "1") return supportsSimd();
-    }
-  } catch {
-    // Non-browser environment or restricted location access.
-  }
-  return supportsSimd();
-}
-
-/**
- * Rewrites a `.wasm` URL to its `.simd.wasm` sibling when `useSimd` is true,
- * leaving `.simd.wasm` URLs and non-`.wasm` paths unchanged.
- * @param {string | URL} source
- * @param {boolean} [useSimd]
- * @returns {string | URL}
- */
-export function wasmUrlFor(source, useSimd = preferSimd()) {
-  if (!useSimd) return source;
-  if (source instanceof URL) {
-    if (source.pathname.endsWith(".wasm") && !source.pathname.endsWith(".simd.wasm")) {
-      const next = new URL(source.href);
-      next.pathname = `${source.pathname.slice(0, -5)}.simd.wasm`;
-      return next;
-    }
-    return source;
-  }
-  if (typeof source === "string") {
-    const match = source.match(/^([^?#]*?)(\.wasm)([?#].*)?$/);
-    if (match && !match[1].endsWith(".simd")) {
-      return `${match[1]}.simd.wasm${match[3] ?? ""}`;
-    }
-  }
-  return source;
-}
-
 async function instantiateResponse(response) {
   if (WebAssembly.instantiateStreaming) {
     try {
@@ -135,21 +82,72 @@ async function instantiateResponse(response) {
   return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
 }
 
+async function compileResponse(response) {
+  if (WebAssembly.compileStreaming) {
+    try {
+      return await WebAssembly.compileStreaming(response.clone());
+    } catch {
+      // Some servers send .wasm without `application/wasm`; fall back.
+    }
+  }
+  return WebAssembly.compile(await response.arrayBuffer());
+}
+
 /**
  * Instantiates a bridge from a URL (string or URL), bytes (ArrayBuffer or
  * typed array) or an already compiled `WebAssembly.Module`. Bridges import
- * nothing: the engines need no host functions.
+ * nothing: the engines need no host functions (except `.mt.wasm` builds, which
+ * use the minimal WASI threads host in `wasm-threads.js`).
  *
- * When given a URL and SIMD is available (and not disabled via `options.simd`
- * or `?simd=0`), tries the sibling `.simd.wasm` first and falls back cleanly
- * to the scalar `.wasm` if the SIMD build is absent.
+ * When given a URL:
+ * - if `options.threads` is truthy and `canUseThreads()` holds, tries the
+ *   sibling `.mt.wasm` first, falling back cleanly to `.simd.wasm`, then scalar;
+ * - otherwise, when SIMD is available (and not disabled via `options.simd` or
+ *   `?simd=0`), tries `.simd.wasm`, then falls back to scalar `.wasm`.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
- * @param {{ simd?: boolean }} [options]
- * @returns {Promise<WebAssembly.Instance>}
+ * @param {{
+ *   simd?: boolean,
+ *   threads?: boolean | number,
+ *   mtDisabled?: boolean,
+ *   threadEnv?: object,
+ *   threadHostOptions?: object,
+ * }} [options]
+ * @returns {Promise<WebAssembly.Instance | { exports: WebAssembly.Exports, isThreaded: boolean, threads: number, terminate: () => void }>}
  */
 export async function instantiate(source, options = {}) {
   if (source instanceof WebAssembly.Module) return WebAssembly.instantiate(source, {});
   if (typeof source === "string" || source instanceof URL) {
+    const wantThreads = Boolean(options.threads);
+    const threadEnv = options.threadEnv ?? (options.mtDisabled !== undefined ? { mtDisabled: options.mtDisabled } : undefined);
+    const tryThreads = wantThreads && canUseThreads(threadEnv);
+    if (tryThreads) {
+      const mtSource = mtWasmUrlFor(source);
+      if (mtSource !== source || String(mtSource).includes(".mt.wasm")) {
+        try {
+          const mtResponse = await fetch(mtSource);
+          if (mtResponse.ok) {
+            const mtModule = await compileResponse(mtResponse);
+            const threadCount = typeof options.threads === "number" && options.threads > 0
+              ? options.threads
+              : recommendedThreads(threadEnv?.hardwareConcurrency);
+            return await instantiateThreaded(mtModule, threadCount, options.threadHostOptions);
+          }
+        } catch {
+          // Fall through to SIMD / scalar build.
+        }
+      }
+    }
+    if (!tryThreads && (options.simd === undefined || options.simd === preferSimd())) {
+      const early = takeEarlyModule(source);
+      if (early) {
+        try {
+          const mod = await early;
+          return await WebAssembly.instantiate(mod, {});
+        } catch {
+          // Early compile failed; fall through to standard fetch + streaming instantiate.
+        }
+      }
+    }
     const useSimd = options.simd ?? preferSimd();
     const simdSource = wasmUrlFor(source, useSimd);
     if (simdSource !== source) {
@@ -235,9 +233,9 @@ export class Bridge {
     return this.string(fnPtr(), fnLen());
   }
 
-  /** Decodes `len` bytes of UTF-8 at `ptr`. */
+  /** Decodes `len` bytes of UTF-8 at `ptr` (safe on both ArrayBuffer and SharedArrayBuffer). */
   string(ptr, len) {
-    return this.utf8.decode(new Uint8Array(this.exports.memory.buffer, ptr, len));
+    return this.utf8.decode(new Uint8Array(this.exports.memory.buffer, ptr, len).slice());
   }
 
   /** A `Float32Array` view of `len` floats at `ptr` (valid until memory grows). */
@@ -276,11 +274,16 @@ export async function loadBridge(source, spec, options = {}) {
     const client = await createWorkerBridge(source, spec, {
       ...options,
       simd: options.simd ?? preferSimd(),
+      threads: options.threads ?? false,
+      mtDisabled: options.mtDisabled ?? isMtDisabled(),
     });
     return {
       isWorker: true,
       engine: spec.engine,
       abiVersion: client.abiVersion,
+      threads: client.threads,
+      isThreaded: client.isThreaded,
+      mtReason: client.mtReason,
       client,
       call: (fn, ...args) => client.cmd("call", { fn, args }).then((r) => r.value),
       readView: (opts) => client.cmd("readView", opts),
@@ -320,9 +323,11 @@ export {
 } from "./worker-protocol.js";
 
 export {
+  awaitExecutorIdle,
   describeRendererBackend,
   exposeRendererBackend,
   isSoftwareExecutor,
   parseRendererOverride,
   pickExecutor,
+  prewarmProgram,
 } from "../renderer-select.js";

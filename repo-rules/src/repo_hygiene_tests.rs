@@ -738,4 +738,60 @@ simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
             "testCacheIgnorePatterns must not ignore site/js/shaders/**"
         );
     }
+
+    /// Every demo page under `site/demos/*/index.html` (all 79 demos), the home
+    /// page `site/index.html`, and the `new-engine` demo HTML template register
+    /// `sw-register.js` so repeat visits and offline demos work everywhere.
+    #[test]
+    fn every_demo_page_registers_service_worker() {
+        let root = repo_root();
+        let demos_dir = root.join("site/demos");
+        let mut demo_pages = Vec::new();
+        for entry in std::fs::read_dir(&demos_dir).expect("read site/demos") {
+            let entry = entry.expect("demo entry");
+            let index = entry.path().join("index.html");
+            if index.is_file() {
+                demo_pages.push(index);
+            }
+        }
+        demo_pages.sort();
+        assert_eq!(
+            demo_pages.len(),
+            79,
+            "expected 79 demo pages under site/demos/*/index.html, found {}",
+            demo_pages.len()
+        );
+
+        let mut missing = Vec::new();
+        for page in &demo_pages {
+            let html = std::fs::read_to_string(page).expect("read demo index.html");
+            if !html.contains("sw-register.js") {
+                missing.push(
+                    page.strip_prefix(&root)
+                        .unwrap_or(page)
+                        .display()
+                        .to_string(),
+                );
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "demo pages missing sw-register.js: {missing:?}"
+        );
+
+        let home_html =
+            std::fs::read_to_string(root.join("site/index.html")).expect("read site/index.html");
+        assert!(
+            home_html.contains("sw-register.js"),
+            "site/index.html must register sw-register.js"
+        );
+
+        let template_rs =
+            std::fs::read_to_string(root.join("xtask/src/new_engine_templates_demo.rs"))
+                .expect("read new_engine_templates_demo.rs");
+        assert!(
+            template_rs.contains("sw-register.js"),
+            "new_engine_templates_demo.rs must include sw-register.js for future demos"
+        );
+    }
 }

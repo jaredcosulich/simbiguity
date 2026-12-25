@@ -41,6 +41,7 @@ pub mod air;
 pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
+mod camera_view;
 mod determinism;
 pub mod flagship;
 mod flagship_assets;
@@ -58,6 +59,7 @@ pub mod landscape_fields;
 mod landscape_moisture;
 mod landscape_presets;
 mod landscape_rocks;
+mod landscape_rocks_scatter;
 pub mod landscape_scene;
 pub mod lighting_scenes;
 pub mod materials;
@@ -72,32 +74,51 @@ pub mod obscura;
 pub mod obscura_garden;
 pub mod obscura_scene;
 pub mod room_heat;
+mod room_kit;
 pub mod shadows;
 pub mod shadows_scene;
+pub mod spectroscope;
 pub mod sss_scenes;
 pub mod status;
 pub mod sun;
 pub mod sun_scene;
 pub mod surface_weather_scenes;
 pub mod weather;
+pub mod weather_coupling;
+mod weather_garden;
+mod weather_room_build;
 pub mod weather_scene;
 mod weather_sky;
 mod weather_sky_ibl;
+mod weather_surface;
+mod weather_view;
 mod wet_street_scene;
+pub mod world;
+mod world_cottage;
+mod world_cottage_ext;
+mod world_exports;
+pub mod world_pad;
+pub mod world_scene;
+pub mod world_stream;
 
 pub use flagship::{
-    render_flagship_photo_begin, render_flagship_photo_pixels_len,
-    render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
+    render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_photo_begin,
+    render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr,
+    render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still,
+    render_flagship_set_lived_in, render_flagship_set_texture_budget,
+    render_flagship_texture_needs_len, render_flagship_texture_needs_ptr,
     render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
     render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 pub use materials::{
-    render_materials_set_glass, render_materials_set_metal_film, render_materials_trace_camera,
-    render_materials_trace_camera_ptr, render_materials_trace_scene_pack,
-    render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr,
-    render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress,
-    render_photo_scene, render_photo_step,
+    render_glass_min_deviation_deg, render_materials_measured_deviation_deg,
+    render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film,
+    render_materials_set_photo_readback, render_materials_set_probe_wavelength,
+    render_materials_trace_camera, render_materials_trace_camera_ptr,
+    render_materials_trace_scene_pack, render_materials_trace_scene_pack_len,
+    render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len,
+    render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step,
 };
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -124,6 +145,51 @@ pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
     }
 }
 
+/// Computes the reference-free sample-doubling relative luminance RMS noise
+/// estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+/// `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+/// Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn render_photo_noise_estimate(
+    half_ptr: *const f32,
+    full_ptr: *const f32,
+    width: u32,
+    height: u32,
+) -> f64 {
+    let aligned = ((half_ptr as usize) | (full_ptr as usize)) & 3 == 0;
+    let len = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|px| px.checked_mul(3));
+    let Some(len) = len.filter(|&n| n > 0 && aligned && !half_ptr.is_null() && !full_ptr.is_null())
+    else {
+        let _ = status::fail_str(ERR_INDEX, "invalid photo noise input");
+        return -1.0;
+    };
+    let half = unsafe { core::slice::from_raw_parts(half_ptr, len) };
+    let full = unsafe { core::slice::from_raw_parts(full_ptr, len) };
+    match simbiguity_render::trace::doubling_noise_estimate(half, full, width, height) {
+        Ok(est) => est,
+        Err(_) => {
+            let _ = status::fail_str(ERR_INDEX, "invalid photo noise input");
+            -1.0
+        }
+    }
+}
+
+/// Target relative luminance RMS noise at which automatic Photo Mode stops
+/// refining (`PHOTO_NOISE_TARGET`).
+#[no_mangle]
+pub extern "C" fn render_photo_noise_target() -> f64 {
+    simbiguity_render::trace::PHOTO_NOISE_TARGET
+}
+
+/// Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`).
+#[no_mangle]
+pub extern "C" fn render_photo_max_spp() -> u32 {
+    simbiguity_render::trace::PHOTO_MAX_SPP
+}
+
 std::thread_local! {
     static PROCEDURAL_BAKE_BUF: std::cell::RefCell<std::vec::Vec<u8>> =
         const { std::cell::RefCell::new(std::vec::Vec::new()) };
@@ -143,8 +209,9 @@ pub extern "C" fn render_bake_procedural(
     let Some(recipe) = simbiguity_render::TextureRecipe::from_code(recipe_code) else {
         return status::fail_str(ERR_INDEX, "unknown texture recipe code");
     };
-    let clamped = size.clamp(16, 2048);
-    let dsz = detail_size.clamp(16, clamped.min(512));
+    #[allow(clippy::manual_clamp)]
+    let clamped = size.max(16).min(2048);
+    let dsz = detail_size.max(16).min(clamped.min(512));
     match recipe.bake(u64::from(seed), clamped) {
         Ok(maps) => {
             let (alb, surf, det) = simbiguity_render::pack_material_maps(&maps, dsz);

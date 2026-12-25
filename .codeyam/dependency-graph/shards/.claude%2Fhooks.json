@@ -135,14 +135,13 @@
       ],
       "name": "apply"
     },
-    ".claude/hooks/_antigravity_background_tasks.py::finished_ids": {
+    ".claude/hooks/_antigravity_background_tasks.py::finished_with_logs": {
       "filePath": ".claude/hooks/_antigravity_background_tasks.py",
       "importedBy": [
-        ".claude/hooks/_antigravity_background_tasks.py::note_event",
-        ".claude/hooks/_antigravity_background_tasks.py::post_tool_changes"
+        ".claude/hooks/_antigravity_background_tasks.py::quiet_finished_ids"
       ],
       "imports": [],
-      "name": "finished_ids"
+      "name": "finished_with_logs"
     },
     ".claude/hooks/_antigravity_background_tasks.py::has_open": {
       "filePath": ".claude/hooks/_antigravity_background_tasks.py",
@@ -163,9 +162,9 @@
         ".claude/hooks/_antigravity_background_tasks.py::_line_strings",
         ".claude/hooks/_antigravity_background_tasks.py::_transcript_lines",
         ".claude/hooks/_antigravity_background_tasks.py::apply",
-        ".claude/hooks/_antigravity_background_tasks.py::finished_ids",
         ".claude/hooks/_antigravity_background_tasks.py::has_open",
         ".claude/hooks/_antigravity_background_tasks.py::post_tool_changes",
+        ".claude/hooks/_antigravity_background_tasks.py::quiet_finished_ids",
         ".claude/hooks/_antigravity_background_tasks.py::read_doc"
       ],
       "name": "note_event"
@@ -189,10 +188,22 @@
         ".claude/hooks/_antigravity_background_tasks.py::_strings_in",
         ".claude/hooks/_antigravity_background_tasks.py::_tasks",
         ".claude/hooks/_antigravity_background_tasks.py::_transcript_after_newest",
-        ".claude/hooks/_antigravity_background_tasks.py::finished_ids",
+        ".claude/hooks/_antigravity_background_tasks.py::quiet_finished_ids",
         ".claude/hooks/_antigravity_background_tasks.py::started_ids"
       ],
       "name": "post_tool_changes"
+    },
+    ".claude/hooks/_antigravity_background_tasks.py::quiet_finished_ids": {
+      "filePath": ".claude/hooks/_antigravity_background_tasks.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_background_tasks.py::note_event",
+        ".claude/hooks/_antigravity_background_tasks.py::post_tool_changes"
+      ],
+      "imports": [
+        ".claude/hooks/_antigravity_background_tasks.py::finished_with_logs",
+        ".claude/hooks/_antigravity_background_tasks.py::still_writing"
+      ],
+      "name": "quiet_finished_ids"
     },
     ".claude/hooks/_antigravity_background_tasks.py::read_doc": {
       "filePath": ".claude/hooks/_antigravity_background_tasks.py",
@@ -210,15 +221,71 @@
       "imports": [],
       "name": "started_ids"
     },
+    ".claude/hooks/_antigravity_background_tasks.py::still_writing": {
+      "filePath": ".claude/hooks/_antigravity_background_tasks.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_background_tasks.py::quiet_finished_ids"
+      ],
+      "imports": [],
+      "name": "still_writing"
+    },
     ".claude/hooks/_antigravity_conversations.py::_conversations": {
       "filePath": ".claude/hooks/_antigravity_conversations.py",
       "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::close_ended_turn",
         ".claude/hooks/_antigravity_conversations.py::note_event",
         ".claude/hooks/_antigravity_conversations.py::notices_by_conversation",
         ".claude/hooks/_antigravity_conversations.py::ownership_refusal"
       ],
       "imports": [],
       "name": "_conversations"
+    },
+    ".claude/hooks/_antigravity_conversations.py::_read_tail": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::transcript_turn_ended"
+      ],
+      "imports": [],
+      "name": "_read_tail"
+    },
+    ".claude/hooks/_antigravity_conversations.py::_refusal_next_action": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::refusal_text"
+      ],
+      "imports": [
+        ".claude/hooks/_antigravity_conversations.py::_utc_clock"
+      ],
+      "name": "_refusal_next_action"
+    },
+    ".claude/hooks/_antigravity_conversations.py::_status_values": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::transcript_turn_ended"
+      ],
+      "imports": [],
+      "name": "_status_values"
+    },
+    ".claude/hooks/_antigravity_conversations.py::_utc_clock": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::_refusal_next_action",
+        ".claude/hooks/_antigravity_conversations.py::refusal_text"
+      ],
+      "imports": [],
+      "name": "_utc_clock"
+    },
+    ".claude/hooks/_antigravity_conversations.py::close_ended_turn": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::note_event",
+        ".claude/hooks/_antigravity_conversations.py::ownership_refusal"
+      ],
+      "imports": [
+        ".claude/hooks/_antigravity_conversations.py::_conversations",
+        ".claude/hooks/_antigravity_conversations.py::transcript_turn_ended"
+      ],
+      "name": "close_ended_turn"
     },
     ".claude/hooks/_antigravity_conversations.py::hold_notice": {
       "filePath": ".claude/hooks/_antigravity_conversations.py",
@@ -242,7 +309,8 @@
         ".claude/hooks/_antigravity_conversations.py::track"
       ],
       "imports": [
-        ".claude/hooks/_antigravity_conversations.py::_conversations"
+        ".claude/hooks/_antigravity_conversations.py::_conversations",
+        ".claude/hooks/_antigravity_conversations.py::close_ended_turn"
       ],
       "name": "note_event"
     },
@@ -265,6 +333,7 @@
       ],
       "imports": [
         ".claude/hooks/_antigravity_conversations.py::_conversations",
+        ".claude/hooks/_antigravity_conversations.py::close_ended_turn",
         ".claude/hooks/_antigravity_conversations.py::is_mid_turn",
         ".claude/hooks/_antigravity_conversations.py::refusal_text",
         ".claude/hooks/_antigravity_conversations.py::workflow_subcommand"
@@ -284,7 +353,10 @@
       "importedBy": [
         ".claude/hooks/_antigravity_conversations.py::ownership_refusal"
       ],
-      "imports": [],
+      "imports": [
+        ".claude/hooks/_antigravity_conversations.py::_refusal_next_action",
+        ".claude/hooks/_antigravity_conversations.py::_utc_clock"
+      ],
       "name": "refusal_text"
     },
     ".claude/hooks/_antigravity_conversations.py::take_notices": {
@@ -303,6 +375,17 @@
         ".claude/hooks/_antigravity_conversations.py::ownership_refusal"
       ],
       "name": "track"
+    },
+    ".claude/hooks/_antigravity_conversations.py::transcript_turn_ended": {
+      "filePath": ".claude/hooks/_antigravity_conversations.py",
+      "importedBy": [
+        ".claude/hooks/_antigravity_conversations.py::close_ended_turn"
+      ],
+      "imports": [
+        ".claude/hooks/_antigravity_conversations.py::_read_tail",
+        ".claude/hooks/_antigravity_conversations.py::_status_values"
+      ],
+      "name": "transcript_turn_ended"
     },
     ".claude/hooks/_antigravity_conversations.py::workflow_subcommand": {
       "filePath": ".claude/hooks/_antigravity_conversations.py",

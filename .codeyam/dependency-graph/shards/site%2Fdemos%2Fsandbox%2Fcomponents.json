@@ -17,8 +17,12 @@
       "filePath": "site/demos/sandbox/components/board-area.js",
       "importedBy": [],
       "imports": [
-        "site/js/engines/circuits-view.js::__file_root__",
+        "site/demos/sandbox/board-controller.js::computeTargetCanvasSize",
+        "site/demos/sandbox/board-controller.js::createSandboxSession",
+        "site/demos/sandbox/board-controller.js::loadInitialSandboxBoard",
         "site/js/engines/circuits-view.js::loadCircuitsView",
+        "site/js/gl-pace.js::flushAndAwaitFence",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "SandboxBoardArea"
@@ -29,6 +33,7 @@
         "site/demos/sandbox/components/app.js::__file_root__"
       ],
       "imports": [
+        "site/demos/sandbox/board-controller.js::seedStarterCircuit",
         "site/demos/sandbox/components/canvas.js::__file_root__",
         "site/demos/sandbox/components/issues.js::__file_root__",
         "site/demos/sandbox/components/oscilloscope.js::__file_root__"
@@ -42,6 +47,14 @@
       ],
       "imports": [],
       "name": "__file_root__"
+    },
+    "site/demos/sandbox/components/inspector.js::SandboxInspector": {
+      "filePath": "site/demos/sandbox/components/inspector.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sandbox/parts.js::partMeta"
+      ],
+      "name": "SandboxInspector"
     },
     "site/demos/sandbox/components/inspector.js::__file_root__": {
       "filePath": "site/demos/sandbox/components/inspector.js",
@@ -67,12 +80,23 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/demos/sandbox/components/palette.js::SandboxPalette": {
+      "filePath": "site/demos/sandbox/components/palette.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/sandbox/parts.js::SANDBOX_PARTS"
+      ],
+      "name": "SandboxPalette"
+    },
     "site/demos/sandbox/components/palette.js::__file_root__": {
       "filePath": "site/demos/sandbox/components/palette.js",
       "importedBy": [
         "site/demos/sandbox/components/sidebar.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/sandbox/parts.js::SANDBOX_PARTS",
+        "site/demos/sandbox/parts.js::partMeta"
+      ],
       "name": "__file_root__"
     },
     "site/demos/sandbox/components/sidebar.js::__file_root__": {
@@ -112,10 +136,13 @@
         "site/demos/sandbox/components/app.js"
       ],
       "imports": [
+        "site/demos/sandbox/board-controller.js",
         "site/demos/sandbox/components/canvas.js",
         "site/demos/sandbox/components/issues.js",
         "site/demos/sandbox/components/oscilloscope.js",
         "site/js/engines/circuits-view.js",
+        "site/js/gl-pace.js",
+        "site/js/renderer-select.js",
         "site/js/webgl2-executor.js"
       ]
     },
@@ -129,7 +156,9 @@
       "importedBy": [
         "site/demos/sandbox/components/sidebar.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/sandbox/parts.js"
+      ]
     },
     "site/demos/sandbox/components/issues.js": {
       "importedBy": [
@@ -147,7 +176,9 @@
       "importedBy": [
         "site/demos/sandbox/components/sidebar.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/sandbox/parts.js"
+      ]
     },
     "site/demos/sandbox/components/sidebar.js": {
       "importedBy": [

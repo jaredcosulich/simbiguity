@@ -8,6 +8,14 @@
 
 use simbiguity_math::float;
 
+pub use crate::ground_layers::{
+    eval_ground_layers, GroundFieldSample, GroundLayerWeights, TERRAIN_OVERLAY_BASALT,
+    TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT,
+};
+pub use crate::outdoor_ground::{
+    apply_outdoor_atmosphere, attach_layered_ground, build_outdoor_sky_ibl, GroundField,
+    GroundLayers,
+};
 pub use crate::terrain_atlas::bake_terrain_material_atlas;
 
 /// Number of terrain material layers packed into the `4 × 2` atlas.
@@ -253,15 +261,21 @@ pub fn terrain_far_surface(sample: &TerrainCellSample) -> ([f32; 3], f32) {
     (rgb, rough)
 }
 
-/// Packs far-distance sRGB colour (`R,G,B`) and perceptual roughness (`A`) into
-/// one RGBA8 `u32` word for Band 3 of the toroidal clipmap atlas.
-pub fn pack_far_ground_rgba(sample: &TerrainCellSample) -> u32 {
-    let (rgb, rough) = terrain_far_surface(sample);
+/// Packs a linear RGB colour and perceptual roughness into one RGBA8 `u32`
+/// word for Band 3 of the toroidal clipmap atlas.
+pub fn pack_far_rgba(rgb: [f32; 3], rough: f32) -> u32 {
     let r = u32::from(linear_to_srgb_u8(rgb[0]));
     let g = u32::from(linear_to_srgb_u8(rgb[1]));
     let b = u32::from(linear_to_srgb_u8(rgb[2]));
     let a = (float::floor(f64::from(rough.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255);
     r | (g << 8) | (b << 16) | (a << 24)
+}
+
+/// Packs far-distance sRGB colour (`R,G,B`) and perceptual roughness (`A`) into
+/// one RGBA8 `u32` word for Band 3 of the toroidal clipmap atlas.
+pub fn pack_far_ground_rgba(sample: &TerrainCellSample) -> u32 {
+    let (rgb, rough) = terrain_far_surface(sample);
+    pack_far_rgba(rgb, rough)
 }
 
 /// Returns the highest-weight layer index (`0..8`) from a pair of packed
@@ -461,5 +475,13 @@ mod tests {
         let alpha_wet = (far_wet >> 24) & 0xFF;
         let alpha_dry = (far_dry >> 24) & 0xFF;
         assert!(alpha_wet < alpha_dry);
+
+        let packed_direct = pack_far_rgba([0.5, 0.25, 0.125], 0.4);
+        let pr = packed_direct & 0xFF;
+        let pg = (packed_direct >> 8) & 0xFF;
+        let pb = (packed_direct >> 16) & 0xFF;
+        let pa = (packed_direct >> 24) & 0xFF;
+        assert!(pr > pg && pg > pb);
+        assert!((pa as i32 - 102).abs() <= 1);
     }
 }

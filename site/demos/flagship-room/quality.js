@@ -1,13 +1,14 @@
 // quality.js — Flagship room adaptive quality-ladder synchronization,
 // deterministic hash replay for scenarios, and boot performance marks.
 
+import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import {
   settleDemoRtGi,
   settleDemoRtGiProgressive,
   shouldBlockOnGiSettle,
 } from "../../js/wgpu-gi-demo.js";
 import { syncIndirectReadout, writeReadouts } from "./controls.js";
-import { warmUpscalerHistory } from "./scene-assets.js";
+import { replayMotionFrames, warmUpscalerHistory } from "./scene-assets.js";
 
 /** Emits a Performance API mark when supported in the current environment. */
 export function markPerformance(name, perf = globalThis.performance) {
@@ -22,12 +23,20 @@ export function markPerformance(name, perf = globalThis.performance) {
  * Syncs the active WASM quality-ladder rung into the WebGPU executor (GI scale,
  * GI sample factor, and RT-GI vs probe-GI safety-net toggle) and refreshes `#r-indirect`.
  */
-export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
+export function syncQualityToExecutor(
+  doc,
+  exec,
+  view,
+  state,
+  forceProbes,
+  { allowStillRtGi = false } = {},
+) {
   const r = view.readouts();
+  const effectiveUseProbes = Boolean(r.useProbeGi) && !allowStillRtGi;
   if (exec?.backend === "webgpu") {
     exec.setGiQuality?.({ giScale: r.giScale ?? 1.0, giSamples: r.giSamples ?? 1.0 });
     if (!forceProbes && !state.baked) {
-      const wantRtGi = !r.useProbeGi;
+      const wantRtGi = !effectiveUseProbes;
       if (typeof exec.setRtGiEnabled === "function" && Boolean(exec.rtGiEnabled) !== wantRtGi) {
         if (!wantRtGi && typeof view.bakeProbes === "function") {
           Promise.resolve(view.bakeProbes()).catch(() => {});
@@ -36,14 +45,14 @@ export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
       }
     }
   }
-  syncIndirectReadout(doc, state, exec, r);
+  syncIndirectReadout(doc, state, exec, allowStillRtGi ? { ...r, useProbeGi: false } : r);
   return r;
 }
 
 /**
- * Replays optional deterministic `#govWalk=<ms>,<frames>&govStill=<ms>,<frames>`
- * frame-time sequences so captures reproduce walking overload, probe-GI fallback,
- * and still-camera recovery without wall-clock jitter.
+ * Replays optional deterministic `#govWalk=<ms>,<frames>&govCalm=<ms>,<frames>&govStill=<ms>,<frames>`
+ * frame-time sequences so captures reproduce still→walk transitions, walking overload,
+ * calm walking climb-back, and still-camera recovery without wall-clock jitter.
  */
 export function replayGovernorHash(view, replay) {
   if (!replay) return 0;
@@ -53,6 +62,13 @@ export function replayGovernorHash(view, replay) {
       view.step(1, 0, 1 / 60);
       view.reportFrameMs(replay.walk.ms);
       lastMs = replay.walk.ms;
+    }
+  }
+  if (replay.calm) {
+    for (let i = 0; i < replay.calm.frames; i++) {
+      view.step(1, 0, 1 / 60);
+      view.reportFrameMs(replay.calm.ms);
+      lastMs = replay.calm.ms;
     }
   }
   if (replay.still) {
@@ -122,7 +138,9 @@ export async function finishInitialFlagshipBoot({
   canvas,
   lockedScale,
   forceProbes,
+  allowStillRtGi = false,
   govReplay,
+  motionReplay = null,
   getLastFrameMs,
   setLastFrameMs,
   drawSync,
@@ -135,6 +153,7 @@ export async function finishInitialFlagshipBoot({
   onSettleHandle = null,
   onStage = null,
   warmHistory = warmUpscalerHistory,
+  replayMotion = replayMotionFrames,
   writeReadoutsFn = writeReadouts,
   perf = globalThis.performance,
 }) {
@@ -143,14 +162,14 @@ export async function finishInitialFlagshipBoot({
     await view.refreshReadouts();
   }
   onStage?.("first-frame");
-  await (draw ? draw() : drawSync());
+  await (drawSync && isSoftwareExecutor(exec) ? drawSync() : (draw ? draw() : drawSync()));
   markPerformance("flagship:first-picture", perf);
   if (replayedMs > 0) {
     setLastFrameMs(replayedMs);
-    const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
+    const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes, { allowStillRtGi });
     writeReadoutsFn(doc, readouts, replayedMs);
   }
-  const skipSettle = state.baked || Boolean(view.readouts().useProbeGi);
+  const skipSettle = state.baked || (Boolean(view.readouts().useProbeGi) && !allowStillRtGi);
   if (shouldBlockOnGiSettle(loc)) {
     if (!skipSettle && exec?.isRtGiFrameActive?.()) onStage?.("settling-gi");
     await settleRtGi(exec, draw, {
@@ -158,11 +177,16 @@ export async function finishInitialFlagshipBoot({
       alreadyRendered: true,
       location: loc,
     });
-    await warmHistory(exec, view, canvas, lockedScale, () =>
+    if (!motionReplay) {
+      await warmHistory(exec, view, canvas, lockedScale, () =>
+        writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
+      );
+    }
+    await replayMotion(exec, view, canvas, motionReplay, false, () =>
       writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
     );
     if (replayedMs > 0) {
-      const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
+      const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes, { allowStillRtGi });
       writeReadoutsFn(doc, readouts, replayedMs);
     }
     doc.body.dataset.ready = "true";
@@ -173,7 +197,12 @@ export async function finishInitialFlagshipBoot({
     return null;
   }
 
-  await warmHistory(exec, view, canvas, lockedScale, () =>
+  if (!motionReplay) {
+    await warmHistory(exec, view, canvas, lockedScale, () =>
+      writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
+    );
+  }
+  await replayMotion(exec, view, canvas, motionReplay, false, () =>
     writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
   );
   if (replayedMs > 0) {

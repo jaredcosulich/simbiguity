@@ -197,6 +197,44 @@ pub(super) fn update_coarse_level(
         *inv = if d > 0.0 { 1.0 / d } else { 0.0 };
     }
     level.uniform_interior = parent_uniform && level.kinds.iter().all(|&k| k == CellKind::Interior);
+    level.refresh_row_uniform();
+}
+
+impl MgLevel {
+    /// Computes the per-row 7-point uniformity flag (`row_uniform`) for fast
+    /// 3D stencil sweeps even when obstacles occupy a subset of rows.
+    pub(super) fn refresh_row_uniform(&mut self) {
+        let [nx, ny, nz] = self.dims;
+        let rows = ny * nz;
+        self.row_uniform.resize(rows, false);
+        self.row_uniform.fill(false);
+        if self.periodic[0] || self.periodic[1] || self.periodic[2] || nx < 4 || ny < 3 || nz < 3 {
+            return;
+        }
+        let s1 = nx;
+        let s2 = nx * ny;
+        for k in 1..nz - 1 {
+            for j in 1..ny - 1 {
+                let row = nx * (j + ny * k);
+                let mut ok = true;
+                for i in 1..nx - 1 {
+                    let c = row + i;
+                    if self.diag[c] != 6.0
+                        || self.plus[0][c - 1] != -1.0
+                        || self.plus[0][c] != -1.0
+                        || self.plus[1][c - s1] != -1.0
+                        || self.plus[1][c] != -1.0
+                        || self.plus[2][c - s2] != -1.0
+                        || self.plus[2][c] != -1.0
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+                self.row_uniform[j + ny * k] = ok;
+            }
+        }
+    }
 }
 
 /// Assembles the coarse-level Poisson stencil (`diag`, `inv_diag`, `plus`)
@@ -213,6 +251,7 @@ pub(super) fn assemble_coarse_level(
         dims,
         periodic,
         uniform_interior: false,
+        row_uniform: Vec::new(),
         kinds,
         diag: vec![0.0; cells],
         inv_diag: vec![0.0; cells],

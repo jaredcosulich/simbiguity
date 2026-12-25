@@ -9,12 +9,14 @@ import {
   DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
+  FIREFLY_CLAMP_MULT,
   GI_PARAMS_BYTES,
   MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
   WGRF_FLAG_SPARSE,
+  clampFireflySample,
   clampGiScale,
   compileValidatedModule,
   computeBytesHash,
@@ -26,6 +28,7 @@ import { encodeGiFrame } from "./wgpu-restir-gi-passes.js";
 import {
   createGiEngineState,
   destroyGiEngineState,
+  flushPendingDestroy,
   resetGiHistory,
   startGiTimestampReadback,
 } from "./wgpu-restir-gi-state.js";
@@ -40,15 +43,18 @@ export {
   DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
+  FIREFLY_CLAMP_MULT,
   GI_PARAMS_BYTES,
   MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
   WGRF_FLAG_SPARSE,
+  clampFireflySample,
   clampGiScale,
   computeBytesHash,
   dispatchExecutorRtGi,
+  flushPendingDestroy,
   parseRefitHeader,
   selectGiResolution,
 };
@@ -119,7 +125,9 @@ export class WebGpuGiEngine {
   get activeProbeGrid() { return this._state.activeProbeGrid; }
   get lastGiGpuMs() { return this._state.lastGiGpuMs; }
   get lastStageMs() { return this._state.lastStageMs; }
+  get lastPerPassMs() { return this._state.lastPerPassMs; }
   get lastRefitMs() { return this._state.lastRefitMs; }
+  get pendingDestroyCount() { return this._state.pendingDestroy?.length ?? 0; }
   get probeSeeded() { return this._state.probeSeeded; }
   set probeSeeded(v) { this._state.probeSeeded = Boolean(v); }
 
@@ -159,14 +167,29 @@ export class WebGpuGiEngine {
     resetGiHistory(this._state);
   }
 
+  /**
+   * Gracefully shortens temporal GI reservoir and SVGF history after a light
+   * toggle without performing a full history reset that causes a flash.
+   */
+  invalidateLightingHistory(frames = 3) {
+    const n = Math.max(1, Math.min(8, Math.round(Number(frames) || 3)));
+    this._state.lightsChangedCountdown = Math.max(this._state.lightsChangedCountdown, n);
+    this._state.stillFrames = 0;
+  }
+
   /** Encodes GPU probes, ReSTIR GI, and 4-pass SVGF denoiser into `encoder`. */
   dispatch(encoder, params) {
     return encodeGiFrame(this._state, encoder, params);
   }
 
   /** Kicks off async GPU timestamp readback after the frame encoder is submitted. */
-  startTimestampReadback(queryCount, probesActive, upsampleActive = false) {
-    startGiTimestampReadback(this._state, queryCount, probesActive, upsampleActive);
+  startTimestampReadback(queryCount, probesActive, upsampleActive = false, passLabels = null) {
+    startGiTimestampReadback(this._state, queryCount, probesActive, upsampleActive, passLabels);
+  }
+
+  /** Frees deferred GI resources once submitted GPU work completes. */
+  flushPendingDestroy() {
+    return flushPendingDestroy(this._state);
   }
 
   /** Releases every GPU buffer, texture, and query set owned by this GI engine. */

@@ -28,6 +28,18 @@ export function cloudText(cover) {
   return `${oktas}/8 ${word}`;
 }
 
+/** Condensed dawn dew depth in millimetres: "none" or "0.12 mm". Pure. */
+export function dewText(mm) {
+  if (!(mm > 0.005)) return "none";
+  return `${mm.toFixed(2)} mm`;
+}
+
+/** Gust travel time from the garden grass to the curtain, seconds: "1.2 s" or "—". Pure. */
+export function gustDelayText(s) {
+  if (!(s > 0.05)) return "—";
+  return `${s.toFixed(1)} s`;
+}
+
 /** The readout lines for `r` (from `Weather.readouts()`). Pure. */
 export function readoutText(r) {
   const raining = r.rain > 0.05;
@@ -39,10 +51,13 @@ export function readoutText(r) {
     drops: raining ? `${r.dropSize.toFixed(1)} mm at ${r.dropSpeed.toFixed(1)} m/s` : "—",
     wind: `${r.wind.toFixed(1)} m/s from ${bearing(r.windFrom)}`,
     gust: `${r.gust.toFixed(1)} m/s`,
+    "gust-delay": gustDelayText(r.gustDelay),
     temperature: celsius(r.temperature),
     feels: celsius(r.feelsLike),
     dew: celsius(r.dewPoint),
     humidity: percent(r.humidity),
+    "surface-dew": dewText(r.dewMm),
+    "sill-wetness": percent(r.sillWetness ?? 0),
     room: celsius(r.room),
     heating: r.heating > 1 ? `${Math.round(r.heating)} W` : "off",
     solar: `${Math.round(r.solar)} W`,

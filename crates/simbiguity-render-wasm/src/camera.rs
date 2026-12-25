@@ -6,269 +6,53 @@
 //! Exports (`render_camera_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
-use std::cell::RefCell;
-use std::vec::Vec;
+use std::boxed::Box;
 
-use simbiguity_math::Vec3;
-use simbiguity_render::tonemap::{ev100, exposure};
-use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, GradingPreset, OrbitCamera, PhysicalCamera, Ray, Scene,
-};
+use simbiguity_render::{ExposureMode, GradingPreset, OrbitCamera, Scene};
 
-use crate::camera_scene::{
-    bulb_nits, camera_scene_with_rig, pose_fan, CameraRig, BULB_LUMENS, BULB_RADIUS, FAN_OMEGA,
-    NIGHT_NITS, PLASTER, SKY_NITS,
-};
-use crate::status::OK;
-
-/// Values `render_camera_readouts` reports, in order.
-pub const CAM_READOUT_COUNT: usize = 7;
-
-/// The camera's three dials.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Dials {
-    /// f-number `N`: f/2 is wide open, f/16 a pinhole by comparison.
-    pub aperture: f64,
-    /// Shutter time, seconds.
-    pub shutter: f64,
-    /// Sensor sensitivity, ISO.
-    pub iso: f64,
-}
-
-impl Dials {
-    /// The exposure value these dials make, EV₁₀₀.
-    pub fn ev100(&self) -> f64 {
-        ev100(self.aperture, self.shutter, self.iso)
-    }
-}
-
-/// One camera-demo scene and its frame buffers.
-#[derive(Debug, Clone)]
-pub struct CameraView {
-    /// The scene.
-    pub scene: Scene,
-    /// Moving fan node handles.
-    pub rig: CameraRig,
-    /// Where the camera stands.
-    pub camera: OrbitCamera,
-    /// Its dials.
-    pub dials: Dials,
-    /// Whether daylight comes in through the window.
-    pub daylight: bool,
-    /// Whether autofocus tracks the crosshair depth.
-    pub autofocus: bool,
-    /// Current spinning fan rotor angle, radians.
-    pub fan_angle: f64,
-    buf: FrameBuf,
-    pub(crate) out: CommandBuffer,
-}
-
-impl CameraView {
-    /// The room with the camera's dials set to `dials`, daylight in the
-    /// window or not, and the bloom on or off.
-    pub fn new(dials: Dials, daylight: bool, bloom: bool) -> CameraView {
-        let lens = PhysicalCamera {
-            focal_length_mm: 35.0,
-            sensor_mm: 36.0,
-            f_number: dials.aperture,
-            shutter_s: dials.shutter,
-            iso: dials.iso,
-            focus_m: 3.1,
-        };
-        let fan_angle = 0.35;
-        let (scene, rig) = camera_scene_with_rig(
-            dials.ev100(),
-            daylight,
-            bloom,
-            lens,
-            GradingPreset::Neutral,
-            fan_angle,
-        );
-        CameraView {
-            scene,
-            rig,
-            camera: OrbitCamera {
-                target: Vec3::new(-0.7, 1.0, -0.8),
-                yaw: 38f64.to_radians(),
-                pitch: 8f64.to_radians(),
-                distance: 3.6,
-                fov_y: lens.fov_y(16.0 / 10.0),
-                min_distance: 1.5,
-                max_distance: 6.0,
-                min_pitch: -0.3,
-                max_pitch: 1.2,
-                ..OrbitCamera::default()
-            },
-            dials,
-            daylight,
-            autofocus: false,
-            fan_angle,
-            buf: FrameBuf::with_shadow_cache(),
-            out: CommandBuffer::new(),
-        }
-    }
-
-    /// Updates physical lens parameters (aperture, shutter, ISO, focus
-    /// distance, autofocus and 3D colour-grading LUT preset) in place without
-    /// rebuilding meshes.
-    pub fn set_lens(
-        &mut self,
-        aperture: f64,
-        shutter: f64,
-        iso: f64,
-        focus_m: f64,
-        autofocus: bool,
-        grading: GradingPreset,
-    ) {
-        self.dials = Dials {
-            aperture,
-            shutter,
-            iso,
-        };
-        self.autofocus = autofocus;
-        let ev = self.dials.ev100();
-        self.scene.ev100 = ev;
-        let cam = &mut self.scene.post.camera;
-        cam.lens.f_number = aperture;
-        cam.lens.shutter_s = shutter;
-        cam.lens.iso = iso;
-        if focus_m.is_finite() && focus_m > 0.1 {
-            cam.lens.focus_m = focus_m;
-        }
-        cam.grading = grading;
-        if autofocus {
-            self.pull_autofocus(0.0);
-        }
-    }
-
-    /// Advances the spinning fan and deterministic frame index by `dt` seconds
-    /// (and pulls autofocus when enabled).
-    pub fn step(&mut self, dt: f64) {
-        if dt.is_finite() && dt > 0.0 {
-            self.fan_angle = (self.fan_angle + FAN_OMEGA * dt) % core::f64::consts::TAU;
-            pose_fan(&mut self.scene, &self.rig, self.fan_angle);
-            self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
-            if self.autofocus {
-                self.pull_autofocus(dt);
-            }
-        }
-    }
-
-    /// Casts a crosshair ray from the camera centre and pulls `focus_m` toward
-    /// the hit surface (`dt == 0.0` snaps immediately).
-    pub fn pull_autofocus(&mut self, dt: f64) -> f64 {
-        let eye = self.camera.eye();
-        let Some(dir) = (self.camera.target - eye).normalize() else {
-            return self.scene.post.camera.lens.focus_m;
-        };
-        let ray = Ray { origin: eye, dir };
-        if let Some(dist) = self.scene.raycast_distance(&ray) {
-            self.scene.post.camera.lens.autofocus_step(dist, dt, 6.0)
-        } else {
-            self.scene.post.camera.lens.focus_m
-        }
-    }
-
-    /// Current focus plane distance in metres.
-    pub fn focus_m(&self) -> f64 {
-        self.scene.post.camera.lens.focus_m
-    }
-
-    /// Encodes one frame; returns its words.
-    pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
-        encode_frame(
-            &self.scene,
-            &self.camera,
-            width,
-            height,
-            &mut self.buf,
-            &mut self.out,
-        );
-        self.out.words()
-    }
-
-    /// The numbers the page shows: `[EV₁₀₀, the exposure multiplier, the
-    /// bulb's luminance, what it exposes to, the window's luminance, what
-    /// it exposes to, what the plaster wall under the bulb exposes to]`.
-    /// An exposed value of 1 is "white" before the tone curve; far above 1
-    /// is blown out, far below 0.01 is lost in black.
-    pub fn readouts(&self) -> [f64; CAM_READOUT_COUNT] {
-        let ev = self.scene.ev100;
-        let k = exposure(ev);
-        let bulb = bulb_nits(BULB_LUMENS, BULB_RADIUS);
-        let window = if self.daylight { SKY_NITS } else { NIGHT_NITS };
-        [
-            ev,
-            k,
-            bulb,
-            bulb * k,
-            window,
-            window * k,
-            self.plaster_nits() * k,
-        ]
-    }
-
-    /// The luminance of the plaster back wall at the cabinet's height
-    /// straight behind the bulb: reflectance × illuminance / π (a matte
-    /// surface), counting the bulb and the room's bounced light.
-    fn plaster_nits(&self) -> f64 {
-        let at = Vec3::new(0.3, 1.0, -1.96);
-        let lux: f64 = self
-            .scene
-            .lights
-            .iter()
-            .map(|l| simbiguity_render::brdf::illuminance(l, at, Vec3::Z))
-            .sum::<f64>()
-            + self.scene.ambient_lux;
-        let rho = f64::from(PLASTER[1]);
-        rho * lux / core::f64::consts::PI
-    }
-}
+pub use crate::camera_view::{CameraView, Dials, CAM_READOUT_COUNT};
+use crate::status::{BridgeSlot, ViewTable, OK};
 
 type Slot = (CameraView, [f64; CAM_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        CAM_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
+    static VIEWS: ViewTable = const { ViewTable::new("camera") };
 }
 
-#[inline(never)]
-fn with_fn(h: u32, f: fn(&mut CameraView, &mut [f64; CAM_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_f64_fn(h: u32, a: f64, f: fn(&mut CameraView, f64) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| f(v, a))
-}
-
-#[inline(never)]
-fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut CameraView, &mut [f64; CAM_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_dyn(
-    h: u32,
-    f: &mut dyn FnMut(&mut CameraView, &mut [f64; CAM_READOUT_COUNT]) -> i32,
-) -> i32 {
+fn with_view(h: u32, f: &mut dyn FnMut(&mut CameraView) -> i32) -> i32 {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("camera", h),
-        }
+        t.with_slot(
+            h,
+            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
+                Some((v, _)) => f(v),
+                None => OK,
+            },
+        )
     })
 }
 
@@ -288,59 +72,41 @@ pub extern "C" fn render_camera_new(
         iso,
     };
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             CameraView::new(dials, daylight != 0, bloom != 0),
             [0.0; CAM_READOUT_COUNT],
-        )));
-        t.len() as u32
-    })
+        )))
+    }) as u32
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_camera_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("camera", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes a frame; returns its word count (words at `render_camera_commands_ptr`).
 #[no_mangle]
 pub extern "C" fn render_camera_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where the last encoded frame's words start.
 #[no_mangle]
 pub extern "C" fn render_camera_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_camera_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
 pub extern "C" fn render_camera_zoom(h: u32, factor: f64) -> i32 {
-    with_f64_fn(h, factor, |v, f| {
-        v.camera.zoom(f);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Updates the physical camera's lens dials, focus distance, autofocus toggle
@@ -356,7 +122,7 @@ pub extern "C" fn render_camera_set_lens(
     autofocus: u32,
     grading: u32,
 ) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_view(h, &mut |v| {
         v.set_lens(
             aperture,
             shutter,
@@ -372,7 +138,7 @@ pub extern "C" fn render_camera_set_lens(
 /// Advances the spinning fan and deterministic grain frame index by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn render_camera_step(h: u32, dt: f64) -> i32 {
-    with_f64_fn(h, dt, |v, dt| {
+    with_view(h, &mut |v| {
         v.step(dt);
         OK
     })
@@ -382,79 +148,105 @@ pub extern "C" fn render_camera_step(h: u32, dt: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn render_camera_focus_m(h: u32) -> f64 {
     let mut focus = f64::NAN;
-    with_dyn(h, &mut |v, _| {
+    with_view(h, &mut |v| {
         focus = v.focus_m();
         OK
     });
     focus
 }
 
+#[inline(never)]
+fn set_u32_param(h: u32, val: u32, is_blades: bool) -> i32 {
+    with_view(h, &mut |v| {
+        if is_blades {
+            v.set_blades(val.min(255) as u8);
+        } else {
+            v.set_mode(ExposureMode::from_u32(val));
+        }
+        OK
+    })
+}
+
+/// Sets the camera's exposure mode (`0` = manual, `1` = aperture priority).
+#[no_mangle]
+pub extern "C" fn render_camera_set_mode(h: u32, mode: u32) -> i32 {
+    set_u32_param(h, mode, false)
+}
+
+/// Sets the aperture diaphragm blade count (`0` = glare off, `5..=9` = starburst + ghosts).
+#[no_mangle]
+pub extern "C" fn render_camera_set_blades(h: u32, blades: u32) -> i32 {
+    set_u32_param(h, blades, true)
+}
+
+/// Writes the metered `[shutter_s, iso]` as two `f64` values to `out_ptr`.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn render_camera_metered(h: u32, out_ptr: *mut f64) -> i32 {
+    if out_ptr.is_null() {
+        return crate::status::ERR_INDEX;
+    }
+    let mut vals = [0.0f64; 2];
+    let rc = with_view(h, &mut |v| {
+        vals = v.metered();
+        OK
+    });
+    if rc == OK {
+        // SAFETY: `h` is live (checked above) and `out_ptr` holds at least two f64s.
+        unsafe {
+            *out_ptr = vals[0];
+            *out_ptr.add(1) = vals[1];
+        }
+    }
+    rc
+}
+
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_camera_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        CAM_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where the readouts buffer starts.
 #[no_mangle]
 pub extern "C" fn render_camera_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
-}
-
-#[inline(never)]
-fn camera_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn camera_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes the scene has.
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    camera_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    camera_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    camera_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_camera_mesh_indices_len(h: u32, i: u32) -> i32 {
-    camera_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 /// Runs `f` on live camera handle `h`, returning `0` if invalid.
 pub(crate) fn fingerprint_with(h: u32, f: fn(&CameraView) -> u64) -> u64 {
     let mut out = 0u64;
-    with_dyn(h, &mut |v, _| {
+    with_view(h, &mut |v| {
         out = f(v);
         OK
     });
@@ -464,8 +256,10 @@ pub(crate) fn fingerprint_with(h: u32, f: fn(&CameraView) -> u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera_scene::NIGHT_NITS;
     use crate::status::{ERR_HANDLE, ERR_INDEX};
-    use simbiguity_render::{Command, Program};
+    use simbiguity_render::tonemap::exposure;
+    use simbiguity_render::{Command, CommandBuffer, PhysicalCamera, Program};
 
     const ROOM: Dials = Dials {
         aperture: 2.0,
@@ -735,5 +529,53 @@ mod tests {
         assert_eq!(render_camera_step(h, 1.0 / 60.0), OK);
         assert_eq!(render_camera_free(h), OK);
         assert!(render_camera_focus_m(h).is_nan());
+    }
+
+    /// Aperture-priority mode meters shutter and ISO to match `scene.ev100`,
+    /// `set_blades` toggles glare share and roundness, and the FFI exports
+    /// round-trip `[shutter_s, iso]` while guarding null pointers and freed handles.
+    #[test]
+    fn mode_blades_and_metered_exports_round_trip() {
+        let mut night = CameraView::new(ROOM, false, true);
+        night.set_mode(ExposureMode::AperturePriority);
+        assert!(
+            (night.scene.post.camera.lens.ev100() - night.scene.ev100).abs() <= 1e-9,
+            "night AP EV mismatch"
+        );
+        let [shutter_night, iso_night] = night.metered();
+        assert!(shutter_night > 0.0 && iso_night >= 100.0);
+
+        let mut day = CameraView::new(ROOM, true, true);
+        day.set_mode(ExposureMode::AperturePriority);
+        let [shutter_day, iso_day] = day.metered();
+        assert!(
+            iso_day <= iso_night && shutter_day <= shutter_night,
+            "day ({shutter_day}s, ISO {iso_day}) should be faster/lower ISO than night ({shutter_night}s, ISO {iso_night})"
+        );
+
+        night.set_blades(0);
+        assert_eq!(night.scene.post.camera.glare_share, 0.0);
+        night.set_blades(6);
+        assert_eq!(night.scene.post.camera.lens.blades, 6);
+        assert!(night.scene.post.camera.glare_share > 0.0);
+        night.set_mode(ExposureMode::Manual);
+        assert_eq!(night.metered(), [ROOM.shutter, ROOM.iso]);
+
+        let read_metered = |handle: u32| -> (i32, [f64; 2]) {
+            let mut buf = [0.0f64; 2];
+            let rc = render_camera_metered(handle, buf.as_mut_ptr());
+            (rc, buf)
+        };
+        let h = render_camera_new(ROOM.aperture, ROOM.shutter, ROOM.iso, 0, 1);
+        assert_eq!(render_camera_set_mode(h, 1), OK);
+        assert_eq!(render_camera_set_blades(h, 6), OK);
+        let (rc, metered) = read_metered(h);
+        assert_eq!(rc, OK);
+        assert!(metered[0] > 0.0 && metered[1] >= 100.0);
+        assert_eq!(render_camera_metered(h, core::ptr::null_mut()), ERR_INDEX);
+        assert_eq!(render_camera_free(h), OK);
+        assert_eq!(render_camera_set_mode(h, 1), ERR_HANDLE);
+        assert_eq!(render_camera_set_blades(h, 6), ERR_HANDLE);
+        assert_eq!(read_metered(h).0, ERR_HANDLE);
     }
 }

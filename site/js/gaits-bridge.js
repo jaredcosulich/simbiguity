@@ -50,8 +50,11 @@ export function resolveCode(value, table, fallback) {
  */
 export function readMeshBuffers(w, handle, count) {
   const out = [];
+  const hasSkin = typeof w.locomotion_paddock_mesh_skin_len === "function"
+    && typeof w.locomotion_paddock_mesh_skin_ptr === "function";
   for (let id = 0; id < count; id++) {
     const surfaceLen = w.locomotion_paddock_mesh_surface_len(handle, id);
+    const skinLen = hasSkin ? w.locomotion_paddock_mesh_skin_len(handle, id) : 0;
     out.push({
       id,
       vertices: new Float32Array(
@@ -70,6 +73,14 @@ export function readMeshBuffers(w, handle, count) {
               w.memory.buffer,
               w.locomotion_paddock_mesh_surface_ptr(handle, id),
               surfaceLen,
+            ).slice()
+          : null,
+      skin:
+        skinLen > 0
+          ? new Float32Array(
+              w.memory.buffer,
+              w.locomotion_paddock_mesh_skin_ptr(handle, id),
+              skinLen,
             ).slice()
           : null,
     });

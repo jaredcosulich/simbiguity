@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::readme_demos::{
-    check_all_demos_have_toml, check_manifest, check_readme, load_demos, parse_demo_toml,
-    render_demo_list, render_manifest_json, render_readme, write_manifest, write_readme, DemoMeta,
-    DEMOS_END, DEMOS_START,
+    check_all_demos_have_toml, check_manifest, check_readme, load_3d_demos, load_demos,
+    parse_demo_toml, render_demo_list, render_manifest_json, render_readme, write_manifest,
+    write_readme, DemoMeta, RealismConfig, DEMOS_END, DEMOS_START,
 };
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -570,5 +570,163 @@ fn write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale() {
         stale_err.contains("cargo run -p xtask -- manifest"),
         "expected regeneration hint when stale, got: {stale_err}"
     );
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// `[interaction]` parsing, validation, and `manifest.json` serialization accept
+/// `orbit`, `walk`, `slider:<id>`, and `click:<selector>`, reject malformed
+/// values or unknown tables, and confirm every real repo demo declares one.
+#[test]
+fn parse_demo_toml_and_manifest_handle_interaction_kinds() {
+    use crate::readme_demos_parse::validate_interaction_kind;
+
+    for valid in ["orbit", "walk", "slider:speed", "click:#reset"] {
+        assert_eq!(validate_interaction_kind(valid), Ok(()));
+        let toml =
+            format!("title = \"Demo\"\nblurb = \"Blurb.\"\n\n[interaction]\nkind = \"{valid}\"\n");
+        let meta = parse_demo_toml("demo", &toml).expect("valid interaction");
+        assert_eq!(meta.interaction.as_deref(), Some(valid));
+        let rendered = render_manifest_json(&[meta]);
+        assert!(
+            rendered.contains(&format!("\"interaction\": \"{valid}\"")),
+            "expected manifest interaction `{valid}`, got: {rendered}"
+        );
+    }
+
+    for invalid in ["", "drag", "slider:", "slider:   ", "click:", "click:  "] {
+        assert!(
+            validate_interaction_kind(invalid).is_err(),
+            "expected `{invalid}` to be rejected"
+        );
+    }
+
+    let bad_table = "title = \"Demo\"\nblurb = \"Blurb.\"\n[other]\nkind = \"orbit\"\n";
+    assert!(parse_demo_toml("demo", bad_table)
+        .unwrap_err()
+        .contains("unknown table `[other]`"));
+
+    let bad_key = "title = \"Demo\"\nblurb = \"Blurb.\"\n[interaction]\nmode = \"orbit\"\n";
+    assert!(parse_demo_toml("demo", bad_key)
+        .unwrap_err()
+        .contains("unknown key `mode` in `[interaction]`"));
+
+    let real_demos = load_demos(&crate::repo_root()).expect("load real demos");
+    let missing_interaction: Vec<&str> = real_demos
+        .iter()
+        .filter(|d| d.interaction.is_none())
+        .map(|d| d.slug.as_str())
+        .collect();
+    assert!(
+        missing_interaction.is_empty(),
+        "every demo.toml must declare [interaction]: missing {missing_interaction:?}"
+    );
+}
+
+/// `parse_demo_toml` parses `[realism]` capture configuration fields, applies
+/// defaults for omitted capture fields, and rejects unknown tables or invalid
+/// realism values with actionable file/line errors.
+#[test]
+fn parse_demo_toml_handles_realism_section_and_validation() {
+    let full = r#"
+title = "Open Sea"
+blurb = "Spectral ocean waves."
+
+[realism]
+view_3d = true
+pose = "buoy"
+hash = "preset=buoy&t=4.5"
+seed = 42
+time = 4.5
+settle_frames = 16
+stability_frames = 6
+"#;
+    let meta = parse_demo_toml("sea", full).expect("valid [realism] section");
+    assert_eq!(
+        meta.realism,
+        Some(RealismConfig {
+            view_3d: true,
+            pose: "buoy".into(),
+            hash: "preset=buoy&t=4.5".into(),
+            seed: 42,
+            time: 4.5,
+            settle_frames: 16,
+            stability_frames: 6,
+        })
+    );
+
+    let defaults = parse_demo_toml(
+        "room",
+        "title = \"Room\"\nblurb = \"Interior.\"\n\n[realism]\nview_3d = true\n",
+    )
+    .expect("minimal [realism] section");
+    assert_eq!(
+        defaults.realism,
+        Some(RealismConfig {
+            view_3d: true,
+            ..RealismConfig::default()
+        })
+    );
+
+    let bad_cases = [
+        (
+            "title = \"ok\"\nblurb = \"ok\"\n[unknown]\nfoo = 1\n",
+            "unknown table `[unknown]`",
+        ),
+        (
+            "title = \"ok\"\nblurb = \"ok\"\n[realism]\nview_3d = \"yes\"\n",
+            "expected `true` or `false` for `view_3d`",
+        ),
+        (
+            "title = \"ok\"\nblurb = \"ok\"\n[realism]\nseed = -1\n",
+            "expected non-negative integer for `seed`",
+        ),
+        (
+            "title = \"ok\"\nblurb = \"ok\"\n[realism]\ntime = -0.5\n",
+            "expected non-negative finite number for `time`",
+        ),
+        (
+            "title = \"ok\"\nblurb = \"ok\"\n[realism]\nextra = 1\n",
+            "unknown [realism] key `extra`",
+        ),
+    ];
+    for (input, expected) in bad_cases {
+        let err = parse_demo_toml("bad", input).unwrap_err();
+        assert!(
+            err.contains("bad/demo.toml") && err.contains(expected),
+            "input `{input}` produced `{err}`, expected `{expected}`"
+        );
+    }
+}
+
+/// `load_3d_demos` returns only demos with `[realism] view_3d = true` in
+/// deterministic order, excluding plot-only demos and `view_3d = false` entries.
+#[test]
+fn load_3d_demos_filters_to_3d_manifests_only() {
+    let root = scratch("load-3d");
+    let write_demo = |slug: &str, content: &str| {
+        let dir = root.join("site/demos").join(slug);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("demo.toml"), content).unwrap();
+    };
+    write_demo(
+        "house",
+        "title = \"House\"\nblurb = \"Room.\"\norder = 10\n[realism]\nview_3d = true\npose = \"noon\"\n",
+    );
+    write_demo(
+        "tides",
+        "title = \"Tides\"\nblurb = \"2D harmonic plot.\"\norder = 20\n",
+    );
+    write_demo(
+        "plot2d",
+        "title = \"Plot\"\nblurb = \"Explicitly 2D.\"\norder = 30\n[realism]\nview_3d = false\n",
+    );
+    write_demo(
+        "sea",
+        "title = \"Sea\"\nblurb = \"Ocean.\"\norder = 40\n[realism]\nview_3d = true\nseed = 7\n",
+    );
+
+    let demos = load_3d_demos(&root).expect("load_3d_demos");
+    let slugs: Vec<&str> = demos.iter().map(|d| d.slug.as_str()).collect();
+    assert_eq!(slugs, vec!["house", "sea"]);
     let _ = fs::remove_dir_all(&root);
 }

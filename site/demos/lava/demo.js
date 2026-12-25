@@ -4,7 +4,8 @@
 import { boot } from "../../js/boot.js";
 import { loadLava } from "../../js/engines/lava.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createLavaController } from "./controller.js";
 
@@ -13,11 +14,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("rheology-plot");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const lava = await loadLava(
     new URL("../../pkg/simbiguity_lava_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createLavaController({ canvas, chartCanvas, lava, exec });
@@ -40,6 +42,12 @@ async function main() {
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
   controller.rebuild();
+  void streamTerrainScannedAtlas(exec, {
+    albedoId: 0,
+    surfaceId: 1,
+    detailId: 2,
+    onUpgrade: () => controller.draw(),
+  });
 }
 
 boot(main);

@@ -6,7 +6,6 @@
         "site/demos/circuit-3d-parallel/index.html::__file_root__"
       ],
       "imports": [
-        "site/demos/circuit-3d/readouts.js::formatReadouts",
         "site/js/boot.js::boot"
       ],
       "name": "__file_root__"
@@ -15,19 +14,45 @@
       "filePath": "site/demos/circuit-3d-parallel/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/canvas-input.js::bindCanvasInput",
+        "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop",
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/circuit-3d/state.js::stateFromHash",
         "site/js/engines/circuits-view.js::loadCircuitsView",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/renderer-select.js::isSoftwareExecutor",
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
+    },
+    "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop": {
+      "filePath": "site/demos/circuit-3d-parallel/demo.js",
+      "importedBy": [
+        "site/demos/circuit-3d-parallel/demo.js::main",
+        "site/demos/circuit-3d-parallel/demo.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/canvas-input.js::bindCanvasInput",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "wireParallelFrameLoop"
+    },
+    "site/demos/circuit-3d-parallel/demo.test.js::__file_root__": {
+      "filePath": "site/demos/circuit-3d-parallel/demo.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop",
+        "site/js/engines/circuits-view.js::loadCircuitsView",
+        "site/js/frame-pacer.js::FramePacer"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/circuit-3d-parallel/index.html::__file_root__": {
       "filePath": "site/demos/circuit-3d-parallel/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d-parallel/demo.js::__file_root__"
+        "site/demos/circuit-3d-parallel/demo.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     }
@@ -35,22 +60,33 @@
   "files": {
     "site/demos/circuit-3d-parallel/demo.js": {
       "importedBy": [
+        "site/demos/circuit-3d-parallel/demo.test.js",
         "site/demos/circuit-3d-parallel/index.html"
       ],
       "imports": [
         "site/demos/circuit-3d/canvas-input.js",
         "site/demos/circuit-3d/pointer.js",
-        "site/demos/circuit-3d/readouts.js",
         "site/demos/circuit-3d/state.js",
         "site/js/boot.js",
         "site/js/engines/circuits-view.js",
-        "site/js/webgl2-executor.js"
+        "site/js/frame-pacer.js",
+        "site/js/renderer-select.js"
+      ]
+    },
+    "site/demos/circuit-3d-parallel/demo.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-3d-parallel/demo.js",
+        "site/js/engines/circuits-view.js",
+        "site/js/frame-pacer.js"
       ]
     },
     "site/demos/circuit-3d-parallel/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d-parallel/demo.js"
+        "site/demos/circuit-3d-parallel/demo.js",
+        "site/js/early-start.js",
+        "site/js/sw-register.js"
       ]
     }
   }

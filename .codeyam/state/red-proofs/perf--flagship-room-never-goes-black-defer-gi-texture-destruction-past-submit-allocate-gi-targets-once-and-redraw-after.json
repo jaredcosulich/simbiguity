@@ -1,0 +1,61 @@
+{
+  "provenAt": "2026-12-22T14:17:17Z",
+  "slug": "perf--flagship-room-never-goes-black-defer-gi-texture-destruction-past-submit-allocate-gi-targets-once-and-redraw-after",
+  "paths": [],
+  "runScope": [
+    "site/js/wgpu-restir-gi-targets.js",
+    "site/js/wgpu-restir-gi.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/js/wgpu-restir-gi-targets.js",
+      "find": "state.allocW >= width &&",
+      "replace": "state.giW === width && state.giH === height &&"
+    },
+    {
+      "file": "site/js/wgpu-restir-gi-targets.js",
+      "find": "if (t?.texture) state.pendingDestroy.push(t.texture);",
+      "replace": "t?.texture?.destroy?.();"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 14
+    },
+    "withFix": {
+      "wallSecs": 18
+    }
+  },
+  "tests": {
+    "gi_scale_change_defers_destroy_past_submit": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-22T14:17:17Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/js/wgpu-restir-gi-targets.js",
+            "find": "state.allocW >= width &&",
+            "replace": "state.giW === width && state.giH === height &&"
+          },
+          {
+            "file": "site/js/wgpu-restir-gi-targets.js",
+            "find": "if (t?.texture) state.pendingDestroy.push(t.texture);",
+            "replace": "t?.texture?.destroy?.();"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "gi_scale_change_defers_destroy_past_submit"
+    ]
+  }
+}

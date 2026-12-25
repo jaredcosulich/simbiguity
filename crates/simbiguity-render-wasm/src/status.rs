@@ -4,13 +4,17 @@
 //! one of the codes below. After a negative code, `render_last_error_ptr()` and
 //! `render_last_error_len()` locate a UTF-8 message in linear memory.
 
+use std::boxed::Box;
 use std::cell::RefCell;
 use std::string::String;
+use std::vec::Vec;
 
 /// Success.
 pub const OK: i32 = 0;
 /// The handle is unknown or was freed.
 pub const ERR_HANDLE: i32 = -1;
+/// A parameter was invalid (for example non-finite camera pose coordinates).
+pub const ERR_PARAM: i32 = -1;
 /// The index is out of range (a mesh that does not exist).
 pub const ERR_INDEX: i32 = -5;
 
@@ -68,26 +72,35 @@ pub(crate) fn fail_str(code: i32, msg: &str) -> i32 {
     fail(code, String::from(msg))
 }
 
-/// Shared mesh stat lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+/// Shared mesh stat lookup across render bridges (`0` vertices, `1` surface, `2` indices, `3` wear).
 #[inline(never)]
 pub(crate) fn scene_mesh_stat(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> i32 {
     match scene.meshes.get(i as usize) {
         Some(m) => match kind {
             0 => m.vertices.len() as i32,
             1 => m.surface.len() as i32,
+            3 => scene.mesh_wear(simbiguity_render::MeshId(i)).len() as i32,
             _ => m.indices.len() as i32,
         },
         None => fail_index("mesh", i),
     }
 }
 
-/// Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+/// Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices, `3` wear).
 #[inline(never)]
 pub(crate) fn scene_mesh_ptr(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> *const () {
     match scene.meshes.get(i as usize) {
         Some(m) => match kind {
             0 => m.vertices.as_ptr().cast(),
             1 => m.surface.as_ptr().cast(),
+            3 => {
+                let s = scene.mesh_wear(simbiguity_render::MeshId(i));
+                if s.is_empty() {
+                    core::ptr::null()
+                } else {
+                    s.as_ptr().cast()
+                }
+            }
             _ => m.indices.as_ptr().cast(),
         },
         None => {
@@ -120,6 +133,262 @@ pub(crate) fn scene_tex_ptr(scene: &simbiguity_render::Scene, i: u32) -> *const 
             fail_index("texture", i);
             core::ptr::null()
         }
+    }
+}
+
+/// Shared interface for render-bridge view slots held in a [`ViewTable`].
+pub(crate) trait BridgeSlot: core::any::Any {
+    fn scene(&self) -> &simbiguity_render::Scene;
+    fn camera_mut(&mut self) -> Option<&mut simbiguity_render::OrbitCamera> {
+        None
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32;
+    fn commands_ptr(&self) -> *const u32;
+    fn fill_readouts(&mut self) -> i32;
+    fn readouts_ptr(&self) -> *const f64;
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any;
+}
+
+/// Type-erased handle table shared across render bridges to avoid
+/// monomorphizing handle lookup, freeing, camera and asset export glue.
+pub(crate) struct ViewTable {
+    slots: RefCell<Vec<Option<Box<dyn BridgeSlot>>>>,
+    kind: &'static str,
+}
+
+impl ViewTable {
+    /// Creates an empty handle table reporting `kind` in invalid-handle errors.
+    pub(crate) const fn new(kind: &'static str) -> ViewTable {
+        ViewTable {
+            slots: RefCell::new(Vec::new()),
+            kind,
+        }
+    }
+
+    /// Inserts `slot` and returns its 1-based handle.
+    #[inline(never)]
+    pub(crate) fn push(&self, slot: Box<dyn BridgeSlot>) -> i32 {
+        let mut t = self.slots.borrow_mut();
+        t.push(Some(slot));
+        t.len() as i32
+    }
+
+    /// Frees handle `h`, returning [`OK`] or [`ERR_HANDLE`].
+    #[inline(never)]
+    pub(crate) fn free(&self, h: u32) -> i32 {
+        let mut t = self.slots.borrow_mut();
+        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail_handle(self.kind, h),
+        }
+    }
+
+    /// Borrows live handle `h` mutably, or records an invalid-handle error.
+    #[inline(never)]
+    pub(crate) fn borrow_slot(&self, h: u32) -> Option<core::cell::RefMut<'_, dyn BridgeSlot>> {
+        let idx = (h as usize).checked_sub(1);
+        match core::cell::RefMut::filter_map(self.slots.borrow_mut(), |slots| {
+            slots.get_mut(idx?)?.as_deref_mut()
+        }) {
+            Ok(slot) => Some(slot),
+            Err(_) => {
+                fail_handle(self.kind, h);
+                None
+            }
+        }
+    }
+
+    /// Runs `f` on live handle `h`, or records an invalid-handle error.
+    #[inline(never)]
+    pub(crate) fn with_slot(&self, h: u32, f: &mut dyn FnMut(&mut dyn BridgeSlot) -> i32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut slot) => f(&mut *slot),
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn encode(&self, h: u32, width: u32, height: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut s) => s.encode_len(width, height),
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn commands_ptr(&self, h: u32) -> *const u32 {
+        match self.borrow_slot(h) {
+            Some(s) => s.commands_ptr(),
+            None => core::ptr::null(),
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn orbit(&self, h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut s) => {
+                if let Some(cam) = s.camera_mut() {
+                    cam.orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+                }
+                OK
+            }
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn zoom(&self, h: u32, factor: f64) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut s) => {
+                if let Some(cam) = s.camera_mut() {
+                    cam.zoom(factor);
+                }
+                OK
+            }
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn readouts(&self, h: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut s) => s.fill_readouts(),
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn readouts_ptr(&self, h: u32) -> *const f64 {
+        match self.borrow_slot(h) {
+            Some(s) => s.readouts_ptr(),
+            None => core::ptr::null(),
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_count(&self, h: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(s) => s.scene().meshes.len() as i32,
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(s) => scene_mesh_stat(s.scene(), i, kind),
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_ptr(&self, h: u32, i: u32, kind: u32) -> *const () {
+        match self.borrow_slot(h) {
+            Some(s) => scene_mesh_ptr(s.scene(), i, kind),
+            None => core::ptr::null(),
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_count(&self, h: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(s) => s.scene().textures.len() as i32,
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(s) => scene_tex_stat(s.scene(), i, kind),
+            None => ERR_HANDLE,
+        }
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_ptr(&self, h: u32, i: u32) -> *const u8 {
+        match self.borrow_slot(h) {
+            Some(s) => scene_tex_ptr(s.scene(), i),
+            None => core::ptr::null(),
+        }
+    }
+}
+
+/// Shared `LiveGpuScene` full-pack / incremental-refit helper across render bridges.
+/// Sets [`simbiguity_render::SpectralMode::Hero`] so Photo Mode runs spectrally.
+#[inline(never)]
+pub(crate) fn sync_live_gpu(
+    scene: &simbiguity_render::Scene,
+    live_gpu: &mut Option<simbiguity_render::LiveGpuScene>,
+    trace_pack: &mut Vec<u8>,
+    refit: bool,
+) -> i32 {
+    if refit {
+        if let Some(live) = live_gpu.as_mut() {
+            *trace_pack = live.sync_scene(scene);
+            return trace_pack.len() as i32;
+        }
+    }
+    let live = simbiguity_render::LiveGpuScene::from_scene_spectral(
+        scene,
+        simbiguity_render::SpectralMode::Hero,
+    );
+    *trace_pack = live.pack_full();
+    *live_gpu = Some(live);
+    trace_pack.len() as i32
+}
+
+/// Shared 28-float WebGPU Photo Mode camera packer across render bridges.
+#[inline(never)]
+pub(crate) fn fill_trace_camera(
+    scene: &simbiguity_render::Scene,
+    eye: simbiguity_math::Vec3,
+    vp: simbiguity_math::Mat4,
+    dst: &mut [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+) -> i32 {
+    *dst = simbiguity_render::trace::pack_scene_camera_f32(scene, eye, vp);
+    simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS as i32
+}
+
+/// Shared Hero-spectral CPU [`PhotoRenderer`] builder across render bridges.
+#[inline(never)]
+pub(crate) fn begin_hero_photo(
+    scene: &simbiguity_render::Scene,
+    eye: simbiguity_math::Vec3,
+    vp: simbiguity_math::Mat4,
+    width: u32,
+    height: u32,
+    fixed_wavelength_nm: Option<f64>,
+) -> simbiguity_render::PhotoRenderer {
+    let mut trace = simbiguity_render::TraceScene::from_scene(scene);
+    trace.spectral = simbiguity_render::trace::SpectralMode::Hero;
+    trace.fixed_wavelength_nm = fixed_wavelength_nm;
+    if let Some(cfg) = scene.caustics {
+        let mut frame = cfg.frame;
+        frame.texels = 256;
+        trace.caustic_map = Some(simbiguity_render::CausticMap::trace_cpu(
+            &trace, &frame, 4, 0,
+        ));
+    }
+    simbiguity_render::PhotoRenderer::with_camera_frame(trace, eye, vp, width, height, 0)
+}
+
+/// Shared CPU [`PhotoRenderer`] time-budget stepper across render bridges.
+#[inline(never)]
+pub(crate) fn step_photo(photo: &mut simbiguity_render::PhotoRenderer, budget_ms: f64) -> usize {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let limit_ms = budget_ms.clamp(0.1, 1000.0) * 0.85;
+        let start = std::time::Instant::now();
+        photo.step_until(|| start.elapsed().as_secs_f64() * 1000.0 < limit_ms)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let tiles = ((budget_ms.max(0.0) * 1.5) as usize).clamp(1, 64);
+        photo.step_tiles(tiles)
     }
 }
 

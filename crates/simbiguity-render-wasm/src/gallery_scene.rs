@@ -15,15 +15,14 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene,
-    Texture, TextureId,
-};
+use simbiguity_render::{LightSource, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
 use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
-use crate::surface_weather_scenes::add_boxes;
+use crate::surface_weather_scenes::{
+    add_boxes, add_point_light, add_sphere, add_unit_cube, cat_raw_tinted,
+};
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -192,13 +191,11 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
         g.set_time(0.0);
         return Ok(g);
     }
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    s.ambient_lux = AMBIENT_LUX;
-    s.clear = [0.015, 0.015, 0.02, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let ball = s.add_mesh(Mesh::sphere(BALL, 48, 64));
-    let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let mut s =
+        crate::surface_weather_scenes::scene_with(EV100, AMBIENT_LUX, [0.015, 0.015, 0.02, 1.0]);
+    let slab = add_unit_cube(&mut s);
+    let ball = add_sphere(&mut s, BALL, 48, 64);
+    let bulb_mesh = add_sphere(&mut s, 0.03, 12, 16);
     let mut baked = Vec::new();
     match mode {
         Mode::Gallery => {
@@ -265,15 +262,16 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
     let bulb = s.add_node(
         bulb_mesh,
         Mat4::IDENTITY,
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
+        crate::surface_weather_scenes::unlit_glow(TUNGSTEN),
     );
-    s.lights.push(LightSource::Point {
-        position: Vec3::ZERO,
-        lumens: GalleryScene::lumens(mode),
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_light(
+        &mut s,
+        Vec3::ZERO,
+        GalleryScene::lumens(mode),
+        f64::INFINITY,
+        TUNGSTEN,
+    );
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     let mut g = GalleryScene {
         scene: s,
         mode,
@@ -285,26 +283,22 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
 }
 
 /// Two panels facing +z, left and right of the origin, on a dark backing.
+#[inline(never)]
 fn panels(s: &mut Scene, slab: MeshId, left: Material, right: Material) {
-    let gap = 0.06;
-    let x = 0.5 * (PANEL + gap);
-    let size = Vec3::new(PANEL, PANEL, 0.02);
-    s.add_node(
+    const PANELS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([-0.28, 0.0, 0.0], [0.5, 0.5, 0.02], 0),
+        ([0.28, 0.0, 0.0], [0.5, 0.5, 0.02], 1),
+        ([0.0, 0.0, -0.05], [3.0, 2.0, 0.02], 2),
+    ];
+    add_boxes(
+        s,
         slab,
-        Mat4::translation(Vec3::new(-x, 0.0, 0.0)) * Mat4::scale(size),
-        left,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(x, 0.0, 0.0)) * Mat4::scale(size),
-        right,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.0, 0.0, -0.05)) * Mat4::scale(Vec3::new(3.0, 2.0, 0.02)),
-        catalog_material("slate", Finish::Raw, 0.0, 0)
-            .with_tint([0.35, 0.35, 0.38])
-            .with_roughness(0.9),
+        &[
+            left,
+            right,
+            cat_raw_tinted("slate", 0.9, [0.35, 0.35, 0.38]),
+        ],
+        PANELS,
     );
 }
 

@@ -1,6 +1,7 @@
 // controller.js — stateful WebGL2/WASM loop and UI interaction controller for
 // the 3D alpine glaciers showcase.
 
+import { uploadSceneTexturesPreservingAtlas } from "../../js/terrain-atlas-stream.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";
 import { drawProfileChart } from "./profile-chart.js";
@@ -15,9 +16,7 @@ export const LIVE_STEP_YEARS = 4.0;
 
 /** Uploads every texture owned by `sim` to the WebGL2 executor. */
 export function uploadSceneTextures(sim, exec) {
-  for (const t of sim.textures()) {
-    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-  }
+  uploadSceneTexturesPreservingAtlas(sim, exec);
 }
 
 /** Uploads meshes when `sim.meshVersion()` advances, returning the latest version. */
@@ -97,6 +96,7 @@ export function createGlacierController({
   canvas,
   chartCanvas,
   glaciers,
+  frameHost = null,
   exec,
   doc = document,
   win = window,
@@ -155,7 +155,7 @@ export function createGlacierController({
   const rebuild = () => {
     sim?.free();
     uploadedVersion = -1;
-    sim = glaciers.scene(state.scene);
+    sim = glaciers.scene(state.scene, frameHost);
     const info = SCENE_INFO[state.scene] || SCENE_INFO.grow;
     if (
       Math.abs(state.ela - info.defaultEla) >= 5 ||

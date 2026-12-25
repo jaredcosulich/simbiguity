@@ -10,7 +10,7 @@ const PI: f32 = 3.141592653589793;
 const TWO_PI: f32 = 6.283185307179586;
 const INV_PI: f32 = 0.3183098861837907;
 const EPSILON: f32 = 1e-4;
-const WALK_EPS: f32 = 1e-5;
+const WALK_EPS: f32 = 1e-6;
 const MAX_DISTANCE: f32 = 1e6;
 const MIN_ROUGHNESS: f32 = 0.045;
 const DIELECTRIC_F0: f32 = 0.04;
@@ -21,6 +21,12 @@ const MICROFACET_MAX_BOUNCES: u32 = 16u;
 const MAX_WALK_STEPS: u32 = 1024u;
 const FRESNEL_LUT_SAMPLES: u32 = 64u;
 const IES_SAMPLES: u32 = 192u;
+const SPECTRAL_SAMPLES: u32 = 81u;
+const SPECTRAL_STRIDE: u32 = 7u;
+const SPECTRAL_START_NM: f32 = 380.0;
+const SPECTRAL_STEP_NM: f32 = 5.0;
+const SPECTRAL_RANGE_NM: f32 = 400.0;
+const FRAUNHOFER_D_UM: f32 = 0.5893;
 
 struct Params {
   dims: vec4<u32>,          // width, height, pass_index, seed_lo
@@ -30,6 +36,8 @@ struct Params {
   fallback_ev: vec4<f32>,   // fallback_dir.xyz, ev100
   sky_pad: vec4<f32>,       // sky.rgb, indirect_cap
   inv_vp: mat4x4<f32>,
+  spectral: vec4<u32>,      // spectral_off_f32, spectral_mode (0=Rgb, 1=Hero), fixed_lambda_bits, 0
+  caustic_mat: mat4x4<f32>, // col 0/1 light-space uv, col 2 sun+w_emit, col 3.x active (>0.5)
 };
 
 struct BvhNode {
@@ -84,6 +92,8 @@ struct AreaLight {
 @group(0) @binding(6) var<storage, read> luts: array<f32>;
 @group(0) @binding(7) var<storage, read_write> accum: array<vec4<f32>>;
 @group(0) @binding(8) var<storage, read_write> out_pixels: array<u32>;
+@group(0) @binding(9) var caustic_map: texture_2d<f32>;
+@group(0) @binding(10) var caustic_sampler: sampler;
 
 // --- Deterministic 64-bit PCG-XSH-RR-32 RNG (bit-identical to simbiguity_core::Rng) + SplitMix64 pixel_seed_with + Halton ---
 
@@ -457,7 +467,7 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
   return res;
 }
 
-fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+fn occluded_scene_inner(ro: vec3<f32>, rd: vec3<f32>, max_t: f32, skip_transmissive: bool) -> bool {
   if (max_t <= EPSILON || params.counts.y == 0u) {
     return false;
   }
@@ -484,6 +494,12 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
         if ((flags & 1u) == 0u) {
           continue;
         }
+        if (skip_transmissive) {
+          let mat_idx = bitcast<u32>(tri.p0_mat.w);
+          if (u32(round(materials[mat_idx].v0.x)) == 2u) {
+            continue;
+          }
+        }
         let th = intersect_triangle_mt(ro, rd, tri, EPSILON, max_t);
         if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) {
           return true;
@@ -505,6 +521,26 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
     }
   }
   return false;
+}
+
+fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+  return occluded_scene_inner(ro, rd, max_t, false);
+}
+
+fn occluded_opaque_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
+  return occluded_scene_inner(ro, rd, max_t, true);
+}
+
+fn sample_caustic_ratio(world_pt: vec3<f32>) -> vec3<f32> {
+  if (params.caustic_mat[3].x <= 0.5) {
+    return vec3<f32>(1.0);
+  }
+  let cu = dot(world_pt, params.caustic_mat[0].xyz) + params.caustic_mat[0].w;
+  let cv = dot(world_pt, params.caustic_mat[1].xyz) + params.caustic_mat[1].w;
+  if (cu < 0.0 || cu > 1.0 || cv < 0.0 || cv > 1.0) {
+    return vec3<f32>(1.0);
+  }
+  return textureSampleLevel(caustic_map, caustic_sampler, vec2<f32>(cu, cv), 0.0).rgb;
 }
 
 // --- LUT lookups ---
@@ -548,6 +584,95 @@ fn sample_ies_table(ies_idx: u32, theta_rad: f32) -> f32 {
   let i1 = min(i0 + 1u, 180u);
   let t = deg - f32(i0);
   return mix(luts[base + i0], luts[base + i1], t);
+}
+
+// --- Hero-wavelength spectral tables & uplift (Wilkie et al. 2014) ---
+
+struct SpectralSample {
+  obs: vec3<f32>,
+  basis: vec3<f32>,
+  d65: f32,
+};
+
+struct HeroCtx {
+  enabled: bool,
+  fixed_nm: bool,
+  lambdas: vec3<f32>,
+  b0: vec3<f32>,
+  b1: vec3<f32>,
+  b2: vec3<f32>,
+  d65: vec3<f32>,
+};
+
+fn spectral_sample(nm: f32) -> SpectralSample {
+  let base = params.spectral.x;
+  let t = clamp((nm - SPECTRAL_START_NM) / SPECTRAL_STEP_NM, 0.0, f32(SPECTRAL_SAMPLES - 1u));
+  let i0 = min(u32(floor(t)), SPECTRAL_SAMPLES - 1u);
+  let i1 = min(i0 + 1u, SPECTRAL_SAMPLES - 1u);
+  let f = t - f32(i0);
+  let o0 = base + i0 * SPECTRAL_STRIDE;
+  let o1 = base + i1 * SPECTRAL_STRIDE;
+  let obs0 = vec3<f32>(luts[o0], luts[o0 + 1u], luts[o0 + 2u]);
+  let obs1 = vec3<f32>(luts[o1], luts[o1 + 1u], luts[o1 + 2u]);
+  let bas0 = vec3<f32>(luts[o0 + 3u], luts[o0 + 4u], luts[o0 + 5u]);
+  let bas1 = vec3<f32>(luts[o1 + 3u], luts[o1 + 4u], luts[o1 + 5u]);
+  let d0 = luts[o0 + 6u];
+  let d1 = luts[o1 + 6u];
+  return SpectralSample(mix(obs0, obs1, f), mix(bas0, bas1, f), mix(d0, d1, f));
+}
+
+fn hero_wavelengths(u_in: f32) -> vec3<f32> {
+  let u0 = fract(u_in);
+  let u1_raw = u0 + (1.0 / 3.0);
+  let u1 = select(u1_raw, u1_raw - 1.0, u1_raw >= 1.0);
+  let u2_raw = u0 + (2.0 / 3.0);
+  let u2 = select(u2_raw, u2_raw - 1.0, u2_raw >= 1.0);
+  return vec3<f32>(
+    SPECTRAL_START_NM + SPECTRAL_RANGE_NM * u0,
+    SPECTRAL_START_NM + SPECTRAL_RANGE_NM * u1,
+    SPECTRAL_START_NM + SPECTRAL_RANGE_NM * u2,
+  );
+}
+
+fn make_hero_ctx(wave_u: f32) -> HeroCtx {
+  if (params.spectral.y == 0u) {
+    return HeroCtx(
+      false,
+      false,
+      vec3<f32>(589.3),
+      vec3<f32>(1.0, 0.0, 0.0),
+      vec3<f32>(0.0, 1.0, 0.0),
+      vec3<f32>(0.0, 0.0, 1.0),
+      vec3<f32>(1.0),
+    );
+  }
+  if (params.spectral.z != 0u) {
+    let nm = bitcast<f32>(params.spectral.z);
+    let s = spectral_sample(nm);
+    return HeroCtx(true, true, vec3<f32>(nm), s.basis, s.basis, s.basis, vec3<f32>(s.d65));
+  }
+  let lam = hero_wavelengths(wave_u);
+  let s0 = spectral_sample(lam.x);
+  let s1 = spectral_sample(lam.y);
+  let s2 = spectral_sample(lam.z);
+  return HeroCtx(true, false, lam, s0.basis, s1.basis, s2.basis, vec3<f32>(s0.d65, s1.d65, s2.d65));
+}
+
+fn lift_refl(rgb: vec3<f32>, hero: HeroCtx) -> vec3<f32> {
+  if (!hero.enabled) { return rgb; }
+  return vec3<f32>(dot(rgb, hero.b0), dot(rgb, hero.b1), dot(rgb, hero.b2));
+}
+
+fn lift_emit(rgb: vec3<f32>, hero: HeroCtx) -> vec3<f32> {
+  if (!hero.enabled) { return rgb; }
+  return vec3<f32>(dot(rgb, hero.b0), dot(rgb, hero.b1), dot(rgb, hero.b2)) * hero.d65;
+}
+
+fn dispersed_ior(ior_d: f32, b_um2: f32, wavelength_nm: f32) -> f32 {
+  if (b_um2 <= 0.0) { return ior_d; }
+  let lam_um = max(wavelength_nm * 1e-3, 1e-3);
+  let inv_d2 = 1.0 / (FRAUNHOFER_D_UM * FRAUNHOFER_D_UM);
+  return max(1.0, ior_d + b_um2 * (1.0 / (lam_um * lam_um) - inv_d2));
 }
 
 // --- BRDF, Anisotropic GGX & Fresnel ---
@@ -760,13 +885,14 @@ fn eval_bsdf(
   v: vec3<f32>,
   l: vec3<f32>,
   min_r: f32,
+  hero: HeroCtx,
 ) -> vec3<f32> {
   let nv = dot(n, v);
   let nl = dot(n, l);
   if (nv <= 0.0 || nl <= 0.0) { return vec3<f32>(0.0); }
   let kind = u32(round(mat.v0.x));
   if (kind == 0u) {
-    return mat.v1.xyz * INV_PI;
+    return lift_refl(mat.v1.xyz, hero) * INV_PI;
   }
   if (kind == 2u || kind == 8u) {
     let r = clamp(mat.v0.y, 0.0, 1.0);
@@ -792,12 +918,13 @@ fn eval_bsdf(
   let r = clamp(r_raw, MIN_ROUGHNESS, 1.0);
   let a = r * r;
   let metallic = clamp(mat.v0.z, 0.0, 1.0);
-  let color = mat.v1.xyz;
+  let color = lift_refl(mat.v1.xyz, hero);
   let df0 = dielectric_f0(mat.v0.w);
   let f0 = mix(vec3<f32>(df0), color, metallic);
   var f = schlick_f(f0, vh);
   if (mat.v7.x >= 0.0) {
-    f = sample_fresnel_lut(u32(round(mat.v7.x)), vh);
+    let f_rgb = sample_fresnel_lut(u32(round(mat.v7.x)), vh);
+    f = select(f_rgb, clamp(lift_refl(f_rgb, hero), vec3<f32>(0.0), vec3<f32>(1.0)), hero.enabled);
   }
   var dv = 0.0;
   let aniso = mat.v6.x;
@@ -823,9 +950,10 @@ fn eval_bsdf(
   let diff = color * ((1.0 - metallic) * INV_PI);
   var out = (vec3<f32>(1.0) - f) * diff + (dv * ms) * f;
 
-  let sheen = mat.v3.xyz;
-  let sheen_max = max(sheen.x, max(sheen.y, sheen.z));
-  if (sheen_max > 0.0) {
+  let sheen_rgb = mat.v3.xyz;
+  if (max(sheen_rgb.x, max(sheen_rgb.y, sheen_rgb.z)) > 0.0) {
+    let sheen = select(sheen_rgb, clamp(lift_refl(sheen_rgb, hero), vec3<f32>(0.0), vec3<f32>(1.0)), hero.enabled);
+    let sheen_max = max(sheen.x, max(sheen.y, sheen.z));
     let sr = clamp(max(mat.v3.w, min_r), MIN_ROUGHNESS, 1.0);
     let sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
     let e_s = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
@@ -1024,13 +1152,14 @@ fn eval_direct_analytic(
   b: vec3<f32>,
   v: vec3<f32>,
   min_r: f32,
+  hero: HeroCtx,
 ) -> vec3<f32> {
   var out = vec3<f32>(0.0);
   let n_lights = params.counts.z;
   for (var li = 0u; li < n_lights; li += 1u) {
     let light = lights[li];
     let kind = u32(round(light.v0.w));
-    let col = light.v1.xyz;
+    let col = lift_emit(light.v1.xyz, hero);
     let intensity = light.v1.w;
     let range = light.v4.x;
 
@@ -1082,9 +1211,15 @@ fn eval_direct_analytic(
     }
 
     if (e <= 0.0) { continue; }
-    if (occluded_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
-    let f = eval_bsdf(mat, n, t, b, v, l_dir, min_r);
-    out += f * (e * col);
+    var caustic_ratio = vec3<f32>(1.0);
+    if (kind == 0u && params.caustic_mat[3].x > 0.5) {
+      if (occluded_opaque_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
+      caustic_ratio = sample_caustic_ratio(hit_pt);
+    } else {
+      if (occluded_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { continue; }
+    }
+    let f = eval_bsdf(mat, n, t, b, v, l_dir, min_r, hero);
+    out += f * (e * col * caustic_ratio);
   }
   return out;
 }
@@ -1137,6 +1272,7 @@ fn eval_direct_area(
   b: vec3<f32>,
   v: vec3<f32>,
   min_r: f32,
+  hero: HeroCtx,
   rng: ptr<function, vec2<u32>>,
 ) -> vec3<f32> {
   let area_count = params.counts.w;
@@ -1167,11 +1303,11 @@ fn eval_direct_area(
   let nl = dot(n, l_dir);
   if (nl <= 0.0 || occluded_scene(origin, l_dir, max(dist - EPSILON, 0.0))) { return vec3<f32>(0.0); }
   let p_light = (1.0 / f32(area_count)) * (1.0 / omega);
-  let f = eval_bsdf(mat, n, t, b, v, l_dir, min_r);
+  let f = eval_bsdf(mat, n, t, b, v, l_dir, min_r, hero);
   let p_bsdf = pdf_bsdf(mat, n, t, b, v, l_dir, min_r);
   let mis_w = balance_heuristic(p_light, p_bsdf);
   let rw = range_window(dist, al.v1.w);
-  let rad = area_light_radiance(al, -l_dir);
+  let rad = lift_emit(area_light_radiance(al, -l_dir), hero);
   return rad * (mis_w * rw * nl / p_light) * f;
 }
 
@@ -1319,11 +1455,13 @@ fn filmic_curve(x: f32) -> f32 {
 }
 
 fn tonemap_agx(rgb: vec3<f32>) -> vec3<f32> {
-  let c = max(rgb, vec3<f32>(0.0));
+  // Apply AGX_INSET to unclamped linear sRGB (matching tonemap.rs, composite.frag,
+  // and composite.wgsl) so out-of-gamut spectral colours rotate cleanly into the
+  // working inset gamut before filmic_curve clamps negative values to 0.
   let inset = vec3<f32>(
-    0.842479062 * c.x + 0.078433600 * c.y + 0.079223745 * c.z,
-    0.042328242 * c.x + 0.878468636 * c.y + 0.079166127 * c.z,
-    0.042375655 * c.x + 0.078433600 * c.y + 0.879142974 * c.z,
+    0.842479062 * rgb.x + 0.078433600 * rgb.y + 0.079223745 * rgb.z,
+    0.042328242 * rgb.x + 0.878468636 * rgb.y + 0.079166127 * rgb.z,
+    0.042375655 * rgb.x + 0.078433600 * rgb.y + 0.879142974 * rgb.z,
   );
   let curved = vec3<f32>(filmic_curve(inset.x), filmic_curve(inset.y), filmic_curve(inset.z));
   let out_r = (1.196879005 * curved.x - 0.098020881 * curved.y - 0.099029744 * curved.z) / 0.99982838;
@@ -1437,6 +1575,7 @@ fn trace_subsurface_walk(
   incoming_dir: vec3<f32>,
   origin: vec3<f32>,
   cap: f32,
+  hero: HeroCtx,
   weight: ptr<function, vec3<f32>>,
   total: ptr<function, vec3<f32>>,
   rng: ptr<function, vec2<u32>>,
@@ -1462,7 +1601,7 @@ fn trace_subsurface_walk(
 
   if (!index_matched) {
     if (roughness > SMOOTH_DIELECTRIC) {
-      let an = eval_direct_analytic(mat, hit.point, origin, n, hit.tangent, hit.bitangent, v, 0.0);
+      let an = eval_direct_analytic(mat, hit.point, origin, n, hit.tangent, hit.bitangent, v, 0.0, hero);
       *total += (*weight) * an;
     }
     let ds = sample_dielectric(n, v, 1.0, ior, roughness, rng);
@@ -1480,9 +1619,9 @@ fn trace_subsurface_walk(
     d = ds.dir;
   }
 
-  var p = hit.point - hit.geo_normal * WALK_EPS;
-  let sigma_s = mat.v5.xyz;
-  let sigma_a = mat.v4.xyz;
+  var p = hit.point - hit.geo_normal * 1e-5;
+  let sigma_s = max(lift_refl(mat.v5.xyz, hero), vec3<f32>(0.0));
+  let sigma_a = max(lift_refl(mat.v4.xyz, hero), vec3<f32>(0.0));
   let sigma_t = sigma_s + sigma_a;
   let sss_g = mat.v5.w;
   let has_abs = sigma_a.x > 0.0 || sigma_a.y > 0.0 || sigma_a.z > 0.0;
@@ -1578,8 +1717,8 @@ fn trace_subsurface_walk(
       exit_mat.v5 = vec4<f32>(0.0);
       exit_mat.v6 = vec4<f32>(0.0, 0.0, 0.0, 1.0);
       exit_mat.v7 = vec4<f32>(-1.0, 0.0, 0.0, 0.0);
-      let an = eval_direct_analytic(exit_mat, exit_hit.point, exit_origin, n_out, out_bas.t, out_bas.b, n_out, 0.0);
-      let ar = eval_direct_area(exit_mat, exit_origin, n_out, out_bas.t, out_bas.b, n_out, 0.0, rng);
+      let an = eval_direct_analytic(exit_mat, exit_hit.point, exit_origin, n_out, out_bas.t, out_bas.b, n_out, 0.0, hero);
+      let ar = eval_direct_area(exit_mat, exit_origin, n_out, out_bas.t, out_bas.b, n_out, 0.0, hero, rng);
       *total += (*weight) * (an + ar);
       let exit_dir = cosine_hemisphere(n_out, rand_f32(rng), rand_f32(rng));
       let cos_out = max(dot(n_out, exit_dir), 0.0);
@@ -1600,7 +1739,14 @@ fn trace_subsurface_walk(
 
 // --- Path tracer kernel ---
 
-fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, rng: ptr<function, vec2<u32>>) -> vec3<f32> {
+fn trace_path(
+  ro_in: vec3<f32>,
+  rd_in: vec3<f32>,
+  q0: vec3<f32>,
+  q1: vec3<f32>,
+  hero: HeroCtx,
+  rng: ptr<function, vec2<u32>>,
+) -> vec3<f32> {
   var ro = ro_in;
   var rd = rd_in;
   var total = vec3<f32>(0.0);
@@ -1610,6 +1756,7 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
   var path_min_r = 0.0;
   var in_medium = false;
   var med_sigma_a = vec3<f32>(0.0);
+  var hero_only = false;
   let indirect_cap = params.sky_pad.w;
   let area_count = params.counts.w;
   let p_select = select(0.0, 1.0 / f32(area_count), area_count > 0u);
@@ -1633,14 +1780,14 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
         }
         if (mis_w > 0.0) {
           let rw = range_window(al_hit.t, al.v1.w);
-          total += weight * (mis_w * rw) * area_light_radiance(al, -rd);
+          total += weight * (mis_w * rw) * lift_emit(area_light_radiance(al, -rd), hero);
         }
         break;
       }
     }
 
     if (!hit.hit) {
-      total += weight * params.sky_pad.xyz;
+      total += weight * lift_emit(params.sky_pad.xyz, hero);
       break;
     }
 
@@ -1654,32 +1801,44 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     let t = hit.tangent;
     let b = hit.bitangent;
     let origin = hit.point + hit.geo_normal * EPSILON;
-    total += weight * mat.v2.xyz;
+    let cap = select(1e30, indirect_cap, bounce > 0u);
+    let emit_on_bounce = bounce == 0u || prev_specular || params.counts.z == 0u || mat.v6.w > 0.5;
+    if (emit_on_bounce) {
+      add_capped(&total, weight, lift_emit(mat.v2.xyz, hero), cap);
+    }
 
     let kind = u32(round(mat.v0.x));
     if (kind == 0u && max(mat.v1.x, max(mat.v1.y, mat.v1.z)) <= 0.0) {
       break;
     }
 
-    let cap = select(1e30, indirect_cap, bounce > 0u);
-
     if (kind == 2u) {
+      let sigma_a = max(lift_refl(mat.v4.xyz, hero), vec3<f32>(0.0));
       if (bounce == 0u && !hit.front_face && !in_medium) {
-        weight *= exp(-mat.v4.xyz * hit.t);
+        weight *= exp(-sigma_a * hit.t);
       }
-      let ior = mat.v0.w;
+      var ior = mat.v0.w;
+      var eff_r = select(mat.v0.y, max(mat.v0.y, path_min_r), bounce > 0u && path_min_r > 0.0);
+      let dispersion = mat.v4.w;
+      if (hero.enabled && dispersion > 0.0 && mat.v0.y <= SMOOTH_DIELECTRIC) {
+        if (!hero_only && !hero.fixed_nm) {
+          weight = vec3<f32>(weight.x * 3.0, 0.0, 0.0);
+          hero_only = true;
+        }
+        ior = dispersed_ior(ior, dispersion, hero.lambdas.x);
+        eff_r = mat.v0.y;
+      }
       let eta_i = select(ior, 1.0, hit.front_face);
       let eta_t = select(1.0, ior, hit.front_face);
-      let eff_r = select(mat.v0.y, max(mat.v0.y, path_min_r), bounce > 0u && path_min_r > 0.0);
       if (eff_r > SMOOTH_DIELECTRIC && hit.front_face) {
-        let an = eval_direct_analytic(mat, hit.point, origin, n, t, b, v, 0.0);
+        let an = eval_direct_analytic(mat, hit.point, origin, n, t, b, v, 0.0, hero);
         add_capped(&total, weight, an, cap);
       }
       let ds = sample_dielectric(n, v, eta_i, eta_t, eff_r, rng);
       if (!ds.valid) { break; }
       if (ds.transmitted) {
         in_medium = hit.front_face;
-        med_sigma_a = mat.v4.xyz;
+        med_sigma_a = sigma_a;
         ro = hit.point - hit.geo_normal * EPSILON;
       } else {
         ro = origin;
@@ -1696,7 +1855,7 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     }
 
     if (kind == 8u) {
-      let walk = trace_subsurface_walk(mat, hit, rd, origin, cap, &weight, &total, rng);
+      let walk = trace_subsurface_walk(mat, hit, rd, origin, cap, hero, &weight, &total, rng);
       if (!walk.continued) { break; }
       ro = walk.ro;
       rd = walk.rd;
@@ -1706,8 +1865,8 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     }
 
     let min_r = select(0.0, path_min_r, bounce > 0u && path_min_r > 0.0);
-    let analytic = eval_direct_analytic(mat, hit.point, origin, n, t, b, v, min_r);
-    let area = eval_direct_area(mat, origin, n, t, b, v, min_r, rng);
+    let analytic = eval_direct_analytic(mat, hit.point, origin, n, t, b, v, min_r, hero);
+    let area = eval_direct_area(mat, origin, n, t, b, v, min_r, hero, rng);
     add_capped(&total, weight, analytic + area, cap);
 
     let nv = dot(n, v);
@@ -1739,7 +1898,7 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     if (nl <= 0.0) { break; }
     let pdf = pdf_bsdf(mat, n, t, b, v, next_dir, min_r);
     if (pdf <= 1e-12) { break; }
-    let f = eval_bsdf(mat, n, t, b, v, next_dir, min_r);
+    let f = eval_bsdf(mat, n, t, b, v, next_dir, min_r, hero);
     weight *= f * (nl / pdf);
     if (max(weight.x, max(weight.y, weight.z)) <= 0.0) { break; }
     prev_bsdf_pdf = pdf;
@@ -1760,6 +1919,15 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     rd = next_dir;
   }
 
+  if (hero.enabled) {
+    let w0 = spectral_sample(hero.lambdas.x).obs;
+    if (hero.fixed_nm) {
+      return w0 * ((total.x + total.y + total.z) * (1.0 / 3.0));
+    }
+    let w1 = spectral_sample(hero.lambdas.y).obs;
+    let w2 = spectral_sample(hero.lambdas.z).obs;
+    return (w0 * total.x + w1 * total.y + w2 * total.z) * (1.0 / 3.0);
+  }
   return total;
 }
 
@@ -1810,8 +1978,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let rd = safe_normalize(far_p - near_p, params.fallback_ev.xyz);
 
   // Match PhotoRenderer::trace_pixel_sample wave_u draw so all bounce RNG draws lock-step.
-  let _wave_u = rand_f32(&rng);
-  let rad = trace_path(params.eye_exp.xyz, rd, q0, q1, &rng);
+  let wave_u = (f32(pass_idx % 4u) + rand_f32(&rng)) * 0.25;
+  let hero = make_hero_ctx(wave_u);
+  let rad = trace_path(params.eye_exp.xyz, rd, q0, q1, hero, &rng);
 
   var acc = select(accum[idx], vec4<f32>(0.0), pass_idx == 0u);
   acc = vec4<f32>(acc.xyz + rad, acc.w + 1.0);

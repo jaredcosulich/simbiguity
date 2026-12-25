@@ -240,15 +240,17 @@ fn c_abi_lifecycle_and_error_reporting() {
 
         let v0 = rivers_mesh_version();
         assert!(v0 >= 1);
-        assert_eq!(rivers_mesh_count(), 2);
-        assert!(rivers_mesh_vertices_len(0) > 0);
-        assert!(!rivers_mesh_vertices_ptr(0).is_null());
-        assert!(rivers_mesh_indices_len(0) > 0);
-        assert!(!rivers_mesh_indices_ptr(0).is_null());
-        assert!(rivers_mesh_surface_len(0) > 0);
-        assert!(!rivers_mesh_surface_ptr(0).is_null());
+        // Meshes 0..=1 are clipmap meshes, 2 is empty placeholder bed_mesh, 3 is the water surface.
+        assert_eq!(rivers_mesh_count(), 4);
+        assert_eq!(rivers_mesh_vertices_len(2), 0);
+        assert!(rivers_mesh_vertices_len(3) > 0);
+        assert!(!rivers_mesh_vertices_ptr(3).is_null());
+        assert!(rivers_mesh_indices_len(3) > 0);
+        assert!(!rivers_mesh_indices_ptr(3).is_null());
+        assert!(rivers_mesh_surface_len(3) > 0);
+        assert!(!rivers_mesh_surface_ptr(3).is_null());
 
-        assert_eq!(rivers_texture_count(), 4);
+        assert_eq!(rivers_texture_count(), 7);
         assert!(rivers_texture_width(0) > 0);
         assert!(rivers_texture_height(0) > 0);
         assert_eq!(rivers_texture_srgb(0), 1);

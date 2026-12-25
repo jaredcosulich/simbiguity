@@ -2,8 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CHOICES, SPEEDS, VIEWS, advanceHour, defaultAltitudeForView, hashFromState, mergeWeatherState,
-  stateFromHash,
+  CHOICES, LABELS, SPEEDS, VIEWS, advanceHour, defaultAltitudeForView, hashFromState,
+  mergeWeatherState, stateFromHash,
 } from "./state.js";
 
 const DEFAULT = {
@@ -95,11 +95,14 @@ describe("VIEWS and SPEEDS", () => {
 });
 
 describe("CHOICES", () => {
-  // The page offers the four skies and the sun demo's places, dates and
-  // window facings; the dates include the sun demo's three moon nights,
-  // which a link can open though the page has buttons only for the seasons.
+  // The page offers the five skies (including the afternoon shower) and the
+  // sun demo's places, dates and window facings; the dates include the sun
+  // demo's three moon nights, which a link can open though the page has
+  // buttons only for the seasons.
   it("lists every choice the buttons offer", () => {
-    assert.deepEqual(CHOICES.sky, ["seeded", "clear", "overcast", "storm"]);
+    assert.deepEqual(CHOICES.sky, ["seeded", "clear", "overcast", "storm", "shower"]);
+    assert.equal(LABELS.sky.shower, "Shower after lunch");
+    assert.deepEqual(stateFromHash("#sky=shower&hour=14"), { ...DEFAULT, sky: "shower", hour: 14 });
     assert.deepEqual([CHOICES.place.length, CHOICES.date.length, CHOICES.facing.length], [4, 7, 4]);
     assert.ok(CHOICES.date.includes("fullmoon"));
   });

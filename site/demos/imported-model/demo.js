@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { showFailure } from "./failure-card.js";
 import { fitCanvas } from "./fit-canvas.js";
 import { renderLog } from "./log-list.js";
@@ -11,9 +11,10 @@ import { failedReason, failureLog, hashFromState, logLines, stateFromHash } from
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const { Model } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   const models = new URL("../../models/", import.meta.url);
 
   let state = stateFromHash(location.hash);

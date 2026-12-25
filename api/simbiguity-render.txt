@@ -167,7 +167,7 @@ brdf_layers.rs: pub fn directional_albedo(n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn multiscatter_lut() -> Texture
 brdf_layers.rs: pub fn sample_multiscatter_lut(lut: &Texture, n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn rotate_tangent(t: Vec3, b: Vec3, rotation: f64) -> (Vec3, Vec3)
-camera.rs: pub use crate::physical_camera::{PhysicalCamera, FULL_FRAME_SENSOR_MM, MIN_FOCUS_M}
+camera.rs: pub use crate::physical_camera::{ExposureMode, PhysicalCamera, BASE_ISO, FULL_FRAME_SENSOR_MM, MAX_ISO, MIN_FOCUS_M}
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
 camera.rs: Camera :: fn view_projection(&self, aspect: f64) -> Mat4
@@ -235,6 +235,7 @@ clipmap.rs: pub trait Heightfield
 clipmap.rs: Heightfield :: fn height_at(&self, x: f64, z: f64) -> f64
 clipmap.rs: Heightfield :: fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8)
 clipmap.rs: Heightfield :: fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample>
+clipmap.rs: Heightfield :: fn ground_layers_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<GroundLayerWeights>
 clipmap.rs: pub struct FlatHeightfield
 clipmap.rs: struct FlatHeightfield :: pub height: f64
 clipmap.rs: pub struct FnHeightfield<F>(pub F)
@@ -287,6 +288,7 @@ clipmap.rs: struct Clipmap :: pub config: ClipmapConfig
 clipmap.rs: struct Clipmap :: pub levels: Vec<ClipmapLevel>
 clipmap.rs: struct Clipmap :: pub ring_slices: RingIndexSlices
 clipmap.rs: struct Clipmap :: pub layered_splat: bool
+clipmap.rs: struct Clipmap :: pub active_levels: usize
 clipmap.rs: struct Clipmap :: pub version: u64
 clipmap.rs: impl Clipmap :: pub fn new(config: ClipmapConfig) -> Clipmap
 clipmap.rs: impl Clipmap :: pub fn update(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool
@@ -309,6 +311,7 @@ clipmap_layered.rs: impl ClipmapLevel :: pub fn cached_splat_words(&self, gx: i6
 clipmap_layered.rs: impl ClipmapLevel :: pub fn cached_far_word(&self, gx: i64, gz: i64) -> u32
 clipmap_layered.rs: impl Clipmap :: pub fn set_layered_splat(&mut self, enabled: bool)
 clipmap_layered.rs: impl Clipmap :: pub fn update_layered(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool
+clipmap_layered.rs: impl Clipmap :: pub fn update_layered_range(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield, start_level: usize, end_level: usize) -> bool
 cloud_coverage.rs: pub struct WeatherMapSample
 cloud_coverage.rs: struct WeatherMapSample :: pub coverage: f64
 cloud_coverage.rs: struct WeatherMapSample :: pub cloud_type: Option<f64>
@@ -441,6 +444,11 @@ commands.rs: Program :: Dof = 26
 commands.rs: Program :: MotionBlur = 27
 commands.rs: Program :: Velocity = 28
 commands.rs: Program :: InstancedDepth = 29
+commands.rs: Program :: PbrSkinned = 30
+commands.rs: Program :: DepthSkinned = 31
+commands.rs: Program :: Glare = 32
+commands.rs: Program :: AirInject = 33
+commands.rs: Program :: AirIntegrate = 34
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -565,7 +573,13 @@ commands.rs: Uniform :: WeatherAnim = 118
 commands.rs: Uniform :: GlassRain = 119
 commands.rs: Uniform :: Foliage = 120
 commands.rs: Uniform :: LodFade = 121
-commands.rs: impl Uniform :: pub const COUNT: u32 = 122
+commands.rs: Uniform :: CameraGlare = 122
+commands.rs: Uniform :: AirFroxel = 123
+commands.rs: Uniform :: AirTemporal = 124
+commands.rs: Uniform :: CausticMap = 125
+commands.rs: Uniform :: WearBare = 126
+commands.rs: Uniform :: WearTint = 127
+commands.rs: impl Uniform :: pub const COUNT: u32 = 128
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -635,13 +649,29 @@ commands.rs: Command :: UploadBakedAtlas
 commands.rs: Command :: UploadCloudDetail
 commands.rs: Command :: UploadReflectionProbes
 commands.rs: Command :: UploadTexture
+commands.rs: Command :: SetBonePalette(Vec<[f32; 16]>)
+commands.rs: Command :: BeginSegment
+commands.rs: Command :: EndSegment
+commands.rs: Command :: ReplaySegment
+commands.rs: Command :: CullSegment
+commands.rs: Command :: DrawBounds
+commands.rs: Command :: BuildCausticMap
+commands.rs: Command :: BindCausticMap
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
 commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
+commands.rs: impl CommandBuffer :: pub fn push_begin_segment(&mut self, id: u32, hash: u64)
+commands.rs: impl CommandBuffer :: pub fn push_end_segment(&mut self)
+commands.rs: impl CommandBuffer :: pub fn push_replay_segment(&mut self, id: u32, hash: u64)
+commands.rs: impl CommandBuffer :: pub fn push_cull_segment(&mut self, id: u32, planes: &[[f32; 4]; 6])
+commands.rs: impl CommandBuffer :: pub fn push_draw_bounds(&mut self, min: [f32; 3], max: [f32; 3])
+commands.rs: impl CommandBuffer :: pub fn push_build_caustic_map(&mut self, target: u32, resolution: u32, photons_per_texel: u32, seed: u32, revision: u64, frame_mat: &[f32; 16])
+commands.rs: impl CommandBuffer :: pub fn push_bind_caustic_map(&mut self, target: u32, slot: u32)
 commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_texture(&mut self, id: u32, width: u32, height: u32, srgb: bool, pixels: &[u8])
+commands.rs: impl CommandBuffer :: pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]])
 commands.rs: impl CommandBuffer :: pub fn push_upload_baked_atlas(&mut self, width: u32, height: u32, layers: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
@@ -694,6 +724,36 @@ decode.rs: DecodeError :: Truncated
 decode.rs: DecodeError :: BadValue
 decode.rs: DecodeError :: TooManyLights
 decode.rs: impl CommandBuffer :: pub fn decode(words: &[u32]) -> Result<Vec<Command>, DecodeError>
+device_tier.rs: pub const PHONE_SHADOW_CASCADE_SIZE: u32 = 1024
+device_tier.rs: pub const PROBE_DESKTOP_MAX_MS: f64 = 4.0
+device_tier.rs: pub const PROBE_LAPTOP_MAX_MS: f64 = 14.0
+device_tier.rs: pub const MIN_DESKTOP_TEXTURE_DIM: u32 = 8192
+device_tier.rs: pub const COARSE_SMALL_SCREEN_PIXELS: u32 = 2_500_000
+device_tier.rs: pub const LADDER_CEILING_FULL: u8 = 0
+device_tier.rs: pub const LADDER_CEILING_GI_SCALE: u8 = 1
+device_tier.rs: pub const LADDER_CEILING_PROBE_GI: u8 = 5
+device_tier.rs: pub enum DeviceTier
+device_tier.rs: DeviceTier :: Phone = 0
+device_tier.rs: DeviceTier :: Laptop = 1
+device_tier.rs: DeviceTier :: Desktop = 2
+device_tier.rs: impl DeviceTier :: pub const fn code(self) -> u32
+device_tier.rs: impl DeviceTier :: pub const fn from_code(code: u32) -> DeviceTier
+device_tier.rs: impl DeviceTier :: pub const fn slug(self) -> &'static str
+device_tier.rs: pub struct TierProbe
+device_tier.rs: struct TierProbe :: pub probe_ms: f64
+device_tier.rs: struct TierProbe :: pub software: bool
+device_tier.rs: struct TierProbe :: pub max_texture_dim: u32
+device_tier.rs: struct TierProbe :: pub coarse_pointer: bool
+device_tier.rs: struct TierProbe :: pub physical_pixels: u32
+device_tier.rs: pub struct TierSettings
+device_tier.rs: struct TierSettings :: pub max_scale: f64
+device_tier.rs: struct TierSettings :: pub min_scale: f64
+device_tier.rs: struct TierSettings :: pub shadow_cascade_size: u32
+device_tier.rs: struct TierSettings :: pub max_texture_mip: u32
+device_tier.rs: struct TierSettings :: pub dpr_cap: Option<f64>
+device_tier.rs: struct TierSettings :: pub ladder_ceiling_code: u8
+device_tier.rs: pub fn classify(p: &TierProbe) -> DeviceTier
+device_tier.rs: pub const fn settings(tier: DeviceTier) -> TierSettings
 eye.rs: pub const HISTOGRAM_BINS: usize = 256
 eye.rs: pub const HISTOGRAM_MIN_LOG2: f64 = -10.0
 eye.rs: pub const HISTOGRAM_MAX_LOG2: f64 = 16.0
@@ -759,6 +819,7 @@ frame.rs: struct FrameBuf :: pub impostor_instances: Vec<[f32; INSTANCE_TRANSFOR
 frame.rs: struct FrameBuf :: pub last_instance_stats: InstanceStats
 frame.rs: struct FrameBuf :: pub taa: TaaHistory
 frame.rs: struct FrameBuf :: pub cloud_history: crate::clouds::CloudHistory
+frame.rs: struct FrameBuf :: pub froxel_history: FroxelHistory
 frame.rs: struct FrameBuf :: pub cloud_detail_sent: bool
 frame.rs: struct FrameBuf :: pub probes_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub baked_sent: Option<u64>
@@ -771,16 +832,80 @@ frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
 frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
 frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
+frame.rs: struct FrameBuf :: pub static_segments: StaticSegments
+frame.rs: struct FrameBuf :: pub caustic_revision_sent: Option<u64>
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn with_shadow_cache() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn invalidate_shadows(&mut self)
+frame.rs: impl FrameBuf :: pub fn set_gpu_driven(&mut self, enabled: bool)
+frame.rs: impl FrameBuf :: pub fn is_gpu_driven(&self) -> bool
+frame.rs: impl FrameBuf :: pub fn invalidate_segments(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
 frame.rs: pub fn encode_frame(scene: &Scene, camera: &impl Camera, width: u32, height: u32, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width: u32, height: u32, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
+frame.rs: pub fn encode_frame_with_cells(scene: &Scene, camera: &impl Camera, width: u32, height: u32, level: &Level, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
+froxel_volume.rs: pub struct FroxelSample
+froxel_volume.rs: struct FroxelSample :: pub in_scatter: [f64; 3]
+froxel_volume.rs: struct FroxelSample :: pub extinction: f64
+froxel_volume.rs: pub struct FroxelIntegrated
+froxel_volume.rs: struct FroxelIntegrated :: pub in_scatter: [f64; 3]
+froxel_volume.rs: struct FroxelIntegrated :: pub transmittance: f64
+froxel_volume.rs: struct FroxelIntegrated :: pub total_transmittance: [f64; 3]
+froxel_volume.rs: pub struct FroxelCamera
+froxel_volume.rs: struct FroxelCamera :: pub eye: Vec3
+froxel_volume.rs: struct FroxelCamera :: pub inv_view_proj: Mat4
+froxel_volume.rs: struct FroxelCamera :: pub origin_y: f64
+froxel_volume.rs: struct FroxelCamera :: pub ambient_lux: f64
+froxel_volume.rs: pub struct FroxelVolume
+froxel_volume.rs: struct FroxelVolume :: pub froxels: Froxels
+froxel_volume.rs: struct FroxelVolume :: pub integrated: Vec<FroxelIntegrated>
+froxel_volume.rs: struct FroxelVolume :: pub source_evaluations: u64
+froxel_volume.rs: impl FroxelVolume :: pub fn lookup(&self, u: f64, v: f64, depth: f64) -> ScatterRgb
+froxel_volume.rs: pub fn froxel_inject_cell(medium: &Medium, atmosphere: Option<&Atmosphere>, lights: &[LightSource], ambient_lux: f64, origin_y: f64, x: Vec3, dir: Vec3, shadow_visible: &impl Fn(usize, Vec3) -> f64) -> FroxelSample
+froxel_volume.rs: pub fn froxel_integrate_column(froxels: &Froxels, atmosphere: Option<&Atmosphere>, eye: Vec3, dir: Vec3, origin_y: f64, injected: &[FroxelSample]) -> Vec<FroxelIntegrated>
+froxel_volume.rs: pub fn froxel_lookup_column(froxels: &Froxels, integrated: &[FroxelIntegrated], depth: f64) -> ScatterRgb
+froxel_volume.rs: pub fn froxel_volume(medium: &Medium, atmosphere: Option<&Atmosphere>, lights: &[LightSource], shadows: &impl Fn(usize, Vec3) -> f64, camera: &FroxelCamera, froxels: &Froxels, jitter: f64) -> FroxelVolume
+ground_layers.rs: pub const TERRAIN_OVERLAY_NONE: u8 = 255
+ground_layers.rs: pub const TERRAIN_OVERLAY_CHAR: u8 = 254
+ground_layers.rs: pub const TERRAIN_OVERLAY_ICE: u8 = 253
+ground_layers.rs: pub const TERRAIN_OVERLAY_BASALT: u8 = 252
+ground_layers.rs: pub const TERRAIN_OVERLAY_TINT: u8 = 251
+ground_layers.rs: pub struct GroundFieldSample
+ground_layers.rs: struct GroundFieldSample :: pub elevation: f32
+ground_layers.rs: struct GroundFieldSample :: pub slope: f32
+ground_layers.rs: struct GroundFieldSample :: pub moisture: f32
+ground_layers.rs: struct GroundFieldSample :: pub snow_depth_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub burned_fraction: f32
+ground_layers.rs: struct GroundFieldSample :: pub wetness: f32
+ground_layers.rs: struct GroundFieldSample :: pub lava_temperature_k: f32
+ground_layers.rs: struct GroundFieldSample :: pub lava_thickness_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub basalt_cover: f32
+ground_layers.rs: struct GroundFieldSample :: pub ice_thickness_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub firn_fraction: f32
+ground_layers.rs: struct GroundFieldSample :: pub sand_cover: f32
+ground_layers.rs: struct GroundFieldSample :: pub flow: f32
+ground_layers.rs: struct GroundFieldSample :: pub sediment: f32
+ground_layers.rs: struct GroundFieldSample :: pub path: f32
+ground_layers.rs: struct GroundFieldSample :: pub custom_tint: Option<([f32; 3], f32)>
+ground_layers.rs: struct GroundFieldSample :: pub custom_roughness: Option<f32>
+ground_layers.rs: struct GroundFieldSample :: pub strata: u8
+ground_layers.rs: pub struct GroundLayerWeights
+ground_layers.rs: struct GroundLayerWeights :: pub splat: [f32; TERRAIN_LAYER_COUNT]
+ground_layers.rs: struct GroundLayerWeights :: pub snow_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub char_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub wetness_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub basalt_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub lava_emission: [f32; 3]
+ground_layers.rs: struct GroundLayerWeights :: pub blue_ice_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub firn_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub far_color: [f32; 3]
+ground_layers.rs: struct GroundLayerWeights :: pub far_roughness: f32
+ground_layers.rs: struct GroundLayerWeights :: pub overlay_surface: (u8, u8)
+ground_layers.rs: pub fn eval_ground_layers(sample: &GroundFieldSample) -> GroundLayerWeights
 ibl.rs: pub use crate::ibl_clouds::sky_radiance_with_clouds
 ibl.rs: pub use crate::ibl_pyramid::{oct_pyramid_atlas_size, oct_pyramid_mip_inner, oct_pyramid_mip_rect, prefilter_ggx_octahedral_pyramid, prefilter_ggx_octahedral_pyramid_into, sample_oct_pyramid}
 ibl.rs: pub const IBL_MIP_COUNT: u32 = 5
@@ -859,6 +984,31 @@ interp.rs: impl StepTransforms :: pub fn push_mat4(&mut self, next: Mat4)
 interp.rs: impl StepTransforms :: pub fn interpolate(&self, alpha: f64) -> Mat4
 interp.rs: pub fn interpolate_pose(previous: &Transform, current: &Transform, alpha: f64) -> Transform
 interp.rs: pub fn interpolate_mat4(previous: &Mat4, current: &Mat4, alpha: f64) -> Mat4
+lens_glare.rs: pub const GHOSTS: usize = 4
+lens_glare.rs: pub const GLARE_MAX_TAPS: usize = 48
+lens_glare.rs: pub const REFERENCE_LAMBDA_NM: f64 = 550.0
+lens_glare.rs: pub const REFERENCE_PITCH_MM: f64 = 36.0 / 2880.0
+lens_glare.rs: pub const GHOST_SCALES: [f64; GHOSTS] = [1.0, 0.5, 0.25, -0.5]
+lens_glare.rs: pub const GHOST_WEIGHTS: [f64; GHOSTS] = [0.35, 0.30, 0.20, 0.15]
+lens_glare.rs: pub const GHOST_TINTS: [[f32; 3]; GHOSTS] = [
+lens_glare.rs: pub const STARBURST_WEIGHT: f64 = 0.75
+lens_glare.rs: pub const GHOST_WEIGHT: f64 = 1.0 - STARBURST_WEIGHT
+lens_glare.rs: pub enum LensPreset
+lens_glare.rs: LensPreset :: Modern
+lens_glare.rs: LensPreset :: NightFast
+lens_glare.rs: impl LensPreset :: pub const fn scatter(self) -> f32
+lens_glare.rs: impl LensPreset :: pub const fn glare_share(self) -> f32
+lens_glare.rs: impl LensPreset :: pub const fn spread(self) -> f32
+lens_glare.rs: impl LensPreset :: pub fn apply(self, post: &mut Post)
+lens_glare.rs: pub fn glare_tap_plan(blades: u8) -> (usize, usize)
+lens_glare.rs: pub fn glare_pass_taps(blades: u8) -> usize
+lens_glare.rs: pub fn spike_length_px(lens: &PhysicalCamera, pixel_pitch_mm: f64) -> f64
+lens_glare.rs: pub fn starburst_core_weight(spike_len_px: f64) -> f64
+lens_glare.rs: pub fn ghost_uv(u: f64, v: f64, scale: f64) -> (f64, f64)
+lens_glare.rs: pub fn pack_glare_uniform(lens: &PhysicalCamera, glare_share: f32, viewport_width_px: u32) -> [f32; 4]
+lens_glare.rs: pub fn starburst(image: &Image, lens: &PhysicalCamera, pixel_pitch_mm: f64) -> Image
+lens_glare.rs: pub fn ghosts(image: &Image, _lens: &PhysicalCamera) -> Image
+lens_glare.rs: pub fn glare(image: &Image, strength: f64, glare_share: f64, lens: &PhysicalCamera) -> Image
 lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bake
 lib.rs: pub mod bloom
@@ -870,13 +1020,18 @@ lib.rs: pub mod clouds
 lib.rs: pub mod commands
 lib.rs: pub mod cull
 lib.rs: pub mod decode
+lib.rs: pub mod device_tier
 lib.rs: pub mod eye
 lib.rs: pub mod frame
 lib.rs: pub mod ibl
 lib.rs: pub mod interp
+lib.rs: pub mod lens_glare
 lib.rs: pub mod look
 lib.rs: pub mod ltc
+lib.rs: pub mod luminaire
+lib.rs: pub mod meadow
 lib.rs: pub mod media
+lib.rs: pub mod media_temporal
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
 lib.rs: pub mod ocean
@@ -897,31 +1052,42 @@ lib.rs: pub mod scene
 lib.rs: pub mod screen_gi
 lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
+lib.rs: pub mod skinning
 lib.rs: pub mod spectral
+lib.rs: pub mod static_segments
 lib.rs: pub mod subsurface
 lib.rs: pub mod surface_weather
 lib.rs: pub mod taa
 lib.rs: pub mod terrain_material
+lib.rs: pub mod texture_residency
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
+lib.rs: pub mod wear
+lib.rs: pub mod wire
 lib.rs: pub use bake::{bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo, prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION, MAX_BAKED_LIGHTS}
-lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera}
+lib.rs: pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera}
 lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, catalog_specular_aa_roughness, format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for, seed_uv_offset, seed_variation, set_scene_surface_detail, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, MaterialSource, ScannedSet, TextureBinding, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE}
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
 lib.rs: pub use cull::{bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels, projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane, DEFAULT_LOD_FADE_BAND}
 lib.rs: pub use decode::DecodeError
+lib.rs: pub use device_tier::{DeviceTier, TierProbe, TierSettings}
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
+lib.rs: pub use frame::encode_frame_with_cells
 lib.rs: pub use frame::gi::ensure_auto_reflection_probes
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
 lib.rs: pub use ibl::{Sh9, SkyIbl}
 lib.rs: pub use ibl_pyramid::box_parallax_direction
 lib.rs: pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms}
+lib.rs: pub use lens_glare::LensPreset
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
-lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
+lib.rs: pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade}
+lib.rs: pub use meadow::{build_blade_clump_mesh, build_blade_clump_mesh_shaped, estimate_meadow_cover, scatter_meadow, MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO, DEFAULT_GRASS_THIN_START}
+lib.rs: pub use media::{froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, Atmosphere, DensityVolume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume, Froxels, Medium, ScatterRgb}
+lib.rs: pub use media_temporal::{blend_froxel_sample, FroxelFrame, FroxelHistory}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
 lib.rs: pub use ocean::{f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer, OceanSprayField, OceanSprayParticle}
@@ -937,11 +1103,18 @@ lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
+lib.rs: pub use simbiguity_colour::Spectrum
+lib.rs: pub use simbiguity_texture::{Environment, LivedIn, VertexWearGeometry, WearFamily}
+lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
+lib.rs: pub use static_segments::StaticSegments
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
-lib.rs: pub use terrain_material::{bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer, height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL}
+lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
+lib.rs: pub use texture_residency::{mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency, DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES, DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER}
 lib.rs: pub use tonemap::GradingPreset
-lib.rs: pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene}
+lib.rs: pub use trace::{caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig, CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+lib.rs: pub use wear::{apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor, min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs, WearStats}
+lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
 look.rs: struct LookFlags :: pub shadows: bool
@@ -955,6 +1128,7 @@ look.rs: struct LookFlags :: pub filmic: bool
 look.rs: struct LookFlags :: pub auto_exposure: bool
 look.rs: struct LookFlags :: pub dynamic_resolution: bool
 look.rs: struct LookFlags :: pub camera_effects: bool
+look.rs: struct LookFlags :: pub air: bool
 look.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
@@ -979,6 +1153,8 @@ look.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bo
 look.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_camera_effects(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_camera_effects(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_air(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_air(self) -> LookFlags
 look.rs: pub struct Look
 look.rs: struct Look :: pub flags: LookFlags
 look.rs: struct Look :: pub post: Post
@@ -991,6 +1167,7 @@ look.rs: impl Look :: pub fn realistic() -> Look
 look.rs: impl Look :: pub fn teaching(flags: LookFlags) -> Look
 look.rs: impl Look :: pub fn with_auto_exposure(mut self, auto_exposure: AutoExposure) -> Look
 look.rs: impl Look :: pub fn with_render_scale(mut self, scale: f64) -> Look
+look.rs: impl Look :: pub fn for_tier(mut self, tier: DeviceTier) -> Look
 look.rs: impl Look :: pub fn apply(&self, scene: &mut Scene, pipeline: &mut HdrPipeline)
 look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &Level, pipeline: &mut HdrPipeline)
 look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
@@ -1017,6 +1194,47 @@ ltc.rs: pub fn ltc_ggx(point: Vec3, normal: Vec3, view: Vec3, rect_center: Vec3,
 ltc.rs: pub fn tube_ribbon_axes(point: Vec3, center: Vec3, axis: Vec3, half_length: f64, radius: f64) -> (Vec3, Vec3)
 ltc.rs: pub fn pack_rect_up_angle(right: Vec3, up: Vec3) -> f64
 ltc.rs: pub fn unpack_rect_up(right: Vec3, phi: f64) -> Vec3
+luminaire/presets.rs: impl Luminaire :: pub const fn house_linen_drum() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn tapered_linen_pendant() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn bankers_lamp() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn bare_a19() -> Luminaire
+luminaire/presets.rs: pub fn cc0_sample_profiles() -> [(&'static str, IesProfile); 4]
+luminaire.rs: pub use presets::cc0_sample_profiles
+luminaire.rs: pub enum BulbSpectrum
+luminaire.rs: BulbSpectrum :: Incandescent(f64)
+luminaire.rs: BulbSpectrum :: WhiteLed(f64)
+luminaire.rs: BulbSpectrum :: Candle
+luminaire.rs: impl BulbSpectrum :: pub fn spectrum(self) -> Spectrum
+luminaire.rs: pub struct Bulb
+luminaire.rs: struct Bulb :: pub lumens: f64
+luminaire.rs: struct Bulb :: pub spectrum: BulbSpectrum
+luminaire.rs: pub struct Fabric
+luminaire.rs: struct Fabric :: pub transmittance: f64
+luminaire.rs: struct Fabric :: pub reflectance: f64
+luminaire.rs: struct Fabric :: pub tint_bands: Bands
+luminaire.rs: impl Fabric :: pub const fn linen() -> Fabric
+luminaire.rs: impl Fabric :: pub const fn opal_glass() -> Fabric
+luminaire.rs: impl Fabric :: pub const fn green_cased_glass() -> Fabric
+luminaire.rs: pub enum Shade
+luminaire.rs: Shade :: Bare
+luminaire.rs: Shade :: Drum
+luminaire.rs: Shade :: CasedGlassHood
+luminaire.rs: pub struct Luminaire
+luminaire.rs: struct Luminaire :: pub bulb: Bulb
+luminaire.rs: struct Luminaire :: pub shade: Shade
+luminaire.rs: impl Luminaire :: pub fn cutoff_angle_deg(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn output_lumens(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn shade_luminance_cd_m2(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn light_spectrum(&self) -> Spectrum
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_tint(&self) -> [f32; 3]
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_strength(&self, ev100: f64) -> f32
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_pair(&self, ev100: f64) -> ([f32; 3], f32)
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_tint(&self) -> [f32; 3]
+luminaire.rs: impl Luminaire :: pub fn bulb_luminance_cd_m2(&self, radius_m: f64) -> f64
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_strength(&self, radius_m: f64, ev100: f64) -> f32
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_pair(&self, radius_m: f64, ev100: f64) -> ([f32; 3], f32)
+luminaire.rs: impl Luminaire :: pub fn profile(&self) -> IesProfile
+luminaire.rs: impl Luminaire :: pub fn profile_named(&self, name: &str) -> IesProfile
 material_cache.rs: pub struct CachedMaps
 material_cache.rs: struct CachedMaps :: pub maps: Maps
 material_cache.rs: struct CachedMaps :: pub tile_metres: f64
@@ -1037,6 +1255,42 @@ material_cache.rs: impl MaterialCache :: pub fn material(&mut self, scene: &mut 
 material_cache.rs: impl MaterialCache :: pub fn material_triplanar(&mut self, scene: &mut Scene, id: &str, finish: Finish, wetness: f64, seed: u64) -> Result<Material, MaterialError>
 material_cache.rs: impl MaterialCache :: pub fn floorboards(&mut self, scene: &mut Scene, finish: Finish, wetness: f64, seed: u64, triplanar: bool) -> Result<Material, MaterialError>
 material_cache.rs: impl MaterialCache :: pub fn pine_floorboards(&mut self, scene: &mut Scene, finish: Finish, wetness: f64, seed: u64, triplanar: bool) -> Result<Material, MaterialError>
+meadow/cover.rs: pub fn estimate_meadow_cover(mesh: &Mesh, transforms: &[InstanceTransform], origin_xz: [f64; 2], span_xz: [f64; 2], elevation_rad: f64, ray_count: usize, seed: u64) -> f64
+meadow/mesh.rs: pub fn build_blade_clump_mesh(blades: u32, segments: u32) -> Mesh
+meadow/mesh.rs: pub fn build_blade_clump_mesh_shaped(blades: u32, segments: u32, width_ratio: f64, clump_radius_ratio: f64) -> Mesh
+meadow/scatter.rs: pub fn scatter_meadow(spec: &MeadowSpec, height_at: impl Fn(f64, f64) -> f64, exclusions: &[MeadowExclusion]) -> Vec<InstanceTransform>
+meadow.rs: pub use cover::estimate_meadow_cover
+meadow.rs: pub use mesh::{build_blade_clump_mesh, build_blade_clump_mesh_shaped}
+meadow.rs: pub use scatter::scatter_meadow
+meadow.rs: pub const DEFAULT_GRASS_THIN_START: f64 = 28.0
+meadow.rs: pub const DEFAULT_BLADE_WIDTH_RATIO: f64 = 0.082
+meadow.rs: pub const DEFAULT_CLUMP_RADIUS_RATIO: f64 = 0.55
+meadow.rs: pub struct MeadowExclusion
+meadow.rs: struct MeadowExclusion :: pub center_xz: [f64; 2]
+meadow.rs: struct MeadowExclusion :: pub radius: f64
+meadow.rs: impl MeadowExclusion :: pub const fn new(x: f64, z: f64, radius: f64) -> Self
+meadow.rs: impl MeadowExclusion :: pub fn contains(&self, x: f64, z: f64) -> bool
+meadow.rs: pub struct MeadowSpec
+meadow.rs: struct MeadowSpec :: pub origin_xz: [f64; 2]
+meadow.rs: struct MeadowSpec :: pub span_xz: [f64; 2]
+meadow.rs: struct MeadowSpec :: pub target_cover: f64
+meadow.rs: struct MeadowSpec :: pub view_elevation_rad: f64
+meadow.rs: struct MeadowSpec :: pub blade_width_m: [f64; 2]
+meadow.rs: struct MeadowSpec :: pub blade_height_m: [f64; 2]
+meadow.rs: struct MeadowSpec :: pub blades_per_clump: u32
+meadow.rs: struct MeadowSpec :: pub clump_radius_m: f64
+meadow.rs: struct MeadowSpec :: pub children_per_parent: u32
+meadow.rs: struct MeadowSpec :: pub max_instances: usize
+meadow.rs: struct MeadowSpec :: pub base_tint: [f32; 3]
+meadow.rs: struct MeadowSpec :: pub dry_tip_fraction: f32
+meadow.rs: struct MeadowSpec :: pub seed: u64
+meadow.rs: impl MeadowSpec :: pub fn area_m2(&self) -> f64
+meadow.rs: impl MeadowSpec :: pub fn mean_blade_width_m(&self) -> f64
+meadow.rs: impl MeadowSpec :: pub fn mean_blade_height_m(&self) -> f64
+meadow.rs: impl MeadowSpec :: pub fn blade_projected_area(&self, elevation_rad: f64) -> f64
+meadow.rs: impl MeadowSpec :: pub fn beer_lambert_cover(&self, blades_per_m2: f64, elevation_rad: f64) -> f64
+meadow.rs: impl MeadowSpec :: pub fn density_for_cover(&self, cover: f64, elevation_rad: f64) -> f64
+meadow.rs: impl MeadowSpec :: pub fn clump_count(&self) -> usize
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
 media.rs: struct DensityVolume :: pub min: Vec3
@@ -1068,7 +1322,21 @@ media.rs: struct Froxels :: pub far: f64
 media.rs: pub const FROXEL_TILE: u32 = 8
 media.rs: pub const FROXEL_SLICES: u32 = 48
 media.rs: pub const FROXEL_NEAR: f64 = 0.1
+media.rs: pub const FROXEL_VOL_COLUMNS: u32 = 160
+media.rs: pub const FROXEL_VOL_ROWS: u32 = 90
+media.rs: pub const FROXEL_VOL_SLICES: u32 = 64
+media.rs: pub const FROXEL_ATLAS_TILES_X: u32 = 8
+media.rs: pub const FROXEL_ATLAS_TILES_Y: u32 = 8
+media.rs: pub const FROXEL_ATLAS_WIDTH: u32 = FROXEL_VOL_COLUMNS * FROXEL_ATLAS_TILES_X
+media.rs: pub const FROXEL_ATLAS_HEIGHT: u32 = FROXEL_VOL_ROWS * FROXEL_ATLAS_TILES_Y
 media.rs: impl Froxels :: pub fn new(width: u32, height: u32, far: f64) -> Froxels
+media.rs: impl Froxels :: pub fn volume(far: f64) -> Froxels
+media.rs: impl Froxels :: pub fn atlas_tiles(&self) -> (u32, u32)
+media.rs: impl Froxels :: pub fn atlas_size(&self) -> (u32, u32)
+media.rs: impl Froxels :: pub fn atlas_uniform(&self) -> [f32; 4]
+media.rs: impl Froxels :: pub fn atlas_uv(&self, column: f64, row: f64, slice: u32) -> [f64; 2]
+media.rs: impl Froxels :: pub fn slice_bounds(&self, slice: u32) -> (f64, f64)
+media.rs: impl Froxels :: pub fn depth_to_slice(&self, depth: f64) -> f64
 media.rs: impl Froxels :: pub fn slice_depth(&self, k: f64) -> f64
 media.rs: impl Froxels :: pub fn count(&self) -> u64
 media.rs: pub struct Scatter
@@ -1109,6 +1377,24 @@ media.rs: struct ScatterRgb :: pub transmittance: [f64; 3]
 media.rs: impl ScatterRgb :: pub const CLEAR: ScatterRgb = ScatterRgb
 media.rs: impl ScatterRgb :: pub fn apply(&self, surface: [f64; 3]) -> [f64; 3]
 media.rs: pub fn march_atmosphere(medium: &Medium, atmosphere: Option<&Atmosphere>, froxels: &Froxels, eye: Vec3, dir: Vec3, depth: f64, jitter: f64, local_source: impl Fn(Vec3) -> [f64; 3]) -> ScatterRgb
+media.rs: pub use crate::froxel_volume::{froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume}
+media_temporal.rs: pub const FROXEL_HISTORY_WEIGHT: f32 = 0.9
+media_temporal.rs: pub const FROXEL_TELEPORT_DISTANCE_M: f64 = 2.5
+media_temporal.rs: pub struct FroxelFrame
+media_temporal.rs: struct FroxelFrame :: pub reproject: Mat4
+media_temporal.rs: struct FroxelFrame :: pub prev_eye: Vec3
+media_temporal.rs: struct FroxelFrame :: pub jitter: f32
+media_temporal.rs: struct FroxelFrame :: pub history_weight: f32
+media_temporal.rs: struct FroxelFrame :: pub read: u32
+media_temporal.rs: struct FroxelFrame :: pub write: u32
+media_temporal.rs: impl FroxelFrame :: pub fn temporal_uniform(&self) -> [f32; 4]
+media_temporal.rs: pub struct FroxelHistory
+media_temporal.rs: impl FroxelHistory :: pub fn new() -> FroxelHistory
+media_temporal.rs: impl FroxelHistory :: pub fn reset(&mut self)
+media_temporal.rs: impl FroxelHistory :: pub fn frame(&self) -> u64
+media_temporal.rs: impl FroxelHistory :: pub fn begin(&mut self, view_proj: &Mat4, eye: Vec3, origin: Vec3, width: u32, height: u32, near: f64, far: f64) -> FroxelFrame
+media_temporal.rs: impl FroxelHistory :: pub fn begin_with_inv(&mut self, view_proj: &Mat4, inv_view_proj: Option<&Mat4>, eye: Vec3, origin: Vec3, width: u32, height: u32, near: f64, far: f64) -> FroxelFrame
+media_temporal.rs: pub fn blend_froxel_sample(current: FroxelSample, history: Option<FroxelSample>, history_weight: f32) -> FroxelSample
 mesh.rs: pub const VERTEX_STRIDE: usize = 6
 mesh.rs: pub const SURFACE_STRIDE: usize = 6
 mesh.rs: pub struct Mesh
@@ -1207,6 +1493,49 @@ ocean_spray.rs: impl OceanSprayField :: pub fn is_empty(&self) -> bool
 ocean_spray.rs: impl OceanSprayField :: pub fn particles(&self) -> &[OceanSprayParticle]
 ocean_spray.rs: impl OceanSprayField :: pub fn clear(&mut self)
 ocean_spray.rs: impl OceanSprayField :: pub fn step(&mut self, anchor_xz: [f64; 2], wind_dir: f64, wind_speed: f64, dt: f64, sample_foam: impl Fn(f64, f64) -> f64, sample_height: impl Fn(f64, f64) -> f64, out_offsets: &mut Vec<Vec3>)
+outdoor_ground.rs: pub struct GroundField<'a>
+outdoor_ground.rs: struct GroundField :: pub width: usize
+outdoor_ground.rs: struct GroundField :: pub depth: usize
+outdoor_ground.rs: struct GroundField :: pub origin_x: f64
+outdoor_ground.rs: struct GroundField :: pub origin_z: f64
+outdoor_ground.rs: struct GroundField :: pub span_x: f64
+outdoor_ground.rs: struct GroundField :: pub span_z: f64
+outdoor_ground.rs: struct GroundField :: pub values: &'a [f32]
+outdoor_ground.rs: struct GroundField :: pub outside: Option<f32>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub const fn new(width: usize, depth: usize, origin_x: f64, origin_z: f64, span_x: f64, span_z: f64, values: &'a [f32]) -> GroundField<'a>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub const fn with_outside(mut self, outside: Option<f32>) -> GroundField<'a>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub fn sample(&self, x: f64, z: f64) -> f32
+outdoor_ground.rs: pub struct GroundLayers<'a>
+outdoor_ground.rs: struct GroundLayers :: pub heightfield: &'a dyn Heightfield
+outdoor_ground.rs: struct GroundLayers :: pub snow_depth: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub burned_fraction: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub wetness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub lava_temperature: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub lava_thickness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub ice_thickness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub firn_fraction: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub sand_cover: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub flow: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub sediment: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub base_moisture: f32
+outdoor_ground.rs: struct GroundLayers :: pub base_basalt: f32
+outdoor_ground.rs: struct GroundLayers :: pub elevation_scale: f32
+outdoor_ground.rs: struct GroundLayers :: pub elevation_offset: f32
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn new(heightfield: &'a dyn Heightfield) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_snow_depth(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_burned_fraction(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_wetness(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_lava_temperature(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_lava_thickness(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_glacier_ice(mut self, thickness: GroundField<'a>, firn: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_sand_cover(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_baseline(mut self, moisture: f32, basalt: f32) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_elevation_mapping(mut self, scale: f32, offset: f32) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn sample_fields_at(&self, x: f64, z: f64, spacing: f64) -> GroundFieldSample
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn evaluate_at(&self, x: f64, z: f64, spacing: f64) -> GroundLayerWeights
+outdoor_ground.rs: pub fn attach_layered_ground(scene: &mut Scene, cfg: ClipmapConfig, world_size: f64, triplanar_scale: f32, atlas_tile: u32, detail_size: u32, seed: u64) -> (TextureId, TextureId, TextureId)
+outdoor_ground.rs: pub fn build_outdoor_sky_ibl(ambient_lux: f64, sky_color: [f32; 3], version: u64) -> SkyIbl
+outdoor_ground.rs: pub fn apply_outdoor_atmosphere(scene: &mut Scene, sun_dir: Vec3, sun_lux: f64, sun_color: [f32; 3], sky_lux: f64, sky_color: [f32; 3], tau_r: [f64; 3], tau_a: [f64; 3], turbidity: f64, ev100: f64, ibl_version: u64)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
 pathtrace.rs: pub use crate::trace::{balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -1237,6 +1566,7 @@ photometry.rs: impl IesProfile :: pub fn candela_at(&self, vertical_rad: f64, ho
 photometry.rs: impl IesProfile :: pub fn total_lumens(&self) -> f64
 photometry.rs: impl IesProfile :: pub fn normalized_multiplier(&self, vertical_rad: f64, horizontal_rad: f64) -> f64
 photometry.rs: impl IesProfile :: pub fn bake_polar_row(&self, samples: usize) -> Vec<f32>
+photometry.rs: impl IesProfile :: pub fn to_lm63(&self) -> String
 photometry.rs: impl IesProfile :: pub fn bare_bulb() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn drum_shade() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn downlight() -> IesProfile
@@ -1244,6 +1574,12 @@ photometry.rs: impl IesProfile :: pub fn desk_lamp() -> IesProfile
 photometry.rs: pub fn profile_for_gltf_tag(tag: &str) -> Option<IesProfile>
 physical_camera.rs: pub const MIN_FOCUS_M: f64 = 0.25
 physical_camera.rs: pub const FULL_FRAME_SENSOR_MM: f64 = 36.0
+physical_camera.rs: pub const BASE_ISO: f64 = 100.0
+physical_camera.rs: pub const MAX_ISO: f64 = 25_600.0
+physical_camera.rs: pub enum ExposureMode
+physical_camera.rs: ExposureMode :: Manual = 0
+physical_camera.rs: ExposureMode :: AperturePriority = 1
+physical_camera.rs: impl ExposureMode :: pub fn from_u32(v: u32) -> ExposureMode
 physical_camera.rs: pub struct PhysicalCamera
 physical_camera.rs: struct PhysicalCamera :: pub focal_length_mm: f64
 physical_camera.rs: struct PhysicalCamera :: pub sensor_mm: f64
@@ -1251,6 +1587,13 @@ physical_camera.rs: struct PhysicalCamera :: pub f_number: f64
 physical_camera.rs: struct PhysicalCamera :: pub shutter_s: f64
 physical_camera.rs: struct PhysicalCamera :: pub iso: f64
 physical_camera.rs: struct PhysicalCamera :: pub focus_m: f64
+physical_camera.rs: struct PhysicalCamera :: pub exposure_mode: ExposureMode
+physical_camera.rs: struct PhysicalCamera :: pub blades: u8
+physical_camera.rs: struct PhysicalCamera :: pub blade_roundness: f64
+physical_camera.rs: impl PhysicalCamera :: pub fn handheld_limit_s(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn meter(&mut self, ev100: f64)
+physical_camera.rs: impl PhysicalCamera :: pub fn airy_diameter_um(&self, lambda_nm: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn spike_count(&self) -> u8
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_x(&self) -> f64
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_x_deg(&self) -> f64
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_y(&self, aspect: f64) -> f64
@@ -1290,6 +1633,13 @@ pipeline.rs: pub const MOTION_LIT_TARGET: u32 = 38
 pipeline.rs: pub const DOF_HALF_TARGET: u32 = 39
 pipeline.rs: pub const DOF_BOKEH_TARGET: u32 = 40
 pipeline.rs: pub const DOF_LIT_TARGET: u32 = 41
+pipeline.rs: pub const GLARE_TARGET: u32 = 43
+pipeline.rs: pub const AIR_FROXEL_TARGET_A: u32 = 44
+pipeline.rs: pub const AIR_FROXEL_TARGET_B: u32 = 45
+pipeline.rs: pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_FROXEL_TARGET_B]
+pipeline.rs: pub const AIR_INTEGRATED_TARGET: u32 = 46
+pipeline.rs: pub const CAUSTIC_MAP_TARGET: u32 = 44
+pipeline.rs: pub const CAUSTIC_MAP_SIZE: u32 = 512
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -1305,6 +1655,7 @@ pipeline.rs: struct CameraPost :: pub dof: bool
 pipeline.rs: struct CameraPost :: pub motion_blur: bool
 pipeline.rs: struct CameraPost :: pub vignette: bool
 pipeline.rs: struct CameraPost :: pub grain: bool
+pipeline.rs: struct CameraPost :: pub glare_share: f32
 pipeline.rs: struct CameraPost :: pub chromatic_aberration: f32
 pipeline.rs: struct CameraPost :: pub grading: GradingPreset
 pipeline.rs: struct CameraPost :: pub frame_dt_s: f64
@@ -1319,9 +1670,11 @@ pipeline.rs: struct Post :: pub glow: f32
 pipeline.rs: struct Post :: pub taa: bool
 pipeline.rs: struct Post :: pub vision: bool
 pipeline.rs: struct Post :: pub camera: CameraPost
+pipeline.rs: struct Post :: pub air: bool
 pipeline.rs: impl Post :: pub fn filmic() -> Post
 pipeline.rs: impl Post :: pub const fn with_taa(mut self, on: bool) -> Post
 pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
+pipeline.rs: impl Post :: pub const fn with_air(mut self, on: bool) -> Post
 pipeline.rs: pub struct HdrPipeline
 pipeline.rs: struct HdrPipeline :: pub width: u32
 pipeline.rs: struct HdrPipeline :: pub height: u32
@@ -1336,6 +1689,8 @@ pipeline.rs: impl HdrPipeline :: pub fn begin_with(&self, gi: bool, out: &mut Co
 pipeline.rs: impl HdrPipeline :: pub fn finish(&self, post: &Post, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_with(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn air_inject_pass(&self, froxels: &Froxels, frame: &FroxelFrame, reproject: &[f32; 16], out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn air_integrate_pass(&self, froxels: &Froxels, injected_target: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn air_march_pass(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32
@@ -1362,7 +1717,9 @@ pipeline.rs: impl HdrPipeline :: pub fn dof_passes(&self, source: u32, dof_unifo
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera_with_weather(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], lens_rain: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn glare_active(post: &Post) -> bool
 portals.rs: pub struct CellId(pub usize)
+portals.rs: pub const OUTSIDE_CELL: CellId = CellId(usize::MAX)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
 portals.rs: pub const DOORWAY_REACH: f64 = 0.3
 portals.rs: pub struct Cell
@@ -1373,10 +1730,12 @@ portals.rs: struct Portal :: pub a: CellId
 portals.rs: struct Portal :: pub b: CellId
 portals.rs: struct Portal :: pub polygon: Vec<Vec3>
 portals.rs: struct Portal :: pub open: bool
+portals.rs: impl Portal :: pub fn is_exterior(&self) -> bool
 portals.rs: impl Portal :: pub fn other(&self, from: CellId) -> Option<CellId>
 portals.rs: pub struct Level
 portals.rs: struct Level :: pub cells: Vec<Cell>
 portals.rs: struct Level :: pub portals: Vec<Portal>
+portals.rs: struct Level :: pub outside_nodes: Vec<NodeId>
 portals.rs: pub struct Visit
 portals.rs: struct Visit :: pub cell: CellId
 portals.rs: struct Visit :: pub frustum: Frustum
@@ -1387,6 +1746,8 @@ portals.rs: struct Visibility :: pub visits: Vec<Visit>
 portals.rs: struct Visibility :: pub nodes: Vec<bool>
 portals.rs: struct Visibility :: pub cells: Vec<bool>
 portals.rs: struct Visibility :: pub lights: Vec<usize>
+portals.rs: struct Visibility :: pub outside: bool
+portals.rs: struct Visibility :: pub outside_frustums: Vec<Frustum>
 portals.rs: impl Visibility :: pub fn cell_count(&self) -> usize
 portals.rs: impl Visibility :: pub fn node_count(&self) -> usize
 portals.rs: impl Visibility :: pub fn portals_traversed(&self) -> usize
@@ -1394,14 +1755,16 @@ portals.rs: impl Visibility :: pub fn frustum_only(scene: &Scene, frustum: &Frus
 portals.rs: impl Level :: pub fn new() -> Level
 portals.rs: impl Level :: pub fn add_cell(&mut self, bounds: Aabb) -> CellId
 portals.rs: impl Level :: pub fn add_portal(&mut self, a: CellId, b: CellId, polygon: Vec<Vec3>) -> usize
+portals.rs: impl Level :: pub fn add_exterior_portal(&mut self, cell: CellId, polygon: Vec<Vec3>) -> usize
 portals.rs: impl Level :: pub fn place(&mut self, cell: CellId, node: NodeId)
+portals.rs: impl Level :: pub fn place_outside(&mut self, node: NodeId)
 portals.rs: impl Level :: pub fn cell_at(&self, p: Vec3) -> Option<CellId>
 portals.rs: impl Level :: pub fn visibility(&self, scene: &Scene, eye: Vec3, view: &Frustum) -> Visibility
-portals.rs: impl Level :: pub fn light_reach(&self, light: &LightSource) -> Vec<bool>
-portals.rs: impl Level :: pub fn lights_in_cell(&self, scene: &Scene, cell: CellId) -> usize
-portals.rs: impl Level :: pub fn frame_lights(&self, scene: &Scene, eye: Vec3, seen: &[bool]) -> Vec<usize>
-portals.rs: impl Level :: pub fn segment_clear(&self, from: Vec3, to: Vec3) -> bool
 portals.rs: pub fn view_frustum(view_projection: &Mat4) -> Frustum
+portals_query.rs: impl Level :: pub fn light_reach(&self, light: &LightSource) -> Vec<bool>
+portals_query.rs: impl Level :: pub fn lights_in_cell(&self, scene: &Scene, cell: CellId) -> usize
+portals_query.rs: impl Level :: pub fn frame_lights(&self, scene: &Scene, eye: Vec3, seen: &[bool]) -> Vec<usize>
+portals_query.rs: impl Level :: pub fn segment_clear(&self, from: Vec3, to: Vec3) -> bool
 probes/atlas.rs: impl Probes :: pub fn atlas_size(&self) -> (u32, u32)
 probes/atlas.rs: impl Probes :: pub fn write_texels(&self, out: &mut Vec<f32>)
 probes/atlas.rs: impl Probes :: pub fn uniforms(&self) -> [[f32; 4]; 3]
@@ -1614,6 +1977,7 @@ scanned_material.rs: struct ScannedSet :: pub detail_strength: f32
 scanned_material.rs: struct ScannedSet :: pub macro_variation: f32
 scanned_material.rs: struct ScannedSet :: pub stochastic: u8
 scanned_material.rs: struct ScannedSet :: pub albedo_tint: [f32; 3]
+scanned_material.rs: struct ScannedSet :: pub max_tier: u32
 scanned_material.rs: pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet>
 scanned_material.rs: pub struct TextureBinding
 scanned_material.rs: struct TextureBinding :: pub albedo: TextureId
@@ -1625,6 +1989,7 @@ scanned_material.rs: struct TextureBinding :: pub seed: u64
 scanned_material.rs: struct TextureBinding :: pub initial_size: u32
 scanned_material.rs: struct TextureBinding :: pub target_size: u32
 scanned_material.rs: struct TextureBinding :: pub tile_metres: f64
+scanned_material.rs: struct TextureBinding :: pub max_tier: u32
 scanned_material.rs: pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String
 scanned_material.rs: pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Texture, Texture)
 scanned_material.rs: pub fn set_scene_surface_detail(nodes: &mut [Node], saved: &mut Vec<(f32, f32, u8)>, enabled: bool)
@@ -1670,6 +2035,9 @@ scene.rs: struct Material :: pub snow: [f32; 4]
 scene.rs: struct Material :: pub weather: MaterialWeather
 scene.rs: struct Material :: pub alpha_cutoff: f32
 scene.rs: struct Material :: pub double_sided: bool
+scene.rs: struct Material :: pub wear_bare: [f32; 3]
+scene.rs: struct Material :: pub wear_tint: [f32; 3]
+scene.rs: struct Material :: pub wear_family: Option<simbiguity_texture::WearFamily>
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -1753,6 +2121,8 @@ scene.rs: impl Material :: pub fn with_thickness(mut self, thickness: f32) -> Ma
 scene.rs: impl Material :: pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material
 scene.rs: impl Material :: pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Material
 scene.rs: impl Material :: pub const fn with_double_sided(mut self, double_sided: bool) -> Material
+scene.rs: impl Material :: pub const fn with_wear_family(mut self, family: simbiguity_texture::WearFamily) -> Material
+scene.rs: impl Material :: pub const fn with_wear_targets(mut self, bare: [f32; 3], tint: [f32; 3]) -> Material
 scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
 scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
@@ -1767,6 +2137,7 @@ scene.rs: struct Node :: pub visible: bool
 scene.rs: struct Node :: pub pick: Option<u32>
 scene.rs: struct Node :: pub lod: Vec<LodLevel>
 scene.rs: struct Node :: pub baked_lightmap: bool
+scene.rs: struct Node :: pub bone_palette: Option<BonePaletteId>
 scene.rs: impl Node :: pub fn is_dynamic(&self) -> bool
 scene.rs: pub struct LodLevel
 scene.rs: struct LodLevel :: pub mesh: MeshId
@@ -1816,6 +2187,7 @@ scene.rs: struct GrassLayer :: pub material: Material
 scene.rs: struct GrassLayer :: pub origin_xz: [f64; 2]
 scene.rs: struct GrassLayer :: pub span_xz: [f64; 2]
 scene.rs: struct GrassLayer :: pub max_bend: f32
+scene.rs: struct GrassLayer :: pub thin_start: f64
 scene.rs: struct GrassLayer :: pub grid_width: u32
 scene.rs: struct GrassLayer :: pub grid_height: u32
 scene.rs: struct GrassLayer :: pub bend_texels: Vec<u32>
@@ -1876,6 +2248,7 @@ scene.rs: struct Scene :: pub probes: Option<Probes>
 scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
+scene.rs: struct Scene :: pub caustics: Option<crate::trace::caustic_map::CausticConfig>
 scene.rs: struct Scene :: pub render_scale: f64
 scene.rs: struct Scene :: pub shadow_cascade_size: u32
 scene.rs: struct Scene :: pub ies_profiles: Vec<IesProfile>
@@ -1883,6 +2256,9 @@ scene.rs: struct Scene :: pub ies_version: u64
 scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
 scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
+scene.rs: struct Scene :: pub mesh_wear: Vec<Vec<u8>>
+scene.rs: struct Scene :: pub mesh_skin_weights: Vec<Vec<f32>>
+scene.rs: struct Scene :: pub bone_palettes: Vec<BonePalette>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
 scene.rs: struct Scene :: pub texture_bindings: Vec<crate::catalog_material::TextureBinding>
 scene.rs: struct Scene :: pub upload_textures_in_frame: bool
@@ -1893,6 +2269,7 @@ scene.rs: struct Daylight :: pub sun_lux: f64
 scene.rs: struct Daylight :: pub sun_color: [f32; 3]
 scene.rs: struct Daylight :: pub ambient_lux: f64
 scene.rs: impl Scene :: pub fn new() -> Scene
+scene.rs: impl Scene :: pub fn update_caustic_frame(&mut self, resolution: u32) -> bool
 scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> usize
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn bump_mesh_version(&mut self, mesh: MeshId)
@@ -1907,7 +2284,17 @@ scene.rs: impl Scene :: pub fn add_ies_profile(&mut self, profile: IesProfile) -
 scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn mesh_lightmap_uvs(&self, mesh: MeshId) -> &[f32]
 scene.rs: impl Scene :: pub fn set_mesh_lightmap_uvs(&mut self, mesh: MeshId, uvs: Vec<f32>)
+scene.rs: impl Scene :: pub fn mesh_wear(&self, mesh: MeshId) -> &[u8]
+scene.rs: impl Scene :: pub fn set_mesh_wear(&mut self, mesh: MeshId, wear: Vec<u8>)
+scene.rs: impl Scene :: pub fn has_wear(&self) -> bool
+scene.rs: impl Scene :: pub fn add_skinned_mesh(&mut self, mesh: Mesh, skin: Vec<f32>) -> MeshId
+scene.rs: impl Scene :: pub fn mesh_skin_weights(&self, mesh: MeshId) -> &[f32]
+scene.rs: impl Scene :: pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, skin: Vec<f32>)
+scene.rs: impl Scene :: pub fn add_bone_palette(&mut self, palette: BonePalette) -> BonePaletteId
+scene.rs: impl Scene :: pub fn set_bone_palette(&mut self, id: BonePaletteId, palette: BonePalette)
+scene.rs: impl Scene :: pub fn bone_palette(&self, id: BonePaletteId) -> Option<&BonePalette>
 scene.rs: impl Scene :: pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId
+scene.rs: impl Scene :: pub fn add_skinned_node(&mut self, mesh: MeshId, transform: Mat4, material: Material, palette: BonePaletteId) -> NodeId
 scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
 scene.rs: impl Scene :: pub fn world_bounds(&self, id: NodeId) -> Aabb
@@ -2033,6 +2420,7 @@ shadow_pass.rs: struct ShadowAllocation :: pub score: f64
 shadow_pass.rs: pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64
 shadow_pass.rs: pub fn allocate_shadow_budget(scene: &Scene, eye: Vec3, bounds: &Aabb, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> (Vec<ShadowAllocation>, Vec<usize>)
 shadow_pass.rs: pub fn casts_shadow(n: &Node) -> bool
+shadow_pass.rs: pub fn casts_shadow_for(n: &Node, has_caustic_map: bool) -> bool
 shadow_pass.rs: pub struct Shadows
 shadow_pass.rs: struct Shadows :: pub count: usize
 shadow_pass.rs: struct Shadows :: pub light: [usize; MAX_SHADOWS]
@@ -2048,6 +2436,34 @@ shadow_pass.rs: impl Shadows :: pub fn encode_cached(&self, scene: &Scene, opaqu
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer)
 shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64
+skinning.rs: pub const MAX_BONES: usize = 32
+skinning.rs: pub const MAX_INFLUENCES: usize = 4
+skinning.rs: pub const SKIN_STRIDE: usize = 8
+skinning.rs: pub const IDENTITY_MAT4_F32: [f32; 16] = [
+skinning.rs: pub struct BonePaletteId(pub usize)
+skinning.rs: pub struct SkinVertex
+skinning.rs: struct SkinVertex :: pub joints: [u16; MAX_INFLUENCES]
+skinning.rs: struct SkinVertex :: pub weights: [f32; MAX_INFLUENCES]
+skinning.rs: impl SkinVertex :: pub fn new(joints: [u16; MAX_INFLUENCES], weights: [f32; MAX_INFLUENCES]) -> Self
+skinning.rs: impl SkinVertex :: pub fn rigid(joint: u16) -> Self
+skinning.rs: impl SkinVertex :: pub fn blend2(joint_a: u16, joint_b: u16, weight_b: f32) -> Self
+skinning.rs: pub fn normalise_weights(weights: [f32; MAX_INFLUENCES]) -> [f32; MAX_INFLUENCES]
+skinning.rs: pub fn pack_skin_buffer(vertices: &[SkinVertex]) -> Vec<f32>
+skinning.rs: pub struct BonePalette
+skinning.rs: struct BonePalette :: pub matrices: Vec<[f32; 16]>
+skinning.rs: impl BonePalette :: pub fn identity(bone_count: usize) -> Self
+skinning.rs: impl BonePalette :: pub fn from_mat4s(mats: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn from_world_and_inv_bind(world: &[Mat4], inv_bind: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn from_world_and_bind(world: &[Mat4], bind: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn len(&self) -> usize
+skinning.rs: impl BonePalette :: pub fn is_empty(&self) -> bool
+skinning.rs: impl BonePalette :: pub fn encode(&self, out: &mut CommandBuffer)
+skinning.rs: pub fn mat4_to_f32(m: &Mat4) -> [f32; 16]
+skinning.rs: pub fn invert_affine_mat4(m: &Mat4) -> Mat4
+skinning.rs: pub fn skin_vertex_cpu(pos: [f32; 3], normal: [f32; 3], joints: [u16; MAX_INFLUENCES], weights: [f32; MAX_INFLUENCES], palette: &BonePalette) -> ([f32; 3], [f32; 3])
+skinning.rs: pub fn skin_mesh_cpu(mesh: &Mesh, skin: &[f32], palette: &BonePalette) -> Mesh
+skinning.rs: pub fn max_vertex_displacement(a: &Mesh, b: &Mesh) -> f32
+skinning.rs: pub fn bone_segment_transform(top: Vec3, bottom: Vec3) -> Mat4
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
 spectral.rs: struct Spectral :: pub surfaces: alloc::vec::Vec<(NodeId, Bands)>
@@ -2059,6 +2475,22 @@ spectral.rs: impl Scene :: pub fn set_light_spectrum(&mut self, index: usize, li
 spectral.rs: impl Scene :: pub fn set_surface_reflectance(&mut self, node: NodeId, reflectance: &Spectrum)
 spectral.rs: impl Scene :: pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]>
 spectral.rs: impl Scene :: pub fn shade_spectral(&mut self) -> usize
+static_segments.rs: pub const MAIN_OPAQUE_SEGMENT_ID: u32 = 0
+static_segments.rs: pub const FLAT_SHADOW_SEGMENT_BASE: u32 = 16
+static_segments.rs: pub const POINT_SHADOW_SEGMENT_BASE: u32 = 32
+static_segments.rs: pub const CELL_SEGMENT_BASE: u32 = 1000
+static_segments.rs: pub fn hash_segment_words(words: &[u32]) -> u64
+static_segments.rs: pub fn frustum_planes_f32(vp: &Mat4) -> [[f32; 4]; 6]
+static_segments.rs: pub fn normalize_planes_f32(planes: &[[f64; 4]; 6]) -> [[f32; 4]; 6]
+static_segments.rs: pub struct StaticSegments
+static_segments.rs: struct StaticSegments :: pub gpu_driven: bool
+static_segments.rs: impl StaticSegments :: pub fn new() -> StaticSegments
+static_segments.rs: impl StaticSegments :: pub fn is_enabled(&self) -> bool
+static_segments.rs: impl StaticSegments :: pub fn set_enabled(&mut self, enabled: bool)
+static_segments.rs: impl StaticSegments :: pub fn invalidate(&mut self)
+static_segments.rs: impl StaticSegments :: pub fn last_hash(&self, id: u32) -> Option<u64>
+static_segments.rs: impl StaticSegments :: pub fn cached_count(&self) -> usize
+static_segments.rs: impl StaticSegments :: pub fn record_or_replay(&mut self, id: u32, out: &mut CommandBuffer, encode_body: impl FnOnce(&mut CommandBuffer)) -> bool
 subsurface.rs: pub fn burley_profile(r: f64, d: f64) -> f64
 subsurface.rs: pub fn burley_cdf(r: f64, d: f64) -> f64
 subsurface.rs: pub fn burley_cdf_inverse(u: f64, d: f64) -> f64
@@ -2193,12 +2625,16 @@ taa/sampling.rs: pub fn sample_catmull_rom(image: &[[f32; 3]], width: usize, hei
 taa/sampling.rs: pub fn linearize_depth(depth_01: f32, proj_a: f32, proj_b: f32) -> f32
 taa/sampling.rs: pub fn disocclusion_factor(expected_prev_z: f32, prev_z_2x2: [f32; 4]) -> f32
 taa/sampling.rs: pub fn dilate_closest_depth(depths: &[f32], width: usize, height: usize, cx: usize, cy: usize) -> (usize, usize, f32)
+taa/sampling.rs: pub fn velocity_feedback_blend(base_blend: f32, vel_px: f32) -> f32
+taa/sampling.rs: pub fn velocity_history_weight(base_blend: f32, vel_px: f32) -> f32
+taa/sampling.rs: pub fn upscale_proximity_weight(min_r2: f32, scale: f32, motion_t: f32) -> f32
+taa/sampling.rs: pub fn karis_luma_blend_motion(history: [f32; 3], current: [f32; 3], blend: f32, motion_t: f32) -> [f32; 3]
 taa/sampling.rs: pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3]
 taa/sampling.rs: pub fn rcas_sharpen(image: &[[f32; 3]], width: usize, height: usize, strength: f32) -> alloc::vec::Vec<[f32; 3]>
 taa/velocity.rs: pub fn node_screen_velocity(world: [f64; 3], view_proj: &Mat4, reproject: &Mat4, jitter: [f32; 2], render_size: [u32; 2], velocity_scale: f32) -> [f32; 2]
 taa.rs: pub use governor::{RenderScaleConfig, RenderScaleGovernor}
 taa.rs: pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams}
-taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb}
+taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, karis_luma_blend_motion, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, upscale_proximity_weight, velocity_feedback_blend, velocity_history_weight, ycocg_to_rgb}
 taa.rs: pub use velocity::node_screen_velocity
 taa.rs: pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0
 taa.rs: pub const DEFAULT_MIN_SCALE: f64 = 0.5
@@ -2217,6 +2653,8 @@ taa.rs: pub const DEFAULT_SHARPEN_NATIVE: f32 = 0.25
 taa.rs: pub const DEFAULT_SHARPEN_UPSCALED: f32 = 0.45
 taa.rs: pub const MIN_BLEND: f32 = 1.0 / 16.0
 taa.rs: pub const MOVING_BLEND: f32 = 0.1
+taa.rs: pub const VELOCITY_FEEDBACK_HALF_PX: f32 = 1.5
+taa.rs: pub const VELOCITY_FEEDBACK_MAX_BLEND: f32 = 0.85
 taa.rs: pub const HISTORY_TARGETS: [u32; 2] = [10, 11]
 taa.rs: pub fn halton(mut index: u64, base: u64) -> f64
 taa.rs: pub fn jitter_phase_count(render_width: u32, display_width: u32) -> u64
@@ -2234,6 +2672,7 @@ taa.rs: struct TaaFrame :: pub jitter: [f32; 2]
 taa.rs: struct TaaFrame :: pub depth_proj: [f32; 2]
 taa.rs: struct TaaFrame :: pub render_scale: f32
 taa.rs: impl TaaFrame :: pub const fn with_depth_proj(mut self, depth_proj: [f32; 2]) -> TaaFrame
+taa.rs: impl TaaFrame :: pub fn sharpen_strength(&self) -> f32
 taa.rs: pub struct TaaHistory
 taa.rs: impl TaaHistory :: pub fn new() -> TaaHistory
 taa.rs: impl TaaHistory :: pub fn reset(&mut self)
@@ -2243,6 +2682,8 @@ taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32,
 taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
 terrain_atlas.rs: pub fn bake_terrain_material_atlas(tile_size: u32, detail_size: u32, seed: u64) -> (Texture, Texture, Texture)
+terrain_material.rs: pub use crate::ground_layers::{eval_ground_layers, GroundFieldSample, GroundLayerWeights, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
+terrain_material.rs: pub use crate::outdoor_ground::{apply_outdoor_atmosphere, attach_layered_ground, build_outdoor_sky_ibl, GroundField, GroundLayers}
 terrain_material.rs: pub use crate::terrain_atlas::bake_terrain_material_atlas
 terrain_material.rs: pub const TERRAIN_LAYER_COUNT: usize = 8
 terrain_material.rs: pub const TERRAIN_LAYER_GRASS: usize = 0
@@ -2269,6 +2710,7 @@ terrain_material.rs: pub fn dominant_terrain_layer(sample: &TerrainCellSample) -
 terrain_material.rs: pub fn height_blend_weights(weights: &[f32; TERRAIN_LAYER_COUNT], heights: &[f32; TERRAIN_LAYER_COUNT], depth: f32) -> [f32; TERRAIN_LAYER_COUNT]
 terrain_material.rs: pub fn pack_splat_rgba(w: [f32; 4]) -> u32
 terrain_material.rs: pub fn terrain_far_surface(sample: &TerrainCellSample) -> ([f32; 3], f32)
+terrain_material.rs: pub fn pack_far_rgba(rgb: [f32; 3], rough: f32) -> u32
 terrain_material.rs: pub fn pack_far_ground_rgba(sample: &TerrainCellSample) -> u32
 texture_recipe.rs: pub enum TextureRecipe
 texture_recipe.rs: TextureRecipe :: Oak
@@ -2295,6 +2737,29 @@ texture_recipe.rs: impl TextureRecipe :: pub const fn key_name(self) -> &'static
 texture_recipe.rs: impl TextureRecipe :: pub fn from_catalog_id(id: &str) -> Option<TextureRecipe>
 texture_recipe.rs: impl TextureRecipe :: pub fn from_key(key: &str) -> Option<TextureRecipe>
 texture_recipe.rs: impl TextureRecipe :: pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+texture_residency.rs: pub const MIN_TIER: u32 = 64
+texture_residency.rs: pub const MAX_TIER: u32 = 2048
+texture_residency.rs: pub const DEFAULT_DETAIL_SIZE: u32 = 256
+texture_residency.rs: pub const DEMOTION_HYSTERESIS_FRAMES: u32 = 30
+texture_residency.rs: pub const DEFAULT_DESKTOP_BUDGET_BYTES: u64 = 48 * 1024 * 1024
+texture_residency.rs: pub const DEFAULT_MOBILE_BUDGET_BYTES: u64 = 16 * 1024 * 1024
+texture_residency.rs: pub struct ResidencyBudget
+texture_residency.rs: struct ResidencyBudget :: pub bytes: u64
+texture_residency.rs: struct ResidencyBudget :: pub bytes_per_texel_x4: u32
+texture_residency.rs: impl ResidencyBudget :: pub const fn new(bytes: u64, bytes_per_texel_x4: u32) -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn desktop() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn mobile() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn desktop_rgba8_fallback() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn mobile_rgba8_fallback() -> Self
+texture_residency.rs: pub fn mip_chain_texels(top_dim: u32) -> u64
+texture_residency.rs: pub fn tier_bytes(tier: u32, detail: u32, budget: &ResidencyBudget) -> u64
+texture_residency.rs: pub fn texel_need(tile_metres: f64, distance_m: f64, fov_y: f64, height_px: u32) -> f64
+texture_residency.rs: pub fn tier_for_need(need: f64, max_tier: u32) -> u32
+texture_residency.rs: pub struct TextureResidency
+texture_residency.rs: impl TextureResidency :: pub fn new() -> Self
+texture_residency.rs: impl TextureResidency :: pub fn requested_tiers(&self) -> &[u32]
+texture_residency.rs: impl TextureResidency :: pub fn settled_target_bytes(&self) -> u64
+texture_residency.rs: impl TextureResidency :: pub fn step(&mut self, scene: &Scene, eye: Vec3, fov_y: f64, height_px: u32, bindings: &[TextureBinding], budget: &ResidencyBudget) -> &[u32]
 tonemap.rs: pub use crate::brdf::exposure
 tonemap.rs: pub const GRADING_LUT_SIZE: u32 = 32
 tonemap.rs: pub enum GradingPreset
@@ -2348,12 +2813,61 @@ trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng
 trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
 trace/build.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
 trace/build.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
+trace/caustic_frame.rs: pub enum CausticTextureSlot
+trace/caustic_frame.rs: CausticTextureSlot :: SharedProjMap = 0
+trace/caustic_frame.rs: CausticTextureSlot :: Dedicated = 1
+trace/caustic_frame.rs: pub const fn caustic_texture_slot(has_clouds: bool, has_projector: bool) -> CausticTextureSlot
+trace/caustic_frame.rs: pub struct CausticFrame
+trace/caustic_frame.rs: struct CausticFrame :: pub sun_dir: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub u_axis: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub v_axis: Vec3
+trace/caustic_frame.rs: struct CausticFrame :: pub u_min: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub v_min: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub span_u: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub span_v: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub w_emit: f64
+trace/caustic_frame.rs: struct CausticFrame :: pub texels: u32
+trace/caustic_frame.rs: struct CausticFrame :: pub revision: u64
+trace/caustic_frame.rs: pub struct CausticConfig
+trace/caustic_frame.rs: struct CausticConfig :: pub resolution: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub photons_per_texel: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub seed: u32
+trace/caustic_frame.rs: struct CausticConfig :: pub frame: CausticFrame
+trace/caustic_frame.rs: impl CausticFrame :: pub fn fit(scene: &Scene, sun_dir: Vec3, texels: u32) -> Option<CausticFrame>
+trace/caustic_frame.rs: impl CausticFrame :: pub fn fit_trace(trace: &TraceScene, sun_dir: Vec3, texels: u32) -> Option<CausticFrame>
+trace/caustic_frame.rs: impl CausticFrame :: pub fn world_to_uv(&self, world_pos: Vec3) -> (f64, f64)
+trace/caustic_frame.rs: impl CausticFrame :: pub fn uv_to_emit_origin(&self, u: f64, v: f64) -> Vec3
+trace/caustic_frame.rs: impl CausticFrame :: pub fn cell_area(&self) -> f64
+trace/caustic_frame.rs: impl CausticFrame :: pub fn uniform_mat4(&self, floating_origin: Vec3, active_mode: f32) -> [f32; 16]
+trace/caustic_frame.rs: pub fn find_sun_direction(lights: &[LightSource]) -> Option<Vec3>
+trace/caustic_frame.rs: pub fn format_caustics_hud(active: bool, is_webgpu: bool, resolution: u32, rebuild_ms: Option<f64>) -> String
+trace/caustic_map.rs: pub use crate::trace::caustic_frame::{caustic_texture_slot, find_sun_direction, format_caustics_hud, CausticConfig, CausticFrame, CausticTextureSlot}
+trace/caustic_map.rs: pub const CAUSTIC_ACCUM_SCALE: u32 = 65_536
+trace/caustic_map.rs: pub const CAUSTIC_MAX_INTERFACES: usize = 8
+trace/caustic_map.rs: pub const DISPERSION_WAVELENGTHS_NM: [f64; 3] = [628.0, 550.0, 459.0]
+trace/caustic_map.rs: pub struct CausticPowerStats
+trace/caustic_map.rs: struct CausticPowerStats :: pub footprint_area: f64
+trace/caustic_map.rs: struct CausticPowerStats :: pub reflected: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub absorbed: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub escaped: [f64; 3]
+trace/caustic_map.rs: struct CausticPowerStats :: pub deposited: [f64; 3]
+trace/caustic_map.rs: pub struct CausticMap
+trace/caustic_map.rs: struct CausticMap :: pub frame: CausticFrame
+trace/caustic_map.rs: struct CausticMap :: pub photons_per_texel: u32
+trace/caustic_map.rs: struct CausticMap :: pub accum: Vec<u32>
+trace/caustic_map.rs: struct CausticMap :: pub ratio: Vec<[f32; 3]>
+trace/caustic_map.rs: struct CausticMap :: pub stats: CausticPowerStats
+trace/caustic_map.rs: impl CausticMap :: pub fn trace_cpu(scene: &TraceScene, frame: &CausticFrame, photons_per_texel: u32, seed: u64) -> CausticMap
+trace/caustic_map.rs: impl CausticMap :: pub fn ratio_at(&self, world_pos: Vec3) -> [f32; 3]
+trace/caustic_map.rs: impl CausticMap :: pub fn to_rgba_f32(&self) -> Vec<f32>
+trace/caustic_map.rs: impl CausticMap :: pub fn integrated_power(&self) -> [f64; 3]
 trace/gpu_pack.rs: pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit, pack_trace_scene_refit_dirty}
 trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
 trace/gpu_pack.rs: pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246
 trace/gpu_pack.rs: pub const WGRF_FLAG_SPARSE: u32 = 1
-trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 1
-trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 80
+trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 2
+trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 96
+trace/gpu_pack.rs: pub const SPECTRAL_TABLE_STRIDE: usize = 7
 trace/gpu_pack.rs: pub const FRESNEL_LUT_SAMPLES: usize = 64
 trace/gpu_pack.rs: pub const IES_SAMPLES: usize = 192
 trace/gpu_pack.rs: pub const GPU_CAMERA_UNIFORM_FLOATS: usize = 28
@@ -2372,31 +2886,42 @@ trace/integrator.rs: DirectStrategy :: Mis
 trace/integrator.rs: DirectStrategy :: LightSamplingOnly
 trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
+trace/integrator.rs: pub struct BounceQmc
+trace/integrator.rs: struct BounceQmc :: pub bounce0: ((f64, f64), f64)
+trace/integrator.rs: struct BounceQmc :: pub bounce1: ((f64, f64), f64)
+trace/integrator.rs: pub fn trace_radiance_qmc(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, qmc: BounceQmc, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
 trace/intersect.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
 trace/intersect.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
 trace/intersect.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
+trace/intersect.rs: impl TraceScene :: pub fn occluded_opaque(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
 trace/intersect.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/live_gpu.rs: pub struct LiveGpuScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene(scene: &Scene) -> Self
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene_spectral(scene: &Scene, spectral: SpectralMode) -> Self
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn pack_full(&self) -> Vec<u8>
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn sync_scene(&mut self, scene: &Scene) -> Vec<u8>
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn trace(&self) -> &TraceScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn refit_count(&self) -> u64
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn rebuild_count(&self) -> u64
 trace/mod.rs: pub mod bsdf
+trace/mod.rs: pub mod caustic_frame
+trace/mod.rs: pub mod caustic_map
 trace/mod.rs: pub mod gpu_pack
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod live_gpu
 trace/mod.rs: pub mod photo
+trace/mod.rs: pub mod photo_mode
 trace/mod.rs: pub mod scene
 trace/mod.rs: pub mod sphere_light
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
+trace/mod.rs: pub use caustic_map::{caustic_texture_slot, find_sun_direction, format_caustics_hud, CausticConfig, CausticFrame, CausticMap, CausticPowerStats, CausticTextureSlot, CAUSTIC_ACCUM_SCALE, CAUSTIC_MAX_INTERFACES, DISPERSION_WAVELENGTHS_NM}
 trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, pack_trace_scene_refit, pack_trace_scene_refit_dirty, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION, WGRF_FLAG_SPARSE}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use live_gpu::LiveGpuScene
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
-trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
+trace/mod.rs: pub use photo_mode::{doubling_noise_estimate, PhotoModeError, PhotoPhase, PhotoStillGate, PHOTO_LUMA_FLOOR, PHOTO_MAX_SPP, PHOTO_NOISE_BLOCK, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+trace/mod.rs: pub use scene::{SpectralMode, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 trace/outdoor.rs: pub const FOLIAGE_ALPHA_CUTOFF: f32 = 0.45
 trace/outdoor.rs: pub const TRI_ALPHA_MASK_BIT: u32 = 2
 trace/outdoor.rs: pub fn alpha_mask_passes(alpha_mask: u32, cutoff: f32, u: f64, v: f64) -> bool
@@ -2419,6 +2944,27 @@ trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: us
 trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
 trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
 trace/photo.rs: pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64
+trace/photo_mode.rs: pub const PHOTO_SETTLE_FRAMES: u32 = 12
+trace/photo_mode.rs: pub const PHOTO_NOISE_TARGET: f64 = 0.02
+trace/photo_mode.rs: pub const PHOTO_MAX_SPP: u32 = 256
+trace/photo_mode.rs: pub const PHOTO_NOISE_BLOCK: u32 = 4
+trace/photo_mode.rs: pub const PHOTO_LUMA_FLOOR: f64 = 1e-3
+trace/photo_mode.rs: pub enum PhotoPhase
+trace/photo_mode.rs: PhotoPhase :: Moving = 0
+trace/photo_mode.rs: PhotoPhase :: Settling = 1
+trace/photo_mode.rs: PhotoPhase :: Ready = 2
+trace/photo_mode.rs: impl PhotoPhase :: pub const fn code(self) -> i32
+trace/photo_mode.rs: pub enum PhotoModeError
+trace/photo_mode.rs: PhotoModeError :: EmptyImage
+trace/photo_mode.rs: PhotoModeError :: BufferLengthMismatch
+trace/photo_mode.rs: pub struct PhotoStillGate
+trace/photo_mode.rs: impl PhotoStillGate :: pub const fn new() -> Self
+trace/photo_mode.rs: impl PhotoStillGate :: pub fn reset(&mut self)
+trace/photo_mode.rs: impl PhotoStillGate :: pub const fn still_frames(&self) -> u32
+trace/photo_mode.rs: impl PhotoStillGate :: pub const fn phase(&self) -> PhotoPhase
+trace/photo_mode.rs: impl PhotoStillGate :: pub fn observe(&mut self, camera: &[f32; GPU_CAMERA_UNIFORM_FLOATS], scene_revision: u64) -> PhotoPhase
+trace/photo_mode.rs: impl PhotoStillGate :: pub fn observe_scene(&mut self, scene: &Scene, eye: Vec3, view_projection: Mat4, scene_revision: u64) -> PhotoPhase
+trace/photo_mode.rs: pub fn doubling_noise_estimate(half: &[f32], full: &[f32], width: u32, height: u32) -> Result<f64, PhotoModeError>
 trace/refit.rs: impl TraceScene :: pub fn refit_from_scene(&mut self, scene: &Scene) -> bool
 trace/scene.rs: pub use crate::trace::sphere_light::SphereLight
 trace/scene.rs: pub struct TraceTriangle
@@ -2426,9 +2972,13 @@ trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub face_normal: Vec3
 trace/scene.rs: struct TraceTriangle :: pub material: usize
+trace/scene.rs: pub enum SpectralMode
+trace/scene.rs: SpectralMode :: Rgb
+trace/scene.rs: SpectralMode :: Hero
 trace/scene.rs: pub struct TraceMaterial
 trace/scene.rs: struct TraceMaterial :: pub bsdf: Bsdf
 trace/scene.rs: struct TraceMaterial :: pub emission: [f64; 3]
+trace/scene.rs: struct TraceMaterial :: pub measured: Option<Box<Spectrum>>
 trace/scene.rs: pub struct TraceHit
 trace/scene.rs: struct TraceHit :: pub distance: f64
 trace/scene.rs: struct TraceHit :: pub point: Vec3
@@ -2448,6 +2998,10 @@ trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64
 trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
+trace/scene.rs: struct TraceScene :: pub caustic_map: Option<crate::trace::caustic_map::CausticMap>
+trace/scene.rs: struct TraceScene :: pub spectral: SpectralMode
+trace/scene.rs: struct TraceScene :: pub fixed_wavelength_nm: Option<f64>
+trace/scene.rs: struct TraceScene :: pub light_spectra: Vec<Option<Spectrum>>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
@@ -2455,10 +3009,12 @@ trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn transmission_diffuse(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
+trace/scene.rs: impl TraceScene :: pub fn base_material_index(&self, material_idx: usize) -> usize
 trace/scene.rs: impl TraceScene :: pub fn last_dirty_bvh_nodes(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn last_dirty_tri_slots(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
 trace/scene.rs: impl TraceScene :: pub fn update_lights_from_scene(&mut self, scene: &Scene)
+trace/scene.rs: impl TraceScene :: pub fn build_caustic_map(&mut self, resolution: u32, photons_per_texel: u32, seed: u64) -> bool
 trace/sphere_light.rs: pub struct SphereLight
 trace/sphere_light.rs: struct SphereLight :: pub center: Vec3
 trace/sphere_light.rs: struct SphereLight :: pub radius: f64
@@ -2504,3 +3060,57 @@ vision.rs: pub fn acuity_cycles_per_degree(l: f64) -> f64
 vision.rs: pub fn blur_radius_px(l: f64, pixels_per_degree: f64) -> f64
 vision.rs: pub fn uniform(ev100: f64, pixels_per_degree: f64) -> [f32; 4]
 vision.rs: pub fn pixels_per_degree(height_px: f64, fov_y: f64) -> f64
+wear/mod.rs: pub use sampling::{compute_daylight_factor, min_traffic_distance}
+wear/mod.rs: pub struct WearInputs
+wear/mod.rs: struct WearInputs :: pub lived_in: LivedIn
+wear/mod.rs: struct WearInputs :: pub traffic: Vec<Vec<[f64; 2]>>
+wear/mod.rs: struct WearInputs :: pub windows: Vec<Opening>
+wear/mod.rs: struct WearInputs :: pub room: Aabb
+wear/mod.rs: struct WearInputs :: pub seed: u64
+wear/mod.rs: pub struct WearStats
+wear/mod.rs: struct WearStats :: pub baked_nodes: usize
+wear/mod.rs: struct WearStats :: pub vertex_count: usize
+wear/mod.rs: struct WearStats :: pub stream_bytes: usize
+wear/mod.rs: pub struct NodeWearGeometry
+wear/mod.rs: struct NodeWearGeometry :: pub node: NodeId
+wear/mod.rs: struct NodeWearGeometry :: pub mesh: MeshId
+wear/mod.rs: struct NodeWearGeometry :: pub family: WearFamily
+wear/mod.rs: struct NodeWearGeometry :: pub base_rgb: [f32; 3]
+wear/mod.rs: struct NodeWearGeometry :: pub vertices: Vec<VertexWearGeometry>
+wear/mod.rs: pub struct WearGeometry
+wear/mod.rs: struct WearGeometry :: pub nodes: Vec<NodeWearGeometry>
+wear/mod.rs: struct WearGeometry :: pub seed: u64
+wear/mod.rs: impl WearGeometry :: pub fn vertex_count(&self) -> usize
+wear/mod.rs: impl WearGeometry :: pub fn stream_bytes(&self) -> usize
+wear/mod.rs: pub fn bake_wear_geometry(scene: &mut Scene, inputs: &WearInputs) -> (WearGeometry, WearStats)
+wear/mod.rs: pub fn bake_scene_wear(scene: &mut Scene, inputs: &WearInputs) -> WearStats
+wear/mod.rs: pub fn restyle_scene_wear(scene: &mut Scene, geo: &WearGeometry, lived_in: LivedIn)
+wear/mod.rs: pub fn apply_wear_to_material(mut mat: Material, wear: [f32; 4]) -> Material
+wear/mod.rs: pub fn apply_mean_mesh_wear(mat: Material, wear_bytes: &[u8]) -> Material
+wear/sampling.rs: pub fn compute_daylight_factor(trace: &TraceScene, pos: Vec3, normal: Vec3, windows: &[Opening], room: &Aabb, seed: u64) -> f64
+wear/sampling.rs: pub fn min_traffic_distance(x: f64, z: f64, traffic: &[Vec<[f64; 2]>]) -> f64
+wire/mirror.rs: pub struct SceneMirror
+wire/mirror.rs: impl SceneMirror :: pub fn new() -> SceneMirror
+wire/mirror.rs: impl SceneMirror :: pub fn scene(&self) -> &Scene
+wire/mirror.rs: impl SceneMirror :: pub fn camera(&self) -> &WireCamera
+wire/mirror.rs: impl SceneMirror :: pub fn apply(&mut self, bytes: &[u8]) -> Result<(), WireError>
+wire/mirror.rs: pub fn wire_asset_payload_bytes(bytes: &[u8]) -> Result<usize, WireError>
+wire/mod.rs: pub use mirror::{wire_asset_payload_bytes, SceneMirror}
+wire/mod.rs: pub use writer::SceneWriter
+wire/mod.rs: pub const WIRE_MAGIC: u32 = 0x5342_5752
+wire/mod.rs: pub const WIRE_VERSION: u32 = 1
+wire/mod.rs: pub enum WireError
+wire/mod.rs: WireError :: Unsupported(&'static str)
+wire/mod.rs: WireError :: Truncated
+wire/mod.rs: WireError :: BadMagic(u32)
+wire/mod.rs: WireError :: UnsupportedVersion(u32)
+wire/mod.rs: WireError :: BadTag
+wire/mod.rs: WireError :: InvalidData(&'static str)
+wire/mod.rs: pub enum WireCamera
+wire/mod.rs: WireCamera :: Orbit(OrbitCamera)
+wire/mod.rs: WireCamera :: FirstPerson(FirstPersonCamera)
+wire/writer.rs: pub struct SceneWriter
+wire/writer.rs: impl SceneWriter :: pub fn new() -> SceneWriter
+wire/writer.rs: impl SceneWriter :: pub fn reset(&mut self)
+wire/writer.rs: impl SceneWriter :: pub fn write_if_scene_unchanged(&mut self, scene: &Scene, camera: &WireCamera, scene_unchanged: bool, out: &mut Vec<u8>) -> Result<usize, WireError>
+wire/writer.rs: impl SceneWriter :: pub fn write(&mut self, scene: &Scene, camera: &WireCamera, out: &mut Vec<u8>) -> Result<usize, WireError>

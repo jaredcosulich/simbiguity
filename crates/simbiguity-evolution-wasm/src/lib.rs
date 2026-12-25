@@ -324,6 +324,31 @@ pub extern "C" fn evolution_mesh_surface_len(handle: usize, id: u32) -> usize {
     .unwrap_or(0)
 }
 
+/// Pointer to mesh `id` GPU skinning buffer (`8` floats per vertex: 4 joints + 4 weights).
+#[no_mangle]
+pub extern "C" fn evolution_mesh_skin_ptr(handle: usize, id: u32) -> *const f32 {
+    with_view(handle, |v| {
+        let s = v.scene.mesh_skin_weights(simbiguity_render::MeshId(id));
+        if s.is_empty() {
+            core::ptr::null()
+        } else {
+            s.as_ptr()
+        }
+    })
+    .unwrap_or(core::ptr::null())
+}
+
+/// Length (in `f32` elements) of mesh `id` GPU skinning buffer (`0` for unskinned meshes).
+#[no_mangle]
+pub extern "C" fn evolution_mesh_skin_len(handle: usize, id: u32) -> usize {
+    with_view(handle, |v| {
+        v.scene
+            .mesh_skin_weights(simbiguity_render::MeshId(id))
+            .len()
+    })
+    .unwrap_or(0)
+}
+
 /// Pointer to mesh `id` triangle index buffer.
 #[no_mangle]
 pub extern "C" fn evolution_mesh_indices_ptr(handle: usize, id: u32) -> *const u32 {

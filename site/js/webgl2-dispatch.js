@@ -10,6 +10,7 @@ import {
   HEIGHT_UNIT,
   LUT_UNIT,
   PROJECTOR_UNIT,
+  REFL_PROBES_UNIT,
   attachCubeFace,
   attachShadowLayer,
   bindCloudShadowTarget,
@@ -126,6 +127,16 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "fresnelLut": bindUploadedTexture(gl, exec.textures, c.id, FRESNEL_LUT_UNIT); break;
     case "heightMap": bindUploadedTexture(gl, exec.textures, c.id, HEIGHT_UNIT); break;
     case "cloudShadow": bindCloudShadowTarget(gl, exec.getTarget(c.target), c.target); break;
+    case "buildCausticMap":
+      exec._lastCausticRevisionKey = `${c.revisionLo}:${c.revisionHi}`;
+      break;
+    case "bindCausticMap": {
+      const unit = c.slot === 1 ? REFL_PROBES_UNIT : PROJECTOR_UNIT;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, exec.causticMap ? exec.causticMap.tex : exec.neutral[0]);
+      gl.activeTexture(gl.TEXTURE0);
+      break;
+    }
     case "pass": drawFullscreenPass(gl, passPrograms, exec.currentId, c.id); break;
   }
 }

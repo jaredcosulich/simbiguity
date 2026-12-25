@@ -16,6 +16,8 @@ export const EXPORTS = Object.freeze([
   "evolution_mesh_count",
   "evolution_mesh_indices_len",
   "evolution_mesh_indices_ptr",
+  "evolution_mesh_skin_len",
+  "evolution_mesh_skin_ptr",
   "evolution_mesh_surface_len",
   "evolution_mesh_surface_ptr",
   "evolution_mesh_version",

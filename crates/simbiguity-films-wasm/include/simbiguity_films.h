@@ -104,6 +104,12 @@ int32_t films_set_camera(uintptr_t handle, double yaw, double pitch, double dist
 /* Updates the bubble evaporation rate (`nm/s`, `0..=60`). */
 int32_t films_set_evaporation(uintptr_t handle, double evap_nm_s);
 
+/*
+ * Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀`,
+ * switching auto-exposure to manual.
+ */
+int32_t films_set_lens(uintptr_t handle, double focal_35mm, double ev100);
+
 /* Updates the catenoid ring separation ratio `h / R` (`0.2..=1.6`). */
 int32_t films_set_ratio(uintptr_t handle, double ratio);
 

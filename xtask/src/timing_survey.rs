@@ -69,6 +69,7 @@ fn build_cargo_test_args(entries: &[&InventoryEntry]) -> Vec<String> {
         args.push(test.to_string());
     }
     args.push("--nocapture".to_string());
+    args.push("--test-threads=1".to_string());
     args
 }
 
@@ -360,6 +361,7 @@ mod tests {
                 "t_frame",
                 "t_pipe",
                 "--nocapture",
+                "--test-threads=1",
             ]
         );
     }

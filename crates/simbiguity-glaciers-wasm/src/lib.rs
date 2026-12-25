@@ -7,6 +7,7 @@
 
 mod determinism;
 mod geometry;
+mod ground;
 mod presets;
 mod readouts;
 mod scene;
@@ -280,20 +281,27 @@ pub extern "C" fn glaciers_texture_pixels_len(handle: usize, id: u32) -> usize {
         .map_or(0, |t| t.pixels.len())
 }
 
-/// Encodes one frame into the command buffer and returns its word count.
+/// Serializes the current glacier scene and camera into the scene-wire buffer
+/// and returns its byte length (or `-1` on error) for the shared frame module.
 #[no_mangle]
-pub extern "C" fn glaciers_encode(handle: usize, width: u32, height: u32) -> i32 {
+pub extern "C" fn glaciers_scene_wire(handle: usize) -> i32 {
     status::clear_error();
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    view.encode(width, height) as i32
+    match view.write_wire() {
+        Ok(len) => len as i32,
+        Err(e) => {
+            status::set_error(format!("{e}"));
+            -1
+        }
+    }
 }
 
-/// Pointer to the encoded frame command buffer words.
+/// Pointer to the serialized scene-wire bytes produced by [`glaciers_scene_wire`].
 #[no_mangle]
-pub extern "C" fn glaciers_commands_ptr(handle: usize) -> *const u32 {
-    ptr_ref(handle).map_or(core::ptr::null(), GlacierView::commands_ptr)
+pub extern "C" fn glaciers_wire_ptr(handle: usize) -> *const u8 {
+    ptr_ref(handle).map_or(core::ptr::null(), GlacierView::wire_ptr)
 }
 
 /// Returns the byte length of the JSON readouts buffer.

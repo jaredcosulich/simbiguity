@@ -4,7 +4,7 @@ import { el } from "./dom.js";
 import { renderPill } from "./pill.js";
 import { statusMeta } from "./scorecard-data.js";
 
-/** Renders one axis card (Load, Usability, or Realism) inside the flagship scorecard grid. */
+/** Renders one axis card (Load, Usability, Realism, or Picture) inside the flagship scorecard grid. */
 export function renderScorecardAxisCard({ title, status, headline, rows, note }) {
   const pill = statusMeta(status);
   const items = rows.map(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]).flat();

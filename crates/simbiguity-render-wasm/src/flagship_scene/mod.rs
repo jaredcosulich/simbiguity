@@ -10,10 +10,12 @@
 //! Moonlight with lamps off) plus a Seed Comparison view showing three chairs
 //! built from three distinct seeds side-by-side.
 
+mod acoustic;
 mod bake;
+mod curtain;
 mod dressing;
 mod fixtures;
-mod layout;
+pub(crate) mod layout;
 mod lighting;
 mod probes;
 mod reflections;
@@ -21,16 +23,21 @@ mod showcase;
 
 use std::vec::Vec;
 
+use simbiguity_geometry::Aabb as GeoAabb;
 use simbiguity_math::Vec3;
 use simbiguity_physics::{Cloth, MeshCollider};
+use simbiguity_props::traffic::traffic_paths;
 use simbiguity_render::{
-    BakedLight, IesId, IesProfile, LightSource, Look, LookFlags, MaterialCache, Mesh, MeshId,
-    Model, NodeId, Scene,
+    bake_wear_geometry, restyle_scene_wear, BakedLight, IesId, LightSource, LivedIn, Look,
+    LookFlags, Luminaire, MaterialCache, Mesh, MeshId, Model, NodeId, Scene, WearGeometry,
+    WearInputs,
 };
 
+use acoustic::{add_absorber_area, encode_flagship_acoustic_layout};
+use curtain::place_curtain_and_rail;
 use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipScannedSlot};
 use fixtures::{place_fixtures_and_clutter, PresetFixtures};
-use layout::{place_curtain_and_rail, place_furniture_and_books, place_room_architecture};
+use layout::{place_furniture_and_books, place_room_architecture, FLAGSHIP_DOOR, FLAGSHIP_WINDOW};
 use lighting::{apply_preset_lighting, configure_lighting_and_cache, PresetLightingCache};
 use probes::bake_room_probes_into_cache;
 
@@ -119,6 +126,13 @@ impl FlagshipViewMode {
     }
 }
 
+/// Derived IES profile handles registered on the flagship room scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct FlagshipIes {
+    pub(super) pendant: IesId,
+    pub(super) bankers: IesId,
+}
+
 /// The assembled flagship scene plus dynamic curtain, colliders and counts.
 #[derive(Debug, Clone)]
 pub struct FlagshipRoom {
@@ -145,7 +159,7 @@ pub struct FlagshipRoom {
     /// Elapsed curtain animation time, seconds.
     pub time_s: f64,
     vertex_buf: Vec<f32>,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     preset_fixtures: PresetFixtures,
     lighting_cache: PresetLightingCache,
     base_lights: Vec<LightSource>,
@@ -156,6 +170,12 @@ pub struct FlagshipRoom {
     pub(crate) refl_dirty_faces: u8,
     materials: MaterialCache,
     scanned_slots: Vec<FlagshipScannedSlot>,
+    /// Encoded [`simbiguity_geometry::AcousticLayout`] exported to the audio bridge.
+    pub acoustic_layout: Vec<f64>,
+    /// Active lived-in wear parameters (`Age` in years, `Use` in `0..=1`).
+    pub lived_in: LivedIn,
+    pub(super) wear_inputs: Option<WearInputs>,
+    pub(super) wear_geometry: Option<WearGeometry>,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
@@ -170,6 +190,7 @@ pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> Flagsh
     build_flagship_room_inner(preset, seed, false)
 }
 
+#[inline(never)]
 fn build_flagship_room_inner(
     preset: FlagshipPreset,
     seed: u64,
@@ -184,18 +205,45 @@ fn build_flagship_room_inner(
     .apply_to_scene(&mut scene);
     let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
-    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
+    let ies = FlagshipIes {
+        pendant: scene.add_ies_profile(Luminaire::tapered_linen_pendant().profile()),
+        bankers: scene.add_ies_profile(Luminaire::bankers_lamp().profile()),
+    };
 
     let mut prop_count = 0usize;
-    prop_count += place_room_architecture(&mut scene, &mut cache, &mut colliders, seed);
-    prop_count += place_furniture_and_books(&mut scene, &mut cache, &mut colliders, seed);
-    let (fixture_props, preset_fixtures) =
-        place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
+    let mut absorbers: Vec<simbiguity_geometry::Absorber> = Vec::new();
+    prop_count +=
+        place_room_architecture(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
+    prop_count +=
+        place_furniture_and_books(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
+    let (fixture_props, preset_fixtures) = place_fixtures_and_clutter(
+        &mut scene,
+        &mut cache,
+        &mut colliders,
+        &mut absorbers,
+        preset,
+        seed,
+    );
     prop_count += fixture_props;
     let (dressed_props, scanned_slots) =
-        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, seed);
+        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, &mut absorbers, seed);
     prop_count += dressed_props;
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
+
+    // Count both faces of the hanging linen curtain as room sound absorption.
+    if let Some(linen_idx) = simbiguity_geometry::material_index("linen") {
+        add_absorber_area(&mut absorbers, linen_idx, 2.0 * 0.74 * 1.95);
+    }
+    let mut clock_pos = [1.22, 0.82, -0.15];
+    for s in &scanned_slots {
+        if s.id == "alarm_clock" {
+            let p = s.transform.position;
+            clock_pos = [p.x, p.y, p.z];
+            break;
+        }
+    }
+    let curtain_pos = [ROOM_SIZE.x * 0.5, 1.55, 0.55];
+    let acoustic_layout = encode_flagship_acoustic_layout(seed, &absorbers, clock_pos, curtain_pos);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
     let mut room = FlagshipRoom {
@@ -211,7 +259,7 @@ fn build_flagship_room_inner(
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
-        shade_ies,
+        ies,
         preset_fixtures,
         lighting_cache: PresetLightingCache::default(),
         base_lights: Vec::new(),
@@ -222,12 +270,57 @@ fn build_flagship_room_inner(
         refl_dirty_faces: 0,
         materials: cache,
         scanned_slots,
+        acoustic_layout,
+        lived_in: LivedIn::DEFAULT,
+        wear_inputs: None,
+        wear_geometry: None,
     };
     room.write_cloth();
+
+    // Compute room traffic paths from the doorway to chair, writing table and
+    // hearth around floor furniture footprints, then bake per-vertex lived-in wear.
+    let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
+    let room_aabb = GeoAabb {
+        min: Vec3::new(-hx, 0.0, -hz),
+        max: Vec3::new(hx, hy, hz),
+    };
+    let door_pt = [FLAGSHIP_DOOR.centre, -hz + 0.18];
+    let use_points = [
+        [0.24, -0.08],    // chair front
+        [0.72, -0.15],    // writing-box table front
+        [0.0, hz - 0.68], // fireplace hearth front
+    ];
+    const OBSTACLES: [[f32; 4]; 6] = [
+        [0.86, -0.83, 1.58, 0.53],   // writing table
+        [-0.34, -2.20, 1.18, -1.36], // sofa against north wall
+        [-2.40, -0.95, -2.04, 0.25], // bookcase against west wall
+        [1.36, -2.20, 2.28, -1.72],  // chest of drawers
+        [-0.68, 1.76, 0.68, 2.20],   // fireplace hearth
+        [1.34, 0.72, 1.98, 1.38],    // studio easel
+    ];
+    let obstacles = OBSTACLES.map(|[x0, z0, x1, z1]| GeoAabb {
+        min: Vec3::new(f64::from(x0), 0.0, f64::from(z0)),
+        max: Vec3::new(f64::from(x1), 1.2, f64::from(z1)),
+    });
+    let traffic =
+        traffic_paths(room_aabb, &[door_pt], &use_points, &obstacles, 0.10).unwrap_or_default();
+    let wear_inputs = WearInputs {
+        lived_in: LivedIn::DEFAULT,
+        traffic,
+        windows: std::vec![FLAGSHIP_WINDOW],
+        room: room_aabb,
+        seed,
+    };
+    let (wear_geo, _) = bake_wear_geometry(&mut room.scene, &wear_inputs);
+    room.preset_fixtures.sync_wear_targets(&room.scene);
+    room.wear_inputs = Some(wear_inputs);
+    room.wear_geometry = Some(wear_geo);
+    room.triangle_count = room.scene.meshes.iter().map(Mesh::triangle_count).sum();
+
     room.lighting_cache = configure_lighting_and_cache(
         &mut room.scene,
         preset,
-        shade_ies,
+        ies,
         &room.preset_fixtures,
         prebake_probes,
     );
@@ -236,6 +329,30 @@ fn build_flagship_room_inner(
 }
 
 impl FlagshipRoom {
+    /// Updates the room's lived-in `age_years` (`0..=100`) and `use_level`
+    /// (`0..=1`), restyling every cached wear stream without re-casting rays or
+    /// rebuilding meshes.
+    pub fn set_lived_in(&mut self, age_years: f64, use_level: f64) {
+        if age_years.is_finite() {
+            self.lived_in.age_years = simbiguity_math::clamp_f64(age_years, 0.0, 100.0);
+        }
+        if use_level.is_finite() {
+            self.lived_in.use_level = simbiguity_math::clamp_f64(use_level, 0.0, 1.0);
+        }
+        if let Some(geo) = self.wear_geometry.as_ref() {
+            restyle_scene_wear(&mut self.scene, geo, self.lived_in);
+            self.refl_dirty_faces = 6;
+        }
+    }
+
+    /// Re-bakes cached wear geometry after static meshes are re-split (e.g. `.sbbake` load).
+    pub(super) fn rebake_wear(&mut self) {
+        if let Some(inputs) = self.wear_inputs.as_mut() {
+            inputs.lived_in = self.lived_in;
+            let (geo, _) = bake_wear_geometry(&mut self.scene, inputs);
+            self.wear_geometry = Some(geo);
+        }
+    }
     /// Installs a decoded CC0 `.sbmesh` [`Model`] into every matching dressed
     /// room slot, attaching its embedded QEM LOD chain, catalog material and
     /// lowest-LOD physics collider. Returns the number of upgraded placements.
@@ -268,7 +385,7 @@ impl FlagshipRoom {
         bake_room_probes_into_cache(
             &mut self.scene,
             self.preset,
-            self.shade_ies,
+            self.ies,
             &self.preset_fixtures,
             &mut self.lighting_cache,
         )
@@ -293,9 +410,9 @@ impl FlagshipRoom {
         apply_preset_lighting(
             &mut self.scene,
             preset,
-            self.shade_ies,
+            self.ies,
             self.lighting_cache.noon_colors,
-            self.lighting_cache.golden_sky_ibl.as_ref(),
+            &mut self.lighting_cache.golden_sky_ibl,
             had_probes,
         );
         self.preset = preset;
@@ -310,6 +427,29 @@ impl FlagshipRoom {
         self.base_lights = self.scene.lights.clone();
         self.base_ambient_lux = self.scene.ambient_lux;
         self.base_ev100 = self.scene.ev100;
+    }
+
+    /// Mean speed (m/s) of free (unpinned) cloth particles in the window
+    /// curtain, or `0.0` when no cloth is present.
+    #[inline(never)]
+    pub fn curtain_mean_speed(&self) -> f64 {
+        let Some(cloth) = self.cloth.as_ref() else {
+            return 0.0;
+        };
+        let mut sum = 0.0;
+        let mut count = 0usize;
+        let n = cloth.velocities.len().min(cloth.inv_mass.len());
+        for i in 0..n {
+            if cloth.inv_mass[i] > 0.0 {
+                sum += cloth.velocities[i].length();
+                count += 1;
+            }
+        }
+        if count > 0 {
+            sum / count as f64
+        } else {
+            0.0
+        }
     }
 
     /// Steps the cloth curtain by `dt` seconds in a gentle window draught.
@@ -382,7 +522,7 @@ mod tests {
         let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
 
         for r in [&noon, &golden, &lamp, &moon] {
-            assert_eq!(r.prop_count, 35);
+            assert_eq!(r.prop_count, 36);
             assert!(r.triangle_count > 20_000);
             assert!(r.cloth.is_some());
             assert!(!r.colliders.is_empty());
@@ -529,5 +669,144 @@ mod tests {
         }
         assert!(upgraded > 0, "expected >= 1 upgraded slot");
         assert!(room.load_scanned_model("ceramic_vase", b"invalid").is_err());
+    }
+
+    /// Acceptance test (`target`, flagship ≤ 4, house ≤ 1): the IES LUT rows
+    /// packed for the flagship room stay at most 4 (pendant + banker's lamp),
+    /// and a derived house drum fixture packs at most 1 row.
+    #[test]
+    fn ies_lut_rows_stay_small() {
+        let room = build_flagship_room(FlagshipPreset::Lamplight, DEFAULT_SEED);
+        let flagship_rows = room.scene.ies_profiles.len();
+        assert!(
+            (2..=4).contains(&flagship_rows),
+            "expected 2..=4 IES LUT rows in flagship room, got {flagship_rows}"
+        );
+        for profile in &room.scene.ies_profiles {
+            let row = profile.bake_polar_row(192);
+            assert_eq!(row.len(), 192);
+            assert!(row.iter().all(|v| v.is_finite() && *v >= 0.0));
+        }
+
+        let mut house_probe = simbiguity_render::Scene::new();
+        let _ =
+            house_probe.add_ies_profile(simbiguity_render::Luminaire::house_linen_drum().profile());
+        assert!(house_probe.ies_profiles.len() <= 1);
+    }
+
+    /// Acceptance value (`corner_dust_exceeds_corridor_dust`): in the default
+    /// lived-in flagship room (Age 40, Use 0.5), floor-corner dust exceeds
+    /// door-path corridor dust by at least `3.0×`.
+    #[test]
+    fn corner_dust_exceeds_corridor_dust() {
+        let room = build_flagship_room_for_bake(FlagshipPreset::Noon, DEFAULT_SEED);
+        let geo = room
+            .wear_geometry
+            .as_ref()
+            .expect("flagship room has baked wear geometry");
+        let (mut corner_sum, mut corner_n) = (0.0f64, 0usize);
+        let (mut corridor_sum, mut corridor_n) = (0.0f64, 0usize);
+        for ngeo in &geo.nodes {
+            let wear = room.scene.mesh_wear(ngeo.mesh);
+            for (vi, v) in ngeo.vertices.iter().enumerate() {
+                if v.position[1].abs() > 0.03 || v.normal[1] < 0.8 {
+                    continue;
+                }
+                let dust = f64::from(wear[vi * 4]);
+                if v.traffic_distance_m <= 0.25 {
+                    corridor_sum += dust;
+                    corridor_n += 1;
+                } else if v.position[0].abs() > 1.8 && v.position[2].abs() > 1.5 {
+                    corner_sum += dust;
+                    corner_n += 1;
+                }
+            }
+        }
+        assert!(corner_n > 0 && corridor_n > 0);
+        let corner_mean = corner_sum / (corner_n as f64);
+        let corridor_mean = (corridor_sum / (corridor_n as f64)).max(1e-6);
+        let ratio = corner_mean / corridor_mean;
+        assert!(
+            ratio >= 3.0,
+            "expected corner/corridor dust ratio >= 3.0, got {ratio:.2} (corner={corner_mean:.2}, corridor={corridor_mean:.2})"
+        );
+    }
+
+    /// Acceptance value (`curtain_fade_near_window_exceeds_far_side`): on the
+    /// flagship linen curtain beside the east window, window-facing vertices
+    /// fade at least `2.0×` more than room-facing/far-side vertices.
+    #[test]
+    fn curtain_fade_near_window_exceeds_far_side() {
+        let room = build_flagship_room_for_bake(FlagshipPreset::Noon, DEFAULT_SEED);
+        let cloth_mesh = room.cloth_mesh.expect("flagship room has cloth curtain");
+        let geo = room
+            .wear_geometry
+            .as_ref()
+            .expect("flagship room has wear geometry");
+        let cgeo = geo
+            .nodes
+            .iter()
+            .find(|n| n.mesh == cloth_mesh)
+            .expect("cloth curtain present in wear geometry");
+        let wear = room.scene.mesh_wear(cloth_mesh);
+        let (mut win_sum, mut win_n) = (0.0f64, 0usize);
+        let (mut far_sum, mut far_n) = (0.0f64, 0usize);
+        for (vi, v) in cgeo.vertices.iter().enumerate() {
+            let fade = f64::from(wear[vi * 4 + 3]);
+            if v.normal[0] > 0.2 {
+                win_sum += fade;
+                win_n += 1;
+            } else if v.normal[0] < -0.2 {
+                far_sum += fade;
+                far_n += 1;
+            }
+        }
+        assert!(win_n > 0 && far_n > 0);
+        let win_mean = win_sum / (win_n as f64);
+        let far_mean = (far_sum / (far_n as f64)).max(1e-6);
+        let ratio = win_mean / far_mean;
+        assert!(
+            ratio >= 2.0,
+            "expected window-facing/far-side curtain fade ratio >= 2.0, got {ratio:.2} (win={win_mean:.2}, far={far_mean:.2})"
+        );
+    }
+
+    /// Acceptance value (`flagship_wear_stream_bytes`): total per-vertex wear
+    /// stream size across the entire flagship period room stays at or below
+    /// `1.0 MB` (`4 B × vertices`).
+    #[test]
+    fn flagship_wear_stream_bytes() {
+        let room = build_flagship_room_for_bake(FlagshipPreset::Noon, DEFAULT_SEED);
+        let total_bytes: usize = room.scene.mesh_wear.iter().map(std::vec::Vec::len).sum();
+        assert!(total_bytes > 0, "expected non-empty flagship wear streams");
+        let mb = (total_bytes as f64) / (1024.0 * 1024.0);
+        assert!(
+            mb <= 1.0,
+            "expected flagship wear stream <= 1.0 MB, got {mb:.3} MB ({total_bytes} bytes)"
+        );
+    }
+
+    /// Acceptance value (`flagship_wear_bake_cost`, `realtime_budget`):
+    /// one-time `bake_wear_geometry` on the full flagship period room completes
+    /// within `60 ms` in native release builds.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_wear_bake_cost() {
+        let mut room = build_flagship_room_for_bake(FlagshipPreset::Noon, DEFAULT_SEED);
+        let inputs = room.wear_inputs.clone().expect("wear inputs cached");
+        // Warm once, then measure median of 3 bakes.
+        let _ = bake_wear_geometry(&mut room.scene, &inputs);
+        let mut times_ms = [0.0f64; 3];
+        for slot in &mut times_ms {
+            let t0 = std::time::Instant::now();
+            let _ = bake_wear_geometry(&mut room.scene, &inputs);
+            *slot = t0.elapsed().as_secs_f64() * 1000.0;
+        }
+        times_ms.sort_by(f64::total_cmp);
+        let median_ms = times_ms[1];
+        assert!(
+            median_ms <= 60.0,
+            "flagship wear bake median {median_ms:.2} ms exceeded 60.0 ms budget (samples={times_ms:?})"
+        );
     }
 }

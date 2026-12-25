@@ -62,6 +62,8 @@ flame_view.rs: impl FlameView :: pub fn kind(&self) -> FlameKind
 flame_view.rs: impl FlameView :: pub fn advance(&mut self, seconds: f64) -> Result<usize, ChemistryError>
 flame_view.rs: impl FlameView :: pub fn set_door(&mut self, open: bool)
 flame_view.rs: impl FlameView :: pub fn set_wick(&mut self, setting: f64) -> Result<(), ChemistryError>
+flame_view.rs: impl FlameView :: pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64) -> Result<(), ChemistryError>
+flame_view.rs: impl FlameView :: pub fn lens(&self) -> Option<(f64, f64)>
 flame_view.rs: impl FlameView :: pub fn mesh(&self, i: u32) -> Option<&Mesh>
 flame_view.rs: impl FlameView :: pub fn draw(&mut self, chart: FlameChart, width: f64, height: f64)
 flame_view.rs: impl FlameView :: pub fn chart_series(&self, chart: FlameChart) -> (&Series, [f32; 4])
@@ -102,6 +104,7 @@ lib.rs: pub extern "C" fn chemistry_new(kind: u32) -> u32
 lib.rs: pub extern "C" fn chemistry_flame_new(kind: u32) -> u32
 lib.rs: pub extern "C" fn chemistry_set_door(h: u32, open: i32) -> i32
 lib.rs: pub extern "C" fn chemistry_set_wick(h: u32, setting: f64) -> i32
+lib.rs: pub extern "C" fn chemistry_set_lens(h: u32, focal_35mm: f64, ev100: f64) -> i32
 lib.rs: pub fn only<T>(part: Option<T>, missing: &str, control: impl FnOnce(T) -> Result<(), ChemistryError>) -> i32
 lib.rs: pub extern "C" fn chemistry_free(h: u32) -> i32
 lib.rs: pub extern "C" fn chemistry_advance(h: u32, seconds: f64) -> i32

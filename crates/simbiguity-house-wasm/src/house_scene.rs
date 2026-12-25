@@ -21,11 +21,12 @@ use simbiguity_geometry::TriMesh;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, Finish, IesProfile, Look, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
-    Scene,
+    Aabb, CellId, Finish, Look, Luminaire, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
+    Scene, WearGeometry,
 };
 
 use crate::furnishing::{build_house_doors, furnish_room, install_scanned_model, RoomFixtures};
+use crate::house_air::house_interior_dust;
 
 /// Rooms across (along +x).
 pub const COLUMNS: usize = 5;
@@ -121,7 +122,13 @@ pub struct HouseLayout {
     pub scanned_slots: Vec<ScannedSlot>,
     /// Lowest-LOD physics colliders extracted from loaded scanned models.
     pub prop_colliders: Vec<TriMesh>,
+    /// Encoded [`simbiguity_geometry::AcousticLayout`] for the ten-room house, doors, and alarm clock.
+    pub acoustic_layout: Vec<f64>,
+    /// Cached per-vertex wear geometry for fast Age/Use restyling (`?wear=0`).
+    pub wear_geometry: Option<WearGeometry>,
 }
+
+pub use crate::house_acoustic::build_house_acoustic_layout;
 
 /// The room in column `c`, row `r`.
 pub fn room(c: usize, r: usize) -> CellId {
@@ -158,7 +165,7 @@ impl Builder {
         &mut self,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         self.box_with_mesh(self.cube, min, max, material, rooms)
@@ -170,119 +177,66 @@ impl Builder {
         &mut self,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         self.box_with_mesh(self.bevel_cube, min, max, material, rooms)
     }
 
+    #[inline(never)]
     fn box_with_mesh(
         &mut self,
         mesh: MeshId,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         let size = max - min;
         let centre = (min + max) * 0.5;
         let t = Mat4::translation(centre) * Mat4::scale(size);
-        let n = self.s.add_node(mesh, t, material);
+        let n = self.s.add_node(mesh, t, *material);
         for &r in rooms {
             self.level.place(r, n);
         }
         n
     }
 
-    /// A wall along x (constant z) from `x0` to `x1`, with a doorway centred
-    /// at `door_x` if given.
+    /// A wall along x (`along_z == false`) or z (`along_z == true`) spanning
+    /// `p0..p1` at coordinate `fixed`, with an optional doorway centred at `door`.
     #[inline(never)]
-    fn wall_x(
+    #[allow(clippy::too_many_arguments)]
+    fn wall(
         &mut self,
-        z: f64,
-        x0: f64,
-        x1: f64,
-        door_x: Option<f64>,
-        m: Material,
+        along_z: bool,
+        fixed: f64,
+        p0: f64,
+        p1: f64,
+        door: Option<f64>,
+        m: &Material,
         rooms: &[CellId],
     ) {
         let h = WALL * 0.5;
-        match door_x {
-            None => {
-                self.slab(
-                    Vec3::new(x0, 0.0, z - h),
-                    Vec3::new(x1, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-            }
+        let segs: &[(f64, f64, f64)] = match door {
+            None => &[(0.0, p0, p1)],
             Some(d) => {
                 let (a, b) = (d - DOOR_WIDTH * 0.5, d + DOOR_WIDTH * 0.5);
-                self.slab(
-                    Vec3::new(x0, 0.0, z - h),
-                    Vec3::new(a, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(b, 0.0, z - h),
-                    Vec3::new(x1, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(a, DOOR_HEIGHT, z - h),
-                    Vec3::new(b, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
+                &[(0.0, p0, a), (0.0, b, p1), (DOOR_HEIGHT, a, b)]
             }
-        }
-    }
-
-    /// A wall along z (constant x) from `z0` to `z1` (z0 < z1), with a
-    /// doorway centred at `door_z` if given.
-    #[inline(never)]
-    fn wall_z(
-        &mut self,
-        x: f64,
-        z0: f64,
-        z1: f64,
-        door_z: Option<f64>,
-        m: Material,
-        rooms: &[CellId],
-    ) {
-        let h = WALL * 0.5;
-        match door_z {
-            None => {
-                self.slab(
-                    Vec3::new(x - h, 0.0, z0),
-                    Vec3::new(x + h, HEIGHT, z1),
-                    m,
-                    rooms,
-                );
-            }
-            Some(d) => {
-                let (a, b) = (d - DOOR_WIDTH * 0.5, d + DOOR_WIDTH * 0.5);
-                self.slab(
-                    Vec3::new(x - h, 0.0, z0),
-                    Vec3::new(x + h, HEIGHT, a),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(x - h, 0.0, b),
-                    Vec3::new(x + h, HEIGHT, z1),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(x - h, DOOR_HEIGHT, a),
-                    Vec3::new(x + h, HEIGHT, b),
-                    m,
-                    rooms,
-                );
-            }
+        };
+        for &(y0, s0, s1) in segs {
+            let (lo, hi) = if along_z {
+                (
+                    Vec3::new(fixed - h, y0, s0),
+                    Vec3::new(fixed + h, HEIGHT, s1),
+                )
+            } else {
+                (
+                    Vec3::new(s0, y0, fixed - h),
+                    Vec3::new(s1, HEIGHT, fixed + h),
+                )
+            };
+            self.slab(lo, hi, m, rooms);
         }
     }
 }
@@ -332,6 +286,88 @@ fn triplanar_or_fallback(
         .unwrap_or_else(|_| simbiguity_render::catalog_material(id, finish, 0.0, seed))
 }
 
+use crate::house_wear::{bake_house_wear, build_wear_floor_mesh};
+
+fn add_hidden_player_markers(scene: &mut Scene, bulb: MeshId, cube: MeshId) -> [NodeId; 2] {
+    let red = Material::unlit([1.0, 0.25, 0.2]);
+    let marker = scene.add_node(bulb, Mat4::translation(Vec3::ZERO), red);
+    let gaze = scene.add_node(cube, Mat4::IDENTITY, red);
+    for n in [marker, gaze] {
+        scene.node_mut(n).visible = false;
+    }
+    [marker, gaze]
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn build_room_shell(
+    b: &mut Builder,
+    materials: &mut MaterialCache,
+    floor_grid: MeshId,
+    ceiling: &Material,
+    c: usize,
+    r: usize,
+    here: CellId,
+    bb: Aabb,
+    room_seed: u64,
+    ceilings: &mut Vec<NodeId>,
+    tiles: &mut Vec<NodeId>,
+) {
+    let paint = triplanar_or_fallback(materials, &mut b.s, "lime-plaster", Finish::Raw, room_seed)
+        .with_tint(PAINT[here.0]);
+    let floor = materials
+        .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed.wrapping_add(1), true)
+        .unwrap_or_else(|_| {
+            simbiguity_render::catalog_material("oak", Finish::Raw, 0.0, room_seed.wrapping_add(1))
+        });
+    b.box_with_mesh(
+        floor_grid,
+        Vec3::new(bb.min.x, -0.05, bb.min.z),
+        Vec3::new(bb.max.x, 0.0, bb.max.z),
+        &floor,
+        &[here],
+    );
+    ceilings.push(b.slab(
+        Vec3::new(bb.min.x, HEIGHT, bb.min.z),
+        Vec3::new(bb.max.x, HEIGHT + 0.05, bb.max.z),
+        ceiling,
+        &[here],
+    ));
+    tiles.push(b.slab(
+        Vec3::new(bb.min.x + 0.05, -0.12, bb.min.z + 0.05),
+        Vec3::new(bb.max.x - 0.05, -0.08, bb.max.z - 0.05),
+        &Material::unlit([0.3, 0.31, 0.34]),
+        &[],
+    ));
+
+    let mid_z = (bb.min.z + bb.max.z) * 0.5;
+    let mid_x = (bb.min.x + bb.max.x) * 0.5;
+    if c == 0 {
+        b.wall(true, bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
+    }
+    let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
+    let east = if c + 1 < COLUMNS {
+        &east_cells[..]
+    } else {
+        &east_cells[..1]
+    };
+    let east_door = (c + 1 < COLUMNS).then_some(mid_z);
+    b.wall(true, bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
+    if r == 0 {
+        b.wall(false, bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
+    }
+    let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
+    let south = if r + 1 < ROWS {
+        &south_cells[..]
+    } else {
+        &south_cells[..1]
+    };
+    let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
+    b.wall(
+        false, bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south,
+    );
+}
+
 #[inline(never)]
 pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, MaterialCache) {
     let seed = seed.max(1);
@@ -340,10 +376,12 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.02, 0.02, 0.03, 1.0];
     let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let floor_grid = s.add_mesh(build_wear_floor_mesh(20));
     let bevel_cube = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 2));
     let bulb = s.add_mesh(Mesh::sphere(0.055, 8, 12));
     let shade = s.add_mesh(Mesh::drum_shade(0.21, 0.22, 24));
-    let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
+    let pendant = Luminaire::house_linen_drum();
+    let shade_ies = s.add_ies_profile(pendant.profile());
     let mut b = Builder {
         s,
         level: Level::new(),
@@ -364,6 +402,8 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     let mut lod_nodes = Vec::new();
     let mut scanned_slots = Vec::new();
     let fixtures = RoomFixtures::build(&mut b.s, &mut materials, bulb, shade, shade_ies, seed);
+    let pendant_spectrum = pendant.light_spectrum();
+    let mut all_traffic: Vec<Vec<[f64; 2]>> = Vec::new();
 
     for r in 0..ROWS {
         for c in 0..COLUMNS {
@@ -373,71 +413,23 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(((here.0 as u64) + 1).wrapping_mul(1_442_695_040_888_963_407))
                 | 1;
-            let paint = triplanar_or_fallback(
+            build_room_shell(
+                &mut b,
                 &mut materials,
-                &mut b.s,
-                "lime-plaster",
-                Finish::Raw,
+                floor_grid,
+                &ceiling,
+                c,
+                r,
+                here,
+                bb,
                 room_seed,
-            )
-            .with_tint(PAINT[here.0]);
-            let floor = materials
-                .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed.wrapping_add(1), true)
-                .unwrap_or_else(|_| {
-                    simbiguity_render::catalog_material(
-                        "oak",
-                        Finish::Raw,
-                        0.0,
-                        room_seed.wrapping_add(1),
-                    )
-                });
-            b.slab(
-                Vec3::new(bb.min.x, -0.05, bb.min.z),
-                Vec3::new(bb.max.x, 0.0, bb.max.z),
-                floor,
-                &[here],
+                &mut ceilings,
+                &mut tiles,
             );
-            ceilings.push(b.slab(
-                Vec3::new(bb.min.x, HEIGHT, bb.min.z),
-                Vec3::new(bb.max.x, HEIGHT + 0.05, bb.max.z),
-                ceiling,
-                &[here],
-            ));
-            tiles.push(b.slab(
-                Vec3::new(bb.min.x + 0.05, -0.12, bb.min.z + 0.05),
-                Vec3::new(bb.max.x - 0.05, -0.08, bb.max.z - 0.05),
-                Material::unlit([0.3, 0.31, 0.34]),
-                &[],
-            ));
-
-            let mid_z = (bb.min.z + bb.max.z) * 0.5;
-            let mid_x = (bb.min.x + bb.max.x) * 0.5;
-            if c == 0 {
-                b.wall_z(bb.min.x, bb.min.z, bb.max.z, None, paint, &[here]);
-            }
-            let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
-            let east = if c + 1 < COLUMNS {
-                &east_cells[..]
-            } else {
-                &east_cells[..1]
-            };
-            let east_door = (c + 1 < COLUMNS).then_some(mid_z);
-            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, paint, east);
-            if r == 0 {
-                b.wall_x(bb.max.z, bb.min.x, bb.max.x, None, paint, &[here]);
-            }
-            let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
-            let south = if r + 1 < ROWS {
-                &south_cells[..]
-            } else {
-                &south_cells[..1]
-            };
-            let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
-            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, paint, south);
-
             furnish_room(
                 &mut b,
                 &fixtures,
+                &pendant_spectrum,
                 c,
                 r,
                 here,
@@ -446,35 +438,34 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 room_seed,
                 &mut lod_nodes,
                 &mut scanned_slots,
+                &mut all_traffic,
             );
         }
     }
 
-    let doors = build_house_doors(&mut b, leaf);
+    let doors = build_house_doors(&mut b, &leaf);
+    let wear_geo = bake_house_wear(&mut b.s, all_traffic, seed);
+    let player = add_hidden_player_markers(&mut b.s, bulb, cube);
 
-    let marker = b.s.add_node(
-        bulb,
-        Mat4::translation(Vec3::ZERO),
-        Material::unlit([1.0, 0.25, 0.2]),
-    );
-    let gaze =
-        b.s.add_node(cube, Mat4::IDENTITY, Material::unlit([1.0, 0.25, 0.2]));
-    for n in [marker, gaze] {
-        b.s.node_mut(n).visible = false;
-    }
+    b.s.medium = house_interior_dust(&b.level);
 
     Look::realistic().apply_to_scene_with_level(&mut b.s, &b.level);
+
+    let acoustic_layout =
+        crate::house_acoustic::encode_house_acoustic_layout(&b.level, &doors, &scanned_slots);
 
     let layout = HouseLayout {
         level: b.level,
         doors,
         ceilings,
         tiles,
-        player: [marker, gaze],
+        player,
         lod_nodes,
         seed,
         scanned_slots,
         prop_colliders: Vec::new(),
+        acoustic_layout,
+        wear_geometry: Some(wear_geo),
     };
     (b.s, layout, materials)
 }
@@ -636,5 +627,62 @@ mod tests {
             assert!(!scene.node(d.marker).visible);
         }
         assert!(layout.player.iter().all(|&n| !scene.node(n).visible));
+    }
+
+    /// Acceptance test (`target`, ≤ 1.05): interleaved ratio of house frame
+    /// command encoding with derived geometric luminaires vs the legacy
+    /// hand-drawn `IesProfile::drum_shade` preset stays within 1.05×, and the
+    /// house packs at most 1 IES LUT row.
+    #[test]
+    fn luminaire_house_encode_cost_ratio() {
+        use crate::house::HouseView;
+        use simbiguity_render::IesProfile;
+
+        const MAX_RATIO: f64 = 1.05;
+        let view = core::cell::RefCell::new(HouseView::new());
+        assert!(
+            view.borrow().scene.ies_profiles.len() <= 1,
+            "house should pack at most 1 IES LUT row, got {}",
+            view.borrow().scene.ies_profiles.len()
+        );
+        let derived_profiles = view.borrow().scene.ies_profiles.clone();
+        let legacy_profiles = std::vec![IesProfile::drum_shade()];
+
+        // Warm up caches so steady-state frame encoding is measured on the same
+        // hot HouseView allocation without two-heap cache/TLB asymmetry.
+        for _ in 0..4 {
+            let mut v = view.borrow_mut();
+            v.scene.ies_profiles.clone_from(&derived_profiles);
+            let _ = v.encode(1280, 720);
+            v.scene.ies_profiles.clone_from(&legacy_profiles);
+            let _ = v.encode(1280, 720);
+        }
+
+        // Keep each half-round short (~1-2 ms, well inside one OS scheduling
+        // quantum) across 100 balanced rounds so rare VM preemption stalls stay
+        // isolated outliers in the median instead of skewing multi-quantum runs.
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            100,
+            || {
+                let mut v = view.borrow_mut();
+                v.scene.ies_profiles.clone_from(&derived_profiles);
+                let words = v.encode(1280, 720);
+                let _ = core::hint::black_box(words.len());
+            },
+            || {
+                let mut v = view.borrow_mut();
+                v.scene.ies_profiles.clone_from(&legacy_profiles);
+                let words = v.encode(1280, 720);
+                let _ = core::hint::black_box(words.len());
+            },
+        );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "luminaire_house_encode_cost_ratio",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

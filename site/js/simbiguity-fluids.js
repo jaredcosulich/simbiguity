@@ -74,7 +74,23 @@ export class Fluids {
 
   lastError() {
     const { w } = this;
-    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.fluids_last_error_ptr(), w.fluids_last_error_len()));
+    return this.utf8.decode(
+      new Uint8Array(w.memory.buffer, w.fluids_last_error_ptr(), w.fluids_last_error_len()).slice(),
+    );
+  }
+
+  /** Configures worker threads for the fluids solver (returns active thread count). */
+  setThreads(n) {
+    return typeof this.w.fluids_set_threads === "function"
+      ? (this.w.fluids_set_threads(n >>> 0) >>> 0)
+      : 1;
+  }
+
+  /** Active thread count for the fluids solver (`1` when single-threaded). */
+  threads() {
+    return typeof this.w.fluids_threads === "function"
+      ? (this.w.fluids_threads() >>> 0)
+      : 1;
   }
 
   check(code) {
@@ -198,6 +214,17 @@ class Room extends Session {
   frame(width, height) {
     const n = this.fluids.check(this.w.fluids_room_encode(this.handle, width, height));
     return new Uint32Array(this.w.memory.buffer, this.w.fluids_room_commands_ptr(this.handle), n).slice();
+  }
+
+  /**
+   * Packs the room's GPU compute parameters for horizontal resolution `nx`
+   * (or clears the GPU volume dimension override when `nx === 0`).
+   */
+  gpuParams(nx) {
+    if (typeof this.w.fluids_room_gpu_params !== "function") return null;
+    const n = this.fluids.check(this.w.fluids_room_gpu_params(this.handle, nx));
+    if (n === 0) return null;
+    return new Float32Array(this.w.memory.buffer, this.w.fluids_room_gpu_params_ptr(this.handle), n).slice();
   }
 
   orbit(dYawDeg, dPitchDeg) { this.fluids.check(this.w.fluids_room_orbit(this.handle, dYawDeg, dPitchDeg)); }

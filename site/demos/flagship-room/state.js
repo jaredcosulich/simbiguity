@@ -22,6 +22,8 @@ export const MODE_LABELS = Object.freeze({
   reflections: "Brass & chrome reflections",
 });
 export const DEFAULT_SEED = 101;
+export const DEFAULT_AGE_YEARS = 40;
+export const DEFAULT_USE_LEVEL = 0.5;
 
 export const WALK_KEYS = new Set([
   "KeyW",
@@ -47,6 +49,8 @@ export function stateFromHash(hash, search = "") {
   const tRaw = Number(merged.get("t"));
   const adaptRaw = Number(merged.get("adapt"));
   const compare = merged.has("compare") && merged.get("compare") !== "0";
+  const airRaw = merged.get("air");
+  const air = airRaw !== "0" && airRaw !== "false" && airRaw !== "off";
   const baked = merged.has("baked") && merged.get("baked") !== "0";
   const lampOnly = merged.has("lampOnly") && merged.get("lampOnly") !== "0";
   const lampRaw = merged.get("lamp");
@@ -55,6 +59,13 @@ export function stateFromHash(hash, search = "") {
   const carryRaw = merged.get("carry");
   const carryNum = carryRaw != null && carryRaw !== "" ? Number(carryRaw) : 0;
   const carry = Number.isFinite(carryNum) ? Math.max(0, Math.min(1, carryNum)) : 0;
+  const wearOff = merged.get("wear") === "0" || merged.get("wear") === "false";
+  const ageRaw = merged.get("age");
+  const ageNum = ageRaw != null && ageRaw !== "" ? Number(ageRaw) : (wearOff ? 0 : DEFAULT_AGE_YEARS);
+  const age = Number.isFinite(ageNum) ? Math.max(0, Math.min(100, Math.round(ageNum))) : DEFAULT_AGE_YEARS;
+  const useRaw = merged.get("use");
+  const useNum = useRaw != null && useRaw !== "" ? Number(useRaw) : (wearOff ? 0 : DEFAULT_USE_LEVEL);
+  const use = Number.isFinite(useNum) ? Math.max(0, Math.min(1, useNum)) : DEFAULT_USE_LEVEL;
   return {
     preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
     to: VALID_PRESETS.has(toRaw) ? toRaw : null,
@@ -63,10 +74,13 @@ export function stateFromHash(hash, search = "") {
     t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
     adapt: Number.isFinite(adaptRaw) && adaptRaw >= 0 ? Math.min(adaptRaw, 600) : 0,
     compare,
+    air,
     baked,
     lampOnly,
     lamp,
     carry,
+    age,
+    use,
   };
 }
 
@@ -80,7 +94,14 @@ export function hashFromState(state) {
   if (state.lampOnly) params.set("lampOnly", "1");
   if (state.lamp != null && Math.abs(state.lamp - 1) > 1e-3) params.set("lamp", state.lamp.toFixed(2));
   if (state.carry != null && state.carry > 1e-3) params.set("carry", state.carry.toFixed(2));
+  if (state.age != null && Math.abs(state.age - DEFAULT_AGE_YEARS) >= 0.5) {
+    params.set("age", String(Math.round(state.age)));
+  }
+  if (state.use != null && Math.abs(state.use - DEFAULT_USE_LEVEL) > 1e-2) {
+    params.set("use", state.use.toFixed(2));
+  }
   if (state.compare) params.set("compare", "1");
+  if (state.air === false) params.set("air", "0");
   const str = params.toString();
   return str ? `#${str}` : "";
 }
@@ -107,9 +128,9 @@ export function cameraPoseFromHash(hash, search = "") {
 
 export const QUALITY_RUNG_LABELS = Object.freeze({
   full: "Full (RT GI)",
-  "render-scale": "Render scale",
   "gi-scale": "GI scale 50%",
   "gi-samples": "GI samples 50%",
+  "render-scale": "Render scale",
   shadows: "Shadows 1024px",
   "probe-gi": "Probe GI",
 });
@@ -195,8 +216,8 @@ function parseReplayPair(raw) {
 
 /**
  * Parses optional deterministic quality-governor replay parameters
- * (`#govWalk=<ms>,<frames>&govStill=<ms>,<frames>`) used by scenarios to
- * reproduce walking overload, probe-GI fallback, and still-camera recovery.
+ * (`#govWalk=<ms>,<frames>&govCalm=<ms>,<frames>&govStill=<ms>,<frames>`) used by scenarios to
+ * reproduce walking transitions, overload, calm climbing, and still-camera recovery.
  */
 export function governorReplayFromHash(hash, search = "") {
   const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
@@ -204,7 +225,52 @@ export function governorReplayFromHash(hash, search = "") {
     merged.set(k, v);
   }
   const walk = parseReplayPair(merged.get("govWalk"));
+  const calm = parseReplayPair(merged.get("govCalm"));
   const still = parseReplayPair(merged.get("govStill"));
-  if (!walk && !still) return null;
-  return { walk, still };
+  if (!walk && !calm && !still) return null;
+  return calm ? { walk, calm, still } : { walk, still };
+}
+
+/**
+ * Parses optional deterministic in-motion TAA replay parameters
+ * (`#motionFrames=N&motionFwd=F&motionStr=S&motionYaw=Deg&motionDt=Sec`)
+ * so scenarios can capture real mid-walk or fast-turn frames with live TAA history.
+ */
+export function motionReplayFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const framesRaw = merged.get("motionFrames");
+  if (framesRaw == null || framesRaw === "") return null;
+  const frames = Math.round(Number(framesRaw));
+  if (!Number.isFinite(frames) || frames <= 0) return null;
+  const clampNum = (key, fallback, lo, hi) => {
+    const raw = merged.get(key);
+    if (raw == null || raw === "") return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+  };
+  return {
+    frames: Math.min(30, frames),
+    fwd: clampNum("motionFwd", 0, -1, 1),
+    str: clampNum("motionStr", 0, -1, 1),
+    yawDeg: clampNum("motionYaw", 0, -30, 30),
+    dt: clampNum("motionDt", 1 / 60, 0.005, 0.05),
+  };
+}
+
+/** Formats the lived-in Age slider value (`0..=100` years) for the HUD label. Pure. */
+export function formatWearAgeLabel(ageYears) {
+  const n = Number(ageYears);
+  const ageYrs = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 40;
+  return ageYrs === 0 ? "New" : ageYrs === 1 ? "1 yr" : `${ageYrs} yrs`;
+}
+
+/** Formats the lived-in Use slider value (`0..=1`) for the HUD label. Pure. */
+export function formatWearUseLabel(useLevel) {
+  const n = Number(useLevel);
+  const clamped = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5;
+  const label = clamped <= 0.15 ? "Shut up" : clamped >= 0.85 ? "Family home" : "Lived in";
+  return `${label} (${clamped.toFixed(2)})`;
 }

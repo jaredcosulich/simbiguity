@@ -1,7 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { AcousticsBridge, AudioBridgeError, BANDS_HZ, loadAudio } from "./simbiguity-audio.js";
+import { AcousticsBridge, AudioBridgeError, BANDS_HZ, loadAudio, WORLD_EVENT } from "./simbiguity-audio.js";
+import {
+  buildAcousticsWorldMethods,
+  unpackWorldEvents,
+} from "./simbiguity-audio-world.js";
 
 /**
  * A stand-in for the WASM exports: 64 KB of memory holding an error message
@@ -22,6 +26,8 @@ function fakeBridge(overrides = {}) {
   const heard = new Float64Array(memory.buffer, 1024, 19);
   heard.set([21.6, 0.25, -0.5, 707, 10, 4, 30, 29, 25, 20, 15, 10, 4.5, 4.4, 4.3, 3.9, 3.0, 2.1, 1]);
   new Float32Array(memory.buffer, 2048, 3).set([0.5, -0.25, 0.125]);
+  const worldEvents = new Float64Array(memory.buffer, 4096, WORLD_EVENT.stride);
+  worldEvents.set([2, 128, 0.5, 0.8, 0.6, 1, 2400, 0.0005, 0, 0.4, -0.2, -0.8, 1.8, -1.6, -0.8, 1]);
   const calls = [];
   const log = (name, value) => (...args) => {
     calls.push([name, ...args]);
@@ -50,6 +56,17 @@ function fakeBridge(overrides = {}) {
     audio_contact_roll: log("audio_contact_roll", 3),
     audio_contact_roll_end: () => 0.25,
     audio_samples_ptr: () => 2048,
+    audio_world_layout_buf: log("audio_world_layout_buf", 3072),
+    audio_world_load: log("audio_world_load", 0),
+    audio_world_step: log("audio_world_step", 1),
+    audio_world_set_portal: log("audio_world_set_portal", 0),
+    audio_world_events_ptr: () => 4096,
+    audio_world_bank_count: () => 1,
+    audio_world_bank_len: log("audio_world_bank_len", 3),
+    audio_world_bank_ptr: () => 2048,
+    audio_world_ir_count: () => 1,
+    audio_world_ir_len: log("audio_world_ir_len", 3),
+    audio_world_ir_ptr: () => 2048,
     ...overrides,
   };
   return { w, calls };
@@ -159,5 +176,63 @@ describe("AcousticsBridge", () => {
   // The six octave bands match the engine's: 125 Hz to 4 kHz.
   it("lists the six octave bands", () => {
     assert.deepEqual(BANDS_HZ, [125, 250, 500, 1000, 2000, 4000]);
+  });
+
+  // World soundscape helpers copy layouts into WASM staging memory, unpack
+  // binaural events verbatim, toggle portals, and copy banks and room IRs.
+  it("forwards world soundscape load, step, portal, bank and IR calls", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    const layout = new Float64Array([1, 1, 0, 0, 0, 0]);
+    bridge.worldLoad(layout, 9);
+    assert.deepEqual(Array.from(new Float64Array(w.memory.buffer, 3072, 6)), [1, 1, 0, 0, 0, 0]);
+    assert.deepEqual(calls[0], ["audio_world_layout_buf", 6]);
+    assert.deepEqual(calls[1], ["audio_world_load", 6, 9]);
+
+    const events = bridge.worldStep(1, 1.6, -2, 45, true, 0.3);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].bank, 2);
+    assert.equal(events[0].offsetSamples, 128);
+    assert.equal(events[0].cutoffHz, 2400);
+    assert.deepEqual(events[0].lFeedforward, [0.4, -0.2]);
+    assert.deepEqual(events[0].lFeedback, [1, -0.8]);
+    assert.deepEqual(events[0].rFeedforward, [1.8, -1.6]);
+    assert.deepEqual(events[0].rFeedback, [1, -0.8]);
+    assert.equal(events[0].kind, 1);
+
+    bridge.worldSetPortal(0, 0.5);
+    assert.deepEqual(calls[calls.length - 1], ["audio_world_set_portal", 0, 0.5]);
+
+    const banks = bridge.worldBanks();
+    const irs = bridge.worldImpulseResponses();
+    assert.equal(banks.length, 1);
+    assert.deepEqual(Array.from(banks[0]), [0.5, -0.25, 0.125]);
+    assert.equal(irs.length, 1);
+    assert.deepEqual(Array.from(irs[0]), [0.5, -0.25, 0.125]);
+  });
+
+  // unpackWorldEvents and buildAcousticsWorldMethods expose the low-level event decoder
+  // and bridge mixin directly.
+  it("unpackWorldEvents and buildAcousticsWorldMethods decode and attach world helpers", () => {
+    const raw = new Float64Array([
+      3, 64, 0.7, 0.85, 0.25, 0, 1800, 0.0004, 0.0,
+      0.5, -0.3, -0.7, 1.6, -1.4, -0.7, 1,
+    ]);
+    assert.equal(raw.length, WORLD_EVENT.stride);
+    const events = unpackWorldEvents(raw, 1);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].bank, 3);
+    assert.equal(events[0].offsetSamples, 64);
+    assert.equal(events[0].cutoffHz, 1800);
+    assert.equal(events[0].kind, 1);
+    assert.deepEqual(events[0].lFeedforward, [0.5, -0.3]);
+    assert.deepEqual(events[0].lFeedback, [1, -0.7]);
+
+    const methods = buildAcousticsWorldMethods(AudioBridgeError);
+    assert.equal(typeof methods.worldLoad, "function");
+    assert.equal(typeof methods.worldStep, "function");
+    assert.equal(typeof methods.worldSetPortal, "function");
+    assert.equal(typeof methods.worldBanks, "function");
+    assert.equal(typeof methods.worldImpulseResponses, "function");
   });
 });

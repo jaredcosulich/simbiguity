@@ -2,7 +2,8 @@ import { boot } from "../../js/boot.js";
 import { OBSCURA_SKIES } from "../../js/obscura-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
-import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
+import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
 import { bindControls, pressedSkies, syncControls } from "./controls.js";
@@ -11,10 +12,12 @@ import { hashFromState, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const { Obscura } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
-  const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+    ...(state.noFloat ? { floatTargets: false } : {}),
+  });
   let view = null;
   let dirty = true;
   let uploaded = false;

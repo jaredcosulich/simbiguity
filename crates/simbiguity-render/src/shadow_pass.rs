@@ -20,7 +20,7 @@ use crate::commands::Blend;
 use crate::commands::{CommandBuffer, Uniform};
 #[cfg(any(test, not(feature = "shadow-cache")))]
 use crate::commands::{Program, TargetFormat};
-use crate::frame::{mat, CachedMeshBounds};
+use crate::frame::CachedMeshBounds;
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
 #[cfg(any(test, not(feature = "shadow-cache")))]
@@ -291,6 +291,29 @@ pub fn casts_shadow(n: &Node) -> bool {
     n.visible && !n.material.is_blended() && n.material.emissive <= 0.0
 }
 
+#[inline]
+pub(crate) fn exclude_transmissive_for_sun(scene: &Scene, shadow_light_w: f64) -> bool {
+    #[cfg(feature = "caustics")]
+    {
+        scene.caustics.is_some() && shadow_light_w == 0.0
+    }
+    #[cfg(not(feature = "caustics"))]
+    {
+        let _ = (scene, shadow_light_w);
+        false
+    }
+}
+
+/// Whether node `n` casts opaque shadows when a caustic map may be active.
+///
+/// When `has_caustic_map` is `true`, transmissive nodes stop casting opaque
+/// sun shadows so the light-space caustic transmittance-ratio map provides
+/// their true Fresnel, absorption, and focusing attenuation instead. Without
+/// a caustic map (`false`), behaviour is identical to [`casts_shadow`].
+pub fn casts_shadow_for(n: &Node, has_caustic_map: bool) -> bool {
+    casts_shadow(n) && !(has_caustic_map && n.material.is_transmissive())
+}
+
 /// The shadow maps of one frame: up to [`MAX_SHADOWS`], in slot order.
 /// Fixed-size, so planning them allocates nothing.
 #[derive(Debug, Clone, Copy)]
@@ -504,7 +527,16 @@ impl Shadows {
     pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
         #[cfg(feature = "shadow-cache")]
         {
-            self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), None, out);
+            self.encode_with_bounds_and_cache(
+                scene,
+                opaque,
+                &[],
+                (0, 0),
+                None,
+                #[cfg(feature = "gpu-driven")]
+                None,
+                out,
+            );
         }
         #[cfg(not(feature = "shadow-cache"))]
         {
@@ -556,7 +588,7 @@ impl Shadows {
                     let count = usize::from(map.cascade_count).min(quadrants.len());
                     for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
                         out.push_op4(36, qx, qy, q, q);
-                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[c], out);
+                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[c], map.light, out);
                         #[cfg(feature = "instanced-shadows")]
                         draw_instanced_casters(scene, &map.view_proj[c], map.light, c, out);
                     }
@@ -568,7 +600,13 @@ impl Shadows {
                             out.push_op2(37, target, slot as u32);
                         }
                         clear_shadow_view(map.size, out);
-                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[face], out);
+                        draw_shadow_view_uncached(
+                            scene,
+                            opaque,
+                            &map.view_proj[face],
+                            map.light,
+                            out,
+                        );
                         #[cfg(feature = "instanced-shadows")]
                         draw_instanced_casters(scene, &map.view_proj[face], map.light, 0, out);
                     }
@@ -599,15 +637,26 @@ impl Shadows {
         cache: &mut ShadowCache,
         out: &mut CommandBuffer,
     ) {
-        self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), Some(cache), out);
+        self.encode_with_bounds_and_cache(
+            scene,
+            opaque,
+            &[],
+            (0, 0),
+            Some(cache),
+            #[cfg(feature = "gpu-driven")]
+            None,
+            out,
+        );
     }
 
-    /// Encodes shadow passes using precomputed per-mesh local AABBs and an
-    /// optional persistent [`ShadowCache`], invalidating the cache on viewport
-    /// resize or target recreation and skipping unchanged flat layers and cube
-    /// faces when `cache` is `Some`.
+    /// Encodes shadow passes using precomputed per-mesh local AABBs, an
+    /// optional persistent [`ShadowCache`], and optional GPU-driven
+    /// static segments, invalidating the cache on viewport resize or
+    /// target recreation and skipping unchanged flat layers and cube faces when
+    /// `cache` is `Some`.
     #[cfg(feature = "shadow-cache")]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode_with_bounds_and_cache(
         &self,
         scene: &Scene,
@@ -615,6 +664,9 @@ impl Shadows {
         mesh_bounds: &[CachedMeshBounds],
         viewport: (u32, u32),
         cache: Option<&mut ShadowCache>,
+        #[cfg(feature = "gpu-driven")] static_segments: Option<
+            &mut crate::static_segments::StaticSegments,
+        >,
         out: &mut CommandBuffer,
     ) {
         crate::shadow_cache::encode_shadows_cached(
@@ -624,6 +676,8 @@ impl Shadows {
             mesh_bounds,
             viewport,
             cache,
+            #[cfg(feature = "gpu-driven")]
+            static_segments,
             out,
         );
     }
@@ -632,7 +686,7 @@ impl Shadows {
     /// map's world → clip matrix and its [`ShadowMap::params`].
     pub fn push_uniforms(&self, out: &mut CommandBuffer) {
         for (slot, m) in self.maps[..self.count].iter().enumerate() {
-            out.push_mat4(Uniform::shadow_mat(slot), mat(&m.view_proj[0]));
+            out.push_mat4_f64(Uniform::shadow_mat(slot), &m.view_proj[0].m);
             out.push_vec4(Uniform::shadow_params(slot), f32x4(m.params));
         }
     }
@@ -650,8 +704,8 @@ impl Shadows {
             .enumerate()
             .find(|(_, m)| m.is_cascaded())
         {
-            out.push_mat4(Uniform::ShadowCascadeMat1, mat(&m.view_proj[1]));
-            out.push_mat4(Uniform::ShadowCascadeMat2, mat(&m.view_proj[2]));
+            out.push_mat4_f64(Uniform::ShadowCascadeMat1, &m.view_proj[1].m);
+            out.push_mat4_f64(Uniform::ShadowCascadeMat2, &m.view_proj[2].m);
             out.push_vec4(
                 Uniform::ShadowCascadeSplits,
                 [
@@ -680,7 +734,7 @@ impl Shadows {
                 ],
             );
         } else {
-            out.push_vec4(Uniform::ShadowCascadeSplits, [0.0; 4]);
+            out.push_vec4_zero(Uniform::ShadowCascadeSplits);
         }
     }
 }
@@ -751,19 +805,33 @@ pub(crate) fn bind_alpha_cutout_shadow(
         out.push_vec4(Uniform::Foliage, [cutoff, 0.0, 0.0, 0.0]);
         *alpha_active = true;
     } else if *alpha_active {
-        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        out.push_vec4_zero(Uniform::Foliage);
         *alpha_active = false;
     }
 }
 
 #[cfg(not(feature = "shadow-cache"))]
 #[inline(never)]
-fn draw_shadow_view_uncached(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
-    out.push_mat4(Uniform::ViewProj, mat(vp));
+fn draw_shadow_view_uncached(
+    scene: &Scene,
+    opaque: &[usize],
+    vp: &Mat4,
+    shadow_light: [f64; 4],
+    out: &mut CommandBuffer,
+) {
+    out.push_mat4_f64(Uniform::ViewProj, &vp.m);
     let mut alpha_active = false;
+    #[cfg(feature = "skinning")]
+    let mut has_skinned = false;
+    let exclude_transmissive = exclude_transmissive_for_sun(scene, shadow_light[3]);
     for &i in opaque {
         let n = &scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
+            continue;
+        }
+        #[cfg(feature = "skinning")]
+        if n.bone_palette.is_some() {
+            has_skinned = true;
             continue;
         }
         bind_alpha_cutout_shadow(&n.material, &mut alpha_active, out);
@@ -771,8 +839,48 @@ fn draw_shadow_view_uncached(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &m
         out.push_depth_draw(&n.transform.m, n.mesh.0, count);
     }
     if alpha_active {
-        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        out.push_vec4_zero(Uniform::Foliage);
     }
+    #[cfg(not(feature = "skinning"))]
+    let _ = shadow_light;
+    #[cfg(feature = "skinning")]
+    if has_skinned {
+        draw_skinned_shadow_casters(scene, opaque, vp, shadow_light, out);
+    }
+}
+
+#[cfg(all(feature = "skinning", not(feature = "shadow-cache")))]
+#[inline(never)]
+fn draw_skinned_shadow_casters(
+    scene: &Scene,
+    opaque: &[usize],
+    vp: &Mat4,
+    shadow_light: [f64; 4],
+    out: &mut CommandBuffer,
+) {
+    out.push_op1(3, Program::DepthSkinned as u32);
+    out.push_mat4_f64(Uniform::ViewProj, &vp.m);
+    out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
+    out.push_vec4_zero(Uniform::Foliage);
+    let exclude_transmissive = exclude_transmissive_for_sun(scene, shadow_light[3]);
+    for &i in opaque {
+        let n = &scene.nodes[i];
+        if !casts_shadow_for(n, exclude_transmissive) {
+            continue;
+        }
+        let Some(pal) = n
+            .bone_palette
+            .and_then(|pid| scene.bone_palette(pid))
+            .filter(|p| !p.is_empty())
+        else {
+            continue;
+        };
+        pal.encode(out);
+        let count = scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+        out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+    }
+    out.push_op1(3, Program::Depth as u32);
+    out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
 }
 
 pub(crate) fn f32x4(v: [f64; 4]) -> [f32; 4] {
@@ -831,7 +939,11 @@ pub fn evaluate_point_shadow_factor(
     if found == 0.0 {
         return 1.0;
     }
-    let radius = shadow::penumbra_width(light_size, dr, sum / found, false).clamp(texel, limit);
+    let radius = simbiguity_math::float::clamp_f64(
+        shadow::penumbra_width(light_size, dr, sum / found, false),
+        texel,
+        limit,
+    );
     let mut lit = 0.0;
     for &[ox, oy] in &shadow::POISSON_DISK {
         let off = ta * (ox * radius) + tb * (oy * radius);

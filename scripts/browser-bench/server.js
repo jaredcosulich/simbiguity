@@ -1,5 +1,6 @@
 // Safe ephemeral static HTTP server for serving the simbiguity site to headless Chromium.
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -13,6 +14,7 @@ const MIME_TYPES = Object.freeze({
   ".png": "image/png",
   ".sbbake": "application/octet-stream",
   ".sbmesh": "application/octet-stream",
+  ".sbtex": "application/octet-stream",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
   ".wasm": "application/wasm",
@@ -48,21 +50,62 @@ export function resolveSafeStaticPath(rootDir, urlPath) {
   return candidate;
 }
 
-/** Starts a localhost static server on an ephemeral port and returns `{ server, port, close }`. */
-export async function startStaticServer(rootDir) {
+/**
+ * Starts a localhost static server on an ephemeral port and returns
+ * `{ server, port, close, setCacheControl }`.
+ *
+ * When `options.pagesHeaders` is `true`, serves GitHub Pages-style
+ * `Cache-Control` (default `max-age=600`) and strong SHA-256 `ETag` headers,
+ * replying `304 Not Modified` on matching `If-None-Match`.
+ */
+export async function startStaticServer(rootDir, options = {}) {
+  const pagesHeaders = Boolean(options.pagesHeaders);
+  const isolate = options.isolate !== false;
+  let cacheControl = options.cacheControl ?? "max-age=600";
+  const etagCache = new Map();
+  const stats = { total: 0, status200: 0, status304: 0, status404: 0 };
+
   const server = http.createServer((req, res) => {
+    stats.total += 1;
     const filePath = resolveSafeStaticPath(rootDir, req.url);
     if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      stats.status404 += 1;
       res.writeHead(404);
       res.end("Not Found");
       return;
     }
-    res.writeHead(200, {
+
+    const baseHeaders = {
       "Content-Type": mimeTypeForPath(filePath),
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-    });
-    res.end(fs.readFileSync(filePath));
+    };
+    if (isolate) {
+      baseHeaders["Cross-Origin-Opener-Policy"] = "same-origin";
+      baseHeaders["Cross-Origin-Embedder-Policy"] = "require-corp";
+      baseHeaders["Cross-Origin-Resource-Policy"] = "same-origin";
+    }
+
+    const body = fs.readFileSync(filePath);
+    if (pagesHeaders) {
+      let etag = etagCache.get(filePath);
+      if (!etag) {
+        const digest = crypto.createHash("sha256").update(body).digest("hex").slice(0, 16);
+        etag = `"${digest}"`;
+        etagCache.set(filePath, etag);
+      }
+      baseHeaders["Cache-Control"] = cacheControl;
+      baseHeaders.ETag = etag;
+      const inm = req.headers["if-none-match"];
+      if (inm && inm.split(",").map((s) => s.trim()).includes(etag)) {
+        stats.status304 += 1;
+        res.writeHead(304, baseHeaders);
+        res.end();
+        return;
+      }
+    }
+
+    stats.status200 += 1;
+    res.writeHead(200, baseHeaders);
+    res.end(body);
   });
 
   await new Promise((resolve, reject) => {
@@ -74,6 +117,16 @@ export async function startStaticServer(rootDir) {
   return {
     server,
     port,
+    setCacheControl: (next) => {
+      cacheControl = next;
+    },
+    getStats: () => ({ ...stats }),
+    resetStats: () => {
+      stats.total = 0;
+      stats.status200 = 0;
+      stats.status304 = 0;
+      stats.status404 = 0;
+    },
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

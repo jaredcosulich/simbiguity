@@ -8,8 +8,21 @@ async function ensureWasm(wasmUrl) {
   if (cachedExports && cachedWasmUrl === wasmUrl) return cachedExports;
   const res = await fetch(wasmUrl);
   if (!res.ok) throw new Error(`Worker failed to fetch ${wasmUrl}: HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+  let module = null;
+  if (typeof WebAssembly.compileStreaming === "function") {
+    try {
+      const streamRes = typeof res.clone === "function" ? res.clone() : res;
+      module = await WebAssembly.compileStreaming(Promise.resolve(streamRes));
+    } catch {
+      // Fall back to bytes when MIME type or streaming compile is unavailable.
+    }
+  }
+  if (!module) {
+    const bytes = await res.arrayBuffer();
+    module = await WebAssembly.compile(bytes);
+  }
+  const instantiated = await WebAssembly.instantiate(module, {});
+  const instance = instantiated?.instance ?? instantiated;
   cachedWasmUrl = wasmUrl;
   cachedExports = instance.exports;
   return cachedExports;

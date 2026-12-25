@@ -245,6 +245,45 @@ export function formatGiStageTooltip(stages) {
   return parts.join(" · ");
 }
 
+const PASS_SHORT_LABELS = Object.freeze({
+  "gi-probe-trace": "probes",
+  "gi-restir-initial": "init",
+  "gi-restir-temporal": "temp",
+  "gi-restir-spatial": "spat",
+  "dn-temporal": "dnT",
+  "dn-upsample": "up",
+});
+
+/** Formats a compact per-pass GI millisecond readout for the visible HUD row. */
+export function formatGiPerPassSummary(stages) {
+  if (!stages || typeof stages !== "object") return "–";
+  const perPass = stages.perPassMs;
+  if (perPass && typeof perPass === "object") {
+    const parts = [];
+    let atrousSum = 0;
+    let atrousCount = 0;
+    for (const [label, ms] of Object.entries(perPass)) {
+      if (typeof ms !== "number" || !Number.isFinite(ms)) continue;
+      if (label.startsWith("dn-atrous-")) {
+        atrousSum += ms;
+        atrousCount += 1;
+        continue;
+      }
+      const short = PASS_SHORT_LABELS[label] ?? label;
+      parts.push(`${short} ${ms.toFixed(1)}`);
+    }
+    if (atrousCount > 0) {
+      const upIdx = parts.findIndex((p) => p.startsWith("up "));
+      const item = `atr×${atrousCount} ${atrousSum.toFixed(1)}`;
+      if (upIdx >= 0) parts.splice(upIdx, 0, item);
+      else parts.push(item);
+    }
+    if (parts.length > 0) return `${parts.join(" · ")} ms`;
+  }
+  const fallback = formatGiStageTooltip(stages);
+  return fallback || "–";
+}
+
 /** Applies `#giScale=<0.25..1>` from `loc` to a WebGPU executor, returning `true` when scale changed. */
 export function syncGiScaleFromLocation(exec, loc = globalThis.location) {
   if (exec?.backend !== "webgpu") return false;

@@ -6,9 +6,12 @@ use std::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_lava::{Boundary, LavaError, LavaFlow, LavaKind};
-use simbiguity_math::float::{cos, exp, sin};
+use simbiguity_math::float::{cos, exp, sin, sin_cos};
 use simbiguity_math::Vec3;
-use simbiguity_render::{LightSource, OrbitCamera, Scene};
+use simbiguity_render::{apply_outdoor_atmosphere, LightSource, OrbitCamera, Scene};
+use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
+use simbiguity_sky::sun::solar_position;
+use simbiguity_sky::{Place, UtcDateTime};
 
 use crate::geometry::hottest_glow_position;
 
@@ -19,10 +22,10 @@ pub const GRID_N: usize = 48;
 pub const CELL_SIZE_M: f64 = 5.5;
 
 /// Horizontal render-space scale (world metres -> render metres).
-const HORIZ_SCALE: f64 = 1.0 / 16.5;
+pub(crate) const HORIZ_SCALE: f64 = 1.0 / 16.5;
 
 /// Vertical render-space scale (world metres -> render metres).
-const VERT_SCALE: f64 = 0.085;
+pub(crate) const VERT_SCALE: f64 = 0.085;
 
 /// One of the three showcase scenarios in `site/demos/lava/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,9 +211,9 @@ pub(crate) fn build_preset_flows(
 /// Framing camera for each scenario preset.
 pub(crate) fn preset_camera(kind: SceneKind) -> OrbitCamera {
     let (target, yaw, pitch, distance) = match kind {
-        SceneKind::Channel => (Vec3::new(-0.8, 1.8, 0.0), 0.72, 0.56, 15.2),
-        SceneKind::Stall => (Vec3::new(-0.6, 1.7, 0.0), 0.68, 0.54, 14.8),
-        SceneKind::Compare => (Vec3::new(-1.0, 1.8, 0.0), 0.34, 0.66, 17.5),
+        SceneKind::Channel => (Vec3::new(-0.8, 2.0, 0.0), 0.72, 0.34, 15.6),
+        SceneKind::Stall => (Vec3::new(-0.6, 1.9, 0.0), 0.68, 0.34, 15.2),
+        SceneKind::Compare => (Vec3::new(-1.0, 2.0, 0.0), 0.34, 0.44, 17.6),
     };
     OrbitCamera {
         target,
@@ -221,41 +224,57 @@ pub(crate) fn preset_camera(kind: SceneKind) -> OrbitCamera {
     }
 }
 
-/// Applies volcanic twilight lighting and a dynamic warm point light near the
-/// hottest incandescent lava core.
+/// Applies physical `simbiguity-sky` volcanic dusk lighting, Rayleigh/aerosol
+/// sky dome and distance haze, outdoor `SkyIbl`, and a dynamic warm point light
+/// above the hottest incandescent lava core.
 pub(crate) fn apply_volcanic_lighting(
     scene: &mut Scene,
     primary: &LavaFlow,
     secondary: Option<&LavaFlow>,
 ) {
-    scene.lights.clear();
-    // Volcanic twilight sky: dim enough that incandescent magma glows dramatically,
-    // bright enough that dark basalt levées and terrain contours remain crisp.
-    scene.ev100 = 11.8;
-    scene.ambient_lux = 1_450.0;
-    scene.clear = [0.16, 0.19, 0.25, 1.0];
+    let turb = 3.2;
+    let (elev, azim) = match (Place::new(19.4, 0.0), UtcDateTime::new(2025, 3, 20, 17.55)) {
+        (Ok(place), Ok(dt)) => match solar_position(&dt, &place) {
+            Ok(p) => (p.elevation.max(4.5), p.azimuth),
+            Err(_) => (6.5, 265.0),
+        },
+        _ => (6.5, 265.0),
+    };
+    let (se, ce) = sin_cos(elev.to_radians());
+    let (sa, ca) = sin_cos((azim - 220.0).to_radians());
+    let sun_dir = Vec3::new(ce * sa, se, -ce * ca)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    let sun = sunlight(elev, turb).ok();
+    let sun_color = sun.map_or([0.96, 0.72, 0.56], |s| {
+        [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32]
+    });
+    let sun_lux = sun.map_or(14_000.0, |s| s.lux.clamp(9_000.0, 22_000.0));
+    let sky_lux = 2_400.0;
+    let sky_color = [0.68f32, 0.44, 0.34];
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
 
-    // Cool blue-grey twilight rim sun across the volcanic ridges.
-    scene.lights.push(LightSource::Sun {
-        direction: Vec3::new(-0.55, 0.48, 0.68).normalize().unwrap_or(Vec3::Y),
-        color: [0.76, 0.84, 1.0],
-        lux: 9_200.0,
-    });
-    // Subtle opposite fill so shadowed valley walls stay readable.
-    scene.lights.push(LightSource::Sun {
-        direction: Vec3::new(0.50, 0.40, -0.76).normalize().unwrap_or(Vec3::Y),
-        color: [0.62, 0.68, 0.82],
-        lux: 3_100.0,
-    });
-    // Warm incandescent point light lifted softly above the hottest magma core
-    // (matte terrain roughness 0.98 prevents a plastic specular dot).
+    apply_outdoor_atmosphere(
+        scene, sun_dir, sun_lux, sun_color, sky_lux, sky_color, tau_r, tau_a, turb, 11.9, 1,
+    );
+
+    // Warm incandescent point light lifted softly above the hottest magma core.
     let hot_pos = hottest_glow_position(primary, secondary) + Vec3::new(0.0, 1.4, 0.0);
     let max_t = primary.state().max_temperature();
     let glow_lm = if max_t > 900.0 {
         let f = ((max_t - 900.0) / 540.0).clamp(0.0, 1.0);
-        85_000.0 * f * f
+        32_000.0 * f * f
     } else {
-        8_000.0
+        4_000.0
     };
     scene.lights.push(LightSource::Point {
         position: hot_pos,

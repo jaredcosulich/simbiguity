@@ -19,11 +19,28 @@ export function verdict(v) {
   return "within range";
 }
 
+/** Formats a metered `(shutterS, iso)` pair as `"1/30 s · ISO 1470"`. Pure. */
+export function formatMetered(shutterS, iso) {
+  if (!Number.isFinite(shutterS) || shutterS <= 0 || !Number.isFinite(iso) || iso <= 0) {
+    return "–";
+  }
+  const shutterStr = shutterS >= 0.5
+    ? `${shutterS.toFixed(1)} s`
+    : `1/${Math.max(1, Math.round(1 / shutterS))} s`;
+  return `${shutterStr} · ISO ${Math.round(iso)}`;
+}
+
 /** The text for every readout, keyed by element id suffix. */
-export function readoutText(r, state) {
+export function readoutText(r, state, metered = null) {
   const focus = state.focus ?? 3.1;
+  const isAp = state.mode === "aperture-priority";
+  const meteredStr = metered ? formatMetered(metered.shutterS, metered.iso) : `1/${state.shutter} s · ISO ${state.iso}`;
+  const dialsStr = isAp && metered
+    ? `f/${state.aperture} · ${meteredStr} (AP)`
+    : `f/${state.aperture} · 1/${state.shutter} s · ISO ${state.iso}`;
   return {
-    dials: `f/${state.aperture} · 1/${state.shutter} s · ISO ${state.iso}`,
+    dials: dialsStr,
+    metered: meteredStr,
     ev: `EV ${r.ev100.toFixed(1)}`,
     focus: `${focus.toFixed(2)} m${state.autofocus ? " (AF)" : ""}`,
     bulb: `${fmt(r.bulbNits)} cd/m² → ${fmt(r.bulbValue, 2)} (${verdict(r.bulbValue)})`,

@@ -171,4 +171,24 @@ describe("applySceneOverrides", () => {
       ["dropSingle", "samara"],
     ]);
   });
+
+  // Applies a non-null camera distance override via sim.zoom scaled by the preset default distance.
+  it("applies dist camera override via sim zoom", () => {
+    const zoomed = [];
+    const sim = {
+      setCompetition: () => {},
+      setSeason: () => {},
+      setSunHour: () => {},
+      setWind: () => {},
+      stepWind: () => {},
+      zoom: (ratio) => zoomed.push(ratio),
+    };
+    applySceneOverrides(sim, { ...defaultSceneState("meadow-gusts"), dist: 80 });
+    assert.equal(zoomed.length, 1);
+    assert.ok(Math.abs(zoomed[0] - 80 / 12.6) < 1e-9);
+
+    applySceneOverrides(sim, { ...defaultSceneState("field-oak"), dist: 35 });
+    assert.equal(zoomed.length, 2);
+    assert.ok(Math.abs(zoomed[1] - 35 / 17.5) < 1e-9);
+  });
 });

@@ -12,8 +12,10 @@ use simbiguity_math::{float, Vec3};
 
 use crate::brdf::{
     alpha, aniso_alphas, brdf_in_frame, fresnel_dielectric_exact, ggx_d, ggx_transmission, lambert,
-    refract, rotate_tangent, schlick_f, visibility, DIELECTRIC_F0, PI,
+    refract, rotate_tangent, visibility, PI,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::brdf::{schlick_f, DIELECTRIC_F0};
 use crate::pathtrace::{basis, cosine_direction, cosine_direction_uv};
 use crate::scene::{Material, Shading, Texture};
 pub use crate::trace::vndf::{
@@ -185,6 +187,45 @@ fn reflect_dir(v: Vec3, h: Vec3) -> Option<Vec3> {
     (h * (2.0 * v.dot(h)) - v).normalize()
 }
 
+#[inline(never)]
+pub(crate) fn dielectric_refl(
+    n: Vec3,
+    v: Vec3,
+    l: Vec3,
+    n_dot_v: f64,
+    n_dot_l: f64,
+    ior: f64,
+    a: f64,
+) -> f64 {
+    let Some(h) = (v + l).normalize() else {
+        return 0.0;
+    };
+    let n_dot_h = n.dot(h).clamp(0.0, 1.0);
+    let v_dot_h = v.dot(h).clamp(0.0, 1.0);
+    let f = fresnel_dielectric_exact(v_dot_h, 1.0, ior);
+    ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a) * f
+}
+
+#[inline(never)]
+fn dielectric_refl_pdf(n: Vec3, v: Vec3, l: Vec3, ior: f64, a: f64) -> f64 {
+    let Some(h) = (v + l).normalize() else {
+        return 0.0;
+    };
+    let f = fresnel_dielectric_exact(v.dot(h), 1.0, ior);
+    f * ggx_vndf_pdf(n, v, l, a)
+}
+
+#[inline(never)]
+fn material_probs(m: &Material, n_dot_v: f64) -> (f64, f64, f64, f64) {
+    layered_probs(
+        m.color.map(f64::from),
+        f64::from(m.metallic),
+        f64::from(m.clearcoat),
+        m.sheen_color.map(f64::from),
+        n_dot_v,
+    )
+}
+
 /// Roughness threshold below which a dielectric interface is treated as
 /// optically smooth (exact delta Snell refraction / mirror reflection).
 const SMOOTH_DIELECTRIC: f64 = 0.025;
@@ -289,30 +330,45 @@ pub fn sample_dielectric(
     Some((nn, side < 0.0))
 }
 
+#[inline(never)]
+fn unit_f32(x: f32) -> f64 {
+    simbiguity_math::float::clamp_f64(f64::from(x), 0.0, 1.0)
+}
+
 impl Bsdf {
     /// Converts a scene [`Material`] into its path-tracer [`Bsdf`].
     pub fn from_material(material: &Material) -> Bsdf {
-        let color = material.color.map(|c| f64::from(c).clamp(0.0, 1.0));
+        let color = [
+            unit_f32(material.color[0]),
+            unit_f32(material.color[1]),
+            unit_f32(material.color[2]),
+        ];
         match material.shading {
+            #[cfg(feature = "transmission")]
             Shading::Pbr if material.is_transmissive() => Bsdf::Dielectric {
                 ior: f64::from(material.ior).max(1.0),
-                roughness: f64::from(material.roughness).clamp(0.0, 1.0),
+                roughness: unit_f32(material.roughness),
                 sigma_a: material.sigma_a(),
                 dispersion: f64::from(material.dispersion).max(0.0),
             },
+            #[cfg(feature = "sss")]
             Shading::Pbr if material.has_subsurface() => {
                 let sss = &material.subsurface;
                 let scale = f64::from(sss.scale).max(0.0);
-                let mfp = sss.mfp.map(|m| f64::from(m).max(0.0) * scale);
+                let mfp = [
+                    f64::from(sss.mfp[0]).max(0.0) * scale,
+                    f64::from(sss.mfp[1]).max(0.0) * scale,
+                    f64::from(sss.mfp[2]).max(0.0) * scale,
+                ];
                 let mut alpha = [0.0; 3];
                 for c in 0..3 {
                     alpha[c] = if sss.single_scatter_albedo[c] > 0.0 {
-                        f64::from(sss.single_scatter_albedo[c]).clamp(0.0, 1.0)
+                        unit_f32(sss.single_scatter_albedo[c])
                     } else {
                         crate::subsurface::single_scatter_from_albedo(color[c])
                     };
                 }
-                let g = f64::from(sss.g).clamp(-0.999, 0.999);
+                let g = simbiguity_math::float::clamp_f64(f64::from(sss.g), -0.999, 0.999);
                 let (sigma_s, sigma_a) =
                     crate::subsurface::coefficients_from_mfp_albedo(mfp, alpha, g);
                 Bsdf::Subsurface {
@@ -320,20 +376,26 @@ impl Bsdf {
                     sigma_a,
                     g,
                     ior: f64::from(material.ior).max(1.0),
-                    roughness: f64::from(material.roughness).clamp(0.0, 1.0),
+                    roughness: unit_f32(material.roughness),
                 }
             }
             Shading::Pbr => {
-                let roughness = f64::from(material.roughness).clamp(0.0, 1.0);
-                let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
-                let clearcoat = f64::from(material.clearcoat).clamp(0.0, 1.0);
-                let clearcoat_roughness = f64::from(material.clearcoat_roughness).clamp(0.0, 1.0);
-                let sheen_color = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
-                let sheen_roughness = f64::from(material.sheen_roughness).clamp(0.0, 1.0);
-                let anisotropy = f64::from(material.anisotropy).clamp(-1.0, 1.0);
+                let roughness = unit_f32(material.roughness);
+                let metallic = unit_f32(material.metallic);
+                let clearcoat = unit_f32(material.clearcoat);
+                let clearcoat_roughness = unit_f32(material.clearcoat_roughness);
+                let sheen_color = [
+                    unit_f32(material.sheen_color[0]),
+                    unit_f32(material.sheen_color[1]),
+                    unit_f32(material.sheen_color[2]),
+                ];
+                let sheen_roughness = unit_f32(material.sheen_roughness);
+                let anisotropy =
+                    simbiguity_math::float::clamp_f64(f64::from(material.anisotropy), -1.0, 1.0);
                 let anisotropy_rotation = f64::from(material.anisotropy_rotation);
                 let multiscatter = material.multiscatter;
 
+                #[cfg(feature = "spectral-fresnel")]
                 if material.optical_metal.is_some()
                     || material.film_thickness_nm > 0.0
                     || (metallic < 0.5
@@ -411,90 +473,134 @@ impl Bsdf {
 
     /// Converts a non-Lambert BSDF into its equivalent [`Material`] for exact
     /// evaluation through [`crate::brdf::brdf_in_frame`].
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn as_material(&self) -> Material {
+        let f3 = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32];
+        let mut m = Material::pbr([1.0; 3], 0.5, 0.0);
         match *self {
-            Bsdf::Lambert { albedo } => Material::lit(albedo.map(|c| c as f32)),
-            Bsdf::Ggx {
-                color,
-                roughness,
-                metallic,
-            } => Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32),
+            Bsdf::Lambert { albedo } => {
+                m.shading = Shading::Lit;
+                m.color = f3(albedo);
+            }
             Bsdf::Dielectric {
                 ior,
                 roughness,
                 dispersion,
                 ..
-            } => Material::pbr([1.0; 3], roughness as f32, 0.0)
-                .with_transmission(1.0)
-                .with_ior(ior as f32)
-                .with_dispersion(dispersion as f32),
-            Bsdf::Clearcoat {
-                color,
-                roughness,
-                metallic,
-                clearcoat,
-                clearcoat_roughness,
-                multiscatter,
-            } => Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
-                .with_clearcoat(clearcoat as f32, clearcoat_roughness as f32)
-                .with_multiscatter(multiscatter),
-            Bsdf::Sheen {
-                color,
-                roughness,
-                metallic,
-                sheen_color,
-                sheen_roughness,
-            } => Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
-                .with_sheen(sheen_color.map(|c| c as f32), sheen_roughness as f32),
-            Bsdf::AnisoGgx {
-                color,
-                roughness,
-                metallic,
-                anisotropy,
-                anisotropy_rotation,
-                multiscatter,
-            } => Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
-                .with_anisotropy(anisotropy as f32, anisotropy_rotation as f32)
-                .with_multiscatter(multiscatter),
-            Bsdf::Layered {
-                color,
-                roughness,
-                metallic,
-                clearcoat,
-                clearcoat_roughness,
-                sheen_color,
-                sheen_roughness,
-                anisotropy,
-                anisotropy_rotation,
-                multiscatter,
-            } => Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
-                .with_clearcoat(clearcoat as f32, clearcoat_roughness as f32)
-                .with_sheen(sheen_color.map(|c| c as f32), sheen_roughness as f32)
-                .with_anisotropy(anisotropy as f32, anisotropy_rotation as f32)
-                .with_multiscatter(multiscatter),
-            Bsdf::Spectral {
-                color,
-                roughness,
-                metallic,
-                optical_metal,
-                film_thickness_nm,
-                film_ior,
-                substrate_ior,
-                multiscatter,
             } => {
-                let mut m =
-                    Material::pbr(color.map(|c| c as f32), roughness as f32, metallic as f32)
-                        .with_ior(substrate_ior as f32)
-                        .with_multiscatter(multiscatter);
-                m.optical_metal = optical_metal;
-                m.film_thickness_nm = film_thickness_nm as f32;
-                m.film_ior = film_ior as f32;
-                m
+                m.roughness = roughness as f32;
+                m.transmission = 1.0;
+                m.ior = ior as f32;
+                m.dispersion = dispersion as f32;
             }
             Bsdf::Subsurface { ior, roughness, .. } => {
-                Material::pbr([1.0; 3], roughness as f32, 0.0).with_ior(ior as f32)
+                m.roughness = roughness as f32;
+                m.ior = ior as f32;
+            }
+            Bsdf::Ggx {
+                color,
+                roughness,
+                metallic,
+            }
+            | Bsdf::Clearcoat {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Sheen {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::AnisoGgx {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Layered {
+                color,
+                roughness,
+                metallic,
+                ..
+            }
+            | Bsdf::Spectral {
+                color,
+                roughness,
+                metallic,
+                ..
+            } => {
+                m.color = f3(color);
+                m.roughness = roughness as f32;
+                m.metallic = metallic as f32;
+                match *self {
+                    Bsdf::Clearcoat {
+                        clearcoat,
+                        clearcoat_roughness,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.clearcoat = clearcoat as f32;
+                        m.clearcoat_roughness = clearcoat_roughness as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Sheen {
+                        sheen_color,
+                        sheen_roughness,
+                        ..
+                    } => {
+                        m.sheen_color = f3(sheen_color);
+                        m.sheen_roughness = sheen_roughness as f32;
+                    }
+                    Bsdf::AnisoGgx {
+                        anisotropy,
+                        anisotropy_rotation,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.anisotropy = anisotropy as f32;
+                        m.anisotropy_rotation = anisotropy_rotation as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Layered {
+                        clearcoat,
+                        clearcoat_roughness,
+                        sheen_color,
+                        sheen_roughness,
+                        anisotropy,
+                        anisotropy_rotation,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.clearcoat = clearcoat as f32;
+                        m.clearcoat_roughness = clearcoat_roughness as f32;
+                        m.sheen_color = f3(sheen_color);
+                        m.sheen_roughness = sheen_roughness as f32;
+                        m.anisotropy = anisotropy as f32;
+                        m.anisotropy_rotation = anisotropy_rotation as f32;
+                        m.multiscatter = multiscatter;
+                    }
+                    Bsdf::Spectral {
+                        optical_metal,
+                        film_thickness_nm,
+                        film_ior,
+                        substrate_ior,
+                        multiscatter,
+                        ..
+                    } => {
+                        m.ior = substrate_ior as f32;
+                        m.multiscatter = multiscatter;
+                        m.optical_metal = optical_metal;
+                        m.film_thickness_nm = film_thickness_nm as f32;
+                        m.film_ior = film_ior as f32;
+                    }
+                    _ => {}
+                }
             }
         }
+        m
     }
 
     /// Effective perceptual roughness of this BSDF's primary scattering lobe,
@@ -516,6 +622,7 @@ impl Bsdf {
     /// Returns a copy whose microfacet roughnesses are at least `min_r`
     /// (path-space roughness regularization to eliminate glossy-after-diffuse
     /// fireflies on secondary bounces while preserving energy).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn regularized(&self, min_r: f64) -> Bsdf {
         if min_r <= 0.0 {
             return *self;
@@ -571,6 +678,7 @@ impl Bsdf {
 
     /// Evaluates the BSDF `f(l, v)` in an explicit orthonormal tangent frame
     /// `(t, b, n)` with an optional precomputed directional-albedo `lut`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn eval_in_frame(
         &self,
         n: Vec3,
@@ -592,6 +700,7 @@ impl Bsdf {
                 }
                 albedo.map(lambert)
             }
+            #[cfg(not(target_arch = "wasm32"))]
             Bsdf::Ggx {
                 color,
                 roughness,
@@ -624,14 +733,7 @@ impl Bsdf {
                 }
                 let a = (r * r).max(1e-6);
                 if n_dot_l > 0.0 {
-                    let Some(h) = (v + l).normalize() else {
-                        return [0.0; 3];
-                    };
-                    let n_dot_h = n.dot(h).clamp(0.0, 1.0);
-                    let v_dot_h = v.dot(h).clamp(0.0, 1.0);
-                    let f = fresnel_dielectric_exact(v_dot_h, 1.0, ior);
-                    let val = ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a) * f;
-                    [val; 3]
+                    [dielectric_refl(n, v, l, n_dot_v, n_dot_l, ior, a); 3]
                 } else if n_dot_l < 0.0 {
                     [ggx_transmission(n, v, l, 1.0, ior, a); 3]
                 } else {
@@ -639,28 +741,26 @@ impl Bsdf {
                 }
             }
             Bsdf::Subsurface { ior, roughness, .. } => {
-                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 {
-                    return [0.0; 3];
-                }
                 let r = roughness.clamp(0.0, 1.0);
-                if r <= SMOOTH_DIELECTRIC {
+                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 || r <= SMOOTH_DIELECTRIC {
                     return [0.0; 3];
                 }
                 let a = (r * r).max(1e-6);
-                let Some(h) = (v + l).normalize() else {
-                    return [0.0; 3];
-                };
-                let n_dot_h = n.dot(h).clamp(0.0, 1.0);
-                let v_dot_h = v.dot(h).clamp(0.0, 1.0);
-                let f = fresnel_dielectric_exact(v_dot_h, 1.0, ior);
-                let val = ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a) * f;
-                [val; 3]
+                [dielectric_refl(n, v, l, n_dot_v, n_dot_l, ior, a); 3]
             }
             Bsdf::Clearcoat { .. }
             | Bsdf::Sheen { .. }
             | Bsdf::AnisoGgx { .. }
             | Bsdf::Layered { .. }
             | Bsdf::Spectral { .. } => {
+                if n_dot_l <= 0.0 {
+                    return [0.0; 3];
+                }
+                let mat = self.as_material();
+                brdf_in_frame(n, t, b, v, l, &mat, lut)
+            }
+            #[cfg(target_arch = "wasm32")]
+            Bsdf::Ggx { .. } => {
                 if n_dot_l <= 0.0 {
                     return [0.0; 3];
                 }
@@ -679,6 +779,7 @@ impl Bsdf {
 
     /// Solid-angle probability density `p(l)` in an explicit tangent frame
     /// `(t, b, n)`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3) -> f64 {
         let n_dot_v = n.dot(v);
         let n_dot_l = n.dot(l);
@@ -700,11 +801,7 @@ impl Bsdf {
                 }
                 let a = (r * r).max(1e-6);
                 if n_dot_l > 0.0 {
-                    let Some(h) = (v + l).normalize() else {
-                        return 0.0;
-                    };
-                    let f = fresnel_dielectric_exact(v.dot(h), 1.0, ior);
-                    f * ggx_vndf_pdf(n, v, l, a)
+                    dielectric_refl_pdf(n, v, l, ior, a)
                 } else if n_dot_l < 0.0 {
                     let Some(mut h) = (v + l * ior).normalize() else {
                         return 0.0;
@@ -733,47 +830,31 @@ impl Bsdf {
                 }
             }
             Bsdf::Subsurface { ior, roughness, .. } => {
-                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 {
-                    return 0.0;
-                }
                 let r = roughness.clamp(0.0, 1.0);
-                if r <= SMOOTH_DIELECTRIC {
+                if n_dot_l <= 0.0 || ior <= 1.0 + 1e-6 || r <= SMOOTH_DIELECTRIC {
                     return 0.0;
                 }
-                let a = (r * r).max(1e-6);
-                let Some(h) = (v + l).normalize() else {
-                    return 0.0;
-                };
-                let f = fresnel_dielectric_exact(v.dot(h), 1.0, ior);
-                f * ggx_vndf_pdf(n, v, l, a)
+                dielectric_refl_pdf(n, v, l, ior, (r * r).max(1e-6))
             }
             _ => {
                 if n_dot_l <= 0.0 {
                     return 0.0;
                 }
                 let m = self.as_material();
-                let color = m.color.map(f64::from);
-                let metallic = f64::from(m.metallic);
-                let roughness = f64::from(m.roughness);
-                let clearcoat = f64::from(m.clearcoat);
-                let clearcoat_roughness = f64::from(m.clearcoat_roughness);
-                let sheen_color = m.sheen_color.map(f64::from);
-                let anisotropy = f64::from(m.anisotropy);
-                let anisotropy_rotation = f64::from(m.anisotropy_rotation);
-                let (p_coat, p_sheen, p_spec, p_diff) =
-                    layered_probs(color, metallic, clearcoat, sheen_color, n_dot_v);
+                let (p_coat, p_sheen, p_spec, p_diff) = material_probs(&m, n_dot_v);
                 let mut pdf = 0.0;
                 if p_coat > 0.0 {
-                    pdf += p_coat * ggx_vndf_pdf(n, v, l, alpha(clearcoat_roughness));
+                    pdf += p_coat * ggx_vndf_pdf(n, v, l, alpha(f64::from(m.clearcoat_roughness)));
                 }
                 if p_sheen > 0.0 {
                     pdf += p_sheen / (2.0 * PI);
                 }
                 if p_spec > 0.0 {
-                    let a = alpha(roughness);
-                    let sp = if anisotropy != 0.0 {
-                        let (tr, br) = rotate_tangent(t, b, anisotropy_rotation);
-                        let (at, ab) = aniso_alphas(a, anisotropy);
+                    let a = alpha(f64::from(m.roughness));
+                    let aniso = f64::from(m.anisotropy);
+                    let sp = if aniso != 0.0 {
+                        let (tr, br) = rotate_tangent(t, b, f64::from(m.anisotropy_rotation));
+                        let (at, ab) = aniso_alphas(a, aniso);
                         ggx_vndf_aniso_pdf(n, tr, br, v, l, at, ab)
                     } else {
                         ggx_vndf_pdf(n, v, l, a)
@@ -810,6 +891,97 @@ impl Bsdf {
         rng: &mut Rng,
     ) -> Option<BsdfSample> {
         self.sample_in_frame_stratified(n, t, b, v, lut, None, None, rng)
+    }
+
+    /// Samples `(dir, pdf)` without evaluating the RGB BSDF so spectral Hero
+    /// mode can evaluate the BSDF once instead of twice.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn sample_dir_and_pdf_stratified(
+        &self,
+        n: Vec3,
+        t: Vec3,
+        b: Vec3,
+        v: Vec3,
+        uv: Option<(f64, f64)>,
+        lobe_u: Option<f64>,
+        rng: &mut Rng,
+    ) -> Option<(Vec3, f64)> {
+        let n_dot_v = n.dot(v);
+        if n_dot_v <= 0.0 {
+            return None;
+        }
+        let reflect_vndf = |tr: Vec3, br: Vec3, at: f64, ab: f64, rng: &mut Rng| -> Option<Vec3> {
+            let (u1, u2) = uv.unwrap_or_else(|| (rng.next_f64(), rng.next_f64()));
+            let h = sample_ggx_vndf_aniso(n, tr, br, v, at, ab, u1, u2);
+            let vh = v.dot(h);
+            if vh <= 0.0 {
+                return None;
+            }
+            let l = (h * (2.0 * vh) - v).normalize()?;
+            (n.dot(l) > 0.0).then_some(l)
+        };
+        let cos_dir = |rng: &mut Rng| -> Vec3 {
+            match uv {
+                Some((u1, u2)) => cosine_direction_uv(n, u1, u2),
+                None => cosine_direction(n, rng),
+            }
+        };
+        let dir = match *self {
+            Bsdf::Lambert { .. } => cos_dir(rng),
+            Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => return None,
+            #[cfg(not(target_arch = "wasm32"))]
+            Bsdf::Ggx {
+                color,
+                roughness,
+                metallic,
+            } => {
+                let (_, _, p_spec, _) = layered_probs(color, metallic, 0.0, [0.0; 3], n_dot_v);
+                let u = if p_spec >= 1.0 {
+                    0.0
+                } else {
+                    lobe_u.unwrap_or_else(|| rng.next_f64())
+                };
+                if u < p_spec {
+                    let a = alpha(roughness);
+                    reflect_vndf(t, b, a, a, rng)?
+                } else {
+                    cos_dir(rng)
+                }
+            }
+            _ => {
+                let m = self.as_material();
+                let (p_coat, p_sheen, p_spec, _) = material_probs(&m, n_dot_v);
+                let u = if p_coat == 0.0 && p_sheen == 0.0 && p_spec >= 1.0 {
+                    0.0
+                } else {
+                    lobe_u.unwrap_or_else(|| rng.next_f64())
+                };
+                if u < p_coat {
+                    let ac = alpha(f64::from(m.clearcoat_roughness));
+                    reflect_vndf(t, b, ac, ac, rng)?
+                } else if u < p_coat + p_sheen {
+                    uniform_hemisphere(n, rng)
+                } else if u < p_coat + p_sheen + p_spec {
+                    let a = alpha(f64::from(m.roughness));
+                    let aniso = f64::from(m.anisotropy);
+                    if aniso != 0.0 {
+                        let (tr, br) = rotate_tangent(t, b, f64::from(m.anisotropy_rotation));
+                        let (at, ab) = aniso_alphas(a, aniso);
+                        reflect_vndf(tr, br, at, ab, rng)?
+                    } else {
+                        reflect_vndf(t, b, a, a, rng)?
+                    }
+                } else {
+                    cos_dir(rng)
+                }
+            }
+        };
+        let pdf = self.pdf_in_frame(n, t, b, v, dir);
+        if pdf <= 0.0 || !pdf.is_finite() {
+            return None;
+        }
+        Some((dir, pdf))
     }
 
     /// Like [`Bsdf::sample_in_frame`], optionally accepting a stratified
@@ -850,65 +1022,7 @@ impl Bsdf {
                 pdf: 1.0,
             });
         }
-        let reflect_vndf = |tr: Vec3, br: Vec3, at: f64, ab: f64, rng: &mut Rng| -> Option<Vec3> {
-            let (u1, u2) = uv.unwrap_or_else(|| (rng.next_f64(), rng.next_f64()));
-            let h = sample_ggx_vndf_aniso(n, tr, br, v, at, ab, u1, u2);
-            let vh = v.dot(h);
-            if vh <= 0.0 {
-                return None;
-            }
-            let l = (h * (2.0 * vh) - v).normalize()?;
-            (n.dot(l) > 0.0).then_some(l)
-        };
-        let cos_dir = |rng: &mut Rng| -> Vec3 {
-            match uv {
-                Some((u1, u2)) => cosine_direction_uv(n, u1, u2),
-                None => cosine_direction(n, rng),
-            }
-        };
-        let dir = match *self {
-            Bsdf::Lambert { .. } => cos_dir(rng),
-            Bsdf::Dielectric { .. } => return None,
-            _ => {
-                let m = self.as_material();
-                let color = m.color.map(f64::from);
-                let metallic = f64::from(m.metallic);
-                let roughness = f64::from(m.roughness);
-                let clearcoat = f64::from(m.clearcoat);
-                let clearcoat_roughness = f64::from(m.clearcoat_roughness);
-                let sheen_color = m.sheen_color.map(f64::from);
-                let anisotropy = f64::from(m.anisotropy);
-                let anisotropy_rotation = f64::from(m.anisotropy_rotation);
-                let (p_coat, p_sheen, p_spec, _) =
-                    layered_probs(color, metallic, clearcoat, sheen_color, n_dot_v);
-                let u = if p_coat == 0.0 && p_sheen == 0.0 && p_spec >= 1.0 {
-                    0.0
-                } else {
-                    lobe_u.unwrap_or_else(|| rng.next_f64())
-                };
-                if u < p_coat {
-                    let ac = alpha(clearcoat_roughness);
-                    reflect_vndf(t, b, ac, ac, rng)?
-                } else if u < p_coat + p_sheen {
-                    uniform_hemisphere(n, rng)
-                } else if u < p_coat + p_sheen + p_spec {
-                    let a = alpha(roughness);
-                    if anisotropy != 0.0 {
-                        let (tr, br) = rotate_tangent(t, b, anisotropy_rotation);
-                        let (at, ab) = aniso_alphas(a, anisotropy);
-                        reflect_vndf(tr, br, at, ab, rng)?
-                    } else {
-                        reflect_vndf(t, b, a, a, rng)?
-                    }
-                } else {
-                    cos_dir(rng)
-                }
-            }
-        };
-        let pdf = self.pdf_in_frame(n, t, b, v, dir);
-        if pdf <= 0.0 || !pdf.is_finite() {
-            return None;
-        }
+        let (dir, pdf) = self.sample_dir_and_pdf_stratified(n, t, b, v, uv, lobe_u, rng)?;
         Some(BsdfSample {
             dir,
             f: self.eval_in_frame(n, t, b, v, dir, lut),

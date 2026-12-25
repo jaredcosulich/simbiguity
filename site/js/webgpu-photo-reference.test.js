@@ -41,11 +41,11 @@ function installGpuGlobals() {
 }
 
 function makeSceneBin() {
-  const buf = new ArrayBuffer(544);
-  const hdr = new Uint32Array(buf, 0, 20);
+  const buf = new ArrayBuffer(576);
+  const hdr = new Uint32Array(buf, 0, 24);
   hdr.set([
     SCENE_BIN_MAGIC, SCENE_BIN_VERSION, 1, 1, 1, 1, 0, 0, 4, 0,
-    80, 112, 224, 352, 432, 496, 512, 528, 544, 0,
+    96, 128, 240, 368, 448, 512, 528, 544, 576, 560, 0, 0, 0, 0,
   ]);
   return new Uint8Array(buf);
 }

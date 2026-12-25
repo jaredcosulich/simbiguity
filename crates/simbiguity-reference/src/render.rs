@@ -26,7 +26,9 @@ use crate::image::RgbImage;
 
 #[cfg(feature = "std")]
 pub use self::cache::render_reference_cached;
-pub use self::cache::{render_reference_with_seed, scene_cache_hash};
+pub use self::cache::{
+    render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash,
+};
 use self::shade::{compute_texture_means, resolve_hit_material, shade_live_hit};
 
 /// Per-pixel geometric data captured during native live rendering.
@@ -300,10 +302,11 @@ impl LiveRenderContext {
                 node: None,
             }
         } else if let Some(hit) = tri_hit {
+            let base_mat = self.trace_scene.base_material_index(hit.material);
             GBufferPixel {
                 depth: hit.distance,
                 normal: hit.normal,
-                node: self.mat_to_node.get(hit.material).copied(),
+                node: self.mat_to_node.get(base_mat).copied(),
             }
         } else {
             GBufferPixel {
@@ -970,10 +973,12 @@ mod tests {
                         metallic: 0.1,
                     },
                     emission: [0.0; 3],
+                    measured: None,
                 },
                 simbiguity_render::trace::TraceMaterial {
                     bsdf: simbiguity_render::trace::Bsdf::Lambert { albedo: [0.0; 3] },
                     emission: [0.45, 0.35, 0.1],
+                    measured: None,
                 },
             ],
             Vec::new(),

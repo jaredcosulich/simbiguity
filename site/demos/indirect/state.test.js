@@ -1,7 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { EFFECTS, appendLampXToHash, hashFromState, lampXFromHash, stateFromHash } from "./state.js";
+import {
+  EFFECTS,
+  appendLampXToHash,
+  governorReplayFromHash,
+  hashFromState,
+  lampXFromHash,
+  renderScaleFromHash,
+  stateFromHash,
+} from "./state.js";
 
 const ALL_ON = { probes: true, ao: true, reflections: true };
 
@@ -107,5 +115,40 @@ describe("lampXFromHash and appendLampXToHash", () => {
     assert.equal(appendLampXToHash("#shot=sofa", 0.0001), "#shot=sofa");
     assert.equal(appendLampXToHash("#shot=sofa", 1.35), "#shot=sofa&lampX=1.35");
     assert.equal(appendLampXToHash("", -0.5), "#lampX=-0.50");
+  });
+});
+
+describe("renderScaleFromHash", () => {
+  // Parses and clamps optional render scale overrides from hash or query string and treats auto as unset.
+  it("parses clamps and ignores auto or invalid render scale overrides", () => {
+    assert.equal(renderScaleFromHash("", ""), null);
+    assert.equal(renderScaleFromHash("#scale=auto", ""), null);
+    assert.equal(renderScaleFromHash("#scale=nope", ""), null);
+    assert.equal(renderScaleFromHash("#scale=0.8", ""), 0.8);
+    assert.equal(renderScaleFromHash("", "?scale=0.75"), 0.75);
+    assert.equal(renderScaleFromHash("#scale=0.9", "?scale=0.6"), 0.9);
+    assert.equal(renderScaleFromHash("#scale=0.1", ""), 0.5);
+    assert.equal(renderScaleFromHash("#scale=2.0", ""), 1.0);
+  });
+});
+
+describe("governorReplayFromHash", () => {
+  // Parses optional govWalk, govCalm, and govStill replay pairs and clamps frame times and counts.
+  it("parses walk calm and still governor replay sequences", () => {
+    assert.equal(governorReplayFromHash("", ""), null);
+    assert.equal(governorReplayFromHash("#govWalk=bad", ""), null);
+    assert.deepEqual(governorReplayFromHash("#govWalk=40,30&govStill=10,45", ""), {
+      walk: { ms: 40, frames: 30 },
+      still: { ms: 10, frames: 45 },
+    });
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=999,200&govCalm=12,15&govStill=0.1,10", ""),
+      {
+        walk: { ms: 500, frames: 120 },
+        calm: { ms: 12, frames: 15 },
+        still: { ms: 1, frames: 10 },
+      },
+    );
+    assert.equal(governorReplayFromHash("#govWalk=30,0", ""), null);
   });
 });

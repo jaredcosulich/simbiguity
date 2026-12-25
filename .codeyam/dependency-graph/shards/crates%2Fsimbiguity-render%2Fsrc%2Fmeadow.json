@@ -1,0 +1,541 @@
+{
+  "entities": {
+    "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover": {
+      "filePath": "crates/simbiguity-render/src/meadow/cover.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/meadow_tests.rs::garden_gusty_meadow_cover_at_eye",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_exclusions_grounding_and_edge_cases",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_gap_fraction_matches_beer_lambert",
+        "crates/simbiguity-render/src/meadow/tests.rs::thinning_band_keeps_cover"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
+        "crates/simbiguity-render/src/meadow/cover.rs::ray_hits_triangle",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform"
+      ],
+      "name": "estimate_meadow_cover",
+      "namedMethods": [
+        "chunks_exact",
+        "enumerate",
+        "from",
+        "is_empty",
+        "iter",
+        "len",
+        "max",
+        "min",
+        "new",
+        "next_f64",
+        "normalize",
+        "position",
+        "push",
+        "rotate",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/cover.rs::ray_hits_triangle": {
+      "filePath": "crates/simbiguity-render/src/meadow/cover.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "ray_hits_triangle",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "cross",
+        "dot"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh": {
+      "filePath": "crates/simbiguity-render/src/meadow/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_foliage_layers",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::foliage_and_geometry_primitives",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow/tests.rs::blade_clump_mesh_geometry_invariants",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_exclusions_grounding_and_edge_cases",
+        "crates/simbiguity-render/src/meadow/tests.rs::thinning_band_keeps_cover",
+        "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_CLUMP_RADIUS_RATIO",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh_shaped",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "build_blade_clump_mesh"
+    },
+    "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh_shaped": {
+      "filePath": "crates/simbiguity-render/src/meadow/mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
+        "crates/simbiguity-render/src/meadow/tests.rs::blade_clump_mesh_geometry_invariants",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_gap_fraction_matches_beer_lambert"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "build_blade_clump_mesh_shaped",
+      "namedMethods": [
+        "extend_from_slice",
+        "from",
+        "len",
+        "max",
+        "new",
+        "normalize",
+        "unwrap_or",
+        "with_capacity",
+        "wrapping_add",
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow": {
+      "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
+        "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::rebuild_grass_blades",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow.rs::__file_root__",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_exclusions_grounding_and_edge_cases",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_gap_fraction_matches_beer_lambert",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_scatter_bit_identical_for_same_seed",
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio",
+        "crates/simbiguity-render/src/meadow/tests.rs::thinning_band_keeps_cover"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::MeadowExclusion",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow_dyn",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform"
+      ],
+      "name": "scatter_meadow"
+    },
+    "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow_dyn": {
+      "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/meadow.rs::MeadowExclusion",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/scatter.rs::wrap_interval",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform"
+      ],
+      "name": "scatter_meadow_dyn",
+      "namedMethods": [
+        "any",
+        "clump_count",
+        "contains",
+        "div_ceil",
+        "from_axis_angle",
+        "iter",
+        "len",
+        "max",
+        "min",
+        "new",
+        "next_f64",
+        "push",
+        "saturating_mul",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/scatter.rs::wrap_interval": {
+      "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow_dyn"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "wrap_interval"
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::MAX_RATIO": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio"
+      ],
+      "imports": [],
+      "name": "MAX_RATIO"
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::REF_ITERS": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio"
+      ],
+      "imports": [],
+      "name": "REF_ITERS"
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::SAMPLES": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio"
+      ],
+      "imports": [],
+      "name": "SAMPLES"
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::beer_lambert_worked_spec": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow/tests.rs::density_for_cover_inverts_beer_lambert",
+        "crates/simbiguity-render/src/meadow/tests.rs::meadow_gap_fraction_matches_beer_lambert"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec"
+      ],
+      "name": "beer_lambert_worked_spec",
+      "namedMethods": [
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::blade_clump_mesh_geometry_invariants": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh_shaped"
+      ],
+      "name": "blade_clump_mesh_geometry_invariants",
+      "namedMethods": [
+        "contains",
+        "indices",
+        "len",
+        "position",
+        "surface",
+        "vertices",
+        "y"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::density_for_cover_inverts_beer_lambert": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/tests.rs::beer_lambert_worked_spec"
+      ],
+      "name": "density_for_cover_inverts_beer_lambert",
+      "namedMethods": [
+        "abs",
+        "beer_lambert_cover",
+        "density_for_cover",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::meadow_exclusions_grounding_and_edge_cases": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::MeadowExclusion",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow"
+      ],
+      "name": "meadow_exclusions_grounding_and_edge_cases",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "is_empty",
+        "new",
+        "tint",
+        "translation",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::meadow_gap_fraction_matches_beer_lambert": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh_shaped",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow",
+        "crates/simbiguity-render/src/meadow/tests.rs::beer_lambert_worked_spec"
+      ],
+      "name": "meadow_gap_fraction_matches_beer_lambert",
+      "namedMethods": [
+        "abs",
+        "beer_lambert_cover",
+        "len",
+        "to_radians"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::meadow_scatter_bit_identical_for_same_seed": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/meadow.rs::MeadowExclusion",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow"
+      ],
+      "name": "meadow_scatter_bit_identical_for_same_seed",
+      "namedMethods": [
+        "cos",
+        "count",
+        "filter",
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "sin",
+        "to_bits",
+        "translation",
+        "x",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::pack_grass_instances_ratio": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-core/src/timing.rs::reference_work_loop",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/cull.rs::Frustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow",
+        "crates/simbiguity-render/src/meadow/tests.rs::MAX_RATIO",
+        "crates/simbiguity-render/src/meadow/tests.rs::REF_ITERS",
+        "crates/simbiguity-render/src/meadow/tests.rs::SAMPLES",
+        "crates/simbiguity-render/src/scene.rs::GrassLayer",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "pack_grass_instances_ratio",
+      "namedMethods": [
+        "check_ratio_budget",
+        "default",
+        "eye",
+        "from_view_projection",
+        "is_empty",
+        "len",
+        "lit",
+        "measure_interleaved_ratio",
+        "new",
+        "projection",
+        "reference_work_loop",
+        "to_radians",
+        "view",
+        "with_capacity",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs::thinning_band_keeps_cover": {
+      "filePath": "crates/simbiguity-render/src/meadow/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/cull.rs::Frustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_GRASS_THIN_START",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/cover.rs::estimate_meadow_cover",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow",
+        "crates/simbiguity-render/src/scene.rs::GrassLayer",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "thinning_band_keeps_cover",
+      "namedMethods": [
+        "abs",
+        "all",
+        "collect",
+        "default",
+        "eye",
+        "from_view_projection",
+        "iter",
+        "len",
+        "lit",
+        "map",
+        "new",
+        "projection",
+        "to_radians",
+        "unpack",
+        "view"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-render/src/meadow/cover.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/meadow_tests.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/mesh.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs",
+        "xtask/src/realism_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/mesh.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/scatter.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/meadow/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/meadow.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/cull.rs",
+        "crates/simbiguity-render/src/frame_outdoor.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/cover.rs",
+        "crates/simbiguity-render/src/meadow/mesh.rs",
+        "crates/simbiguity-render/src/meadow/mesh.rs",
+        "crates/simbiguity-render/src/meadow/scatter.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    }
+  }
+}

@@ -23,6 +23,12 @@ extern "C" {
 /* Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else. */
 uint32_t house_abi_version(void);
 
+/* Number of `f64` values in the house's encoded [`simbiguity_geometry::AcousticLayout`]. */
+int32_t house_acoustic_layout_len(uint32_t h);
+
+/* Pointer to the house's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
+const double* house_acoustic_layout_ptr(uint32_t h);
+
 /* Address of the frame [`house_encode`] wrote. */
 const uint32_t* house_commands_ptr(uint32_t h);
 
@@ -56,6 +62,12 @@ double house_focus_m(uint32_t h);
 
 /* Frees a house view. */
 int32_t house_free(uint32_t h);
+
+/*
+ * Invalidates all cached static segments on this house view so the next
+ * encoded frame re-emits `BeginSegment .. EndSegment`.
+ */
+int32_t house_invalidate_segments(uint32_t h);
 
 /* Length in bytes of the last error message. */
 uint32_t house_last_error_len(void);
@@ -105,6 +117,12 @@ int32_t house_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Address of mesh `i`'s interleaved vertices. */
 const float* house_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
+/* Byte count at [`house_mesh_wear_ptr`] (`4 * vertex_count`, or `0` when absent). */
+int32_t house_mesh_wear_len(uint32_t h, uint32_t i);
+
+/* Address of mesh `i`'s packed RGBA8 per-vertex lived-in wear bytes. */
+const uint8_t* house_mesh_wear_ptr(uint32_t h, uint32_t i);
+
 /* Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`). */
 uint32_t house_new(void);
 
@@ -113,6 +131,30 @@ uint32_t house_new(void);
  * returns a handle (never `0`).
  */
 uint32_t house_new_with_seed(uint32_t seed);
+
+/* Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`). */
+uint32_t house_photo_max_spp(void);
+
+/*
+ * Computes the reference-free sample-doubling relative luminance RMS noise
+ * estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+ * `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+ * Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+ */
+double house_photo_noise_estimate(const float* half_ptr, const float* full_ptr, uint32_t width, uint32_t height);
+
+/*
+ * Target relative luminance RMS noise at which automatic Photo Mode stops
+ * refining (`PHOTO_NOISE_TARGET`).
+ */
+double house_photo_noise_target(void);
+
+/*
+ * Evaluates one frame of the house view's automatic Photo Mode stillness gate
+ * (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`. In overhead
+ * map debug mode the gate stays `0` so the map stays live.
+ */
+int32_t house_photo_still(uint32_t h);
 
 /*
  * The player's pose `[x, z, yaw°, pitch°]` into the readouts buffer;
@@ -132,8 +174,17 @@ int32_t house_set_autofocus(uint32_t h, uint32_t enabled, double f_number);
 /* Opens (`open != 0`) or closes door `i`. */
 int32_t house_set_door(uint32_t h, uint32_t i, int32_t open);
 
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven per-cell
+ * static geometry segments and frustum culling on this house view.
+ */
+int32_t house_set_gpu_driven(uint32_t h, uint32_t enabled);
+
 /* Head-bob height in metres (`0` = off, the default). */
 int32_t house_set_head_bob(uint32_t h, double metres);
+
+/* Updates house-wide lived-in wear (`age_years` in `0..=100`, `use_level` in `0..=1`). */
+int32_t house_set_lived_in(uint32_t h, double age_years, double use_level);
 
 /* See [`HouseView::set_pose`]. */
 int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pitch_deg);
@@ -143,6 +194,12 @@ int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pi
  * stochastic anti-tiling, and macro variation across all house scene nodes.
  */
 int32_t house_set_surface_detail(uint32_t h, uint32_t enabled);
+
+/*
+ * Sets the house texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+ * and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+ */
+int32_t house_set_texture_budget(uint32_t h, uint32_t bytes_lo, uint32_t bytes_hi, uint32_t bytes_per_texel_x4);
 
 /* `0` = walk view, `1` = map (debug) view. */
 int32_t house_set_view(uint32_t h, uint32_t mode);
@@ -165,6 +222,12 @@ int32_t house_texture_count(uint32_t h);
 /* Height of texture `i` in texels. */
 int32_t house_texture_height(uint32_t h, uint32_t i);
 
+/* Number of per-binding requested texture tiers from the house residency planner. */
+int32_t house_texture_needs_len(uint32_t h);
+
+/* Pointer to the per-binding requested texture tier (`u32`) slice in binding order. */
+const uint32_t* house_texture_needs_ptr(uint32_t h);
+
 /* Byte length at [`house_texture_pixels_ptr`]. */
 int32_t house_texture_pixels_len(uint32_t h, uint32_t i);
 
@@ -176,6 +239,18 @@ int32_t house_texture_srgb(uint32_t h, uint32_t i);
 
 /* Width of texture `i` in texels. */
 int32_t house_texture_width(uint32_t h, uint32_t i);
+
+/*
+ * Packs the 28-float camera and environment uniform slice for WebGPU Photo
+ * Mode on house handle `h` at `width × height` pixels using the player camera.
+ */
+int32_t house_trace_camera(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Pointer to the 28 `f32` camera/environment scalars filled by
+ * [`house_trace_camera`], or null if invalid.
+ */
+const float* house_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]

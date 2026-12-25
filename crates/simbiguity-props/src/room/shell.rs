@@ -12,7 +12,7 @@ use crate::dimensions::{
     STAIR_RISE_MAX, STAIR_RISE_MIN,
 };
 use crate::mouldings;
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{append_bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError};
 
 /// Specification for a straight flight of stairs validated against UK Building
 /// Regulations Approved Document K (rise 150–220 mm, going 220–300 mm).
@@ -68,18 +68,20 @@ pub fn stairs(spec: StairSpec, seed: u64) -> Result<Prop, PropError> {
         let top = spec.rise * (i + 1) as f64;
         let z_front = -(spec.going * i as f64);
         let z_mid = z_front - spec.going * 0.5;
-        risers.append(&bevel_box(
+        append_bevel_box(
+            &mut risers,
             Vec3::new(0.0, (top - tread_t) * 0.5, z_mid),
             Vec3::new(spec.width, (top - tread_t).max(0.02), spec.going),
             0.002,
             1,
-        ));
-        treads.append(&bevel_box(
+        );
+        append_bevel_box(
+            &mut treads,
             Vec3::new(0.0, top - tread_t * 0.5, z_mid + nosing * 0.5),
             Vec3::new(spec.width + 0.012, tread_t, spec.going + nosing),
             0.006,
             2,
-        ));
+        );
         colliders.push(ConvexPart::from_centre_size(
             Vec3::new(0.0, top * 0.5, z_mid),
             Vec3::new(spec.width, top, spec.going),
@@ -87,15 +89,13 @@ pub fn stairs(spec: StairSpec, seed: u64) -> Result<Prop, PropError> {
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        treads,
-        "oak",
-        Finish::Varnished,
-        imp.wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(risers, "pine", Finish::Raw, imp.wear_seed.wrapping_add(1))
-            .with_tint([0.92, 0.90, 0.85]),
+    prop.push_mesh(treads, "oak", Finish::Varnished, imp.wear_seed);
+    prop.push_mesh_tinted(
+        risers,
+        "pine",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(1),
+        [0.92, 0.90, 0.85],
     );
     for c in colliders {
         prop.push_collider(c);
@@ -125,6 +125,10 @@ pub struct RoomSpec {
     pub picture_rail: bool,
     /// Whether to include a swept ceiling cornice around the room perimeter.
     pub cornice: bool,
+    /// Optional `(floor_cell_m, lower_wall_cell_m)` tessellation cell sizes for
+    /// per-vertex lived-in wear (dust in corners, floor scuffs, window fade).
+    /// When `None`, the emitted room shell is byte-identical to the plain shell.
+    pub wear_cells: Option<(f64, f64)>,
 }
 
 impl Default for RoomSpec {
@@ -139,6 +143,7 @@ impl Default for RoomSpec {
             skirting: true,
             picture_rail: true,
             cornice: true,
+            wear_cells: None,
         }
     }
 }
@@ -147,23 +152,25 @@ impl Default for RoomSpec {
 /// plus swept skirting boards, picture rail and ceiling cornice.
 ///
 /// Each floor, ceiling, wall quad and straight moulding run is emitted as its
-/// own thin [`PropPart`] so axis-aligned bounding boxes never swallow the
+/// own thin [`crate::PropPart`] so axis-aligned bounding boxes never swallow the
 /// room's interior air or seal window and door openings.
+#[inline(never)]
 pub fn room_shell(spec: &RoomSpec, seed: u64) -> Result<Prop, PropError> {
     check_positive(spec.size.x, "room width")?;
     check_positive(spec.size.y, "room height")?;
     check_positive(spec.size.z, "room depth")?;
 
     let imp = Imperfection::from_seed(seed, 0.0, 0.0, 0.0);
-    let shell = TriMesh::room_shell(
-        spec.size,
-        &spec.openings,
-        RoomMaterials {
-            floor: spec.floor_material,
-            walls: spec.wall_material,
-            ceiling: spec.ceiling_material,
-        },
-    )
+    let room_mats = RoomMaterials {
+        floor: spec.floor_material,
+        walls: spec.wall_material,
+        ceiling: spec.ceiling_material,
+    };
+    let shell = if spec.wear_cells.is_some() {
+        TriMesh::room_shell_unpacked(spec.size, &spec.openings, room_mats)
+    } else {
+        TriMesh::room_shell(spec.size, &spec.openings, room_mats)
+    }
     .map_err(|_| PropError::InvalidDimension("room shell or opening invalid"))?;
 
     let mut prop = Prop::new();
@@ -185,12 +192,24 @@ pub fn room_shell(spec: &RoomSpec, seed: u64) -> Result<Prop, PropError> {
                 m if m == spec.wall_material => spec.wall_material,
                 _ => spec.ceiling_material,
             };
-            prop.push_part(PropPart::new(
-                sub,
+            let mesh = if let Some((floor_cell, wall_cell)) = spec.wear_cells {
+                let ny = sub.normals.first().map_or(0.0, |n| n.y);
+                if ny > 0.5 {
+                    tessellate_quad_mesh(sub, floor_cell, floor_cell, false)
+                } else if ny.abs() < 0.5 {
+                    tessellate_quad_mesh(sub, wall_cell, wall_cell, true)
+                } else {
+                    sub
+                }
+            } else {
+                sub
+            };
+            prop.push_mesh(
+                mesh,
                 mat_id,
                 Finish::Raw,
                 imp.wear_seed.wrapping_add(quad_idx as u64),
-            ));
+            );
             quad_idx += 1;
         }
         t = end;
@@ -314,30 +333,27 @@ fn push_wall_runs(
             }
         }
 
-        let mut cursor = 0.0;
-        for (a, b) in cuts {
-            if a - cursor > 0.02 {
-                let mesh = TriMesh::sweep(profile, &[origin + dir * cursor, origin + dir * a]);
+        let mut push_run = |a: f64, b: f64| {
+            if b - a > 0.02 {
+                let mesh = TriMesh::sweep(profile, &[origin + dir * a, origin + dir * b]);
                 if mesh.triangle_count() > 0 {
-                    prop.push_part(
-                        PropPart::new(mesh, spec.trim_material, Finish::Raw, base_seed + run_idx)
-                            .with_tint(tint),
+                    prop.push_mesh_tinted(
+                        mesh,
+                        spec.trim_material,
+                        Finish::Raw,
+                        base_seed + run_idx,
+                        tint,
                     );
                     run_idx += 1;
                 }
             }
+        };
+        let mut cursor = 0.0;
+        for (a, b) in cuts {
+            push_run(cursor, a);
             cursor = cursor.max(b);
         }
-        if len - cursor > 0.02 {
-            let mesh = TriMesh::sweep(profile, &[origin + dir * cursor, origin + dir * len]);
-            if mesh.triangle_count() > 0 {
-                prop.push_part(
-                    PropPart::new(mesh, spec.trim_material, Finish::Raw, base_seed + run_idx)
-                        .with_tint(tint),
-                );
-                run_idx += 1;
-            }
-        }
+        push_run(cursor, len);
     }
 }
 
@@ -367,4 +383,189 @@ fn extract_triangle_range(src: &TriMesh, start: usize, end: usize, slot: u16) ->
         m.palette.push(id.clone());
     }
     m
+}
+
+/// Subdivides a single planar 2-triangle quad (`extract_triangle_range` output:
+/// vertices `0,1,2` and `3,4,5` where corners are `0=p00, 1=p10, 2=p11, 5=p01`)
+/// into a regular welded grid for per-vertex wear.
+///
+/// When `lower_wall_band` is `true`, vertical cuts use `cell_v` below `y = 0.50`
+/// m and coarser `0.50` m cuts above so skirting/corner dust has dense vertices
+/// while upper wall triangle counts stay low.
+fn ceil_div(a: f64, b: f64, max: usize) -> usize {
+    ((-simbiguity_math::float::floor(-(a / b))) as usize)
+        .max(1)
+        .min(max)
+}
+
+#[inline(never)]
+fn tessellate_quad_mesh(
+    mut src: TriMesh,
+    cell_u: f64,
+    cell_v: f64,
+    lower_wall_band: bool,
+) -> TriMesh {
+    if src.triangle_count() != 2 || src.positions.len() < 6 || cell_u <= 0.0 || cell_v <= 0.0 {
+        return src;
+    }
+    let (p0, p1, p2, p3) = (
+        src.positions[0],
+        src.positions[1],
+        src.positions[2],
+        src.positions[5],
+    );
+    let du = p1 - p0;
+    let dv = p3 - p0;
+    if (src.positions[3] - p0).length() > 1e-4
+        || (src.positions[4] - p2).length() > 1e-4
+        || (du - (p2 - p3)).length() > 1e-4
+    {
+        return src;
+    }
+    let (len_u, len_v) = (du.length(), dv.length());
+    if len_u <= 1e-6 || len_v <= 1e-6 {
+        return src;
+    }
+    let nu = ceil_div(len_u, cell_u, 128);
+    let dy = dv.y;
+    let (y_lo, y_hi) = (p0.y.min(p3.y), p0.y.max(p3.y));
+    let split_wall = lower_wall_band && dy.abs() > 1e-6 && y_lo < 0.50 && y_hi > 0.50;
+    let (n_lo, n_hi) = if split_wall {
+        (
+            ceil_div(0.50 - y_lo, cell_v, 32),
+            ceil_div(y_hi - 0.50, (cell_v * 2.5).max(0.50), 32),
+        )
+    } else {
+        (ceil_div(len_v, cell_v, 128), 0)
+    };
+    let nv = n_lo + n_hi;
+    let cols = nu + 1;
+    let vcount = cols * (nv + 1);
+    let has_surf = src.has_surface();
+    let (uv0, udu, udv) = if has_surf {
+        let u0 = src.uvs[0];
+        (
+            u0,
+            [src.uvs[1][0] - u0[0], src.uvs[1][1] - u0[1]],
+            [src.uvs[5][0] - u0[0], src.uvs[5][1] - u0[1]],
+        )
+    } else {
+        ([0.0; 2], [0.0; 2], [0.0; 2])
+    };
+    let n0 = src.normals[0];
+    let t0 = if has_surf { src.tangents[0] } else { [0.0; 4] };
+
+    src.positions.clear();
+    src.uvs.clear();
+    for j in 0..=nv {
+        let v = if split_wall {
+            let k = if dy < 0.0 { nv - j } else { j };
+            let y = if k <= n_lo {
+                y_lo + (0.50 - y_lo) * (k as f64) / (n_lo as f64)
+            } else {
+                0.50 + (y_hi - 0.50) * ((k - n_lo) as f64) / (n_hi as f64)
+            };
+            simbiguity_math::clamp_f64((y - p0.y) / dy, 0.0, 1.0)
+        } else {
+            (j as f64) / (nv as f64)
+        };
+        let row_p = p0 + dv * v;
+        let row_u0 = uv0[0] + udv[0] * v;
+        let row_u1 = uv0[1] + udv[1] * v;
+        for i in 0..cols {
+            let u = (i as f64) / (nu as f64);
+            src.positions.push(row_p + du * u);
+            if has_surf {
+                src.uvs.push([row_u0 + udu[0] * u, row_u1 + udu[1] * u]);
+            }
+        }
+    }
+    src.normals.clear();
+    src.normals.resize(vcount, n0);
+    src.tangents.clear();
+    if has_surf {
+        src.tangents.resize(vcount, t0);
+    }
+    src.lightmap_uvs.clear();
+    src.indices.clear();
+    for j in 0..nv {
+        let row = (j * cols) as u32;
+        for i in 0..nu {
+            let a = row + i as u32;
+            let c = a + cols as u32 + 1;
+            src.indices.extend_from_slice(&[a, a + 1, c, a, c, c - 1]);
+        }
+    }
+    src.materials.clear();
+    src.materials.resize(nv * nu * 2, 0);
+    src
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use simbiguity_geometry::{Opening, Wall};
+
+    fn hash_prop_meshes(prop: &Prop) -> u64 {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        let mix = |h: &mut u64, b: &[u8]| {
+            for &byte in b {
+                *h ^= u64::from(byte);
+                *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        };
+        for part in &prop.parts {
+            mix(&mut h, &(part.mesh.positions.len() as u64).to_le_bytes());
+            for p in &part.mesh.positions {
+                mix(&mut h, &p.x.to_bits().to_le_bytes());
+                mix(&mut h, &p.y.to_bits().to_le_bytes());
+                mix(&mut h, &p.z.to_bits().to_le_bytes());
+            }
+            for &i in &part.mesh.indices {
+                mix(&mut h, &i.to_le_bytes());
+            }
+        }
+        h
+    }
+
+    /// Acceptance value (`room_shell_without_wear_cells_unchanged`): leaving
+    /// `wear_cells: None` produces the exact same room shell mesh hash as
+    /// default `RoomSpec` with zero extra tessellation, while `Some(0.10)`
+    /// subdivides floor and lower walls for per-vertex wear.
+    #[test]
+    fn room_shell_without_wear_cells_unchanged() {
+        let base_spec = RoomSpec {
+            size: Vec3::new(4.8, 3.0, 4.4),
+            openings: alloc::vec![Opening {
+                wall: Wall::PlusX,
+                centre: -0.15,
+                bottom: 0.78,
+                width: 1.50,
+                height: 1.62,
+            }],
+            ..RoomSpec::default()
+        };
+        let explicit_none = RoomSpec {
+            wear_cells: None,
+            ..base_spec.clone()
+        };
+        let p_default = room_shell(&base_spec, 101).expect("default room_shell");
+        let p_none = room_shell(&explicit_none, 101).expect("none wear_cells room_shell");
+        assert_eq!(hash_prop_meshes(&p_default), hash_prop_meshes(&p_none));
+        assert!(p_default.parts[0].mesh.positions.len() < 16);
+
+        let worn_spec = RoomSpec {
+            wear_cells: Some((0.10, 0.20)),
+            ..base_spec
+        };
+        let p_worn = room_shell(&worn_spec, 101).expect("worn room_shell");
+        assert!(
+            p_worn.parts[0].mesh.positions.len() > 1500,
+            "10 cm floor tessellation should exceed 1500 vertices, got {}",
+            p_worn.parts[0].mesh.positions.len()
+        );
+        let total_default: usize = p_default.parts.iter().map(|p| p.mesh.positions.len()).sum();
+        let total_worn: usize = p_worn.parts.iter().map(|p| p.mesh.positions.len()).sum();
+        assert!(total_worn > total_default + 1500);
+    }
 }

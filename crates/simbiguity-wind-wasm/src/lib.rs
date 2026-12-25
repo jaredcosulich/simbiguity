@@ -347,3 +347,18 @@ pub extern "C" fn wind_det_probe(scenario: u32, seed: u32, steps: u32) -> u64 {
 pub extern "C" fn wind_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
     determinism::replay(scenario, seed, steps, k)
 }
+
+#[cfg(test)]
+mod orbit_tests {
+    use super::*;
+
+    /// Verifies `wind_orbit` rejects an invalid handle and orbits a live view camera.
+    #[test]
+    fn wind_orbit_rejects_null_and_updates_camera() {
+        assert_eq!(wind_orbit(0, 0.2, 0.05), -1);
+        let h = wind_new(0);
+        assert_ne!(h, 0);
+        assert_eq!(wind_orbit(h, 0.25, -0.05), 0);
+        wind_free(h);
+    }
+}

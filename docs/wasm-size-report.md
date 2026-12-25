@@ -113,6 +113,8 @@
 | `simbiguity_orbits_wasm.simd.wasm` | N/A | 284,517 | 293,000 | N/A | N/A | 245,000 | 36,000 |
 | `simbiguity_hurricanes_wasm.wasm` | N/A | 217,881 | 224,000 | N/A | N/A | 199,390 | 16,120 |
 | `simbiguity_hurricanes_wasm.simd.wasm` | N/A | 215,596 | 222,000 | N/A | N/A | 197,100 | 16,120 |
+| `simbiguity_frame_wasm.wasm` | N/A | 130,608 | 134,500 | N/A | N/A | 124,290 | 5,334 |
+| `simbiguity_frame_wasm.simd.wasm` | N/A | 128,840 | 132,500 | N/A | N/A | 122,525 | 5,334 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1335,6 +1337,30 @@
   - `simbiguity_hurricanes_wasm::ocean_textures::bake_ocean_textures`
   - `simbiguity_hurricanes_wasm::readouts::format_readouts`
 - **Unused / bloat flags:** links shared 3D HDR/ocean/volumetric-cloud render passes, 32³ Perlin–Worley cloud noise generation, `simbiguity-weather` moist thermodynamics coupling, and float formatting for JSON readouts
+
+#### `simbiguity_frame_wasm.wasm`
+- **Sections:** total 130,608 B stripped (124,290 B code, 5,334 B data; 323/323 functions named)
+- **Top crates (code body):** `simbiguity_render` (90,468 B), `dlmalloc` (7,403 B), `core` (7,012 B), `alloc` (5,182 B), `simbiguity_math` (4,324 B)
+- **Formatting & panic code:** 6,599 B (`core::fmt` 4,693 B, float fmt 0 B, panic 1,906 B); **duplicated generics:** ~6,403 B extra across 27 stems
+- **Top functions:**
+  - `<simbiguity_render::wire::mirror::SceneMirror>::apply`: 22,435 B
+  - `simbiguity_render::frame::encode_inner`: 20,383 B
+  - `simbiguity_render::wire::material::read_material`: 5,481 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,194 B
+  - `<simbiguity_render::frame::Encoder>::push_lights_and_projector`: 3,648 B
+- **Unused / bloat flags:** shared browser-cached 3D frame encoder (`std` + `outdoor` clipmap/atmosphere/sky_ibl passes); zero float formatting (`0 B`)
+
+#### `simbiguity_frame_wasm.simd.wasm`
+- **Sections:** total 128,840 B stripped (122,525 B code, 5,334 B data; 320/320 functions named)
+- **Top crates (code body):** `simbiguity_render` (89,957 B), `dlmalloc` (7,382 B), `core` (6,992 B), `alloc` (5,144 B), `simbiguity_math` (3,166 B)
+- **Formatting & panic code:** 6,599 B (`core::fmt` 4,693 B, float fmt 0 B, panic 1,906 B); **duplicated generics:** ~6,390 B extra across 27 stems
+- **Top functions:**
+  - `<simbiguity_render::wire::mirror::SceneMirror>::apply`: 22,214 B
+  - `simbiguity_render::frame::encode_inner`: 20,099 B
+  - `simbiguity_render::wire::material::read_material`: 5,481 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,173 B
+  - `<simbiguity_render::frame::Encoder>::push_lights_and_projector`: 3,933 B
+- **Unused / bloat flags:** shared browser-cached 3D frame encoder SIMD build (`std` + `outdoor` clipmap/atmosphere/sky_ibl passes); zero float formatting (`0 B`)
 
 ## 2. What shrinks them, and at what cost
 

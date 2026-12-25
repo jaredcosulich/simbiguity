@@ -1,0 +1,218 @@
+{
+  "timestamp": "2026-12-23T07:02:57Z",
+  "title": "Real-GPU PR checks and before/after screenshot gallery",
+  "feature": "perf -- Real-GPU checks on every pull request: health sweep and flagship walk on the macOS runner, with a before/after screenshot gallery",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEach pull request gets a real-GPU check. A new CI job on GitHub's free macOS runner (Apple silicon, Metal) opens every demo in Chrome, runs the demo health sweep and the flagship walk scorecard, and attaches a **before/after gallery**: one screenshot per demo from the latest `main` beside one from the PR, with load time and frame time p95 next to each. The job also writes a short table to the run's summary page and, when the token allows, posts it as a sticky PR comment. Each row shows a demo that turned blank or black, a readout that printed `NaN`, or an interaction p95 that doubled. A reviewer sees broken pictures before merge instead of after, and no longer needs the reference Mac for it.\n\nThe open question is whether GitHub's macOS runner gives headless Chrome a usable WebGPU adapter. The plan answers that first. If the adapter is missing or software-only, the job still runs, labels every number \"software / not comparable\", and drops to a WebGL2-only gallery.\n\n## Key Decisions\n\n- **Prove the GPU before building on it (milestone 0).** This is uncertain, so the first change is a probe step. It launches Chrome the way `launchRealGpuBrowser` in `scripts/browser-bench/walk.js` does (`channel: \"chrome\"`, `--enable-unsafe-webgpu --ignore-gpu-blocklist`, headless). It records:\n  - `navigator.gpu.requestAdapter()` and its `info` (vendor, architecture, description, `isFallbackAdapter`);\n  - the WebGL2 `UNMASKED_RENDERER_WEBGL`.\n\n  It writes them to `gpu-probe.json` and the step summary. What is known:\n  - GitHub's `macos-14`/`macos-15` arm64 runners are VMs on Apple silicon. Metal reaches them through Apple's paravirtualised GPU (typically reported as \"Apple Paravirtual device\"), with fewer GPU families than bare metal.\n  - Chrome may blocklist that device, or headless may hand back a null adapter or a SwiftShader fallback adapter.\n  - A web search on 2026-12-21 found no public confirmation either way.\n\n  The probe classifies the result as one of three outcomes:\n  - `hardware`: adapter present, not a fallback, `isSoftwareAdapterDescription` false. Run everything.\n  - `webgl-only`: no WebGPU adapter, but WebGL2 is on a non-SwiftShader renderer. Sweep the 65 WebGL2 demos. Mark the 13 WebGPU demos \"skipped: no adapter\" rather than failed.\n  - `software`: both paths software. Produce the gallery with `--allow-software-walk` semantics. Every frame time is labelled diagnostic, and nothing is compared.\n\n  The outcome is recorded in the gallery header. The first PR that adds the job states the observed outcome in its description.\n- **Frame times are report-only (advisory), never a gate.** A paravirtualised GPU on a shared VM is not the reference Mac (1440×900 @ DPR 2, Apple Metal), so absolute numbers are not comparable to the status page. The only comparison made is runner against runner: the PR run against the latest `main` run on the same runner label. A demo is marked \"slower\" only when its interaction p95 ratio is ≥ 1.5 *and* the absolute increase is ≥ 4 ms, so runner noise does not flag every PR. Picture failures (blank, black, frozen, `[object Object]`/`NaN`/`undefined` readouts, page errors, never-ready) are flagged at `target` level. They come from the health sweep's own detectors and do not depend on GPU speed.\n- **\"Before\" comes from `main`'s own artifact, not a second build.** `repo-rules/src/ci_workflow_audit.rs` (`find_ci_parallel_layout_issues`) requires `scripts/build-site.sh` to run exactly once across CI. The job therefore:\n  - downloads the `site-pkg` artifact from the `site` job (WASM is platform-independent);\n  - on pushes to `main`, uploads its `gpu-gallery` artifact (retention 30 days);\n  - on PRs, fetches the newest successful `main` `gpu-gallery` with `gh run download --name gpu-gallery` and the default `GITHUB_TOKEN` (`actions: read`).\n\n  If there is none, the gallery is \"after only\" and says so.\n- **Playwright without repo npm deps.** Mirror the `browser` job's pattern: `npm --prefix \"$RUNNER_TEMP/playwright-deps\" install --no-save playwright` and `NODE_PATH=$RUNNER_TEMP/playwright-deps/node_modules`. `loadPlaywright` in `scripts/browser-bench-runner.js` resolves `playwright` through `NODE_PATH`. Two differences from the Ubuntu job:\n  - **No `/usr/lib/node_modules` symlink.** macOS SIP makes `/usr/lib` read-only.\n  - **No `playwright install chromium`.** The macOS runner image already ships Google Chrome, which `channel: \"chrome\"` uses.\n\n  If Chrome is missing, run `playwright install chrome` as a fallback. The step must **not** be named `Ensure Chromium for WebGL2 shader parity`, because `check_job_runners_and_hygiene` forbids that step name outside the `browser` job.\n- **Free and bounded runtime.** `macos-latest` is already accepted by `is_free_github_runner`, and the repo is public, so standard macOS minutes are free. They are still the scarcest runner (about 5 concurrent per account versus about 20 Linux).\n  - **Sweep estimate.** The 2026-12-21 survey of 78 demos summed 46.7 s of time-to-ready (max 4.0 s, air). The health sweep adds 3 s of interaction plus one capture per demo, so about 78 × ~6 s ≈ 8 min on the reference Mac. Assume up to 2× on a 3-vCPU VM.\n  - **Budgets.** The job has `timeout-minutes: 30` and the sweep a 20 min soft budget. It runs with `needs: [site]` in parallel with `browser`/`rust-tests`, so it lengthens wall-clock only if it is the slowest job. The CI target from the completed CI plan is ≤ 15 min, so its runtime is reported as `ci_gpu_gallery_job_minutes`.\n  - **Docs-only PRs** skip it via a `paths-ignore`-style guard step (no `site/`, `crates/`, `scripts/` change, so it exits early).\n- **Screenshots stay small.** Full-DPR PNGs were 77 MB for 78 demos in the survey. The gallery stores Playwright `page.screenshot({ type: \"jpeg\", quality: 70, scale: \"css\" })` at 1440×900 CSS, which is about 12 MB per gallery. A tiny diff thumbnail per demo is computed in plain JS from the before/after pixels.\n- **PR comment is optional and safe.** Use only the `pull_request` event, never `pull_request_target`, so fork code never runs with a write token.\n  - **Same-repo PRs** (`permissions: pull-requests: write`): post or update one sticky comment with `gh pr comment --edit-last` (fallback: create). It holds the outcome, the counts and the flagged rows table, plus a link to the run's artifacts.\n  - **Fork PRs** (read-only token): the comment step is skipped. The same markdown always goes to `$GITHUB_STEP_SUMMARY`.\n\n  Images cannot be inlined from an artifact into a comment, so the comment links to the gallery artifact. The gallery is a self-contained `index.html` with relative `before/`/`after/` JPEGs.\n- **Logic stays testable and out of YAML.** All comparison, classification and markdown/HTML generation lives in one pure Node module with unit tests. The workflow only runs commands.\n- **Follow-ups (not in this plan):**\n  - Publish the `main` gallery to the status page.\n  - Gate on picture failures as `required` once the probe has been `hardware` for 20 consecutive `main` runs.\n  - Add a Windows/D3D12 leg.\n\n## Implementation\n\n### 1. GPU probe (milestone 0)\n\n**New file**: `scripts/browser-bench/gpu-probe.js`\n\nExports two functions:\n\n- `probeGpu(browser)`: opens `about:blank`, reads the WebGPU adapter info and the WebGL2 unmasked renderer, and returns `{ webgpu, webgl2 }`.\n- `classifyGpuProbe(probe)`: returns `\"hardware\" | \"webgl-only\" | \"software\"`, reusing `isSoftwareAdapterDescription` from `scripts/browser-bench/scorecard.js`.\n\nA CLI entry (`node scripts/browser-bench/gpu-probe.js --out gpu-probe.json`) launches via `launchRealGpuBrowser` and prints the classification.\n\n### 2. Sweep driver for CI\n\n**File**: `scripts/browser-bench-runner.js`\n\nAdd `--health-gallery <dir>` and `--gpu-mode <hardware|webgl-only|software>`. The flag calls the demo health runner from the dependency plan (`scripts/browser-bench/demo-health.js`), which:\n\n- saves one CSS-scale JPEG per demo into `<dir>/after/<demo>.jpg`;\n- writes `<dir>/after/health.json`;\n- skips WebGPU demos in `webgl-only` mode.\n\nIt then runs the existing `--walk 10` flagship scorecard into `<dir>/after/flagship-scorecard.json`. `--allow-software-walk` is passed only in `software` mode.\n\n### 3. Before/after comparison and gallery\n\n**New file**: `scripts/browser-bench/pr-gallery.js`\n\nPure functions:\n\n- `compareHealth(before, after)` returns per-demo rows with status `new-failure | fixed | slower | faster | unchanged | skipped | new-demo`. The slower rule is ratio ≥ 1.5 and Δ ≥ 4 ms.\n- `renderGalleryHtml(rows, meta)` builds a self-contained page with escaped text and relative image paths.\n- `renderSummaryMarkdown(rows, meta)` builds the outcome line, the counts, the flagged rows first, and a collapsed full table.\n- `pixelDiffFraction(rgbaA, rgbaB)` returns the share of pixels whose luminance changed by more than 8/255.\n\nA CLI writes `index.html` and `summary.md` into the gallery dir.\n\n### 4. Unit tests\n\n**New file**: `site/integration/gpu-pr-gallery.test.js`\n\n`node:test` cases over synthetic `health.json` pairs and synthetic RGBA buffers, each with a description comment for a learner. It also covers `classifyGpuProbe` with a recorded Apple Metal adapter, a null adapter, and a SwiftShader fallback. The file is added to the list in `scripts/check-all.sh` that the `site` stage runs, so it executes on Linux without a browser.\n\n### 5. CI job\n\n**File**: `.github/workflows/ci.yml`\n\nAdd the `gpu-gallery` job:\n\n- `runs-on: macos-latest`, `needs: [site]`, `timeout-minutes: 30`;\n- `permissions: { contents: read, actions: read, pull-requests: write }`.\n\nIts steps run in order:\n\n1. Checkout.\n2. Set up Node 22.\n3. Download `site-pkg`.\n4. \"Install Playwright for the real-GPU gallery\" (`RUNNER_TEMP` + `NODE_PATH`, no symlink).\n5. \"Probe the runner GPU\" (`gpu-probe.js`).\n6. On PRs, \"Fetch the main gallery\" (`gh run download` of the newest successful `main` run of `ci.yml`, `continue-on-error: true`, into `gallery/before`).\n7. \"Real-GPU health sweep and flagship walk\" (`node scripts/browser-bench-runner.js --health-gallery gallery --gpu-mode \"$MODE\"`).\n8. \"Build before/after gallery\" (`pr-gallery.js`), then `cat gallery/summary.md >> \"$GITHUB_STEP_SUMMARY\"`.\n9. `actions/upload-artifact@v4` `gpu-gallery` (`if: always()`, retention 30 days on `main`, 7 on PRs).\n10. \"Comment on the PR\", only `if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository`.\n\nThe job is not added to `package.needs`, because it is advisory.\n\n### 6. Keep the CI rules aware of the new job\n\n**File**: `repo-rules/src/ci_workflow_tests.rs`\n\nExtend `find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions` with a fixture containing the `gpu-gallery` job. It proves that:\n\n- the job is accepted (free runner, no `build-site.sh` re-run, no Chromium-setup step name);\n- a variant that calls `sh scripts/build-site.sh` in it is flagged by the run-once rule.\n\n## Reused existing code\n\n- `launchRealGpuBrowser`, `measureFlagshipWalk` and `parseFrameReadoutMs` in `scripts/browser-bench/walk.js`; `runFlagshipWalkBench` in `scripts/browser-bench/walk-runner.js`.\n- `isSoftwareAdapterDescription` and `buildFlagshipScorecard` in `scripts/browser-bench/scorecard.js`; `summarizeSamples` in `scripts/browser-bench/stats.js`; `startStaticServer` in `scripts/browser-bench/server.js`; `withChromiumLock` in `scripts/browser-bench/chromium-lock.js`.\n- `loadPlaywright` and the CLI parsing in `scripts/browser-bench-runner.js` / `scripts/browser-bench/args.js`.\n- The demo health sweep, picture detectors and `[interaction]` declarations from plan `perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during`. That plan builds on the picture metrics from `perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner`.\n- The `site-pkg` artifact, the `RUNNER_TEMP` Playwright install pattern, and the `concurrency` group already in `.github/workflows/ci.yml`. The existing `timing-ratio-arm64` job is the precedent for a `macos-latest` job; today it only runs `cargo run -p xtask -- timing-survey` (arm64 timing ratios).\n- `is_free_github_runner` and `find_ci_parallel_layout_issues` in `repo-rules/src/ci_workflow_audit.rs` (from completed plan `ci-runs-its-checks-as-parallel-jobs-on-free-runners-each-once-with-the-timing-suites-on-a-runner-of-their-own`).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `classify_gpu_probe_apple_metal_is_hardware` | 1 | 0 | required | recorded Apple Metal adapter info → `hardware` |\n| `classify_gpu_probe_swiftshader_fallback_is_software` | 1 | 0 | required | `isFallbackAdapter: true` or SwiftShader renderer → `software` |\n| `classify_gpu_probe_null_adapter_real_webgl_is_webgl_only` | 1 | 0 | required | null WebGPU adapter + non-software WebGL2 renderer → `webgl-only` |\n| `compare_health_flags_new_blank_demo` | 1 | 0 | required | synthetic pair: demo healthy before, blank after → one `new-failure` row |\n| `compare_health_ignores_runner_noise` | 0 | 0 | required | p95 16.7 → 19.0 ms (ratio 1.14) is not flagged `slower` |\n| `compare_health_flags_doubled_interaction_p95` | 1 | 0 | required | p95 16.7 → 33.4 ms flagged `slower` |\n| `pixel_diff_fraction_of_identical_frames` | 0 | 0 | required | identical RGBA buffers |\n| `gallery_html_escapes_readout_text` | 0 | 0 | required | unescaped `<` from a readout string in output |\n| `gpu_gallery_job_passes_ci_layout_rules` | 0 | 0 | required | `find_ci_parallel_layout_issues` on the real `ci.yml` |\n| `gpu_probe_outcome_on_macos_runner` | 1 | 0 | advisory | 1 = `hardware`; recorded from the first real run, unknown until then |\n| `gpu_gallery_demos_new_failures` | 0 | 0 | target | per PR, against latest `main` |\n| `gpu_gallery_screenshot_mb` | ≤ 15 | — | advisory | 78 CSS-scale JPEGs at q70 (77 MB as DPR-2 PNG) |\n| `ci_gpu_gallery_job_minutes` | ≤ 20 | — | advisory | estimate ~8 min sweep on the reference Mac, up to 2× on the VM |\n\n## Scenarios to Demonstrate\n\n- A PR's run summary shows \"Runner GPU: Apple Paravirtual device (Metal), hardware\" (or the honest fallback label), counts of healthy / new failures / slower / skipped, and a link to the `gpu-gallery` artifact.\n- The gallery `index.html` shows the flagship room and all demos side by side, before (main) and after (PR), with load ms, interaction p95 and a diff thumbnail. A demo whose readout was deliberately broken in the PR sorts to the top in red.\n- A fork PR gets the summary and artifact but no comment; a same-repo PR gets one sticky comment that updates on each push.\n- With no `main` gallery yet, the page reads \"after only — no baseline\".",
+  "description": "Added a real-GPU CI probe (scripts/browser-bench/gpu-probe.js), --health-gallery and --gpu-mode sweep wiring with CSS-scale JPEG and 160x100 PNG diff thumbnail captures, pure before/after comparison, pixel-diff, PNG encoder, and HTML/Markdown gallery modules (scripts/browser-bench/pr-gallery*.js, png-encode.js), an advisory macos-latest gpu-gallery job in .github/workflows/ci.yml with sticky same-repo PR comments and fork-safe step summaries, 4 captured PR gallery scenarios, 16 Node unit tests (site/integration/gpu-pr-gallery.test.js), and Rust CI layout audit tests (repo-rules/src/ci_workflow_tests.rs). Scope verdict (all 22 deliverables decided by agent under waived check-ins): delivered 18 of 22 deliverables covering all 6 implementation sections, all 3 new files, and all 9 required acceptance tests; not-delivered (verify-manually on live GitHub Actions macos-latest) 4 live-CI runner measurements (gpu_probe_outcome_on_macos_runner, gpu_gallery_demos_new_failures, gpu_gallery_screenshot_mb, ci_gpu_gallery_job_minutes) because this headless Linux container has no Apple Silicon Metal VM or prior main artifact.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 17 delivered, 2 partly, 0 missing, 3 unjudged — 600s, 412818 tokens\n  - `plan-1-1d78-gpu-probe-milestone-0`: delivered (scripts/browser-bench/gpu-probe.js:63)\n  - `plan-2-1d78-sweep-driver-for-ci`: delivered (scripts/browser-bench/health-gallery-runner.js:14)\n  - `plan-3-1d78-before-after-comparison-and-gallery`: delivered (scripts/browser-bench/pr-gallery.js:101)\n  - `plan-4-1d78-unit-tests`: partly (site/integration/gpu-pr-gallery.test.js:1-512) — site/integration/gpu-pr-gallery.test.js delivers all required node:test cases with learner comments, but wiring it into scripts/check-all.sh is not in this part\n  - `plan-5-1d78-ci-job`: delivered (.github/workflows/ci.yml:145)\n  - `plan-6-1d78-keep-the-ci-rules-aware-of-the-new`: delivered (repo-rules/src/ci_workflow_tests.rs:317)\n  - `plan-file-1d78-scripts-browser-bench-gpu-probe`: delivered (scripts/browser-bench/gpu-probe.js:1)\n  - `plan-file-1d78-scripts-browser-bench-pr-gallery`: delivered (scripts/browser-bench/pr-gallery.js:1)\n  - `plan-file-1d78-site-integration-gpu-pr-gallery`: delivered (site/integration/gpu-pr-gallery.test.js:1)\n  - `plan-value-1d78-classify-gpu-probe-apple-metal`: delivered (site/integration/gpu-pr-gallery.test.js:86-105)\n  - `plan-value-1d78-classify-gpu-probe-swiftshader`: delivered (site/integration/gpu-pr-gallery.test.js:108-126)\n  - `plan-value-1d78-classify-gpu-probe-null-adapter`: delivered (site/integration/gpu-pr-gallery.test.js:129-141)\n  - `plan-value-1d78-compare-health-flags-new-blank`: delivered (site/integration/gpu-pr-gallery.test.js:209-226)\n  - `plan-value-1d78-compare-health-ignores-runner`: delivered (site/integration/gpu-pr-gallery.test.js:229-235)\n  - `plan-value-1d78-compare-health-flags-doubled`: delivered (site/integration/gpu-pr-gallery.test.js:238-245)\n  - `plan-value-1d78-pixel-diff-fraction-of`: delivered (site/integration/gpu-pr-gallery.test.js:301-305)\n  - `plan-value-1d78-gallery-html-escapes-readout`: delivered (site/integration/gpu-pr-gallery.test.js:338-359)\n  - `plan-value-1d78-gpu-gallery-job-passes-ci`: delivered (repo-rules/src/ci_workflow_tests.rs:338)\n  - `plan-value-1d78-gpu-probe-outcome-on-macos`: missing (check-only) — verification step, no recorded evidence; justified because gpu-probe.js and the macos-latest probe step were built (scripts/browser-bench/gpu-probe.js:1, .github/workflows/ci.yml:192) and measuring the Apple Silicon Metal VM outcome requires a GitHub Actions macos-latest runner this Linux container lacks\n  - `plan-value-1d78-gpu-gallery-demos-new-failures`: partly (site/integration/gpu-pr-gallery.test.js:291-296) — only a synthetic two-demo unit test is present; live per-PR verification against a prior main gpu-gallery artifact genuinely requires GitHub Actions macos-latest and a prior main artifact\n  - `plan-value-1d78-gpu-gallery-screenshot-mb`: missing (check-only) — verification step, no recorded evidence; justified because CSS-scale quality-70 JPEG capture was built (scripts/browser-bench/demo-health-gallery.js:64) and measuring the 78-demo real-GPU bundle size requires a GitHub Actions macos-latest runner this Linux container lacks\n  - `plan-value-1d78-ci-gpu-gallery-job-minutes`: missing (check-only) — verification step, no recorded evidence; justified because timeout-minutes: 30 and the 20 min soft sweep budget were built (.github/workflows/ci.yml:148, scripts/browser-bench/demo-health.js:362) and measuring wall-clock duration requires a GitHub Actions macos-latest runner this Linux container lacks",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--real-gpu-checks-on-every-pull-request-health-sweep-and-flagship-walk-on-the-macos-runner-with-a-before-after.md\t.codeyam/plans/completed/perf--real-gpu-checks-on-every-pull-request-health-sweep-and-flagship-walk-on-the-macos-runner-with-a-before-after.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/ci_workflow_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/args.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-metrics.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/pr-real-gpu-gallery-after-only-no-baseline.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/pr-real-gpu-gallery-broken-readout-and-slower-demo.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/pr-real-gpu-gallery-filtered-to-flagged.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/pr-real-gpu-gallery-fork-pr-software-fallback.json",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-gallery.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/gpu-probe.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/health-gallery-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/png-encode.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-compare.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-render.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-template.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/gpu-pr-gallery.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/broken-readout/after-circuit-lab.png",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/broken-readout/diff/circuit-lab.png",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/broken-readout/diff/flagship-room.png",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/broken-readout/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/broken-readout/summary.md",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/fork-software/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/fork-software/summary.md",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/no-baseline/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/pr-gallery/no-baseline/summary.md",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 21,
+    "dependencyGraph": 27
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "PR Real-GPU Gallery - After Only No Baseline",
+      "screenshotPath": "pr-real-gpu-gallery-after-only-no-baseline--desktop.png"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Broken Readout and Slower Demo",
+      "screenshotPath": "pr-real-gpu-gallery-broken-readout-and-slower-demo--desktop.png"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Filtered To Flagged",
+      "screenshotPath": "pr-real-gpu-gallery-filtered-to-flagged--desktop.png"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Fork PR Software Fallback",
+      "screenshotPath": "pr-real-gpu-gallery-fork-pr-software-fallback--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 98,
+    "passed": 57,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 41,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 57,
+        "passed": 57
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

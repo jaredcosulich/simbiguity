@@ -26,9 +26,6 @@ uint32_t glaciers_abi_version(void);
 /* Advances the glacier simulation by `years` simulated Julian years. */
 int32_t glaciers_advance(uintptr_t handle, double years);
 
-/* Pointer to the encoded frame command buffer words. */
-const uint32_t* glaciers_commands_ptr(uintptr_t handle);
-
 /*
  * Runs the canonical glaciers determinism scenario for `steps` fixed steps and
  * returns its 64-bit FNV-1a state fingerprint.
@@ -41,9 +38,6 @@ uint64_t glaciers_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
  * FNV-1a fingerprint (or `0` on replay mismatch).
  */
 uint64_t glaciers_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
-
-/* Encodes one frame into the command buffer and returns its word count. */
-int32_t glaciers_encode(uintptr_t handle, uint32_t width, uint32_t height);
 
 /* Returns the bit-exact 64-bit state fingerprint for determinism checks. */
 uint64_t glaciers_fingerprint(uintptr_t handle);
@@ -94,6 +88,12 @@ int32_t glaciers_orbit(uintptr_t handle, double d_yaw, double d_pitch);
 int32_t glaciers_readouts(uintptr_t handle);
 
 /*
+ * Serializes the current glacier scene and camera into the scene-wire buffer
+ * and returns its byte length (or `-1` on error) for the shared frame module.
+ */
+int32_t glaciers_scene_wire(uintptr_t handle);
+
+/*
  * Updates baseline ELA (m), vertical balance gradient (`yr⁻¹`), and climate
  * temperature anomaly (`°C`).
  */
@@ -122,6 +122,9 @@ int32_t glaciers_texture_srgb(uintptr_t handle, uint32_t id);
 
 /* Width in pixels of texture `id`. */
 uint32_t glaciers_texture_width(uintptr_t handle, uint32_t id);
+
+/* Pointer to the serialized scene-wire bytes produced by [`glaciers_scene_wire`]. */
+const uint8_t* glaciers_wire_ptr(uintptr_t handle);
 
 /* Zooms the camera by multiplicative `factor`. */
 int32_t glaciers_zoom(uintptr_t handle, double factor);

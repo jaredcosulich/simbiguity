@@ -15,6 +15,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  computeCaptureHash,
+  loadAll3dDemoSpecs,
+  loadDemoCaptureSpec,
+  parseDemoRealismToml,
+} from "./demo-manifest.js";
+export {
+  computeCaptureHash,
+  loadAll3dDemoSpecs,
+  loadDemoCaptureSpec,
+  parseDemoRealismToml,
+};
+
+import {
   SWIFTSHADER_ARGS,
   resolveWebGL2Backend,
 } from "../shader-parity/webgl2-harness.js";
@@ -54,15 +67,20 @@ export function bytesToBase64(bytes) {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
 }
 
-/** Builds the canonical demo URL on `origin` with optional query and `#hash`. */
-export function buildDemoCaptureUrl(origin, slug, hash = "", renderer = "webgl2") {
+/** Builds the canonical demo URL on `origin` with optional query, tour mode, and `#hash`. */
+export function buildDemoCaptureUrl(origin, slug, hash = "", renderer = "webgl2", { tourStop = null } = {}) {
   const cleanHash = hash && !hash.startsWith("#") ? `#${hash}` : (hash || "");
-  const query = renderer === "webgpu" ? "?embed&webgpu=1" : "?embed";
-  return `${origin}/demos/${slug}/${query}${cleanHash}`;
+  const parts = ["embed"];
+  if (renderer === "webgpu") parts.push("webgpu=1");
+  if (tourStop) {
+    parts.push("tour=main");
+    parts.push("tourClock=frame");
+  }
+  return `${origin}/demos/${slug}/?${parts.join("&")}${cleanHash}`;
 }
 
 /** Browser-side frame waiter and pre-tonemap HDR + tonemapped RGBA8 + still-frame reader. */
-export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames = 3 }) {
+export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames = 3, tourStop = null }) {
   const toBase64 = (u8) => {
     let bin = "";
     const step = 8192;
@@ -87,6 +105,20 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
   const exec = globalThis.__simbiguityLastExecutor;
   if (!exec) {
     return { ok: false, error: "Renderer executor did not initialize on page" };
+  }
+
+  if (tourStop) {
+    const stopDeadline = performance.now() + 120_000;
+    while (performance.now() < stopDeadline) {
+      if (document.body?.dataset?.tourStop === tourStop) break;
+      if (document.body?.dataset?.tourDone === "true") {
+        return { ok: false, error: `Tour finished before reaching stop "${tourStop}"` };
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    if (document.body?.dataset?.tourStop !== tourStop) {
+      return { ok: false, error: `Timed out waiting for tour stop "${tourStop}"` };
+    }
   }
 
   exec.enableReadback?.(true);
@@ -140,6 +172,16 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
   };
 }
 
+function resolveTourHash(repoRoot, slug) {
+  const tourJsonPath = path.join(repoRoot, "site/demos", slug, "tour.json");
+  if (!fs.existsSync(tourJsonPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(tourJsonPath, "utf8"))?.hash ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Captures a flagship demo's live GPU output (WebGL2 or WebGPU ReSTIR GI) in
  * headless Chromium: pre-tonemap linear HDR (`SBF3`), tone-mapped RGBA8, and
@@ -148,16 +190,28 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
 export async function captureDemoGpuFrame({
   repoRoot = process.cwd(),
   slug,
-  hash = "",
+  hash = undefined,
+  pose = undefined,
+  tourStop = null,
+  seed = undefined,
+  time = undefined,
   renderer = "webgl2",
   width = REFERENCE_WIDTH,
   height = REFERENCE_HEIGHT,
-  settleFrames = 8,
-  stabilityFrames = 3,
+  settleFrames = undefined,
+  stabilityFrames = undefined,
   outDir = null,
   timeoutMs = 120_000,
 }) {
   if (!slug) throw new Error("captureDemoGpuFrame requires a demo slug");
+  const manifestSpec = loadDemoCaptureSpec(repoRoot, slug);
+  const tourHash = tourStop ? resolveTourHash(repoRoot, slug) : null;
+  const effectiveHash = hash !== undefined ? hash : (tourHash ?? manifestSpec?.hash ?? "");
+  const effectivePose = tourStop ?? (pose !== undefined ? pose : (manifestSpec?.pose ?? "default"));
+  const effectiveSeed = seed !== undefined ? seed : (manifestSpec?.seed ?? 0);
+  const effectiveTime = time !== undefined ? time : (manifestSpec?.time ?? 0);
+  const effectiveSettle = settleFrames ?? manifestSpec?.settleFrames ?? 8;
+  const effectiveStability = stabilityFrames ?? manifestSpec?.stabilityFrames ?? 3;
   const backend = resolveWebGL2Backend({ repoRoot, backend: "playwright" });
   if (!backend.available || backend.backend !== "playwright") {
     return { available: false, reason: backend.reason || "Playwright Chromium required for demo capture" };
@@ -172,15 +226,23 @@ export async function captureDemoGpuFrame({
     try {
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
       page.setDefaultTimeout(timeoutMs);
-      await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash, renderer), { waitUntil: "domcontentloaded" });
+      await page.goto(
+        buildDemoCaptureUrl(srv.origin, slug, effectiveHash, renderer, { tourStop }),
+        { waitUntil: "domcontentloaded" },
+      );
       await page.addStyleTag({
         content: "html,body{margin:0!important;padding:0!important;overflow:hidden!important}#view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important}",
       });
-      const res = await page.evaluate(readDemoFramesInPage, { settleFrames, stabilityFrames });
+      const res = await page.evaluate(readDemoFramesInPage, {
+        settleFrames: effectiveSettle,
+        stabilityFrames: effectiveStability,
+        tourStop,
+      });
       if (!res?.ok) {
         throw new Error(`GPU capture failed for ${slug}: ${res?.error || "unknown error"}`);
       }
       const rgbaBytes = Buffer.from(res.tonemappedBase64, "base64");
+      const captureHash = computeCaptureHash(rgbaBytes);
       const stillFrames = res.stillFramesBase64.map((b64) => Buffer.from(b64, "base64"));
       let hdrSbf3 = null;
       if (res.hasHdr && res.hdrFloatBase64) {
@@ -206,6 +268,12 @@ export async function captureDemoGpuFrame({
       return {
         available: true,
         slug,
+        pose: effectivePose,
+        ...(tourStop ? { tourStop } : {}),
+        hash: effectiveHash,
+        seed: effectiveSeed,
+        time: effectiveTime,
+        captureHash,
         backend: res.backend,
         rtGiActive: res.rtGiActive,
         giGpuMs: res.giGpuMs,
@@ -331,12 +399,15 @@ export function parseCaptureCliArgs(argv) {
   const opts = {
     mode,
     slug: null,
-    hash: "",
+    hash: undefined,
+    pose: undefined,
+    tourStop: null,
     renderer: "webgl2",
     width: REFERENCE_WIDTH,
     height: REFERENCE_HEIGHT,
     samples: REFERENCE_SAMPLES,
-    seed: 0,
+    seed: undefined,
+    time: undefined,
     settleFrames: 8,
     stabilityFrames: 3,
     outDir: null,
@@ -349,11 +420,14 @@ export function parseCaptureCliArgs(argv) {
     const a = argv[i];
     if (a === "--slug") opts.slug = argv[++i];
     else if (a === "--hash") opts.hash = argv[++i];
+    else if (a === "--pose") opts.pose = argv[++i];
+    else if (a === "--tour-stop") opts.tourStop = argv[++i];
     else if (a === "--renderer") opts.renderer = argv[++i];
     else if (a === "--width") opts.width = Number(argv[++i]);
     else if (a === "--height") opts.height = Number(argv[++i]);
     else if (a === "--samples") opts.samples = Number(argv[++i]);
     else if (a === "--seed") opts.seed = Number(argv[++i]);
+    else if (a === "--time") opts.time = Number(argv[++i]);
     else if (a === "--settle-frames") opts.settleFrames = Number(argv[++i]);
     else if (a === "--stability-frames") opts.stabilityFrames = Number(argv[++i]);
     else if (a === "--out-dir") opts.outDir = argv[++i];
@@ -373,8 +447,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     opts.mode === "capture-demo"
       ? captureDemoGpuFrame({ repoRoot, ...opts })
       : opts.mode === "render-reference"
-        ? renderWebGpuReference({ repoRoot, ...opts })
-        : Promise.reject(new Error("Usage: capture-demo.js <capture-demo|render-reference> [flags]"));
+        ? renderWebGpuReference({ repoRoot, ...opts, seed: opts.seed ?? 0 })
+        : opts.mode === "list-demos"
+          ? Promise.resolve(loadAll3dDemoSpecs(repoRoot))
+          : opts.mode === "show-spec"
+            ? Promise.resolve(loadDemoCaptureSpec(repoRoot, opts.slug))
+            : Promise.reject(
+                new Error(
+                  "Usage: capture-demo.js <capture-demo|render-reference|list-demos|show-spec> [flags]",
+                ),
+              );
   runner
     .then((result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`))
     .catch((err) => {

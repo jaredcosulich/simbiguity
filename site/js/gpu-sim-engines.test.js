@@ -9,12 +9,32 @@ import {
   GpuOceanSim,
   GpuReactionDiffusionSim,
   GpuShallowWaterSim,
+  GpuSmoke3dSim,
   GpuWildfireSim,
   createOceanPipelines,
   dispatchOceanGlobalFft,
   packCausticsUniforms,
   packOceanUniformData,
 } from "./gpu-sim-engines.js";
+import {
+  Pcg32,
+  buildCoarseKinds,
+  buildLevel0Kinds,
+  buildSmoke3dMultigrid,
+  canCoarsen,
+  coarsenDims,
+  createSmoke3dPipelines,
+  wg3,
+} from "./gpu-smoke3d-pipelines.js";
+import {
+  createSmoke3dPhaseBindGroups,
+  createSmoke3dStaticBindGroups,
+  initSmoke3dBuffers,
+  readSmoke3dStats,
+  recordSmoke3dPackPasses,
+  recordSmoke3dVCycle,
+  runSmoke3dStepBatch,
+} from "./gpu-smoke3d-passes.js";
 
 function makeEngineMockDevice() {
   const ops = [];
@@ -95,6 +115,7 @@ function makeHostWithSources(device) {
       "reaction_diffusion.wgsl": "// rd",
       "wildfire.wgsl": "// wf",
       "caustics.wgsl": "// ca",
+      "smoke3d.wgsl": "// smoke3d",
     },
   });
 }
@@ -102,6 +123,7 @@ function makeHostWithSources(device) {
 function makeMockExecutor() {
   const attachedOrder = [];
   const slots = new Map();
+  const volumes = new Map();
   return {
     backend: "webgpu",
     attachExternalTexture(id, texture, view, width, height, srgb) {
@@ -111,8 +133,15 @@ function makeMockExecutor() {
     detachExternalTexture(id) {
       slots.delete(id);
     },
+    attachExternalVolume(id, texture, view, width, height, depth) {
+      volumes.set(id, { texture, view, width, height, depth });
+    },
+    detachExternalVolume(id) {
+      volumes.delete(id);
+    },
     attachedIds() { return attachedOrder.slice(); },
     slot(id) { return slots.get(id); },
+    volume(id) { return volumes.get(id); },
   };
 }
 
@@ -248,5 +277,94 @@ describe("GpuShallowWaterSim GpuReactionDiffusionSim GpuWildfireSim GpuCausticsS
     assert.equal(exec.slot(2).width, 16);
     assert.equal(exec.slot(0).width, 16);
     assert.equal(exec.slot(1).height, 16);
+  });
+});
+
+describe("GpuSmoke3dSim and smoke3d multigrid helpers", () => {
+  // Verifies Pcg32 determinism, multigrid coarsening rules, and level-0 solid obstacle classification.
+  it("runs deterministic Pcg32 coarsening and level 0 solid kind classification", () => {
+    const a = new Pcg32(7);
+    const b = new Pcg32(7);
+    assert.equal(a.nextU32(), b.nextU32());
+    assert.equal(a.range(-1, 1), b.range(-1, 1));
+    assert.deepEqual(wg3(1, 5, 8), [1, 2, 2]);
+    assert.equal(canCoarsen([8, 12, 8]), true);
+    assert.equal(canCoarsen([2, 4, 2]), false);
+    assert.deepEqual(coarsenDims([9, 10, 1]), [5, 5, 1]);
+
+    const fine = new Uint32Array([0, 1, 0, 2, 0, 0, 0, 0]);
+    const coarse = buildCoarseKinds(fine, [2, 2, 2], [1, 1, 1]);
+    assert.equal(coarse[0], 2);
+
+    const params = new Float32Array(48);
+    params[0] = 4; params[1] = 4; params[2] = 4; params[3] = 0.1;
+    params[35] = 1.0;
+    params[32] = 0.0; params[33] = 0.0; params[34] = 0.0;
+    params[36] = 0.1; params[37] = 0.1; params[38] = 0.1;
+    const l0 = buildLevel0Kinds(params);
+    assert.equal(l0[0], 0);
+    assert.equal(l0[l0.length - 1], 1);
+  });
+
+  // Validates params length, steps with V-cycles, packs volume, binds to renderer, reads stats/smoke, and destroys resources.
+  it("steps packs volume binds to renderer reads stats and destroys GpuSmoke3dSim", async () => {
+    const dev = makeEngineMockDevice();
+    const host = makeHostWithSources(dev);
+    const exec = makeMockExecutor();
+
+    await assert.rejects(() => GpuSmoke3dSim.create(host, { params: new Float32Array(10) }), /48-float/);
+
+    const params = new Float32Array(48);
+    params[0] = 8; params[1] = 12; params[2] = 8;
+    params[3] = 0.02; params[4] = 1 / 30;
+    params[7] = 20; params[11] = 2.5;
+    params[12] = 2; params[18] = 0.25;
+    params[26] = 0.08; params[27] = 1; params[31] = 7;
+    params[40] = 2; params[41] = 0.57; params[42] = 1.73; params[43] = 6 / 7;
+
+    const sim = await GpuSmoke3dSim.create(host, { params });
+    assert.ok(sim.mgLevels.length >= 2);
+    // Also exercise extracted pipeline/pass builders directly by name.
+    const mod = await host.loadModule("smoke3d.wgsl");
+    const builtPipes = createSmoke3dPipelines(dev, mod);
+    assert.ok(builtPipes.pipes.mgSmooth && builtPipes.pipes.packVol);
+    const scratchSim = {
+      host, device: dev, params, layouts: builtPipes.layouts, pipes: builtPipes.pipes,
+      nx: 8, ny: 12, nz: 8, cellSize: 0.02, dt: 1 / 30, cellCount: 8 * 12 * 8,
+      vorticity: 2.5, emitterJitter: 0.08, emitterDefaultActive: true, vCycles: 1,
+      omega0: 0.57, omega1: 1.73, coarseOmega: 6 / 7, totalSteps: 0, simTime: 0,
+      lastStepDivisor: 1, rng: new Pcg32(7), lastGpuStepMs: () => null,
+    };
+    initSmoke3dBuffers(scratchSim);
+    Object.assign(scratchSim, buildSmoke3dMultigrid(scratchSim));
+    scratchSim.phaseBgs = createSmoke3dPhaseBindGroups(scratchSim);
+    createSmoke3dStaticBindGroups(scratchSim);
+    const enc = dev.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    recordSmoke3dVCycle(scratchSim, pass, scratchSim.phaseBgs[0]);
+    recordSmoke3dPackPasses(scratchSim, pass);
+    pass.end();
+    runSmoke3dStepBatch(scratchSim, 1, { emitterActive: true, packVolume: true, timed: false });
+    const directStats = await readSmoke3dStats(scratchSim);
+    assert.equal(directStats.steps, 1);
+
+    sim.packVolume();
+    sim.step(2, { packVolume: true, timed: true });
+    assert.equal(sim.totalSteps, 2);
+    assert.ok(dev.ops.some((o) => o.op === "setPipeline" && o.label === "smoke3d-mg_coarse"));
+    assert.ok(dev.ops.some((o) => o.op === "setPipeline" && o.label === "smoke3d-pack_volume"));
+
+    assert.equal(sim.bindToRenderer(exec, 0), true);
+    assert.equal(exec.volume(0).height, 12);
+
+    const stats = await sim.readStats();
+    assert.equal(stats.steps, 2);
+    assert.equal(stats.vCycles, 2);
+    const smoke = await sim.readSmoke();
+    assert.equal(smoke.length, 8 * 12 * 8);
+
+    sim.resetFields();
+    assert.equal(sim.totalSteps, 0);
+    sim.destroy();
   });
 });

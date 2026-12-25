@@ -2,7 +2,10 @@
 // initialization/reset, render-pass open/close, and encoder submission for
 // `WebGPUExecutor` and `wgpu-dispatch.js`.
 
+import { flushPendingSegmentDestroy } from "./wgpu-bundles.js";
+import { resolveCullTimestamps, startCullTimestampReadback } from "./wgpu-cull.js";
 import { ensureCanvasSnapTexture } from "./wgpu-readback.js";
+import { flushExecutorGiPendingDestroy } from "./wgpu-restir-gi-dispatch.js";
 import {
   DRAW_UNIFORM_STRIDE_BYTES,
   DRAW_UNIFORM_STRIDE_FLOATS,
@@ -71,12 +74,20 @@ export function createWgpuFrameState(exec) {
     lastVbo1Off: -1,
     lastVbo2: null,
     lastVbo2Off: -1,
+    lastVbo3: null,
     lastIbo: null,
     instanceFloatCursor: 0,
     hasOps: false,
     timestampWritten: false,
     velocityRendered: false,
+    screenDepthReady: false,
     giTs: null,
+    causticDispatched: false,
+    capturingSegment: null,
+    pendingCullPlanes: new Map(),
+    culledSegments: new Set(),
+    cullDispatchCount: 0,
+    cullTimestampCount: 0,
   };
 }
 
@@ -165,6 +176,7 @@ export function resetWgpuFrameState(exec) {
   s.volumeEntry = n.zeroVolume3d;
   s.heightView = n.whiteLin.view;
   s.projView = n.whiteLin.view;
+  s.causticDedicatedView = null;
   s.essLutView = n.whiteLin.view;
   s.fresnelLutView = n.whiteLin.view;
   s.viewport.x = 0;
@@ -197,6 +209,7 @@ export function resetPassEncState(frame) {
   frame.lastVbo1Off = -1;
   frame.lastVbo2 = null;
   frame.lastVbo2Off = -1;
+  frame.lastVbo3 = null;
   frame.lastIbo = null;
 }
 
@@ -260,20 +273,29 @@ export function openPass(exec, frame, clearRgba) {
   }));
   const desc = { colorAttachments };
   if (spec.hasDepth) {
+    const clearFreshScreenDepth = !isClear && !exec.state.boundTarget && !frame.screenDepthReady;
     desc.depthStencilAttachment = {
       view: spec.depthView,
-      depthLoadOp: isClear ? "clear" : "load",
+      depthLoadOp: isClear || clearFreshScreenDepth ? "clear" : "load",
       depthStoreOp: "store",
       depthClearValue: 1.0,
     };
+    if (!exec.state.boundTarget) frame.screenDepthReady = true;
   }
-  if (exec.timestampQuerySet && !frame.timestampWritten && !exec.timestampPending) {
-    desc.timestampWrites = {
-      querySet: exec.timestampQuerySet,
-      beginningOfPassWriteIndex: 0,
-      endOfPassWriteIndex: 1,
-    };
-    frame.timestampWritten = true;
+  if (exec.timestampQuerySet && !exec.timestampPending) {
+    if (!frame.timestampWritten) {
+      desc.timestampWrites = {
+        querySet: exec.timestampQuerySet,
+        beginningOfPassWriteIndex: 0,
+        endOfPassWriteIndex: 1,
+      };
+      frame.timestampWritten = true;
+    } else {
+      desc.timestampWrites = {
+        querySet: exec.timestampQuerySet,
+        endOfPassWriteIndex: 1,
+      };
+    }
   }
   frame.pass = frame.encoder.beginRenderPass(desc);
   frame.passSpec = spec;
@@ -321,15 +343,31 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
     frame.encoder.resolveQuerySet(exec.timestampQuerySet, 0, 2, exec.timestampResolveBuf, 0);
     frame.encoder.copyBufferToBuffer(exec.timestampResolveBuf, 0, exec.timestampReadBuf, 0, 16);
   }
+  const cullTsCount = !reopen ? (frame.cullTimestampCount ?? 0) : 0;
+  if (cullTsCount > 0) {
+    resolveCullTimestamps(exec, frame);
+  }
   exec.device.queue.submit([frame.encoder.finish()]);
+  flushExecutorGiPendingDestroy(exec);
+  flushPendingSegmentDestroy(exec);
   if (!reopen && frame.timestampWritten && exec.timestampQuerySet) {
     exec.startTimestampReadback();
+  }
+  if (cullTsCount > 0) {
+    startCullTimestampReadback(exec, cullTsCount);
+    frame.cullTimestampCount = 0;
+    frame.cullDispatchCount = 0;
+  }
+  if (!reopen && frame.causticDispatched && exec.causticEngine) {
+    exec.causticEngine.startTimestampReadback();
+    frame.causticDispatched = false;
   }
   if (!reopen && frame.giTs?.hasTimestamps && exec.giEngine) {
     exec.giEngine.startTimestampReadback(
       frame.giTs.queryCount,
       frame.giTs.probesActive,
       Boolean(frame.giTs.upsampleActive),
+      frame.giTs.passLabels ?? null,
     );
     frame.giTs = null;
   }

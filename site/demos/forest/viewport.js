@@ -2,6 +2,7 @@
 // controller for the photoreal 3D Forest Succession demo.
 
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
+import { isSoftwareExecutor, prewarmProgram } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { applyReadoutTexts, syncControlsUi } from "./controls.js";
 import { drawBasalAreaPlot, drawYodaPlot } from "./plots.js";
@@ -17,7 +18,7 @@ export async function warmForestPrograms(exec) {
   const ids = [22, 29, 23, 24];
   for (const id of ids) {
     await yieldMacrotask();
-    exec.getProgram(id);
+    prewarmProgram(exec, id);
   }
   await yieldMacrotask();
   return ids;
@@ -62,9 +63,10 @@ export function createGpuSyncer(exec) {
   };
 }
 
-/** Measures and resizes the forest WebGL2 canvas to match DPR. */
-function sizeStandCanvas(standCanvas) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+/** Measures and resizes the forest WebGL2 canvas to match DPR (capped at 1 on software rasterisers). */
+function sizeStandCanvas(standCanvas, exec) {
+  const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = rawDpr > 1 && isSoftwareExecutor(exec) ? 1 : rawDpr;
   const [w, h] = canvasSize(standCanvas.clientWidth || 720, standCanvas.clientHeight || 450, dpr);
   if (standCanvas.width !== w || standCanvas.height !== h) {
     standCanvas.width = w;
@@ -126,6 +128,66 @@ function renderForestChartsAndReadouts(ctrl, { baCanvas, yodaCanvas, pacer, last
   return fpHex;
 }
 
+/** Builds the main-thread and worker frame-rendering methods for the forest controller. */
+function createForestRenderActions(ctrl, { exec, gpuSync, sizeCanvas, workerPlayback, isPlaying, isRebuilding, drawChartsAndReadouts, yodaCard }) {
+  let mainDrawInFlight = false;
+  let mainDrawQueued = false;
+
+  const renderFrameOnly = () => {
+    if (!ctrl.stand) return;
+    if (ctrl.stand.isWorker) {
+      const sample = ctrl.stand.sample(performance.now(), { interpolate: isPlaying() });
+      if (sample?.commands?.length) workerPlayback.submitFrame(sample.commands, { paced: true });
+      return;
+    }
+    const [w, h] = sizeCanvas();
+    const cmds = ctrl.stand.frame(w, h);
+    gpuSync.sync(ctrl.stand);
+    exec.execute(cmds);
+  };
+
+  const renderUpgrade = () => {
+    if (!ctrl.stand) return;
+    if (ctrl.stand.isWorker || typeof exec.executePaced !== "function") {
+      renderFrameOnly();
+      return;
+    }
+    if (mainDrawInFlight) {
+      mainDrawQueued = true;
+      return;
+    }
+    mainDrawInFlight = true;
+    const [w, h] = sizeCanvas();
+    const cmds = ctrl.stand.frame(w, h);
+    gpuSync.sync(ctrl.stand);
+    void exec.executePaced(cmds).finally(() => {
+      mainDrawInFlight = false;
+      if (mainDrawQueued && !isRebuilding() && ctrl.stand && !ctrl.stand.isWorker) {
+        mainDrawQueued = false;
+        renderUpgrade();
+      }
+    });
+  };
+
+  const render = () => {
+    if (!ctrl.stand) return;
+    if (ctrl.stand.isWorker) {
+      const latest = ctrl.stand.sample(performance.now(), { interpolate: false });
+      if (latest?.curr) workerPlayback.syncReadouts(latest.curr);
+      if (latest?.commands?.length) workerPlayback.submitFrame(latest.commands, { paced: true });
+      return;
+    }
+    ctrl.lastReadouts = ctrl.stand.readouts();
+    ctrl.lastInstances = ctrl.stand.instances();
+    ctrl.state.year = ctrl.lastReadouts.year;
+    syncControlsUi(ctrl.state, isPlaying(), yodaCard);
+    renderFrameOnly();
+    drawChartsAndReadouts();
+  };
+
+  return { renderFrameOnly, renderUpgrade, render };
+}
+
 /** Creates the stateful 3D viewport, timeline playback, and chart sync controller. */
 export function createForestController({ plants, exec, standCanvas, baCanvas, yodaCanvas, yodaCard }) {
   const gpuSync = createGpuSyncer(exec);
@@ -137,10 +199,8 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
   let rebuilding = false;
   let lastFingerprintHex = "–";
   let texStreamer = null;
-  let mainDrawInFlight = false;
-  let mainDrawQueued = false;
 
-  const sizeCanvas = () => sizeStandCanvas(standCanvas);
+  const sizeCanvas = () => sizeStandCanvas(standCanvas, exec);
   const drawChartsAndReadouts = () => {
     lastFingerprintHex = renderForestChartsAndReadouts(ctrl, { baCanvas, yodaCanvas, pacer, lastFingerprintHex });
   };
@@ -208,59 +268,6 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
       syncControlsUi(ctrl.state, playing, yodaCard);
       mainTicker.start();
     },
-    renderFrameOnly() {
-      if (!ctrl.stand) return;
-      if (ctrl.stand.isWorker) {
-        const sample = ctrl.stand.sample(performance.now(), { interpolate: playing });
-        if (sample?.commands?.length) workerPlayback.submitFrame(sample.commands, { paced: true });
-        return;
-      }
-      const [w, h] = sizeCanvas();
-      const cmds = ctrl.stand.frame(w, h);
-      gpuSync.sync(ctrl.stand);
-      exec.execute(cmds);
-    },
-    renderUpgrade() {
-      if (!ctrl.stand) return;
-      if (ctrl.stand.isWorker) {
-        ctrl.renderFrameOnly();
-        return;
-      }
-      if (typeof exec.executePaced !== "function") {
-        ctrl.renderFrameOnly();
-        return;
-      }
-      if (mainDrawInFlight) {
-        mainDrawQueued = true;
-        return;
-      }
-      mainDrawInFlight = true;
-      const [w, h] = sizeCanvas();
-      const cmds = ctrl.stand.frame(w, h);
-      gpuSync.sync(ctrl.stand);
-      void exec.executePaced(cmds).finally(() => {
-        mainDrawInFlight = false;
-        if (mainDrawQueued && !rebuilding && ctrl.stand && !ctrl.stand.isWorker) {
-          mainDrawQueued = false;
-          ctrl.renderUpgrade();
-        }
-      });
-    },
-    render() {
-      if (!ctrl.stand) return;
-      if (ctrl.stand.isWorker) {
-        const latest = ctrl.stand.sample(performance.now(), { interpolate: false });
-        if (latest?.curr) workerPlayback.syncReadouts(latest.curr);
-        if (latest?.commands?.length) workerPlayback.submitFrame(latest.commands, { paced: true });
-        return;
-      }
-      ctrl.lastReadouts = ctrl.stand.readouts();
-      ctrl.lastInstances = ctrl.stand.instances();
-      ctrl.state.year = ctrl.lastReadouts.year;
-      syncControlsUi(ctrl.state, playing, yodaCard);
-      ctrl.renderFrameOnly();
-      drawChartsAndReadouts();
-    },
     async onResize() {
       if (rebuilding || !ctrl.stand) return;
       const key = `${standCanvas.clientWidth}x${standCanvas.clientHeight}`;
@@ -290,6 +297,20 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
       });
     },
   };
+
+  Object.assign(
+    ctrl,
+    createForestRenderActions(ctrl, {
+      exec,
+      gpuSync,
+      sizeCanvas,
+      workerPlayback,
+      isPlaying: () => playing,
+      isRebuilding: () => rebuilding,
+      drawChartsAndReadouts,
+      yodaCard,
+    }),
+  );
 
   return ctrl;
 }

@@ -275,7 +275,8 @@
         "crates/simbiguity-render/src/bake/baker.rs::bake_scene_combined",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "xtask/src/bake.rs::load_or_bake_asset",
-        "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference"
+        "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/lightmap_uv.rs::LightmapAtlasConfig",
@@ -285,7 +286,8 @@
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/bake/baker.rs::is_static_baked_node",
-        "crates/simbiguity-render/src/bake/baker.rs::transform_trimesh_mat4",
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs::remap_packed_wear",
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs::transform_trimesh_mat4",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
@@ -293,10 +295,12 @@
       "namedMethods": [
         "add_mesh",
         "clone",
+        "cloned",
         "collect",
         "filter",
         "flat_map",
         "from_trimesh",
+        "get",
         "into_iter",
         "inverse",
         "is_empty",
@@ -308,37 +312,11 @@
         "new",
         "push",
         "resize_with",
+        "set_mesh_wear",
         "to_trimesh",
         "unwrap_or",
-        "with_capacity",
-        "zip"
-      ]
-    },
-    "crates/simbiguity-render/src/bake/baker.rs::transform_trimesh_mat4": {
-      "filePath": "crates/simbiguity-render/src/bake/baker.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/bake/baker.rs::prepare_scene_for_bake"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "transform_trimesh_mat4",
-      "namedMethods": [
-        "clone",
-        "inverse",
-        "map",
-        "new",
-        "normalize",
-        "transform_point",
-        "transform_vector",
-        "transpose",
-        "unwrap_or"
+        "unwrap_or_default",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-render/src/bake/baker.rs::white_sphere_light": {
@@ -380,7 +358,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader<'a>::new",
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader::bytes",
@@ -542,7 +521,8 @@
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
         "crates/simbiguity-render/src/bake.rs::__file_root__",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::exp2_f64"
@@ -691,7 +671,8 @@
     "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32": {
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader",
@@ -774,6 +755,7 @@
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
         "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -814,7 +796,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/format.rs::BakeError",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [],
       "name": "BakeError::InvalidDimensions"
@@ -881,15 +864,14 @@
         "crates/simbiguity-render/src/bake/format.rs::BakeError::InvalidDimensions",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::TooManyLights",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::UnsupportedVersion",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid"
       ],
       "name": "decode_baked",
       "namedMethods": [
-        "and_then",
         "checked_mul",
         "clone",
         "enumerate",
-        "extend_from_slice",
         "iter",
         "new",
         "ok_or",
@@ -901,6 +883,27 @@
         "read_u8",
         "read_vec3",
         "take",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane": {
+      "filePath": "crates/simbiguity-render/src/bake/format.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/bake/codec.rs::Reader",
+        "crates/simbiguity-render/src/bake/codec.rs::decode_rgb9e5",
+        "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
+        "crates/simbiguity-render/src/bake/format.rs::BakeError",
+        "crates/simbiguity-render/src/bake/format.rs::BakeError::InvalidDimensions"
+      ],
+      "name": "decode_rgb9e5_plane",
+      "namedMethods": [
+        "and_then",
+        "checked_mul",
+        "extend_from_slice",
+        "ok_or",
         "with_capacity"
       ]
     },
@@ -1226,7 +1229,6 @@
       "name": "rasterize_lightmap_surfaces",
       "namedMethods": [
         "chunks_exact",
-        "clamp",
         "cross",
         "enumerate",
         "floor",
@@ -1282,6 +1284,80 @@
         "min",
         "saturating_sub",
         "to_vec"
+      ]
+    },
+    "crates/simbiguity-render/src/bake/lightmap_filter.rs::remap_packed_wear": {
+      "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/bake/baker.rs::prepare_scene_for_bake"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs::vhash"
+      ],
+      "name": "remap_packed_wear",
+      "namedMethods": [
+        "copied",
+        "copy_from_slice",
+        "enumerate",
+        "get",
+        "iter",
+        "len",
+        "max",
+        "next_power_of_two",
+        "positions",
+        "saturating_mul",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/bake/lightmap_filter.rs::transform_trimesh_mat4": {
+      "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/bake/baker.rs::prepare_scene_for_bake"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "transform_trimesh_mat4",
+      "namedMethods": [
+        "clone",
+        "inverse",
+        "map",
+        "new",
+        "normalize",
+        "transform_point",
+        "transform_vector",
+        "transpose",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/bake/lightmap_filter.rs::vhash": {
+      "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs::remap_packed_wear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "vhash",
+      "namedMethods": [
+        "to_bits",
+        "wrapping_mul"
       ]
     },
     "crates/simbiguity-render/src/bake/probes.rs::DEPTH_SHARPNESS": {
@@ -1863,7 +1939,8 @@
         "xtask/src/bake.rs",
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
-        "xtask/src/bake_tests.rs"
+        "xtask/src/bake_tests.rs",
+        "xtask/src/caustics_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/lightmap_uv.rs",
@@ -1875,6 +1952,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs",
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+        "crates/simbiguity-render/src/bake/lightmap_filter.rs",
         "crates/simbiguity-render/src/bake/probes.rs",
         "crates/simbiguity-render/src/bake/probes.rs",
         "crates/simbiguity-render/src/bake/probes.rs",
@@ -1984,11 +2063,16 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/bake.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs",
         "crates/simbiguity-render/src/bake/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/bake/lightmap.rs"
       ]
     },

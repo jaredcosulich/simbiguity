@@ -14,14 +14,13 @@
 
 use std::vec::Vec;
 
-use simbiguity_geometry::{Transform, TriMesh};
+use simbiguity_geometry::{Aabb, TriMesh};
 use simbiguity_materials::Finish;
 use simbiguity_math::{float, Quat, Vec3};
 use simbiguity_physics::{PhysicsError, RigidBody};
-use simbiguity_props::dimensions::TABLE_HEIGHT;
-use simbiguity_props::{clutter, fixtures, furniture, mouldings, Imperfection};
+use simbiguity_props::RoomPreset;
 
-use crate::walk_level::{HALF, RAMP_DEGREES, SHELF, SHELF_DEPTH, SHELF_HEIGHTS};
+use crate::walk_level::{RAMP_DEGREES, SHELF, SHELF_DEPTH, SHELF_HEIGHTS};
 
 /// A loose object: what the crosshair calls it, its body, its catalog
 /// material id, its per-instance variation seed, and an optional dye tint.
@@ -43,72 +42,93 @@ pub struct Prop {
 /// first word).
 pub fn piece_material(label: &str) -> &'static str {
     match label.split_whitespace().next().unwrap_or("") {
-        "Floor" | "Stairs" | "Landing" | "Table" | "Skirting" => "oak",
-        "Chair" => "walnut",
+        "Floor" | "Stairs" | "Landing" | "Table" | "Skirting" | "Door" => "oak",
+        "Chair" | "Frame" => "walnut",
         "Wall" | "Angled" => "lime-plaster",
-        "Ramp" | "Bookshelf" | "Crate" => "pine",
-        "Rug" | "Sofa" => "linen",
+        "Ramp" | "Bookshelf" | "Crate" | "Window" => "pine",
+        "Rug" | "Sofa" | "Books" => "linen",
         "Steep" | "Radiator" => "slate",
+        "Coping" | "Sandstone" => "sandstone",
+        "Hardware" => "brass",
         _ => "concrete",
     }
 }
 
-/// Static prop-kit furnishings placed around the walk room (away from the
-/// stairs, ramps, bookshelf and crate pyramid) as `(label, mesh, colour)`.
-pub fn room_furnishings() -> Vec<(&'static str, TriMesh, [f32; 3])> {
-    let mut out = Vec::new();
-    let h = HALF - 0.105;
+/// Courtyard [`RoomPreset`] configured with keep-out boxes around the walk
+/// demo's stairs, landing, ramps, steep slope, angled wall, crate pyramid,
+/// bookshelf and player spawn so no kit geometry intrudes into the course.
+#[inline(always)]
+pub fn courtyard_preset(seed: u64) -> RoomPreset {
+    RoomPreset::courtyard(seed)
+        .with_include_shell(false)
+        // Stairs + landing (west side)
+        .with_keep_out(Aabb {
+            min: Vec3::new(-7.4, 0.02, -6.4),
+            max: Vec3::new(-2.8, 2.8, 2.4),
+        })
+        // 20° ramp + platform (east side)
+        .with_keep_out(Aabb {
+            min: Vec3::new(4.6, 0.02, -3.4),
+            max: Vec3::new(7.4, 2.4, 3.4),
+        })
+        // 50° steep slope + 45° angled wall + centre obstacles
+        .with_keep_out(Aabb {
+            min: Vec3::new(-2.6, 0.02, -5.8),
+            max: Vec3::new(4.4, 2.4, 3.8),
+        })
+        // Bookshelf, start zone and crate pyramid (south side)
+        .with_keep_out(Aabb {
+            min: Vec3::new(-4.0, 0.02, 4.2),
+            max: Vec3::new(5.6, 2.2, 7.2),
+        })
+}
 
-    // Swept skirting boards along each perimeter wall separately so no AABB
-    // spans the room's interior air.
-    let runs = [
-        [Vec3::new(h, 0.0, -h), Vec3::new(-h, 0.0, -h)],
-        [Vec3::new(-h, 0.0, -h), Vec3::new(-h, 0.0, h)],
-        [Vec3::new(-h, 0.0, h), Vec3::new(h, 0.0, h)],
-        [Vec3::new(h, 0.0, h), Vec3::new(h, 0.0, -h)],
+/// Static prop-kit courtyard trim, period house facades and study-alcove
+/// furnishings built from [`courtyard_preset`] and grouped by catalog material
+/// as `(label, mesh, colour)`.
+pub fn room_furnishings() -> Vec<(&'static str, TriMesh, [f32; 3])> {
+    let Ok(built) = courtyard_preset(301).build() else {
+        return Vec::new();
+    };
+    let groups: &[(&str, &str, [f32; 3])] = &[
+        (
+            "sandstone",
+            "Sandstone trim (courtyard)",
+            [0.84, 0.80, 0.74],
+        ),
+        ("oak", "Table & doors (oak, prop kit)", [0.46, 0.30, 0.16]),
+        ("walnut", "Chair (walnut, prop kit)", [0.24, 0.14, 0.09]),
+        (
+            "pine",
+            "Window & shelving (pine, prop kit)",
+            [0.86, 0.82, 0.76],
+        ),
+        ("linen", "Rug & textiles (woven linen)", [0.52, 0.24, 0.16]),
+        ("cast-iron", "Radiator (cast iron)", [0.26, 0.28, 0.30]),
+        ("brass", "Hardware (brass)", [0.86, 0.68, 0.28]),
     ];
-    for (idx, run) in runs.iter().enumerate() {
-        if let Ok(sk) = mouldings::skirting(run, "oak", 301 + idx as u64) {
-            out.push(("Skirting (oak)", sk.to_trimesh(), [0.52, 0.36, 0.22]));
+    let mut buckets: Vec<(&'static str, TriMesh, [f32; 3])> = groups
+        .iter()
+        .map(|&(_, label, col)| (label, TriMesh::default(), col))
+        .collect();
+    let mut other = TriMesh::default();
+
+    for part in &built.prop.parts {
+        if part.mesh.triangle_count() == 0 {
+            continue;
+        }
+        if let Some(pos) = groups.iter().position(|&(mat, _, _)| mat == part.material) {
+            buckets[pos].1.append(&part.mesh);
+        } else {
+            other.append(&part.mesh);
         }
     }
-
-    // Study corner in the clear area on the west-front side (-5.6, 0, 5.6).
-    let table_pos = Vec3::new(-5.8, 0.0, 5.6);
-    if let Ok(rug) = clutter::rug(2.4, 1.8, 302) {
-        let m = rug
-            .transformed(&Transform::from_position(table_pos))
-            .to_trimesh();
-        out.push(("Rug (woven linen)", m, [0.52, 0.24, 0.16]));
-    }
-    if let Ok(tbl) = furniture::table(1.35, 0.72, TABLE_HEIGHT, 303) {
-        let m = tbl
-            .transformed(&Transform::from_position(table_pos))
-            .to_trimesh();
-        out.push(("Table (oak, prop kit)", m, [0.46, 0.30, 0.16]));
-    }
-    for (idx, (dx, yaw)) in [(-0.35, 0.15), (0.35, -0.20)].into_iter().enumerate() {
-        let seed = 310 + idx as u64 * 17;
-        let imp = Imperfection::from_seed(seed, 0.12, 0.02, 0.0);
-        let ch = furniture::chair(seed);
-        let tf = Transform {
-            position: table_pos + Vec3::new(dx + imp.offset_xz[0], 0.0, -0.68 + imp.offset_xz[1]),
-            rotation: Quat::from_axis_angle(Vec3::Y, yaw + imp.yaw),
-            ..Transform::IDENTITY
-        };
-        out.push((
-            "Chair (walnut, prop kit)",
-            ch.transformed(&tf).to_trimesh(),
-            [0.24, 0.14, 0.09],
-        ));
-    }
-    if let Ok(rad) = fixtures::radiator(8, 0.66, 330) {
-        let tf = Transform::from_position(Vec3::new(-5.8, 0.0, h - 0.12));
-        out.push((
-            "Radiator (cast iron)",
-            rad.transformed(&tf).to_trimesh(),
-            [0.26, 0.28, 0.30],
-        ));
+    let mut out: Vec<(&'static str, TriMesh, [f32; 3])> = buckets
+        .into_iter()
+        .filter(|(_, m, _)| m.triangle_count() > 0)
+        .collect();
+    if other.triangle_count() > 0 {
+        out.push(("Books & clutter (prop kit)", other, [0.48, 0.34, 0.24]));
     }
     out
 }

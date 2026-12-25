@@ -80,24 +80,95 @@ struct AreaLight {
 @group(0) @binding(7) var<storage, read_write> accum: array<vec4<f32>>;
 @group(0) @binding(8) var<storage, read_write> out_pixels: array<u32>;
 
-// --- Deterministic PCG32 RNG + Halton radical inverse ---
+// --- Deterministic 64-bit PCG-XSH-RR-32 RNG (bit-identical to simbiguity_core::Rng) + SplitMix64 pixel_seed_with + Halton ---
 
-fn pcg_step(state: ptr<function, u32>) -> u32 {
+const U64_PCG_MUL = vec2<u32>(0x4C957F2Du, 0x5851F42Du);
+const U64_PCG_INC = vec2<u32>(0x2972B7B7u, 0xB47C7397u);
+const U64_SM_C1   = vec2<u32>(0x7F4A7C15u, 0x9E3779B9u);
+const U64_SM_C2   = vec2<u32>(0x1CE4E5B9u, 0xBF58476Du);
+const U64_SM_C3   = vec2<u32>(0x133111EBu, 0x94D049BBu);
+const U64_BASE_XOR = vec2<u32>(0x963EE407u, 0xA24BAED4u);
+
+fn u64_add(a: vec2<u32>, b: vec2<u32>) -> vec2<u32> {
+  let lo = a.x + b.x;
+  let carry = select(0u, 1u, lo < a.x);
+  return vec2<u32>(lo, a.y + b.y + carry);
+}
+
+fn u32_mul_hi(a: u32, b: u32) -> u32 {
+  let a0 = a & 0xFFFFu;
+  let a1 = a >> 16u;
+  let b0 = b & 0xFFFFu;
+  let b1 = b >> 16u;
+  let p00 = a0 * b0;
+  let p01 = a0 * b1;
+  let p10 = a1 * b0;
+  let p11 = a1 * b1;
+  let mid = (p00 >> 16u) + (p01 & 0xFFFFu) + (p10 & 0xFFFFu);
+  return p11 + (p01 >> 16u) + (p10 >> 16u) + (mid >> 16u);
+}
+
+fn u64_mul(a: vec2<u32>, b: vec2<u32>) -> vec2<u32> {
+  let lo = a.x * b.x;
+  let hi = u32_mul_hi(a.x, b.x) + a.x * b.y + a.y * b.x;
+  return vec2<u32>(lo, hi);
+}
+
+fn u64_shr(a: vec2<u32>, shift: u32) -> vec2<u32> {
+  if (shift == 0u) { return a; }
+  if (shift < 32u) {
+    return vec2<u32>((a.x >> shift) | (a.y << (32u - shift)), a.y >> shift);
+  }
+  return vec2<u32>(a.y >> (shift - 32u), 0u);
+}
+
+fn rotr32(v: u32, r: u32) -> u32 {
+  let s = r & 31u;
+  if (s == 0u) { return v; }
+  return (v >> s) | (v << (32u - s));
+}
+
+fn pcg_next_u32(state: ptr<function, vec2<u32>>) -> u32 {
   let old = *state;
-  *state = old * 747796405u + 2891336453u;
-  let word = ((old >> ((old >> 28u) + 4u)) ^ old) * 277803737u;
-  return (word >> 22u) ^ word;
+  *state = u64_add(u64_mul(old, U64_PCG_MUL), U64_PCG_INC);
+  let x = u64_shr(old, 18u) ^ old;
+  let xorshifted = u64_shr(x, 27u).x;
+  let rot = old.y >> 27u;
+  return rotr32(xorshifted, rot);
 }
 
-fn rand_f32(state: ptr<function, u32>) -> f32 {
-  return f32(pcg_step(state) >> 8u) * (1.0 / 16777216.0);
+fn pcg_seed(seed: vec2<u32>) -> vec2<u32> {
+  var st = vec2<u32>(0u, 0u);
+  let _d0 = pcg_next_u32(&st);
+  st = u64_add(st, seed);
+  let _d1 = pcg_next_u32(&st);
+  return st;
 }
 
-fn hash_u32(v_in: u32) -> u32 {
-  var v = v_in;
-  v = (v ^ (v >> 16u)) * 0x45d9f3bu;
-  v = (v ^ (v >> 16u)) * 0x45d9f3bu;
-  return v ^ (v >> 16u);
+fn pixel_seed_with(idx: u32, pass_idx: u32, seed: u32) -> vec2<u32> {
+  var z = u64_mul(vec2<u32>(idx, 0u), U64_SM_C1);
+  z = u64_add(z, u64_mul(vec2<u32>(pass_idx + 1u, 0u), U64_SM_C2));
+  z = u64_add(z, u64_mul(vec2<u32>(seed, 0u), U64_SM_C3));
+  z = u64_mul(z ^ u64_shr(z, 30u), U64_SM_C2);
+  z = u64_mul(z ^ u64_shr(z, 27u), U64_SM_C3);
+  let out = z ^ u64_shr(z, 31u);
+  if (out.x == 0u && out.y == 0u) {
+    return vec2<u32>(1u, 0u);
+  }
+  return out;
+}
+
+fn rand_f32(state: ptr<function, vec2<u32>>) -> f32 {
+  let hi = pcg_next_u32(state);
+  let _lo = pcg_next_u32(state);
+  return f32(hi >> 8u) * (1.0 / 16777216.0);
+}
+
+fn rand_u64_mod(state: ptr<function, vec2<u32>>, n: u32) -> u32 {
+  let hi = pcg_next_u32(state);
+  let lo = pcg_next_u32(state);
+  let rem_pow32 = ((0xFFFFFFFFu % n) + 1u) % n;
+  return (((hi % n) * rem_pow32) + (lo % n)) % n;
 }
 
 fn radical_inverse(n_in: u32, base: u32) -> f32 {
@@ -862,10 +933,10 @@ fn area_light_solid_angle(al: AreaLight, pt: vec3<f32>) -> f32 {
   return TWO_PI * (1.0 - cos_max);
 }
 
-fn eval_direct_area(mat: Material, origin: vec3<f32>, n: vec3<f32>, v: vec3<f32>, min_r: f32, rng: ptr<function, u32>) -> vec3<f32> {
+fn eval_direct_area(mat: Material, origin: vec3<f32>, n: vec3<f32>, v: vec3<f32>, min_r: f32, rng: ptr<function, vec2<u32>>) -> vec3<f32> {
   let area_count = params.counts.w;
   if (area_count == 0u) { return vec3<f32>(0.0); }
-  let li = pcg_step(rng) % area_count;
+  let li = rand_u64_mod(rng, area_count);
   let al = area_lights[li];
   let to_c = al.v0.xyz - origin;
   let d2 = dot(to_c, to_c);
@@ -916,7 +987,7 @@ fn refract_vec(v: vec3<f32>, n: vec3<f32>, eta: f32) -> vec4<f32> {
   return vec4<f32>(t, 1.0);
 }
 
-fn sample_dielectric(n: vec3<f32>, v: vec3<f32>, eta_i: f32, eta_t: f32, roughness: f32, rng: ptr<function, u32>) -> DielectricSample {
+fn sample_dielectric(n: vec3<f32>, v: vec3<f32>, eta_i: f32, eta_t: f32, roughness: f32, rng: ptr<function, vec2<u32>>) -> DielectricSample {
   var out: DielectricSample;
   out.valid = false;
   let nv = dot(n, v);
@@ -1074,7 +1145,7 @@ fn sample_next_bounce_dir(
 
 // --- Path tracer kernel ---
 
-fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, rng: ptr<function, u32>) -> vec3<f32> {
+fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, rng: ptr<function, vec2<u32>>) -> vec3<f32> {
   var ro = ro_in;
   var rd = rd_in;
   var total = vec3<f32>(0.0);
@@ -1214,7 +1285,7 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     prev_bsdf_pdf = pdf;
     prev_specular = false;
 
-    let hit_r = clamp(max(mat.v0.y, min_r), 0.0, 1.0);
+    let hit_r = select(clamp(max(mat.v0.y, min_r), 0.0, 1.0), 1.0, kind == 0u);
     if (hit_r > 0.25) {
       path_min_r = max(path_min_r, min(hit_r, 0.65));
     }
@@ -1243,10 +1314,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let pass_idx = params.dims.z;
   let seed = params.dims.w;
 
-  var rng = hash_u32(((idx * 1664525u) ^ ((pass_idx + 1u) * 1013904223u)) ^ (seed * 2246822519u + 1u));
-  if (rng == 0u) { rng = 1u; }
-  var base_rng = hash_u32((idx * 2246822519u) ^ (seed * 3266489917u + 0x9E3779B9u));
-  if (base_rng == 0u) { base_rng = 1u; }
+  var rng = pcg_seed(pixel_seed_with(idx, pass_idx, seed));
+  var base_rng = pcg_seed(pixel_seed_with(idx, 0u, seed) ^ U64_BASE_XOR);
 
   let ox = rand_f32(&base_rng);
   let oy = rand_f32(&base_rng);
@@ -1258,8 +1327,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let ob1_l = rand_f32(&base_rng);
 
   let pf = f32(pass_idx);
-  let jx = fract(ox + pf * 0.754877666);
-  let jy = fract(oy + pf * 0.569840291);
+  let jx = fract(ox + fract(pf * 0.7548828125) - pf * 0.0000051462533);
+  let jy = fract(oy + fract(pf * 0.56982421875) + pf * 0.0000160722481);
   let s = pass_idx + 1u;
   let q0 = vec3<f32>(
     fract(ob0_u + radical_inverse(s, 2u)),
@@ -1280,6 +1349,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let far_p = far_h.xyz / far_h.w;
   let rd = safe_normalize(far_p - near_p, params.fallback_ev.xyz);
 
+  // Match PhotoRenderer::trace_pixel_sample wave_u draw so bounce RNG draws lock-step.
+  let _wave_u = rand_f32(&rng);
   let rad = trace_path(params.eye_exp.xyz, rd, q0, q1, &rng);
 
   var acc = select(accum[idx], vec4<f32>(0.0), pass_idx == 0u);

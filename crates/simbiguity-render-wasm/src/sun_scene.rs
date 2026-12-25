@@ -8,15 +8,9 @@
 //! the window, and meters the camera. The renderer never learns where the
 //! numbers came from.
 
-use std::vec;
-use std::vec::Vec;
-
 use simbiguity_math::float::{asin, atan2, ln};
-use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::ibl::cube_texel_direction_and_dw;
-use simbiguity_render::{
-    catalog_material, Daylight, Finish, LightSource, Look, Mesh, NodeId, Scene, Shadow, SkyIbl,
-};
+use simbiguity_math::Vec3;
+use simbiguity_render::{Daylight, LightSource, NodeId, Scene, SkyIbl};
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
 use simbiguity_sky::moon::moon_times_jd;
 use simbiguity_sky::night::night_sky_jd;
@@ -177,14 +171,18 @@ fn room_sky_ibl(
     night_glow_nits: f64,
     scale: f64,
     version: u64,
+    with_ibl: bool,
 ) -> SkyIbl {
-    const RES: u32 = 12;
     let eval = |dir: Vec3| -> [f64; 3] {
+        let rel = atan2(dir.z, dir.x).to_degrees();
+        let az = (facing + rel).rem_euclid(360.0);
+        let el = if dir.y >= 0.0 {
+            asin(dir.y.clamp(0.0, 1.0)).to_degrees().max(0.5)
+        } else {
+            8.0
+        };
+        let r = sky.radiance_at(el, az);
         if dir.y >= 0.0 {
-            let el = asin(dir.y.clamp(0.0, 1.0)).to_degrees().max(0.5);
-            let rel = atan2(dir.z, dir.x).to_degrees();
-            let az = (facing + rel).rem_euclid(360.0);
-            let r = sky.radiance_at(el, az);
             [
                 (r[0] * fade + night_glow_nits) * scale,
                 (r[1] * fade + night_glow_nits) * scale,
@@ -192,29 +190,22 @@ fn room_sky_ibl(
             ]
         } else {
             // Warm oak/plaster floor bounce below the horizon.
-            let h_el = 8.0;
-            let rel = atan2(dir.z, dir.x).to_degrees();
-            let az = (facing + rel).rem_euclid(360.0);
-            let r = sky.radiance_at(h_el, az);
             let avg = (r[0] + r[1] + r[2]) * (1.0 / 3.0) * fade + night_glow_nits;
             [avg * 0.42 * scale, avg * 0.34 * scale, avg * 0.24 * scale]
         }
     };
-    let faces: [Vec<[f64; 3]>; 6] = core::array::from_fn(|face| {
-        let mut pixels = vec![[0.0; 3]; (RES * RES) as usize];
-        for iy in 0..RES {
-            for ix in 0..RES {
-                let (dir, _) = cube_texel_direction_and_dw(face, ix, iy, RES);
-                pixels[(iy * RES + ix) as usize] = eval(dir);
-            }
-        }
-        pixels
-    });
-    SkyIbl::from_cube_faces(RES, &faces, version).with_outdoor(false)
+    let (res, top) = if with_ibl {
+        (12, simbiguity_render::ibl::IBL_TILE_INNER)
+    } else {
+        (1, 4)
+    };
+    SkyIbl::from_radiance_sized(res, top, eval, version).with_outdoor(false)
 }
 
-/// Works out the sun and sky for `settings`.
-pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
+/// Works out the sun and sky for `settings`, optionally skipping the expensive
+/// `SkyIbl` cubemap bake when only scalar colours are needed.
+#[inline(never)]
+pub(crate) fn sun_sky_with_ibl(settings: SunSettings, with_ibl: bool) -> Result<SunSky, SkyError> {
     let s = settings.clamped();
     let (_, lat, lon) = PLACES[s.place];
     let (month, day) = DATES[s.date];
@@ -264,7 +255,7 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
     } else {
         DAYLIGHT_FACTOR
     };
-    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version);
+    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version, with_ibl);
     Ok(SunSky {
         position,
         day: days,
@@ -285,6 +276,11 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
         moonlit,
         sky_ibl,
     })
+}
+
+/// Works out the sun and sky for `settings`.
+pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
+    sun_sky_with_ibl(settings, true)
 }
 
 /// The direct light that can shine in at the window: its direction in
@@ -369,16 +365,17 @@ pub fn glow_nits(glow_lux: f64) -> f64 {
 /// The window room, closed on all four sides, with no light yet. Returns
 /// it and the node of the sky slab outside the window.
 pub fn sun_room() -> (Scene, Option<NodeId>) {
-    let mut s = Scene::new();
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let mut s = crate::surface_weather_scenes::scene_black();
+    let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
+    let plaster = crate::surface_weather_scenes::cat_raw("lime-plaster", 0.9);
+    let oak = crate::surface_weather_scenes::cat_raw("oak", 0.55);
     window_room(&mut s, slab, plaster, oak);
     // The fourth wall, behind the camera, so only the window lets sun in.
-    s.add_node(
+    crate::surface_weather_scenes::add_block(
+        &mut s,
         slab,
-        Mat4::translation(Vec3::new(0.0, 1.3, 2.0)) * Mat4::scale(Vec3::new(4.0, 2.6, 0.1)),
+        Vec3::new(0.0, 1.3, 2.0),
+        Vec3::new(4.0, 2.6, 0.1),
         plaster,
     );
     let sky = s
@@ -386,9 +383,7 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
         .iter()
         .position(|n| n.material.emissive > 0.0)
         .map(NodeId);
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     (s, sky)
 }
 
@@ -420,10 +415,11 @@ pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky) {
     }
     scene.sky_ibl = Some(sky.sky_ibl.clone());
     scene.shadows.clear();
-    scene.shadows.push(Shadow {
-        light: sun,
-        size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-    });
+    crate::surface_weather_scenes::add_shadow(
+        scene,
+        sun,
+        simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
+    );
     scene.ev100 = sky.ev100;
     if let Some(id) = sky_node {
         let m = &mut scene.node_mut(id).material;

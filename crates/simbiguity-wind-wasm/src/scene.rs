@@ -5,24 +5,127 @@ use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation};
+use simbiguity_math::float::{clamp_f64, cos, sin, sin_cos, sqrt};
 use simbiguity_math::{Mat4, Vec2, Vec3};
 use simbiguity_plants::{GrassBlade, GrassConfig, GrassField};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, GrassLayer, InstanceSet, LightSource, Look, LookFlags,
-    Maps, Material, MeshId, OrbitCamera, Scene, TextureId,
+    apply_outdoor_atmosphere, attach_layered_ground, encode_frame, eval_ground_layers,
+    ClipmapConfig, CommandBuffer, FrameBuf, GrassLayer, GroundFieldSample, GroundLayerWeights,
+    Heightfield, InstanceSet, Look, Maps, Material, MeshId, OrbitCamera, Scene, TextureId,
 };
+use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
+use simbiguity_sky::sun::solar_position;
+use simbiguity_sky::{Place, UtcDateTime};
 use simbiguity_wind::{WindError, WindField};
 
 use crate::geometry::{
-    bake_terrain_texture, build_grass_tuft_mesh, build_streamline_meshes, build_terrain_mesh,
-    build_tree_canopy_mesh, build_tree_trunk_mesh, collect_forest_instances,
-    create_terrain_texture, pack_wind_field_rgba8, project_grass_instances, WIND_TEX_SIZE,
+    bake_terrain_texture, build_grass_tuft_mesh, build_streamline_meshes, build_tree_canopy_mesh,
+    build_tree_trunk_mesh, collect_forest_instances, create_terrain_texture, pack_wind_field_rgba8,
+    project_grass_instances, WIND_TEX_SIZE,
 };
 use crate::presets::{
     build_preset_terrain, build_wind_field, preset_camera, render_xz_to_world, PresetTerrain,
-    SceneKind, METRES_PER_UNIT, WORLD_SPAN_M,
+    SceneKind, CELL_SIZE_M, GRID_N, METRES_PER_UNIT, VERTICAL_EXAGGERATION, WORLD_SPAN_M,
 };
 use crate::readouts::format_readouts;
+
+struct WindGroundHeightfield<'a> {
+    wind_field: &'a WindField,
+    terrain: &'a PresetTerrain,
+    kind: SceneKind,
+}
+
+impl WindGroundHeightfield<'_> {
+    fn sample_world(&self, rx: f64, rz: f64) -> (f64, f32, bool) {
+        let (wx, wz) = render_xz_to_world(rx, rz);
+        let inside = (0.0..=WORLD_SPAN_M).contains(&wx) && (0.0..=WORLD_SPAN_M).contains(&wz);
+        let cx = clamp_f64(wx, 0.0, WORLD_SPAN_M);
+        let cz = clamp_f64(wz, 0.0, WORLD_SPAN_M);
+        let h_m = self.wind_field.terrain_height_at(cx, cz);
+        let base_y = (h_m * VERTICAL_EXAGGERATION) / METRES_PER_UNIT;
+        if !inside {
+            let ox = (wx - cx) / METRES_PER_UNIT;
+            let oz = (wz - cz) / METRES_PER_UNIT;
+            let dist = sqrt(ox * ox + oz * oz);
+            let fade = clamp_f64(dist / 8.0, 0.0, 1.0);
+            let hills =
+                (1.8 * sin(rx * 0.032 + rz * 0.025) + 1.1 * cos(rx * 0.058 - rz * 0.044)) * fade;
+            return ((base_y + hills).clamp(-3.0, 22.0), 0.44, false);
+        }
+        let ix = clamp_f64(cx / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
+        let iz = clamp_f64(cz / CELL_SIZE_M - 0.5, 0.0, (GRID_N - 1) as f64) as usize;
+        let z0 = self.terrain.base_z0[iz * GRID_N + ix];
+        let forest_floor = if z0 > 0.25 { 0.62 } else { 0.46 };
+        (base_y, forest_floor, true)
+    }
+}
+
+impl Heightfield for WindGroundHeightfield<'_> {
+    fn height_at(&self, x: f64, z: f64) -> f64 {
+        self.sample_world(x, z).0
+    }
+
+    fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {
+        let s = spacing.max(0.1);
+        let (y, moist, _inside) = self.sample_world(x, z);
+        let hx = (self.height_at(x + s, z) - self.height_at(x - s, z)) / (2.0 * s);
+        let hz = (self.height_at(x, z + s) - self.height_at(x, z - s)) / (2.0 * s);
+        let n = Vec3::new(-hx, 1.0, -hz).normalize().unwrap_or(Vec3::Y);
+        let slope = sqrt((1.0 - n.y * n.y).max(0.0)) as f32;
+        let elev_m = (y as f32) * 24.0 + 38.0;
+        let ridge_dry = if self.kind == SceneKind::WindOverRidge && elev_m > 95.0 {
+            0.22
+        } else {
+            moist
+        };
+        Some(eval_ground_layers(&GroundFieldSample {
+            elevation: elev_m,
+            slope: (slope * 1.4).clamp(0.0, 1.0),
+            moisture: ridge_dry,
+            ..GroundFieldSample::default()
+        }))
+    }
+}
+
+fn apply_wind_sky(scene: &mut Scene, kind: SceneKind) {
+    let (hour, turb, sky_col) = match kind {
+        SceneKind::CalmMorning => (8.8, 2.0, [0.34f32, 0.58, 0.96]),
+        SceneKind::GustyAfternoon => (14.4, 2.5, [0.28f32, 0.54, 0.95]),
+        SceneKind::WindOverRidge => (15.6, 2.3, [0.30f32, 0.54, 0.94]),
+        SceneKind::ForestEdge => (10.5, 2.1, [0.26f32, 0.55, 0.96]),
+    };
+    let (elev, azim) = match (Place::new(45.0, 0.0), UtcDateTime::new(2025, 4, 15, hour)) {
+        (Ok(place), Ok(dt)) => match solar_position(&dt, &place) {
+            Ok(p) => (p.elevation.max(18.0), p.azimuth),
+            Err(_) => (38.0, 165.0),
+        },
+        _ => (38.0, 165.0),
+    };
+    let (se, ce) = sin_cos(elev.to_radians());
+    let (sa, ca) = sin_cos((azim - 125.0).to_radians());
+    let sun_dir = Vec3::new(ce * sa, se, ce * ca)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    let sun = sunlight(elev, turb).ok();
+    let sun_color = sun.map_or([1.0, 0.96, 0.88], |s| {
+        [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32]
+    });
+    let sun_lux = sun.map_or(62_000.0, |s| s.lux.clamp(42_000.0, 88_000.0));
+    let sky_lux = 8_400.0;
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
+    apply_outdoor_atmosphere(
+        scene, sun_dir, sun_lux, sun_color, sky_lux, sky_col, tau_r, tau_a, turb, 13.45, 1,
+    );
+}
 
 /// Fixed substep (seconds) for stepping frozen turbulence and meadow grass.
 pub const SUBSTEP_S: f64 = 1.0 / 30.0;
@@ -82,44 +185,36 @@ impl WindView {
         let grass_blades = grass_field.generate_blades(2, kind.seed(), [0.22, 0.48, 0.14], &[]);
 
         let mut scene = Scene::new();
-        scene.ev100 = 13.4;
-        scene.ambient_lux = 5_200.0;
-        scene.clear = match kind {
-            SceneKind::CalmMorning => [0.76, 0.86, 0.96, 1.0],
-            SceneKind::GustyAfternoon => [0.62, 0.77, 0.92, 1.0],
-            SceneKind::WindOverRidge => [0.58, 0.74, 0.90, 1.0],
-            SceneKind::ForestEdge => [0.68, 0.81, 0.92, 1.0],
-        };
-        Look::teaching(LookFlags::ALL.without_probes()).apply_to_scene(&mut scene);
+        Look::realistic().apply_to_scene(&mut scene);
+        apply_wind_sky(&mut scene, kind);
 
-        // Warm daylight directional sun + cool sky bounce.
-        scene.lights.push(LightSource::Sun {
-            direction: Vec3::new(0.55, 0.72, 0.42).normalize().unwrap_or(Vec3::Y),
-            color: [1.0, 0.96, 0.88],
-            lux: 48_000.0,
-        });
-        scene.lights.push(LightSource::Sun {
-            direction: Vec3::new(-0.45, 0.50, -0.65).normalize().unwrap_or(Vec3::Y),
-            color: [0.68, 0.82, 1.0],
-            lux: 12_000.0,
-        });
+        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first.
+        let clip_cfg = ClipmapConfig {
+            grid_size: 32,
+            levels: 5,
+            base_spacing: 1.0,
+            min_height: -4.0,
+            max_height: 28.0,
+        };
+        attach_layered_ground(&mut scene, clip_cfg, 520.0, 0.35, 64, 128, 705);
+        {
+            let hf = WindGroundHeightfield {
+                wind_field: &wind_field,
+                terrain: &terrain,
+                kind,
+            };
+            if let Some(t) = scene.terrain.as_mut() {
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+        }
 
         let terrain_tex = create_terrain_texture(&mut scene);
-        let terrain_mesh = scene.add_mesh(build_terrain_mesh(&terrain.heights));
         let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
         let (amb_mesh, fast_mesh) = build_streamline_meshes(&wind_field, 0.0);
         let stream_ambient_mesh = scene.add_mesh(amb_mesh);
         let stream_fast_mesh = scene.add_mesh(fast_mesh);
         scene.dynamic_meshes.push(stream_ambient_mesh);
         scene.dynamic_meshes.push(stream_fast_mesh);
-
-        // Terrain node textured with live biome + gust/speed-up map.
-        let terrain_maps = Maps {
-            albedo: Some(terrain_tex),
-            ..Maps::NONE
-        };
-        let terrain_mat = Material::textured(terrain_maps, 0.88, 0.0);
-        scene.add_node(terrain_mesh, Mat4::IDENTITY, terrain_mat);
 
         // 3D wind streamline ribbons: sky-cyan ambient, warm amber-gold crest/gust streaks.
         let ambient_ribbon_mat = Material::unlit([0.48, 0.88, 1.0]).with_emissive(1.25);
@@ -168,6 +263,7 @@ impl WindView {
             origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
             span_xz: [cfg.span_xz.x, cfg.span_xz.y],
             max_bend: 0.92,
+            thin_start: 28.0,
             grid_width: cfg.cols as u32,
             grid_height: cfg.rows as u32,
             bend_texels: grass_bend_texels.clone(),
@@ -263,6 +359,18 @@ impl WindView {
         self.terrain = build_preset_terrain(self.kind, clamped);
         self.wind_field
             .set_roughness_map(&self.terrain.base_z0, None)?;
+        {
+            let hf = WindGroundHeightfield {
+                wind_field: &self.wind_field,
+                terrain: &self.terrain,
+                kind: self.kind,
+            };
+            if let Some(t) = self.scene.terrain.as_mut() {
+                t.clipmap.invalidate();
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+            self.buf.terrain_sent = None;
+        }
         self.sync_visuals();
         Ok(())
     }

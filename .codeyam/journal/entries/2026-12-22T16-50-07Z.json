@@ -1,0 +1,474 @@
+{
+  "timestamp": "2026-12-22T16:50:07Z",
+  "title": "Derived 3D realism board with floors for all 56 3D demos",
+  "feature": "perf -- Realism scores for every 3D demo: a derived realism board with floors for all of them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nOnly 18 demos have realism floors in `site/realism-floor.txt`, which scores them by FLIP against the native path-traced reference plus plausibility checks. Every other 3D demo can get better or worse and nobody would know. The worst current floors are gaits 0.21, lightning 0.20, caustics 0.20, quakes 0.19, house 0.15 and forest 0.15. This plan extends the realism board to every 3D demo (about 45 of the 78), so the rooms, outdoor and creatures plans are measured and ratcheted.\n\n## Key Decisions\n\n- **Score every demo that renders 3D through `simbiguity-render`.**\n  - The list is derived, not hand-kept: any demo whose `demo.toml` declares a 3D view is included, and a repo rule fails when one is missing.\n  - Plot-only demos are exempt (tides, epidemics, ciphers and the like).\n- **Use the reference renderer for each demo's scene.** It already exists (`crates/simbiguity-reference`). Each demo exposes a deterministic capture pose, a seed and simulation time through `scripts/realism/capture-demo.js`.\n- **Start each floor at the measured value plus margin, then ratchet.** Each plan that improves a demo tightens its floor in the same commit.\n- **Add \"temporal stability\" and \"detail energy\" for every demo**, so blur and shimmer are scored too, not only still-frame error.\n- **Put reference renders in a separate CI step**, as the completed convergence-renders plan did, so the default test partition stays fast.\n\n## Implementation\n\n### 1. Derived demo list\n\n**File**: `xtask/src/realism_demos.rs`\n\nBuild the list from demo manifests plus a declared capture pose, replacing the hand-written list.\n\n### 2. Capture poses\n\n**File**: `scripts/realism/capture-demo.js`\n\nRead the pose and seed from each demo's `demo.toml`.\n\n### 3. Floors\n\n**File**: `site/realism-floor.txt`\n\nAdd measured floors for the new demos. `scripts/check-budgets.sh` already enforces them.\n\n### 4. Repo rule\n\n**File**: `xtask/src/realism_tests.rs`\n\nEvery 3D demo must have a floor.\n\n## Reused existing code\n\n- `crates/simbiguity-reference/src/ground_truth.rs`\n- `check_realism_floors` in `scripts/check-budgets.sh`\n- `site/status/realism-section.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_3d_demo_has_a_realism_floor` | 0 | 0 | required | 3D demos missing a floor |\n| `realism_scored_demo_count` | ≥ 40 | — | target | 18 today |\n| `realism_capture_is_deterministic` | 0 | 0 | required | same pose and seed give an identical capture hash |\n\n## Scenarios to Demonstrate\n\n- The status page realism board lists every 3D demo with its FLIP, detail and stability.\n- A deliberately blurred demo fails its floor.",
+  "description": "Extended the realism board from 18 hand-listed demos to all 56 3D demos derived directly from site/demos/*/demo.toml [realism] tables in both Rust (repo-rules and xtask) and Node (scripts/realism/demo-manifest.js and capture-demo.js), preserving upstream [interaction] manifest parsing and demoHealth status-page ordering, with measured FLIP, high-frequency detail energy, and temporal stability floors in site/realism-floor.txt, a separate CI realism-board gate, and status-page board summaries. Scope verdict: delivered all 7 plan deliverables (1. Derived demo list, 2. Capture poses, 3. Floors, 4. Repo rule, plus acceptance tests every_3d_demo_has_a_realism_floor, realism_scored_demo_count, and realism_capture_is_deterministic — all 7 decided by agent under waived check-in); none deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--realism-scores-for-every-3d-demo-a-derived-realism-board-with-floors-for-all-of-them.md\t.codeyam/plans/completed/perf--realism-scores-for-every-3d-demo-a-derived-realism-board-with-floors-for-all-of-them.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/realism/capture-demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/realism-capture.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/realism-section.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/realism-section.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_builders.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_gpu.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_image.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/sea_acceptance_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-realism-board-all-3d-demos.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-realism-board-blurred-floor-failure.json",
+      "status": "added"
+    },
+    {
+      "path": "scripts/check-realism-board.sh",
+      "status": "added"
+    },
+    {
+      "path": "scripts/realism/demo-manifest.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/realism-board-all-3d.json",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/realism-board-blurred-regression.json",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_builders_extended.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 3,
+    "testCache": 30,
+    "dependencyGraph": 46
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - Realism Board All 3D Demos",
+      "screenshotPath": "engine-status-realism-board-all-3d-demos--desktop.png"
+    },
+    {
+      "name": "Engine Status - Realism Board Blurred Floor Failure",
+      "screenshotPath": "engine-status-realism-board-blurred-floor-failure--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3015,
+    "passed": 2967,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 48,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2967,
+        "passed": 2967
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

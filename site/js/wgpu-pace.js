@@ -5,14 +5,17 @@
 /**
  * Creates a one-frame-in-flight submission pacer for a WebGPU device queue.
  *
- * `executePaced(words)` awaits the previous frame's `onSubmittedWorkDone()`
- * promise before calling `runFrame(words)`, then stores the new submission's
- * completion promise so CPU preparation of frame N+1 overlaps GPU execution of
- * frame N without ever exceeding one in-flight frame. If a newer `executePaced`
- * or `invalidate()` arrives while awaiting, the superseded call returns `false`
- * without submitting.
+ * Callers that want latest-moment input sampling await `whenSlotFree()`, sample
+ * the camera/state and encode commands, then call `submit(words, onDone)` so
+ * `onDone(now)` fires when this frame's GPU work finishes. `executePaced(words)`
+ * composes `await whenSlotFree(); submit(words)` with the same `false`-on-
+ * superseded contract so at most one GPU frame is ever in flight.
  */
-export function createWgpuFramePacer(device, runFrame) {
+export function createWgpuFramePacer(
+  device,
+  runFrame,
+  { now = () => performance.now() } = {},
+) {
   let paceToken = 0;
   let prevWorkDone = null;
 
@@ -21,7 +24,7 @@ export function createWgpuFramePacer(device, runFrame) {
     prevWorkDone = null;
   }
 
-  async function executePaced(words) {
+  async function whenSlotFree() {
     const token = ++paceToken;
     while (prevWorkDone) {
       const pending = prevWorkDone;
@@ -32,14 +35,44 @@ export function createWgpuFramePacer(device, runFrame) {
       }
       if (paceToken !== token) return false;
     }
+    return paceToken === token;
+  }
+
+  function submit(words, onDone = null) {
+    const token = paceToken;
     runFrame(words);
     if (typeof device.queue.onSubmittedWorkDone === "function") {
-      const done = device.queue.onSubmittedWorkDone();
-      if (done && typeof done.catch === "function") done.catch(() => {});
-      prevWorkDone = done;
+      const rawDone = device.queue.onSubmittedWorkDone();
+      if (rawDone && typeof rawDone.then === "function") {
+        prevWorkDone = rawDone;
+        if (typeof onDone === "function") {
+          rawDone.then(
+            () => {
+              try {
+                onDone(now());
+              } catch {
+                // Keep pacer slot release isolated from observer errors.
+              }
+            },
+            () => {},
+          );
+        } else {
+          rawDone.catch(() => {});
+        }
+      } else if (typeof onDone === "function") {
+        onDone(now());
+      }
+    } else if (typeof onDone === "function") {
+      onDone(now());
     }
     return paceToken === token;
   }
 
-  return { executePaced, invalidate };
+  async function executePaced(words, onDone = null) {
+    const ready = await whenSlotFree();
+    if (!ready) return false;
+    return submit(words, onDone);
+  }
+
+  return { whenSlotFree, submit, executePaced, invalidate };
 }

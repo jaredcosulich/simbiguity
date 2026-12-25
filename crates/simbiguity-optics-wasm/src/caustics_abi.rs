@@ -60,6 +60,20 @@ pub unsafe extern "C" fn optics_caustics_set_camera(
     })
 }
 
+/// Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀` on
+/// the 3D caustics scene, disabling auto-exposure.
+#[no_mangle]
+pub unsafe extern "C" fn optics_caustics_set_lens(handle: u32, focal_35mm: f64, ev100: f64) -> i32 {
+    clear_err();
+    if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+        return fail_i32(-2, "invalid lens focal length or ev100");
+    }
+    with_pool(handle, |pool| {
+        pool.scene_mut().set_lens(focal_35mm, ev100);
+        0
+    })
+}
+
 /// Orbits the 3D camera by `(d_yaw_deg, d_pitch_deg)` degrees.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_orbit(
@@ -393,6 +407,8 @@ mod tests {
 
             assert_eq!(optics_caustics_set_camera(h, 0.5, 0.7, 2.5), 0);
             assert!(optics_caustics_set_camera(h, 0.5, 0.7, -1.0) < 0);
+            assert_eq!(optics_caustics_set_lens(h, 50.0, 12.0), 0);
+            assert!(optics_caustics_set_lens(h, 0.0, 12.0) < 0);
             assert_eq!(optics_caustics_orbit(h, 5.0, -3.0), 0);
             assert!(optics_caustics_orbit(h, f64::NAN, 0.0) < 0);
             assert_eq!(optics_caustics_zoom(h, 1.05), 0);

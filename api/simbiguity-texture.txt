@@ -81,6 +81,7 @@ lib.rs: pub mod cloth
 lib.rs: pub mod image
 lib.rs: pub mod leather
 lib.rs: pub mod library
+lib.rs: pub mod lived_in
 lib.rs: pub mod maps
 lib.rs: pub mod metal
 lib.rs: pub mod noise
@@ -97,7 +98,7 @@ lib.rs: pub use library::Preset
 lib.rs: pub use maps::{MaterialMaps, Sample}
 lib.rs: pub use noise::Noise
 lib.rs: pub use stats::{MaterialDistance, MaterialStats}
-lib.rs: pub use weathering::{Environment, WearMasks, WearState}
+lib.rs: pub use weathering::{blue_wool_jnf_mlux_h, light_dose_mlux_h, sun_fade, tarnish, traffic_suppression, vertex_wear, Environment, LivedIn, VertexWearGeometry, WearFamily, WearMasks, WearState}
 lib.rs: pub enum TextureError
 lib.rs: TextureError :: BadSize
 lib.rs: pub const MAX_SIZE: u32 = 4096
@@ -127,6 +128,34 @@ library.rs: impl Preset :: pub const ALL: [Preset; 17] = [
 library.rs: impl Preset :: pub fn from_id(id: u32) -> Option<Preset>
 library.rs: impl Preset :: pub fn name(self) -> &'static str
 library.rs: impl Preset :: pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+lived_in.rs: pub struct LivedIn
+lived_in.rs: struct LivedIn :: pub age_years: f64
+lived_in.rs: struct LivedIn :: pub use_level: f64
+lived_in.rs: struct LivedIn :: pub environment: Environment
+lived_in.rs: impl LivedIn :: pub const NEW: LivedIn = LivedIn
+lived_in.rs: impl LivedIn :: pub const DEFAULT: LivedIn = LivedIn
+lived_in.rs: pub enum WearFamily
+lived_in.rs: WearFamily :: VarnishedWood
+lived_in.rs: WearFamily :: PaintedWood
+lived_in.rs: WearFamily :: Metal
+lived_in.rs: WearFamily :: Fabric
+lived_in.rs: WearFamily :: Plaster
+lived_in.rs: WearFamily :: Stone
+lived_in.rs: impl WearFamily :: pub fn from_catalog(id: &str) -> WearFamily
+lived_in.rs: impl WearFamily :: pub fn targets(self, base_rgb: [f32; 3]) -> ([f32; 3], [f32; 3], bool)
+lived_in.rs: pub struct VertexWearGeometry
+lived_in.rs: struct VertexWearGeometry :: pub position: [f64; 3]
+lived_in.rs: struct VertexWearGeometry :: pub normal: [f64; 3]
+lived_in.rs: struct VertexWearGeometry :: pub ao: f64
+lived_in.rs: struct VertexWearGeometry :: pub curvature: f64
+lived_in.rs: struct VertexWearGeometry :: pub daylight_factor: f64
+lived_in.rs: struct VertexWearGeometry :: pub traffic_distance_m: f64
+lived_in.rs: pub fn blue_wool_jnf_mlux_h(blue_wool_class: u8) -> f64
+lived_in.rs: pub fn light_dose_mlux_h(daylight_factor: f64, exterior_lux: f64, hours_per_year: f64, years: f64) -> f64
+lived_in.rs: pub fn sun_fade(dose_mlux_h: f64, blue_wool_class: u8) -> f64
+lived_in.rs: pub fn tarnish(curvature: f64, ao: f64, humidity: f64, age_years: f64) -> f64
+lived_in.rs: pub fn traffic_suppression(distance_to_path_m: f64, width_m: f64) -> f64
+lived_in.rs: pub fn vertex_wear(family: WearFamily, lived_in: LivedIn, geo: &VertexWearGeometry, noise: &Noise) -> [u8; 4]
 maps.rs: pub struct Sample
 maps.rs: struct Sample :: pub albedo: [f64; 3]
 maps.rs: struct Sample :: pub roughness: f64
@@ -259,6 +288,7 @@ wallpaper.rs: struct WallpaperParams :: pub albedo_gain: [f64; 3]
 wallpaper.rs: pub fn motif(x: f64, y: f64, aa: f64) -> f64
 wallpaper.rs: pub fn damask_with(params: &WallpaperParams, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
 wallpaper.rs: pub fn damask(seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+weathering.rs: pub use crate::lived_in::{blue_wool_jnf_mlux_h, light_dose_mlux_h, sun_fade, tarnish, traffic_suppression, vertex_wear, LivedIn, VertexWearGeometry, WearFamily}
 weathering.rs: pub enum Environment
 weathering.rs: Environment :: DryRoom = 0
 weathering.rs: Environment :: DampCellar = 1

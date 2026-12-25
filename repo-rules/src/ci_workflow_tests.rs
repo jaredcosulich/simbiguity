@@ -313,6 +313,63 @@ jobs:
     assert!(dep_issues
         .iter()
         .any(|m| m.contains("job `budgets` should run independently")));
+
+    let with_gpu_gallery = format!(
+        "{VALID_PARALLEL_CI}\n  gpu-gallery:\n    needs: [site]\n    runs-on: macos-latest\n    steps:\n      - name: Install Playwright for the real-GPU gallery\n        run: npm --prefix \"$RUNNER_TEMP/playwright-deps\" install --no-save playwright\n      - name: Real-GPU health sweep and flagship walk\n        run: node scripts/browser-bench-runner.js --health-gallery gallery --gpu-mode hardware\n"
+    );
+    assert_eq!(
+        find_ci_parallel_layout_issues(fixture.path(), &with_gpu_gallery),
+        Ok(Vec::new())
+    );
+
+    let bad_gpu_gallery = format!(
+        "{with_gpu_gallery}      - name: Rebuild site\n        run: sh scripts/build-site.sh\n"
+    );
+    let bad_gpu_issues = find_ci_parallel_layout_issues(fixture.path(), &bad_gpu_gallery).unwrap();
+    assert!(bad_gpu_issues
+        .iter()
+        .any(|m| m.contains("scripts/build-site.sh") && m.contains("found 2")));
+}
+
+/// Required acceptance test `gpu_gallery_job_passes_ci_layout_rules`: verifies
+/// the real `.github/workflows/ci.yml` with the `gpu-gallery` job passes
+/// `find_ci_parallel_layout_issues` with zero issues and stays advisory.
+#[test]
+fn gpu_gallery_job_passes_ci_layout_rules() {
+    let root = repo_root();
+    let ci_yaml = fs::read_to_string(root.join(".github/workflows/ci.yml"))
+        .expect(".github/workflows/ci.yml must be readable");
+
+    let issues = find_ci_parallel_layout_issues(&root, &ci_yaml)
+        .expect("CI workflow layout audit must succeed");
+    assert_eq!(
+        issues.len(),
+        0,
+        "real .github/workflows/ci.yml violated CI layout rules:\n  {}",
+        issues.join("\n  ")
+    );
+
+    let wf = parse_ci_workflow(&ci_yaml);
+    let gpu_gallery = wf
+        .jobs
+        .iter()
+        .find(|j| j.id == "gpu-gallery")
+        .expect("gpu-gallery job must exist in .github/workflows/ci.yml");
+    assert_eq!(gpu_gallery.runs_on.as_deref(), Some("macos-latest"));
+    assert!(gpu_gallery.needs.iter().any(|n| n == "site"));
+    assert!(!gpu_gallery
+        .step_names
+        .iter()
+        .any(|s| s == CHROMIUM_SETUP_STEP_NAME));
+    let pkg = wf
+        .jobs
+        .iter()
+        .find(|j| j.id == "package")
+        .expect("package job");
+    assert!(
+        !pkg.needs.iter().any(|n| n == "gpu-gallery"),
+        "gpu-gallery must remain advisory and not gate package"
+    );
 }
 
 /// Verifies the repository's real `.github/workflows/ci.yml` runs the five

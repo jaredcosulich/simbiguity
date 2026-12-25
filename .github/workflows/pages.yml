@@ -29,6 +29,8 @@ jobs:
         run: cargo run -p xtask --release -- bench --out site/status/bench.json
       - name: Engine status report (runs every test, writes site/status/report.json)
         run: cargo run -p xtask -- site-report
+      - name: Service worker content-hash manifest (writes site/sw-manifest.json)
+        run: cargo run -p xtask --release -- site-manifest
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

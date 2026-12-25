@@ -313,6 +313,7 @@ pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64 {
 }
 
 /// Deterministic per-pixel, per-sample seed mixed with an explicit base `seed`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64 {
     let mut z = (pixel_index as u64)
         .wrapping_mul(0x9E37_79B9_7F4A_7C15)
@@ -333,6 +334,7 @@ pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64 {
 }
 
 /// Base-`b` Van der Corput radical inverse in `[0, 1)`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn radical_inverse(mut n: u32, base: u32) -> f64 {
     let inv_base = 1.0 / f64::from(base);
     let mut f = inv_base;
@@ -345,6 +347,7 @@ fn radical_inverse(mut n: u32, base: u32) -> f64 {
     r
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn to_u8(s: f64) -> u8 {
     (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }

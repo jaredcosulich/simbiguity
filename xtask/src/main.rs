@@ -26,9 +26,12 @@ mod bench;
 mod bench_fixtures;
 mod browser_bench;
 mod browser_bench_cli;
+mod browser_bench_load;
 mod browser_bench_parse;
 #[cfg(test)]
 mod budget_restore;
+#[cfg(test)]
+mod caustics_tests;
 mod circuit_bench;
 mod coverage;
 mod coverage_args;
@@ -45,6 +48,7 @@ mod glb_write;
 mod gltf;
 mod gpu_sim_parity;
 mod gpu_sim_parity_fixtures;
+mod gpu_sim_parity_smoke3d;
 mod import_cc0_manifest;
 mod import_cc0_models;
 mod import_mesh;
@@ -52,7 +56,14 @@ mod import_mesh_cli;
 mod import_mesh_lod;
 mod import_mesh_materials;
 mod import_prim;
+mod jpeg_decode;
+mod jpeg_exif;
+mod jpeg_headers;
 mod libtest_output;
+mod measured_brdf_codegen;
+mod measured_brdf_fetch;
+mod measured_brdf_marginal;
+mod measured_brdf_tensor;
 mod new_engine;
 mod new_engine_edits;
 mod new_engine_plan;
@@ -65,6 +76,11 @@ mod new_engine_templates_web;
 mod new_engine_tests;
 mod new_engine_umbrella;
 mod paths;
+mod perf_history;
+mod perf_history_backfill;
+mod perf_history_io;
+mod photo_pairs;
+mod photo_pairs_sidecar;
 mod png_decode;
 mod publish;
 mod realism;
@@ -72,6 +88,7 @@ mod realism_breakdown;
 mod realism_breakdown_nodes;
 mod realism_breakdown_passes;
 mod realism_builders;
+mod realism_builders_extended;
 mod realism_checks;
 mod realism_demos;
 mod realism_floors;
@@ -111,6 +128,7 @@ mod shader_parity_pbr;
 mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
+mod site_manifest;
 mod site_report_cmd;
 mod stencil_bench;
 #[cfg(test)]
@@ -120,6 +138,8 @@ mod taa_acceptance_tests;
 #[cfg(test)]
 mod test_support;
 mod timing_survey;
+mod tours;
+mod tours_parse;
 mod walk_path;
 #[cfg(test)]
 mod wasm_size_reduction;
@@ -135,7 +155,9 @@ use std::fs;
 use std::process::ExitCode;
 
 use paths::repo_root;
-use repo_rules::{bridge_exports, bridge_headers, capabilities, public_api, wasm_budget};
+use repo_rules::{
+    bridge_exports, bridge_headers, capabilities, demo_preloads, public_api, wasm_budget,
+};
 #[cfg(test)]
 use site_report_cmd::{civil_from_days, manifest_value};
 use site_report_cmd::{now_iso8601, site_report};
@@ -178,6 +200,12 @@ fn main() -> ExitCode {
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
         Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
+        Some("tours") => run_subcommand("tours", tours::run(&repo_root(), &args[1..])),
+        Some("site-manifest") => run_subcommand(
+            "site-manifest",
+            site_manifest::run(&repo_root(), &args[1..]),
+        ),
+        Some("preloads") => run_subcommand("preloads", demo_preloads::write_all(&repo_root())),
         Some("split-capabilities") => run_subcommand(
             "split-capabilities",
             capabilities::migrate_all(&repo_root()),
@@ -200,6 +228,9 @@ fn main() -> ExitCode {
         }
         Some("publish") => run_subcommand("publish", publish::run(&repo_root(), &args[1..])),
         Some("release") => run_subcommand("release", release::run(&repo_root(), &args[1..])),
+        Some("perf-history") => {
+            run_subcommand("perf-history", perf_history::run(&repo_root(), &args[1..]))
+        }
         Some("shader-parity-ref") => {
             run_subcommand("shader-parity-ref", shader_parity::run(&args[1..]))
         }
@@ -214,6 +245,13 @@ fn main() -> ExitCode {
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
         }
+        Some("photo-pairs") => {
+            run_subcommand("photo-pairs", photo_pairs::run(&repo_root(), &args[1..]))
+        }
+        Some("measured-brdf") => run_subcommand(
+            "measured-brdf",
+            measured_brdf_fetch::run(&repo_root(), &args[1..]),
+        ),
         Some("assets") => run_subcommand("assets", assets::run(&repo_root(), &args[1..])),
         Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
@@ -223,7 +261,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- browser-bench [--demo <slug>] [--out <path>] [--budget <path>]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo run -p xtask -- coverage [--measure] [--export-only] [--ignore-run-fail] [--lcov <path>] [--out <path>] [--per-file-out <path>] [--min-percent <f64>] [--check]\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- browser-bench [--demo <slug>] [--out <path>] [--budget <path>]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- preloads\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- perf-history snapshot [--release vX.Y.Z] | backfill <tag>\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo run -p xtask -- coverage [--measure] [--export-only] [--ignore-run-fail] [--lcov <path>] [--out <path>] [--per-file-out <path>] [--min-percent <f64>] [--check]\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
             );
             ExitCode::FAILURE
         }

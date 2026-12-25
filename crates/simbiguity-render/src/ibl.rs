@@ -18,7 +18,6 @@ use simbiguity_math::{float, Vec3};
 use crate::brdf::PI;
 use crate::clouds::{CloudLayer, CloudNoiseVolume};
 use crate::commands::{Blend, CommandBuffer, TargetFormat, Uniform, SCREEN};
-use crate::frame::mat;
 use crate::ibl_pyramid::{fill_uniform_oct_pyramid, prefilter_pyramid_dyn};
 use crate::shadow::{cube_face_view_projection, CUBE_FACES};
 
@@ -425,7 +424,7 @@ pub fn encode_cube_capture(
         out.push_op2(2, res, res);
         out.push_op4(1, 0, 0, 0, 1.0f32.to_bits());
         let vp = cube_face_view_projection(center, face, far);
-        out.push_mat4(Uniform::ViewProj, mat(&vp));
+        out.push_mat4_f64(Uniform::ViewProj, &vp.m);
         draw_face(face, out);
     }
     out.push_op1(16, SCREEN);

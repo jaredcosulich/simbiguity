@@ -23,6 +23,8 @@ use crate::probes::{oct_decode, oct_encode, Probes};
 use crate::reflection_probes::ReflectionProbes;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
+#[cfg(feature = "skinning")]
+use crate::skinning::{BonePalette, BonePaletteId};
 #[cfg(feature = "surface-weather")]
 use crate::surface_weather::{MaterialWeather, SurfaceWeather};
 
@@ -165,6 +167,18 @@ pub struct Material {
     /// `true` for thin two-sided sheets (leaf cards, petals) drawn without
     /// back-face culling and shaded with front-facing flipped normals.
     pub double_sided: bool,
+    /// Per-material bare-substrate linear RGB colour exposed where edges or
+    /// traffic lanes wear through (`[0; 3]` = unset).
+    #[cfg(feature = "wear")]
+    pub wear_bare: [f32; 3],
+    /// Per-material tint-shift linear RGB target (`u_wearTint`: sun-bleached
+    /// fabric colour, brass oxide tarnish, or warm wood patina; `[0; 3]` = unset).
+    #[cfg(feature = "wear")]
+    pub wear_tint: [f32; 3],
+    /// Optional catalog [`simbiguity_texture::WearFamily`] governing per-vertex
+    /// lived-in wear masks and shader targets (`None` infers from material fields).
+    #[cfg(feature = "wear")]
+    pub wear_family: Option<simbiguity_texture::WearFamily>,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -253,12 +267,20 @@ fn srgb_u8_to_linear(v: u8) -> f64 {
 /// Computes the mean linear RGB channel value for each texture in `textures`,
 /// decoding sRGB texels when `tex.srgb` is set.
 pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
+    let mut srgb_lut = [0.0_f64; 256];
+    let mut lut_built = false;
     textures
         .iter()
         .map(|tex| {
             let px_count = tex.pixels.len() / 4;
             if px_count == 0 {
                 return [1.0, 1.0, 1.0];
+            }
+            if tex.srgb && !lut_built {
+                for (i, slot) in srgb_lut.iter_mut().enumerate() {
+                    *slot = srgb_u8_to_linear(i as u8);
+                }
+                lut_built = true;
             }
             let step = (px_count / 4096).max(1);
             let mut sum = [0.0_f64; 3];
@@ -267,9 +289,9 @@ pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
             while i < px_count {
                 let base = i * 4;
                 if tex.srgb {
-                    sum[0] += srgb_u8_to_linear(tex.pixels[base]);
-                    sum[1] += srgb_u8_to_linear(tex.pixels[base + 1]);
-                    sum[2] += srgb_u8_to_linear(tex.pixels[base + 2]);
+                    sum[0] += srgb_lut[usize::from(tex.pixels[base])];
+                    sum[1] += srgb_lut[usize::from(tex.pixels[base + 1])];
+                    sum[2] += srgb_lut[usize::from(tex.pixels[base + 2])];
                 } else {
                     sum[0] += f64::from(tex.pixels[base]) / 255.0;
                     sum[1] += f64::from(tex.pixels[base + 1]) / 255.0;
@@ -449,6 +471,12 @@ impl Material {
             weather: MaterialWeather::NONE,
             alpha_cutoff: 0.0,
             double_sided: false,
+            #[cfg(feature = "wear")]
+            wear_bare: [0.0; 3],
+            #[cfg(feature = "wear")]
+            wear_tint: [0.0; 3],
+            #[cfg(feature = "wear")]
+            wear_family: None,
         }
     }
 
@@ -948,6 +976,23 @@ impl Material {
         self
     }
 
+    /// Tags this material with its catalog [`simbiguity_texture::WearFamily`]
+    /// for scene-wide lived-in wear baking.
+    #[cfg(feature = "wear")]
+    pub const fn with_wear_family(mut self, family: simbiguity_texture::WearFamily) -> Material {
+        self.wear_family = Some(family);
+        self
+    }
+
+    /// Sets the bare-substrate (`u_wearBare`) and tint-shift (`u_wearTint`)
+    /// linear RGB targets used by the lived-in wear shader stage.
+    #[cfg(feature = "wear")]
+    pub const fn with_wear_targets(mut self, bare: [f32; 3], tint: [f32; 3]) -> Material {
+        self.wear_bare = bare;
+        self.wear_tint = tint;
+        self
+    }
+
     /// `true` when this material uses subsurface scattering (screen-space
     /// Burley diffusion live, volumetric random walk in path tracing).
     pub fn has_subsurface(&self) -> bool {
@@ -1013,6 +1058,10 @@ pub struct Node {
     /// read from the per-light lightmap atlas; set `false` for movable objects
     /// so they sample the baked irradiance volume instead.
     pub baked_lightmap: bool,
+    /// Optional [`BonePaletteId`] enabling GPU linear blend skinning
+    /// ([`Program::PbrSkinned`] / [`Program::DepthSkinned`]) for this node.
+    #[cfg(feature = "skinning")]
+    pub bone_palette: Option<BonePaletteId>,
 }
 
 impl Node {
@@ -1020,6 +1069,10 @@ impl Node {
     /// [`Self::prev_transform`], [`Self::step_transforms`], or opts out of
     /// static lightmapping (`baked_lightmap == false`).
     pub fn is_dynamic(&self) -> bool {
+        #[cfg(feature = "skinning")]
+        if self.bone_palette.is_some() {
+            return true;
+        }
         self.prev_transform.is_some() || self.step_transforms.is_some() || !self.baked_lightmap
     }
 }
@@ -1274,10 +1327,6 @@ impl Impostor {
                 };
                 let eye = centre + dir * (2.0 * r);
                 let vp = proj * Mat4::look_at(eye, centre, up);
-                let mut vp32 = [0.0f32; 16];
-                for (o, v) in vp32.iter_mut().zip(vp.m.iter()) {
-                    *o = *v as f32;
-                }
                 // Place cell (i, j) into its sub-rectangle of the atlas via NDC scale/bias.
                 let inv_g = 1.0 / f64::from(g);
                 let ox = (f64::from(i) + 0.5) * 2.0 * inv_g - 1.0;
@@ -1289,13 +1338,10 @@ impl Impostor {
                     ],
                 };
                 let tiled_vp = tile * vp;
-                for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
-                    *o = *v as f32;
-                }
-                out.push_mat4(Uniform::ViewProj, vp32);
+                out.push_mat4_f64(Uniform::ViewProj, &tiled_vp.m);
                 out.push_mat4(
                     Uniform::Model,
-                    [
+                    &[
                         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
                         1.0,
                     ],
@@ -1373,10 +1419,12 @@ impl Impostor {
                     let inv_area = 1.0 / area;
                     let min_x = simbiguity_math::float::floor(x0.min(x1).min(x2)).max(0.0) as usize;
                     let max_x = (-simbiguity_math::float::floor(-x0.max(x1).max(x2)) as isize)
-                        .clamp(0, (cell - 1) as isize) as usize;
+                        .max(0)
+                        .min((cell - 1) as isize) as usize;
                     let min_y = simbiguity_math::float::floor(y0.min(y1).min(y2)).max(0.0) as usize;
                     let max_y = (-simbiguity_math::float::floor(-y0.max(y1).max(y2)) as isize)
-                        .clamp(0, (cell - 1) as isize) as usize;
+                        .max(0)
+                        .min((cell - 1) as isize) as usize;
 
                     // Bake neutral directional shading (top-down sky occlusion + gentle facet contrast).
                     let shade = (0.55 + 0.45 * (face_n.y * 0.5 + 0.5)).clamp(0.2, 1.0);
@@ -1513,6 +1561,9 @@ pub struct GrassLayer {
     pub span_xz: [f64; 2],
     /// Maximum horizontal bend displacement per unit blade height.
     pub max_bend: f32,
+    /// Distance (metres) from the camera at which width-compensated thinning
+    /// begins (`<= 0.0` uses the 28 m default).
+    pub thin_start: f64,
     /// Number of tile columns in `bend_texels`.
     pub grid_width: u32,
     /// Number of tile rows in `bend_texels`.
@@ -1869,12 +1920,12 @@ impl LightSource {
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
         use crate::brdf::{point_candela, spot_candela, PI};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
-        let (pos, kind, color, intensity, axis, range, cones) = match *self {
+        let (pos, kind, color, intensity, axis, range, cones, extra) = match *self {
             LightSource::Sun {
                 direction,
                 lux,
                 color,
-            } => (direction, 0.0, color, lux, Vec3::ZERO, 0.0, [0.0, 0.0]),
+            } => (direction, 0.0, color, lux, Vec3::ZERO, 0.0, [0.0, 0.0], 0.0),
             LightSource::Point {
                 position,
                 lumens,
@@ -1888,6 +1939,7 @@ impl LightSource {
                 Vec3::ZERO,
                 range_word(range),
                 [0.0, 0.0],
+                0.0,
             ),
             LightSource::Spot {
                 position,
@@ -1908,6 +1960,7 @@ impl LightSource {
                     simbiguity_math::float::cos(outer),
                     simbiguity_math::float::cos(inner.min(outer)),
                 ],
+                0.0,
             ),
             LightSource::Projector {
                 position,
@@ -1920,19 +1973,16 @@ impl LightSource {
                 color,
                 blur,
                 ..
-            } => {
-                let mut p = Self::pack_words(
-                    position,
-                    3.0,
-                    color,
-                    lux * throw * throw,
-                    direction,
-                    range_word(range),
-                    [half_width, half_height],
-                );
-                p[15] = blur.max(0.0) as f32;
-                return p;
-            }
+            } => (
+                position,
+                3.0,
+                color,
+                lux * throw * throw,
+                direction,
+                range_word(range),
+                [half_width, half_height],
+                blur.max(0.0) as f32,
+            ),
             LightSource::Area {
                 position,
                 shape,
@@ -1944,25 +1994,11 @@ impl LightSource {
             } => {
                 let ies_word = ies.map_or(0.0f32, |id| (id.0 + 1) as f32);
                 let aim = axis.normalize().unwrap_or(-Vec3::Y);
-                let mut p = match shape {
-                    LightShape::Point => Self::pack_words(
-                        position,
-                        1.0,
-                        color,
-                        point_candela(lumens),
-                        aim,
-                        range_word(range),
-                        [0.0, 0.0],
-                    ),
-                    LightShape::Sphere { radius } => Self::pack_words(
-                        position,
-                        4.0,
-                        color,
-                        point_candela(lumens),
-                        aim,
-                        range_word(range),
-                        [radius.max(1e-4), 0.0],
-                    ),
+                let (kind, intensity, dir, cones) = match shape {
+                    LightShape::Point => (1.0, point_candela(lumens), aim, [0.0, 0.0]),
+                    LightShape::Sphere { radius } => {
+                        (4.0, point_candela(lumens), aim, [radius.max(1e-4), 0.0])
+                    }
                     LightShape::Tube {
                         axis: tube_axis,
                         length,
@@ -1973,15 +2009,7 @@ impl LightSource {
                         // Cylinder surface flux: Φ = π · L · (2π r len) = 2π² r len · L.
                         let radiance = lumens / (2.0 * PI * PI * r * len);
                         let dir = tube_axis.normalize().unwrap_or(Vec3::X);
-                        Self::pack_words(
-                            position,
-                            5.0,
-                            color,
-                            radiance,
-                            dir,
-                            range_word(range),
-                            [len * 0.5, r],
-                        )
+                        (5.0, radiance, dir, [len * 0.5, r])
                     }
                     LightShape::Rect {
                         right,
@@ -1999,22 +2027,24 @@ impl LightSource {
                             .normalize()
                             .unwrap_or_else(|| crate::pathtrace::basis(r_dir).0);
                         let phi = crate::ltc::pack_rect_up_angle(r_dir, u_dir);
-                        Self::pack_words(
-                            position,
-                            6.0,
-                            color,
-                            radiance,
-                            r_dir * (w * 0.5),
-                            range_word(range),
-                            [phi, h * 0.5],
-                        )
+                        (6.0, radiance, r_dir * (w * 0.5), [phi, h * 0.5])
                     }
                 };
-                p[15] = ies_word;
-                return p;
+                (
+                    position,
+                    kind,
+                    color,
+                    intensity,
+                    dir,
+                    range_word(range),
+                    cones,
+                    ies_word,
+                )
             }
         };
-        Self::pack_words(pos, kind, color, intensity, axis, range, cones)
+        let mut p = Self::pack_words(pos, kind, color, intensity, axis, range, cones);
+        p[15] = extra;
+        p
     }
 
     /// The light's linear RGB tint, to read or change in place.
@@ -2170,6 +2200,10 @@ pub struct Scene {
     /// Volumetric cloud layer shaped by weather ([`crate::clouds::CloudLayer`]).
     /// `None` (or `cover = 0`) skips both the cloud shadow and ray-march passes.
     pub clouds: Option<CloudLayer>,
+    /// Optional light-space sun caustic transmittance-ratio map configuration
+    /// and cached frame ([`crate::trace::CausticConfig`]).
+    #[cfg(feature = "caustics")]
+    pub caustics: Option<crate::trace::caustic_map::CausticConfig>,
     /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
     /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
     pub render_scale: f64,
@@ -2189,6 +2223,19 @@ pub struct Scene {
     /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
     /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
     pub mesh_lightmap_uvs: Vec<Vec<f32>>,
+    /// Optional per-mesh lived-in vertex wear streams (`4` RGBA8 bytes
+    /// `[dust, worn, smudge, tint]` per vertex, indexed by [`MeshId`]). Empty
+    /// entries mean the mesh has no wear.
+    #[cfg(feature = "wear")]
+    pub mesh_wear: Vec<Vec<u8>>,
+    /// Optional per-mesh GPU skinning streams ([`crate::SKIN_STRIDE`] = `8`
+    /// floats `[j0, j1, j2, j3, w0, w1, w2, w3]` per vertex, indexed by
+    /// [`MeshId`]). Empty entries mean the mesh is unskinned.
+    #[cfg(feature = "skinning")]
+    pub mesh_skin_weights: Vec<Vec<f32>>,
+    /// Bone palettes referenced by skinned [`Node`]s via [`Node::bone_palette`].
+    #[cfg(feature = "skinning")]
+    pub bone_palettes: Vec<BonePalette>,
     /// Optional per-light path-traced baked lighting asset (lightmaps,
     /// reflection probes, and irradiance volume) mixed live by simulation weights.
     pub baked_light: Option<crate::bake::BakedLight>,
@@ -2244,6 +2291,8 @@ impl Default for Scene {
             screen_gi: ScreenGi::default(),
             energy_lut: None,
             clouds: None,
+            #[cfg(feature = "caustics")]
+            caustics: None,
             render_scale: 1.0,
             shadow_cascade_size: crate::shadow::CASCADE_MAP_SIZE,
             ies_profiles: Vec::new(),
@@ -2252,6 +2301,12 @@ impl Default for Scene {
             #[cfg(feature = "reflection-probes")]
             reflection_probes: None,
             mesh_lightmap_uvs: Vec::new(),
+            #[cfg(feature = "wear")]
+            mesh_wear: Vec::new(),
+            #[cfg(feature = "skinning")]
+            mesh_skin_weights: Vec::new(),
+            #[cfg(feature = "skinning")]
+            bone_palettes: Vec::new(),
             baked_light: None,
             texture_bindings: Vec::new(),
             #[cfg(feature = "texture-uploads")]
@@ -2288,6 +2343,31 @@ impl Scene {
     #[inline(never)]
     pub fn new() -> Scene {
         Scene::default()
+    }
+
+    /// Fits and attaches a light-space sun caustic frame to [`Self::caustics`]
+    /// at `resolution × resolution` texels when the scene has an active
+    /// directional [`LightSource::Sun`] and at least one visible transmissive
+    /// node; otherwise clears [`Self::caustics`] to `None`.
+    #[cfg(feature = "caustics")]
+    #[inline(never)]
+    pub fn update_caustic_frame(&mut self, resolution: u32) -> bool {
+        let Some(sun_dir) = crate::trace::caustic_map::find_sun_direction(&self.lights) else {
+            self.caustics = None;
+            return false;
+        };
+        let Some(frame) = crate::trace::caustic_map::CausticFrame::fit(self, sun_dir, resolution)
+        else {
+            self.caustics = None;
+            return false;
+        };
+        self.caustics = Some(crate::trace::caustic_map::CausticConfig {
+            resolution: frame.texels,
+            photons_per_texel: 1,
+            seed: 0,
+            frame,
+        });
+        true
     }
 
     /// Lights the scene with `daylight`: the first [`LightSource::Sun`] in
@@ -2454,6 +2534,83 @@ impl Scene {
         self.mesh_lightmap_uvs[idx] = uvs;
     }
 
+    /// Returns the packed RGBA8 per-vertex wear byte slice (`[dust, worn, smudge, tint]`
+    /// per vertex) for `mesh` (empty if no wear has been baked).
+    #[cfg(feature = "wear")]
+    pub fn mesh_wear(&self, mesh: MeshId) -> &[u8] {
+        self.mesh_wear
+            .get(mesh.0 as usize)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attaches packed RGBA8 per-vertex wear bytes (`4` bytes per vertex) to `mesh`.
+    #[cfg(feature = "wear")]
+    pub fn set_mesh_wear(&mut self, mesh: MeshId, wear: Vec<u8>) {
+        let idx = mesh.0 as usize;
+        if self.mesh_wear.len() <= idx {
+            self.mesh_wear.resize_with(idx + 1, Vec::new);
+        }
+        self.mesh_wear[idx] = wear;
+    }
+
+    /// `true` when at least one mesh in this scene carries a non-empty per-vertex
+    /// wear stream (`Scene::mesh_wear`).
+    #[cfg(feature = "wear")]
+    pub fn has_wear(&self) -> bool {
+        self.mesh_wear.iter().any(|w| !w.is_empty())
+    }
+
+    /// Registers a mesh together with its packed per-vertex skinning stream
+    /// (`[j0, j1, j2, j3, w0, w1, w2, w3]`, [`crate::SKIN_STRIDE`] floats per vertex).
+    #[cfg(feature = "skinning")]
+    #[inline(never)]
+    pub fn add_skinned_mesh(&mut self, mesh: Mesh, skin: Vec<f32>) -> MeshId {
+        let id = self.add_mesh(mesh);
+        self.set_mesh_skin_weights(id, skin);
+        id
+    }
+
+    /// Returns the packed skinning float slice for `mesh` (empty if unskinned).
+    #[cfg(feature = "skinning")]
+    pub fn mesh_skin_weights(&self, mesh: MeshId) -> &[f32] {
+        self.mesh_skin_weights
+            .get(mesh.0 as usize)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attaches packed `[j0, j1, j2, j3, w0, w1, w2, w3]` skinning weights to `mesh`.
+    #[cfg(feature = "skinning")]
+    pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, skin: Vec<f32>) {
+        let idx = mesh.0 as usize;
+        if self.mesh_skin_weights.len() <= idx {
+            self.mesh_skin_weights.resize_with(idx + 1, Vec::new);
+        }
+        self.mesh_skin_weights[idx] = skin;
+    }
+
+    /// Registers a [`BonePalette`] on this scene and returns its handle.
+    #[cfg(feature = "skinning")]
+    pub fn add_bone_palette(&mut self, palette: BonePalette) -> BonePaletteId {
+        self.bone_palettes.push(palette);
+        BonePaletteId(self.bone_palettes.len() - 1)
+    }
+
+    /// Updates a registered [`BonePalette`] in place.
+    #[cfg(feature = "skinning")]
+    pub fn set_bone_palette(&mut self, id: BonePaletteId, palette: BonePalette) {
+        if let Some(slot) = self.bone_palettes.get_mut(id.0) {
+            *slot = palette;
+        }
+    }
+
+    /// Looks up a registered [`BonePalette`] by [`BonePaletteId`].
+    #[cfg(feature = "skinning")]
+    pub fn bone_palette(&self, id: BonePaletteId) -> Option<&BonePalette> {
+        self.bone_palettes.get(id.0)
+    }
+
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
     #[inline(never)]
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
@@ -2468,8 +2625,26 @@ impl Scene {
             pick: None,
             lod: Vec::new(),
             baked_lightmap: true,
+            #[cfg(feature = "skinning")]
+            bone_palette: None,
         });
         NodeId(self.nodes.len() - 1)
+    }
+
+    /// Places a GPU-skinned `mesh` bound to `palette` with `transform` and `material`.
+    #[cfg(feature = "skinning")]
+    #[inline(never)]
+    pub fn add_skinned_node(
+        &mut self,
+        mesh: MeshId,
+        transform: Mat4,
+        material: Material,
+        palette: BonePaletteId,
+    ) -> NodeId {
+        let id = self.add_node(mesh, transform, material);
+        self.nodes[id.0].bone_palette = Some(palette);
+        self.nodes[id.0].baked_lightmap = false;
+        id
     }
 
     /// The node behind `id`.

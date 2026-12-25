@@ -8,6 +8,7 @@ import {
   HEIGHT_UNIT,
   LUT_UNIT,
   PROJECTOR_UNIT,
+  REFL_PROBES_UNIT,
   attachCubeFace,
   attachShadowLayer,
   bindCloudDetailAtlas,
@@ -67,7 +68,7 @@ export function bindProgramOp(exec, gl, id) {
   if ((id === 15 || id === 23 || id === 24 || id === 25) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
   if (id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
   if ((id === 15 || id === 23 || id === 24 || id === 25) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
-  if ((id === 4 || id === 21 || id === 22 || id === 23 || id === 24 || id === 25) && exec.lightLut) {
+  if ((id === 4 || id === 21 || id === 22 || id === 23 || id === 24 || id === 25 || id === 30) && exec.lightLut) {
     bindLightLutAtlas(gl, exec.lightLut);
   }
 }
@@ -215,6 +216,16 @@ function dispatchGlTargetWord(exec, gl, op, words, p) {
     case 29: // cloudShadow
       bindCloudShadowTarget(gl, exec.getTarget(words[p]), words[p]);
       return true;
+    case 48: // buildCausticMap (CPU fallback on WebGL2; records latest revision)
+      exec._lastCausticRevisionKey = `${words[p + 4]}:${words[p + 5]}`;
+      return true;
+    case 49: { // bindCausticMap
+      const unit = words[p + 1] === 1 ? REFL_PROBES_UNIT : PROJECTOR_UNIT;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, exec.causticMap ? exec.causticMap.tex : exec.neutral[0]);
+      gl.activeTexture(gl.TEXTURE0);
+      return true;
+    }
     default:
       return false;
   }
@@ -270,6 +281,12 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
     case 13: // lights
       if (!exec.current) throw new CommandBufferError("lights set before any program");
       setCachedUniformLightsAt(gl, exec.current, len / LIGHT_STRIDE, f32, p);
+      break;
+    case 42: // bonePalette
+      if (!exec.current) throw new CommandBufferError("bone palette set before any program");
+      if (exec.current.bones) {
+        gl.uniformMatrix4fv(exec.current.bones, false, f32.subarray(p, p + len));
+      }
       break;
     case 7: { // mesh
       const id = words[p];
@@ -330,6 +347,13 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
       exec._boundMeshId = -1;
       drawFullscreenPass(gl, passPrograms, exec.currentId, words[p]);
       break;
+    case 43: // beginSegment (pass-through on WebGL2)
+    case 44: // endSegment (pass-through on WebGL2)
+    case 46: // cullSegment (pass-through on WebGL2)
+    case 47: // drawBounds (pass-through on WebGL2)
+      break;
+    case 45: // replaySegment (unsupported on WebGL2)
+      throw new CommandBufferError("WebGL2 executor does not support ReplaySegment");
   }
 }
 

@@ -27,6 +27,7 @@ export const EXPORTS = Object.freeze([
   "films_readouts",
   "films_set_camera",
   "films_set_evaporation",
+  "films_set_lens",
   "films_set_ratio",
   "films_step",
   "films_text_ptr",

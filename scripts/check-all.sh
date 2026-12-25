@@ -6,8 +6,10 @@ set -e
 BROWSER_TESTS="
 site/integration/browser-bench.test.js
 site/integration/clouds-parity.test.js
+site/integration/demo-health.test.js
 site/integration/flagship-scorecard.test.js
 site/integration/gpu-sim-parity.test.js
+site/integration/indirect-performance.test.js
 site/integration/p0-shader-parity.test.js
 site/integration/p1-p2-shader-parity.test.js
 site/integration/shadow-parity.test.js
@@ -16,6 +18,7 @@ site/integration/webgpu-prototype.test.js
 site/integration/webgpu-renderer-parity.test.js
 site/integration/webgpu-restir-gi.test.js
 site/integration/worker-offload.test.js
+site/js/repeat-visit.test.js
 "
 
 run_lint() {
@@ -46,6 +49,8 @@ run_budgets() {
   sh scripts/check-realtime-budgets.sh
   # Serial reference convergence (run after parallel tests so nothing competes for CPU).
   sh scripts/check-reference-convergence.sh
+  # Photo-versus-render licence, metadata-free PNG, demo-isolation, and byte-budget audit.
+  cargo run -q -p xtask -- photo-pairs --check
 }
 
 run_site_node_tests() {
@@ -79,7 +84,7 @@ run_browser() {
     esac
     set -- "$@" "$f"
   done
-  node --test "$@"
+  node --test --test-concurrency=1 "$@"
   # Run browser timing repeatability serially after sibling suites (which invoke
   # cargo/xtask and Rust fixtures without holding the Chromium lock) complete.
   node --test site/integration/browser-bench.test.js

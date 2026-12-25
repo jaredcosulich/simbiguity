@@ -185,6 +185,7 @@
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_polar_pack_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_shore_basin_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_snow_drift_mesh",
+        "crates/simbiguity-ice-wasm/src/geometry.rs::shore_y",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_lead_steam_medium"
       ],
       "imports": [],
@@ -213,10 +214,7 @@
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_polar_pack_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_shore_basin_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_snow_drift_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_walker_mesh"
+        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh"
       ],
       "imports": [
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::finish",
@@ -464,7 +462,6 @@
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
       ],
       "imports": [
@@ -544,10 +541,12 @@
         "min",
         "new",
         "normalize",
+        "push",
         "push_vert",
         "saturating_sub",
         "state",
-        "unwrap_or"
+        "unwrap_or",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-ice-wasm/src/geometry.rs::build_shore_basin_mesh": {
@@ -569,6 +568,7 @@
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::push_quad",
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::push_vert",
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::vertices",
+        "crates/simbiguity-ice-wasm/src/geometry.rs::shore_y",
         "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -580,11 +580,9 @@
       ],
       "name": "build_shore_basin_mesh",
       "namedMethods": [
-        "clamp",
         "extend_from_slice",
         "finish",
         "len",
-        "max",
         "new",
         "normalize",
         "push_box",
@@ -598,7 +596,6 @@
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
       ],
       "imports": [
@@ -611,6 +608,7 @@
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::new",
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::push_box",
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder::push_vert",
+        "crates/simbiguity-ice-wasm/src/geometry.rs::drift_h",
         "crates/simbiguity-ice-wasm/src/geometry.rs::lake_ice_top_y",
         "crates/simbiguity-ice/src/column.rs::IceColumn",
         "crates/simbiguity-math/src/float.rs::cos",
@@ -638,6 +636,20 @@
         "unwrap_or"
       ]
     },
+    "crates/simbiguity-ice-wasm/src/geometry.rs::drift_h": {
+      "filePath": "crates/simbiguity-ice-wasm/src/geometry.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/geometry.rs::build_snow_drift_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "name": "drift_h",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
     "crates/simbiguity-ice-wasm/src/geometry.rs::lake_ice_top_y": {
       "filePath": "crates/simbiguity-ice-wasm/src/geometry.rs",
       "importedBy": [
@@ -654,6 +666,22 @@
         "freeboard_m",
         "state",
         "total_ice_m"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/geometry.rs::shore_y": {
+      "filePath": "crates/simbiguity-ice-wasm/src/geometry.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/geometry.rs::build_shore_basin_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/geometry.rs::HALF_D",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "name": "shore_y",
+      "namedMethods": [
+        "clamp",
+        "max"
       ]
     },
     "crates/simbiguity-ice-wasm/src/lib.rs::__file_root__": {
@@ -746,6 +774,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/tests.rs::all_five_presets_build_and_encode_cleanly",
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers",
         "crates/simbiguity-ice-wasm/src/tests.rs::interactive_setters_update_scene_and_fingerprint",
         "crates/simbiguity-ice-wasm/src/tests.rs::invalid_handles_and_presets_report_errors"
       ],
@@ -787,6 +816,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/tests.rs::all_five_presets_build_and_encode_cleanly",
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers",
         "crates/simbiguity-ice-wasm/src/tests.rs::invalid_handles_and_presets_report_errors"
       ],
       "imports": [
@@ -828,6 +858,42 @@
         "as_ptr",
         "get",
         "map_or",
+        "null"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_len": {
+      "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/lib.rs::ptr_ref",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "ice_mesh_skin_len",
+      "namedMethods": [
+        "len",
+        "map_or",
+        "mesh_skin_weights"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_ptr": {
+      "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/lib.rs::ptr_ref",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "ice_mesh_skin_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "filter",
+        "is_empty",
+        "map",
+        "map_or",
+        "mesh_skin_weights",
         "null"
       ]
     },
@@ -917,6 +983,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/tests.rs::all_five_presets_build_and_encode_cleanly",
+        "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers",
         "crates/simbiguity-ice-wasm/src/tests.rs::interactive_setters_update_scene_and_fingerprint",
         "crates/simbiguity-ice-wasm/src/tests.rs::invalid_handles_and_presets_report_errors"
       ],
@@ -1237,6 +1304,8 @@
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_count",
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_indices_len",
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_indices_ptr",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_len",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_ptr",
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_surface_len",
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_surface_ptr",
         "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_version",
@@ -1355,7 +1424,8 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::kind",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
-        "crates/simbiguity-ice-wasm/src/tests.rs::polar_mode_predicates_track_preset_and_salinity"
+        "crates/simbiguity-ice-wasm/src/tests.rs::polar_mode_predicates_track_preset_and_salinity",
+        "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
       "imports": [
         "crates/simbiguity-ice-wasm/src/presets.rs::PresetDefaults",
@@ -1632,15 +1702,63 @@
         "min"
       ]
     },
+    "crates/simbiguity-ice-wasm/src/props.rs::CABIN": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh"
+      ],
+      "imports": [],
+      "name": "CABIN"
+    },
+    "crates/simbiguity-ice-wasm/src/props.rs::SHIELD": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh"
+      ],
+      "imports": [],
+      "name": "SHIELD"
+    },
+    "crates/simbiguity-ice-wasm/src/props.rs::SKI": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh"
+      ],
+      "imports": [],
+      "name": "SKI"
+    },
+    "crates/simbiguity-ice-wasm/src/props.rs::TIRE": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh"
+      ],
+      "imports": [],
+      "name": "TIRE"
+    },
+    "crates/simbiguity-ice-wasm/src/props.rs::TRACK": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh"
+      ],
+      "imports": [],
+      "name": "TRACK"
+    },
+    "crates/simbiguity-ice-wasm/src/props.rs::__file_root__": {
+      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh": {
       "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
       "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes"
       ],
       "imports": [
-        "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder",
+        "crates/simbiguity-ice-wasm/src/props.rs::CABIN",
+        "crates/simbiguity-ice-wasm/src/props.rs::TIRE",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -1650,20 +1768,21 @@
       ],
       "name": "build_car_mesh",
       "namedMethods": [
+        "add_rigid_loft",
         "finish",
-        "new",
-        "push_box"
+        "new"
       ]
     },
     "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh": {
       "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
       "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes"
       ],
       "imports": [
-        "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder",
+        "crates/simbiguity-ice-wasm/src/props.rs::SHIELD",
+        "crates/simbiguity-ice-wasm/src/props.rs::SKI",
+        "crates/simbiguity-ice-wasm/src/props.rs::TRACK",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -1673,17 +1792,15 @@
       ],
       "name": "build_snowmobile_mesh",
       "namedMethods": [
+        "add_rigid_loft",
         "finish",
-        "new",
-        "push_box"
+        "new"
       ]
     },
     "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh": {
       "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
       "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes"
       ],
       "imports": [
         "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder",
@@ -1701,29 +1818,6 @@
         "finish",
         "new",
         "push_quad"
-      ]
-    },
-    "crates/simbiguity-ice-wasm/src/props.rs::build_walker_mesh": {
-      "filePath": "crates/simbiguity-ice-wasm/src/props.rs",
-      "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new"
-      ],
-      "imports": [
-        "crates/simbiguity-ice-wasm/src/geometry.rs::MeshBuilder",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "build_walker_mesh",
-      "namedMethods": [
-        "finish",
-        "new",
-        "push_box"
       ]
     },
     "crates/simbiguity-ice-wasm/src/readouts.rs::__file_root__": {
@@ -1826,7 +1920,8 @@
         "crates/simbiguity-ice-wasm/src/lib.rs::ptr_mut",
         "crates/simbiguity-ice-wasm/src/lib.rs::ptr_ref",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/tests.rs::polar_mode_predicates_track_preset_and_salinity"
+        "crates/simbiguity-ice-wasm/src/tests.rs::polar_mode_predicates_track_preset_and_salinity",
+        "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -1841,10 +1936,6 @@
         "crates/simbiguity-ice-wasm/src/presets.rs::build_preset_sim",
         "crates/simbiguity-ice-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-ice-wasm/src/presets.rs::snow_props_for_temp",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_walker_mesh",
         "crates/simbiguity-ice-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-ice-wasm/src/readouts.rs::pack_profile_floats",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::active_load",
@@ -1883,11 +1974,13 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text_len",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text_ptr",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::textures",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_inv_bind",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_palette",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s",
         "crates/simbiguity-ice-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::build_ice_material",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_lead_steam_medium",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes",
@@ -1902,6 +1995,7 @@
         "crates/simbiguity-ice/src/growth.rs::SECONDS_PER_DAY",
         "crates/simbiguity-ice/src/pack.rs::IcePack",
         "crates/simbiguity-ice/src/pack_state.rs::PackForcing",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
@@ -1919,6 +2013,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -1931,10 +2026,14 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId",
+        "crates/simbiguity-render/src/skinning.rs::invert_affine_mat4",
         "crates/simbiguity-texture/src/noise.rs::Noise"
       ],
       "name": "IceView"
@@ -1964,6 +2063,7 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::is_polar_mode",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::pack",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s",
         "crates/simbiguity-ice/src/growth.rs::SECONDS_PER_DAY",
         "crates/simbiguity-ice/src/pack_state.rs::PackForcing"
@@ -1976,6 +2076,7 @@
         "is_polar_mode",
         "min",
         "rebuild_visuals",
+        "round",
         "step",
         "step_with_forcing"
       ]
@@ -2189,10 +2290,6 @@
         "crates/simbiguity-ice-wasm/src/presets.rs::build_preset_sim",
         "crates/simbiguity-ice-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-ice-wasm/src/presets.rs::snow_props_for_temp",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_walker_mesh",
         "crates/simbiguity-ice-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-ice-wasm/src/readouts.rs::pack_profile_floats",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
@@ -2230,11 +2327,12 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text_len",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text_ptr",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::textures",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_inv_bind",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_palette",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s",
         "crates/simbiguity-ice-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::build_ice_material",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_lead_steam_medium",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes",
@@ -2247,6 +2345,7 @@
         "crates/simbiguity-ice/src/error.rs::IceError",
         "crates/simbiguity-ice/src/growth.rs::SECONDS_PER_DAY",
         "crates/simbiguity-ice/src/pack_state.rs::PackForcing",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
@@ -2263,6 +2362,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2275,9 +2375,12 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::invert_affine_mat4",
         "crates/simbiguity-texture/src/noise.rs::Noise"
       ],
       "inherentMethod": true,
@@ -2292,19 +2395,14 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::set_salinity"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_cutaway_wall_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_dark_water_mesh",
-        "crates/simbiguity-ice-wasm/src/geometry.rs::build_ice_cover_mesh",
         "crates/simbiguity-ice-wasm/src/geometry.rs::build_shore_basin_mesh",
-        "crates/simbiguity-ice-wasm/src/geometry.rs::build_snow_drift_mesh",
         "crates/simbiguity-ice-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-ice-wasm/src/presets.rs::apply_winter_lighting",
         "crates/simbiguity-ice-wasm/src/presets.rs::build_preset_sim",
         "crates/simbiguity-ice-wasm/src/presets.rs::preset_camera",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh",
-        "crates/simbiguity-ice-wasm/src/props.rs::build_walker_mesh",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::active_load",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::air_temp_c",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::buf",
@@ -2326,14 +2424,15 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::snowfall_m_per_day",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::textures",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_inv_bind",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_palette",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s",
         "crates/simbiguity-ice-wasm/src/scene.rs::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::build_ice_material",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/textures.rs::create_ice_textures",
         "crates/simbiguity-ice/src/error.rs::IceError",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
@@ -2349,6 +2448,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2361,25 +2461,36 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::invert_affine_mat4",
         "crates/simbiguity-texture/src/noise.rs::Noise"
       ],
       "inherentMethod": true,
       "name": "IceView::new",
       "namedMethods": [
+        "add_bone_palette",
         "add_mesh",
         "add_node",
         "apply_to_scene",
-        "debug_pbr",
+        "bind_pose_transforms",
+        "collect",
+        "default",
         "defaults",
-        "emissive",
+        "human",
+        "identity",
         "is_polar_sea",
+        "iter",
         "len",
+        "map",
         "new",
         "push",
         "rebuild_visuals",
+        "set_target_speed",
+        "step",
         "teaching",
         "textured",
         "with_snow",
@@ -2510,6 +2621,9 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::snowfall_m_per_day",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::text",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::textures",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_inv_bind",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_palette",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s",
         "crates/simbiguity-ice-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::build_ice_material",
@@ -2761,6 +2875,46 @@
       ],
       "name": "IceView::textures"
     },
+    "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_animal": {
+      "filePath": "crates/simbiguity-ice-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::advance_days",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/animal.rs::Animal"
+      ],
+      "name": "IceView::walker_animal"
+    },
+    "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_inv_bind": {
+      "filePath": "crates/simbiguity-ice-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "IceView::walker_inv_bind"
+    },
+    "crates/simbiguity-ice-wasm/src/scene.rs::IceView::walker_palette": {
+      "filePath": "crates/simbiguity-ice-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "IceView::walker_palette"
+    },
     "crates/simbiguity-ice-wasm/src/scene.rs::IceView::wind_m_s": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene.rs",
       "importedBy": [
@@ -2801,8 +2955,7 @@
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::load_nodes",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [
@@ -2811,6 +2964,8 @@
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled_ring",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_head",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_pants",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_ring"
       ],
       "name": "LoadNodes"
@@ -2819,6 +2974,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
@@ -2828,6 +2984,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
@@ -2837,6 +2994,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
@@ -2846,6 +3004,7 @@
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
@@ -2855,15 +3014,37 @@
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
       "name": "LoadNodes::walker"
     },
+    "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_head": {
+      "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
+      ],
+      "imports": [],
+      "name": "LoadNodes::walker_head"
+    },
+    "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_pants": {
+      "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
+      ],
+      "imports": [],
+      "name": "LoadNodes::walker_pants"
+    },
     "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_ring": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
@@ -2872,10 +3053,9 @@
     "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::place_load_pair"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::place_load_pair",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
       "name": "SAFE_COLOR"
@@ -2883,28 +3063,61 @@
     "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::place_load_pair"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::place_load_pair",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes"
       ],
       "imports": [],
       "name": "UNSAFE_COLOR"
     },
-    "crates/simbiguity-ice-wasm/src/scene_visuals.rs::__file_root__": {
+    "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
+        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new"
       ],
-      "name": "__file_root__"
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
+        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
+        "crates/simbiguity-ice-wasm/src/props.rs::build_status_ring_mesh",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::car",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::car_ring",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled_ring",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_head",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_pants",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_ring",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "add_ice_load_nodes",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "add_skinned_mesh",
+        "add_skinned_node",
+        "body_plan",
+        "emissive",
+        "len",
+        "with_sheen"
+      ]
     },
     "crates/simbiguity-ice-wasm/src/scene_visuals.rs::build_ice_material": {
       "filePath": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
-        "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
       ],
       "imports": [
@@ -2987,6 +3200,7 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::rebuild_visuals"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-ice-wasm/src/geometry.rs::lake_ice_top_y",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::car",
@@ -2994,26 +3208,39 @@
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::sled_ring",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_head",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_pants",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::LoadNodes::walker_ring",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::SAFE_COLOR",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::UNSAFE_COLOR",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::place_load_pair",
         "crates/simbiguity-ice/src/column.rs::IceColumn",
         "crates/simbiguity-ice/src/safety.rs::GOLD_RECOMMENDED_A",
         "crates/simbiguity-ice/src/safety.rs::LoadClass",
         "crates/simbiguity-ice/src/safety.rs::gold_safe_load_kg",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
       ],
       "name": "update_safe_load_nodes",
       "namedMethods": [
+        "bone_local_transforms",
+        "from_world_and_inv_bind",
+        "get_mut",
         "min",
         "new",
         "reference_mass_kg",
+        "set_bone_palette",
         "state",
-        "total_ice_m"
+        "total_ice_m",
+        "translation"
       ]
     },
     "crates/simbiguity-ice-wasm/src/status.rs::ABI_VERSION": {
@@ -3125,6 +3352,24 @@
         "expect",
         "from_raw_parts",
         "from_utf8",
+        "is_null"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/tests.rs::ice_abi_exposes_walker_skin_buffers": {
+      "filePath": "crates/simbiguity-ice-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_free",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_count",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_len",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_mesh_skin_ptr",
+        "crates/simbiguity-ice-wasm/src/lib.rs::ice_new"
+      ],
+      "name": "ice_abi_exposes_walker_skin_buffers",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "from_raw_parts",
         "is_null"
       ]
     },
@@ -3470,6 +3715,595 @@
       "namedMethods": [
         "clamp"
       ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::BOOT_SHAPE": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head"
+      ],
+      "imports": [],
+      "name": "BOOT_SHAPE"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "LoftRing"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LoftRing::center"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head"
+      ],
+      "imports": [],
+      "name": "LoftRing::rx"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [],
+      "name": "LoftRing::ry_bot"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [],
+      "name": "LoftRing::ry_top"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "LoftRing::skin"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PACK": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms"
+      ],
+      "imports": [],
+      "name": "PACK"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PARKA": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms"
+      ],
+      "imports": [],
+      "name": "PARKA"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PELVIS": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head"
+      ],
+      "imports": [],
+      "name": "PELVIS"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::build_car_mesh",
+        "crates/simbiguity-ice-wasm/src/props.rs::build_snowmobile_mesh",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::indices",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::positions",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::seam_pairs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::skins",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::tangents",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::uvs",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex",
+        "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer"
+      ],
+      "name": "SkinnedLoftBuilder"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::add_ellipsoid",
+      "namedMethods": [
+        "add_loft",
+        "max",
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::indices",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::positions",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::seam_pairs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::skins",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::tangents",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::uvs",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::add_loft",
+      "namedMethods": [
+        "abs",
+        "cross",
+        "dot",
+        "extend_from_slice",
+        "len",
+        "length",
+        "normalize",
+        "push",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::add_rigid_loft",
+      "namedMethods": [
+        "add_loft",
+        "collect",
+        "from",
+        "iter",
+        "map",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::center",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_bot",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::ry_top",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::skin",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::add_skinned_table",
+      "namedMethods": [
+        "add_loft",
+        "blend2",
+        "collect",
+        "from",
+        "iter",
+        "map",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::indices",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::positions",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::seam_pairs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::skins",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::tangents",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::uvs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::finish",
+      "namedMethods": [
+        "chunks_exact",
+        "cross",
+        "dot",
+        "enumerate",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "normalize",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::indices": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedLoftBuilder::indices"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_rigid_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::indices",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::positions",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::seam_pairs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::skins",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::tangents",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::uvs"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedLoftBuilder::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::positions": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SkinnedLoftBuilder::positions"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::seam_pairs": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedLoftBuilder::seam_pairs"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::skins": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "SkinnedLoftBuilder::skins"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::tangents": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SkinnedLoftBuilder::tangents"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::uvs": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_loft",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedLoftBuilder::uvs"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::head_hat",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::pants_boots",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::parka",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "SkinnedWalkerMeshes"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::head_hat": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "SkinnedWalkerMeshes::head_hat"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::pants_boots": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "SkinnedWalkerMeshes::pants_boots"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::parka": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "SkinnedWalkerMeshes::parka"
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::BOOT_SHAPE",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::LoftRing::rx",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PELVIS",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_walker_legs_and_head",
+      "namedMethods": [
+        "add_ellipsoid",
+        "add_skinned_table",
+        "map",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PACK",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::PARKA",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_ellipsoid",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::add_skinned_table",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::parka",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_walker_parka_and_arms",
+      "namedMethods": [
+        "add_ellipsoid",
+        "add_skinned_table",
+        "new",
+        "rigid",
+        "signum"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs::build_skinned_winter_walker": {
+      "filePath": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/props.rs::__file_root__",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs::add_ice_load_nodes"
+      ],
+      "imports": [
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::finish",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedLoftBuilder::new",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::head_hat",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::pants_boots",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::SkinnedWalkerMeshes::parka",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_legs_and_head",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs::add_walker_parka_and_arms",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan"
+      ],
+      "name": "build_skinned_winter_walker",
+      "namedMethods": [
+        "finish",
+        "new"
+      ]
     }
   },
   "files": {
@@ -3558,9 +4392,12 @@
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
         "crates/simbiguity-ice-wasm/src/status.rs",
         "crates/simbiguity-ice-wasm/src/tests.rs",
-        "crates/simbiguity-ice-wasm/src/textures.rs"
+        "crates/simbiguity-ice-wasm/src/textures.rs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "crates/simbiguity-ice-wasm/src/tests.rs",
         "crates/simbiguity-ice-wasm/src/tests.rs",
         "crates/simbiguity-ice-wasm/src/tests.rs",
         "crates/simbiguity-ice-wasm/src/tests.rs",
@@ -3634,7 +4471,10 @@
         "crates/simbiguity-ice-wasm/src/textures.rs",
         "crates/simbiguity-ice-wasm/src/textures.rs",
         "crates/simbiguity-ice-wasm/src/textures.rs",
-        "crates/simbiguity-ice-wasm/src/textures.rs"
+        "crates/simbiguity-ice-wasm/src/textures.rs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ],
       "testGatedModules": [
         "crates/simbiguity-ice-wasm/src/tests.rs"
@@ -3657,7 +4497,8 @@
         "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/tests.rs",
-        "crates/simbiguity-ice-wasm/src/textures.rs"
+        "crates/simbiguity-ice-wasm/src/textures.rs",
+        "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
@@ -3686,13 +4527,14 @@
       ],
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/lib.rs",
-        "crates/simbiguity-ice-wasm/src/scene.rs",
-        "crates/simbiguity-ice-wasm/src/scene.rs",
-        "crates/simbiguity-ice-wasm/src/scene.rs",
-        "crates/simbiguity-ice-wasm/src/scene.rs"
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs"
       ],
       "imports": [
         "crates/simbiguity-ice-wasm/src/geometry.rs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -3735,7 +4577,8 @@
       "importedBy": [
         "crates/simbiguity-ice-wasm/src/lib.rs",
         "crates/simbiguity-ice-wasm/src/lib.rs",
-        "crates/simbiguity-ice-wasm/src/tests.rs"
+        "crates/simbiguity-ice-wasm/src/tests.rs",
+        "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/determinism/mod.rs",
@@ -3752,13 +4595,8 @@
         "crates/simbiguity-ice-wasm/src/presets.rs",
         "crates/simbiguity-ice-wasm/src/presets.rs",
         "crates/simbiguity-ice-wasm/src/presets.rs",
-        "crates/simbiguity-ice-wasm/src/props.rs",
-        "crates/simbiguity-ice-wasm/src/props.rs",
-        "crates/simbiguity-ice-wasm/src/props.rs",
-        "crates/simbiguity-ice-wasm/src/props.rs",
         "crates/simbiguity-ice-wasm/src/readouts.rs",
         "crates/simbiguity-ice-wasm/src/readouts.rs",
-        "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
@@ -3775,6 +4613,7 @@
         "crates/simbiguity-ice/src/growth.rs",
         "crates/simbiguity-ice/src/pack.rs",
         "crates/simbiguity-ice/src/pack_state.rs",
+        "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-render/src/camera.rs",
@@ -3784,10 +4623,14 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs",
         "crates/simbiguity-texture/src/noise.rs"
       ]
     },
@@ -3801,7 +4644,6 @@
         "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/scene.rs",
-        "crates/simbiguity-ice-wasm/src/scene.rs",
         "crates/simbiguity-ice-wasm/src/scene.rs"
       ],
       "imports": [
@@ -3809,19 +4651,28 @@
         "crates/simbiguity-ice-wasm/src/geometry.rs",
         "crates/simbiguity-ice-wasm/src/geometry.rs",
         "crates/simbiguity-ice-wasm/src/geometry.rs",
+        "crates/simbiguity-ice-wasm/src/props.rs",
+        "crates/simbiguity-ice-wasm/src/props.rs",
+        "crates/simbiguity-ice-wasm/src/props.rs",
         "crates/simbiguity-ice-wasm/src/textures.rs",
+        "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
         "crates/simbiguity-ice/src/column.rs",
         "crates/simbiguity-ice/src/pack.rs",
         "crates/simbiguity-ice/src/safety.rs",
         "crates/simbiguity-ice/src/safety.rs",
         "crates/simbiguity-ice/src/safety.rs",
+        "crates/simbiguity-locomotion/src/animal.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     },
     "crates/simbiguity-ice-wasm/src/status.rs": {
@@ -3863,6 +4714,8 @@
         "crates/simbiguity-ice-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-ice-wasm/src/lib.rs",
+        "crates/simbiguity-ice-wasm/src/lib.rs",
         "crates/simbiguity-ice-wasm/src/lib.rs",
         "crates/simbiguity-ice-wasm/src/lib.rs",
         "crates/simbiguity-ice-wasm/src/lib.rs",
@@ -3944,6 +4797,26 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-texture/src/noise.rs"
+      ]
+    },
+    "crates/simbiguity-ice-wasm/src/walker_mesh.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ice-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ice-wasm/src/lib.rs",
+        "crates/simbiguity-ice-wasm/src/props.rs",
+        "crates/simbiguity-ice-wasm/src/props.rs",
+        "crates/simbiguity-ice-wasm/src/scene_visuals.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     }
   }

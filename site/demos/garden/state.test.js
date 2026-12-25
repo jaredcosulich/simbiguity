@@ -112,6 +112,22 @@ describe("stateFromHash and hashFromState", () => {
     assert.equal(invalid.droughtSeverity, 0.85);
     assert.equal(invalid.sampleShift, 24);
   });
+  // Parses, clamps, and round-trips optional camera distance overrides in the URL hash.
+  it("parses clamps and round-trips dist hash parameter", () => {
+    const def = defaultSceneState("meadow-gusts");
+    assert.equal(def.dist, null);
+    assert.equal(hashFromState(def), "#scene=meadow-gusts");
+
+    const far = stateFromHash("#scene=meadow-gusts&dist=80&still=1");
+    assert.equal(far.dist, 80);
+    assert.equal(far.still, true);
+    assert.equal(hashFromState(far), "#scene=meadow-gusts&still=1&dist=80.0");
+    assert.deepEqual(stateFromHash(hashFromState(far)), far);
+
+    assert.equal(stateFromHash("#scene=meadow-gusts&dist=1").dist, null);
+    assert.equal(stateFromHash("#scene=meadow-gusts&dist=500").dist, null);
+    assert.equal(stateFromHash("#scene=meadow-gusts&dist=abc").dist, null);
+  });
 });
 
 describe("formatDayOfYear", () => {

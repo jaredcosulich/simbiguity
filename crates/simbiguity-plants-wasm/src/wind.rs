@@ -4,10 +4,12 @@
 use std::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation};
-use simbiguity_math::{Quat, Vec2, Vec3};
+use simbiguity_math::{Vec2, Vec3};
 use simbiguity_plants::{
-    BranchModes, GrassBlade, GrassConfig, GrassField, Plant, PlantError, SpeciesKind, WindField,
-    WoodProperties,
+    BranchModes, GrassConfig, GrassField, Plant, PlantError, SpeciesKind, WindField, WoodProperties,
+};
+use simbiguity_render::meadow::{
+    scatter_meadow, MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO,
 };
 use simbiguity_render::{InstanceTransform, MeshId};
 use simbiguity_weather::{Climate, WeatherSim};
@@ -32,9 +34,14 @@ pub(crate) struct WindSubsystem {
     weather: WeatherSim,
     pub wind_field: WindField,
     pub grass_field: GrassField,
-    grass_blades: Vec<GrassBlade>,
+    grass_transforms: Vec<InstanceTransform>,
     pub grass_bend_texels: Vec<u32>,
 }
+
+/// Number of curved blades baked into the shared garden clump mesh.
+pub(crate) const GARDEN_BLADES_PER_CLUMP: u32 = 9;
+/// Hard per-scene clump instance budget for the garden meadow.
+pub(crate) const GARDEN_MAX_GRASS_INSTANCES: usize = 38_000;
 
 impl WindSubsystem {
     pub(crate) fn new(kind: SceneKind, seed: u64, wind_speed_m_s: f64) -> Result<Self, PlantError> {
@@ -54,7 +61,7 @@ impl WindSubsystem {
             weather,
             wind_field,
             grass_field,
-            grass_blades: Vec::new(),
+            grass_transforms: Vec::new(),
             grass_bend_texels: Vec::new(),
         })
     }
@@ -139,48 +146,61 @@ impl WindSubsystem {
         sapling: Option<&SaplingState>,
         competitors: &[(Vec3, Plant)],
     ) {
-        let per_tile = match kind {
-            SceneKind::MeadowGusts => 3,
-            _ => 2,
-        };
         let mut exclusions = Vec::new();
-        exclusions.push((
-            Vec2::new(focal_offset.x, focal_offset.z),
+        exclusions.push(MeadowExclusion::new(
+            focal_offset.x,
+            focal_offset.z,
             (focal_trunk_radius * 2.2).max(0.45),
         ));
         if let Some(sap) = sapling {
-            exclusions.push((Vec2::new(sap.offset.x, sap.offset.z), 0.30));
+            exclusions.push(MeadowExclusion::new(sap.offset.x, sap.offset.z, 0.30));
         }
         for (pos, comp) in competitors {
-            exclusions.push((
-                Vec2::new(pos.x, pos.z),
+            exclusions.push(MeadowExclusion::new(
+                pos.x,
+                pos.z,
                 (comp.trunk_radius() * 2.2).max(0.45),
             ));
         }
-        self.grass_blades = self.grass_field.generate_blades(
-            per_tile,
-            seed,
-            grass_blade_tint(day_of_year),
-            &exclusions,
-        );
+        let cfg = self.grass_field.config();
+        let is_meadow = matches!(kind, SceneKind::MeadowGusts | SceneKind::StormSapling);
+        let (target_cover, view_elevation_rad, blade_height_m) = if is_meadow {
+            (0.96, 0.24, [0.40, 0.62])
+        } else {
+            (0.70, 0.22, [0.24, 0.36])
+        };
+        let dry_tip_fraction = if day_of_year > 265.0 && day_of_year < 335.0 {
+            0.42
+        } else if day_of_year >= 335.0 || day_of_year < 80.0 {
+            0.65
+        } else if is_meadow {
+            0.14
+        } else {
+            0.08
+        };
+        let spec = MeadowSpec {
+            origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
+            span_xz: [cfg.span_xz.x, cfg.span_xz.y],
+            target_cover,
+            view_elevation_rad,
+            blade_width_m: [
+                blade_height_m[0] * DEFAULT_BLADE_WIDTH_RATIO,
+                blade_height_m[1] * DEFAULT_BLADE_WIDTH_RATIO,
+            ],
+            blade_height_m,
+            blades_per_clump: GARDEN_BLADES_PER_CLUMP,
+            clump_radius_m: if is_meadow { 0.85 } else { 0.70 },
+            children_per_parent: 2,
+            max_instances: GARDEN_MAX_GRASS_INSTANCES,
+            base_tint: grass_blade_tint(day_of_year),
+            dry_tip_fraction,
+            seed: seed.wrapping_add(0x6772_6173),
+        };
+        self.grass_transforms = scatter_meadow(&spec, |_, _| 0.0, &exclusions);
     }
 
-    pub(crate) fn collect_grass_instances(&self, kind: SceneKind) -> Vec<InstanceTransform> {
-        let height_boost = if matches!(kind, SceneKind::MeadowGusts) {
-            1.65
-        } else {
-            1.38
-        };
-        let mut out = Vec::with_capacity(self.grass_blades.len());
-        for b in &self.grass_blades {
-            out.push(InstanceTransform {
-                translation: b.position,
-                rotation: Quat::from_axis_angle(Vec3::Y, b.yaw),
-                scale: b.height * height_boost,
-                tint: [b.tint[0], b.tint[1], b.tint[2], 1.0],
-            });
-        }
-        out
+    pub(crate) fn collect_grass_instances(&self, _kind: SceneKind) -> Vec<InstanceTransform> {
+        self.grass_transforms.clone()
     }
 
     pub(crate) fn pack_bend_texels(&mut self) {
@@ -240,8 +260,8 @@ fn grass_config_for(kind: SceneKind) -> GrassConfig {
         SceneKind::MeadowGusts => GrassConfig {
             cols: 24,
             rows: 24,
-            origin_xz: Vec2::new(-14.0, -10.0),
-            span_xz: Vec2::new(28.0, 22.0),
+            origin_xz: Vec2::new(-28.0, -32.0),
+            span_xz: Vec2::new(56.0, 52.0),
             blade_frequency_hz: 2.3,
             damping_ratio: 0.32,
             drag_sensitivity: 0.018,
@@ -249,8 +269,8 @@ fn grass_config_for(kind: SceneKind) -> GrassConfig {
         _ => GrassConfig {
             cols: 20,
             rows: 20,
-            origin_xz: Vec2::new(-14.0, -14.0),
-            span_xz: Vec2::new(28.0, 28.0),
+            origin_xz: Vec2::new(-22.0, -22.0),
+            span_xz: Vec2::new(44.0, 44.0),
             blade_frequency_hz: 2.3,
             damping_ratio: 0.34,
             drag_sensitivity: 0.015,

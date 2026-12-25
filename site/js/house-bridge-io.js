@@ -30,7 +30,7 @@ export function loadHouseScannedModel(w, check, h, code, bytes) {
   }
 }
 
-/** Copies every mesh (vertices, indices, optional surface) out of WASM linear memory. */
+/** Copies every mesh (vertices, indices, optional surface, optional wear) out of WASM linear memory. */
 export function readHouseMeshes(w, check, h) {
   const out = [];
   const count = check(w.house_mesh_count(h));
@@ -40,12 +40,18 @@ export function readHouseMeshes(w, check, h) {
     const slen = typeof w.house_mesh_surface_len === "function"
       ? check(w.house_mesh_surface_len(h, i))
       : 0;
+    const wlen = typeof w.house_mesh_wear_len === "function"
+      ? check(w.house_mesh_wear_len(h, i))
+      : 0;
     out.push({
       id: i,
       vertices: new Float32Array(w.memory.buffer, w.house_mesh_vertices_ptr(h, i), vlen).slice(),
       indices: new Uint32Array(w.memory.buffer, w.house_mesh_indices_ptr(h, i), ilen).slice(),
       surface: slen > 0
         ? new Float32Array(w.memory.buffer, w.house_mesh_surface_ptr(h, i), slen).slice()
+        : null,
+      wear: wlen > 0
+        ? new Uint8Array(w.memory.buffer, w.house_mesh_wear_ptr(h, i), wlen).slice()
         : null,
     });
   }
@@ -88,6 +94,30 @@ export function readHouseTextureBindings(w, check, h) {
   return JSON.parse(text);
 }
 
+/** Reads the per-binding requested texture tier array (`Uint32Array`) from the house residency planner. */
+export function readHouseTextureNeeds(w, check, h) {
+  if (
+    typeof w.house_texture_needs_len !== "function" ||
+    typeof w.house_texture_needs_ptr !== "function"
+  ) {
+    return new Uint32Array(0);
+  }
+  const len = check(w.house_texture_needs_len(h));
+  if (len <= 0) return new Uint32Array(0);
+  const ptr = w.house_texture_needs_ptr(h);
+  return new Uint32Array(w.memory.buffer, ptr, len).slice();
+}
+
+/** Configures the house texture residency planner's GPU byte budget and format density multiplier. */
+export function setHouseTextureBudget(w, check, h, bytes, bytesPerTexelX4 = 4) {
+  if (typeof w.house_set_texture_budget !== "function") return;
+  const clamped = Math.max(0, Math.floor(Number(bytes) || 0));
+  const lo = clamped >>> 0;
+  const hi = Math.floor(clamped / 4294967296) >>> 0;
+  const mult = Math.max(1, Math.round(Number(bytesPerTexelX4) || 4)) >>> 0;
+  check(w.house_set_texture_budget(h, lo, hi, mult));
+}
+
 /** Encodes one culled house frame and copies its command words out of WASM linear memory. */
 export function readHouseCommands(w, check, h, width, height) {
   const len = check(w.house_encode(h, width, height));
@@ -105,4 +135,64 @@ export function readHousePose(w, check, h) {
 export function readHouseReadouts(w, check, h, parseReadouts) {
   const len = check(w.house_readouts(h));
   return parseReadouts(new Float64Array(w.memory.buffer, w.house_readouts_ptr(h), len));
+}
+
+/** Copies the house's encoded `AcousticLayout` `Float64Array` out of WASM linear memory. */
+export function readHouseAcousticLayout(w, check, h) {
+  if (
+    typeof w.house_acoustic_layout_len !== "function" ||
+    typeof w.house_acoustic_layout_ptr !== "function"
+  ) {
+    return new Float64Array(0);
+  }
+  const len = check(w.house_acoustic_layout_len(h));
+  if (len <= 0) return new Float64Array(0);
+  return new Float64Array(w.memory.buffer, w.house_acoustic_layout_ptr(h), len).slice();
+}
+
+/** Copies the 28-float WebGPU Photo Mode camera block out of house WASM linear memory. */
+export function readHouseTraceCamera(w, check, h, width, height) {
+  const len = check(w.house_trace_camera(h, width, height));
+  return new Float32Array(w.memory.buffer, w.house_trace_camera_ptr(h), len).slice();
+}
+
+/**
+ * Copies two interleaved linear HDR RGB `Float32Array` buffers into house-wasm
+ * linear memory and computes Rust's doubling noise estimate.
+ */
+export function computeHousePhotoNoise(w, halfF32, fullF32, width, height) {
+  if (
+    typeof w.house_photo_noise_estimate !== "function" ||
+    typeof w.house_mem_alloc !== "function" ||
+    typeof w.house_mem_free !== "function"
+  ) {
+    return -1;
+  }
+  const expected = (width | 0) * (height | 0) * 3;
+  if (expected <= 0 || !halfF32 || !fullF32 || halfF32.length < expected || fullF32.length < expected) {
+    return -1;
+  }
+  const byteLen = expected * 4;
+  const halfPtr = w.house_mem_alloc(byteLen);
+  const fullPtr = w.house_mem_alloc(byteLen);
+  try {
+    const halfBytes = new Uint8Array(halfF32.buffer, halfF32.byteOffset, byteLen);
+    const fullBytes = new Uint8Array(fullF32.buffer, fullF32.byteOffset, byteLen);
+    new Uint8Array(w.memory.buffer, halfPtr, byteLen).set(halfBytes);
+    new Uint8Array(w.memory.buffer, fullPtr, byteLen).set(fullBytes);
+    return w.house_photo_noise_estimate(halfPtr, fullPtr, width >>> 0, height >>> 0);
+  } finally {
+    w.house_mem_free(fullPtr, byteLen);
+    w.house_mem_free(halfPtr, byteLen);
+  }
+}
+
+/** Reads `PHOTO_NOISE_TARGET` from house-wasm. */
+export function readHousePhotoNoiseTarget(w) {
+  return typeof w.house_photo_noise_target === "function" ? w.house_photo_noise_target() : 0.02;
+}
+
+/** Reads `PHOTO_MAX_SPP` from house-wasm. */
+export function readHousePhotoMaxSpp(w) {
+  return typeof w.house_photo_max_spp === "function" ? w.house_photo_max_spp() : 256;
 }

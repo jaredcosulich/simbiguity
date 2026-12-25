@@ -18,8 +18,7 @@ use super::FrameBuf;
 
 /// Fast 64-bit FNV-1a hash of a mesh's vertex floats (normalizing `-0.0` to
 /// `0.0`), used to detect in-place deformations of [`Scene::dynamic_meshes`]
-/// without assuming static frames changed.
-#[cfg(feature = "shadow-cache")]
+/// and content changes across [`crate::wire::SceneWriter`] frames.
 #[inline(never)]
 pub(crate) fn hash_f32_slice(slice: &[f32]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -199,12 +198,20 @@ pub(crate) fn encode_frame_shadows(
         } else {
             None
         };
+        #[cfg(feature = "gpu-driven")]
+        let segs = if buf.static_segments.is_enabled() {
+            Some(&mut buf.static_segments)
+        } else {
+            None
+        };
         shadows.encode_with_bounds_and_cache(
             scene,
             &buf.opaque,
             &buf.mesh_bounds,
             viewport,
             cache,
+            #[cfg(feature = "gpu-driven")]
+            segs,
             out,
         );
     }

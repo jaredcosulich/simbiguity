@@ -144,7 +144,11 @@ pub(crate) fn specular_choice_prob(color: [f64; 3], metallic: f64, n_dot_v: f64)
     if m >= 1.0 {
         return 1.0;
     }
-    let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - m) + c * m);
+    let f0 = [
+        DIELECTRIC_F0 * (1.0 - m) + color[0] * m,
+        DIELECTRIC_F0 * (1.0 - m) + color[1] * m,
+        DIELECTRIC_F0 * (1.0 - m) + color[2] * m,
+    ];
     let fv = schlick_f(f0, n_dot_v.clamp(0.0, 1.0));
     let w_spec = (fv[0] + fv[1] + fv[2]) / 3.0;
     let w_diff = ((1.0 - fv[0]) * color[0] + (1.0 - fv[1]) * color[1] + (1.0 - fv[2]) * color[2])

@@ -13,6 +13,7 @@ extern crate alloc;
 
 mod determinism;
 pub mod geometry;
+mod ground;
 pub mod scene;
 pub mod scenes;
 pub mod textures;

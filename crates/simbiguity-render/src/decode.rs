@@ -3,6 +3,7 @@
 //! The layout is documented in [`crate::commands`]. A decoder must reject a
 //! wrong magic, an unknown version and an unknown opcode rather than guess.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use crate::commands::{
@@ -454,6 +455,68 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             }
         }
         41 => decode_upload_texture(p, at)?,
+        42 => decode_bone_palette(p, at)?,
+        43 => {
+            need(3)?;
+            Command::BeginSegment {
+                id: p[0],
+                hash: u64::from(p[1]) | (u64::from(p[2]) << 32),
+            }
+        }
+        44 => {
+            need(0)?;
+            Command::EndSegment
+        }
+        45 => {
+            need(3)?;
+            Command::ReplaySegment {
+                id: p[0],
+                hash: u64::from(p[1]) | (u64::from(p[2]) << 32),
+            }
+        }
+        46 => {
+            need(25)?;
+            let mut planes = Box::new([[0.0f32; 4]; 6]);
+            for (k, pl) in planes.iter_mut().enumerate() {
+                let base = 1 + k * 4;
+                *pl = [f(base), f(base + 1), f(base + 2), f(base + 3)];
+            }
+            Command::CullSegment { id: p[0], planes }
+        }
+        47 => {
+            need(6)?;
+            Command::DrawBounds {
+                min: [f(0), f(1), f(2)],
+                max: [f(3), f(4), f(5)],
+            }
+        }
+        #[cfg(feature = "caustics")]
+        48 => {
+            need(22)?;
+            let mut m = Box::new([0.0f32; 16]);
+            for (k, dst) in m.iter_mut().enumerate() {
+                *dst = f(6 + k);
+            }
+            Command::BuildCausticMap {
+                target: p[0],
+                resolution: p[1],
+                photons_per_texel: p[2],
+                seed: p[3],
+                revision: u64::from(p[4]) | (u64::from(p[5]) << 32),
+                frame_mat: m,
+            }
+        }
+        #[cfg(feature = "caustics")]
+        49 => {
+            need(2)?;
+            if p[1] > 1 {
+                return Err(bad);
+            }
+            Command::BindCausticMap {
+                target: p[0],
+                slot: p[1],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -480,6 +543,25 @@ fn decode_upload_texture(p: &[u32], at: usize) -> Result<Command, DecodeError> {
         srgb: srgb_word != 0,
         pixels,
     })
+}
+
+fn decode_bone_palette(p: &[u32], at: usize) -> Result<Command, DecodeError> {
+    if p.is_empty() || p.len() % 16 != 0 {
+        return Err(DecodeError::BadLength { op: 42, at });
+    }
+    let count = p.len() / 16;
+    if count > crate::skinning::MAX_BONES {
+        return Err(DecodeError::BadValue { at });
+    }
+    let mut matrices = Vec::with_capacity(count);
+    for chunk in p.chunks_exact(16) {
+        let mut m = [0.0f32; 16];
+        for (dst, &word) in m.iter_mut().zip(chunk) {
+            *dst = f32::from_bits(word);
+        }
+        matrices.push(m);
+    }
+    Ok(Command::SetBonePalette(matrices))
 }
 
 fn program(v: u32) -> Option<Program> {
@@ -514,6 +596,11 @@ fn program(v: u32) -> Option<Program> {
         27 => Program::MotionBlur,
         28 => Program::Velocity,
         29 => Program::InstancedDepth,
+        30 => Program::PbrSkinned,
+        31 => Program::DepthSkinned,
+        32 => Program::Glare,
+        33 => Program::AirInject,
+        34 => Program::AirIntegrate,
         _ => return None,
     })
 }
@@ -643,6 +730,12 @@ fn uniform(v: u32) -> Option<Uniform> {
         GlassRain,
         Foliage,
         LodFade,
+        CameraGlare,
+        AirFroxel,
+        AirTemporal,
+        CausticMap,
+        WearBare,
+        WearTint,
     ]
     .get(v as usize)
     .copied()
@@ -959,8 +1052,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 42]),
-            Err(DecodeError::UnknownOp { op: 42, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 50]),
+            Err(DecodeError::UnknownOp { op: 50, at: 2 })
         );
     }
 
@@ -1056,6 +1149,26 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 30]),
+            Ok(alloc::vec![Command::SetProgram(Program::PbrSkinned)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 31]),
+            Ok(alloc::vec![Command::SetProgram(Program::DepthSkinned)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 32]),
+            Ok(alloc::vec![Command::SetProgram(Program::Glare)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 33]),
+            Ok(alloc::vec![Command::SetProgram(Program::AirInject)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 34]),
+            Ok(alloc::vec![Command::SetProgram(Program::AirIntegrate)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 35]),
             bad
         );
         assert_eq!(
@@ -1288,8 +1401,63 @@ mod tests {
         assert_eq!(uniform(119), Some(Uniform::GlassRain));
         assert_eq!(uniform(120), Some(Uniform::Foliage));
         assert_eq!(uniform(121), Some(Uniform::LodFade));
-        assert_eq!(uniform(122), None);
-        assert_eq!(Uniform::COUNT, 122);
+        assert_eq!(uniform(122), Some(Uniform::CameraGlare));
+        assert_eq!(uniform(123), Some(Uniform::AirFroxel));
+        assert_eq!(uniform(124), Some(Uniform::AirTemporal));
+        assert_eq!(uniform(125), Some(Uniform::CausticMap));
+        assert_eq!(uniform(126), Some(Uniform::WearBare));
+        assert_eq!(uniform(127), Some(Uniform::WearTint));
+        assert_eq!(uniform(128), None);
+        assert_eq!(Uniform::COUNT, 128);
+    }
+
+    /// BuildCausticMap (opcode 48) and BindCausticMap (opcode 49) roundtrip cleanly
+    /// and reject wrong payload lengths.
+    #[cfg(feature = "caustics")]
+    #[test]
+    fn caustic_map_opcodes_roundtrip_and_reject_bad_length() {
+        let mut buf = CommandBuffer::new();
+        let frame_mat = [
+            1.0f32, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 3.0, 1.0, 512.0, 2.0, 2.0,
+        ];
+        buf.push_build_caustic_map(31, 512, 1, 0, 0x1122_3344_5566_7788, &frame_mat);
+        buf.push_bind_caustic_map(31, 0);
+        buf.push_bind_caustic_map(31, 1);
+        let decoded = CommandBuffer::decode(buf.words()).expect("caustic commands decode");
+        assert_eq!(decoded.len(), 3);
+        assert_eq!(
+            decoded[0],
+            Command::BuildCausticMap {
+                target: 31,
+                resolution: 512,
+                photons_per_texel: 1,
+                seed: 0,
+                revision: 0x1122_3344_5566_7788,
+                frame_mat: alloc::boxed::Box::new(frame_mat),
+            }
+        );
+        assert_eq!(
+            decoded[1],
+            Command::BindCausticMap {
+                target: 31,
+                slot: 0
+            }
+        );
+        assert_eq!(
+            decoded[2],
+            Command::BindCausticMap {
+                target: 31,
+                slot: 1
+            }
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 48 | (2 << 8), 0, 0]),
+            Err(DecodeError::BadLength { op: 48, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 49 | (1 << 8), 0]),
+            Err(DecodeError::BadLength { op: 49, at: 2 })
+        );
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1683,5 +1851,63 @@ mod tests {
             decode_upload_texture(&[0, 1, 1, u32::MAX, 0], 10),
             Err(DecodeError::BadValue { at: 10 })
         );
+    }
+
+    /// Opcodes 43–47 (`BeginSegment`, `EndSegment`, `ReplaySegment`,
+    /// `CullSegment`, `DrawBounds`) round-trip bit-identically and reject
+    /// malformed payload lengths.
+    #[test]
+    fn static_segment_and_cull_opcodes_roundtrip_and_reject_bad_lengths() {
+        let planes = [
+            [1.0, 0.0, 0.0, 2.5],
+            [-1.0, 0.0, 0.0, 2.5],
+            [0.0, 1.0, 0.0, 1.5],
+            [0.0, -1.0, 0.0, 3.0],
+            [0.0, 0.0, 1.0, 0.1],
+            [0.0, 0.0, -1.0, 50.0],
+        ];
+        let hash = 0x1234_5678_9abc_def0u64;
+        let cmds = vec![
+            Command::CullSegment {
+                id: 7,
+                planes: alloc::boxed::Box::new(planes),
+            },
+            Command::BeginSegment { id: 7, hash },
+            Command::DrawBounds {
+                min: [-1.5, 0.0, -2.25],
+                max: [1.5, 2.75, 2.25],
+            },
+            Command::DrawIndexed {
+                count: 36,
+                first: 0,
+            },
+            Command::EndSegment,
+            Command::ReplaySegment { id: 7, hash },
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+
+        // Direct push helpers match Command::push word-for-word.
+        let mut direct = CommandBuffer::new();
+        direct.push_cull_segment(7, &planes);
+        direct.push_begin_segment(7, hash);
+        direct.push_draw_bounds([-1.5, 0.0, -2.25], [1.5, 2.75, 2.25]);
+        direct.push_op2(8, 36, 0);
+        direct.push_end_segment();
+        direct.push_replay_segment(7, hash);
+        assert_eq!(direct.words(), buf.words());
+
+        // Malformed lengths are refused for every new opcode.
+        for &(op, bad_len) in &[(43u32, 2u32), (44, 1), (45, 4), (46, 24), (47, 5)] {
+            let mut bad = vec![MAGIC, VERSION, op | (bad_len << 8)];
+            bad.extend(core::iter::repeat_n(0u32, bad_len as usize));
+            assert_eq!(
+                CommandBuffer::decode(&bad),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+        }
     }
 }

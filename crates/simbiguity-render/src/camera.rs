@@ -3,7 +3,9 @@
 
 use simbiguity_math::{float, Mat4, Vec3};
 
-pub use crate::physical_camera::{PhysicalCamera, FULL_FRAME_SENSOR_MM, MIN_FOCUS_M};
+pub use crate::physical_camera::{
+    ExposureMode, PhysicalCamera, BASE_ISO, FULL_FRAME_SENSOR_MM, MAX_ISO, MIN_FOCUS_M,
+};
 use crate::pick::Ray;
 
 /// What the frame compiler needs from any camera: where the eye is, and the

@@ -1,29 +1,32 @@
 //! Rain streaking down a misted window pane over a warm lit room (`#scene=rainwindow`).
 
-use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{
-    catalog_material, Finish, Look, Material, MaterialWeather, Mesh, Scene, SurfaceWeather,
-};
+use simbiguity_math::Vec3;
+use simbiguity_render::{Material, MaterialWeather, Scene, SurfaceWeather};
 
-use super::{add_boxes, MatSpec};
+use super::{add_boxes, add_cyl, add_placed, add_sphere, add_unit_cube, cat_glass, MatSpec};
+
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const WASM_RAIN_WINDOW_MM_H: f64 = 16.666_666_666_666_668;
 
 /// Rain streaking down a misted window pane with cleared vertical trails and
 /// refracting water beads looking into a warm lit interior room (`#scene=rainwindow`).
 #[inline(never)]
 pub fn rain_window_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 4.6;
-    s.ambient_lux = 16.0;
-    s.clear = [0.025, 0.032, 0.048, 1.0];
+    let mut s = super::scene_with(4.6, 16.0, [0.025, 0.032, 0.048, 1.0]);
 
     // Drive storm rain rate and wind slant from `simbiguity-weather::WeatherSim`.
-    const SCRIPT: &[(f64, f64, f64, f64, f64)] = &[
-        (0.0, 0.92, 14.0, 8.5, 255.0),
-        (1.0, 0.96, 18.0, 10.0, 260.0),
-    ];
-    let rain_mm = MatSpec::step_weather(728, SCRIPT, 8, false)
-        .map_or(16.0, |(r, _, _)| r)
-        .max(14.0);
+    #[cfg(target_arch = "wasm32")]
+    let rain_mm = WASM_RAIN_WINDOW_MM_H;
+    #[cfg(not(target_arch = "wasm32"))]
+    let rain_mm = {
+        const SCRIPT: &[[f32; 5]] = &[
+            [0.0, 0.92, 14.0, 8.5, 255.0],
+            [1.0, 0.96, 18.0, 10.0, 260.0],
+        ];
+        MatSpec::step_weather(728, SCRIPT, 8, false)
+            .map_or(16.0, |(r, _, _)| r)
+            .max(14.0)
+    };
     s.surface_weather = SurfaceWeather {
         rain_rate_mm_h: rain_mm,
         time_since_rain_s: 0.0,
@@ -35,9 +38,9 @@ pub fn rain_window_scene() -> Scene {
         ..SurfaceWeather::NONE
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let cyl = s.add_mesh(Mesh::cylinder(0.18, 0.24, 28));
-    let vase = s.add_mesh(Mesh::sphere(0.11, 20, 28));
+    let slab = add_unit_cube(&mut s);
+    let cyl = add_cyl(&mut s, 0.18, 0.24, 28);
+    let vase = add_sphere(&mut s, 0.11, 20, 28);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("brick", 61, 0.84, true),
@@ -57,11 +60,7 @@ pub fn rain_window_scene() -> Scene {
     let lampshade = Material::emissive([1.0, 0.72, 0.32], 0.25, 42.0);
     let pendant = Material::emissive([1.0, 0.80, 0.44], 0.20, 58.0);
     mats.push(
-        catalog_material("glass", Finish::Raw, 0.0, 0)
-            .with_roughness(0.02)
-            .with_transmission(1.0)
-            .with_ior(1.52)
-            .with_attenuation([0.96, 0.99, 0.97], 0.04)
+        cat_glass("glass", 0.02, 1.52, [0.96, 0.99, 0.97], 0.04)
             .with_weather(MaterialWeather::wet_glass(1.0)),
     );
     // 0 ext_brick, 1 frame_wood, 2 room_wall, 3 room_floor, 4 furniture,
@@ -96,20 +95,17 @@ pub fn rain_window_scene() -> Scene {
         ([0.0, 1.25, 0.65], [1.50, 0.98, 0.020], 9),
     ];
     add_boxes(&mut s, slab, &mats, BOXES);
-    s.add_node(
-        cyl,
-        Mat4::translation(Vec3::new(-0.56, 1.06, -0.82)),
-        lampshade,
-    );
-    s.add_node(
-        vase,
-        Mat4::translation(Vec3::new(-0.08, 0.84, -0.76)),
-        cobalt_vase,
-    );
-    s.add_node(
-        vase,
-        Mat4::translation(Vec3::new(0.30, 1.98, -1.25)),
-        pendant,
+    const PROPS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.56, 1.06, -0.82], [1.0, 1.0, 1.0], 0, 0),
+        ([-0.08, 0.84, -0.76], [1.0, 1.0, 1.0], 1, 1),
+        ([0.30, 1.98, -1.25], [1.0, 1.0, 1.0], 1, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[cyl, vase],
+        &[lampshade, cobalt_vase, pendant],
+        Vec3::ZERO,
+        PROPS,
     );
 
     // Warm interior lamps + dim cool exterior storm highlight to catch droplet glints.
@@ -120,8 +116,6 @@ pub fn rain_window_scene() -> Scene {
     ];
     MatSpec::add_points(&mut s, POINTS);
 
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
     s
 }

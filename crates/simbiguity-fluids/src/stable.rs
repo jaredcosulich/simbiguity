@@ -31,8 +31,12 @@
 //! difference `ΔT` is an upward acceleration `g·β·ΔT` (for air,
 //! `β ≈ 1/T ≈ 1/293 K⁻¹`).
 
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+use simbiguity_core::parallel::Executor;
 use simbiguity_core::{FixedClock, Rng, Seconds};
 use simbiguity_math::float;
 
@@ -40,18 +44,19 @@ use crate::advect::falloff;
 use crate::diffuse::Stencil;
 use crate::error::FluidError;
 use crate::grid::Grid;
-use crate::poisson::{cell_divergence, project, PressureSystem, SolveStats};
+use crate::poisson::{cell_divergence, PressureSystem, SolveStats};
 
 pub use crate::advect::{advect, advect_faces, advect_into, advect_pair, face_position};
 pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY};
 
 mod forces;
+mod step;
 mod types;
+mod vorticity;
 
 pub use types::{FluidScratch, FluidState};
 
 /// A grid of air with smoke and heat in it.
-#[derive(Debug, Clone, PartialEq)]
 pub struct Fluid {
     params: FluidParams,
     grid: Grid,
@@ -64,6 +69,54 @@ pub struct Fluid {
     rng: Rng,
     clock: FixedClock,
     pub(super) scratch: FluidScratch,
+    #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+    pub(super) executor: Option<Arc<dyn Executor>>,
+}
+
+impl core::fmt::Debug for Fluid {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Fluid")
+            .field("params", &self.params)
+            .field("grid", &self.grid)
+            .field("state", &self.state)
+            .field("threads", &self.threads())
+            .finish()
+    }
+}
+
+impl Clone for Fluid {
+    fn clone(&self) -> Self {
+        Self {
+            params: self.params,
+            grid: self.grid.clone(),
+            system: self.system.clone(),
+            viscous: self.viscous.clone(),
+            spread: self.spread.clone(),
+            state: self.state.clone(),
+            emitters: self.emitters.clone(),
+            pending: self.pending.clone(),
+            rng: self.rng.clone(),
+            clock: self.clock.clone(),
+            scratch: self.scratch.clone(),
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            executor: self.executor.clone(),
+        }
+    }
+}
+
+impl PartialEq for Fluid {
+    fn eq(&self, other: &Self) -> bool {
+        self.params == other.params
+            && self.grid == other.grid
+            && self.system == other.system
+            && self.viscous == other.viscous
+            && self.spread == other.spread
+            && self.state == other.state
+            && self.emitters == other.emitters
+            && self.pending == other.pending
+            && self.rng == other.rng
+            && self.clock == other.clock
+    }
 }
 
 impl Fluid {
@@ -104,6 +157,8 @@ impl Fluid {
             rng: Rng::new(params.seed),
             clock: FixedClock::new(Seconds(params.dt)).with_max_steps(u32::MAX),
             scratch: FluidScratch::new(&grid),
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            executor: None,
             grid,
             params,
         };
@@ -282,14 +337,7 @@ impl Fluid {
         }
 
         // 4. Projection.
-        let stats = project(
-            &self.grid,
-            &self.system,
-            &mut self.state.u,
-            &mut self.state.pressure,
-            self.params.pressure_tolerance,
-            self.params.max_iterations,
-        );
+        let stats = self.project_velocity();
         self.state.last_solve = stats;
 
         // 5. Smoke spreads and fades; heat leaks back to the room.
@@ -301,61 +349,6 @@ impl Fluid {
         self.state.time += dt;
         self.state.steps += 1;
         stats
-    }
-
-    /// Stage 1: semi-Lagrangian advection of velocity, smoke, and temperature
-    /// into preallocated scratch buffers.
-    fn advect_fields(&mut self, dt: f64) {
-        for a in 0..3 {
-            self.scratch.old_u[a].copy_from_slice(&self.state.u[a]);
-        }
-        for a in 0..3 {
-            if self.grid.active(a) {
-                crate::advect::advect_faces_into(
-                    &self.grid,
-                    &self.scratch.old_u,
-                    a,
-                    dt,
-                    &mut self.scratch.moved_u,
-                );
-                self.grid.impose(a, &mut self.scratch.moved_u);
-                let flen = self.state.u[a].len();
-                self.state.u[a].copy_from_slice(&self.scratch.moved_u[..flen]);
-            }
-        }
-        crate::advect::advect_pair_into(
-            &self.grid,
-            &self.scratch.old_u,
-            [&self.state.smoke, &self.state.temperature],
-            dt,
-            &mut self.scratch.smoke,
-            &mut self.scratch.temperature,
-        );
-        let cells = self.grid.cell_count();
-        self.state
-            .smoke
-            .copy_from_slice(&self.scratch.smoke[..cells]);
-        self.state
-            .temperature
-            .copy_from_slice(&self.scratch.temperature[..cells]);
-    }
-
-    /// Applies exponential smoke fade and ambient thermal relaxation across
-    /// fluid cells while clamping solid cells to room defaults.
-    fn decay_scalars(&mut self, dt: f64) {
-        let ambient = self.params.ambient_temperature;
-        let keep_heat = float::exp(-self.params.cooling_rate * dt);
-        let keep_smoke = float::exp(-self.params.smoke_decay * dt);
-        for c in 0..self.grid.cell_count() {
-            if self.grid.solids()[c] {
-                self.state.smoke[c] = 0.0;
-                self.state.temperature[c] = ambient;
-            } else {
-                self.state.smoke[c] *= keep_smoke;
-                let t = &mut self.state.temperature[c];
-                *t = ambient + (*t - ambient) * keep_heat;
-            }
-        }
     }
 
     fn apply_now(&mut self, input: FluidInput) {

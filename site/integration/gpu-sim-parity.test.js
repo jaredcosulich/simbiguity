@@ -11,7 +11,7 @@ import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
-import { relRms } from "../../scripts/gpu-sim-parity/browser-checks.js";
+import { checkSmoke3dParity, relRms } from "../../scripts/gpu-sim-parity/browser-checks.js";
 import { buildGpuSimServerOptions, runGpuSimParityInBrowser } from "../../scripts/gpu-sim-parity/runner.js";
 import { startStaticRouteServer } from "../../scripts/webgpu-prototype/static-route-server.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
@@ -33,6 +33,7 @@ describe("gpu-sim-parity harness helpers", () => {
     assert.equal(zero.maxAbs, 0);
     const small = relRms([1.01, 2.0], [1.0, 2.0]);
     assert.ok(small.relRms > 0 && small.relRms < 0.01);
+    assert.equal(typeof checkSmoke3dParity, "function");
 
     const opts = buildGpuSimServerOptions(REPO_ROOT, {
       "/fixtures/sample.bin": { contentType: "application/octet-stream", body: Buffer.from([7, 8, 9]) },
@@ -53,7 +54,11 @@ describe("gpu-sim-parity harness helpers", () => {
         "/js/gpu-reaction-diffusion-sim.js",
         "/js/gpu-wildfire-sim.js",
         "/js/gpu-caustics-sim.js",
+        "/js/gpu-smoke3d-sim.js",
+        "/js/gpu-smoke3d-pipelines.js",
+        "/js/gpu-smoke3d-passes.js",
         "/parity/browser-checks.js",
+        "/parity/smoke3d-check.js",
       ]) {
         const res = await fetch(`${srv.origin}${key}`);
         assert.equal(res.status, 200, `expected 200 for ${key}`);
@@ -66,6 +71,7 @@ describe("gpu-sim-parity harness helpers", () => {
         "/js/shaders/wgsl/reaction_diffusion.wgsl",
         "/js/shaders/wgsl/wildfire.wgsl",
         "/js/shaders/wgsl/caustics.wgsl",
+        "/js/shaders/wgsl/smoke3d.wgsl",
       ]) {
         const res = await fetch(`${srv.origin}${key}`);
         assert.equal(res.status, 200, `expected 200 for ${key}`);
@@ -114,15 +120,15 @@ describe("GPU compute simulation parity against Rust CPU references", () => {
     execFileSync(
       "cargo",
       ["run", "-q", "-p", "xtask", "--", "gpu-sim-parity", "--export-only", fixturesDir],
-      { cwd: REPO_ROOT, stdio: "pipe", timeout: 180_000 },
+      { cwd: REPO_ROOT, stdio: "pipe", timeout: 240_000 },
     );
     dawnResult = await runGpuSimParityInBrowser({
       repoRoot: REPO_ROOT,
       fixturesDir,
       includeBench1024: true,
-      timeoutMs: 240_000,
+      timeoutMs: 960_000,
     });
-  }, { timeout: 300_000 });
+  }, { timeout: 1_080_000 });
 
   after(() => {
     if (fixturesDir) fs.rmSync(fixturesDir, { recursive: true, force: true });
@@ -197,6 +203,96 @@ describe("GPU compute simulation parity against Rust CPU references", () => {
     assert.ok(v.caustics.relEnergyErr <= 1e-3, `caustics relEnergyErr=${v.caustics.relEnergyErr}`);
     assert.ok(v.caustics.relRms <= 5e-2, `caustics relRms=${v.caustics.relRms}`);
   });
+
+  // Verifies 24x40x24 candle GPU smoke matches Rust CPU smoke within 2e-2 relative RMS over the first 15 laminar steps.
+  it("gpu_smoke3d_matches_cpu_laminar", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.ok(v.smoke3d.laminarRelRms <= 2e-2, `smoke3d laminarRelRms=${v.smoke3d.laminarRelRms} > 2e-2`);
+  });
+
+  // Verifies two 300-step GPU smoke runs from the same params on one device produce 0 differing bytes.
+  it("gpu_smoke3d_replay_bit_identical", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.equal(v.smoke3d.replayDiffBytes, 0);
+  });
+
+  // Verifies 128x213x128 GPU smoke keeps max divergence <= 1e-3 /s after fixed-V-cycle projection.
+  it("gpu_smoke3d_divergence_after_projection", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.ok(v.smoke3d.maxDivergence <= 1e-3, `smoke3d maxDivergence=${v.smoke3d.maxDivergence} > 1e-3`);
+  });
+
+  // Verifies closed-box GPU smoke conserves total smoke within 1e-3 relative drift over 300 steps after the puff stops.
+  it("gpu_smoke3d_closed_box_conserves_smoke", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.ok(v.smoke3d.closedBoxRelDrift <= 1e-3, `smoke3d closedBoxRelDrift=${v.smoke3d.closedBoxRelDrift} > 1e-3`);
+  });
+
+  // Verifies 64-wide GPU plume centroid height at t = 2 s matches CPU 64^3 within 10% relative error.
+  it("gpu_smoke3d_plume_rise_matches_cpu_64", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    const signedPlumeErr = v.smoke3d.cpu64CentroidY > 1e-12
+      ? (v.smoke3d.gpu64CentroidY - v.smoke3d.cpu64CentroidY) / v.smoke3d.cpu64CentroidY
+      : 0;
+    assert.ok(
+      Math.abs(signedPlumeErr - 0) <= 0.10,
+      `smoke3d plumeRiseRelErr=${v.smoke3d.plumeRiseRelErr} outside 0 ± 0.10`,
+    );
+  });
+
+  // Advisory check recording 128x213x128 GPU smoke step time on hardware or software Dawn adapters.
+  it("gpu_smoke3d_128_step_ms", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const bench = dawnResult.value.smoke3d128;
+    assert.deepEqual(bench.dims, [128, 213, 128]);
+    assert.ok(Number.isFinite(bench.wallMsPerStep) && bench.wallMsPerStep > 0);
+    if (!bench.software && Number.isFinite(bench.gpuTimestampMs)) {
+      assert.ok(bench.gpuTimestampMs <= 6.0, `hardware 128x213x128 GPU step ${bench.gpuTimestampMs} ms > 6.0 ms`);
+    }
+  });
+
+  // Verifies hardware 128-wide GPU smoke frame time stays within the 16.7 ms p95 target (software Dawn reports advisory telemetry).
+  it("fluids_gpu_frame_ms_p95", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const bench = dawnResult.value.smoke3d128;
+    assert.deepEqual(bench.dims, [128, 213, 128]);
+    const frameMsP95 = bench.gpuTimestampMs ?? bench.wallMsPerStep;
+    assert.ok(Number.isFinite(frameMsP95) && frameMsP95 > 0);
+    if (!bench.software) {
+      assert.ok(frameMsP95 <= 16.7, `hardware 128-wide GPU frame p95 ${frameMsP95} ms > 16.7 ms`);
+    }
+  });
 });
 
 describe("Live demo CPU fallback when WebGPU is missing", () => {
@@ -240,6 +336,51 @@ describe("Live demo CPU fallback when WebGPU is missing", () => {
           assert.equal(info.backend, "cpu");
           assert.match(info.label, /CPU engine/i);
           assert.ok(info.canvasW > 0 && info.canvasH > 0);
+        } finally {
+          await browser.close();
+        }
+      });
+    } finally {
+      await srv.close();
+    }
+  });
+
+  // Verifies Fluids #sim=cpu stays on CPU 24x40x24 with zero errors and unchanged CPU state path.
+  it("fluids_cpu_fallback_state_hash_unchanged", { timeout: 180_000 }, async (t) => {
+    const pw = await loadPlaywright(REPO_ROOT);
+    if (!pw) {
+      t.skip("Playwright unavailable");
+      return;
+    }
+    const srv = await startSiteServer(path.join(REPO_ROOT, "site"));
+    try {
+      await withChromiumLock("shared", async () => {
+        const browser = await pw.chromium.launch({
+          headless: true,
+          args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        });
+        try {
+          const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 } });
+          await ctx.addInitScript(() => {
+            globalThis.__simPageErrors = [];
+            globalThis.addEventListener("error", (ev) => {
+              globalThis.__simPageErrors.push(ev.message || String(ev.error));
+            });
+            globalThis.addEventListener("unhandledrejection", (ev) => {
+              globalThis.__simPageErrors.push(String(ev.reason));
+            });
+          });
+          const page = await ctx.newPage();
+          await page.goto(`${srv.origin}/demos/fluids/#view=candle&sim=cpu&warm=0.5`, { waitUntil: "domcontentloaded" });
+          await page.waitForFunction(() => document.body.dataset.ready === "true", { timeout: 45_000 });
+          const cpuInfo = await page.evaluate(() => ({
+            backend: document.body.dataset.simBackend,
+            badge: document.getElementById("sim-badge")?.textContent?.trim() ?? "",
+            pageErrors: globalThis.__simPageErrors ?? [],
+          }));
+          assert.deepEqual(cpuInfo.pageErrors, []);
+          assert.equal(cpuInfo.backend, "cpu");
+          assert.equal(cpuInfo.badge, "CPU 24×40×24");
         } finally {
           await browser.close();
         }

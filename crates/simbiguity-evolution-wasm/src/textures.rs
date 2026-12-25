@@ -37,6 +37,47 @@ pub(crate) fn create_solid_srgb_texture(scene: &mut Scene, linear_rgb: [f64; 3])
     })
 }
 
+/// Bakes a symmetric `64 × 64` sRGB *Biston betularia* peppered wing pattern
+/// (pale ivory wing membrane dappled with irregular charcoal speckles and wavy
+/// dark crosslines). Multiplied by each morph's instance tint, *typica* blends
+/// naturally against lichen bark while *carbonaria* reads velvety melanic.
+#[inline(never)]
+pub(crate) fn create_peppered_moth_wing_texture(scene: &mut Scene, seed: u64) -> TextureId {
+    let size = 64usize;
+    let mut pixels = vec![0u8; size * size * 4];
+    for py in 0..size {
+        let v = py as f32 / size as f32;
+        for px in 0..size {
+            let u = px as f32 / size as f32;
+            let du = (u - 0.5).abs() * 2.0;
+            let sym_x = (du * 31.0) as u64;
+            let mut h = sym_x.wrapping_mul(0x9e37_79b9_7f4a_7c15)
+                ^ (py as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+                ^ seed;
+            h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            let rnd = ((h >> 40) as f32) / 16_777_215.0;
+            let wave = ((v * 18.85 + du * core::f32::consts::TAU).sin()) * 0.05;
+            let b1 = (1.0 - ((du - 0.38 + wave).abs() / 0.065).min(1.0)) * 0.52;
+            let b2 = (1.0 - ((du - 0.72 - wave).abs() / 0.055).min(1.0)) * 0.44;
+            let body = ((0.12 - du) / 0.12).clamp(0.0, 1.0) * 0.30;
+            let speck = if rnd > 0.74 { (rnd - 0.74) * 2.6 } else { 0.0 };
+            let dark = (speck + b1 + b2 + body).clamp(0.0, 0.84);
+            let tone = (242.0 - dark * 195.0) as u8;
+            let idx = (py * size + px) * 4;
+            pixels[idx] = tone;
+            pixels[idx + 1] = tone.saturating_sub(3);
+            pixels[idx + 2] = tone.saturating_sub(9);
+            pixels[idx + 3] = 255;
+        }
+    }
+    scene.add_texture(Texture {
+        width: size as u32,
+        height: size as u32,
+        pixels,
+        srgb: true,
+    })
+}
+
 /// Allocates and bakes a dappled birch or oak woodland canopy foliage texture.
 pub(crate) fn create_foliage_texture(
     scene: &mut Scene,

@@ -21,6 +21,7 @@ impl TriMesh {
     /// edges and 3-way corners meet watertight with `segments` subdivisions
     /// across each 90° round. Falls back to [`TriMesh::cuboid`] when `radius`
     /// is non-positive.
+    #[inline(never)]
     pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> TriMesh {
         let half = size * 0.5;
         let min_half = half.x.min(half.y).min(half.z);

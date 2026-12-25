@@ -410,6 +410,8 @@ pub const COLORCHECKER_PATCHES: [ColorCheckerPatch; COLORCHECKER_PATCH_COUNT] = 
     },
 ];
 
+pub use crate::colorchecker_xrite_data::XRITE_2014_LAB_D50;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -484,6 +486,39 @@ mod tests {
             red.a > 35.0,
             "red patch should have strong +a*, got {}",
             red.a
+        );
+    }
+
+    /// Required acceptance test: CIE 15:2004 illuminant D50 (`Spectrum::d50`)
+    /// matches chromaticity x = 0.3457, y = 0.3585 within ±0.0005, and
+    /// `XRITE_2014_LAB_D50` white reference patch aligns with the Ohta white
+    /// patch evaluated under that D50 illuminant.
+    #[test]
+    fn d50_white_point_matches_cie() {
+        let d50 = Spectrum::d50();
+        assert!(
+            (d50.values[36] - 100.0).abs() < 1e-9,
+            "D50 at 560 nm = {}",
+            d50.values[36]
+        );
+        let (x, y) = simbiguity_colour::cie::light_xyz(&d50).chromaticity();
+        assert!(
+            (x - 0.3457).abs() <= 0.0005,
+            "D50 x = {x} (expected 0.3457 ± 0.0005)"
+        );
+        assert!(
+            (y - 0.3585).abs() <= 0.0005,
+            "D50 y = {y} (expected 0.3585 ± 0.0005)"
+        );
+
+        let ohta_white =
+            lab_under(&COLORCHECKER_PATCHES[18].spectrum(), &d50).expect("valid D50 white lab");
+        let [xrite_l, _, _] = XRITE_2014_LAB_D50[18];
+        assert!(
+            (ohta_white.l - xrite_l).abs() < 2.0,
+            "D50 white patch L* ({:.2}) should align with XRITE_2014_LAB_D50 ({:.2})",
+            ohta_white.l,
+            xrite_l
         );
     }
 }

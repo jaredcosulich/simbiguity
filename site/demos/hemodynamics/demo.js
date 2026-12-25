@@ -1,4 +1,5 @@
 import { loadHemodynamics } from "../../js/engines/hemodynamics.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import {
   buildNeuralDrive,
   COMPLIANT_COMPLIANCE,
@@ -214,6 +215,7 @@ async function main() {
     engine = await loadHemodynamics();
     setStatus("");
     renderAll();
+    markReadyAfterFirstFrame();
   } catch (err) {
     setStatus(`Could not load hemodynamics WebAssembly bridge: ${err.message}`, true);
     console.error(err);

@@ -13,9 +13,9 @@ struct FragOut {
 
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
-  if (ud.u_foliage.x > 0.0) {
+  if (u.u_foliage.x > 0.0) {
     let uv = in.v_uv * ud.u_uvScale.xy + ud.u_triplanar.xy;
-    if (textureSample(t_albedo, s_linear_repeat, uv).a < ud.u_foliage.x) {
+    if (textureSample(t_albedo, s_linear_repeat, uv).a < u.u_foliage.x) {
       discard;
     }
   }

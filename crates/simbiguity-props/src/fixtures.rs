@@ -5,7 +5,11 @@ use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_at, append_bevel_box, append_bevel_box_tf, append_bevel_boxes_f32, append_cyl_rot,
+    append_transformed, bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError,
+    PropPart,
+};
 
 /// A ceiling pendant lamp hanging down from `y = 0` (ceiling rose) to
 /// `y = -drop_length`, with a brass ceiling rose, down-rod, turned gallery,
@@ -26,7 +30,7 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     let shade_centre_y = -drop_length + shade_h * 0.5;
 
     let mut brass = TriMesh::default();
-    const ROSE_PROFILE: &[[f64; 2]] = &[
+    const ROSE_PROFILE: &[[f32; 2]] = &[
         [0.0, -0.040],
         [0.018, -0.040],
         [0.024, -0.025],
@@ -34,43 +38,42 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
         [0.068, 0.0],
         [0.0, 0.0],
     ];
-    brass.append(&TriMesh::lathe(ROSE_PROFILE, 16));
+    brass.append(&crate::lathe_f32(ROSE_PROFILE, 16));
     // Slender brass suspension rod touching the ceiling rose and lamp gallery.
     let rod_len = (drop_length - shade_h * 0.45).max(0.05);
-    brass.append(
-        &TriMesh::cylinder(0.007, rod_len, 10).transformed(&Transform::from_position(Vec3::new(
-            0.0,
-            -rod_len * 0.5,
-            0.0,
-        ))),
+    append_at(
+        &mut brass,
+        &TriMesh::cylinder(0.007, rod_len, 10),
+        Vec3::new(0.0, -rod_len * 0.5, 0.0),
     );
     // Lamp gallery collar + spider arms connecting rod to shade rim.
     let gallery_y = shade_centre_y + shade_h * 0.24;
-    const GALLERY_PROFILE: &[[f64; 2]] = &[
+    const GALLERY_PROFILE: &[[f32; 2]] = &[
         [0.0, -0.028],
         [0.028, -0.028],
         [0.032, 0.0],
         [0.020, 0.028],
         [0.0, 0.028],
     ];
-    brass.append(
-        &TriMesh::lathe(GALLERY_PROFILE, 14)
-            .transformed(&Transform::from_position(Vec3::new(0.0, gallery_y, 0.0))),
+    append_at(
+        &mut brass,
+        &crate::lathe_f32(GALLERY_PROFILE, 14),
+        Vec3::new(0.0, gallery_y, 0.0),
     );
     for k in 0..3 {
         let ang = core::f64::consts::TAU * (k as f64) / 3.0;
-        let arm = bevel_box(
+        append_bevel_box_tf(
+            &mut brass,
             Vec3::new(shade_r_top * 0.5, 0.0, 0.0),
             Vec3::new(shade_r_top, 0.006, 0.006),
             0.001,
             2,
-        )
-        .transformed(&Transform {
-            position: Vec3::new(0.0, gallery_y + 0.02, 0.0),
-            rotation: Quat::from_axis_angle(Vec3::Y, ang),
-            ..Transform::IDENTITY
-        });
-        brass.append(&arm);
+            &Transform {
+                position: Vec3::new(0.0, gallery_y + 0.02, 0.0),
+                rotation: Quat::from_axis_angle(Vec3::Y, ang),
+                ..Transform::IDENTITY
+            },
+        );
     }
 
     // Thick-walled lathed drum shade (both outer and inner walls so it is solid).
@@ -96,12 +99,7 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     )));
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        brass,
-        "brass",
-        Finish::Polished,
-        imp.wear_seed,
-    ));
+    prop.push_mesh(brass, "brass", Finish::Polished, imp.wear_seed);
     prop.push_part(
         PropPart::new(shade, "linen", Finish::Raw, imp.wear_seed.wrapping_add(3))
             .with_tint(if lit {
@@ -175,7 +173,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
     let imp = Imperfection::from_seed(seed, 0.05, 0.008, 0.0);
 
     // Turned brass base + stem + finial up to y = 0.465.
-    const LAMP_BRASS_PROFILE: &[[f64; 2]] = &[
+    const LAMP_BRASS_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.088, 0.0],
         [0.088, 0.012],
@@ -190,7 +188,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
         [0.018, 0.455],
         [0.0, 0.468],
     ];
-    let brass = TriMesh::lathe(LAMP_BRASS_PROFILE, 18);
+    let brass = crate::lathe_f32(LAMP_BRASS_PROFILE, 18);
 
     const LINEN_SHADE_PROFILE: &[[f64; 2]] = &[
         [0.125, 0.265],
@@ -199,7 +197,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
         [0.080, 0.440],
         [0.125, 0.265],
     ];
-    const GLASS_SHADE_PROFILE: &[[f64; 2]] = &[
+    const GLASS_SHADE_PROFILE: &[[f32; 2]] = &[
         [0.132, 0.268],
         [0.140, 0.272],
         [0.128, 0.340],
@@ -223,7 +221,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
             if lit { 4.2 } else { 0.0 },
         ),
         DeskLampShade::GreenCasedGlass => (
-            TriMesh::lathe(GLASS_SHADE_PROFILE, 22),
+            crate::lathe_f32(GLASS_SHADE_PROFILE, 22),
             "glass",
             Finish::Polished,
             if lit {
@@ -239,12 +237,7 @@ pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
         .transformed(&Transform::from_position(Vec3::new(0.0, 0.34, 0.0)));
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        brass,
-        "brass",
-        Finish::Polished,
-        imp.wear_seed,
-    ));
+    prop.push_mesh(brass, "brass", Finish::Polished, imp.wear_seed);
     prop.push_part(
         PropPart::new(
             shade,
@@ -283,34 +276,30 @@ pub fn light_switch(seed: u64) -> Prop {
         2,
     );
     // Small brass toggle collar & tilted toggle lever.
-    brass.append(
-        &TriMesh::bevelled_cylinder(0.009, 0.006, 0.001, 10, 2).transformed(&Transform {
+    append_transformed(
+        &mut brass,
+        &crate::bevel_cyl(0.009, 0.006, 0.001, 10),
+        &Transform {
             position: Vec3::new(0.0, 0.0, 0.010),
             rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
             ..Transform::IDENTITY
-        }),
+        },
     );
-    brass.append(
-        &bevel_box(
-            Vec3::new(0.0, 0.003, 0.018),
-            Vec3::new(0.008, 0.018, 0.014),
-            0.0015,
-            2,
-        )
-        .transformed(&Transform {
+    append_bevel_box_tf(
+        &mut brass,
+        Vec3::new(0.0, 0.003, 0.018),
+        Vec3::new(0.008, 0.018, 0.014),
+        0.0015,
+        2,
+        &Transform {
             position: Vec3::ZERO,
             rotation: Quat::from_axis_angle(Vec3::X, -0.22),
             ..Transform::IDENTITY
-        }),
+        },
     );
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        brass,
-        "brass",
-        Finish::Polished,
-        imp.wear_seed,
-    ));
+    prop.push_mesh(brass, "brass", Finish::Polished, imp.wear_seed);
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.0, 0.010),
         Vec3::new(0.086, 0.086, 0.020),
@@ -329,41 +318,28 @@ pub fn power_socket(seed: u64) -> Prop {
         2,
     );
     let mut inserts = TriMesh::default();
-    for sx in [-0.036, 0.036] {
+    for sx in [-0.036_f32, 0.036] {
         // Three rectangular pin apertures represented by dark slate/iron recess pads.
-        inserts.append(&bevel_box(
-            Vec3::new(sx, 0.012, 0.0095),
-            Vec3::new(0.006, 0.010, 0.003),
+        append_bevel_boxes_f32(
+            &mut inserts,
+            &[
+                ([sx, 0.012, 0.0095], [0.006, 0.010, 0.003]),
+                ([sx - 0.012, -0.008, 0.0095], [0.009, 0.006, 0.003]),
+                ([sx + 0.012, -0.008, 0.0095], [0.009, 0.006, 0.003]),
+            ],
             0.0005,
             1,
-        ));
-        inserts.append(&bevel_box(
-            Vec3::new(sx - 0.012, -0.008, 0.0095),
-            Vec3::new(0.009, 0.006, 0.003),
-            0.0005,
-            1,
-        ));
-        inserts.append(&bevel_box(
-            Vec3::new(sx + 0.012, -0.008, 0.0095),
-            Vec3::new(0.009, 0.006, 0.003),
-            0.0005,
-            1,
-        ));
+        );
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        plate,
-        "brass",
-        Finish::Polished,
-        imp.wear_seed,
-    ));
-    prop.push_part(PropPart::new(
+    prop.push_mesh(plate, "brass", Finish::Polished, imp.wear_seed);
+    prop.push_mesh(
         inserts,
         "cast-iron",
         Finish::Raw,
         imp.wear_seed.wrapping_add(1),
-    ));
+    );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.0, 0.006),
         Vec3::new(0.146, 0.086, 0.012),
@@ -390,83 +366,87 @@ pub fn radiator(sections: usize, height: f64, seed: u64) -> Result<Prop, PropErr
     let span = (sections as f64 - 1.0) * pitch;
 
     let mut iron = TriMesh::default();
+    let (fhf, bhf, df, hf) = (foot_h as f32, body_h as f32, depth as f32, height as f32);
     for i in 0..sections {
         let x = -span * 0.5 + (i as f64) * pitch;
+        let xf = x as f32;
         // Two front/back columns per section connected by top and bottom arches.
-        for sz in [-depth * 0.28, depth * 0.28] {
-            iron.append(&bevel_box(
-                Vec3::new(x, foot_h + body_h * 0.5, sz),
-                Vec3::new(0.036, body_h, 0.044),
-                0.008,
-                2,
-            ));
-        }
-        iron.append(&bevel_box(
-            Vec3::new(x, height - 0.045, 0.0),
-            Vec3::new(0.034, 0.052, depth * 0.90),
+        append_bevel_boxes_f32(
+            &mut iron,
+            &[
+                ([xf, fhf + bhf * 0.5, -df * 0.28], [0.036, bhf, 0.044]),
+                ([xf, fhf + bhf * 0.5, df * 0.28], [0.036, bhf, 0.044]),
+                ([xf, hf - 0.045, 0.0], [0.034, 0.052, df * 0.90]),
+                ([xf, fhf + 0.045, 0.0], [0.034, 0.052, df * 0.90]),
+            ],
             0.008,
             2,
-        ));
-        iron.append(&bevel_box(
-            Vec3::new(x, foot_h + 0.045, 0.0),
-            Vec3::new(0.034, 0.052, depth * 0.90),
-            0.008,
-            2,
-        ));
+        );
         // End sections extend down as cast-iron feet touching y = 0.
         if i == 0 || i == sections - 1 {
-            iron.append(&bevel_box(
+            append_bevel_box(
+                &mut iron,
                 Vec3::new(x, foot_h * 0.5 + 0.01, 0.0),
                 Vec3::new(0.040, foot_h + 0.02, depth * 0.95),
                 0.006,
                 2,
-            ));
+            );
         }
     }
     // Horizontal tie manifolds running through all sections.
     for my in [foot_h + 0.045, height - 0.045] {
-        iron.append(
-            &TriMesh::cylinder(0.022, span + 0.06, 12).transformed(&Transform {
-                position: Vec3::new(0.0, my, 0.0),
-                rotation: Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2),
-                ..Transform::IDENTITY
-            }),
+        append_cyl_rot(
+            &mut iron,
+            0.022,
+            span + 0.06,
+            12,
+            Vec3::new(0.0, my, 0.0),
+            Vec3::Z,
+            core::f64::consts::FRAC_PI_2,
         );
     }
 
     // Brass inlet valve and handwheel on the +X lower boss.
     let valve_x = span * 0.5 + 0.055;
     let valve_y = foot_h + 0.045;
-    let mut brass = TriMesh::cylinder(0.016, 0.055, 10).transformed(&Transform {
-        position: Vec3::new(valve_x - 0.01, valve_y, 0.0),
-        rotation: Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2),
-        ..Transform::IDENTITY
-    });
-    brass.append(
-        &TriMesh::lathe(
-            &[
-                [0.0, 0.0],
-                [0.010, 0.0],
-                [0.010, 0.035],
-                [0.028, 0.040],
-                [0.028, 0.050],
-                [0.0, 0.052],
-            ],
-            12,
-        )
-        .transformed(&Transform::from_position(Vec3::new(valve_x, valve_y, 0.0))),
+    let mut brass = TriMesh::default();
+    append_cyl_rot(
+        &mut brass,
+        0.016,
+        0.055,
+        10,
+        Vec3::new(valve_x - 0.01, valve_y, 0.0),
+        Vec3::Z,
+        core::f64::consts::FRAC_PI_2,
+    );
+    const VALVE: &[[f32; 2]] = &[
+        [0.0, 0.0],
+        [0.010, 0.0],
+        [0.010, 0.035],
+        [0.028, 0.040],
+        [0.028, 0.050],
+        [0.0, 0.052],
+    ];
+    append_at(
+        &mut brass,
+        &crate::lathe_f32(VALVE, 12),
+        Vec3::new(valve_x, valve_y, 0.0),
     );
 
     let mut prop = Prop::new();
-    prop.push_part(
-        PropPart::new(iron, "cast-iron", Finish::Raw, imp.wear_seed).with_tint([0.32, 0.34, 0.36]),
+    prop.push_mesh_tinted(
+        iron,
+        "cast-iron",
+        Finish::Raw,
+        imp.wear_seed,
+        [0.32, 0.34, 0.36],
     );
-    prop.push_part(PropPart::new(
+    prop.push_mesh(
         brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(1),
-    ));
+    );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, height * 0.5, 0.0),
         Vec3::new(span + 0.11, height, depth),

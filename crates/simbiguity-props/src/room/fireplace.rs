@@ -4,13 +4,16 @@
 use simbiguity_core::Rng;
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_materials::Finish;
-use simbiguity_math::{Quat, Vec3};
+use simbiguity_math::Vec3;
 
 use crate::dimensions::{
     FIREPLACE_DEPTH, FIREPLACE_HEIGHT, FIREPLACE_OPENING_HEIGHT, FIREPLACE_OPENING_WIDTH,
     FIREPLACE_WIDTH, POKER_LENGTH,
 };
-use crate::{append_bevel_boxes, bevel_box, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_at, append_bevel_box, append_cyl_rot, bevel_box, push_colliders_cs_f32, ConvexPart,
+    Imperfection, Prop, PropError,
+};
 
 /// A period bedroom fireplace assembly resting on `y = 0` (facing `+Z`):
 /// surround and mantel shelf, slate hearth, cast-iron register grate,
@@ -90,44 +93,81 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
 
     // 2. Walnut chimneypiece surround, jamb pilasters, frieze, corbels and swept mantel moulding.
     let mut wood = TriMesh::default();
-    const WOOD_BOXES: &[([f64; 3], [f64; 3])] = &[
-        ([-JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
-        ([JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
+    const WOOD_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [-JAMB_X, HEARTH_H + 0.075, JAMB_Z + 0.012],
-            [JAMB_W + 0.014, 0.15, JAMB_D + 0.016],
+            [-JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
         ),
         (
-            [JAMB_X, HEARTH_H + 0.075, JAMB_Z + 0.012],
-            [JAMB_W + 0.014, 0.15, JAMB_D + 0.016],
+            [JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
         ),
         (
-            [-JAMB_X, FRIEZE_Y0 * 0.5 + 0.06, Z_BACK + JAMB_D + 0.008],
-            [JAMB_W * 0.56, OPEN_H - 0.16, 0.016],
+            [
+                -JAMB_X as f32,
+                (HEARTH_H + 0.075) as f32,
+                (JAMB_Z + 0.012) as f32,
+            ],
+            [(JAMB_W + 0.014) as f32, 0.15, (JAMB_D + 0.016) as f32],
         ),
         (
-            [JAMB_X, FRIEZE_Y0 * 0.5 + 0.06, Z_BACK + JAMB_D + 0.008],
-            [JAMB_W * 0.56, OPEN_H - 0.16, 0.016],
+            [
+                JAMB_X as f32,
+                (HEARTH_H + 0.075) as f32,
+                (JAMB_Z + 0.012) as f32,
+            ],
+            [(JAMB_W + 0.014) as f32, 0.15, (JAMB_D + 0.016) as f32],
         ),
-        ([0.0, FRIEZE_YC, JAMB_Z], [SURROUND_W, FRIEZE_H, JAMB_D]),
         (
-            [0.0, FRIEZE_YC, Z_BACK + JAMB_D + 0.008],
-            [OPEN_W + 0.08, FRIEZE_H * 0.58, 0.016],
+            [
+                -JAMB_X as f32,
+                (FRIEZE_Y0 * 0.5 + 0.06) as f32,
+                (Z_BACK + JAMB_D + 0.008) as f32,
+            ],
+            [(JAMB_W * 0.56) as f32, (OPEN_H - 0.16) as f32, 0.016],
         ),
         (
-            [-JAMB_X, H - SHELF_T - 0.075, Z_BACK + JAMB_D + 0.022],
+            [
+                JAMB_X as f32,
+                (FRIEZE_Y0 * 0.5 + 0.06) as f32,
+                (Z_BACK + JAMB_D + 0.008) as f32,
+            ],
+            [(JAMB_W * 0.56) as f32, (OPEN_H - 0.16) as f32, 0.016],
+        ),
+        (
+            [0.0, FRIEZE_YC as f32, JAMB_Z as f32],
+            [SURROUND_W as f32, FRIEZE_H as f32, JAMB_D as f32],
+        ),
+        (
+            [0.0, FRIEZE_YC as f32, (Z_BACK + JAMB_D + 0.008) as f32],
+            [(OPEN_W + 0.08) as f32, (FRIEZE_H * 0.58) as f32, 0.016],
+        ),
+        (
+            [
+                -JAMB_X as f32,
+                (H - SHELF_T - 0.075) as f32,
+                (Z_BACK + JAMB_D + 0.022) as f32,
+            ],
             [0.064, 0.13, 0.048],
         ),
         (
-            [JAMB_X, H - SHELF_T - 0.075, Z_BACK + JAMB_D + 0.022],
+            [
+                JAMB_X as f32,
+                (H - SHELF_T - 0.075) as f32,
+                (Z_BACK + JAMB_D + 0.022) as f32,
+            ],
             [0.064, 0.13, 0.048],
         ),
         (
-            [0.0, H - SHELF_T * 0.5, Z_BACK + (JAMB_D + 0.056) * 0.5],
-            [W, SHELF_T, JAMB_D + 0.056],
+            [
+                0.0,
+                (H - SHELF_T * 0.5) as f32,
+                (Z_BACK + (JAMB_D + 0.056) * 0.5) as f32,
+            ],
+            [W as f32, SHELF_T as f32, (JAMB_D + 0.056) as f32],
         ),
     ];
-    append_bevel_boxes(&mut wood, WOOD_BOXES, 0.003, 2);
+    crate::append_bevel_boxes_f32(&mut wood, WOOD_BOXES, 0.003, 2);
     // Swept ogee bed-moulding tucked beneath the mantel shelf front and sides.
     const OGEE_PROFILE: &[[f64; 2]] = &[
         [-0.012, -0.014],
@@ -146,91 +186,123 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
 
     // 3. Cast-iron register frame, fireback, fire cheeks, coal basket grate and fender kerb.
     let mut iron = TriMesh::default();
-    const IRON_BOXES: &[([f64; 3], [f64; 3])] = &[
+    const IRON_BOXES: &[([f32; 3], [f32; 3])] = &[
         (
-            [-(OPEN_W * 0.5 - 0.024), HEARTH_H + OPEN_H * 0.5, PLATE_Z],
-            [0.048, OPEN_H, 0.022],
+            [
+                -(OPEN_W * 0.5 - 0.024) as f32,
+                (HEARTH_H + OPEN_H * 0.5) as f32,
+                PLATE_Z as f32,
+            ],
+            [0.048, OPEN_H as f32, 0.022],
         ),
         (
-            [OPEN_W * 0.5 - 0.024, HEARTH_H + OPEN_H * 0.5, PLATE_Z],
-            [0.048, OPEN_H, 0.022],
+            [
+                (OPEN_W * 0.5 - 0.024) as f32,
+                (HEARTH_H + OPEN_H * 0.5) as f32,
+                PLATE_Z as f32,
+            ],
+            [0.048, OPEN_H as f32, 0.022],
         ),
         (
-            [0.0, HEARTH_H + OPEN_H - 0.042, PLATE_Z],
-            [OPEN_W, 0.084, 0.022],
+            [0.0, (HEARTH_H + OPEN_H - 0.042) as f32, PLATE_Z as f32],
+            [OPEN_W as f32, 0.084, 0.022],
         ),
         (
-            [0.0, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.014],
-            [FIREBOX_W + 0.04, FIREBOX_H, 0.024],
+            [
+                0.0,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.014) as f32,
+            ],
+            [(FIREBOX_W + 0.04) as f32, FIREBOX_H as f32, 0.024],
         ),
         (
-            [-CHEEK_X, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.085],
-            [0.024, FIREBOX_H, 0.15],
+            [
+                -CHEEK_X as f32,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.085) as f32,
+            ],
+            [0.024, FIREBOX_H as f32, 0.15],
         ),
         (
-            [CHEEK_X, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.085],
-            [0.024, FIREBOX_H, 0.15],
+            [
+                CHEEK_X as f32,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.085) as f32,
+            ],
+            [0.024, FIREBOX_H as f32, 0.15],
         ),
         (
-            [-0.155, HEARTH_H + 0.145, Z_BACK + 0.125],
+            [-0.155, (HEARTH_H + 0.145) as f32, (Z_BACK + 0.125) as f32],
             [0.018, 0.16, 0.13],
         ),
         (
-            [0.155, HEARTH_H + 0.145, Z_BACK + 0.125],
+            [0.155, (HEARTH_H + 0.145) as f32, (Z_BACK + 0.125) as f32],
             [0.018, 0.16, 0.13],
         ),
         (
-            [-0.150, HEARTH_H + 0.042, Z_BACK + 0.178],
+            [-0.150, (HEARTH_H + 0.042) as f32, (Z_BACK + 0.178) as f32],
             [0.024, 0.084, 0.024],
         ),
         (
-            [0.150, HEARTH_H + 0.042, Z_BACK + 0.178],
+            [0.150, (HEARTH_H + 0.042) as f32, (Z_BACK + 0.178) as f32],
             [0.024, 0.084, 0.024],
         ),
         (
-            [0.0, HEARTH_H + 0.036, Z_BACK + 0.168],
+            [0.0, (HEARTH_H + 0.036) as f32, (Z_BACK + 0.168) as f32],
             [0.30, 0.068, 0.014],
         ),
         (
-            [-0.02, HEARTH_H + 0.026, Z_FRONT - 0.024],
-            [HEARTH_W - 0.036, 0.052, 0.036],
+            [-0.02, (HEARTH_H + 0.026) as f32, (Z_FRONT - 0.024) as f32],
+            [(HEARTH_W - 0.036) as f32, 0.052, 0.036],
         ),
         (
-            [-0.02 - (HEARTH_W * 0.5 - 0.032), HEARTH_H + 0.026, 0.075],
+            [
+                (-0.02 - (HEARTH_W * 0.5 - 0.032)) as f32,
+                (HEARTH_H + 0.026) as f32,
+                0.075,
+            ],
             [0.036, 0.052, 0.17],
         ),
         (
-            [-0.02 + (HEARTH_W * 0.5 - 0.032), HEARTH_H + 0.026, 0.075],
+            [
+                (-0.02 + (HEARTH_W * 0.5 - 0.032)) as f32,
+                (HEARTH_H + 0.026) as f32,
+                0.075,
+            ],
             [0.036, 0.052, 0.17],
         ),
     ];
-    append_bevel_boxes(&mut iron, IRON_BOXES, 0.002, 2);
+    crate::append_bevel_boxes_f32(&mut iron, IRON_BOXES, 0.002, 2);
     // Horizontal front basket grate bars (5 bars) and bottom coal-bed bars (5 bars).
     for i in 0..5 {
         let gy = HEARTH_H + 0.095 + (i as f64) * 0.032;
-        iron.append(&bevel_box(
+        append_bevel_box(
+            &mut iron,
             Vec3::new(0.0, gy, Z_BACK + 0.186),
             Vec3::new(0.32, 0.013, 0.014),
             0.002,
             1,
-        ));
+        );
         let gz = Z_BACK + 0.068 + (i as f64) * 0.026;
-        iron.append(&bevel_box(
+        append_bevel_box(
+            &mut iron,
             Vec3::new(0.0, HEARTH_H + 0.088, gz),
             Vec3::new(0.31, 0.012, 0.013),
             0.002,
             1,
-        ));
+        );
     }
 
     // 4. Brass fender rail and turned corner finials.
     let mut brass = TriMesh::default();
-    brass.append(
-        &TriMesh::cylinder(0.007, FENDER_RX - FENDER_LX, 10).transformed(&Transform {
-            position: Vec3::new(-0.02, RAIL_Y, FENDER_FZ),
-            rotation: Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        }),
+    append_cyl_rot(
+        &mut brass,
+        0.007,
+        FENDER_RX - FENDER_LX,
+        10,
+        Vec3::new(-0.02, RAIL_Y, FENDER_FZ),
+        Vec3::Z,
+        core::f64::consts::FRAC_PI_2,
     );
     let finial = TriMesh::lathe(
         &[
@@ -245,116 +317,135 @@ pub fn fireplace(seed: u64) -> Result<Fireplace, PropError> {
         12,
     );
     for fx in [FENDER_LX, FENDER_RX] {
-        brass.append(&finial.transformed(&Transform::from_position(Vec3::new(
-            fx,
-            HEARTH_H + 0.050,
-            FENDER_FZ,
-        ))));
+        append_at(
+            &mut brass,
+            &finial,
+            Vec3::new(fx, HEARTH_H + 0.050, FENDER_FZ),
+        );
     }
 
     let mut surround = Prop::new();
-    surround.push_part(
-        PropPart::new(hearth, "slate", Finish::Raw, imp.wear_seed).with_tint([0.36, 0.38, 0.42]),
+    surround.push_mesh_tinted(
+        hearth,
+        "slate",
+        Finish::Raw,
+        imp.wear_seed,
+        [0.36, 0.38, 0.42],
     );
-    surround.push_part(
-        PropPart::new(
-            wood,
-            "walnut",
-            Finish::Varnished,
-            imp.wear_seed.wrapping_add(1),
-        )
-        .with_tint(wood_tint),
+    surround.push_mesh_tinted(
+        wood,
+        "walnut",
+        Finish::Varnished,
+        imp.wear_seed.wrapping_add(1),
+        wood_tint,
     );
-    surround.push_part(
-        PropPart::new(
-            iron,
-            "cast-iron",
-            Finish::Raw,
-            imp.wear_seed.wrapping_add(2),
-        )
-        .with_tint([0.24, 0.25, 0.27]),
+    surround.push_mesh_tinted(
+        iron,
+        "cast-iron",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(2),
+        [0.24, 0.25, 0.27],
     );
-    surround.push_part(PropPart::new(
+    surround.push_mesh(
         brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(3),
-    ));
+    );
 
     // Separate surround convex colliders leaving the firebox cavity open.
-    const COLLIDERS: &[([f64; 3], [f64; 3])] = &[
-        ([-0.02, HEARTH_H * 0.5, 0.0], [HEARTH_W, HEARTH_H, D]),
-        ([-JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
-        ([JAMB_X, JAMB_YC, JAMB_Z], [JAMB_W, JAMB_H, JAMB_D]),
+    const COLLIDERS: &[([f32; 3], [f32; 3])] = &[
         (
-            [0.0, FRIEZE_Y0 + (H - FRIEZE_Y0) * 0.5, JAMB_Z + 0.02],
-            [W, H - FRIEZE_Y0, JAMB_D + 0.05],
+            [-0.02, (HEARTH_H * 0.5) as f32, 0.0],
+            [HEARTH_W as f32, HEARTH_H as f32, D as f32],
         ),
         (
-            [0.0, HEARTH_H + FIREBOX_H * 0.5, Z_BACK + 0.015],
-            [OPEN_W, FIREBOX_H, 0.03],
+            [-JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
         ),
-        ([0.0, HEARTH_H + 0.14, Z_BACK + 0.125], [0.34, 0.24, 0.14]),
-        ([-0.02, HEARTH_H + 0.05, FENDER_FZ], [HEARTH_W, 0.10, 0.045]),
+        (
+            [JAMB_X as f32, JAMB_YC as f32, JAMB_Z as f32],
+            [JAMB_W as f32, JAMB_H as f32, JAMB_D as f32],
+        ),
+        (
+            [
+                0.0,
+                (FRIEZE_Y0 + (H - FRIEZE_Y0) * 0.5) as f32,
+                (JAMB_Z + 0.02) as f32,
+            ],
+            [W as f32, (H - FRIEZE_Y0) as f32, (JAMB_D + 0.05) as f32],
+        ),
+        (
+            [
+                0.0,
+                (HEARTH_H + FIREBOX_H * 0.5) as f32,
+                (Z_BACK + 0.015) as f32,
+            ],
+            [OPEN_W as f32, FIREBOX_H as f32, 0.03],
+        ),
+        (
+            [0.0, (HEARTH_H + 0.14) as f32, (Z_BACK + 0.125) as f32],
+            [0.34, 0.24, 0.14],
+        ),
+        (
+            [-0.02, (HEARTH_H + 0.05) as f32, FENDER_FZ as f32],
+            [HEARTH_W as f32, 0.10, 0.045],
+        ),
     ];
-    for &(c, s) in COLLIDERS {
-        surround.push_collider(ConvexPart::from_centre_size(
-            Vec3::new(c[0], c[1], c[2]),
-            Vec3::new(s[0], s[1], s[2]),
-        ));
-    }
+    push_colliders_cs_f32(&mut surround, COLLIDERS);
 
     // 5. Removable cast-iron fire poker with turned brass pommel resting on y = 0.
     let poker_pos = Vec3::new(W * 0.5 - 0.034, 0.0, 0.10);
     const GRIP_Y: f64 = POKER_LENGTH - 0.115;
-    let grip_y = GRIP_Y;
-    const POKER_PROFILE: &[[f64; 2]] = &[
+    const POKER_PROFILE: &[[f32; 2]] = &[
         [0.0, 0.0],
         [0.004, 0.0],
         [0.006, 0.035],
-        [0.0055, GRIP_Y - 0.018],
-        [0.011, GRIP_Y - 0.008],
-        [0.007, GRIP_Y],
-        [0.0, GRIP_Y],
+        [0.0055, (GRIP_Y - 0.018) as f32],
+        [0.011, (GRIP_Y - 0.008) as f32],
+        [0.007, GRIP_Y as f32],
+        [0.0, GRIP_Y as f32],
     ];
-    let mut poker_iron = TriMesh::lathe(POKER_PROFILE, 12);
+    let mut poker_iron = crate::lathe_f32(POKER_PROFILE, 12);
     // Forged stoking hook lug near the poker tip.
-    poker_iron.append(&bevel_box(
+    append_bevel_box(
+        &mut poker_iron,
         Vec3::new(-0.014, 0.055, 0.0),
         Vec3::new(0.024, 0.010, 0.008),
         0.002,
         1,
-    ));
-    let poker_brass = TriMesh::lathe(
+    );
+    let fs = finial_swell as f32;
+    let gy = GRIP_Y as f32;
+    let pl = POKER_LENGTH as f32;
+    let poker_brass = crate::lathe_f32(
         &[
-            [0.0, grip_y],
-            [0.009, grip_y],
-            [0.013 * finial_swell, grip_y + 0.012],
-            [0.009, grip_y + 0.024],
-            [0.010, grip_y + 0.082],
-            [0.016 * finial_swell, grip_y + 0.098],
-            [0.014 * finial_swell, POKER_LENGTH - 0.006],
-            [0.0, POKER_LENGTH],
+            [0.0, gy],
+            [0.009, gy],
+            [0.013 * fs, gy + 0.012],
+            [0.009, gy + 0.024],
+            [0.010, gy + 0.082],
+            [0.016 * fs, gy + 0.098],
+            [0.014 * fs, pl - 0.006],
+            [0.0, pl],
         ],
         12,
     );
     let poker_tf = Transform::from_position(poker_pos);
     let mut poker = Prop::new();
-    poker.push_part(
-        PropPart::new(
-            poker_iron.transformed(&poker_tf),
-            "cast-iron",
-            Finish::Raw,
-            imp.wear_seed.wrapping_add(5),
-        )
-        .with_tint([0.24, 0.25, 0.27]),
+    poker.push_mesh_tinted(
+        poker_iron.transformed(&poker_tf),
+        "cast-iron",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(5),
+        [0.24, 0.25, 0.27],
     );
-    poker.push_part(PropPart::new(
+    poker.push_mesh(
         poker_brass.transformed(&poker_tf),
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(6),
-    ));
+    );
     poker.push_collider(ConvexPart::from_centre_size(
         poker_pos + Vec3::new(0.0, POKER_LENGTH * 0.5, 0.0),
         Vec3::new(0.042, POKER_LENGTH, 0.034),

@@ -22,10 +22,13 @@
 //! changed, so resizing the canvas resizes the targets on the very next
 //! frame and nothing else costs anything.
 
-use crate::bloom::{half, LEVELS};
-use crate::camera::PhysicalCamera;
+use crate::bloom::LEVELS;
+use crate::camera::{ExposureMode, PhysicalCamera};
 use crate::clouds::CloudFrame;
 use crate::commands::{Blend, CommandBuffer, Cull, Program, TargetFormat, Uniform};
+use crate::lens_glare::{pack_glare_uniform, LensPreset};
+use crate::media::{Froxels, FROXEL_ATLAS_HEIGHT, FROXEL_ATLAS_WIDTH};
+use crate::media_temporal::FroxelFrame;
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
 use crate::tonemap::GradingPreset;
 
@@ -110,6 +113,35 @@ pub const DOF_BOKEH_TARGET: u32 = 40;
 /// Full-resolution HDR target holding the depth-of-field composited scene light.
 pub const DOF_LIT_TARGET: u32 = 41;
 
+/// Quarter-resolution HDR target [`Program::Glare`] writes: the bloom halo
+/// (`U1`) redistributed with internal coating ghosts (`D2`) and aperture-blade
+/// diffraction starbursts (`D3`).
+pub const GLARE_TARGET: u32 = 43;
+
+/// First ping-pong 8 × 8 tiled RGBA16F froxel injection atlas (`1280 × 720`)
+/// written by [`Program::AirInject`] on even frames.
+pub const AIR_FROXEL_TARGET_A: u32 = 44;
+
+/// Second ping-pong 8 × 8 tiled RGBA16F froxel injection atlas (`1280 × 720`)
+/// written by [`Program::AirInject`] on odd frames.
+pub const AIR_FROXEL_TARGET_B: u32 = 45;
+
+/// The two ping-pong froxel injection targets read/written by [`Program::AirInject`].
+pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_FROXEL_TARGET_B];
+
+/// Integrated 8 × 8 tiled RGBA16F froxel atlas (`1280 × 720`) holding
+/// front-to-back accumulated in-scatter (rgb) and local transmittance (a),
+/// written by [`Program::AirIntegrate`] and sampled by [`Program::Air`].
+pub const AIR_INTEGRATED_TARGET: u32 = 46;
+
+/// 2D light-space sun caustic transmittance-ratio map (`CAUSTIC_MAP_SIZE²`,
+/// `rgba16float`) built by [`crate::commands::Command::BuildCausticMap`] and
+/// bound via [`crate::commands::Command::BindCausticMap`].
+pub const CAUSTIC_MAP_TARGET: u32 = 44;
+
+/// Default live WebGPU resolution (texels per side) of [`CAUSTIC_MAP_TARGET`].
+pub const CAUSTIC_MAP_SIZE: u32 = 512;
+
 /// Tile edge size in pixels for the motion-blur tile-maximum pass.
 pub const VELOCITY_TILE_SIZE: u32 = 16;
 
@@ -164,6 +196,9 @@ pub struct CameraPost {
     pub vignette: bool,
     /// Enables deterministic luminance-dependent ISO grain.
     pub grain: bool,
+    /// Fraction of `post.bloom` redirected from the soft halo into starburst
+    /// and ghosts (`0.0` = off, `0..=1`).
+    pub glare_share: f32,
     /// Subtle lateral chromatic aberration strength (`0.0` = off).
     pub chromatic_aberration: f32,
     /// 32³ 3D colour-grading LUT preset applied after tone mapping.
@@ -183,6 +218,7 @@ impl Default for CameraPost {
 
 impl CameraPost {
     /// All physical camera lens/sensor effects switched off.
+    #[inline(never)]
     pub fn off() -> CameraPost {
         CameraPost {
             enabled: false,
@@ -191,6 +227,7 @@ impl CameraPost {
             motion_blur: false,
             vignette: false,
             grain: false,
+            glare_share: 0.0,
             chromatic_aberration: 0.0,
             grading: GradingPreset::Neutral,
             frame_dt_s: 1.0 / 60.0,
@@ -198,20 +235,20 @@ impl CameraPost {
         }
     }
 
-    /// Tasteful realistic camera defaults (f/8, 1/60 s, ISO 100, neutral LUT).
+    /// Tasteful realistic camera defaults (f/8, aperture priority, Modern
+    /// 9-blade lens glare, neutral LUT).
+    #[inline(never)]
     pub fn realistic() -> CameraPost {
-        CameraPost {
-            enabled: true,
-            lens: PhysicalCamera::default(),
-            dof: true,
-            motion_blur: true,
-            vignette: true,
-            grain: true,
-            chromatic_aberration: 0.0006,
-            grading: GradingPreset::Neutral,
-            frame_dt_s: 1.0 / 60.0,
-            frame_index: 0,
-        }
+        let mut c = CameraPost::off();
+        c.enabled = true;
+        c.lens.exposure_mode = ExposureMode::AperturePriority;
+        c.dof = true;
+        c.motion_blur = true;
+        c.vignette = true;
+        c.grain = true;
+        c.glare_share = LensPreset::Modern.glare_share();
+        c.chromatic_aberration = 0.0006;
+        c
     }
 }
 
@@ -245,11 +282,15 @@ pub struct Post {
     /// Physical camera lens & sensor effects (depth of field, motion blur,
     /// vignetting, chromatic aberration, ISO grain and 3D grading LUT).
     pub camera: CameraPost,
+    /// Volumetric light in the air (froxel shafts, fog and aerial perspective).
+    /// On by default; [`crate::LookFlags::without_air`] switches it off.
+    pub air: bool,
 }
 
 impl Default for Post {
     /// The [`Tone::Display`] look: glows bloom in a tight halo, and 2 % of
     /// everything else softens around them.
+    #[inline(never)]
     fn default() -> Post {
         Post {
             tone: Tone::Display,
@@ -259,6 +300,7 @@ impl Default for Post {
             taa: false,
             vision: false,
             camera: CameraPost::off(),
+            air: true,
         }
     }
 }
@@ -266,6 +308,7 @@ impl Default for Post {
 impl Post {
     /// The physical camera: filmic tone curve, 4 % of all light scattered
     /// with a long tail, no extra glow.
+    #[inline(never)]
     pub fn filmic() -> Post {
         Post {
             tone: Tone::Filmic,
@@ -275,6 +318,7 @@ impl Post {
             taa: false,
             vision: false,
             camera: CameraPost::off(),
+            air: true,
         }
     }
 
@@ -287,6 +331,12 @@ impl Post {
     /// The same settings with night vision switched `on` or off.
     pub const fn with_vision(mut self, on: bool) -> Post {
         self.vision = on;
+        self
+    }
+
+    /// The same settings with volumetric air switched `on` or off.
+    pub const fn with_air(mut self, on: bool) -> Post {
+        self.air = on;
         self
     }
 }
@@ -336,20 +386,18 @@ impl HdrPipeline {
             1.0
         };
         self.width = (simbiguity_math::float::round(f64::from(self.display_width) * s) as u32)
-            .clamp(1, self.display_width);
+            .max(1)
+            .min(self.display_width);
         self.height = (simbiguity_math::float::round(f64::from(self.display_height) * s) as u32)
-            .clamp(1, self.display_height);
+            .max(1)
+            .min(self.display_height);
     }
 
     /// The size of bloom level `level`: level 0 is the viewport, each level
     /// after it half the one before (rounded down, at least 1 pixel).
     pub fn level_size(&self, level: usize) -> (u32, u32) {
-        let (mut w, mut h) = (self.width as usize, self.height as usize);
-        for _ in 0..level {
-            w = half(w);
-            h = half(h);
-        }
-        (w as u32, h as u32)
+        let s = level.min(31) as u32;
+        ((self.width >> s).max(1), (self.height >> s).max(1))
     }
 
     /// Makes every target and points drawing at the scene target, with the
@@ -361,6 +409,7 @@ impl HdrPipeline {
     /// [`Self::begin`], with a [`TargetFormat::GiScene`] scene target when
     /// `gi` is set, for the screen-space indirect light passes
     /// ([`Self::gi_passes`]).
+    #[inline(never)]
     pub fn begin_with(&self, gi: bool, out: &mut CommandBuffer) {
         let scene = if gi {
             TargetFormat::GiScene
@@ -407,44 +456,128 @@ impl HdrPipeline {
         self.finish_from(post, taa, bloom, SCENE_TARGET, out);
     }
 
-    /// The light in the air ([`crate::media`]), in two full-screen passes:
+    /// The light in the air ([`crate::media`]), in four full-screen passes:
     ///
-    /// 1. [`Program::Air`] at half resolution, into [`AIR_TARGET`]: each
-    ///    pixel marches its ray through the froxel slices up to the
-    ///    scene's depth, writing in-scattered light and transmittance.
-    /// 2. [`Program::AirApply`] at full resolution, into [`AIR_LIT_TARGET`]:
+    /// 1. [`Program::AirInject`] into the ping-pong froxel atlas
+    ///    ([`AIR_FROXEL_TARGETS`]): evaluates density, extinction, lights,
+    ///    shadows, and atmosphere at a jittered slice depth and blends with
+    ///    reprojected history.
+    /// 2. [`Program::AirIntegrate`] into [`AIR_INTEGRATED_TARGET`]:
+    ///    accumulates in-scatter and transmittance front-to-back along each
+    ///    froxel column.
+    /// 3. [`Program::Air`] at half resolution, into [`AIR_TARGET`]: looks up
+    ///    the integrated froxel atlas by surface depth (or integrates the
+    ///    curved sky dome for sky pixels).
+    /// 4. [`Program::AirApply`] at full resolution, into [`AIR_LIT_TARGET`]:
     ///    `scene · T + in-scatter`.
-    ///
-    /// Call [`Self::air_begin`], then bind [`Program::Air`] with its
-    /// per-frame uniforms (lights, shadow maps, medium), then
-    /// [`Self::air_passes`].
+    #[inline(never)]
     pub fn air_begin(&self, out: &mut CommandBuffer) {
-        let (hw, hh) = self.level_size(1);
-        let (w, h) = self.level_size(0);
-        out.push_op4(15, AIR_TARGET, hw, hh, TargetFormat::Color as u32);
-        out.push_op4(15, AIR_LIT_TARGET, w, h, TargetFormat::Color as u32);
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(&[(AIR_TARGET, 1), (AIR_LIT_TARGET, 0)], out);
+        for target in [
+            AIR_FROXEL_TARGET_A,
+            AIR_FROXEL_TARGET_B,
+            AIR_INTEGRATED_TARGET,
+        ] {
+            out.push_op4(
+                15,
+                target,
+                FROXEL_ATLAS_WIDTH,
+                FROXEL_ATLAS_HEIGHT,
+                TargetFormat::Color as u32,
+            );
+        }
     }
 
-    /// The two air passes (see [`Self::air_begin`]), with [`Program::Air`]
-    /// already bound, over the scene's light in target `source` (the scene
-    /// target, or [`GI_LIT_TARGET`] after [`Self::gi_passes`]). Returns the
-    /// target now holding the scene's light, to hand to
-    /// [`Self::finish_from`].
+    #[inline(never)]
+    fn run_froxel_pass(
+        target: u32,
+        read_target: u32,
+        froxels: &Froxels,
+        params: [f32; 2],
+        program: Program,
+        out: &mut CommandBuffer,
+    ) {
+        let (aw, ah) = froxels.atlas_size();
+        out.push_op1(16, target);
+        out.push_op2(2, aw, ah);
+        Self::bind_targets(&[(0, read_target as u8, 0)], out);
+        out.push_vec4(Uniform::AirFroxel, froxels.atlas_uniform());
+        out.push_vec4(
+            Uniform::Pass,
+            [params[0], params[1], 1.0 / aw as f32, 1.0 / ah as f32],
+        );
+        out.push_op1(18, program as u32);
+    }
+
+    /// Runs [`Program::AirInject`] (already bound with scene light/shadow/medium
+    /// uniforms) into `frame.write`, binding the previous froxel history atlas
+    /// `frame.read` on unit 0 and uploading `Reproject`, `AirFroxel`,
+    /// `AirTemporal`, and `Pass`.
+    pub fn air_inject_pass(
+        &self,
+        froxels: &Froxels,
+        frame: &FroxelFrame,
+        reproject: &[f32; 16],
+        out: &mut CommandBuffer,
+    ) {
+        out.push_mat4(Uniform::Reproject, reproject);
+        out.push_vec4(Uniform::AirTemporal, frame.temporal_uniform());
+        Self::run_froxel_pass(
+            frame.write,
+            frame.read,
+            froxels,
+            [frame.jitter, frame.history_weight],
+            Program::AirInject,
+            out,
+        );
+    }
+
+    /// Runs [`Program::AirIntegrate`] (already bound with medium/atmosphere
+    /// uniforms) reading `injected_target` on unit 0 and accumulating
+    /// front-to-back into [`AIR_INTEGRATED_TARGET`].
+    pub fn air_integrate_pass(
+        &self,
+        froxels: &Froxels,
+        injected_target: u32,
+        out: &mut CommandBuffer,
+    ) {
+        Self::run_froxel_pass(
+            AIR_INTEGRATED_TARGET,
+            injected_target,
+            froxels,
+            [0.0, 0.0],
+            Program::AirIntegrate,
+            out,
+        );
+    }
+
+    /// The lookup + apply air passes (see [`Self::air_begin`]), with
+    /// [`Program::Air`] already bound, over the scene's light in target
+    /// `source` (the scene target, or [`GI_LIT_TARGET`] after
+    /// [`Self::gi_passes`]). Returns the target now holding the scene's light,
+    /// to hand to [`Self::finish_from`].
     pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32 {
         self.air_march_pass(out);
         out.push_op1(3, Program::AirApply as u32);
         self.air_apply_pass(source, out)
     }
 
-    /// Runs the half-resolution [`Program::Air`] froxel march into
-    /// [`AIR_TARGET`] (caller binds [`Program::Air`] and its uniforms first).
+    /// Runs the half-resolution [`Program::Air`] integrated-atlas lookup (and
+    /// curved sky dome) into [`AIR_TARGET`] (caller binds [`Program::Air`] and
+    /// its uniforms first), binding [`AIR_INTEGRATED_TARGET`] on unit 0 and
+    /// scene depth on unit 2.
     pub fn air_march_pass(&self, out: &mut CommandBuffer) {
-        self.pass_into(Some(AIR_TARGET), 1, out);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(1, [0.0, 0.0], out);
-        out.push_op1(18, Program::Air as u32);
+        self.run_pass(
+            AIR_TARGET,
+            1,
+            &[
+                (0, AIR_INTEGRATED_TARGET as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            [0.0, 0.0],
+            Program::Air,
+            out,
+        );
     }
 
     /// Runs the full-resolution [`Program::AirApply`] composite into
@@ -452,12 +585,18 @@ impl HdrPipeline {
     /// aerial-perspective uniforms first). Binds `u_src0` (scene), `u_src1`
     /// (`AIR_TARGET`), and `u_src2` (scene depth).
     pub fn air_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
-        self.pass_into(Some(AIR_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 1, AIR_TARGET, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(0, [0.0, 0.0], out);
-        out.push_op1(18, Program::AirApply as u32);
+        self.run_pass(
+            AIR_LIT_TARGET,
+            0,
+            &[
+                (0, source as u8, 0),
+                (1, AIR_TARGET as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            [0.0, 0.0],
+            Program::AirApply,
+            out,
+        );
         AIR_LIT_TARGET
     }
 
@@ -489,24 +628,28 @@ impl HdrPipeline {
     /// [`CLOUD_HISTORY_TARGET`] at `level_size(1)`) and full-resolution
     /// [`CLOUD_LIT_TARGET`] for temporal volumetric cloud passes.
     pub fn clouds_begin(&self, out: &mut CommandBuffer) {
-        let (hw, hh) = self.level_size(1);
-        let (w, h) = self.level_size(0);
-        for id in [CLOUD_TARGET, CLOUD_HISTORY_TARGET] {
-            out.push_op4(15, id, hw, hh, TargetFormat::Color as u32);
-        }
-        out.push_op4(15, CLOUD_LIT_TARGET, w, h, TargetFormat::Color as u32);
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(
+            &[
+                (CLOUD_TARGET, 1),
+                (CLOUD_HISTORY_TARGET, 1),
+                (CLOUD_LIT_TARGET, 0),
+            ],
+            out,
+        );
     }
 
     /// Half-resolution volumetric cloud ray march ([`Program::Clouds`], already
     /// bound) into [`CLOUD_TARGET`] without temporal reprojection, reading the
     /// scene depth on unit 2.
     pub fn clouds_march_pass(&self, jitter_phase: f32, out: &mut CommandBuffer) {
-        self.pass_into(Some(CLOUD_TARGET), 1, out);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(1, [jitter_phase, 0.0], out);
-        out.push_op1(18, Program::Clouds as u32);
+        self.run_pass(
+            CLOUD_TARGET,
+            1,
+            &[(2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8)],
+            [jitter_phase, 0.0],
+            Program::Clouds,
+            out,
+        );
     }
 
     /// Half-resolution temporally reprojected volumetric cloud ray march
@@ -520,9 +663,14 @@ impl HdrPipeline {
         out: &mut CommandBuffer,
     ) {
         self.pass_into(Some(cloud_frame.write), 1, out);
-        out.push_op3(17, 0, cloud_frame.read, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_mat4(Uniform::Reproject, reproject);
+        Self::bind_targets(
+            &[
+                (0, cloud_frame.read as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            out,
+        );
+        out.push_mat4(Uniform::Reproject, &reproject);
         self.push_params(
             1,
             [cloud_frame.jitter_phase, cloud_frame.checker_phase],
@@ -547,12 +695,18 @@ impl HdrPipeline {
         cloud_target: u32,
         out: &mut CommandBuffer,
     ) -> u32 {
-        self.pass_into(Some(CLOUD_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 1, cloud_target, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(0, [0.0, 0.0], out);
-        out.push_op1(18, Program::CloudApply as u32);
+        self.run_pass(
+            CLOUD_LIT_TARGET,
+            0,
+            &[
+                (0, source as u8, 0),
+                (1, cloud_target as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            [0.0, 0.0],
+            Program::CloudApply,
+            out,
+        );
         CLOUD_LIT_TARGET
     }
 
@@ -561,36 +715,42 @@ impl HdrPipeline {
     /// [`Self::gtao_pass`] (if occlusion is on) and [`Self::gi_passes`],
     /// each with its program bound and its uniforms set.
     pub fn gi_begin(&self, out: &mut CommandBuffer) {
-        let (width, height) = self.level_size(0);
-        for id in [AO_TARGET, GI_LIT_TARGET] {
-            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
-        }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(&[(AO_TARGET, 0), (GI_LIT_TARGET, 0)], out);
     }
 
     /// Ground-truth ambient occlusion ([`Program::Gtao`], already bound)
     /// from the scene's depth (unit 2) into [`AO_TARGET`].
     pub fn gtao_pass(&self, out: &mut CommandBuffer) {
-        self.pass_into(Some(AO_TARGET), 0, out);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(0, [0.0, 0.0], out);
-        out.push_op1(18, Program::Gtao as u32);
+        self.run_pass(
+            AO_TARGET,
+            0,
+            &[(2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8)],
+            [0.0, 0.0],
+            Program::Gtao,
+            out,
+        );
     }
 
     /// The indirect light pass ([`Program::Ssr`], already bound) into
     /// [`GI_LIT_TARGET`]: reads the scene's light (unit 0), surface (1),
     /// depth (2), occlusion (3) and diffuse indirect light (4). Returns
     /// the target now holding the scene's light.
+    #[inline(never)]
     pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32 {
-        self.pass_into(Some(GI_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, SCENE_TARGET, 0);
-        out.push_op3(17, 1, SCENE_TARGET, SURFACE_ATTACHMENT);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_op3(17, 3, AO_TARGET, 0);
-        out.push_op3(17, 4, SCENE_TARGET, INDIRECT_ATTACHMENT);
-        self.push_params(0, [0.0, 0.0], out);
-        out.push_op1(18, Program::Ssr as u32);
+        self.run_pass(
+            GI_LIT_TARGET,
+            0,
+            &[
+                (0, SCENE_TARGET as u8, 0),
+                (1, SCENE_TARGET as u8, SURFACE_ATTACHMENT as u8),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+                (3, AO_TARGET as u8, 0),
+                (4, SCENE_TARGET as u8, INDIRECT_ATTACHMENT as u8),
+            ],
+            [0.0, 0.0],
+            Program::Ssr,
+            out,
+        );
         GI_LIT_TARGET
     }
 
@@ -613,8 +773,7 @@ impl HdrPipeline {
         let (w, h) = self.level_size(0);
         out.push_op4(15, OPAQUE_BG_TARGET, w, h, TargetFormat::Color as u32);
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
 
         // Downsample opaque colour through levels 1..=3 for roughness blur.
         out.push_op1(3, Program::BloomDown as u32);
@@ -624,27 +783,43 @@ impl HdrPipeline {
             } else {
                 down_target(level - 1)
             };
-            self.pass_into(Some(down_target(level)), level, out);
-            out.push_op3(17, 0, src, 0);
-            out.push_op3(17, 1, src, 0);
-            self.push_params(level, [1.0, 0.0], out);
-            out.push_op1(18, Program::BloomDown as u32);
+            self.run_pass(
+                down_target(level),
+                level,
+                &[(0, src as u8, 0), (1, src as u8, 0)],
+                [1.0, 0.0],
+                Program::BloomDown,
+                out,
+            );
         }
 
         // Exact full-res copy of opaque colour into OPAQUE_BG_TARGET via BloomUp
         // with spread = 0 so Program::Transmission can read it while writing SCENE_TARGET.
         out.push_op1(3, Program::BloomUp as u32);
-        self.pass_into(Some(OPAQUE_BG_TARGET), 0, out);
-        out.push_op3(17, 0, opaque_src, 0);
-        out.push_op3(17, 1, down_target(1), 0);
-        self.push_params(0, [0.0, 0.0], out);
-        out.push_op1(18, Program::BloomUp as u32);
+        self.run_pass(
+            OPAQUE_BG_TARGET,
+            0,
+            &[(0, opaque_src as u8, 0), (1, down_target(1) as u8, 0)],
+            [0.0, 0.0],
+            Program::BloomUp,
+            out,
+        );
 
         // Point drawing at THICKNESS_TARGET for the back-face depth pre-pass.
+        self.bind_thickness_prepass(out, false);
+    }
+
+    #[inline(never)]
+    fn bind_thickness_prepass(&self, out: &mut CommandBuffer, reset_blend: bool) {
+        let (w, h) = self.level_size(0);
         out.push_op1(16, THICKNESS_TARGET);
         out.push_op2(2, w, h);
         out.push_op4(1, 0, 0, 0, 0);
-        out.push_op2(11, 1, 1);
+        if reset_blend {
+            out.set_pass_state(1, 1, Blend::Off);
+        } else {
+            out.push_op2(11, 1, 1);
+        }
         out.push_op1(25, Cull::Front as u32);
     }
 
@@ -657,13 +832,17 @@ impl HdrPipeline {
         out.push_op1(25, Cull::Back as u32);
         out.push_op1(16, SCENE_TARGET);
         out.push_op2(2, w, h);
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
-        out.push_op3(17, 0, OPAQUE_BG_TARGET, 0);
-        out.push_op3(17, 1, down_target(1), 0);
-        out.push_op3(17, 2, down_target(2), 0);
-        out.push_op3(17, 3, THICKNESS_TARGET, 0);
-        out.push_op3(17, 4, down_target(3), 0);
+        out.set_pass_state(1, 1, Blend::Off);
+        Self::bind_targets(
+            &[
+                (0, OPAQUE_BG_TARGET as u8, 0),
+                (1, down_target(1) as u8, 0),
+                (2, down_target(2) as u8, 0),
+                (3, THICKNESS_TARGET as u8, 0),
+                (4, down_target(3) as u8, 0),
+            ],
+            out,
+        );
         self.push_params(0, [0.0, 0.0], out);
     }
 
@@ -673,12 +852,7 @@ impl HdrPipeline {
     pub fn prepare_sss_thickness(&self, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
-        out.push_op1(16, THICKNESS_TARGET);
-        out.push_op2(2, w, h);
-        out.push_op4(1, 0, 0, 0, 0);
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
-        out.push_op1(25, Cull::Front as u32);
+        self.bind_thickness_prepass(out, true);
     }
 
     /// Rebinds [`SCENE_TARGET`] with back-face culling after the SSS thickness
@@ -692,34 +866,43 @@ impl HdrPipeline {
     /// Runs the two separable [`Program::Sss`] Burley diffusion passes:
     /// horizontal blur into [`SSS_BLUR_TARGET`], then vertical blur + specular
     /// combine into [`SSS_LIT_TARGET`]. Returns [`SSS_LIT_TARGET`].
+    #[inline(never)]
     pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32 {
-        let (w, h) = self.level_size(0);
-        for id in [SSS_BLUR_TARGET, SSS_LIT_TARGET] {
-            out.push_op4(15, id, w, h, TargetFormat::Color as u32);
-        }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(&[(SSS_BLUR_TARGET, 0), (SSS_LIT_TARGET, 0)], out);
         out.push_op1(3, Program::Sss as u32);
 
         let lin = if linear { 1.0 } else { 0.0 };
-        // Pass 1: horizontal Burley blur of diffuse buffer (attachment 3).
-        self.pass_into(Some(SSS_BLUR_TARGET), 0, out);
-        out.push_op3(17, 0, SCENE_TARGET, SURFACE_ATTACHMENT);
-        out.push_op3(17, 1, SCENE_TARGET, INDIRECT_ATTACHMENT);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(0, [1.0, 0.0], out);
-        out.push_vec4(Uniform::Subsurface, [focal_px, 0.0, lin, 0.0]);
-        out.push_op1(18, Program::Sss as u32);
-
-        // Pass 2: vertical Burley blur + recombine with sharp specular (att 0).
-        self.pass_into(Some(SSS_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, SSS_BLUR_TARGET, 0);
-        out.push_op3(17, 1, SCENE_TARGET, INDIRECT_ATTACHMENT);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_op3(17, 3, SCENE_TARGET, 0);
-        self.push_params(0, [0.0, 1.0], out);
-        out.push_vec4(Uniform::Subsurface, [focal_px, 1.0, lin, 0.0]);
-        out.push_op1(18, Program::Sss as u32);
+        type SssPass<'a> = (u32, &'a [(u8, u8, u8)], [f32; 2], f32);
+        let passes: [SssPass<'_>; 2] = [
+            (
+                SSS_BLUR_TARGET,
+                &[
+                    (0, SCENE_TARGET as u8, SURFACE_ATTACHMENT as u8),
+                    (1, SCENE_TARGET as u8, INDIRECT_ATTACHMENT as u8),
+                    (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+                ],
+                [1.0, 0.0],
+                0.0,
+            ),
+            (
+                SSS_LIT_TARGET,
+                &[
+                    (0, SSS_BLUR_TARGET as u8, 0),
+                    (1, SCENE_TARGET as u8, INDIRECT_ATTACHMENT as u8),
+                    (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+                    (3, SCENE_TARGET as u8, 0),
+                ],
+                [0.0, 1.0],
+                1.0,
+            ),
+        ];
+        for (dst, srcs, dir, stage) in passes {
+            self.pass_into(Some(dst), 0, out);
+            Self::bind_targets(srcs, out);
+            self.push_params(0, dir, out);
+            out.push_vec4(Uniform::Subsurface, [focal_px, stage, lin, 0.0]);
+            out.push_op1(18, Program::Sss as u32);
+        }
         SSS_LIT_TARGET
     }
 
@@ -746,14 +929,11 @@ impl HdrPipeline {
         depth_proj: [f32; 2],
         out: &mut CommandBuffer,
     ) {
-        let (w, h) = self.level_size(0);
-        out.push_op4(15, VELOCITY_TARGET, w, h, TargetFormat::Color as u32);
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(&[(VELOCITY_TARGET, 0)], out);
         out.push_op1(3, Program::MotionBlur as u32);
         self.pass_into(Some(VELOCITY_TARGET), 0, out);
         out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_mat4(Uniform::Reproject, reproject);
+        out.push_mat4(Uniform::Reproject, &reproject);
         out.push_vec4(Uniform::CameraDof, [0.0, 0.0, depth_proj[0], depth_proj[1]]);
         self.push_params(0, [0.0, 0.0], out);
         out.push_op1(18, Program::MotionBlur as u32);
@@ -763,6 +943,7 @@ impl HdrPipeline {
     /// over `source`: tile-max into [`VEL_TILE_TARGET`], 3×3 neighbourhood max
     /// into [`VEL_NEIGHBOR_TARGET`], and soft-depth gather into
     /// [`MOTION_LIT_TARGET`]. Returns [`MOTION_LIT_TARGET`].
+    #[inline(never)]
     pub fn motion_blur_passes(
         &self,
         source: u32,
@@ -781,8 +962,7 @@ impl HdrPipeline {
         ] {
             out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
         out.push_op1(3, Program::MotionBlur as u32);
         out.push_vec4(
             Uniform::CameraMotion,
@@ -794,27 +974,32 @@ impl HdrPipeline {
             ],
         );
 
-        // Pass 1: tile-max velocity.
-        out.push_op1(16, VEL_TILE_TARGET);
-        out.push_op2(2, tw, th);
-        out.push_op3(17, 0, VELOCITY_TARGET, 0);
-        out.push_vec4(Uniform::Pass, [1.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32]);
-        out.push_op1(18, Program::MotionBlur as u32);
-
-        // Pass 2: 3×3 neighbourhood max velocity.
-        out.push_op1(16, VEL_NEIGHBOR_TARGET);
-        out.push_op2(2, tw, th);
-        out.push_op3(17, 0, VEL_TILE_TARGET, 0);
-        out.push_vec4(Uniform::Pass, [2.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32]);
-        out.push_op1(18, Program::MotionBlur as u32);
+        // Pass 1 (tile-max) & Pass 2 (3×3 neighbourhood max).
+        let (inv_tw, inv_th) = (1.0 / tw as f32, 1.0 / th as f32);
+        for (dst, src, mode) in [
+            (VEL_TILE_TARGET, VELOCITY_TARGET, 1.0),
+            (VEL_NEIGHBOR_TARGET, VEL_TILE_TARGET, 2.0),
+        ] {
+            out.push_op1(16, dst);
+            out.push_op2(2, tw, th);
+            out.push_op3(17, 0, src, 0);
+            out.push_vec4(Uniform::Pass, [mode, 0.0, inv_tw, inv_th]);
+            out.push_op1(18, Program::MotionBlur as u32);
+        }
 
         // Pass 3: scatter-as-gather reconstruction.
-        self.pass_into(Some(MOTION_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 1, VELOCITY_TARGET, 0);
-        out.push_op3(17, 2, VEL_NEIGHBOR_TARGET, 0);
-        self.push_params(0, [3.0, 0.0], out);
-        out.push_op1(18, Program::MotionBlur as u32);
+        self.run_pass(
+            MOTION_LIT_TARGET,
+            0,
+            &[
+                (0, source as u8, 0),
+                (1, VELOCITY_TARGET as u8, 0),
+                (2, VEL_NEIGHBOR_TARGET as u8, 0),
+            ],
+            [3.0, 0.0],
+            Program::MotionBlur,
+            out,
+        );
         MOTION_LIT_TARGET
     }
 
@@ -822,41 +1007,55 @@ impl HdrPipeline {
     /// `source`: half-res CoC prefilter into [`DOF_HALF_TARGET`], half-res
     /// near/far bokeh gather into [`DOF_BOKEH_TARGET`], and full-res composite
     /// into [`DOF_LIT_TARGET`]. Returns [`DOF_LIT_TARGET`].
+    #[inline(never)]
     pub fn dof_passes(&self, source: u32, dof_uniform: [f32; 4], out: &mut CommandBuffer) -> u32 {
-        let (hw, hh) = self.level_size(1);
-        let (w, h) = self.level_size(0);
-        for (id, width, height) in [
-            (DOF_HALF_TARGET, hw, hh),
-            (DOF_BOKEH_TARGET, hw, hh),
-            (DOF_LIT_TARGET, w, h),
-        ] {
-            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
-        }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        self.begin_color_targets(
+            &[
+                (DOF_HALF_TARGET, 1),
+                (DOF_BOKEH_TARGET, 1),
+                (DOF_LIT_TARGET, 0),
+            ],
+            out,
+        );
         out.push_op1(3, Program::Dof as u32);
         out.push_vec4(Uniform::CameraDof, dof_uniform);
 
         // Pass 0: half-res CoC + colour prefilter.
-        self.pass_into(Some(DOF_HALF_TARGET), 1, out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(1, [0.0, 0.0], out);
-        out.push_op1(18, Program::Dof as u32);
+        self.run_pass(
+            DOF_HALF_TARGET,
+            1,
+            &[
+                (0, source as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            [0.0, 0.0],
+            Program::Dof,
+            out,
+        );
 
         // Pass 1: half-res scatter-as-gather near/far bokeh disc.
-        self.pass_into(Some(DOF_BOKEH_TARGET), 1, out);
-        out.push_op3(17, 0, DOF_HALF_TARGET, 0);
-        self.push_params(1, [1.0, 0.0], out);
-        out.push_op1(18, Program::Dof as u32);
+        self.run_pass(
+            DOF_BOKEH_TARGET,
+            1,
+            &[(0, DOF_HALF_TARGET as u8, 0)],
+            [1.0, 0.0],
+            Program::Dof,
+            out,
+        );
 
         // Pass 2: full-res sharp + bokeh composite.
-        self.pass_into(Some(DOF_LIT_TARGET), 0, out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 1, DOF_BOKEH_TARGET, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        self.push_params(0, [2.0, 0.0], out);
-        out.push_op1(18, Program::Dof as u32);
+        self.run_pass(
+            DOF_LIT_TARGET,
+            0,
+            &[
+                (0, source as u8, 0),
+                (1, DOF_BOKEH_TARGET as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            [2.0, 0.0],
+            Program::Dof,
+            out,
+        );
         DOF_LIT_TARGET
     }
 
@@ -894,7 +1093,7 @@ impl HdrPipeline {
         has_velocity: bool,
         out: &mut CommandBuffer,
     ) {
-        self.finish_camera_inner(
+        self.finish_camera_with_weather(
             post,
             taa,
             bloom,
@@ -902,7 +1101,7 @@ impl HdrPipeline {
             vision,
             camera_lens,
             camera_grade,
-            None,
+            [0.0; 4],
             has_velocity,
             out,
         );
@@ -938,6 +1137,15 @@ impl HdrPipeline {
         );
     }
 
+    /// `true` when the post settings enable the quarter-resolution lens glare pass.
+    pub fn glare_active(post: &Post) -> bool {
+        post.tone == Tone::Filmic
+            && post.bloom > 0.0
+            && post.camera.enabled
+            && post.camera.lens.blades > 0
+            && post.camera.glare_share > 0.0
+    }
+
     #[allow(clippy::too_many_arguments)]
     #[inline(never)]
     fn finish_camera_inner(
@@ -953,8 +1161,7 @@ impl HdrPipeline {
         has_velocity: bool,
         out: &mut CommandBuffer,
     ) {
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
 
         let light = match taa {
             Some(t) => {
@@ -963,16 +1170,25 @@ impl HdrPipeline {
             }
             None => source,
         };
+        let use_glare = bloom && Self::glare_active(post);
         if bloom {
-            self.bloom_chain(post, light, out);
+            self.bloom_chain(post, light, use_glare, out);
         }
 
-        // Tone map: scene × (1 − bloom) + U1, vignette, curve, grading LUT, grain.
+        // Tone map: scene × (1 − bloom) + U1 (or GLARE_TARGET), vignette, curve, grading LUT, grain.
         out.push_op1(3, Program::Tonemap as u32);
         self.display_pass_into(None, out);
         out.push_op3(17, 0, light, 0);
         let (tgt1, att1, weight) = if bloom {
-            (up_target(1), 0, post.bloom)
+            (
+                if use_glare {
+                    GLARE_TARGET
+                } else {
+                    up_target(1)
+                },
+                0,
+                post.bloom,
+            )
         } else {
             (SCENE_TARGET, 1, 0.0)
         };
@@ -984,15 +1200,8 @@ impl HdrPipeline {
         } else {
             [0.0; 4]
         };
-        out.push_vec4(Uniform::Vision, seen);
         let active_cam = post.camera.enabled && post.tone == Tone::Filmic;
-        out.push_vec4(
-            Uniform::CameraLens,
-            if active_cam { camera_lens } else { [0.0; 4] },
-        );
-        let taa_sharpen = taa.map_or(0.0, |t| {
-            crate::taa::sharpen_strength_for_scale(f64::from(t.render_scale))
-        });
+        let taa_sharpen = taa.map_or(0.0, crate::taa::TaaFrame::sharpen_strength);
         let grade = if active_cam {
             [
                 camera_grade[0],
@@ -1007,7 +1216,10 @@ impl HdrPipeline {
         } else {
             [0.0, 0.0, 0.0, taa_sharpen]
         };
-        out.push_vec4(Uniform::CameraGrade, grade);
+        out.push_vec4s(
+            &[Uniform::Vision, Uniform::CameraLens, Uniform::CameraGrade],
+            &[seen, if active_cam { camera_lens } else { [0.0; 4] }, grade],
+        );
         if let Some(lr) = lens_rain {
             out.push_vec4(Uniform::GlassRain, lr);
         }
@@ -1017,8 +1229,10 @@ impl HdrPipeline {
     }
 
     /// The five down passes and four up passes from `light` (and the
-    /// scene's glow) to U1.
-    fn bloom_chain(&self, post: &Post, light: u32, out: &mut CommandBuffer) {
+    /// scene's glow) to U1, followed by the optional quarter-resolution lens
+    /// glare pass into [`GLARE_TARGET`].
+    #[inline(never)]
+    fn bloom_chain(&self, post: &Post, light: u32, use_glare: bool, out: &mut CommandBuffer) {
         // Down: D1 reads the scene (light × bloom + glow × glow weight),
         // every later level reads the one before at full weight.
         out.push_op1(3, Program::BloomDown as u32);
@@ -1029,11 +1243,14 @@ impl HdrPipeline {
                 let d = down_target(level - 1);
                 (d, d, 0, [1.0, 0.0])
             };
-            self.pass_into(Some(down_target(level)), level, out);
-            out.push_op3(17, 0, src, 0);
-            out.push_op3(17, 1, glow_src, glow);
-            self.push_params(level, weights, out);
-            out.push_op1(18, Program::BloomDown as u32);
+            self.run_pass(
+                down_target(level),
+                level,
+                &[(0, src as u8, 0), (1, glow_src as u8, glow as u8)],
+                weights,
+                Program::BloomDown,
+                out,
+            );
         }
 
         // Up: U4 mixes D4 with D5, each U below mixes its D with the U above.
@@ -1044,11 +1261,38 @@ impl HdrPipeline {
             } else {
                 up_target(level + 1)
             };
-            self.pass_into(Some(up_target(level)), level, out);
-            out.push_op3(17, 0, down_target(level), 0);
-            out.push_op3(17, 1, low, 0);
-            self.push_params(level, [post.spread, 0.0], out);
-            out.push_op1(18, Program::BloomUp as u32);
+            self.run_pass(
+                up_target(level),
+                level,
+                &[(0, down_target(level) as u8, 0), (1, low as u8, 0)],
+                [post.spread, 0.0],
+                Program::BloomUp,
+                out,
+            );
+        }
+
+        // Optional quarter-resolution lens glare (D2 ghosts + D3 starburst blended with U1).
+        if use_glare {
+            let (gw, gh) = self.level_size(2);
+            let glare = pack_glare_uniform(
+                &post.camera.lens,
+                post.camera.glare_share,
+                self.display_width,
+            );
+            out.push_op4(15, GLARE_TARGET, gw, gh, TargetFormat::Color as u32);
+            out.push_op1(3, Program::Glare as u32);
+            self.pass_into(Some(GLARE_TARGET), 2, out);
+            Self::bind_targets(
+                &[
+                    (0, up_target(1) as u8, 0),
+                    (1, down_target(2) as u8, 0),
+                    (3, down_target(3) as u8, 0),
+                ],
+                out,
+            );
+            self.push_params(2, [0.0, 0.0], out);
+            out.push_vec4(Uniform::CameraGlare, glare);
+            out.push_op1(18, Program::Glare as u32);
         }
     }
 
@@ -1057,6 +1301,7 @@ impl HdrPipeline {
     /// scene (unit 0) with last frame's result (unit 1), reprojected through
     /// the scene's depth (unit 2) or shared [`VELOCITY_TARGET`] (unit 3 when
     /// `has_velocity` is set), into `taa.write`.
+    #[inline(never)]
     fn resolve_taa(
         &self,
         taa: &TaaFrame,
@@ -1070,17 +1315,18 @@ impl HdrPipeline {
         }
         out.push_op1(3, Program::Taa as u32);
         self.display_pass_into(Some(taa.write), out);
-        out.push_op3(17, 0, source, 0);
-        out.push_op3(17, 1, taa.read, 0);
-        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        Self::bind_targets(
+            &[
+                (0, source as u8, 0),
+                (1, taa.read as u8, 0),
+                (2, SCENE_TARGET as u8, DEPTH_ATTACHMENT as u8),
+            ],
+            out,
+        );
         if has_velocity {
             out.push_op3(17, 3, VELOCITY_TARGET, 0);
         }
-        let mut m = [0.0f32; 16];
-        for (o, v) in m.iter_mut().zip(taa.reproject.m.iter()) {
-            *o = *v as f32;
-        }
-        out.push_mat4(Uniform::Reproject, m);
+        out.push_mat4_f64(Uniform::Reproject, &taa.reproject.m);
         out.push_vec4(
             Uniform::CameraDof,
             [
@@ -1096,6 +1342,7 @@ impl HdrPipeline {
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// display size.
+    #[inline(never)]
     fn display_pass_into(&self, target: Option<u32>, out: &mut CommandBuffer) {
         out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
         out.push_op2(2, self.display_width, self.display_height);
@@ -1114,8 +1361,48 @@ impl HdrPipeline {
         );
     }
 
+    #[inline(never)]
+    fn begin_color_targets(&self, targets: &[(u32, usize)], out: &mut CommandBuffer) {
+        for &(id, level) in targets {
+            let (w, h) = self.level_size(level);
+            out.push_op4(15, id, w, h, TargetFormat::Color as u32);
+        }
+        out.set_pass_state(0, 0, Blend::Off);
+    }
+
+    #[inline(never)]
+    fn bind_targets(srcs: &[(u8, u8, u8)], out: &mut CommandBuffer) {
+        for &(unit, t, att) in srcs {
+            out.push_op3(17, u32::from(unit), u32::from(t), u32::from(att));
+        }
+    }
+
+    /// Emits `BindTarget`, `Viewport`, `BindTexture`s, `u_pass`, and
+    /// `FullscreenPass` for a level-sized offscreen pass.
+    #[inline(never)]
+    fn run_pass(
+        &self,
+        target: u32,
+        level: usize,
+        srcs: &[(u8, u8, u8)],
+        weights: [f32; 2],
+        prog: Program,
+        out: &mut CommandBuffer,
+    ) {
+        let (w, h) = self.level_size(level);
+        out.push_op1(16, target);
+        out.push_op2(2, w, h);
+        Self::bind_targets(srcs, out);
+        out.push_vec4(
+            Uniform::Pass,
+            [weights[0], weights[1], 1.0 / w as f32, 1.0 / h as f32],
+        );
+        out.push_op1(18, prog as u32);
+    }
+
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// size of `level`.
+    #[inline(never)]
     fn pass_into(&self, target: Option<u32>, level: usize, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
         out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
@@ -1124,6 +1411,7 @@ impl HdrPipeline {
 
     /// Emits `u_pass` for a pass drawing level `level`: its two
     /// weights, then the size of one of its pixels.
+    #[inline(never)]
     fn push_params(&self, level: usize, weights: [f32; 2], out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
         out.push_vec4(
@@ -1440,8 +1728,9 @@ mod tests {
             }
         }
         assert_eq!(
-            &reads[..5],
+            &reads[..6],
             &[
+                (Some(Program::Air), 0, AIR_INTEGRATED_TARGET, 0),
                 (Some(Program::Air), 2, SCENE_TARGET, DEPTH_ATTACHMENT),
                 (Some(Program::AirApply), 0, SCENE_TARGET, 0),
                 (Some(Program::AirApply), 1, AIR_TARGET, 0),
@@ -1449,6 +1738,48 @@ mod tests {
                 (Some(Program::Taa), 0, AIR_LIT_TARGET, 0),
             ]
         );
+    }
+
+    /// `air_inject_pass` and `air_integrate_pass` bind distinct read/write
+    /// froxel atlases and emit the expected uniforms and fullscreen passes.
+    #[test]
+    fn air_inject_and_integrate_passes_bind_without_feedback() {
+        let pipe = HdrPipeline::new(64, 40);
+        let froxels = crate::media::Froxels::volume(40.0);
+        let frame = crate::media_temporal::FroxelFrame {
+            reproject: simbiguity_math::Mat4::IDENTITY,
+            prev_eye: simbiguity_math::Vec3::ZERO,
+            jitter: 0.5,
+            history_weight: 0.9,
+            read: AIR_FROXEL_TARGET_B,
+            write: AIR_FROXEL_TARGET_A,
+        };
+        let id_mat = [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ];
+        let cmds = commands(|o| {
+            pipe.air_begin(o);
+            o.push_op1(3, Program::AirInject as u32);
+            pipe.air_inject_pass(&froxels, &frame, &id_mat, o);
+            o.push_op1(3, Program::AirIntegrate as u32);
+            pipe.air_integrate_pass(&froxels, frame.write, o);
+        });
+        assert!(cmds.contains(&Command::FullscreenPass(Program::AirInject)));
+        assert!(cmds.contains(&Command::FullscreenPass(Program::AirIntegrate)));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::AirFroxel, _))));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::AirTemporal, _))));
+        let mut bound = None;
+        for c in &cmds {
+            match c {
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture { target, .. } => assert_ne!(Some(*target), bound),
+                _ => {}
+            }
+        }
     }
 
     /// `finish_with` is `finish_from` the bare scene target: frames without
@@ -1962,5 +2293,86 @@ mod tests {
         assert!(wet_cmds
             .iter()
             .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GlassRain, v) if *v == rain)));
+    }
+
+    /// Plan acceptance value (`glare_off_emits_identical_commands`): with glare
+    /// off (`blades == 0` or `camera.enabled == false`), `finish_camera` emits
+    /// a byte-for-byte identical command stream to the plain bloom path; when
+    /// glare is active, `Program::Glare` writes `GLARE_TARGET` at quarter res
+    /// and `Program::Tonemap` binds `GLARE_TARGET` in place of `up_target(1)`.
+    #[test]
+    fn glare_off_emits_identical_commands() {
+        let pipe = HdrPipeline::new(640, 400);
+
+        let mut cam_off_post = Post::filmic();
+        cam_off_post.camera = CameraPost::off();
+        let mut out_off = CommandBuffer::new();
+        pipe.finish_camera(
+            &cam_off_post,
+            None,
+            true,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut out_off,
+        );
+
+        let mut zero_blades_post = Post::filmic();
+        zero_blades_post.camera = CameraPost::off();
+        zero_blades_post.camera.enabled = true;
+        zero_blades_post.camera.lens.blades = 0;
+        zero_blades_post.camera.glare_share = 0.35;
+        let mut out_zero_blades = CommandBuffer::new();
+        pipe.finish_camera(
+            &zero_blades_post,
+            None,
+            true,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut out_zero_blades,
+        );
+
+        assert!(!HdrPipeline::glare_active(&cam_off_post));
+        assert!(!HdrPipeline::glare_active(&zero_blades_post));
+        assert_eq!(out_off.words(), out_zero_blades.words());
+        let off_cmds = CommandBuffer::decode(out_off.words()).expect("off commands decode");
+        assert!(!off_cmds.contains(&Command::FullscreenPass(Program::Glare)));
+
+        let mut glare_post = Post::filmic();
+        glare_post.camera = CameraPost::realistic();
+        assert!(HdrPipeline::glare_active(&glare_post));
+        let mut out_glare = CommandBuffer::new();
+        pipe.finish_camera(
+            &glare_post,
+            None,
+            true,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut out_glare,
+        );
+        let expected_u =
+            pack_glare_uniform(&glare_post.camera.lens, glare_post.camera.glare_share, 640);
+        let cmds = CommandBuffer::decode(out_glare.words()).expect("glare commands decode");
+        assert!(cmds.contains(&Command::CreateTarget {
+            id: GLARE_TARGET,
+            width: 160,
+            height: 100,
+            format: TargetFormat::Color,
+        }));
+        assert!(cmds.contains(&Command::FullscreenPass(Program::Glare)));
+        assert!(cmds.contains(&Command::SetUniformVec4(Uniform::CameraGlare, expected_u)));
+        assert!(cmds.contains(&Command::BindTexture {
+            unit: 1,
+            target: GLARE_TARGET,
+            attachment: 0,
+        }));
     }
 }

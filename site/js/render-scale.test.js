@@ -145,5 +145,18 @@ describe("stepRenderScale", () => {
       load: 10,
     });
     assert.deepEqual(steady, { scale: 0.8, calm: 0 });
+
+    const capped = stepRenderScale({
+      scale: 0.72,
+      scaleLock: null,
+      calm: 5,
+      minScale: 0.5,
+      maxScale: 0.75,
+      budgetMs: 16,
+      calmFrames: 2,
+      recover: 0.1,
+      load: 4,
+    });
+    assert.equal(capped.scale, 0.75);
   });
 });

@@ -23,7 +23,8 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
   functions and are unit-tested natively. Bridge exports must use only the
   C-mappable types listed in `repo-rules/src/bridge_headers.rs`, and
   `cargo run -p xtask -- headers` regenerates their C headers (alongside
-  `cargo run -p xtask -- exports`).
+  `cargo run -p xtask -- exports` and `cargo run -p xtask -- preloads`, which
+  regenerates demo preload blocks).
 - **Rendering is from scratch:** Rust builds a draw-command buffer; a thin JS
   WebGL2 executor replays it. Keep logic out of the JS.
 

@@ -41,8 +41,10 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
       <label>Friction:
         <input type="range" id="friction" min="0.0" max="1.0" step="0.05" value="0.5">
       </label>
-      <button id="reset-btn">Reset</button>
-      <button id="share-btn">Share</button>
+      <div class="btn-row">
+        <button id="reset-btn" type="button">Reset</button>
+        <button id="share-btn" type="button">Share</button>
+      </div>
     `;
 
     const presetSelect = container.querySelector('#preset');

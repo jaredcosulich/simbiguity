@@ -2,13 +2,17 @@
 //! its still scenery ([`build_scene`]) and, every frame, the moving parts
 //! placed where the physics has put them ([`Mechanisms::place_dynamic`]).
 
+use simbiguity_geometry::Aabb;
 use simbiguity_math::float::acos;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::{Joint, JointLimit};
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::{Pulley, Rope, World};
+use simbiguity_props::RoomPreset;
 use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
+
+use crate::room_kit::{place_room_preset, resolve_kit_material};
 
 use super::{
     closer_damping, Mechanisms, ATWOOD_HEAVY, ATWOOD_HEAVY_MASS, ATWOOD_LIGHT, ATWOOD_LIGHT_MASS,
@@ -212,10 +216,10 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     build_room(&mut scene, &meshes);
     scene.lights.push(LightSource::Sun {
         direction: Vec3::new(0.3, 1.0, 0.8).normalize().unwrap_or(Vec3::Y),
-        lux: 260.0,
+        lux: 240.0,
         color: [0.9, 0.95, 1.0],
     });
-    scene.ambient_lux = 120.0;
+    scene.ambient_lux = 85.0;
     scene.ev100 = 7.5;
     scene.clear = [0.04, 0.045, 0.05, 1.0];
     Look::realistic().apply_to_scene(&mut scene);
@@ -300,7 +304,7 @@ impl Mechanisms {
         self.scene.lights.push(LightSource::Point {
             position: b[LAMP].position - Vec3::new(0.0, LAMP_RADIUS + 0.02, 0.0),
             lumens: 1400.0,
-            range: 7.0,
+            range: f64::INFINITY,
             color: [1.0, 0.82, 0.58],
         });
         self.place_ropes_and_weights();
@@ -370,33 +374,47 @@ impl Mechanisms {
     }
 }
 
-/// The still room: floor, back wall, doorway, cabinet, lever post, ceiling
-/// rose, Atwood bracket, sash window casing and block-and-tackle gantry.
+/// The still room: furnished workshop from `simbiguity-props` plus the
+/// doorway partition, cabinet, lever post, ceiling rose, Atwood bracket,
+/// sash window casing and block-and-tackle gantry.
 fn build_room(scene: &mut Scene, meshes: &Meshes) {
+    let preset = RoomPreset::workshop(202).with_keep_out(Aabb {
+        min: Vec3::new(-2.75, 0.02, -2.50),
+        max: Vec3::new(2.85, 2.85, 1.05),
+    });
+    let mut cache = place_room_preset(scene, &preset);
+
     let cube = meshes.cuboid;
     use simbiguity_render::{catalog_material, Finish};
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 9).with_roughness(0.9);
-    let floor = catalog_material("oak", Finish::Raw, 0.0, 10).with_roughness(0.65);
+    let plaster = resolve_kit_material(
+        &mut cache,
+        scene,
+        "lime-plaster",
+        Finish::Raw,
+        [0.50, 0.49, 0.46],
+        9,
+        0.0,
+        false,
+    );
     let trim = catalog_material("porcelain", Finish::Raw, 0.0, 11).with_roughness(0.6);
-    let walnut = catalog_material("walnut", Finish::Raw, 0.0, 12).with_roughness(0.6);
+    let walnut = resolve_kit_material(
+        &mut cache,
+        scene,
+        "walnut",
+        Finish::Varnished,
+        [1.0, 1.0, 1.0],
+        12,
+        0.0,
+        false,
+    );
     let steel = catalog_material("cast-iron", Finish::Raw, 0.0, 13).with_roughness(0.45);
     let (left, right) = (DOOR_HINGE.x - 0.02, DOOR_HINGE.x + 2.0 * DOOR_HALF.x + 0.02);
     let c = DRAWER_AT;
     let (hx, hz) = (0.3, 0.27);
     for (centre, half, mat) in [
         (
-            Vec3::new(0.0, -0.05, -0.5),
-            Vec3::new(4.0, 0.05, 2.0),
-            floor,
-        ),
-        (
-            Vec3::new(0.0, 1.5, -2.5),
-            Vec3::new(4.0, 1.5, 0.05),
-            plaster,
-        ),
-        (
-            Vec3::new((left - 3.6) / 2.0, 1.5, -0.1),
-            Vec3::new((left + 3.6) / 2.0, 1.5, 0.07),
+            Vec3::new((left - 4.1) / 2.0, 1.5, -0.1),
+            Vec3::new((left + 4.1) / 2.0, 1.5, 0.07),
             plaster,
         ),
         (

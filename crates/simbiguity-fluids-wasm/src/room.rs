@@ -10,13 +10,18 @@
 use std::vec::Vec;
 
 use simbiguity_core::Simulation;
-use simbiguity_fluids::{
-    Boundary, Emitter, Fluid, FluidError, FluidInput, FluidParams, Preconditioner,
-};
+use simbiguity_fluids::{Boundary, Fluid, FluidError, FluidInput, FluidParams, Preconditioner};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
     encode_frame, Blend, Command, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh,
     OrbitCamera, Program, Scene, Uniform,
+};
+
+use crate::room_gpu::room_emitter;
+pub use crate::room_gpu::{
+    gpu_v_cycles_for, pack_gpu_params, pack_gpu_params_array, room_ny_gpu, room_solid_box,
+    volume_march_steps, GPU_COARSE_OMEGA_3D, GPU_DEFAULT_V_CYCLES, GPU_LARGE_V_CYCLES,
+    GPU_OMEGA_3D, GPU_PARAMS_LEN,
 };
 
 /// Which scene to build.
@@ -85,6 +90,8 @@ pub struct RoomView {
     pub camera: OrbitCamera,
     cube: u32,
     bytes: Vec<u8>,
+    gpu_params_buf: [f32; GPU_PARAMS_LEN],
+    gpu_march_steps: u32,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -99,6 +106,7 @@ impl RoomView {
     /// Builds scene `kind` at `nx` cells across x and z (`8..=64`) with the
     /// requested pressure [`Preconditioner`]. At `nx == 64`, uses a 64 × 64 × 64
     /// cube so the smoke rises at full 64³ resolution.
+    #[inline(never)]
     pub fn new_with(
         kind: RoomKind,
         nx: usize,
@@ -120,7 +128,6 @@ impl RoomView {
         params.max_iterations = 120;
         params.preconditioner = preconditioner;
         params.seed = 7;
-        let half = width_m * 0.5;
         let mut scene = Scene::new();
         scene.clear = [0.06, 0.07, 0.09, 1.0];
         scene.ev100 = 4.0;
@@ -170,14 +177,7 @@ impl RoomView {
                     range: 2.0,
                     color: [1.0, 0.72, 0.35],
                 });
-                Emitter {
-                    centre: [half, 0.125, half],
-                    radius: 0.022,
-                    smoke_rate: 6.0,
-                    temperature: 220.0,
-                    velocity: [0.0, 0.25, 0.0],
-                    jitter: 0.08,
-                }
+                room_emitter(kind)
             }
             RoomKind::Kettle => {
                 params.smoke_decay = 0.7;
@@ -212,32 +212,14 @@ impl RoomView {
                         * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, 0.6)),
                     steel,
                 );
-                Emitter {
-                    centre: [half + 0.05, 0.14, half],
-                    radius: 0.022,
-                    smoke_rate: 8.0,
-                    temperature: 100.0,
-                    velocity: [0.35, 0.45, 0.0],
-                    jitter: 0.06,
-                }
+                room_emitter(kind)
             }
         };
         Look::realistic().apply_to_scene(&mut scene);
         let mut fluid = Fluid::new(params)?;
         // The candle or kettle body is solid: air flows around it.
-        let o = box_origin();
-        match kind {
-            RoomKind::Candle | RoomKind::Draught => {
-                fluid.add_solid_box(
-                    [half - 0.018, 0.0, half - 0.018],
-                    [half + 0.018, 0.1, half + 0.018],
-                );
-            }
-            RoomKind::Kettle => {
-                let c = -0.1 - o.x;
-                fluid.add_solid_box([c - 0.07, 0.0, half - 0.07], [c + 0.07, 0.13, half + 0.07]);
-            }
-        }
+        let (solid_lo, solid_hi) = room_solid_box(kind);
+        fluid.add_solid_box(solid_lo, solid_hi);
         fluid.apply(FluidInput::AddEmitter(emitter));
         let cube = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         Ok(RoomView {
@@ -257,9 +239,85 @@ impl RoomView {
                 ..OrbitCamera::default()
             },
             bytes: Vec::new(),
+            gpu_params_buf: [0.0; GPU_PARAMS_LEN],
+            gpu_march_steps: 0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         })
+    }
+
+    /// Smoke-to-byte scale shared by CPU [`RoomView::volume`] and the GPU
+    /// `pack_volume` stage (`0.6` for kettle steam, `0.5` for candle smoke).
+    pub fn volume_scale(&self) -> f32 {
+        if self.kind == RoomKind::Kettle {
+            0.6
+        } else {
+            0.5
+        }
+    }
+
+    fn build_gpu_params_array(&self, nx: usize) -> ([usize; 3], [f32; GPU_PARAMS_LEN]) {
+        let width_m = ROOM_NX as f64 * ROOM_CELL;
+        let cell = width_m / nx as f64;
+        let ny = room_ny_gpu(nx, cell);
+        let half = width_m * 0.5;
+        let extinction = if self.kind == RoomKind::Kettle {
+            70.0
+        } else {
+            90.0
+        };
+        let fallback_emitter = room_emitter(self.kind);
+        let emitter = self.fluid.emitters().first().unwrap_or(&fallback_emitter);
+        let dims = [nx, ny, nx];
+        let arr = pack_gpu_params_array(
+            dims,
+            cell,
+            self.fluid.params(),
+            Some(emitter),
+            Some(room_solid_box(self.kind)),
+            self.volume_scale(),
+            [0.4 + half, 0.9, 0.5 + half],
+            extinction,
+            gpu_v_cycles_for(nx),
+        );
+        (dims, arr)
+    }
+
+    /// Packs the scene's GPU compute parameters at horizontal resolution `nx`
+    /// (unclamped `ny = room_ny_gpu(nx, cell)`), so JS carries zero physics
+    /// constants.
+    pub fn gpu_params(&self, nx: usize) -> Vec<f32> {
+        self.build_gpu_params_array(nx).1.to_vec()
+    }
+
+    /// Fills the cached GPU parameter buffer for resolution `nx` and configures
+    /// [`RoomView::encode`] to emit ray-march steps for the GPU volume size.
+    #[inline(never)]
+    pub fn fill_gpu_params(&mut self, nx: usize) -> &[f32] {
+        let (dims, arr) = self.build_gpu_params_array(nx);
+        self.gpu_params_buf = arr;
+        self.gpu_march_steps = volume_march_steps(dims);
+        &self.gpu_params_buf
+    }
+
+    /// Clears the GPU volume dimension override so [`RoomView::encode`] falls
+    /// back to the CPU fluid grid dimensions.
+    pub fn clear_gpu_volume_dims(&mut self) {
+        self.gpu_march_steps = 0;
+    }
+
+    /// The cached GPU parameter floats from the last [`RoomView::fill_gpu_params`].
+    pub fn gpu_params_slice(&self) -> &[f32] {
+        &self.gpu_params_buf
+    }
+
+    /// The active ray-march step count encoded in [`RoomView::encode`].
+    pub fn active_march_steps(&self) -> u32 {
+        if self.gpu_march_steps > 0 {
+            self.gpu_march_steps
+        } else {
+            volume_march_steps(self.fluid.grid().dims())
+        }
     }
 
     /// Steps the air `steps` fixed steps.
@@ -271,11 +329,7 @@ impl RoomView {
 
     /// The smoke as bytes for a 3D texture (x fastest, then y, then z).
     pub fn volume(&mut self) -> &[u8] {
-        let scale = if self.kind == RoomKind::Kettle {
-            0.6
-        } else {
-            0.5
-        };
+        let scale = f64::from(self.volume_scale());
         self.fluid.smoke_bytes(scale, &mut self.bytes);
         &self.bytes
     }
@@ -304,6 +358,7 @@ impl RoomView {
             RoomKind::Kettle => ([0.95, 0.96, 0.98, 1.0], 70.0),
             _ => ([0.72, 0.73, 0.76, 1.0], 90.0),
         };
+        let march_steps = self.active_march_steps() as f32;
         for c in [
             Command::SetProgram(Program::Volume),
             Command::SetUniformMat4(
@@ -313,7 +368,7 @@ impl RoomView {
             Command::SetUniformMat4(Uniform::Model, f32s(&model)),
             Command::SetUniformVec4(
                 Uniform::Eye,
-                [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
+                [eye.x as f32, eye.y as f32, eye.z as f32, march_steps],
             ),
             Command::SetUniformVec4(Uniform::Color, color),
             Command::SetUniformF32(Uniform::Scale, extinction),
@@ -424,5 +479,80 @@ mod tests {
         let r = RoomView::new_with(RoomKind::Candle, 16, Preconditioner::Mic0).expect("valid");
         assert_eq!(r.fluid.grid().dims()[0], 16);
         assert_eq!(r.fluid.params().preconditioner, Preconditioner::Mic0);
+    }
+
+    /// Packed GPU parameters for Candle, Draught, and Kettle reproduce `ROOM_*`
+    /// constants, emitter positions/temperatures, boundaries, solid boxes, and
+    /// multigrid V-cycle counts with zero JS-side physics constants.
+    #[test]
+    fn fluids_room_gpu_params_reproduce_room() {
+        let candle = RoomView::new(RoomKind::Candle).expect("candle");
+        let p24 = candle.gpu_params(ROOM_NX);
+        assert_eq!(p24.len(), GPU_PARAMS_LEN);
+        assert_eq!(p24[0], ROOM_NX as f32);
+        assert_eq!(p24[1], ROOM_NY as f32);
+        assert_eq!(p24[2], ROOM_NX as f32);
+        assert!((p24[3] - ROOM_CELL as f32).abs() < 1e-7);
+        assert!((p24[4] - ROOM_DT as f32).abs() < 1e-7);
+        assert_eq!(p24[25], 220.0);
+        assert_eq!(p24[27], 1.0);
+        assert_eq!(p24[35], 1.0);
+        assert_eq!(p24[40], GPU_DEFAULT_V_CYCLES as f32);
+
+        let p128 = candle.gpu_params(128);
+        assert_eq!(p128[0], 128.0);
+        assert_eq!(p128[1], 213.0);
+        assert_eq!(p128[2], 128.0);
+        assert_eq!(p128[40], GPU_LARGE_V_CYCLES as f32);
+
+        let draught = RoomView::new(RoomKind::Draught).expect("draught");
+        let pd = draught.gpu_params(64);
+        assert_eq!(pd[1], 107.0);
+        assert_eq!(pd[12], 2.0);
+        assert_eq!(pd[13], 1.0);
+        assert!((pd[18] - DRAUGHT_SPEED as f32).abs() < 1e-7);
+
+        let kettle = RoomView::new(RoomKind::Kettle).expect("kettle");
+        assert_eq!(candle.volume_scale(), 0.5);
+        assert_eq!(kettle.volume_scale(), 0.6);
+        let pk = kettle.gpu_params(128);
+        assert_eq!(pk[25], 100.0);
+        assert_eq!(pk[39], 0.6);
+        assert_eq!(pk[47], 70.0);
+    }
+
+    /// Ray-march step counts scale as `clamp(round(1.5 * max_dim), 64, 320)`,
+    /// reaching 320 for the 128×213×128 GPU volume and encoding into `Uniform::Eye.w`.
+    #[test]
+    fn volume_steps_scale_with_cells() {
+        assert_eq!(volume_march_steps([24, 40, 24]), 64);
+        assert_eq!(volume_march_steps([64, 107, 64]), 161);
+        assert_eq!(volume_march_steps([128, 213, 128]), 320);
+
+        let mut room = RoomView::new(RoomKind::Candle).expect("candle");
+        assert_eq!(room.active_march_steps(), 64);
+        let filled = room.fill_gpu_params(128);
+        assert_eq!(filled.len(), GPU_PARAMS_LEN);
+        assert_eq!(room.gpu_params_slice().len(), GPU_PARAMS_LEN);
+        assert_eq!(room.gpu_params_slice()[1], 213.0);
+        assert_eq!(room.active_march_steps(), 320);
+
+        let words = room.encode(640, 480).to_vec();
+        let cmds = CommandBuffer::decode(&words).expect("valid commands");
+        let vol_idx = cmds
+            .iter()
+            .rposition(|c| *c == Command::SetProgram(Program::Volume))
+            .expect("volume pass");
+        let eye_w = cmds[vol_idx..]
+            .iter()
+            .find_map(|c| match c {
+                Command::SetUniformVec4(Uniform::Eye, v) => Some(v[3]),
+                _ => None,
+            })
+            .expect("Eye uniform");
+        assert_eq!(eye_w, 320.0);
+
+        room.clear_gpu_volume_dims();
+        assert_eq!(room.active_march_steps(), 64);
     }
 }

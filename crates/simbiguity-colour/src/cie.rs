@@ -32,13 +32,36 @@
 use simbiguity_math::float;
 
 use crate::error::ColourError;
-use crate::spectrum::{Spectrum, SAMPLES};
+use crate::spectrum::{Spectrum, SAMPLES, START_NM, STEP_NM};
 use crate::tables;
 
 /// The colour-matching functions `[x̄, ȳ, z̄]` at sample `i` (wavelength
 /// [`Spectrum::wavelength`]`(i)`), from the CIE 1931 2° table.
 pub fn colour_matching(i: usize) -> [f64; 3] {
     tables::CMF_1931[i.min(SAMPLES - 1)]
+}
+
+/// Evaluates the CIE 1931 2° colour-matching functions `[x̄, ȳ, z̄]` at
+/// wavelength `nm` by linear interpolation of the 5 nm table (clamped outside
+/// 380–780 nm).
+pub fn cmf_at(nm: f64) -> [f64; 3] {
+    let t = (nm - START_NM) / STEP_NM;
+    if t.is_nan() || t <= 0.0 {
+        return colour_matching(0);
+    }
+    let last = SAMPLES - 1;
+    if t >= last as f64 {
+        return colour_matching(last);
+    }
+    let i = float::floor(t) as usize;
+    let f = t - i as f64;
+    let a = colour_matching(i);
+    let b = colour_matching(i + 1);
+    [
+        a[0] * (1.0 - f) + b[0] * f,
+        a[1] * (1.0 - f) + b[1] * f,
+        a[2] * (1.0 - f) + b[2] * f,
+    ]
 }
 
 /// CIE tristimulus values: what the standard observer's three colour
@@ -178,6 +201,8 @@ pub fn to_srgb8(linear: [f64; 3]) -> [u8; 3] {
     linear.map(|c| float::round(encode_srgb(c) * 255.0) as u8)
 }
 
+pub use crate::cct::{cct_mccamy, duv};
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,6 +221,28 @@ mod tests {
     fn d65_white_point_y() {
         let (_, y) = light_xyz(&Spectrum::d65()).chromaticity();
         assert!((y - 0.3290).abs() <= 0.0005, "y = {y}");
+    }
+
+    /// CIE 15:2004 illuminant D50 (horizon daylight, 5003 K, ICC PCS white)
+    /// matches the published chromaticity x = 0.3457, y = 0.3585 within
+    /// ±0.0005 and is normalised to 100 at 560 nm.
+    #[test]
+    fn d50_spectrum_chromaticity_matches_cie() {
+        let d50 = Spectrum::d50();
+        assert!(
+            (d50.values[36] - 100.0).abs() < 1e-9,
+            "560 nm = {}",
+            d50.values[36]
+        );
+        let (x, y) = light_xyz(&d50).chromaticity();
+        assert!(
+            (x - 0.3457).abs() <= 0.0005,
+            "D50 x = {x} (expected 0.3457 ± 0.0005)"
+        );
+        assert!(
+            (y - 0.3585).abs() <= 0.0005,
+            "D50 y = {y} (expected 0.3585 ± 0.0005)"
+        );
     }
 
     /// A tungsten bulb (CIE illuminant A) sits at x = 0.4476: far towards

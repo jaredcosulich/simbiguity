@@ -23,6 +23,12 @@ extern "C" {
 /* Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else. */
 uint32_t walk_abi_version(void);
 
+/* Number of `f64` values in the walk room's encoded [`simbiguity_geometry::AcousticLayout`]. */
+int32_t walk_acoustic_layout_len(uint32_t h);
+
+/* Pointer to the walk room's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
+const double* walk_acoustic_layout_ptr(uint32_t h);
+
 /*
  * Banks `seconds` of real time and runs the fixed steps it owes; returns
  * how many ran.

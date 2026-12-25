@@ -1,4 +1,5 @@
 import { loadBioelectric } from "../../js/engines/bioelectric.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import {
   dipoleFromHeadControls,
   parseHash,
@@ -138,6 +139,7 @@ async function main() {
   try {
     engine = await loadBioelectric();
     update();
+    markReadyAfterFirstFrame();
   } catch (err) {
     const eb = byId("error-banner");
     eb.hidden = false;

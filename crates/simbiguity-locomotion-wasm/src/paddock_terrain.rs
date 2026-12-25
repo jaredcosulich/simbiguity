@@ -3,17 +3,18 @@
 
 use std::vec::Vec;
 
-use simbiguity_core::Rng;
 use simbiguity_math::float::{atan2, clamp_f64, cos, floor, sin};
 use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_render::meadow::{
+    build_blade_clump_mesh, scatter_meadow, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO,
+};
 use simbiguity_render::{
     Daylight, GrassLayer, InstanceSet, InstanceTransform, Maps, Material, Mesh, MeshId, NodeId,
     Scene, SkyIbl,
 };
 
 use crate::paddock_assets::{
-    bake_paddock_terrain_texture, bake_wood_texture, build_fence_section_mesh,
-    build_grass_tuft_mesh, hash_noise, sky_radiance,
+    bake_paddock_terrain_texture, bake_wood_texture, build_fence_section_mesh, sky_radiance,
 };
 
 /// Terrain mesh grid along X (36 m strip at 0.138 m spacing for < 3.5 mm bump fidelity).
@@ -230,7 +231,10 @@ pub(crate) fn build_fence_instances(
     out
 }
 
-/// Places deterministic meadow grass tufts on both shoulders beyond the dirt track.
+/// Number of curved blades baked into each paddock pasture clump mesh.
+pub(crate) const PADDOCK_BLADES_PER_CLUMP: u32 = 9;
+
+/// Places deterministic clumped pasture grass on both shoulders beyond the dirt track.
 pub(crate) fn build_grass_instances(
     count: usize,
     center_x: f64,
@@ -238,34 +242,45 @@ pub(crate) fn build_grass_instances(
     lateral_on: bool,
     seed: u64,
 ) -> Vec<InstanceTransform> {
-    let mut rng = Rng::new(seed);
-    let mut out = Vec::with_capacity(count);
+    if count == 0 {
+        return Vec::new();
+    }
     let x_min = center_x - TERRAIN_BACK_M + 0.4;
     let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M - 0.8;
     let shoulder_w = (TERRAIN_HALF_Z - TRACK_HALF_WIDTH_M - 1.5).min(11.0);
+    let blade_height_m = [0.22, 0.38];
+    let blade_width_m = [
+        blade_height_m[0] * DEFAULT_BLADE_WIDTH_RATIO,
+        blade_height_m[1] * DEFAULT_BLADE_WIDTH_RATIO,
+    ];
+    let near_budget = count / 2;
+    let far_budget = count - near_budget;
+    let height_at = |x: f64, z: f64| paddock_ground_at(terrain_kind, lateral_on, x, z) - 0.015;
 
-    for i in 0..count {
-        let u = rng.next_f64();
-        let v = rng.next_f64();
-        let x = x_min + u * span_x;
-        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let z = side * (TRACK_HALF_WIDTH_M + v * v * shoulder_w);
-        let y = paddock_ground_at(terrain_kind, lateral_on, x, z) - 0.015;
-        let yaw = rng.next_f64() * core::f64::consts::TAU;
-        let scale = 0.16 + 0.18 * rng.next_f64();
-        let tint_var = 0.06 * hash_noise(i, i / 7, seed);
-        out.push(InstanceTransform {
-            translation: Vec3::new(x, y, z),
-            rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-            scale,
-            tint: [
-                clamp_f64(0.14 + tint_var, 0.08, 0.24) as f32,
-                clamp_f64(0.30 + tint_var * 1.2, 0.18, 0.42) as f32,
-                clamp_f64(0.065 + tint_var * 0.4, 0.03, 0.12) as f32,
-                1.0,
-            ],
-        });
-    }
+    let near_spec = MeadowSpec {
+        origin_xz: [x_min, TRACK_HALF_WIDTH_M],
+        span_xz: [span_x, shoulder_w],
+        target_cover: 0.85,
+        view_elevation_rad: 0.16,
+        blade_width_m,
+        blade_height_m,
+        blades_per_clump: PADDOCK_BLADES_PER_CLUMP,
+        clump_radius_m: 0.65,
+        children_per_parent: 2,
+        max_instances: near_budget,
+        base_tint: [0.16, 0.33, 0.08],
+        dry_tip_fraction: 0.12,
+        seed,
+    };
+    let far_spec = MeadowSpec {
+        origin_xz: [x_min, -TRACK_HALF_WIDTH_M - shoulder_w],
+        max_instances: far_budget,
+        seed: seed ^ 0x51a7_9921,
+        ..near_spec
+    };
+
+    let mut out = scatter_meadow(&near_spec, height_at, &[]);
+    out.extend(scatter_meadow(&far_spec, height_at, &[]));
     out
 }
 
@@ -370,7 +385,7 @@ pub(crate) fn init_grass_layer(
     if grass_count == 0 {
         return;
     }
-    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let grass_mesh = scene.add_mesh(build_blade_clump_mesh(PADDOCK_BLADES_PER_CLUMP, 3));
     let transforms = build_grass_instances(
         grass_count,
         center_x,
@@ -386,6 +401,7 @@ pub(crate) fn init_grass_layer(
         origin_xz: [center_x - TERRAIN_BACK_M, -TERRAIN_HALF_Z],
         span_xz: [TERRAIN_BACK_M + TERRAIN_AHEAD_M, 2.0 * TERRAIN_HALF_Z],
         max_bend: 0.24,
+        thin_start: 32.0,
         grid_width: BREEZE_GRID,
         grid_height: BREEZE_GRID,
         bend_texels,

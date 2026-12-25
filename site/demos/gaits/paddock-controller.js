@@ -4,7 +4,7 @@
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
 import { PaddockScene } from "../../js/gaits-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawFootfallChart } from "./footfall-view.js";
 import {
@@ -23,14 +23,10 @@ export const PADDOCK_PANELS = new Set(["horse", "human", "dog"]);
 
 /**
  * Resolves the backing-store pixel scale, dropping to 0.6 on software renderers
- * (SwiftShader/llvmpipe) to keep frame pacing smooth under headless Chrome.
+ * (SwiftShader/llvmpipe/WebGPU fallback adapters) to keep frame pacing smooth.
  */
-export function resolveBackingScale(gl, dpr = 1) {
-  const dbg = gl.getExtension?.("WEBGL_debug_renderer_info");
-  const renderer = String(
-    (dbg && gl.getParameter?.(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter?.(gl.RENDERER) || "",
-  );
-  return /swiftshader|llvmpipe|software/i.test(renderer) ? 0.6 : Math.min(dpr || 1, 2);
+export function resolveBackingScale(exec, dpr = 1) {
+  return isSoftwareExecutor(exec) ? 0.6 : Math.min(dpr || 1, 2);
 }
 
 /**
@@ -50,7 +46,7 @@ export function syncSceneResources(entry, sim) {
   const ver = sim.meshVersion();
   if (ver !== entry.uploadedMeshVersion) {
     for (const m of sim.meshes()) {
-      entry.exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+      entry.exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, m.skin ?? null);
     }
     entry.uploadedMeshVersion = ver;
   }
@@ -59,14 +55,21 @@ export function syncSceneResources(entry, sim) {
 async function initPanelExecutor(panel, deps, getActive, onOrbitRedraw) {
   const canvas = deps.doc.getElementById(`${panel}-scene`);
   if (!canvas) return null;
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  if (!gl) throw new Error("WebGL2 is required for the 3D paddock viewport.");
-  const backingScale = resolveBackingScale(gl, deps.win?.devicePixelRatio || 1);
-  const exec = await deps.createExecutor(gl);
+  let exec;
+  try {
+    exec = await deps.createExecutor(canvas);
+  } catch (err) {
+    if (/WebGL2 is not available/i.test(String(err?.message ?? err))) {
+      throw new Error("WebGPU or WebGL2 is required for the 3D paddock viewport.");
+    }
+    throw err;
+  }
+  if (!exec) throw new Error("WebGPU or WebGL2 is required for the 3D paddock viewport.");
+  const backingScale = resolveBackingScale(exec, deps.win?.devicePixelRatio || 1);
   await deps.yieldTask();
   const entry = {
     canvas,
-    gl,
+    gl: exec.gl ?? null,
     exec,
     backingScale,
     uploadedMeshVersion: -1,
@@ -164,7 +167,7 @@ function applyMainThreadSoftChange(active, state, opts, playing, drawActive) {
 export function createPaddockController({
   doc = typeof document !== "undefined" ? document : null,
   win = typeof window !== "undefined" ? window : null,
-  createExecutor = (gl) => WebGL2Executor.create(gl),
+  createExecutor = (canvas) => pickExecutor(canvas, { webglAttributes: { antialias: false, preserveDrawingBuffer: true } }),
   createScene = null,
   bindOrbit = bindOrbitZoom,
   drawFootfall = drawFootfallChart,

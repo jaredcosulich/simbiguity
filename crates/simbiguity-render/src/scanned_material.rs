@@ -42,6 +42,8 @@ pub struct ScannedSet {
     pub stochastic: u8,
     /// Multiplicative linear RGB tint compensating scanned neutral metal maps.
     pub albedo_tint: [f32; 3],
+    /// Maximum streamed tier resolution for this scanned set (`512`, `1024`, or `2048`).
+    pub max_tier: u32,
 }
 
 /// Resolves the shipped CC0 scanned texture set for a catalog material `id`,
@@ -57,6 +59,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.12,
             stochastic: 1,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 2048,
         }),
         "floorboards" | "pine-floorboards" => Some(ScannedSet {
             id: "wood-floor",
@@ -66,6 +69,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.14,
             stochastic: 2,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 2048,
         }),
         "linen" | "wool" | "wool-carpet" | "primed-canvas" | "canvas" => Some(ScannedSet {
             id: "fabric",
@@ -75,6 +79,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.08,
             stochastic: 1,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 1024,
         }),
         "brass" | "tarnished-brass" => Some(ScannedSet {
             id: "brass",
@@ -84,6 +89,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.06,
             stochastic: 0,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 1024,
         }),
         "slate" | "marble" | "granite" => Some(ScannedSet {
             id: "stone",
@@ -93,6 +99,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.12,
             stochastic: 1,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 2048,
         }),
         "bark" => Some(ScannedSet {
             id: "bark",
@@ -102,6 +109,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.10,
             stochastic: 0,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 512,
         }),
         "foliage" => Some(ScannedSet {
             id: "foliage",
@@ -111,6 +119,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.0,
             stochastic: 0,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 512,
         }),
         "conifer" => Some(ScannedSet {
             id: "conifer",
@@ -120,6 +129,7 @@ pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
             macro_variation: 0.0,
             stochastic: 0,
             albedo_tint: [1.0, 1.0, 1.0],
+            max_tier: 512,
         }),
         _ => None,
     }
@@ -149,6 +159,8 @@ pub struct TextureBinding {
     pub target_size: u32,
     /// Physical tile span in metres.
     pub tile_metres: f64,
+    /// Maximum streamed tier resolution for this binding (`512`, `1024`, or `2048`).
+    pub max_tier: u32,
 }
 
 fn push_u64_dec(out: &mut String, mut n: u64) {
@@ -183,6 +195,7 @@ fn push_f64_3dp(out: &mut String, v: f64) {
 /// Serialises a slice of [`TextureBinding`]s into a compact JSON array for
 /// browser WASM bridges (`flagship-bridge.js`, `house-bridge.js`).
 /// Avoids `core::fmt::float` so WASM release bridges stay lean.
+#[inline(never)]
 pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String {
     let mut out = String::from("[");
     for (i, b) in bindings.iter().enumerate() {
@@ -216,6 +229,8 @@ pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String {
         push_u64_dec(&mut out, u64::from(b.target_size));
         out.push_str(",\"tileMetres\":");
         push_f64_3dp(&mut out, b.tile_metres);
+        out.push_str(",\"maxTier\":");
+        push_u64_dec(&mut out, u64::from(b.max_tier));
         out.push('}');
     }
     out.push(']');
@@ -247,7 +262,7 @@ pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Te
         surf[b + 3] = maps.metal_rough.pixels[b]; // AO (from ORM R)
     }
 
-    let dsz = detail_size.clamp(8, w.max(8));
+    let dsz = detail_size.max(8).min(w.max(8));
     let mut det = vec![0u8; (dsz as usize) * (dsz as usize) * 4];
     let wi = w as i32;
     let hi = h as i32;

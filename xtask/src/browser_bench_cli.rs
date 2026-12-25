@@ -14,6 +14,7 @@ pub struct BrowserBenchConfig {
     pub rounds: usize,
     pub variants: Vec<String>,
     pub check_only: Option<PathBuf>,
+    pub load_json: Option<PathBuf>,
     pub repeatability_runs: usize,
     pub slow_demo: Option<String>,
     pub slow_ms: f64,
@@ -30,6 +31,7 @@ impl Default for BrowserBenchConfig {
             rounds: 5,
             variants: vec!["scalar".into(), "simd".into()],
             check_only: None,
+            load_json: None,
             repeatability_runs: 1,
             slow_demo: None,
             slow_ms: 0.0,
@@ -88,6 +90,12 @@ pub fn parse_args(args: &[String]) -> Result<BrowserBenchConfig, String> {
                 i += 1;
                 cfg.check_only = Some(PathBuf::from(
                     args.get(i).ok_or("--check-only needs a bench.json path")?,
+                ));
+            }
+            "--load-json" => {
+                i += 1;
+                cfg.load_json = Some(PathBuf::from(
+                    args.get(i).ok_or("--load-json needs a load.json path")?,
                 ));
             }
             "--repeatability-runs" => {

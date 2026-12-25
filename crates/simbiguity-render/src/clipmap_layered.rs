@@ -7,7 +7,8 @@ use simbiguity_math::{float, Vec3};
 
 use crate::clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, Heightfield};
 use crate::terrain_material::{
-    compute_terrain_splat_weights, pack_far_ground_rgba, pack_splat_rgba, TerrainCellSample,
+    compute_terrain_splat_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba,
+    TerrainCellSample,
 };
 
 fn default_terrain_sample(
@@ -87,16 +88,32 @@ impl ClipmapLevel {
     ) {
         let h = hf.height_at(wx, wz);
         self.heights_u16[slot] = config.encode_height_u16(h);
-        let (w_code, l_code) = hf.surface_at(wx, wz);
-        self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
-        let sample = hf
-            .terrain_sample_at(wx, wz, self.spacing)
-            .unwrap_or_else(|| default_terrain_sample(hf, wx, wz, self.spacing, h, w_code, l_code));
-        let w = compute_terrain_splat_weights(&sample);
+        let (b0, b1, w, far_rgba) = if let Some(gl) = hf.ground_layers_at(wx, wz, self.spacing) {
+            (
+                gl.overlay_surface.0,
+                gl.overlay_surface.1,
+                gl.splat,
+                pack_far_rgba(gl.far_color, gl.far_roughness),
+            )
+        } else {
+            let (w_code, l_code) = hf.surface_at(wx, wz);
+            let sample = hf
+                .terrain_sample_at(wx, wz, self.spacing)
+                .unwrap_or_else(|| {
+                    default_terrain_sample(hf, wx, wz, self.spacing, h, w_code, l_code)
+                });
+            (
+                w_code,
+                l_code,
+                compute_terrain_splat_weights(&sample),
+                pack_far_ground_rgba(&sample),
+            )
+        };
         let plane = self.tile_size * self.tile_size;
+        self.attrs_u16[slot] = u16::from(b0) | (u16::from(b1) << 8);
         self.layered_rgba[slot] = pack_splat_rgba([w[0], w[1], w[2], w[3]]);
         self.layered_rgba[plane + slot] = pack_splat_rgba([w[4], w[5], w[6], w[7]]);
-        self.layered_rgba[2 * plane + slot] = pack_far_ground_rgba(&sample);
+        self.layered_rgba[2 * plane + slot] = far_rgba;
     }
 }
 
@@ -119,11 +136,20 @@ impl Clipmap {
     }
 
     #[inline(never)]
-    fn update_layered_dyn(&mut self, cam_x: f64, cam_z: f64, hf: &dyn Heightfield) -> bool {
+    fn update_layered_range_dyn(
+        &mut self,
+        cam_x: f64,
+        cam_z: f64,
+        hf: &dyn Heightfield,
+        start_level: usize,
+        end_level: usize,
+    ) -> bool {
         self.set_layered_splat(true);
         let mut dirty = false;
         let cfg = self.config;
-        for level in &mut self.levels {
+        let end = end_level.min(self.levels.len());
+        let start = start_level.min(end);
+        for level in &mut self.levels[start..end] {
             level.ensure_layered_buffers();
             if level.update_with(cam_x, cam_z, &cfg, |lv, slot, wx, wz| {
                 lv.fill_slot_layered(slot, wx, wz, &cfg, hf);
@@ -143,7 +169,22 @@ impl Clipmap {
     /// updating toroidal height, 8-layer splat weights, and far-colour/roughness
     /// bands (Bands 0–3 of the GPU atlas). Returns `true` if the atlas changed.
     pub fn update_layered(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool {
-        self.update_layered_dyn(cam_x, cam_z, hf)
+        let active = self.active_levels.min(self.levels.len());
+        self.update_layered_range_dyn(cam_x, cam_z, hf, 0, active)
+    }
+
+    /// Updates only clipmap rings in `start_level..end_level` around
+    /// `(cam_x, cam_z)` for time-sliced streaming load, repacking the atlas
+    /// if any ring in the range changed.
+    pub fn update_layered_range(
+        &mut self,
+        cam_x: f64,
+        cam_z: f64,
+        hf: &impl Heightfield,
+        start_level: usize,
+        end_level: usize,
+    ) -> bool {
+        self.update_layered_range_dyn(cam_x, cam_z, hf, start_level, end_level)
     }
 
     fn repack_layered_bands(&mut self) {

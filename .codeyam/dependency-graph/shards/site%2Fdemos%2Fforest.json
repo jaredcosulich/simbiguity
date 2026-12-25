@@ -22,7 +22,7 @@
       "filePath": "site/demos/forest/controls.js",
       "importedBy": [
         "site/demos/forest/controls.test.js::__file_root__",
-        "site/demos/forest/demo.js::main"
+        "site/demos/forest/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "bindForestControls"
@@ -94,15 +94,21 @@
         "site/demos/forest/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
+        "site/demos/forest/controls.js::bindForestControls",
+        "site/demos/forest/viewport.js::createForestController",
+        "site/demos/forest/viewport.js::warmForestPrograms",
+        "site/js/boot.js::boot",
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/plants.js::loadPlants",
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/tour-controller.js::createDemoTourController"
       ],
       "name": "__file_root__"
     },
     "site/demos/forest/demo.js::buildControlHandlers": {
       "filePath": "site/demos/forest/demo.js",
-      "importedBy": [
-        "site/demos/forest/demo.js::main"
-      ],
+      "importedBy": [],
       "imports": [
         "site/demos/forest/controls.js::applyReadoutTexts",
         "site/demos/forest/controls.js::computeFireRect",
@@ -120,35 +126,13 @@
       ],
       "name": "buildControlHandlers"
     },
-    "site/demos/forest/demo.js::main": {
-      "filePath": "site/demos/forest/demo.js",
-      "importedBy": [],
-      "imports": [
-        "site/demos/forest/controls.js::bindForestControls",
-        "site/demos/forest/demo.js::buildControlHandlers",
-        "site/demos/forest/demo.js::wantAutoPlay",
-        "site/demos/forest/viewport.js::createForestController",
-        "site/demos/forest/viewport.js::warmForestPrograms",
-        "site/js/engines/bridge.js::__file_root__",
-        "site/js/engines/plants.js::loadPlants",
-        "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/webgl2-executor.js::WebGL2Executor"
-      ],
-      "name": "main"
-    },
-    "site/demos/forest/demo.js::wantAutoPlay": {
-      "filePath": "site/demos/forest/demo.js",
-      "importedBy": [
-        "site/demos/forest/demo.js::main"
-      ],
-      "imports": [],
-      "name": "wantAutoPlay"
-    },
     "site/demos/forest/index.html::__file_root__": {
       "filePath": "site/demos/forest/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/forest/demo.js::__file_root__"
+        "site/demos/forest/demo.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -468,7 +452,7 @@
     "site/demos/forest/viewport.js::createForestController": {
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [],
@@ -486,18 +470,20 @@
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize"
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/js/renderer-select.js::isSoftwareExecutor"
       ],
       "name": "sizeStandCanvas"
     },
     "site/demos/forest/viewport.js::warmForestPrograms": {
       "filePath": "site/demos/forest/viewport.js",
       "importedBy": [
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/forest/viewport.js::yieldMacrotask"
+        "site/demos/forest/viewport.js::yieldMacrotask",
+        "site/js/renderer-select.js::prewarmProgram"
       ],
       "name": "warmForestPrograms"
     },
@@ -519,15 +505,15 @@
       ],
       "name": "__file_root__"
     },
-    "site/demos/forest/worker-playback.js::awaitGlFrameComplete": {
+    "site/demos/forest/worker-playback.js::awaitFrameComplete": {
       "filePath": "site/demos/forest/worker-playback.js",
       "importedBy": [
         "site/demos/forest/worker-playback.js::createForestWorkerPlayback"
       ],
       "imports": [
-        "site/js/gl-pace.js::flushAndAwaitFence"
+        "site/js/renderer-select.js::awaitExecutorIdle"
       ],
-      "name": "awaitGlFrameComplete"
+      "name": "awaitFrameComplete"
     },
     "site/demos/forest/worker-playback.js::createForestWorkerPlayback": {
       "filePath": "site/demos/forest/worker-playback.js",
@@ -537,7 +523,7 @@
       ],
       "imports": [
         "site/demos/forest/controls.js::syncControlsUi",
-        "site/demos/forest/worker-playback.js::awaitGlFrameComplete",
+        "site/demos/forest/worker-playback.js::awaitFrameComplete",
         "site/js/frame-pacer.js::startFrameLoop"
       ],
       "name": "createForestWorkerPlayback"
@@ -609,13 +595,16 @@
         "site/js/engines/bridge.js",
         "site/js/engines/plants.js",
         "site/js/orbit-input.js",
-        "site/js/webgl2-executor.js"
+        "site/js/renderer-select.js",
+        "site/js/tour-controller.js"
       ]
     },
     "site/demos/forest/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/forest/demo.js"
+        "site/demos/forest/demo.js",
+        "site/js/early-start.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/forest/plots.js": {
@@ -710,7 +699,8 @@
         "site/demos/forest/state.js",
         "site/demos/forest/viewport-stream.js",
         "site/demos/forest/worker-playback.js",
-        "site/js/frame-pacer.js"
+        "site/js/frame-pacer.js",
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/forest/viewport.test.js": {
@@ -727,7 +717,7 @@
       "imports": [
         "site/demos/forest/controls.js",
         "site/js/frame-pacer.js",
-        "site/js/gl-pace.js"
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/forest/worker-playback.test.js": {

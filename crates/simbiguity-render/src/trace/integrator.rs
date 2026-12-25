@@ -4,6 +4,7 @@
 //! spherical area lights) with BSDF importance sampling via the balance
 //! heuristic, and terminates deep paths without bias via Russian roulette.
 
+use simbiguity_colour::Spectrum;
 use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Vec3};
@@ -15,12 +16,14 @@ use crate::pathtrace::{cosine_direction, MAX_DISTANCE, MIN_BOUNCES};
 use crate::probes::EPSILON;
 use crate::scene::LightSource;
 use crate::trace::bsdf::{sample_dielectric, Bsdf};
-use crate::trace::scene::{TraceMaterial, TraceScene};
+use crate::trace::hero::{eval_bsdf_opt, HeroContext};
+use crate::trace::scene::{SpectralMode, TraceScene};
 use crate::trace::subsurface::{trace_subsurface_walk, SubsurfaceMedium, SubsurfaceWalkOutcome};
 
 /// Maps a uniform random number `u ∈ [0, 1)` to a visible wavelength in
 /// nanometres (`420..=680 nm`) and energy-neutral linear RGB spectral weights
 /// whose expectation over `[0, 1)` is exactly `[1.0, 1.0, 1.0]`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3]) {
     let u = u.clamp(0.0, 1.0);
     let lambda = 420.0 + 260.0 * u;
@@ -106,14 +109,16 @@ pub fn trace_radiance_stratified(
 /// Low-discrepancy QMC draws for the first two indirect bounces:
 /// `(uv, lobe_u)` per bounce, each component in `[0, 1)`.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct BounceQmc {
+pub struct BounceQmc {
+    /// `(uv, lobe_u)` for bounce 0.
     pub bounce0: ((f64, f64), f64),
+    /// `(uv, lobe_u)` for bounce 1.
     pub bounce1: ((f64, f64), f64),
 }
 
 /// Like [`trace_radiance_stratified`], additionally stratifying the first two
 /// indirect bounce directions and BSDF lobe choices with low-discrepancy draws.
-pub(crate) fn trace_radiance_qmc(
+pub fn trace_radiance_qmc(
     scene: &TraceScene,
     ray: Ray,
     max_bounces: usize,
@@ -166,6 +171,31 @@ pub(crate) fn trace_indirect_radiance(
 }
 
 #[inline(never)]
+fn apply_medium(weight: &mut [f64; 3], in_medium: Option<[f64; 3]>, dist: f64) {
+    if let Some(sigma_a) = in_medium {
+        let t = beer_lambert(sigma_a, dist);
+        for c in 0..3 {
+            weight[c] *= t[c];
+        }
+    }
+}
+
+#[inline(never)]
+fn russian_roulette(weight: &mut [f64; 3], bounce: usize, rng: &mut Rng) -> bool {
+    if bounce + 1 < MIN_BOUNCES {
+        return true;
+    }
+    let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
+    if keep <= 0.0 || rng.next_f64() >= keep {
+        return false;
+    }
+    for w in weight.iter_mut() {
+        *w /= keep;
+    }
+    true
+}
+
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn trace_radiance_inner(
     scene: &TraceScene,
@@ -186,6 +216,13 @@ fn trace_radiance_inner(
     let mut path_min_roughness = if skip_bounce0_area { 0.65 } else { 0.0 };
     let mut in_medium: Option<[f64; 3]> = None;
     let mut wavelength_nm: Option<f64> = None;
+    let hero_u = if scene.spectral == SpectralMode::Hero {
+        Some(wave_u.unwrap_or_else(|| rng.next_f64()))
+    } else {
+        None
+    };
+    let mut hero: Option<HeroContext> = None;
+    let mut hero_only = false;
     // Soft firefly guard for indirect bounces (`bounce >= 1`) in progressive
     // photo renders: 6× display white never triggers on normal diffuse/glossy
     // bounces or white-furnace tests, only on near-singularity 1/d² spikes.
@@ -207,12 +244,7 @@ fn trace_radiance_inner(
 
         if !(skip_bounce0_area && bounce == 0) {
             if let Some((li, dist)) = scene.intersect_area_light(&ray, max_t) {
-                if let Some(sigma_a) = in_medium {
-                    let t = beer_lambert(sigma_a, dist);
-                    for c in 0..3 {
-                        weight[c] *= t[c];
-                    }
-                }
+                apply_medium(&mut weight, in_medium, dist);
                 let light = &scene.area_lights[li];
                 let mis_w = if bounce == 0 || prev_specular {
                     1.0
@@ -226,8 +258,11 @@ fn trace_radiance_inner(
                     }
                 };
                 if mis_w > 0.0 {
+                    if let Some(u) = hero_u {
+                        hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
+                    }
                     let rw = range_window(dist, light.range);
-                    let rad = light.radiance_toward(-ray.dir);
+                    let rad = lift_emit_opt(light.radiance_toward(-ray.dir), hero.as_ref());
                     for c in 0..3 {
                         total[c] += weight[c] * mis_w * rad[c] * rw;
                     }
@@ -237,19 +272,24 @@ fn trace_radiance_inner(
         }
 
         let Some(hit) = tri_hit else {
-            let sky = scene.sky_radiance(ray.dir);
-            for c in 0..3 {
-                total[c] += weight[c] * sky[c];
+            let raw_sky = scene.sky_radiance(ray.dir);
+            if raw_sky[0] != 0.0 || raw_sky[1] != 0.0 || raw_sky[2] != 0.0 {
+                if let Some(u) = hero_u {
+                    hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
+                }
+                let sky = lift_emit_opt(raw_sky, hero.as_ref());
+                for c in 0..3 {
+                    total[c] += weight[c] * sky[c];
+                }
             }
             break;
         };
 
-        if let Some(sigma_a) = in_medium {
-            let t = beer_lambert(sigma_a, hit.distance);
-            for c in 0..3 {
-                weight[c] *= t[c];
-            }
+        if let Some(u) = hero_u {
+            hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
         }
+
+        apply_medium(&mut weight, in_medium, hit.distance);
 
         let mat = &scene.materials[hit.material];
         let v = -ray.dir;
@@ -259,64 +299,127 @@ fn trace_radiance_inner(
         let origin = hit.point + hit.geo_normal * EPSILON;
         let lut = scene.ess_lut.as_ref();
 
-        for c in 0..3 {
-            total[c] += weight[c] * mat.emission[c];
+        let emit_on_bounce = bounce == 0
+            || prev_specular
+            || scene.lights.is_empty()
+            || scene
+                .casts_shadow()
+                .get(hit.material)
+                .copied()
+                .unwrap_or(true);
+        let pure_emitter = matches!(
+            mat.bsdf,
+            Bsdf::Lambert { albedo } if albedo[0] <= 0.0 && albedo[1] <= 0.0 && albedo[2] <= 0.0
+        );
+        if emit_on_bounce {
+            #[cfg(not(target_arch = "wasm32"))]
+            let emit = match (hero.as_ref(), pure_emitter, mat.measured.as_deref()) {
+                (Some(h), true, Some(spec)) => h.sample_spectrum(spec),
+                _ => lift_emit_opt(mat.emission, hero.as_ref()),
+            };
+            #[cfg(target_arch = "wasm32")]
+            let emit = lift_emit_opt(mat.emission, hero.as_ref());
+            add_capped(
+                &mut total,
+                weight,
+                emit,
+                if bounce > 0 {
+                    indirect_cap
+                } else {
+                    f64::INFINITY
+                },
+            );
         }
         // Purely absorbing / unlit emitters (e.g. bulb and drum-shade shells)
         // scatter zero light, so terminating immediately avoids redundant
         // shadow rays and zero-weight bounces.
-        if matches!(
-            mat.bsdf,
-            Bsdf::Lambert { albedo } if albedo[0] <= 0.0 && albedo[1] <= 0.0 && albedo[2] <= 0.0
-        ) {
+        if pure_emitter {
             break;
         }
 
         if let Bsdf::Dielectric {
             ior,
             roughness,
-            sigma_a,
+            sigma_a: raw_sigma_a,
             dispersion,
         } = mat.bsdf
         {
+            let sigma_a = lift_refl_nonneg_opt(raw_sigma_a, hero.as_ref());
             if bounce == 0 && !hit.front_face && in_medium.is_none() {
-                let t = beer_lambert(sigma_a, hit.distance);
-                for c in 0..3 {
-                    weight[c] *= t[c];
-                }
+                apply_medium(&mut weight, Some(sigma_a), hit.distance);
             }
-            // Single-wavelength spectral splitting is only perceptible on
-            // optically smooth primary/specular glass paths; rough frosted
-            // glass and diffuse-bounce rays wash out dispersion while
-            // single-channel splitting injects severe RGB firefly noise.
-            if dispersion > 0.0
-                && wavelength_nm.is_none()
-                && roughness <= 0.025
-                && (bounce == 0 || prev_specular)
-            {
-                let u = wave_u.unwrap_or_else(|| rng.next_f64());
-                let (lam, rgb) = wavelength_rgb(u);
-                wavelength_nm = Some(lam);
-                for c in 0..3 {
-                    weight[c] *= rgb[c];
+            let (n_mat, eff_roughness) = if let Some(ref h) = hero {
+                if dispersion > 0.0 && roughness <= 0.025 {
+                    if !hero_only && !h.fixed {
+                        weight[0] *= 3.0;
+                        weight[1] = 0.0;
+                        weight[2] = 0.0;
+                        hero_only = true;
+                    }
+                    (dispersed_ior(ior, dispersion, h.lambdas[0]), roughness)
+                } else {
+                    let eff_r = if bounce > 0 && path_min_roughness > 0.0 {
+                        roughness.max(path_min_roughness)
+                    } else {
+                        roughness
+                    };
+                    (ior, eff_r)
                 }
-            }
-            let n_mat = match wavelength_nm {
-                Some(lam) if dispersion > 0.0 => dispersed_ior(ior, dispersion, lam),
-                _ => ior,
+            } else {
+                // Legacy RGB mode: single-wavelength tent-weighted splitting.
+                #[cfg(not(target_arch = "wasm32"))]
+                let nm = {
+                    if dispersion > 0.0
+                        && wavelength_nm.is_none()
+                        && roughness <= 0.025
+                        && (bounce == 0 || prev_specular)
+                    {
+                        let u = wave_u.unwrap_or_else(|| rng.next_f64());
+                        let (lam, rgb) = wavelength_rgb(u);
+                        wavelength_nm = Some(lam);
+                        for c in 0..3 {
+                            weight[c] *= rgb[c];
+                        }
+                    }
+                    match wavelength_nm {
+                        Some(lam) if dispersion > 0.0 => dispersed_ior(ior, dispersion, lam),
+                        _ => ior,
+                    }
+                };
+                #[cfg(target_arch = "wasm32")]
+                let nm = {
+                    let _ = (&mut wavelength_nm, wave_u);
+                    ior
+                };
+                let eff_r = if bounce > 0 && path_min_roughness > 0.0 {
+                    roughness.max(path_min_roughness)
+                } else {
+                    roughness
+                };
+                (nm, eff_r)
             };
             let (eta_i, eta_t) = if hit.front_face {
                 (1.0, n_mat)
             } else {
                 (n_mat, 1.0)
             };
-            let eff_roughness = if bounce > 0 && path_min_roughness > 0.0 {
-                roughness.max(path_min_roughness)
-            } else {
-                roughness
-            };
             if eff_roughness > 0.025 && hit.front_face {
-                let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
+                #[cfg(not(target_arch = "wasm32"))]
+                let diel_measured = mat.measured.as_deref();
+                #[cfg(target_arch = "wasm32")]
+                let diel_measured = None;
+                let analytic = direct_analytic(
+                    scene,
+                    &mat.bsdf,
+                    diel_measured,
+                    hit.point,
+                    origin,
+                    n,
+                    t,
+                    b,
+                    v,
+                    hero.as_ref(),
+                );
                 add_capped(
                     &mut total,
                     weight,
@@ -343,27 +446,23 @@ fn trace_radiance_inner(
             prev_bsdf_pdf = 0.0;
             // Russian roulette only outside dielectric interiors so glass slabs
             // and bottles finish exiting cleanly.
-            if in_medium.is_none() && bounce + 1 >= MIN_BOUNCES {
-                let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
-                if keep <= 0.0 || rng.next_f64() >= keep {
-                    break;
-                }
-                for w in &mut weight {
-                    *w /= keep;
-                }
+            if in_medium.is_none() && !russian_roulette(&mut weight, bounce, rng) {
+                break;
             }
             ray = Ray::new(next_origin, next_dir);
             continue;
         }
 
         if let Bsdf::Subsurface {
-            sigma_s,
-            sigma_a,
+            sigma_s: raw_sigma_s,
+            sigma_a: raw_sigma_a,
             g,
             ior,
             roughness,
         } = mat.bsdf
         {
+            let sigma_s = lift_refl_nonneg_opt(raw_sigma_s, hero.as_ref());
+            let sigma_a = lift_refl_nonneg_opt(raw_sigma_a, hero.as_ref());
             let medium = SubsurfaceMedium {
                 sigma_s,
                 sigma_a,
@@ -380,6 +479,7 @@ fn trace_radiance_inner(
                 origin,
                 p_select,
                 strategy,
+                hero.as_ref(),
                 &mut weight,
                 &mut total,
                 rng,
@@ -402,14 +502,15 @@ fn trace_radiance_inner(
         // after a rough bounce, widen subsequent specular lobes so glossy-
         // after-diffuse (DGS) peaks converge without fireflies while leaving
         // direct camera rays and pure specular paths completely untouched.
-        let eff_mat = if (bounce > 0 || skip_bounce0_area) && path_min_roughness > 0.0 {
-            TraceMaterial {
-                bsdf: mat.bsdf.regularized(path_min_roughness),
-                emission: mat.emission,
-            }
+        let eff_bsdf = if (bounce > 0 || skip_bounce0_area) && path_min_roughness > 0.0 {
+            mat.bsdf.regularized(path_min_roughness)
         } else {
-            *mat
+            mat.bsdf
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        let measured = mat.measured.as_deref();
+        #[cfg(target_arch = "wasm32")]
+        let measured = None;
 
         let raw_td = f64::from(
             scene
@@ -419,39 +520,35 @@ fn trace_radiance_inner(
                 .unwrap_or(0.0),
         )
         .clamp(0.0, 1.0);
-        let (diff_alb, td) = if raw_td > 0.0 {
-            match eff_mat.bsdf {
+        let (raw_diff_alb, td) = if raw_td > 0.0 {
+            match eff_bsdf {
                 Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => ([0.0; 3], 0.0),
                 Bsdf::Lambert { albedo } => (albedo, raw_td),
-                Bsdf::Ggx {
-                    color, metallic, ..
-                }
-                | Bsdf::Clearcoat {
-                    color, metallic, ..
-                }
-                | Bsdf::Sheen {
-                    color, metallic, ..
-                }
-                | Bsdf::AnisoGgx {
-                    color, metallic, ..
-                }
-                | Bsdf::Layered {
-                    color, metallic, ..
-                }
-                | Bsdf::Spectral {
-                    color, metallic, ..
-                } => {
-                    let nm = 1.0 - metallic.clamp(0.0, 1.0);
-                    ([color[0] * nm, color[1] * nm, color[2] * nm], raw_td)
+                _ => {
+                    let m = eff_bsdf.as_material();
+                    let nm = 1.0 - f64::from(m.metallic).clamp(0.0, 1.0);
+                    (
+                        [
+                            f64::from(m.color[0]) * nm,
+                            f64::from(m.color[1]) * nm,
+                            f64::from(m.color[2]) * nm,
+                        ],
+                        raw_td,
+                    )
                 }
             }
         } else {
             ([0.0; 3], 0.0)
         };
+        let diff_alb = match (td > 0.0, hero.as_ref()) {
+            (true, Some(h)) => h.lift_refl(raw_diff_alb),
+            _ => raw_diff_alb,
+        };
         let back_origin = hit.point - hit.geo_normal * EPSILON;
         let analytic = direct_analytic_inner(
             scene,
-            &eff_mat,
+            &eff_bsdf,
+            measured,
             hit.point,
             origin,
             back_origin,
@@ -461,8 +558,22 @@ fn trace_radiance_inner(
             v,
             diff_alb,
             td,
+            hero.as_ref(),
         );
-        let area = direct_area(scene, &eff_mat, origin, n, t, b, v, p_select, strategy, rng);
+        let area = direct_area(
+            scene,
+            &eff_bsdf,
+            measured,
+            origin,
+            n,
+            t,
+            b,
+            v,
+            p_select,
+            strategy,
+            hero.as_ref(),
+            rng,
+        );
         add_capped(
             &mut total,
             weight,
@@ -480,7 +591,8 @@ fn trace_radiance_inner(
 
         // Sample the next bounce direction from the BSDF (QMC-stratified on bounces 0–1).
         let Some((next_origin, next_dir, next_pdf)) = sample_surface_bounce(
-            &eff_mat.bsdf,
+            &eff_bsdf,
+            measured,
             n,
             t,
             b,
@@ -492,6 +604,7 @@ fn trace_radiance_inner(
             qmc,
             diff_alb,
             td,
+            hero.as_ref(),
             &mut weight,
             rng,
         ) else {
@@ -502,25 +615,22 @@ fn trace_radiance_inner(
         if weight[0].max(weight[1]).max(weight[2]) <= 0.0 {
             break;
         }
-        let hit_r = eff_mat.bsdf.primary_roughness();
+        let hit_r = eff_bsdf.primary_roughness();
         if hit_r > 0.25 {
             path_min_roughness = path_min_roughness.max(hit_r.min(0.65));
         }
 
         // Russian roulette after MIN_BOUNCES.
-        if bounce + 1 >= MIN_BOUNCES {
-            let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
-            if keep <= 0.0 || rng.next_f64() >= keep {
-                break;
-            }
-            for w in &mut weight {
-                *w /= keep;
-            }
+        if !russian_roulette(&mut weight, bounce, rng) {
+            break;
         }
 
         ray = Ray::new(next_origin, next_dir);
     }
 
+    if let Some(ref h) = hero {
+        return h.resolve_linear_srgb(total);
+    }
     total
 }
 
@@ -530,6 +640,7 @@ fn trace_radiance_inner(
 #[allow(clippy::too_many_arguments)]
 fn sample_surface_bounce(
     bsdf: &Bsdf,
+    measured: Option<&Spectrum>,
     n: Vec3,
     t: Vec3,
     b: Vec3,
@@ -541,6 +652,7 @@ fn sample_surface_bounce(
     qmc: Option<BounceQmc>,
     diff_alb: [f64; 3],
     td: f64,
+    hero: Option<&HeroContext>,
     weight: &mut [f64; 3],
     rng: &mut Rng,
 ) -> Option<(Vec3, Vec3, f64)> {
@@ -561,23 +673,25 @@ fn sample_surface_bounce(
         }
         return Some((back_origin, dir, p_trans * nl_back / PI));
     }
-    let sample = bsdf.sample_in_frame_stratified(n, t, b, v, lut, uv, lobe_u, rng)?;
-    let n_dot_l = n.dot(sample.dir);
-    if n_dot_l <= 0.0 || sample.pdf <= 0.0 {
+    let (dir, sample_pdf) = bsdf.sample_dir_and_pdf_stratified(n, t, b, v, uv, lobe_u, rng)?;
+    let n_dot_l = n.dot(dir);
+    if n_dot_l <= 0.0 || sample_pdf <= 0.0 {
         return None;
     }
-    let pdf = sample.pdf * (1.0 - p_trans);
+    let f = eval_bsdf_opt(bsdf, measured, n, t, b, v, dir, lut, hero);
+    let pdf = sample_pdf * (1.0 - p_trans);
     for c in 0..3 {
         let f_c = if td > 0.0 {
-            (sample.f[c] - td * 0.96 * diff_alb[c] / PI).max(0.0)
+            (f[c] - td * 0.96 * diff_alb[c] / PI).max(0.0)
         } else {
-            sample.f[c]
+            f[c]
         };
         weight[c] *= f_c * n_dot_l / pdf;
     }
-    Some((origin, sample.dir, pdf))
+    Some((origin, dir, pdf))
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
     let contrib = [weight[0] * rad[0], weight[1] * rad[1], weight[2] * rad[2]];
     let peak = contrib[0].max(contrib[1]).max(contrib[2]);
@@ -593,7 +707,8 @@ fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
 #[allow(clippy::too_many_arguments)]
 fn direct_analytic_inner(
     scene: &TraceScene,
-    mat: &TraceMaterial,
+    bsdf: &Bsdf,
+    measured: Option<&Spectrum>,
     hit_point: Vec3,
     origin: Vec3,
     back_origin: Vec3,
@@ -603,10 +718,11 @@ fn direct_analytic_inner(
     v: Vec3,
     diff_alb: [f64; 3],
     td: f64,
+    hero: Option<&HeroContext>,
 ) -> [f64; 3] {
     let mut out = [0.0; 3];
     let lut = scene.ess_lut.as_ref();
-    for light in &scene.lights {
+    for (li, light) in scene.lights.iter().enumerate() {
         let Some((l_dir, dist, color, range)) = light_ray(light, hit_point) else {
             continue;
         };
@@ -630,22 +746,64 @@ fn direct_analytic_inner(
             &scene.ies_profiles,
             &scene.ies_avg_cd,
         );
-        if e <= 0.0 || scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+        if e <= 0.0 {
             continue;
         }
-        if is_back {
-            for c in 0..3 {
-                out[c] += diff_alb[c] * (td / PI) * e * f64::from(color[c]);
+        let is_sun = matches!(light, LightSource::Sun { .. });
+        let caustic_ratio = if is_sun {
+            if let Some(cmap) = scene.caustic_map.as_ref() {
+                if scene.occluded_opaque(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                    continue;
+                }
+                cmap.ratio_at(hit_point)
+            } else {
+                if scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                    continue;
+                }
+                [1.0; 3]
             }
         } else {
-            let f = mat.bsdf.eval_in_frame(n, t, b, v, l_dir, lut);
+            if scene.occluded(eff_origin, l_dir, (dist - EPSILON).max(0.0)) {
+                continue;
+            }
+            [1.0; 3]
+        };
+        let light_col = {
+            let col_f64 = [
+                f64::from(color[0]),
+                f64::from(color[1]),
+                f64::from(color[2]),
+            ];
+            #[cfg(not(target_arch = "wasm32"))]
+            match hero {
+                Some(h) => {
+                    if let Some(Some(spec)) = scene.light_spectra.get(li) {
+                        h.sample_spectrum(spec)
+                    } else {
+                        h.lift_emit(col_f64)
+                    }
+                }
+                None => col_f64,
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = li;
+                lift_emit_opt(col_f64, hero)
+            }
+        };
+        if is_back {
+            for c in 0..3 {
+                out[c] += diff_alb[c] * (td / PI) * e * light_col[c] * f64::from(caustic_ratio[c]);
+            }
+        } else {
+            let f = eval_bsdf_opt(bsdf, measured, n, t, b, v, l_dir, lut, hero);
             for c in 0..3 {
                 let fc = if td > 0.0 {
                     (f[c] - td * 0.96 * diff_alb[c] / PI).max(0.0)
                 } else {
                     f[c]
                 };
-                out[c] += fc * e * f64::from(color[c]);
+                out[c] += fc * e * light_col[c] * f64::from(caustic_ratio[c]);
             }
         }
     }
@@ -653,27 +811,32 @@ fn direct_analytic_inner(
 }
 
 /// Direct radiance from analytic (delta) lights via next-event estimation.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn direct_analytic(
     scene: &TraceScene,
-    mat: &TraceMaterial,
+    bsdf: &Bsdf,
+    measured: Option<&Spectrum>,
     hit_point: Vec3,
     origin: Vec3,
     n: Vec3,
     t: Vec3,
     b: Vec3,
     v: Vec3,
+    hero: Option<&HeroContext>,
 ) -> [f64; 3] {
     direct_analytic_inner(
-        scene, mat, hit_point, origin, origin, n, t, b, v, [0.0; 3], 0.0,
+        scene, bsdf, measured, hit_point, origin, origin, n, t, b, v, [0.0; 3], 0.0, hero,
     )
 }
 
 /// Direct radiance from one randomly chosen spherical area light with MIS.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn direct_area(
     scene: &TraceScene,
-    mat: &TraceMaterial,
+    bsdf: &Bsdf,
+    measured: Option<&Spectrum>,
     origin: Vec3,
     n: Vec3,
     t: Vec3,
@@ -681,6 +844,7 @@ pub(super) fn direct_area(
     v: Vec3,
     p_select: f64,
     strategy: DirectStrategy,
+    hero: Option<&HeroContext>,
     rng: &mut Rng,
 ) -> [f64; 3] {
     let area_count = scene.area_lights.len();
@@ -697,21 +861,48 @@ pub(super) fn direct_area(
         return [0.0; 3];
     }
     let p_light = p_select * pdf_solid;
-    let f = mat
-        .bsdf
-        .eval_in_frame(n, t, b, v, l_dir, scene.ess_lut.as_ref());
-    let p_bsdf = mat.bsdf.pdf_in_frame(n, t, b, v, l_dir);
+    let f = eval_bsdf_opt(
+        bsdf,
+        measured,
+        n,
+        t,
+        b,
+        v,
+        l_dir,
+        scene.ess_lut.as_ref(),
+        hero,
+    );
+    let p_bsdf = bsdf.pdf_in_frame(n, t, b, v, l_dir);
     let mis_w = match strategy {
         DirectStrategy::Mis => balance_heuristic(p_light, p_bsdf),
         DirectStrategy::LightSamplingOnly => 1.0,
     };
     let rw = range_window(dist, light.range);
-    let rad = light.radiance_toward(-l_dir);
+    let rad = lift_emit_opt(light.radiance_toward(-l_dir), hero);
     let mut out = [0.0; 3];
     for c in 0..3 {
         out[c] = mis_w * rad[c] * rw * f[c] * n_dot_l / p_light;
     }
     out
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn lift_emit_opt(rgb: [f64; 3], hero: Option<&HeroContext>) -> [f64; 3] {
+    if rgb[0] == 0.0 && rgb[1] == 0.0 && rgb[2] == 0.0 {
+        return [0.0; 3];
+    }
+    match hero {
+        Some(h) => h.lift_emit(rgb),
+        None => rgb,
+    }
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn lift_refl_nonneg_opt(rgb: [f64; 3], hero: Option<&HeroContext>) -> [f64; 3] {
+    match hero {
+        Some(h) => h.lift_refl(rgb).map(|v| v.max(0.0)),
+        None => rgb,
+    }
 }
 
 /// Direction, distance, linear colour tint, and cutoff range from `point` toward `light`.

@@ -8,7 +8,10 @@ use simbiguity_math::{float, Quat, Vec3};
 use crate::dimensions::{
     EASEL_CANVAS_HEIGHT, EASEL_CANVAS_WIDTH, EASEL_DEPTH, EASEL_HEIGHT, EASEL_WIDTH,
 };
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_bevel_box, append_bevel_box_tf, append_bevel_boxes_f32, append_transformed, bevel_box,
+    check_positive, ConvexPart, Imperfection, Prop, PropError,
+};
 
 /// Specification for a Winsor & Newton style studio A-frame easel with an
 /// adjustable canvas ledge and stretched primed-linen canvas.
@@ -96,13 +99,24 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
 
     let mut oak = TriMesh::default();
     // Three level floor-contact foot blocks resting strictly at y = 0.
-    for p in [
-        Vec3::new(-front_x0, foot_h * 0.5, front_z0),
-        Vec3::new(front_x0, foot_h * 0.5, front_z0),
-        Vec3::new(0.0, foot_h * 0.5, rear_z0),
-    ] {
-        oak.append(&bevel_box(p, Vec3::new(foot_w, foot_h, foot_d), 0.003, 2));
-    }
+    let (fx0, fh, fw, fd, fz0, rz0) = (
+        front_x0 as f32,
+        foot_h as f32,
+        foot_w as f32,
+        foot_d as f32,
+        front_z0 as f32,
+        rear_z0 as f32,
+    );
+    append_bevel_boxes_f32(
+        &mut oak,
+        &[
+            ([-fx0, fh * 0.5, fz0], [fw, fh, fd]),
+            ([fx0, fh * 0.5, fz0], [fw, fh, fd]),
+            ([0.0, fh * 0.5, rz0], [fw, fh, fd]),
+        ],
+        0.003,
+        2,
+    );
 
     // Two splayed front A-frame legs from the front foot blocks to the top crown.
     for sign in [-1.0_f64, 1.0_f64] {
@@ -113,12 +127,13 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
 
     // Top crown block capping the easel at exact EASEL_HEIGHT (1.80 m).
     let crown_h = 0.036;
-    oak.append(&bevel_box(
+    append_bevel_box(
+        &mut oak,
         Vec3::new(0.0, h - crown_h * 0.5, top_z),
         Vec3::new(top_x * 2.0 + 0.048, crown_h, 0.048),
         0.004,
         2,
-    ));
+    );
 
     // Central notched vertical mast from lower rail up to the crown.
     let mast_y0 = 0.34 + brace_shift;
@@ -129,13 +144,19 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
     // Lower and upper horizontal cross-braces spanning between the front legs.
     for (by, bh) in [(mast_y0, 0.048), (1.42 + brace_shift, 0.038)] {
         let bw = frame_x_at(by) * 2.0 + 0.016;
-        let brace =
-            bevel_box(Vec3::ZERO, Vec3::new(bw, bh, 0.026), 0.003, 2).transformed(&Transform {
-                position: Vec3::new(0.0, by, frame_z_at(by)),
-                rotation: tilt_rot,
-                ..Transform::IDENTITY
-            });
-        oak.append(&brace);
+        let tf = Transform {
+            position: Vec3::new(0.0, by, frame_z_at(by)),
+            rotation: tilt_rot,
+            ..Transform::IDENTITY
+        };
+        append_bevel_box_tf(
+            &mut oak,
+            Vec3::ZERO,
+            Vec3::new(bw, bh, 0.026),
+            0.003,
+            2,
+            &tf,
+        );
     }
 
     // Hinged rear prop leg from top crown hinge down to rear foot pad.
@@ -160,57 +181,42 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
         rotation: tilt_rot,
         ..Transform::IDENTITY
     };
-    let mut ledge_local = bevel_box(
-        Vec3::new(0.0, 0.0, ledge_d * 0.5 + 0.010),
-        Vec3::new(ledge_w, 0.022, ledge_d),
-        0.003,
-        2,
-    );
-    // Front lip keeping canvas & brushes on the tray.
-    ledge_local.append(&bevel_box(
-        Vec3::new(0.0, 0.016, ledge_d + 0.005),
-        Vec3::new(ledge_w, 0.026, 0.014),
-        0.002,
-        2,
-    ));
-    // Rear clamp carriage block embracing the central mast.
-    ledge_local.append(&bevel_box(
-        Vec3::new(0.0, -0.018, -0.004),
-        Vec3::new(0.084, 0.064, 0.044),
-        0.003,
-        2,
-    ));
-    oak.append(&ledge_local.transformed(&ledge_tf));
-
-    // Sliding top canvas clamp holding the upper edge of the stretched canvas.
     let canvas_d = 0.022;
     let canvas_local_y = 0.011 + spec.canvas_height * 0.5;
     let canvas_local_z = 0.014 + canvas_d * 0.5 + 0.004;
     let clamp_local_y = 0.011 + spec.canvas_height + 0.018;
-    let clamp_mesh = bevel_box(
-        Vec3::new(0.0, clamp_local_y, 0.016),
-        Vec3::new(0.072, 0.036, 0.056),
+    let mut ledge_local = TriMesh::default();
+    let (lw, ld, cly) = (ledge_w as f32, ledge_d as f32, clamp_local_y as f32);
+    append_bevel_boxes_f32(
+        &mut ledge_local,
+        &[
+            ([0.0, 0.0, ld * 0.5 + 0.010], [lw, 0.022, ld]),
+            ([0.0, 0.016, ld + 0.005], [lw, 0.026, 0.014]),
+            ([0.0, -0.018, -0.004], [0.084, 0.064, 0.044]),
+            ([0.0, cly, 0.016], [0.072, 0.036, 0.056]),
+        ],
         0.003,
         2,
-    )
-    .transformed(&ledge_tf);
-    oak.append(&clamp_mesh);
+    );
+    append_transformed(&mut oak, &ledge_local, &ledge_tf);
 
     // Brass hardware: rear hinge bracket, ledge carriage thumb-screw, top clamp thumb-screw.
     let mut brass = TriMesh::default();
-    brass.append(&bevel_box(
+    append_bevel_box(
+        &mut brass,
         Vec3::new(0.0, h - 0.070, top_z - 0.022),
         Vec3::new(0.056, 0.044, 0.014),
         0.002,
         2,
-    ));
-    let thumb_screw = TriMesh::lathe(
+    );
+    let ss = screw_swell as f32;
+    let thumb_screw = crate::lathe_f32(
         &[
             [0.0, 0.0],
             [0.005, 0.0],
             [0.005, 0.016],
-            [0.014 * screw_swell, 0.020],
-            [0.013 * screw_swell, 0.027],
+            [0.014 * ss, 0.020],
+            [0.013 * ss, 0.027],
             [0.0, 0.029],
         ],
         10,
@@ -224,7 +230,7 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
             rotation: Quat::from_axis_angle(Vec3::X, dir),
             ..Transform::IDENTITY
         };
-        brass.append(&thumb_screw.transformed(&local_tf).transformed(&ledge_tf));
+        append_transformed(&mut brass, &thumb_screw.transformed(&local_tf), &ledge_tf);
     }
 
     // Stretched canvas on pine stretcher bars resting on the adjustable ledge.
@@ -232,27 +238,37 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
     let ch = spec.canvas_height;
     let bar_w = 0.034;
     let mut stretcher = TriMesh::default();
-    let sz = canvas_local_z - 0.003;
-    for (p, s) in [
-        (
-            Vec3::new(0.0, canvas_local_y + ch * 0.5 - bar_w * 0.5, sz),
-            Vec3::new(cw - 0.004, bar_w, canvas_d - 0.004),
-        ),
-        (
-            Vec3::new(0.0, canvas_local_y - ch * 0.5 + bar_w * 0.5, sz),
-            Vec3::new(cw - 0.004, bar_w, canvas_d - 0.004),
-        ),
-        (
-            Vec3::new(-(cw * 0.5 - bar_w * 0.5), canvas_local_y, sz),
-            Vec3::new(bar_w, ch - 2.0 * bar_w, canvas_d - 0.004),
-        ),
-        (
-            Vec3::new(cw * 0.5 - bar_w * 0.5, canvas_local_y, sz),
-            Vec3::new(bar_w, ch - 2.0 * bar_w, canvas_d - 0.004),
-        ),
-    ] {
-        stretcher.append(&bevel_box(p, s, 0.002, 1));
-    }
+    let (cwf, chf, bwf, clyf, szf, cdf) = (
+        cw as f32,
+        ch as f32,
+        bar_w as f32,
+        canvas_local_y as f32,
+        (canvas_local_z - 0.003) as f32,
+        (canvas_d - 0.004) as f32,
+    );
+    append_bevel_boxes_f32(
+        &mut stretcher,
+        &[
+            (
+                [0.0, clyf + chf * 0.5 - bwf * 0.5, szf],
+                [cwf - 0.004, bwf, cdf],
+            ),
+            (
+                [0.0, clyf - chf * 0.5 + bwf * 0.5, szf],
+                [cwf - 0.004, bwf, cdf],
+            ),
+            (
+                [-(cwf * 0.5 - bwf * 0.5), clyf, szf],
+                [bwf, chf - 2.0 * bwf, cdf],
+            ),
+            (
+                [cwf * 0.5 - bwf * 0.5, clyf, szf],
+                [bwf, chf - 2.0 * bwf, cdf],
+            ),
+        ],
+        0.002,
+        1,
+    );
     let stretcher = stretcher.transformed(&ledge_tf);
 
     let canvas = bevel_box(
@@ -264,37 +280,39 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
     .transformed(&ledge_tf);
 
     let mut prop = Prop::new();
-    prop.push_part(
-        PropPart::new(oak, "oak", Finish::Varnished, imp.wear_seed).with_tint([
+    prop.push_mesh_tinted(
+        oak,
+        "oak",
+        Finish::Varnished,
+        imp.wear_seed,
+        [
             1.0 + grain_shift,
             1.0 + grain_shift * 0.7,
             1.0 - grain_shift * 0.3,
-        ]),
+        ],
     );
-    prop.push_part(PropPart::new(
+    prop.push_mesh(
         brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(1),
-    ));
-    prop.push_part(PropPart::new(
+    );
+    prop.push_mesh(
         stretcher,
         "pine",
         Finish::Raw,
         imp.wear_seed.wrapping_add(2),
-    ));
-    prop.push_part(
-        PropPart::new(
-            canvas,
-            "primed-canvas",
-            Finish::Raw,
-            imp.wear_seed.wrapping_add(3),
-        )
-        .with_tint([
+    );
+    prop.push_mesh_tinted(
+        canvas,
+        "primed-canvas",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(3),
+        [
             0.96 + canvas_shift,
             0.94 + canvas_shift * 0.8,
             0.89 - canvas_shift * 0.5,
-        ]),
+        ],
     );
 
     // Separate convex colliders for front frame, rear leg, ledge and canvas.
@@ -331,6 +349,7 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
 }
 
 /// Builds a bevelled timber beam spanning from `p0` to `p1` with cross-section `(width, depth)`.
+#[inline(never)]
 fn beam_between(p0: Vec3, p1: Vec3, width: f64, depth: f64) -> TriMesh {
     let d = p1 - p0;
     let len = d.length();

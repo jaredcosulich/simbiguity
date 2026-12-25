@@ -72,6 +72,8 @@ describe("lightningFromExports and loadLightning", () => {
     new Uint8Array(mem, 800, errBytes.length).set(errBytes);
 
     let okFlag = 1;
+    let growthStepRc = 1;
+    let growthDoneFlag = 0;
     const w = { memory: { buffer: mem } };
     for (const name of EXPORTS) w[name] = () => 1;
     Object.assign(w, {
@@ -79,6 +81,10 @@ describe("lightningFromExports and loadLightning", () => {
       lightning_last_error_ptr: () => 800,
       lightning_last_error_len: () => errBytes.length,
       lightning_new: () => okFlag,
+      lightning_new_incremental: () => okFlag,
+      lightning_begin_strike: () => okFlag,
+      lightning_step_growth: () => (okFlag ? growthStepRc : 0),
+      lightning_growth_done: () => growthDoneFlag,
       lightning_strike: () => okFlag,
       lightning_run_batch: () => okFlag,
       lightning_step: () => okFlag,
@@ -137,6 +143,14 @@ describe("lightningFromExports and loadLightning", () => {
     assert.equal(snap.readouts.bolt3dSegments, 9);
 
     assert.equal(api.strike(7).segmentCount, 1);
+    assert.equal(api.createSceneIncremental({ scene: "storm", seed: 7 }).segmentCount, 1);
+    assert.equal(api.beginStrike(8).segmentCount, 1);
+    assert.equal(api.growthDone(), false);
+    assert.equal(api.stepGrowth(16), false);
+    growthStepRc = 2;
+    growthDoneFlag = 1;
+    assert.equal(api.stepGrowth(16), true);
+    assert.equal(api.growthDone(), true);
     assert.equal(api.runBatch(5).structureCount, 1);
     assert.equal(api.step(10).envelope.length, 2);
     assert.equal(api.setParams({ eta: 3.0 }).readouts.eta, 2.0);

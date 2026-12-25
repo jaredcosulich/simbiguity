@@ -5,16 +5,96 @@ use std::string::String;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_lava::{LavaError, LavaFlow, LavaKind};
-use simbiguity_math::Mat4;
+use simbiguity_math::float::{clamp_f64, cos, sin, sqrt};
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Maps, Material, MeshId, OrbitCamera,
-    Scene, TextureId,
+    attach_layered_ground, encode_frame, eval_ground_layers, ClipmapConfig, CommandBuffer,
+    FrameBuf, GroundFieldSample, GroundLayerWeights, Heightfield, Look, Maps, Material, MeshId,
+    OrbitCamera, Scene, TextureId,
 };
 
-use crate::geometry::{build_glow_mesh, build_terrain_mesh};
-use crate::presets::{apply_volcanic_lighting, build_preset_flows, preset_camera, SceneKind};
+use crate::geometry::build_glow_mesh;
+use crate::presets::{
+    apply_volcanic_lighting, build_preset_flows, preset_camera, SceneKind, CELL_SIZE_M, GRID_N,
+    HORIZ_SCALE, VERT_SCALE,
+};
 use crate::readouts::format_readouts;
 use crate::textures::{bake_lava_textures, create_surface_texture, BlackbodyLut};
+
+struct LavaGroundHeightfield<'a> {
+    primary: &'a LavaFlow,
+    secondary: Option<&'a LavaFlow>,
+}
+
+impl LavaGroundHeightfield<'_> {
+    fn sample_sim(&self, rx: f64, rz: f64) -> (f64, f64, f64, bool) {
+        let domain = (GRID_N as f64) * CELL_SIZE_M;
+        let half = 0.5 * domain;
+        let wx = rx / HORIZ_SCALE + half;
+        let wz = rz / HORIZ_SCALE + half;
+        let inside = (0.0..=domain).contains(&wx) && (0.0..=domain).contains(&wz);
+        let cx = clamp_f64(wx, 0.0, domain);
+        let cz = clamp_f64(wz, 0.0, domain);
+        let bed = self.primary.bed_at(cx, cz);
+        let (h, temp) = if inside {
+            let h1 = self.primary.thickness_at(cx, cz);
+            if let Some(sec) = self.secondary {
+                let h2 = sec.thickness_at(cx, cz);
+                if h2 > h1 {
+                    (h2, sec.temperature_at(cx, cz))
+                } else {
+                    (h1, self.primary.temperature_at(cx, cz))
+                }
+            } else {
+                (h1, self.primary.temperature_at(cx, cz))
+            }
+        } else {
+            (0.0, 295.0)
+        };
+        if inside {
+            return ((bed + h * 1.65) * VERT_SCALE, h, temp, true);
+        }
+        // Smooth volcanic flank continuation beyond the 264 m simulation window.
+        let ox = (wx - cx) * HORIZ_SCALE;
+        let oz = (wz - cz) * HORIZ_SCALE;
+        let dist = sqrt(ox * ox + oz * oz);
+        let flank_slope = -ox * 0.08;
+        let ridges = (0.75 * sin(rx * 0.07 + rz * 0.05) + 0.45 * cos(rx * 0.13 - rz * 0.09))
+            * clamp_f64(dist / 6.0, 0.0, 1.0);
+        let y = (bed * VERT_SCALE + flank_slope + ridges).clamp(-2.8, 12.0);
+        (y, 0.0, 295.0, false)
+    }
+}
+
+impl Heightfield for LavaGroundHeightfield<'_> {
+    fn height_at(&self, x: f64, z: f64) -> f64 {
+        self.sample_sim(x, z).0
+    }
+
+    fn ground_layers_at(&self, x: f64, z: f64, spacing: f64) -> Option<GroundLayerWeights> {
+        let s = spacing.max(0.05);
+        let (y, h, temp, inside) = self.sample_sim(x, z);
+        let hx = (self.height_at(x + s, z) - self.height_at(x - s, z)) / (2.0 * s);
+        let hz = (self.height_at(x, z + s) - self.height_at(x, z - s)) / (2.0 * s);
+        let n = Vec3::new(-hx, 1.0, -hz).normalize().unwrap_or(Vec3::Y);
+        let slope = sqrt((1.0 - n.y * n.y).max(0.0)) as f32;
+        let basalt_cover = if inside && h > 0.008 {
+            0.98
+        } else {
+            (0.76 + 0.18 * slope).clamp(0.72, 0.94)
+        };
+        Some(eval_ground_layers(&GroundFieldSample {
+            elevation: (y as f32) * 35.0 + 90.0,
+            slope,
+            moisture: 0.12,
+            lava_temperature_k: temp as f32,
+            lava_thickness_m: h as f32,
+            basalt_cover,
+            sediment: 0.45,
+            ..GroundFieldSample::default()
+        }))
+    }
+}
 
 /// Running 3D volcanic lava flow showcase scene.
 pub struct LavaView {
@@ -40,7 +120,6 @@ pub struct LavaView {
     pub camera: OrbitCamera,
     terrain_tex: TextureId,
     glow_tex: TextureId,
-    terrain_mesh: MeshId,
     glow_mesh: MeshId,
     mesh_version: u32,
     buf: FrameBuf,
@@ -61,29 +140,41 @@ impl LavaView {
         let lut = BlackbodyLut::new();
 
         let mut scene = Scene::new();
-        Look::teaching(LookFlags::ALL.without_probes()).apply_to_scene(&mut scene);
+        Look::realistic().apply_to_scene(&mut scene);
+
+        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first so
+        // JS `streamTerrainScannedAtlas` can upgrade them in place.
+        let clip_cfg = ClipmapConfig {
+            grid_size: 32,
+            levels: 5,
+            base_spacing: 0.48,
+            min_height: -4.0,
+            max_height: 16.0,
+        };
+        attach_layered_ground(&mut scene, clip_cfg, 240.0, 0.88, 64, 128, 701);
 
         let terrain_tex = create_surface_texture(&mut scene);
         let glow_tex = create_surface_texture(&mut scene);
 
-        let terrain_mesh = scene.add_mesh(build_terrain_mesh(&primary, secondary.as_ref()));
         let glow_mesh = scene.add_mesh(build_glow_mesh(&primary, secondary.as_ref(), &lut));
-        scene.dynamic_meshes.push(terrain_mesh);
         scene.dynamic_meshes.push(glow_mesh);
-
-        let terrain_maps = Maps {
-            albedo: Some(terrain_tex),
-            ..Maps::NONE
-        };
-        let terrain_mat = Material::textured(terrain_maps, 0.98, 0.0);
-        scene.add_node(terrain_mesh, Mat4::IDENTITY, terrain_mat);
 
         let glow_maps = Maps {
             albedo: Some(glow_tex),
             ..Maps::NONE
         };
-        let glow_mat = Material::textured(glow_maps, 0.98, 0.0).with_emissive(3.2);
+        let glow_mat = Material::textured(glow_maps, 0.94, 0.0).with_emissive(3.8);
         scene.add_node(glow_mesh, Mat4::IDENTITY, glow_mat);
+
+        {
+            let hf = LavaGroundHeightfield {
+                primary: &primary,
+                secondary: secondary.as_ref(),
+            };
+            if let Some(t) = scene.terrain.as_mut() {
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+        }
 
         bake_lava_textures(
             &mut scene,
@@ -108,7 +199,6 @@ impl LavaView {
             camera: preset_camera(kind),
             terrain_tex,
             glow_tex,
-            terrain_mesh,
             glow_mesh,
             mesh_version: 1,
             buf: FrameBuf::new(),
@@ -189,11 +279,19 @@ impl LavaView {
     }
 
     fn sync_visuals(&mut self) {
-        if let Some(slot) = self.scene.meshes.get_mut(self.terrain_mesh.0 as usize) {
-            *slot = build_terrain_mesh(&self.primary, self.secondary.as_ref());
-        }
         if let Some(slot) = self.scene.meshes.get_mut(self.glow_mesh.0 as usize) {
             *slot = build_glow_mesh(&self.primary, self.secondary.as_ref(), &self.lut);
+        }
+        {
+            let hf = LavaGroundHeightfield {
+                primary: &self.primary,
+                secondary: self.secondary.as_ref(),
+            };
+            if let Some(t) = self.scene.terrain.as_mut() {
+                t.clipmap.invalidate();
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+            self.buf.terrain_sent = None;
         }
         bake_lava_textures(
             &mut self.scene,

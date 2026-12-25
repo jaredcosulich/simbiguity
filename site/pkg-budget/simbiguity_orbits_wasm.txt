@@ -1,8 +1,10 @@
 # reason: 3D solar-system bridge composing simbiguity-orbits (Kepler, symplectic Leapfrog/Yoshida4/Wisdom-Holman, CR3BP Lagrange, Hohmann, resonance), simbiguity-sky bright-star catalogue, simbiguity-texture procedural planet & Saturn ring maps, and simbiguity-render HDR bloom PBR pipeline (measured 287650 bytes)
 # reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 256085 bytes, tightened from 258000 to preserve total_scalar <= 11400000)
 # reason: tighten ratchet headroom after 0.5.0 clean rebuild (measured 247057 B on rustc 1.99, 248269 B on rustc 1.100)
-simbiguity_orbits_wasm.wasm 254000
+# reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
+simbiguity_orbits_wasm.wasm 246000
 # reason: WebAssembly SIMD (simd128) build of 3D solar-system bridge (measured 284517 bytes)
 # reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 252086 bytes)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 246324 bytes)
-simbiguity_orbits_wasm.simd.wasm 251500
+# reason: shared simbiguity-render CommandBuffer push_cmd compaction in SIMD build (measured 241605 bytes)
+simbiguity_orbits_wasm.simd.wasm 246500

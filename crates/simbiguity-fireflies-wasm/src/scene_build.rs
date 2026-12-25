@@ -4,17 +4,18 @@ use std::vec;
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::meadow::build_blade_clump_mesh;
 use simbiguity_render::{
-    GrassLayer, InstanceSet, Instances, LightSource, LodLevel, Look, Maps, Material, Medium,
-    MeshId, NodeId, Scene, Shadow,
+    CameraPost, GrassLayer, InstanceSet, Instances, LensPreset, LightSource, LodLevel, Look, Maps,
+    Material, Medium, MeshId, NodeId, Scene, Shadow,
 };
 use simbiguity_rhythms::{LineOccluder, Swarm};
 use simbiguity_sky::night::{NightSky, NIGHT_GLOW_LUX};
 
 use crate::foliage::{
     build_conifer_canopy_hi, build_conifer_canopy_lo, build_conifer_trunk, build_grass_instances,
-    build_grass_tuft_mesh, build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H,
-    BREEZE_GRID_W,
+    build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H, BREEZE_GRID_W,
+    FIREFLY_BLADES_PER_CLUMP,
 };
 use crate::geometry::{build_orb_mesh, build_torch_stake_mesh};
 use crate::glow::{
@@ -64,9 +65,8 @@ fn configure_look_and_lighting(scene: &mut Scene, night: &NightSky) {
     Look::realistic().apply_to_scene(scene);
     scene.post.vision = true;
     scene.post.taa = false;
-    scene.post.bloom = 0.14;
-    scene.post.spread = 0.78;
-    scene.post.camera = simbiguity_render::pipeline::CameraPost::off();
+    scene.post.camera = CameraPost::off();
+    LensPreset::NightFast.apply(&mut scene.post);
     scene.shadows = vec![Shadow {
         light: 0,
         size: 0.01,
@@ -171,7 +171,7 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
         casts_shadow: false,
     });
 
-    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let grass_mesh = scene.add_mesh(build_blade_clump_mesh(FIREFLY_BLADES_PER_CLUMP, 3));
     let grass_transforms = build_grass_instances(grass_tufts, FIELD_SIZE, seed);
     let mut bend_texels = Vec::new();
     pack_breeze_texels(0.0, BREEZE_GRID_W, BREEZE_GRID_H, &mut bend_texels);
@@ -182,6 +182,7 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
         origin_xz: [-half, -half],
         span_xz: [FIELD_SIZE, FIELD_SIZE],
         max_bend: 0.32,
+        thin_start: 30.0,
         grid_width: BREEZE_GRID_W,
         grid_height: BREEZE_GRID_H,
         bend_texels,

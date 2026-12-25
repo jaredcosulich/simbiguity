@@ -12,14 +12,15 @@
 //! angular radius in radians for the sun (the real sun is 0.27°; haze or a
 //! thin cloud makes it effectively much bigger).
 
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::shadow::{penumbra_width, SUN_ANGULAR_RADIUS};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene, Shadow,
-};
+use simbiguity_render::{Material, MeshId, Scene};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
-use crate::surface_weather_scenes::{add_block as block, add_boxes};
+use crate::surface_weather_scenes::{
+    add_at, add_block as block, add_boxes, add_point_light, add_shadow, add_sphere, add_sun_light,
+    add_unit_cube, cat_raw,
+};
 
 /// Which room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,11 +79,10 @@ pub fn seat_penumbra(radius: f64) -> f64 {
 /// Room `room` with its light at size index `size` (into [`SIZES`]).
 pub fn shadows_scene(room: Room, size: usize) -> Scene {
     let (bulb_r, sun_r) = SIZES[size.min(SIZES.len() - 1)];
-    let mut s = Scene::new();
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let mut s = crate::surface_weather_scenes::scene_black();
+    let slab = add_unit_cube(&mut s);
+    let plaster = cat_raw("lime-plaster", 0.9);
+    let oak = cat_raw("oak", 0.55);
     match room {
         Room::Bulb => {
             s.ev100 = 3.0;
@@ -95,24 +95,14 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             add_boxes(&mut s, slab, &[oak, plaster], BULB_WALLS);
             chair(&mut s, slab);
             hang_bulb(&mut s, BULB_AT, bulb_r, BULB_LUMENS);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: bulb_r,
-            });
+            add_shadow(&mut s, 0, bulb_r);
         }
         Room::Window => {
             s.ev100 = 12.0;
             s.ambient_lux = 1500.0;
             window_room(&mut s, slab, plaster, oak);
-            s.lights.push(LightSource::Sun {
-                direction: SUN_TOWARD.normalize().unwrap_or(Vec3::Y),
-                lux: SUN_LUX,
-                color: SUN,
-            });
-            s.shadows.push(Shadow {
-                light: 0,
-                size: sun_r,
-            });
+            add_sun_light(&mut s, SUN_TOWARD, SUN_LUX, SUN);
+            add_shadow(&mut s, 0, sun_r);
         }
         Room::Lattice => {
             s.ev100 = 3.5;
@@ -128,19 +118,16 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             add_boxes(&mut s, slab, &[oak, plaster], LATTICE_WALLS);
             lattice(&mut s, slab, LATTICE_AT, 0.7);
             hang_bulb(&mut s, LATTICE_AT, bulb_r.min(0.06), LATTICE_LUMENS);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: bulb_r,
-            });
+            add_shadow(&mut s, 0, bulb_r);
         }
     }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
 /// A plain wooden chair at the origin: seat, four legs and a back.
 fn chair(s: &mut Scene, slab: MeshId) {
-    let wood = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.5);
+    let wood = cat_raw("oak", 0.5);
     const CHAIR: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.0, 0.45, 0.0], [0.46, 0.04, 0.46], 0),
         ([-0.2, 0.215, -0.2], [0.04, 0.43, 0.04], 0),
@@ -158,21 +145,16 @@ fn chair(s: &mut Scene, slab: MeshId) {
 /// A glowing bulb of radius `radius` at `at` on a cord from above, and the
 /// light it gives. The glass glows, so it casts no shadow of its own.
 fn hang_bulb(s: &mut Scene, at: Vec3, radius: f64, lumens: f64) {
-    let ball = s.add_mesh(Mesh::sphere(radius.max(0.008), 16, 24));
+    let ball = add_sphere(s, radius.max(0.008), 16, 24);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(lumens, radius.max(0.008)) as f32);
-    s.add_node(ball, Mat4::translation(at), glass);
-    s.lights.push(LightSource::Point {
-        position: at,
-        lumens,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_at(s, ball, at, glass);
+    add_point_light(s, at, lumens, f64::INFINITY, TUNGSTEN);
 }
 
 /// An open cube of bars, `side` metres across, centred on `at`: its twelve
 /// edges plus a cross on each face.
 fn lattice(s: &mut Scene, slab: MeshId, at: Vec3, side: f64) {
-    let iron = catalog_material("cast-iron", Finish::Raw, 0.0, 0).with_roughness(0.6);
+    let iron = cat_raw("cast-iron", 0.6);
     let t = 0.03;
     let h = side / 2.0;
     // Bars along each axis at the cube's edges (±h) and across each face's middle (0).
@@ -210,7 +192,7 @@ fn lattice(s: &mut Scene, slab: MeshId, at: Vec3, side: f64) {
 /// wall (`x = 2`) with a window divided into nine panes by glazing bars.
 #[inline(never)]
 pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
-    let frame = catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.5);
+    let frame = cat_raw("porcelain", 0.5);
     let sky = Material::emissive(
         crate::camera_scene::SKY,
         1.0,
@@ -239,6 +221,7 @@ pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: M
 mod tests {
     use super::*;
     use simbiguity_render::shadow_pass::casts_shadow;
+    use simbiguity_render::LightSource;
     use std::vec::Vec;
 
     /// Similar triangles on the chair: a 5 cm bulb 1.6 m up, with the seat

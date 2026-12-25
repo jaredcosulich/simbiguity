@@ -4,7 +4,10 @@
 
 use simbiguity_math::float;
 
-use super::{DISOCCLUSION_REL_HIGH, DISOCCLUSION_REL_LOW};
+use super::{
+    DISOCCLUSION_REL_HIGH, DISOCCLUSION_REL_LOW, VELOCITY_FEEDBACK_HALF_PX,
+    VELOCITY_FEEDBACK_MAX_BLEND,
+};
 
 /// Converts linear RGB to perceptual YCoCg (exact inverse: [`ycocg_to_rgb`]).
 #[inline]
@@ -244,17 +247,79 @@ pub fn dilate_closest_depth(
     (best_x, best_y, min_d)
 }
 
-/// Karis (2014) luminance-weighted temporal blend with relative-luma contrast
-/// anti-flicker, matching `taa.frag` and `taa.wgsl`.
+/// Velocity-weighted current-frame blend factor in `[base_blend, 1.0]`.
+///
+/// At `vel_px <= 0` returns `base_blend` unchanged so still-camera convergence
+/// and FLIP are untouched. As screen-space speed `vel_px` (display pixels per
+/// frame) rises, blend increases smoothly and monotonically toward
+/// [`VELOCITY_FEEDBACK_MAX_BLEND`], so moving pixels trust the current frame
+/// more and detail stays sharp in motion.
 #[inline]
-pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3] {
+pub fn velocity_feedback_blend(base_blend: f32, vel_px: f32) -> f32 {
+    let base = simbiguity_math::clamp_f32(base_blend, 0.0, 1.0);
+    let v = if vel_px.is_finite() {
+        vel_px.max(0.0)
+    } else {
+        0.0
+    };
+    let hi = base.max(VELOCITY_FEEDBACK_MAX_BLEND);
+    let t = v / (v + VELOCITY_FEEDBACK_HALF_PX);
+    base + (hi - base) * t
+}
+
+/// Complementary history weight (`1.0 - velocity_feedback_blend(base_blend, vel_px)`),
+/// monotonically non-increasing in screen-space pixel speed `vel_px`.
+#[inline]
+pub fn velocity_history_weight(base_blend: f32, vel_px: f32) -> f32 {
+    1.0 - velocity_feedback_blend(base_blend, vel_px)
+}
+
+/// Display-pixel proximity weight applied to TAA blend when upscaling
+/// (`render_scale < 1`), matching `taa.frag` and `taa.wgsl`.
+///
+/// Stationary pixels (`motion_t == 0`) damp samples far from the display pixel
+/// centre (`0.05..=1.50`) so native-resolution sub-pixel coverage locks in
+/// without blurring. Under motion (`motion_t -> 1`), the weight floor relaxes
+/// toward `max(prox_still, 1.0)` so moving upscaled pixels never choke the
+/// velocity-weighted freshness boost.
+#[inline]
+pub fn upscale_proximity_weight(min_r2: f32, scale: f32, motion_t: f32) -> f32 {
+    let s = if scale.is_finite() { scale } else { 1.0 };
+    let r2 = if min_r2.is_finite() {
+        min_r2.max(0.0)
+    } else {
+        0.0
+    };
+    let mt = simbiguity_math::clamp_f32(motion_t, 0.0, 1.0);
+    let dist_disp_sq = r2 / (s * s).max(1e-6);
+    let proximity = float::exp(f64::from(-2.5 * dist_disp_sq)) as f32;
+    let prox_still = 0.05 + 1.45 * proximity;
+    prox_still + (prox_still.max(1.0) - prox_still) * mt
+}
+
+/// Karis (2014) luminance-weighted temporal blend with motion-relaxed
+/// relative-luma contrast anti-flicker, matching `taa.frag` and `taa.wgsl`.
+///
+/// At `motion_t == 0` (stationary pixel) high-contrast single-frame spikes are
+/// damped by up to 4 × to prevent firefly flicker; as `motion_t` rises toward
+/// `1`, the contrast-damping floor relaxes toward `1.0` so sharp moving edges
+/// keep full velocity-weighted freshness.
+#[inline]
+pub fn karis_luma_blend_motion(
+    history: [f32; 3],
+    current: [f32; 3],
+    blend: f32,
+    motion_t: f32,
+) -> [f32; 3] {
     let luma =
         |c: [f32; 3]| 0.2126 * c[0].max(0.0) + 0.7152 * c[1].max(0.0) + 0.0722 * c[2].max(0.0);
     let lh = luma(history);
     let lc = luma(current);
     let ldiff = (lc - lh).abs() / lh.max(lc).max(0.02);
+    let mt = simbiguity_math::clamp_f32(motion_t, 0.0, 1.0);
+    let luma_floor = 0.25 + 0.75 * mt;
     let eff = if blend < 0.99 {
-        blend * (1.0 - 0.75 * ldiff * ldiff)
+        blend * (1.0 + (luma_floor - 1.0) * ldiff * ldiff)
     } else {
         blend
     };
@@ -266,6 +331,13 @@ pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f3
         (history[1] * wh + current[1] * wc) / denom,
         (history[2] * wh + current[2] * wc) / denom,
     ]
+}
+
+/// Karis (2014) luminance-weighted temporal blend with relative-luma contrast
+/// anti-flicker on stationary pixels, matching `taa.frag` and `taa.wgsl`.
+#[inline]
+pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3] {
+    karis_luma_blend_motion(history, current, blend, 0.0)
 }
 
 /// HDR-safe Robust Contrast-Adaptive Sharpening (RCAS, AMD FidelityFX) over
@@ -507,5 +579,105 @@ mod tests {
         spike[4] = [10.0, 10.0, 10.0];
         let sharp_spike = rcas_sharpen(&spike, 3, 3, 1.0);
         assert!(sharp_spike[4][0] <= 10.0 + 1e-6);
+    }
+
+    /// `velocity_feedback_blend` returns `base_blend` unchanged at zero or
+    /// non-finite velocity, ramps smoothly to the midpoint at
+    /// `VELOCITY_FEEDBACK_HALF_PX`, approaches `VELOCITY_FEEDBACK_MAX_BLEND`
+    /// at high speed, and preserves `base_blend` when already above the cap.
+    #[test]
+    fn velocity_feedback_blend_preserves_still_and_ramps_monotonically() {
+        assert_eq!(velocity_feedback_blend(0.0625, 0.0), 0.0625);
+        assert_eq!(velocity_feedback_blend(0.0625, -4.0), 0.0625);
+        assert_eq!(velocity_feedback_blend(0.0625, f32::NAN), 0.0625);
+        assert_eq!(velocity_feedback_blend(0.0625, f32::INFINITY), 0.0625);
+
+        let mid = velocity_feedback_blend(0.1, VELOCITY_FEEDBACK_HALF_PX);
+        let expected_mid = 0.1 + (VELOCITY_FEEDBACK_MAX_BLEND - 0.1) * 0.5;
+        assert!((mid - expected_mid).abs() < 1e-6, "mid={mid}");
+
+        let fast = velocity_feedback_blend(0.1, 1000.0);
+        assert!(fast > 0.84 && fast <= VELOCITY_FEEDBACK_MAX_BLEND);
+
+        // When base_blend is already above VELOCITY_FEEDBACK_MAX_BLEND (e.g. first frame 1.0),
+        // it must never drop below base_blend.
+        assert_eq!(velocity_feedback_blend(1.0, 5.0), 1.0);
+        assert_eq!(velocity_feedback_blend(0.92, 10.0), 0.92);
+        // Out-of-range base blends clamp to [0, 1].
+        assert_eq!(velocity_feedback_blend(-0.5, 0.0), 0.0);
+        assert_eq!(velocity_feedback_blend(1.5, 0.0), 1.0);
+    }
+
+    /// `velocity_history_weight` is the exact complement of
+    /// `velocity_feedback_blend` and is strictly non-increasing in velocity.
+    #[test]
+    fn velocity_history_weight_is_complementary_and_non_increasing() {
+        let mut prev = velocity_history_weight(0.0625, 0.0);
+        assert!((prev - (1.0 - 0.0625)).abs() < 1e-6);
+        for step in 1..=80 {
+            let v = step as f32 * 0.5;
+            let w = velocity_history_weight(0.0625, v);
+            assert!((w + velocity_feedback_blend(0.0625, v) - 1.0).abs() < 1e-6);
+            assert!(w <= prev + 1e-7, "non-monotonic at v={v}: {w} > {prev}");
+            prev = w;
+        }
+        assert!(prev >= 1.0 - VELOCITY_FEEDBACK_MAX_BLEND - 1e-6);
+        assert_eq!(velocity_history_weight(1.0, 8.0), 0.0);
+    }
+
+    /// `karis_luma_blend_motion` matches `karis_luma_blend` bit-for-bit when
+    /// `motion_t == 0`, relaxes contrast damping as `motion_t -> 1` so moving
+    /// high-contrast edges preserve freshness, and clamps out-of-range `motion_t`.
+    #[test]
+    fn karis_luma_blend_motion_relaxes_damping_in_motion_and_matches_still() {
+        let hist = [0.1, 0.1, 0.1];
+        let cur = [2.0, 2.0, 2.0];
+        assert_eq!(
+            karis_luma_blend_motion(hist, cur, 0.2, 0.0),
+            karis_luma_blend(hist, cur, 0.2)
+        );
+        assert_eq!(
+            karis_luma_blend_motion(hist, cur, 0.2, -1.0),
+            karis_luma_blend(hist, cur, 0.2)
+        );
+
+        let still = karis_luma_blend_motion(hist, cur, 0.5, 0.0);
+        let moving = karis_luma_blend_motion(hist, cur, 0.5, 1.0);
+        assert!(
+            moving[0] > still[0] + 0.15,
+            "moving ({}) should trust current more than still ({})",
+            moving[0],
+            still[0]
+        );
+        assert_eq!(
+            karis_luma_blend_motion(hist, cur, 0.5, 5.0),
+            karis_luma_blend_motion(hist, cur, 0.5, 1.0)
+        );
+        assert_eq!(karis_luma_blend_motion(hist, cur, 1.0, 0.5), cur);
+    }
+
+    /// `upscale_proximity_weight` damps far-from-centre samples when still,
+    /// boosts dead-centre samples up to 1.5, and relaxes distant samples to at
+    /// least `1.0` under full motion while handling edge inputs safely.
+    #[test]
+    fn upscale_proximity_weight_damps_distant_still_samples_and_relaxes_in_motion() {
+        let center_still = upscale_proximity_weight(0.0, 0.75, 0.0);
+        assert!((center_still - 1.5).abs() < 1e-6);
+
+        let far_still = upscale_proximity_weight(0.5, 0.75, 0.0);
+        assert!(far_still < 0.35, "far_still={far_still}");
+
+        let far_moving = upscale_proximity_weight(0.5, 0.75, 1.0);
+        assert!((far_moving - 1.0).abs() < 1e-6, "far_moving={far_moving}");
+
+        // Dead-centre boost (> 1.0) stays preserved even in full motion.
+        let center_moving = upscale_proximity_weight(0.0, 0.75, 1.0);
+        assert!((center_moving - 1.5).abs() < 1e-6);
+
+        // Monotonic in motion_t for distant samples; safe on zero/NaN inputs.
+        let far_mid = upscale_proximity_weight(0.5, 0.75, 0.5);
+        assert!(far_mid > far_still && far_mid < far_moving);
+        assert!((upscale_proximity_weight(f32::NAN, f32::NAN, 0.0) - 1.5).abs() < 1e-6);
+        assert!(upscale_proximity_weight(0.25, 0.0, 0.0).is_finite());
     }
 }

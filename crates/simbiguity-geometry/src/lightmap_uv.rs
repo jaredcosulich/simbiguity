@@ -43,7 +43,7 @@ use simbiguity_math::{float, Vec3};
 use crate::transform::Transform;
 use crate::trimesh::TriMesh;
 
-use pack::{apply_packed_charts, pack_charts, sort_pos_keys};
+use pack::{apply_packed_charts, pack_charts, sort_pos_keys, try_extract_planar_chart};
 
 /// Configuration for deterministic lightmap UV generation and atlas packing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -390,9 +390,23 @@ fn extract_charts(
         tri_areas.push(area);
     }
 
+    let max_tris = max_chart_tris.max(1);
+    if n_tris > max_tris {
+        if let Some(chart) = try_extract_planar_chart(
+            mesh_idx,
+            mesh,
+            &world_pos,
+            &tri_buckets,
+            &tri_normals,
+            &tri_areas,
+        ) {
+            out.push(chart);
+            return;
+        }
+    }
+
     let mut visited = vec![false; n_tris];
     let mut queue = Vec::new();
-    let max_tris = max_chart_tris.max(1);
 
     for seed in 0..n_tris {
         if visited[seed] {

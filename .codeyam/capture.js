@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.28  protocol: 1  build: 9b73558768b28ac363e532eba36c121a34e739a7  source-sha256: 04e4319cfb9e38f0b6ff04910aab88658267aa6f0b04a1a5f27de6fa8f4d7d88
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: b6a7af250484d6c1b49e09481aa2768558866c6c1e7dca12b24a5509893eac1c
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -16,9 +16,9 @@ const path = require("path");
 const {
   launchChromiumWithSelfHeal,
   launchScaleOf,
-  createWarmContext,
-  pageScopedCaptureTarget,
+  launchGpuOf,
 } = require("./scenario-launch");
+const { createWarmContext, pageScopedCaptureTarget } = require("./scenario-warm-context");
 const {
   DEV_SERVER_DOWN_HEADER,
   classifyInteractionEffect,
@@ -77,7 +77,11 @@ const {
 } = require("./scenario-issues");
 
 const { attachHttpMocks, recordInPageMockHits } = require("./scenario-mocks");
-const { PAGE_STATE_TEXT_NODE_CAP, dumpPageState } = require("./scenario-page-state");
+const {
+  PAGE_STATE_TEXT_NODE_CAP,
+  attachCapturedState,
+  dumpPageState,
+} = require("./scenario-page-state");
 const { resolveRenderHubFiles } = require("./scenario-check-hub-functions");
 const {
   resolveRenderedSourcesAttribution,
@@ -1740,24 +1744,15 @@ async function runScenarioCheckOnce(
   // flow step triggered — evidence, not frames.
   const flowDownloads = [];
   const flowDownloadDir = resolveFlowDownloadDir(config);
-  // Non-fatal warnings raised while resolving interaction/flow targets — e.g. a
-  // substring text match that hit more than one element. Surfaced on the result
-  // so the agent sees the ambiguity instead of a silently-wrong first-match.
+  // Non-fatal target-resolution warnings (e.g. an ambiguous substring match).
   const interactionWarnings = [];
   const issues = [];
-  // Actionable set for self-healing: same-origin routes that returned 4xx with
-  // no scenario mock. A hermetic-proxy/upstream 404 is a *successful* HTTP
-  // response with status 404 (not a Playwright `requestfailed`), so the only
-  // place with method + path + status together is the `page.on("response")`
-  // collector `attachCaptureCollectors` wires. De-duped by `"<METHOD> <path>"`;
-  // surfaced through `buildResult` so the Rust failure message can name each
-  // unmocked route and `stub-unmocked-routes` can add stub mocks for them.
+  // Same-origin routes that answered 4xx with no scenario mock (a proxy 404 is a
+  // response, not a `requestfailed`, so `attachCaptureCollectors` sees it), keyed
+  // `"<METHOD> <path>"` so the failure names them and `stub-unmocked-routes` stubs them.
   const unmockedRoutes = [];
-  // Origin of the captured page, used to classify failed requests: only a
-  // failure on the page's OWN origin should fail the capture (see
-  // `isCaptureFatalRequestFailure`). Derived from `config.url` exactly as
-  // `applyBrowserState` does; a malformed URL leaves it null, which keeps every
-  // request failure fatal (today's behavior).
+  // The page's own origin: only a request failure there fails the capture
+  // (`isCaptureFatalRequestFailure`); a malformed URL leaves null, keeping all fatal.
   let appOrigin = null;
   try {
     appOrigin = new URL(url).origin;
@@ -1768,14 +1763,17 @@ async function runScenarioCheckOnce(
   const browser = warm
     ? null
     : sharedBrowser ||
-      (await launchChromiumWithSelfHeal({ deviceScaleFactor: config.deviceScaleFactor }));
-  // Per-phase wall-clock, reported on the result so a run can say where its
-  // capture time went instead of leaving it to be estimated.
+      (await launchChromiumWithSelfHeal({
+        deviceScaleFactor: config.deviceScaleFactor,
+        gpu: config.captureGpu,
+      }));
+  // Per-phase wall-clock, so a run can say where its capture time went.
   const timings = { browserStartMs: Date.now() - captureStartedAt };
   const contextStartedAt = Date.now();
   const { context, page, launchMs: warmLaunchMs } = await openCaptureContext({
     warm,
     browser,
+    gpu: config.captureGpu,
     contextOptions: buildCaptureContextOptions(config, appOrigin),
     prepare: (target) => prepareCaptureContext(target, config, resolvedHarnessOrigin),
   });
@@ -2105,8 +2103,7 @@ async function runScenarioCheckOnce(
       outputPath,
       url: frame.url() || url,
       unmockedRoutes,
-      mockUsage: { used: mockObserver.used, unused: mockObserver.unused, suppressedWrites: mockObserver.suppressedWrites },
-      externalRequests: mockObserver.externalRequests,
+      ...mockObserver.resultFields(),
       // Optional: supplied only by callers that know where the viewer's own
       // browser is served. Absent on every path that does not, which keeps the
       // reported verdict `false` rather than a guess.
@@ -2130,20 +2127,7 @@ async function runScenarioCheckOnce(
       };
     }
 
-    // `capture-state` mode: attach the read-only page-state snapshot so the
-    // backend can report localStorage + rendered text. Off by default, so a
-    // normal error-check capture is byte-for-byte unchanged.
-    if (config.captureState) {
-      result.state = await dumpPageState(frame, config.stateSelector);
-      // A populated state that renders blank is exactly when an agent reaches
-      // for capture-state, so bundle the client-fetch advisory with the dump it
-      // explains. Only when the page didn't settle cleanly — the SSR /
-      // props-driven happy path stays advisory-free.
-      if (settleAdvisory) {
-        result.state.advisories = [settleAdvisory];
-      }
-    }
-
+    await attachCapturedState(result, frame, config, settleAdvisory);
     return result;
   } catch (error) {
     pushIssue(
@@ -2161,8 +2145,7 @@ async function runScenarioCheckOnce(
       unmockedRoutes,
       // A capture that threw still made requests; the inventory it collected up
       // to the failure is often exactly what explains the failure.
-      mockUsage: { used: mockObserver.used, unused: mockObserver.unused, suppressedWrites: mockObserver.suppressedWrites },
-      externalRequests: mockObserver.externalRequests,
+      ...mockObserver.resultFields(),
       viewerOrigin: config.viewerOrigin ?? null,
     });
   } finally {
@@ -2176,9 +2159,10 @@ async function runScenarioCheckOnce(
 // worker's `createWarmContext`) acquires the warm context, opens a page in it,
 // and prepares through `pageScopedCaptureTarget`, so nothing but cookies
 // outlives the page. `launchMs` is what a warm (re)launch cost, 0 otherwise.
-async function openCaptureContext({ warm, browser, contextOptions, prepare }) {
+// `gpu` (the capture's `captureGpu`) is the warm context's launch mode.
+async function openCaptureContext({ warm, browser, gpu, contextOptions, prepare }) {
   if (warm) {
-    const { context, launchMs } = await warm.acquire(contextOptions);
+    const { context, launchMs } = await warm.acquire(contextOptions, { gpu });
     const page = await context.newPage();
     await prepare(pageScopedCaptureTarget(context, page));
     return { context, page, launchMs };
@@ -2207,16 +2191,18 @@ async function releaseCaptureScope({ warm, sharedBrowser, browser, context, page
 }
 
 // Whether the worker's shared browser cannot serve a capture launched at
-// `scale` (a `launchScaleOf` value): it disconnected, it kept a context a
-// previous capture could not close, or it was launched at another device scale
-// factor. A missing `shared.scale` reads as the default 1× browser. False when
-// there is no browser — that is a launch, not a replacement.
-function sharedBrowserUnusable(shared, scale) {
+// `scale` (a `launchScaleOf` value) in GPU mode `gpu` (a `launchGpuOf` value):
+// it disconnected, it kept a context a previous capture could not close, or it
+// was launched at another device scale factor or GPU mode. A missing
+// `shared.scale` / `shared.gpu` reads as the default 1×, GPU-disabled browser.
+// False when there is no browser — that is a launch, not a replacement.
+function sharedBrowserUnusable(shared, scale, gpu = null) {
   if (!shared.browser) return false;
   return (
     !shared.browser.isConnected() ||
     shared.browser.contexts().length > 0 ||
-    (shared.scale ?? null) !== scale
+    (shared.scale ?? null) !== scale ||
+    (shared.gpu ?? null) !== gpu
   );
 }
 
@@ -2226,19 +2212,22 @@ function sharedBrowserUnusable(shared, scale) {
 // this capture. `shared` is mutated rather than returned so a capture that
 // throws still leaves the browser it launched on record for the next one.
 //
-// A browser is launched at one device scale factor (`deviceScaleFactorArg`), so
-// a capture at a different factor than the shared browser's relaunches it.
+// A browser is launched at one device scale factor (`deviceScaleFactorArg`)
+// and one GPU mode (`captureGpu`), so a capture that differs from the shared
+// browser in either relaunches it.
 async function captureOnSharedBrowser(shared, config, { launch, capture }) {
   const scale = launchScaleOf(config.deviceScaleFactor);
-  if (sharedBrowserUnusable(shared, scale)) {
+  const gpu = launchGpuOf(config.captureGpu);
+  if (sharedBrowserUnusable(shared, scale, gpu)) {
     await closeBrowserBounded(shared.browser);
     shared.browser = null;
   }
   let launchMs = 0;
   if (!shared.browser) {
     const launchStartedAt = Date.now();
-    shared.browser = await launch(scale);
+    shared.browser = await launch(scale, gpu);
     shared.scale = scale;
+    shared.gpu = gpu;
     launchMs = Date.now() - launchStartedAt;
   }
   const result = await capture(config, { browser: shared.browser });
@@ -2273,14 +2262,14 @@ const WORKER_REPLY_PREFIX = "CODEYAM_CAPTURE_REPLY ";
 async function runCaptureWorker({
   input = process.stdin,
   output = process.stdout,
-  launch = (deviceScaleFactor) => launchChromiumWithSelfHeal({ deviceScaleFactor }),
+  launch = (deviceScaleFactor, gpu) => launchChromiumWithSelfHeal({ deviceScaleFactor, gpu }),
   capture = runScenarioCheck,
   maxCaptures = WORKER_MAX_CAPTURES,
   makeWarmContext = () => createWarmContext(),
 } = {}) {
   const readline = require("readline");
   const lines = readline.createInterface({ input, crlfDelay: Infinity });
-  const shared = { browser: null, scale: null };
+  const shared = { browser: null, scale: null, gpu: null };
   let warmContext = null;
   let served = 0;
   const reply = (body) => output.write(`${WORKER_REPLY_PREFIX}${JSON.stringify(body)}\n`);

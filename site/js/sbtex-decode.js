@@ -217,7 +217,8 @@ export function extractTierMips(header, buf, bytesLoaded, tierDim) {
       data: buf.subarray(e.offset, e.offset + e.size),
     });
   }
-  if (channels[0].length === 0 || channels[1].length === 0 || channels[2].length === 0) {
+  const needDetail = header.channelCount >= 3;
+  if (channels[0].length === 0 || channels[1].length === 0 || (needDetail && channels[2].length === 0)) {
     return null;
   }
   // Order each channel FINEST -> COARSEST (descending width) for GPU upload.

@@ -124,6 +124,16 @@ impl Discharge {
         count
     }
 
+    /// Incrementally advances dielectric breakdown growth by up to `n` steps,
+    /// reusing the warm-started Laplace potential field from prior steps.
+    ///
+    /// Repeated calls to `step_growth(n)` until `is_contacted()` produce the
+    /// exact bit-identical segment tree, strike point, and potential field as
+    /// [`Self::grow_until_contact`] for the same seed and grid configuration.
+    pub fn step_growth(&mut self, n: usize) -> usize {
+        self.grow_steps(n)
+    }
+
     /// Grows the discharge until it contacts a grounded target cell (or exhausts all cells).
     ///
     /// Returns the world-space strike point in metres if contact occurred.

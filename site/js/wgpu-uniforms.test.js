@@ -3,11 +3,13 @@ import { describe, it } from "node:test";
 
 import { CommandBufferError, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
 import {
+  BONES_FLOAT_OFFSET,
   DRAW_UNIFORM_BANK_OFFSET,
   DRAW_UNIFORM_RAW_BYTES,
   DRAW_UNIFORM_STRIDE_BYTES,
   DRAW_UNIFORM_STRIDE_FLOATS,
   LIGHTS_FLOAT_OFFSET,
+  MAX_BONES,
   META0_FLOAT_OFFSET,
   META1_FLOAT_OFFSET,
   PASS_UNIFORM_RAW_BYTES,
@@ -26,6 +28,8 @@ import {
   stampDrawUniform,
   stampPassUniformMeta,
   stampUniformMeta,
+  writeUniformBones,
+  writeUniformBonesAt,
   writeUniformF32,
   writeUniformLights,
   writeUniformLightsAt,
@@ -195,5 +199,28 @@ describe("wgpu-uniforms split pass and draw blocks", () => {
 
     const colOff = DRAW_UNIFORM_STRIDE_FLOATS + SLOT_LAYOUT[2].localFloatOffset;
     assert.deepEqual(Array.from(drawSlab.subarray(colOff, colOff + 4)), [0.5, 0.25, 0.75, 1.0]);
+  });
+
+  // Verifies bone palette defaults to identity matrices, writes posed matrices, and pads remaining slots back to identity.
+  it("writes bone palette matrices and pads unused slots with identity", () => {
+    const state = createProgramUniformState();
+    assert.equal(state[BONES_FLOAT_OFFSET + 0], 1);
+    assert.equal(state[BONES_FLOAT_OFFSET + 5], 1);
+    assert.equal(state[BONES_FLOAT_OFFSET + (MAX_BONES - 1) * 16 + 15], 1);
+
+    const posed = new Float32Array(32);
+    posed[0] = 2; posed[5] = 2; posed[10] = 2; posed[15] = 1;
+    posed[16] = 3; posed[21] = 3; posed[26] = 3; posed[31] = 1;
+
+    assert.equal(writeUniformBones(state, posed), true);
+    assert.equal(writeUniformBones(state, posed), false);
+    assert.equal(state[BONES_FLOAT_OFFSET + 0], 2);
+    assert.equal(state[BONES_FLOAT_OFFSET + 16], 3);
+    assert.equal(state[BONES_FLOAT_OFFSET + 32], 1);
+
+    assert.equal(writeUniformBonesAt(state, 1, posed, 0), true);
+    assert.equal(state[BONES_FLOAT_OFFSET + 16], 1);
+    assert.equal(writeUniformBones(state, null), true);
+    assert.equal(state[BONES_FLOAT_OFFSET + 0], 1);
   });
 });

@@ -6,8 +6,7 @@
 //! Exports (`render_night_*`) follow the same rules as the other views:
 //! plain numbers in, status codes out, bulk data through linear memory.
 
-use std::cell::RefCell;
-use std::vec::Vec;
+use std::boxed::Box;
 
 use simbiguity_math::Vec3;
 use simbiguity_render::vision::{
@@ -19,7 +18,7 @@ use crate::night_scene::{
     average_luminance, night_scene, NightMode, CHART, HALL_NITS, LAMP_AT, LAMP_LUMENS, LUX_MAX,
     LUX_MIN, MOONLIGHT_LUX, RED_PATCH,
 };
-use crate::status::OK;
+use crate::status::{BridgeSlot, ViewTable, OK};
 
 /// Values `render_night_readouts` reports, in order.
 pub const NIGHT_READOUT_COUNT: usize = 8;
@@ -72,15 +71,10 @@ impl NightView {
         };
         NightView {
             scene: night_scene(lux, lamp, vision, eye.ev100()),
-            camera: OrbitCamera {
-                target: Vec3::new(0.0, 1.1, -1.2),
-                yaw: 0.0,
-                pitch: 0.08,
-                distance: 3.4,
-                min_distance: 1.0,
-                max_distance: 3.6,
-                ..OrbitCamera::default()
-            },
+            camera: crate::materials_camera::orbit_cam_rad_f32(
+                [0.0, 1.1, -1.2],
+                [0.0, 0.08, 3.4, 1.0, 3.6],
+            ),
             mode,
             lux,
             lamp,
@@ -178,44 +172,33 @@ impl NightView {
 
 type Slot = (NightView, [f64; NIGHT_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        NIGHT_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
-}
-
-#[inline(never)]
-fn with_fn(h: u32, f: fn(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_dyn(
-    h: u32,
-    f: &mut dyn FnMut(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> i32,
-) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("night", h),
-        }
-    })
+    static VIEWS: ViewTable = const { ViewTable::new("night") };
 }
 
 /// Creates a view: `mode` 0 chart, 1 lamp, 2 hall; `lux` the chart's
@@ -227,135 +210,103 @@ pub extern "C" fn render_night_new(mode: u32, lux: f64, lamp: u32, vision: u32) 
         return crate::status::fail_index("night mode", mode);
     };
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             NightView::new(mode, lux, lamp != 0, vision != 0),
             [0.0; NIGHT_READOUT_COUNT],
-        )));
-        t.len() as i32
+        )))
     })
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_night_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("night", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Advances view `h`'s eye by `seconds` (fixed steps); `catch_up` 1 to
 /// jump straight to a held time.
 #[no_mangle]
 pub extern "C" fn render_night_advance(h: u32, seconds: f64, catch_up: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.advance(seconds, catch_up != 0);
-        OK
+    VIEWS.with(|t| {
+        t.with_slot(h, &mut |slot| {
+            if let Some((v, _)) = slot.as_any_mut().downcast_mut::<Slot>() {
+                v.advance(seconds, catch_up != 0);
+            }
+            OK
+        })
     })
 }
 
 /// Encodes view `h` at `width × height`; returns the word count.
 #[no_mangle]
 pub extern "C" fn render_night_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where view `h`'s last frame's words start.
 #[no_mangle]
 pub extern "C" fn render_night_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits view `h`'s camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_night_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Zooms view `h`'s camera by `factor`.
 #[no_mangle]
 pub extern "C" fn render_night_zoom(h: u32, factor: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera.zoom(factor);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills view `h`'s readouts ([`NightView::readouts`]); returns how many.
 #[no_mangle]
 pub extern "C" fn render_night_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        NIGHT_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where view `h`'s readouts are.
 #[no_mangle]
 pub extern "C" fn render_night_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
-}
-
-#[inline(never)]
-fn night_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn night_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes view `h`'s scene has.
 #[no_mangle]
 pub extern "C" fn render_night_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_night_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    night_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_night_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    night_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_night_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    night_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_night_mesh_indices_len(h: u32, i: u32) -> i32 {
-    night_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 #[cfg(test)]
 mod tests {
+    use std::vec::Vec;
+
     use super::*;
     use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::{Command, Uniform};
@@ -554,11 +505,13 @@ mod tests {
             assert_eq!(nv % stride, 0, "mesh {i}");
             assert_eq!(ni % 3, 0, "mesh {i}");
             assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
-            with_dyn(h, &mut |v, _| {
-                let m = &v.scene.meshes[i as usize];
-                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
-                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
-                OK
+            VIEWS.with(|t| {
+                t.with_slot(h, &mut |s| {
+                    let m = &s.scene().meshes[i as usize];
+                    assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                    assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                    OK
+                })
             });
         }
         assert!(render_night_mesh_vertices_ptr(h, 999).is_null());

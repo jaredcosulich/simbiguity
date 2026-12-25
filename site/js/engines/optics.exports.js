@@ -20,6 +20,7 @@ export const EXPORTS = Object.freeze([
   "optics_caustics_set_basin",
   "optics_caustics_set_camera",
   "optics_caustics_set_dispersion",
+  "optics_caustics_set_lens",
   "optics_caustics_texture_count",
   "optics_caustics_texture_height",
   "optics_caustics_texture_len",

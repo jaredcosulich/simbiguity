@@ -178,4 +178,25 @@ describe("createWalkLoop", () => {
     const dts = walk.calls.filter(([op]) => op === "stepExposure").map(([, dt]) => dt);
     assert.deepEqual(dts, [STEP, 2.5, 5.0]);
   });
+
+  // Reports every rAF timestamp to onVsync before stepping or drawing.
+  it("invokes onVsync with each animation frame timestamp", () => {
+    const walk = fakeWalk();
+    let vsyncs = [];
+    const loop = createWalkLoop({
+      walk,
+      held: new Set(),
+      draw: () => 2,
+      remember: () => {},
+      raf: () => {},
+      yieldFrame: () => {},
+      onVsync: (ts) => {
+        vsyncs = vsyncs.concat([ts]);
+      },
+    });
+    loop.clearDirty();
+    loop.tick(16.7);
+    loop.tick(33.4);
+    assert.deepEqual(vsyncs, [16.7, 33.4]);
+  });
 });

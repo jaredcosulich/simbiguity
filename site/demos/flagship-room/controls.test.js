@@ -10,6 +10,8 @@ import {
   LOOK_RAD_PER_PX,
   setLoadStage,
   syncButtons,
+  syncCausticsReadout,
+  syncGpuErrorsReadout,
   syncIndirectReadout,
   writeReadouts,
 } from "./controls.js";
@@ -48,6 +50,7 @@ function fakeFlagshipDoc() {
   const els = {
     "r-preset": makeEl(),
     "r-indirect": makeEl(),
+    "r-gi-passes": makeEl(),
     "r-mode": makeEl(),
     "r-props": makeEl(),
     "r-tris": makeEl(),
@@ -62,6 +65,11 @@ function fakeFlagshipDoc() {
     "lamp-dimmer-val": makeEl(),
     "carry-box": makeEl(),
     "carry-box-val": makeEl(),
+    "air-toggle": makeEl(),
+    "wear-age": makeEl(),
+    "wear-age-val": makeEl(),
+    "wear-use": makeEl(),
+    "wear-use-val": makeEl(),
     "breeze-toggle": makeEl(),
     "photo-toggle": makeEl(),
     reset: makeEl(),
@@ -122,11 +130,52 @@ describe("syncButtons", () => {
       ["false", "true"],
     );
     assert.equal(els["lamp-only-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "true");
     assert.equal(els["lamp-dimmer"].value, "30");
     assert.equal(els["lamp-dimmer-val"].textContent, "30%");
     assert.equal(els["carry-box"].value, "100");
     assert.equal(els["carry-box-val"].textContent, "Bookcase");
+    assert.equal(els["wear-age"].value, "40");
+    assert.equal(els["wear-age-val"].textContent, "40 yrs");
+    assert.equal(els["wear-use"].value, "50");
+    assert.equal(els["wear-use-val"].textContent, "Lived in (0.50)");
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, air: false });
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "false");
+  });
+
+  // Syncs lived-in Age/Use slider labels across New/Shut-up/Family-home presets and dispatches onLivedIn on input.
+  it("syncs and dispatches lived-in age and use controls", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, age: 0, use: 0.1 });
+    assert.equal(els["wear-age"].value, "0");
+    assert.equal(els["wear-age-val"].textContent, "New");
+    assert.equal(els["wear-use"].value, "10");
+    assert.equal(els["wear-use-val"].textContent, "Shut up (0.10)");
+
+    let lastAge = -1;
+    let lastUse = -1;
+    let dispatchCount = 0;
+    bindFlagshipControls(doc, {
+      onRebuild: () => {},
+      onToggleBreeze: () => false,
+      onReset: () => {},
+      onLivedIn: (age, use) => {
+        lastAge = age;
+        lastUse = use;
+        dispatchCount += 1;
+      },
+    });
+    els["wear-age"].value = "100";
+    els["wear-use"].value = "90";
+    els["wear-age"].emit("input");
+    els["wear-use"].emit("input");
+    assert.equal(dispatchCount, 2);
+    assert.equal(lastAge, 100);
+    assert.equal(lastUse, 0.9);
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, age: lastAge, use: lastUse });
+    assert.equal(els["wear-age-val"].textContent, "100 yrs");
+    assert.equal(els["wear-use-val"].textContent, "Family home (0.90)");
   });
 
   // Displays governor probe fallback status in r-indirect when useProbeGi is active.
@@ -154,6 +203,19 @@ describe("syncIndirectReadout", () => {
         upsampleMs: 0.2,
         probesMs: 0.24,
         refitMs: 0.7,
+        totalMs: 2.84,
+        perPassMs: {
+          "gi-probe-trace": 0.24,
+          "gi-restir-initial": 1.0,
+          "gi-restir-temporal": 0.2,
+          "gi-restir-spatial": 0.3,
+          "dn-temporal": 0.3,
+          "dn-atrous-0": 0.15,
+          "dn-atrous-1": 0.15,
+          "dn-atrous-2": 0.15,
+          "dn-atrous-3": 0.15,
+          "dn-upsample": 0.2,
+        },
       }),
     };
     syncIndirectReadout(doc, { baked: false }, rtExec);
@@ -162,14 +224,61 @@ describe("syncIndirectReadout", () => {
       els["r-indirect"].title,
       "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.2 ms · refit 0.7 ms",
     );
+    assert.equal(
+      els["r-gi-passes"].textContent,
+      "probes 0.2 · init 1.0 · temp 0.2 · spat 0.3 · dnT 0.3 · atr×4 0.6 · up 0.2 ms",
+    );
+    assert.equal(doc.body.dataset.giGpuMs, "2.84");
+    assert.equal(JSON.parse(doc.body.dataset.giPerPassMs)["gi-restir-initial"], 1.0);
 
     syncIndirectReadout(doc, { baked: true }, rtExec);
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
     assert.equal(els["r-indirect"].title, "");
+    assert.equal(els["r-gi-passes"].textContent, "–");
 
     syncIndirectReadout(doc, { baked: false }, { backend: "webgl2" });
     assert.equal(els["r-indirect"].textContent, "Live probes");
     assert.equal(els["r-indirect"].title, "");
+    assert.equal(els["r-gi-passes"].textContent, "–");
+  });
+});
+
+describe("syncCausticsReadout", () => {
+  // Formats off, WebGPU with and without GPU timing, and WebGL2 CPU caustic HUD states.
+  it("writes WebGPU WebGL2 and off caustic HUD lines plus dataset telemetry", () => {
+    const el = { textContent: "" };
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-caustics" ? el : null),
+    };
+    syncCausticsReadout(doc, { backend: "webgpu", causticStats: () => ({ active: false, rebuildCount: 0 }) }, null, { mode: "room", preset: "lamplight" });
+    assert.equal(el.textContent, "Caustics: off");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgpu", causticStats: () => ({ active: true, resolution: 512, rebuildCount: 1, lastRebuildGpuMs: 2.14 }) },
+      null,
+      { mode: "room", preset: "noon" },
+    );
+    assert.equal(el.textContent, "Caustics: live · WebGPU 512² · rebuilt 2.1 ms");
+    assert.equal(doc.body.dataset.causticRebuilds, "1");
+    assert.equal(doc.body.dataset.causticRebuildMs, "2.14");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgpu", causticStats: () => ({ active: true, resolution: 512, rebuildCount: 1, lastRebuildGpuMs: null }) },
+      null,
+      { mode: "room", preset: "noon" },
+    );
+    assert.equal(el.textContent, "Caustics: live · WebGPU 512²");
+
+    syncCausticsReadout(
+      doc,
+      { backend: "webgl2", causticStats: () => ({ active: true, resolution: 256, rebuildCount: 1, lastRebuildGpuMs: null }) },
+      null,
+      { mode: "room", preset: "golden" },
+    );
+    assert.equal(el.textContent, "Caustics: CPU (WebGL2) · 256²");
   });
 });
 
@@ -211,6 +320,7 @@ describe("bindFlagshipControls", () => {
     const { doc, els, presets, modes, seeds } = fakeFlagshipDoc();
     const patches = [];
     let breeze = false;
+    let air = true;
     let photoClicks = 0;
     let resets = 0;
     bindFlagshipControls(doc, {
@@ -218,6 +328,10 @@ describe("bindFlagshipControls", () => {
       onToggleBreeze: () => {
         breeze = !breeze;
         return breeze;
+      },
+      onToggleAir: () => {
+        air = !air;
+        return air;
       },
       onTogglePhoto: () => {
         photoClicks += 1;
@@ -232,6 +346,7 @@ describe("bindFlagshipControls", () => {
     modes[3].emit("click");
     seeds[2].emit("click");
     els["breeze-toggle"].emit("click");
+    els["air-toggle"].emit("click");
     els["photo-toggle"].emit("click");
     els.reset.emit("click");
     assert.deepEqual(patches, [
@@ -242,6 +357,7 @@ describe("bindFlagshipControls", () => {
       { seed: 303 },
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "false");
     assert.equal(photoClicks, 1);
     assert.equal(resets, 1);
   });
@@ -383,6 +499,16 @@ describe("bindWalkKeys", () => {
     assert.deepEqual([...keys], ["KeyW", "KeyD"]);
     win.emit("keyup", { code: "KeyW" });
     assert.deepEqual([...keys], ["KeyD"]);
+
+    // Forwards valid walk keydown events to onInput while ignoring unrelated keys.
+    let seen = [];
+    const win2 = makeEl();
+    bindWalkKeys(win2, new Set(), () => {}, (e) => {
+      seen = seen.concat([e.code]);
+    });
+    win2.emit("keydown", { code: "KeyQ" });
+    win2.emit("keydown", { code: "KeyW" });
+    assert.deepEqual(seen, ["KeyW"]);
   });
 });
 
@@ -456,5 +582,38 @@ describe("setLoadStage", () => {
     assert.equal(setLoadStage(docFallback, "ready"), "Ready");
     assert.equal(rowOnly.textContent, "Ready");
     assert.equal(setLoadStage(null, "first-frame"), "First frame…");
+  });
+});
+
+describe("syncGpuErrorsReadout", () => {
+  // Writes non-negative rounded GPU error counts to #r-gpu-errors and body.dataset.gpuErrors.
+  it("writes GPU error counts to DOM readout and body dataset", () => {
+    const errEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-gpu-errors" ? errEl : null),
+    };
+    assert.equal(syncGpuErrorsReadout(doc, 0), 0);
+    assert.equal(errEl.textContent, "0");
+    assert.equal(doc.body.dataset.gpuErrors, "0");
+
+    assert.equal(syncGpuErrorsReadout(doc, 3), 3);
+    assert.equal(errEl.textContent, "3");
+    assert.equal(doc.body.dataset.gpuErrors, "3");
+  });
+
+  // Clamps negative, NaN, and missing counts to 0 and ignores absent DOM nodes safely.
+  it("clamps invalid counts to zero and tolerates missing elements", () => {
+    const errEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-gpu-errors" ? errEl : null),
+    };
+    assert.equal(syncGpuErrorsReadout(doc, -5), 0);
+    assert.equal(syncGpuErrorsReadout(doc, Number.NaN), 0);
+    assert.equal(syncGpuErrorsReadout(doc, 2.6), 3);
+    assert.equal(errEl.textContent, "3");
+    assert.equal(syncGpuErrorsReadout(null, 4), 4);
+    assert.equal(syncGpuErrorsReadout({ body: {} }, 1), 1);
   });
 });

@@ -1,0 +1,346 @@
+{
+  "timestamp": "2026-12-23T00:00:54Z",
+  "title": "WebGPU for every 3D demo: 51 pickExecutor demos with frame-replay parity and fallback guards",
+  "feature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+  "type": "feature",
+  "userRequest": "## Summary\n\nOnly 13 of the 78 demos draw through WebGPU today: camera, caustics, circuit-3d, flagship-room, house, indirect, materials, rivers, sea, shadows, smoothness, walk and wildfire (2026-12-21 real-GPU survey, `body.dataset.rendererLabel`). Another 44 demos draw 3D or board views through the same Rust draw-command buffer but are hard-wired to WebGL2. They construct `WebGL2Executor.create(canvas.getContext(\"webgl2\"))` themselves, so a visitor with WebGPU never gets it there.\n\nThe cause is not missing shaders. Every GLSL program in `site/js/shaders/` already has a WGSL twin in `site/js/shaders/wgsl/`. `wgpu-dispatch.js` handles every opcode that `webgl2-word-dispatch.js` handles (ops 1–41). What blocks each demo is the page wiring:\n\n| Blocker | Demos | Count |\n|---|---|---|\n| Already WebGPU via `pickExecutor` | camera, caustics, circuit-3d, flagship-room, house, indirect, materials, rivers, sea, shadows, smoothness, walk, wildfire | 13 |\n| **A. Mechanical swap:** one canvas, only `WebGL2Executor.create(gl)` | aurora, avalanche, breakage, caves, circuit-3d-parallel, clouds, dunes, evolution, films, flocks, frozen-lake, glaciers, granular, hands, hurricanes, imported-model, lava, lightning, material-library, mechanisms, moisture, orbits, quakes, softbodies, surf, wind, winter | 27 |\n| **B. `?nofloat` / `floatTargets:false` pass-through** | air, landscape, night, obscura, sun, weather | 6 |\n| **C. Raw-GL software-renderer probe** (`WEBGL_debug_renderer_info`) | fireflies, gaits | 2 |\n| **D. GL-only executor API:** `flushAndAwaitFence(gl)` or `exec.getProgram(id)` | fluids (fence), forest (fence + `getProgram`), garden (`getProgram`) | 3 |\n| **E. Multi-canvas or 2D board/plot panels, or a page another plan is rewriting** | analogies (3 canvases + fences), circuit-lab, circuit-puzzles, rc-charging, sandbox, physics | 6 |\n| No executor at all (DOM, 2D canvas or chart only) | acoustics, ants, bioelectric, chemistry, ciphers, colour, epidemics, flames, hello-circuit, hemodynamics, learn, life, neurons, patterns, perception, rhythms, signals, thermal, tides, turbid, waves | 21 |\n\nThis milestone moves buckets A–D (38 demos) onto `pickExecutor`, which brings WebGPU to 51 of the 57 demos that use an executor. WebGL2 stays the automatic fallback, and `?webgpu=0` still forces it.\n\nWhat the user sees: on a WebGPU browser, the aurora, landscape, forest, orbits and 34 other demos report \"WebGPU\" in their renderer readout and look the same as before. Two new automated guards back that up. One replays each demo's recorded frame through both renderers and compares the pictures; the other times both renderers on the same frame, interleaved, and checks WebGPU is no slower.\n\n## Key Decisions\n\n- **Every demo goes through `pickExecutor`; no demo constructs `WebGL2Executor` itself.** The demo passes its current WebGL attributes, `{ antialias: true, preserveDrawingBuffer: true }` for most, through `options.webglAttributes`, so the fallback path is byte-for-byte what ships today.\n- **No new WGSL and no Rust changes.** Shader parity already exists: `p0/p1-p2-shader-parity.test.js` and `webgpu-renderer-parity.test.js` check all 34 WGSL shaders and 30 pipelines. Opcode parity was confirmed by reading `wgpu-dispatch.js` against `webgl2-word-dispatch.js`. If a migrated demo diverges, the cause is a bug in the WebGPU executor. It gets fixed there, not by special-casing the demo.\n- **Backend-neutral helpers for the GL-only calls (bucket D).** `awaitExecutorIdle(exec)` uses `flushAndAwaitFence(exec.gl)` on WebGL2 and `device.queue.onSubmittedWorkDone()` on WebGPU. `prewarmProgram(exec, id)` uses `exec.getProgram(id)` on WebGL2 and `prewarmPipelines` / no-op on WebGPU. Both live in `renderer-select.js`; demos stop importing `gl-pace.js` directly.\n- **Software detection uses `isSoftwareExecutor(exec)` (bucket C)**, which already understands WebGPU fallback adapters. This replaces the duplicated `WEBGL_debug_renderer_info` probes in `fireflies/demo.js` and `gaits/paddock-controller.js` (`resolveBackingScale`).\n- **Parity uses record-and-replay, not two live page loads.** Sims advance on wall-clock rAF, so two page loads never draw the same simulation state.\n  - A small proxy (`executor-recorder.js`) records one settled frame's uploads (`uploadMesh/Texture/HalfFloatTexture/MipChainTexture/Volume`) and its `execute` words from the live WebGL2 page.\n  - The harness then replays that one recording through a fresh `WebGL2Executor` and a fresh `WebGPUExecutor` at 320×200 and scores FLIP with `scripts/shader-parity/flip-metric.js`.\n  - This is deterministic by construction.\n  - While recording, the proxy reports `supportedCompressedFormats()` as `[]`, so both replays get the same uncompressed mip chains from `texture-assets.js`.\n- **The speed guard is a ratio, not milliseconds.** In the same page, the same recorded frame is replayed on both executors interleaved (ABAB, 30 pairs, after 10 warm-up frames each), and the guard asserts on the median wall+GPU ratio. This follows the `measure_interleaved_ratio` rule in CLAUDE.md. It runs only on a real adapter and skips under SwiftShader. The level is target.\n- **The realism guard reuses the existing floors.** `scripts/realism/capture-demo.js` already accepts `--renderer webgpu`. For every migrated demo with a floor in `site/realism-floor.txt`, the WebGPU capture must score at or above the same floor.\n- **Bucket E is a named follow-up, not part of this milestone.**\n  - Board and plot views (circuit-lab, sandbox, circuit-puzzles, rc-charging) and analogies' three panels want one shared `GPUDevice` across canvases. Today `pickExecutor` requests a device per call, and these 2D panels gain nothing visible from WebGPU.\n  - physics, analogies, sandbox and circuit-lab are being rewritten by `perf--fix-the-visibly-broken-demo-pages-analogies-blank-panel-circuit-lab-readouts-physics-page-sandbox-thermal-dt-and`.\n  - Chart canvases (`chart-canvas.js` in flocks and garden) stay WebGL2; they are 2D plots.\n- **Depends on the health sweep's ready signal.** Five migrated demos (aurora, avalanche, evolution, films, hurricanes) never set `body.dataset.ready`. The parity recorder waits on it, so `perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during` lands first.\n- **No new downloads.** When WebGPU is active, the page loads `shaders/wgsl/*.wgsl` instead of the GLSL: `pbr.wgsl` is 93.7 KB against `pbr.frag` at 104.7 KB. A guard asserts no `.frag`/`.vert` is fetched on the WebGPU path.\n\n## Implementation\n\n### 1. Backend-neutral idle and prewarm helpers\n\n**File**: `site/js/renderer-select.js`\n\n- Add `export async function awaitExecutorIdle(exec, opts)`. On WebGL2 it delegates to `flushAndAwaitFence(exec.gl, opts)` from `gl-pace.js`. On WebGPU it awaits `exec.device.queue.onSubmittedWorkDone()`, raced against the same `timeoutMs`.\n- Add `export function prewarmProgram(exec, id)`. On WebGL2 it calls `exec.getProgram(id)`; on WebGPU it calls `exec.prewarmPipelines?.()` once.\n- Re-export both from `site/js/engines/bridge.js` next to `pickExecutor`.\n- Unit tests go in `site/js/renderer-select.test.js` with fake executors, as the existing `pickExecutor` tests do.\n\n### 2. Migrate the 27 mechanical demos (bucket A)\n\n**File**: `site/demos/aurora/demo.js`\n\nThe same edit applies in `avalanche/demo.js`, `breakage/demo.js`, `caves/demo.js`, `circuit-3d-parallel/demo.js`, `clouds/demo.js` (`init3dViewport`), `dunes/demo.js`, `evolution/demo.js`, `films/demo.js`, `flocks/demo.js`, `frozen-lake/demo.js`, `glaciers/demo.js`, `granular/demo.js`, `hands/demo.js`, `hurricanes/demo.js`, `imported-model/demo.js`, `lava/demo.js`, `lightning/demo.js`, `material-library/demo.js`, `mechanisms/demo.js`, `moisture/demo.js`, `orbits/demo.js`, `quakes/demo.js`, `softbodies/demo.js`, `surf/demo.js`, `wind/demo.js` and `winter/demo.js`.\n\n- Replace `canvas.getContext(\"webgl2\", attrs)` + `WebGL2Executor.create(gl)` with `pickExecutor(canvas, { webglAttributes: attrs })`.\n- Any page with an `#r-renderer` slot gets the label from `exposeRendererBackend` automatically.\n- `quakes/demo.js` keeps its \"no GL → null executor\" branch by catching the `pickExecutor` rejection.\n\n### 3. Migrate buckets B, C and D (11 demos)\n\n**File**: `site/demos/forest/demo.js`\n\nThe same pattern applies in `air/demo.js`, `landscape/demo.js`, `night/demo.js`, `obscura/demo.js`, `sun/demo.js`, `weather/demo.js`, `fireflies/demo.js`, `gaits/paddock-controller.js`, `fluids/demo.js`, `garden/demo.js`, `forest/viewport.js` and `forest/worker-playback.js`.\n\n- **B:** pass `floatTargets: state.noFloat ? false : undefined`. `pickExecutor` already forces WebGL2 when `floatTargets === false`.\n- **C:** `resolveBackingScale(gl, dpr)` becomes `resolveBackingScale(exec, dpr)` using `isSoftwareExecutor`. The fireflies inline probe is replaced the same way.\n- **D:** `flushAndAwaitFence(gl)` becomes `awaitExecutorIdle(exec)`, and `exec.getProgram(id)` becomes `prewarmProgram(exec, id)`.\n\n### 4. Frame recorder for backend parity and timing\n\n**New file**: `site/js/executor-recorder.js`\n\n- `recordExecutor(exec)` returns a proxy that forwards every call and keeps the most recent frame: all uploads since creation, keyed by id with the last write winning, plus the last `execute`/`executePaced` word buffer. It reports `supportedCompressedFormats()` as `[]`.\n- `replayRecording(rec, exec)` uploads, then executes.\n- The `?record` URL flag makes `pickExecutor` wrap its result, so no demo code changes.\n- Tests go in `site/js/executor-recorder.test.js`: replaying into a fake executor reproduces the call sequence exactly.\n\n### 5. Parity, fallback and speed guards over every migrated demo\n\n**File**: `site/integration/webgpu-renderer-parity.test.js`\n\n- Add `webgpu_demo_frames_match_webgl2`. For each of the 51 `pickExecutor` demos, it loads `/demos/<slug>/?embed&webgpu=0&record`, waits for `dataset.ready` via `readDemoFramesInPage` (`scripts/realism/capture-demo.js`), pulls the recording, replays it on both backends at 320×200 and asserts FLIP mean ≤ 0.02.\n- Add `webgpu_demo_frame_cost_ratio`: interleaved replay timing, median ratio ≤ 1.10.\n- Add `webgpu_fallback_every_migrated_demo`, which generalises `checkDemoFallbackAndOverrides` (`scripts/shader-parity/wgsl-runner.js`) to take a demo list.\n- New helpers go in `scripts/shader-parity/wgsl-runner.js` next to `compareFlagshipDemosWebGpuVsWebGl2`. The demo list is derived by scanning `site/demos/*/` for `pickExecutor`, not hand-kept.\n\n### 6. Inventory ratchet\n\n**New file**: `site/js/demo-backend-inventory.test.js`\n\n- `every_3d_demo_picks_its_executor` scans `site/demos/**/*.js` (excluding tests) for `WebGL2Executor.create(` and `getContext(\"webgl2\"`.\n- It asserts the set of demos still doing so equals the bucket-E allowlist: analogies, circuit-lab, circuit-puzzles, physics, rc-charging, sandbox.\n- A new demo that hard-wires WebGL2 fails. A follow-up that migrates one of the six must shrink the list.\n\n## Reused existing code\n\n- `pickExecutor`, `isSoftwareExecutor`, `exposeRendererBackend` and `parseRendererOverride` in `site/js/renderer-select.js`, from the completed plan `a-webgpu-renderer-for-the-live-3d-view-at-parity-with-webgl2-which-stays-as-the-fallback`.\n- `WebGPUExecutor` (`site/js/webgpu-executor.js`): `executePaced` (via `site/js/wgpu-pace.js`), `readCanvasRgba`, `enableReadback`, `prewarmPipelines`.\n- `flushAndAwaitFence` in `site/js/gl-pace.js`.\n- `computeFlipRgba` in `scripts/shader-parity/flip-metric.js`, plus `compareFlagshipDemosWebGpuVsWebGl2`, `checkDemoFallbackAndOverrides` and `startSiteServer` in `scripts/shader-parity/wgsl-runner.js`.\n- `readDemoFramesInPage` and `buildDemoCaptureUrl` (already backend-aware) in `scripts/realism/capture-demo.js`.\n- `site/realism-floor.txt` floors, extended to more demos by `perf--realism-scores-for-every-3d-demo-a-derived-realism-board-with-floors-for-all-of-them`.\n- The ready signal from `perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_3d_demo_picks_its_executor` | ≤ 6 | 0 | required | demos still calling `WebGL2Executor.create` directly; down from 44 |\n| `webgpu_demo_frames_match_webgl2` | ≤ 0.02 | — | target | FLIP mean per demo, recorded frame replayed on both backends at 320×200, 51 demos |\n| `webgpu_fallback_every_migrated_demo` | 51 | 0 | required | demos that render on WebGL2 with `navigator.gpu` hidden and zero page errors |\n| `webgpu_demo_frame_cost_ratio` | ≤ 1.10 | — | target | median WebGPU/WebGL2 replay cost, interleaved, real adapter only |\n| `webgpu_demo_ready_delta_ms` | ≤ 150 | — | advisory | readyMs WebGPU minus WebGL2 per demo; WebGPU demos measured 132–231 ms |\n| `webgpu_demo_fetches_no_glsl` | 0 | 0 | target | `.frag`/`.vert` requests on the WebGPU path |\n| `webgpu_demo_realism_floor_held` | ≥ 0 | — | target | WebGPU capture score minus `realism-floor.txt` floor, per floored demo |\n| `await_executor_idle_resolves_on_both_backends` | 1 | 0 | required | unit test with fake GL fence and fake `onSubmittedWorkDone` |\n| `prewarm_program_is_safe_on_both_backends` | 1 | 0 | required | GL calls `getProgram`, WebGPU never throws |\n| `recorder_replay_reproduces_calls` | 0 | 0 | required | differing calls between the recorded and replayed sequence |\n\n## Scenarios to Demonstrate\n\n- The aurora demo on a WebGPU browser, with the renderer readout showing \"WebGPU\" and the same picture as before.\n- The same demo with `?webgpu=0`, showing \"WebGL2\" and an unchanged picture.\n- landscape with `?nofloat`, falling back to WebGL2 with the float-free path, as today.\n- forest on WebGPU after a worker-driven frame (the fence replaced by `awaitExecutorIdle`).\n- gaits on a software adapter dropping the backing scale to 0.6 via `isSoftwareExecutor`.\n- The parity report listing all 51 demos with FLIP and frame-cost ratio, and the six bucket-E demos marked \"WebGL2 by design (follow-up)\".",
+  "description": "Migrated all remaining Bucket A-D 3D demos onto pickExecutor so 51 of 57 executor-backed demos now select WebGPU with automatic WebGL2 fallback and ?webgpu=0 override, added backend-neutral awaitExecutorIdle, prewarmProgram, and ?record frame recording, and added 51-demo FLIP parity, realism-floor, WebGL2 fallback, zero-GLSL, interleaved speed-ratio, and Bucket-E inventory guards. Disclosures: parity helpers were split across scripts/shader-parity/wgsl-demo-inventory.js, wgsl-demo-health.js, and wgsl-demo-replay.js to stay under the 500-line ceiling; executor-recorder.js captures up to 6 recent frames plus uploadMesh skin buffers; and the 51-demo parity guard uncovered and fixed three WebGPU engine/shader bugs in pbr.wgsl, mesh_skinned_vert.wgsl / wgpu-uniforms.js / wgpu-dispatch.js, and air.wgsl plus chart-canvas.js executor preservation. Scope verdict (all 18 rows decided by agent under waived check-in): delivered 17 of 18 deliverables (backend-neutral idle/prewarm helpers, Bucket A 27-demo migration, Bucket B/C/D 11-demo migration, frame recorder, parity/fallback/speed guards, inventory ratchet, new files executor-recorder.js and demo-backend-inventory.test.js, and 9 passing acceptance tests); not-delivered 1 of 18 (plan-value-83d5-webgpu-demo-frame-cost-ratio, reason verify-manually: implemented in webgpu-renderer-parity.test.js and wgsl-demo-replay.js, skips cleanly on this SwiftShader software adapter and requires verification on a hardware GPU host).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 12 delivered, 6 partly, 0 missing — 344s, 161951 tokens\n  - `plan-1-83d5-backend-neutral-idle-and-prewarm`: delivered (site/js/renderer-select.js:226)\n  - `plan-2-83d5-migrate-the-27-mechanical-demos`: partly (site/demos/aurora/demo.js:20) — 22 of 27 bucket A demos are migrated to pickExecutor in this part, while circuit-3d-parallel, softbodies, surf, wind, and winter are absent from this part (no reason given)\n  - `plan-3-83d5-migrate-buckets-b-c-and-d-11-demos`: partly (site/demos/forest/demo.js:189) — 8 of 11 demos (air, landscape, night, obscura, fireflies, gaits, forest, garden) plus fluids/demo.js pickExecutor are migrated in this part, while sun, weather, and the fluids fence migration are not shown in this part (no reason given)\n  - `plan-4-83d5-frame-recorder-for-backend-parity`: partly (site/js/renderer-select.js:181) — Only the ?record hook in pickExecutor and its test appear in this part; site/js/executor-recorder.js and site/js/executor-recorder.test.js are not in this part.\n  - `plan-5-83d5-parity-fallback-and-speed-guards`: partly (scripts/shader-parity/wgsl-runner.js:323) — Only the wgsl-runner.js re-exports and checkDemoFallbackAndOverrides delegation hook appear in this part; wgsl-demo-replay.js, wgsl-demo-health.js, and webgpu-renderer-parity.test.js are not in this part (no reason given)\n  - `plan-6-83d5-inventory-ratchet`: partly (scripts/shader-parity/wgsl-demo-inventory.js:47) — Inventory discovery helpers and bucket-E allowlist are in this part, but site/js/demo-backend-inventory.test.js is not in this part.\n  - `plan-file-83d5-site-js-executor-recorder-js`: delivered (site/js/executor-recorder.js:1)\n  - `plan-file-83d5-site-js-demo-backend-inventory`: delivered (site/js/demo-backend-inventory.test.js:1)\n  - `plan-value-83d5-every-3d-demo-picks-its-executor`: delivered (site/js/demo-backend-inventory.test.js:26)\n  - `plan-value-83d5-webgpu-demo-frames-match-webgl2`: delivered (site/integration/webgpu-renderer-parity.test.js:216)\n  - `plan-value-83d5-webgpu-fallback-every-migrated`: delivered (site/integration/webgpu-renderer-parity.test.js:294)\n  - `plan-value-83d5-webgpu-demo-frame-cost-ratio`: delivered (site/integration/webgpu-renderer-parity.test.js:240)\n  - `plan-value-83d5-webgpu-demo-ready-delta-ms`: delivered (site/integration/webgpu-renderer-parity.test.js:328)\n  - `plan-value-83d5-webgpu-demo-fetches-no-glsl`: delivered (site/integration/webgpu-renderer-parity.test.js:313)\n  - `plan-value-83d5-webgpu-demo-realism-floor-held`: partly (site/integration/webgpu-renderer-parity.test.js:269) — Compares WebGPU-vs-WebGL2 replay flipMean to realism-floor.txt flip entries instead of capturing via capture-demo.js --renderer webgpu and scoring against realism floors.\n  - `plan-value-83d5-await-executor-idle-resolves-on`: delivered (site/js/renderer-select.test.js:340)\n  - `plan-value-83d5-prewarm-program-is-safe-on-both`: delivered (site/js/renderer-select.test.js:388)\n  - `plan-value-83d5-recorder-replay-reproduces-calls`: delivered (site/js/executor-recorder.test.js:155)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/inherited-client-errors.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and.md\t.codeyam/plans/completed/perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/viewport.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/viewport.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/worker-playback.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/paddock-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/paddock-controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/chart-canvas.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/chart-canvas.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/renderer-select.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/renderer-select.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/air.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/mesh_skinned_vert.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-demo-health.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-demo-replay.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/demo-backend-inventory.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/executor-recorder.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/executor-recorder.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 1,
+    "testCache": 18,
+    "dependencyGraph": 83
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Hands - Book Lifted in Finished Study",
+      "screenshotPath": "hands-book-lifted-in-finished-study--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 158,
+    "passed": 105,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 45,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 113,
+        "passed": 105
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

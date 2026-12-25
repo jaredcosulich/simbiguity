@@ -35,12 +35,18 @@ mod changelog_render;
 pub mod ci_workflow;
 mod ci_workflow_audit;
 mod coverage_markdown_cells;
+pub mod demo_preloads;
+mod demo_preloads_graph;
+mod demo_preloads_lex;
+mod demo_preloads_render;
+mod demo_preloads_scan;
 pub mod ignored_test_gate;
 pub mod json;
 pub mod layers;
 pub mod lcov;
 pub mod per_file_coverage_proof;
 mod per_file_coverage_proof_parse;
+pub mod photometry_assets;
 pub mod public_api;
 pub mod publish;
 mod publish_files;
@@ -53,6 +59,8 @@ mod realtime_budget_crates;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
 pub mod reference_convergence_gate;
+pub mod reference_photos;
+mod reference_photos_manifest;
 pub mod render_budget_gate;
 pub mod round6_coverage_proof;
 mod round6_coverage_proof_parse;
@@ -82,6 +90,10 @@ mod changelog_tests;
 mod check_budgets_tests;
 #[cfg(test)]
 mod determinism_tests;
+#[cfg(test)]
+mod perf_history_tests;
+#[cfg(test)]
+mod photometry_assets_tests;
 #[cfg(test)]
 mod pkg_budget_tests;
 #[cfg(test)]

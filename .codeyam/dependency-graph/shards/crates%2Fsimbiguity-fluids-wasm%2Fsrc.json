@@ -125,15 +125,14 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Room",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Tank",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_ref"
       ],
       "name": "fluids_fingerprint",
       "namedMethods": [
         "and_then",
         "as_ref",
-        "borrow",
         "get",
-        "with"
+        "with_slots_ref"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/determinism.rs::probe": {
@@ -189,6 +188,20 @@
       "imports": [],
       "name": "READOUT_COUNT"
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::SLOTS": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_ref"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::WasiSlots"
+      ],
+      "name": "SLOTS",
+      "namedMethods": [
+        "new"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::Session": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
@@ -210,7 +223,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
@@ -281,10 +296,13 @@
     "crates/simbiguity-fluids-wasm/src/lib.rs::Slot": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::WasiSlots",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluid_of",
         "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
         "crates/simbiguity-fluids-wasm/src/lib.rs::pointer",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_ref"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::READOUT_COUNT",
@@ -330,6 +348,19 @@
       ],
       "name": "Slot::session"
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::WasiSlots": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::SLOTS"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Slot"
+      ],
+      "name": "WasiSlots",
+      "namedMethods": [
+        "sync"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::_": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
@@ -355,9 +386,7 @@
     },
     "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_fingerprint"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_det_probe",
         "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_det_replay",
@@ -450,16 +479,15 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::_",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
         "crates/simbiguity-fluids-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-fluids-wasm/src/status.rs::OK",
         "crates/simbiguity-fluids-wasm/src/status.rs::fail"
       ],
       "name": "fluids_free",
       "namedMethods": [
-        "borrow_mut",
         "get_mut",
         "to_string",
-        "with",
         "wrapping_sub"
       ]
     },
@@ -700,6 +728,37 @@
         "len"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
+        "crates/simbiguity-fluids-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail"
+      ],
+      "name": "fluids_room_gpu_params",
+      "namedMethods": [
+        "clear_gpu_volume_dims",
+        "contains",
+        "fill_gpu_params",
+        "len",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params_ptr": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
+        "crates/simbiguity-fluids-wasm/src/status.rs::OK"
+      ],
+      "name": "fluids_room_gpu_params_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "gpu_params_slice",
+        "null"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -805,6 +864,17 @@
         "zoom"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_set_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "name": "fluids_set_threads",
+      "namedMethods": [
+        "set_pool_threads"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -890,6 +960,17 @@
         "to_string"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::active_pool_threads"
+      ],
+      "name": "fluids_threads",
+      "namedMethods": [
+        "active_pool_threads"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fmt_u32": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
@@ -923,17 +1004,18 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot::readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot::session",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::readouts"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::readouts",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool"
       ],
       "name": "insert",
       "namedMethods": [
-        "borrow_mut",
+        "attach_current_pool",
         "is_none",
         "iter",
         "len",
         "position",
-        "push",
-        "with"
+        "push"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/lib.rs::parse_pool_kind": {
@@ -1098,6 +1180,8 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_mesh_count",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_commands_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_encode",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_orbit",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
@@ -1136,16 +1220,52 @@
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot",
         "crates/simbiguity-fluids-wasm/src/lib.rs::_",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
         "crates/simbiguity-fluids-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-fluids-wasm/src/status.rs::fail"
       ],
       "name": "with_slot",
       "namedMethods": [
-        "borrow_mut",
         "get_mut",
         "to_string",
-        "with",
         "wrapping_sub"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_free",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::SLOTS",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Slot"
+      ],
+      "name": "with_slots_mut",
+      "namedMethods": [
+        "borrow_mut",
+        "into_inner",
+        "lock",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_ref": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_fingerprint"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::SLOTS",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Slot"
+      ],
+      "name": "with_slots_ref",
+      "namedMethods": [
+        "borrow",
+        "into_inner",
+        "lock",
+        "with"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank": {
@@ -1964,8 +2084,12 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/room.rs::box_origin"
+        "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [],
       "name": "ROOM_CELL"
@@ -1974,7 +2098,8 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [],
       "name": "ROOM_DT"
@@ -1983,10 +2108,15 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
-        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny"
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_ny_gpu",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [],
       "name": "ROOM_NX"
@@ -1994,7 +2124,9 @@
     "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny"
+        "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_ny_gpu",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [],
       "name": "ROOM_NY"
@@ -2005,11 +2137,16 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::parse_room_kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture",
+        "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Candle",
@@ -2047,9 +2184,10 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::from_u32",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale"
       ],
       "imports": [],
       "name": "RoomKind::Kettle"
@@ -2077,7 +2215,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture",
+        "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::DRAUGHT_SPEED",
@@ -2088,26 +2228,41 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Candle",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Draught",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Kettle",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::advance",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::buf",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::bytes",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::camera",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::clear_gpu_volume_dims",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::cube",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode_words",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_slice",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::out",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale",
         "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
         "crates/simbiguity-fluids-wasm/src/room.rs::f32s",
         "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::gpu_v_cycles_for",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_ny_gpu",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::volume_march_steps",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/params.rs::Emitter",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
@@ -2137,6 +2292,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2154,6 +2310,24 @@
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "RoomView"
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::volume_march_steps"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::active_march_steps",
+      "namedMethods": [
+        "dims",
+        "grid"
+      ]
     },
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::advance": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
@@ -2181,6 +2355,38 @@
       ],
       "name": "RoomView::buf"
     },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Kettle",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::gpu_v_cycles_for",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_ny_gpu",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::build_gpu_params_array",
+      "namedMethods": [
+        "emitters",
+        "first",
+        "params",
+        "unwrap_or",
+        "volume_scale"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::bytes": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
@@ -2203,6 +2409,17 @@
       ],
       "name": "RoomView::camera"
     },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::clear_gpu_volume_dims": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::clear_gpu_volume_dims"
+    },
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::cube": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
@@ -2221,6 +2438,7 @@
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Kettle",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::buf",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::camera",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::cube",
@@ -2246,6 +2464,7 @@
       "inherentMethod": true,
       "name": "RoomView::encode",
       "namedMethods": [
+        "active_march_steps",
         "eye",
         "from",
         "grid",
@@ -2274,11 +2493,30 @@
         "words"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::volume_march_steps"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::fill_gpu_params",
+      "namedMethods": [
+        "build_gpu_params_array"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::advance",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
@@ -2288,14 +2526,66 @@
       ],
       "name": "RoomView::fluid"
     },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::clear_gpu_volume_dims",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+      ],
+      "imports": [],
+      "name": "RoomView::gpu_march_steps"
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::gpu_params",
+      "namedMethods": [
+        "build_gpu_params_array",
+        "to_vec"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_slice",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN"
+      ],
+      "name": "RoomView::gpu_params_buf"
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_slice": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::gpu_params_slice"
+    },
     "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind"
@@ -2346,15 +2636,18 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::camera",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::cube",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::out",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::scene",
-        "crates/simbiguity-fluids-wasm/src/room.rs::box_origin",
         "crates/simbiguity-fluids-wasm/src/room.rs::room_ny",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box",
         "crates/simbiguity-fluids/src/error.rs::FluidError",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
-        "crates/simbiguity-fluids/src/params.rs::Emitter",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
@@ -2383,6 +2676,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2460,23 +2754,43 @@
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView"
       ],
       "imports": [
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Kettle",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::bytes",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fluid",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale"
       ],
       "inherentMethod": true,
       "name": "RoomView::volume",
       "namedMethods": [
-        "smoke_bytes"
+        "from",
+        "smoke_bytes",
+        "volume_scale"
       ]
+    },
+    "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume_scale": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::volume"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind::Kettle",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::kind"
+      ],
+      "inherentMethod": true,
+      "name": "RoomView::volume_scale"
     },
     "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__": {
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Simulation"
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_COARSE_OMEGA_3D",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_DEFAULT_V_CYCLES",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_LARGE_V_CYCLES",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_OMEGA_3D",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params"
       ],
       "name": "__file_root__"
     },
@@ -2484,8 +2798,7 @@
       "filePath": "crates/simbiguity-fluids-wasm/src/room.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
@@ -2536,6 +2849,184 @@
         "round"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_COARSE_OMEGA_3D": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array"
+      ],
+      "imports": [],
+      "name": "GPU_COARSE_OMEGA_3D"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_DEFAULT_V_CYCLES": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::gpu_v_cycles_for",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
+      ],
+      "imports": [],
+      "name": "GPU_DEFAULT_V_CYCLES"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_LARGE_V_CYCLES": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::gpu_v_cycles_for"
+      ],
+      "imports": [],
+      "name": "GPU_LARGE_V_CYCLES"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_OMEGA_3D": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array"
+      ],
+      "imports": [],
+      "name": "GPU_OMEGA_3D"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::gpu_params_buf",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array"
+      ],
+      "imports": [],
+      "name": "GPU_PARAMS_LEN"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::boundary_code": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Boundary"
+      ],
+      "name": "boundary_code"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::gpu_v_cycles_for": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_DEFAULT_V_CYCLES",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_LARGE_V_CYCLES"
+      ],
+      "name": "gpu_v_cycles_for"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::inflow_speed": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Boundary"
+      ],
+      "name": "inflow_speed"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::__file_root__",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array",
+        "crates/simbiguity-fluids/src/params.rs::Emitter",
+        "crates/simbiguity-fluids/src/params.rs::FluidParams"
+      ],
+      "name": "pack_gpu_params",
+      "namedMethods": [
+        "to_vec"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_COARSE_OMEGA_3D",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_OMEGA_3D",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::GPU_PARAMS_LEN",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::boundary_code",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::inflow_speed",
+        "crates/simbiguity-fluids/src/params.rs::Emitter",
+        "crates/simbiguity-fluids/src/params.rs::FluidParams"
+      ],
+      "name": "pack_gpu_params_array"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind",
+        "crates/simbiguity-fluids/src/params.rs::Emitter"
+      ],
+      "name": "room_emitter"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_ny_gpu": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NY",
+        "crates/simbiguity-math/src/float.rs::round"
+      ],
+      "name": "room_ny_gpu",
+      "namedMethods": [
+        "max",
+        "round"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_solid_box": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::build_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_CELL",
+        "crates/simbiguity-fluids-wasm/src/room.rs::ROOM_NX",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomKind"
+      ],
+      "name": "room_solid_box"
+    },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs::volume_march_steps": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::active_march_steps",
+        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::fill_gpu_params"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::round"
+      ],
+      "name": "volume_march_steps",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "round"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/status.rs::ABI_VERSION": {
       "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
       "importedBy": [
@@ -2565,6 +3056,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
@@ -2579,6 +3071,20 @@
       "imports": [],
       "name": "ERR_PARAM"
     },
+    "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/status.rs::fail",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fluids_last_error_len",
+        "crates/simbiguity-fluids-wasm/src/status.rs::fluids_last_error_ptr",
+        "crates/simbiguity-fluids-wasm/src/status.rs::last_error"
+      ],
+      "imports": [],
+      "name": "LAST_ERROR",
+      "namedMethods": [
+        "new"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/status.rs::OK": {
       "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
       "importedBy": [
@@ -2592,6 +3098,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_render",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_set_debug",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_commands_ptr",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_orbit",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_ptr",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_zoom",
@@ -2611,6 +3118,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_drop",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_pool_new_scaled",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_gpu_params",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_new_scaled",
         "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_room_volume_dim",
@@ -2628,10 +3136,14 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_slot",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR"
+      ],
       "name": "fail",
       "namedMethods": [
         "borrow_mut",
+        "into_inner",
+        "lock",
         "with"
       ]
     },
@@ -2642,6 +3154,51 @@
         "crates/simbiguity-fluids-wasm/src/status.rs::ABI_VERSION"
       ],
       "name": "fluids_abi_version"
+    },
+    "crates/simbiguity-fluids-wasm/src/status.rs::fluids_last_error_len": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR"
+      ],
+      "name": "fluids_last_error_len",
+      "namedMethods": [
+        "borrow",
+        "into_inner",
+        "len",
+        "lock",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/status.rs::fluids_last_error_ptr": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR"
+      ],
+      "name": "fluids_last_error_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "borrow",
+        "into_inner",
+        "lock",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/status.rs::last_error": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/status.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/status.rs::LAST_ERROR"
+      ],
+      "name": "last_error",
+      "namedMethods": [
+        "borrow",
+        "clone",
+        "into_inner",
+        "lock",
+        "with"
+      ]
     },
     "crates/simbiguity-fluids-wasm/src/tank.rs::INK": {
       "filePath": "crates/simbiguity-fluids-wasm/src/tank.rs",
@@ -2936,6 +3493,103 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::POOL": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::active_pool_threads",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool"
+      ],
+      "name": "POOL",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::active_pool_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::POOL"
+      ],
+      "name": "active_pool_threads",
+      "namedMethods": [
+        "as_ref",
+        "borrow",
+        "into_inner",
+        "lock",
+        "map_or",
+        "threads",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::POOL",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
+      ],
+      "name": "attach_current_pool",
+      "namedMethods": [
+        "as_ref",
+        "borrow",
+        "into_inner",
+        "lock",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session"
+      ],
+      "name": "attach_pool",
+      "namedMethods": [
+        "clear_executor",
+        "clone",
+        "set_executor"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_set_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_slots_mut",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::POOL",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
+      ],
+      "name": "set_pool_threads",
+      "namedMethods": [
+        "as_ref",
+        "borrow_mut",
+        "clamp",
+        "flatten",
+        "into_inner",
+        "iter_mut",
+        "lock",
+        "map_or",
+        "new",
+        "threads",
+        "with"
+      ]
     }
   },
   "files": {
@@ -2950,6 +3604,7 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/determinism/golden.rs",
         "crates/simbiguity-core/src/determinism/golden.rs",
         "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/determinism/mod.rs",
@@ -2971,14 +3626,18 @@
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
         "crates/simbiguity-fluids-wasm/src/pool.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
-        "crates/simbiguity-fluids-wasm/src/tank.rs"
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
-        "crates/simbiguity-fluids-wasm/src/determinism.rs"
+        "crates/simbiguity-fluids-wasm/src/determinism.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
@@ -2995,6 +3654,10 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
@@ -3005,6 +3668,10 @@
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/error.rs",
@@ -3061,13 +3728,36 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
         "crates/simbiguity-fluids-wasm/src/lib.rs",
-        "crates/simbiguity-fluids-wasm/src/lib.rs"
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/realism_builders_extended.rs",
+        "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
@@ -3099,6 +3789,45 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/room_gpu.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/status.rs": {
       "declaredBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs"
@@ -3115,12 +3844,7 @@
       ],
       "imports": [],
       "namedMethods": [
-        "as_ptr",
-        "borrow",
-        "clone",
-        "len",
-        "new",
-        "with"
+        "new"
       ]
     },
     "crates/simbiguity-fluids-wasm/src/tank.rs": {
@@ -3139,6 +3863,26 @@
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel/pool.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "namedMethods": [
+        "new"
       ]
     }
   }

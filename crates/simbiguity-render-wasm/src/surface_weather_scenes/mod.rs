@@ -28,8 +28,8 @@ use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::probes::GiScene;
 use simbiguity_render::{
-    catalog_material, Finish, Material, MaterialWeather, MeshId, NodeId, ReflectionProbeSpec,
-    ReflectionProbes, Scene, SkyIbl,
+    catalog_material, Finish, LightSource, Material, MaterialWeather, Mesh, MeshId, NodeId,
+    ReflectionProbeSpec, ReflectionProbes, Scene, SkyIbl,
 };
 use simbiguity_weather::{Climate, Keyframe, WeatherSim};
 
@@ -50,6 +50,172 @@ pub const PRESET_NIGHT_PUDDLE: u32 = 26;
 pub const PRESET_FIRST_SNOW: u32 = 27;
 /// Preset `28`: rain streaking down a window with a warm lit room behind it.
 pub const PRESET_RAIN_WINDOW: u32 = 28;
+
+#[inline(never)]
+pub(crate) fn cat_raw(id: &str, rough: f32) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0).with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_raw_tinted(id: &str, rough: f32, tint: [f32; 3]) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0)
+        .with_tint(tint)
+        .with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_mat(id: &str, polished: bool, seed: u64, rough: f32) -> Material {
+    let fin = if polished {
+        Finish::Polished
+    } else {
+        Finish::Raw
+    };
+    catalog_material(id, fin, 0.0, seed).with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_glass(id: &str, rough: f32, ior: f32, atten: [f32; 3], dist: f32) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0)
+        .with_roughness(rough)
+        .with_transmission(1.0)
+        .with_ior(ior)
+        .with_attenuation(atten, dist)
+}
+
+#[inline(never)]
+pub(crate) fn add_unit_cube(s: &mut Scene) -> MeshId {
+    s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)))
+}
+
+#[inline(never)]
+pub(crate) fn add_sphere(s: &mut Scene, r: f64, rings: u32, segs: u32) -> MeshId {
+    s.add_mesh(Mesh::sphere(r, rings, segs))
+}
+
+#[inline(never)]
+pub(crate) fn add_cyl(s: &mut Scene, r: f64, h: f64, segs: u32) -> MeshId {
+    s.add_mesh(Mesh::cylinder(r, h, segs))
+}
+
+#[inline(never)]
+pub(crate) fn add_point_light(
+    s: &mut Scene,
+    position: Vec3,
+    lumens: f64,
+    range: f64,
+    color: [f32; 3],
+) {
+    s.lights.push(LightSource::Point {
+        position,
+        lumens,
+        range,
+        color,
+    });
+}
+
+#[inline(never)]
+pub(crate) fn add_sun_light(s: &mut Scene, direction: Vec3, lux: f64, color: [f32; 3]) {
+    s.lights.push(LightSource::Sun {
+        direction: direction.normalize().unwrap_or(Vec3::Y),
+        lux,
+        color,
+    });
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+pub(crate) fn add_spot_light(
+    s: &mut Scene,
+    position: Vec3,
+    direction: Vec3,
+    lumens: f64,
+    inner_deg: f64,
+    outer_deg: f64,
+    color: [f32; 3],
+) {
+    s.lights.push(LightSource::Spot {
+        position,
+        direction,
+        lumens,
+        inner: inner_deg.to_radians(),
+        outer: outer_deg.to_radians(),
+        range: f64::INFINITY,
+        color,
+    });
+}
+
+#[inline(never)]
+pub(crate) fn add_shadow(s: &mut Scene, light: usize, size: f64) {
+    s.shadows.push(simbiguity_render::Shadow { light, size });
+}
+
+#[inline(never)]
+pub(crate) fn scene_black() -> Scene {
+    let mut s = Scene::new();
+    s.clear = [0.0, 0.0, 0.0, 1.0];
+    s
+}
+
+#[inline(never)]
+pub(crate) fn scene_with(ev100: f64, ambient_lux: f64, clear: [f32; 4]) -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = ev100;
+    s.ambient_lux = ambient_lux;
+    s.clear = clear;
+    s
+}
+
+#[inline(never)]
+pub(crate) fn build_studio_room(
+    ev100: f64,
+    ambient_lux: f64,
+    clear: [f32; 4],
+    floor: Material,
+    wall: Material,
+    wall_z: f64,
+) -> Scene {
+    let mut s = scene_with(ev100, ambient_lux, clear);
+    let slab = add_unit_cube(&mut s);
+    add_block(
+        &mut s,
+        slab,
+        Vec3::new(0.0, -0.01, 0.5),
+        Vec3::new(8.0, 0.02, 5.0),
+        floor,
+    );
+    add_block(
+        &mut s,
+        slab,
+        Vec3::new(0.0, 1.5, wall_z),
+        Vec3::new(8.0, 3.0, 0.04),
+        wall,
+    );
+    s
+}
+
+#[inline(never)]
+pub(crate) fn rot_axis(axis: Vec3, angle: f64) -> Mat4 {
+    Mat4::rotation(simbiguity_math::Quat::from_axis_angle(axis, angle))
+}
+
+#[inline(never)]
+pub(crate) fn unlit_glow(color: [f32; 3]) -> Material {
+    Material::unlit(color).with_emissive(1.0)
+}
+
+#[inline(never)]
+pub(crate) fn apply_look(s: &mut Scene, scale: f64) {
+    let mut look = simbiguity_render::Look::realistic();
+    if scale > 0.0 {
+        look = look.with_render_scale(scale);
+    }
+    look.apply_to_scene(s);
+}
+
+#[inline(never)]
+pub(crate) fn add_at(s: &mut Scene, mesh: MeshId, pos: Vec3, mat: Material) -> NodeId {
+    s.add_node(mesh, Mat4::translation(pos), mat)
+}
 
 #[inline(never)]
 pub(crate) fn add_block(
@@ -138,6 +304,20 @@ pub(crate) fn add_placed(
 }
 
 #[inline(never)]
+pub(crate) fn add_street_windows(s: &mut Scene, slab: MeshId, warm: Material, cool: Material) {
+    for z in [-4.4_f64, -1.8, 0.8] {
+        for (x, y, sz, mat) in [
+            (-2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
+            (-2.58, 3.15, Vec3::new(0.06, 1.05, 0.95), warm),
+            (2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
+            (2.58, 3.05, Vec3::new(0.06, 1.05, 0.95), cool),
+        ] {
+            add_block(s, slab, Vec3::new(x, y, z), sz, mat);
+        }
+    }
+}
+
+#[inline(never)]
 pub(crate) fn capture_street_probe(
     s: &mut Scene,
     pos: [f64; 3],
@@ -155,16 +335,6 @@ pub(crate) fn capture_street_probe(
     let gi = GiScene::from_scene(s);
     rp.capture_all_gi(&gi, s);
     s.reflection_probes = Some(rp);
-}
-
-pub(super) fn weather_keyframe(hour: f64, cloud: f64, rain: f64, wind: f64, from: f64) -> Keyframe {
-    Keyframe {
-        hour,
-        cloud_cover: cloud,
-        rain_mm_per_h: rain,
-        wind_speed: wind,
-        wind_from_degrees: from,
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -277,13 +447,19 @@ impl MatSpec {
     #[inline(never)]
     pub(super) fn step_weather(
         seed: u64,
-        keys: &[(f64, f64, f64, f64, f64)],
+        keys: &[[f32; 5]],
         steps: usize,
         fallback: bool,
     ) -> Option<(f64, f64, f64)> {
         let script: std::vec::Vec<Keyframe> = keys
             .iter()
-            .map(|&(h, c, r, w, f)| weather_keyframe(h, c, r, w, f))
+            .map(|&[h, c, r, w, f]| Keyframe {
+                hour: f64::from(h),
+                cloud_cover: f64::from(c),
+                rain_mm_per_h: f64::from(r),
+                wind_speed: f64::from(w),
+                wind_from_degrees: f64::from(f),
+            })
             .collect();
         let mut sim = WeatherSim::scripted(seed, Climate::TEMPERATE_SPRING, 0.0, script).ok();
         if sim.is_none() && fallback {

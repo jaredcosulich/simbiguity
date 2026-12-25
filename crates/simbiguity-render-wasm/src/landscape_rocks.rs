@@ -6,7 +6,7 @@ use std::vec::Vec;
 
 use simbiguity_core::Rng;
 use simbiguity_geometry::{Transform, TriMesh};
-use simbiguity_math::float::{sin_cos, sqrt};
+use simbiguity_math::float::sqrt;
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_render::{
@@ -14,7 +14,9 @@ use simbiguity_render::{
     Mesh, Model, Scene,
 };
 
-use crate::landscape_scene::{COLLIDER_PATCH_HALF_M, COLLIDER_PATCH_STEP_M, WORLD_HALF_EXTENT_M};
+use crate::landscape_scene::{COLLIDER_PATCH_HALF_M, COLLIDER_PATCH_STEP_M};
+
+pub(crate) use crate::landscape_rocks_scatter::RockScatterState;
 
 /// Builds a faceted granite boulder mesh (LOD 0 = subdivided perturbed
 /// icosphere, ~80 triangles; LOD 1 = coarse perturbed icosahedron, 20 tris).
@@ -42,63 +44,68 @@ pub fn rock_mesh(detailed: bool) -> Mesh {
         [9, 8, 1],
     ];
     let phi = 0.5 * (1.0 + sqrt(5.0));
-    let raw = [
-        [-1.0, phi, 0.0],
-        [1.0, phi, 0.0],
-        [-1.0, -phi, 0.0],
-        [1.0, -phi, 0.0],
-        [0.0, -1.0, phi],
-        [0.0, 1.0, phi],
-        [0.0, -1.0, -phi],
-        [0.0, 1.0, -phi],
-        [phi, 0.0, -1.0],
-        [phi, 0.0, 1.0],
-        [-phi, 0.0, -1.0],
-        [-phi, 0.0, 1.0],
+    const RAW: [[i8; 3]; 12] = [
+        [-1, 2, 0],
+        [1, 2, 0],
+        [-1, -2, 0],
+        [1, -2, 0],
+        [0, -1, 2],
+        [0, 1, 2],
+        [0, -1, -2],
+        [0, 1, -2],
+        [2, 0, -1],
+        [2, 0, 1],
+        [-2, 0, -1],
+        [-2, 0, 1],
     ];
-    let mut dirs: Vec<Vec3> = raw
+    let coord = |c: i8| match c {
+        2 => phi,
+        -2 => -phi,
+        v => f64::from(v),
+    };
+    let mut dirs: Vec<Vec3> = RAW
         .iter()
-        .map(|&[x, y, z]| Vec3::new(x, y, z).normalize().unwrap_or(Vec3::Y))
+        .map(|&[x, y, z]| {
+            Vec3::new(coord(x), coord(y), coord(z))
+                .normalize()
+                .unwrap_or(Vec3::Y)
+        })
         .collect();
-    let mut tris: Vec<[usize; 3]> = ICO_TRIS
+    let mut tris: Vec<[u16; 3]> = ICO_TRIS
         .iter()
-        .map(|&[a, b, c]| [a as usize, b as usize, c as usize])
+        .map(|&[a, b, c]| [u16::from(a), u16::from(b), u16::from(c)])
         .collect();
 
     if detailed {
         let mut next = Vec::with_capacity(tris.len() * 4);
         for [a, b, c] in tris {
-            let ab = (dirs[a] + dirs[b]).normalize().unwrap_or(Vec3::Y);
-            let bc = (dirs[b] + dirs[c]).normalize().unwrap_or(Vec3::Y);
-            let ca = (dirs[c] + dirs[a]).normalize().unwrap_or(Vec3::Y);
-            let iab = dirs.len();
+            let (ia, ib, ic) = (a as usize, b as usize, c as usize);
+            let ab = (dirs[ia] + dirs[ib]).normalize().unwrap_or(Vec3::Y);
+            let bc = (dirs[ib] + dirs[ic]).normalize().unwrap_or(Vec3::Y);
+            let ca = (dirs[ic] + dirs[ia]).normalize().unwrap_or(Vec3::Y);
+            let iab = dirs.len() as u16;
             dirs.push(ab);
-            let ibc = dirs.len();
+            let ibc = dirs.len() as u16;
             dirs.push(bc);
-            let ica = dirs.len();
+            let ica = dirs.len() as u16;
             dirs.push(ca);
-            next.push([a, iab, ica]);
-            next.push([b, ibc, iab]);
-            next.push([c, ica, ibc]);
-            next.push([iab, ibc, ica]);
+            next.extend_from_slice(&[[a, iab, ica], [b, ibc, iab], [c, ica, ibc], [iab, ibc, ica]]);
         }
         tris = next;
     }
 
-    let deform = |d: Vec3| -> Vec3 {
+    for d in &mut dirs {
         let wave = 0.16 * simbiguity_math::float::sin(d.x * 4.3 + d.z * 2.9)
             + 0.12 * simbiguity_math::float::cos(d.y * 5.1 - d.x * 3.2)
             + 0.08 * simbiguity_math::float::sin(d.z * 6.7 + d.y * 2.1);
         let r = 0.88 + wave;
-        Vec3::new(d.x * r * 1.15, d.y * r * 0.72, d.z * r * 1.05)
-    };
+        *d = Vec3::new(d.x * r * 1.15, d.y * r * 0.72, d.z * r * 1.05);
+    }
 
     let mut vertices = Vec::with_capacity(tris.len() * 3 * 6);
     let mut indices = Vec::with_capacity(tris.len() * 3);
     for [a, b, c] in tris {
-        let p0 = deform(dirs[a]);
-        let p1 = deform(dirs[b]);
-        let p2 = deform(dirs[c]);
+        let (p0, p1, p2) = (dirs[a as usize], dirs[b as usize], dirs[c as usize]);
         let n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
         let base = (vertices.len() / 6) as u32;
         for p in [p0, p1, p2] {
@@ -118,6 +125,11 @@ pub fn rock_mesh(detailed: bool) -> Mesh {
 /// Evaluates the terrain's unit surface normal and slope (`tan(angle) = |∇h|`)
 /// at `(x, z)` metres via central finite differences.
 pub fn terrain_normal_and_slope(hf: &impl Heightfield, x: f64, z: f64) -> (Vec3, f64) {
+    terrain_normal_and_slope_dyn(hf, x, z)
+}
+
+#[inline(never)]
+pub(crate) fn terrain_normal_and_slope_dyn(hf: &dyn Heightfield, x: f64, z: f64) -> (Vec3, f64) {
     let eps = 1.5;
     let hx0 = hf.height_at(x - eps, z);
     let hx1 = hf.height_at(x + eps, z);
@@ -173,64 +185,88 @@ pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<Inst
     scatter_rocks_species(hf, count, seed, 0)
 }
 
-fn push_hero_boulders(
-    hf: &impl Heightfield,
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn make_rock_instance(
+    hf: &dyn Heightfield,
+    x: f64,
+    z: f64,
+    scale: f64,
+    y_bias: f64,
+    normal: Vec3,
+    tilt_range: f64,
+    base_tone: f32,
+    tone_span: f32,
+    warm_span: f32,
+    min_c: f32,
+    warm_b_scale: f32,
+    rng: &mut Rng,
+) -> InstanceTransform {
+    let y = hf.height_at(x, z) + y_bias * scale;
+    let yaw = rng.next_f64() * core::f64::consts::TAU;
+    let tilt_x = (rng.next_f64() - 0.5) * tilt_range;
+    let tilt_z = (rng.next_f64() - 0.5) * tilt_range;
+    let rotation = slope_seated_rotation(normal, yaw, tilt_x, tilt_z);
+    let tone = base_tone + tone_span * rng.next_f64() as f32;
+    let warm = (rng.next_f64() as f32 - 0.5) * warm_span;
+    InstanceTransform {
+        translation: Vec3::new(x, y, z),
+        rotation,
+        scale,
+        tint: [
+            (tone + warm).max(min_c).min(1.15),
+            tone.max(min_c).min(1.12),
+            (tone - warm * warm_b_scale).max(min_c).min(1.12),
+            1.0,
+        ],
+    }
+}
+
+#[inline(never)]
+pub(crate) fn push_hero_boulders(
+    hf: &dyn Heightfield,
     count: usize,
     species: usize,
+    exclude_half_xz: Option<(f64, f64)>,
     rng: &mut Rng,
     out: &mut Vec<InstanceTransform>,
 ) {
-    let hero_specs: &[(f64, f64, f64)] = if species == 0 {
-        &[
-            (-1.8, -8.2, 1.40),
-            (4.1, -13.2, 1.75),
-            (-6.8, -19.5, 2.05),
-            (1.6, -24.0, 1.45),
-            (8.5, -28.0, 2.20),
-            (-11.0, -34.0, 2.40),
-            (4.8, -46.0, 2.35),
-            (-5.2, -62.0, 2.65),
-        ]
-    } else {
-        &[
-            (2.5, -9.4, 1.25),
-            (-5.4, -15.8, 1.55),
-            (6.2, -21.0, 1.85),
-            (-2.1, -27.5, 1.60),
-            (-9.2, -31.5, 2.15),
-            (10.4, -40.0, 2.30),
-            (-3.8, -54.0, 2.45),
-            (7.5, -74.0, 2.75),
-        ]
-    };
-
-    for &(hx, hz, hscale) in hero_specs {
+    const HERO0: &[[f32; 3]] = &[
+        [-1.8, -8.2, 1.40],
+        [4.1, -13.2, 1.75],
+        [-6.8, -19.5, 2.05],
+        [1.6, -24.0, 1.45],
+        [8.5, -28.0, 2.20],
+        [-11.0, -34.0, 2.40],
+        [4.8, -46.0, 2.35],
+        [-5.2, -62.0, 2.65],
+    ];
+    const HERO1: &[[f32; 3]] = &[
+        [2.5, -9.4, 1.25],
+        [-5.4, -15.8, 1.55],
+        [6.2, -21.0, 1.85],
+        [-2.1, -27.5, 1.60],
+        [-9.2, -31.5, 2.15],
+        [10.4, -40.0, 2.30],
+        [-3.8, -54.0, 2.45],
+        [7.5, -74.0, 2.75],
+    ];
+    let hero_specs = if species == 0 { HERO0 } else { HERO1 };
+    let base_tone = if species == 0 { 0.84 } else { 0.70 };
+    for &[hx, hz, hscale] in hero_specs {
         if out.len() >= count {
             break;
         }
-        let (normal, _) = terrain_normal_and_slope(hf, hx, hz);
-        let y = hf.height_at(hx, hz) + 0.16 * hscale;
-        let yaw = rng.next_f64() * core::f64::consts::TAU;
-        let tilt_x = (rng.next_f64() - 0.5) * 0.24;
-        let tilt_z = (rng.next_f64() - 0.5) * 0.24;
-        let rotation = slope_seated_rotation(normal, yaw, tilt_x, tilt_z);
-        let tone = if species == 0 {
-            0.84 + 0.24 * rng.next_f64() as f32
-        } else {
-            0.70 + 0.24 * rng.next_f64() as f32
-        };
-        let warm = (rng.next_f64() as f32 - 0.5) * 0.08;
-        out.push(InstanceTransform {
-            translation: Vec3::new(hx, y, hz),
-            rotation,
-            scale: hscale,
-            tint: [
-                (tone + warm).clamp(0.42, 1.15),
-                tone.clamp(0.42, 1.12),
-                (tone - warm * 0.7).clamp(0.42, 1.12),
-                1.0,
-            ],
-        });
+        let (hx, hz, hscale) = (f64::from(hx), f64::from(hz), f64::from(hscale));
+        if let Some((ex, ez)) = exclude_half_xz {
+            if hx.abs() <= ex && hz.abs() <= ez {
+                continue;
+            }
+        }
+        let (normal, _) = terrain_normal_and_slope_dyn(hf, hx, hz);
+        out.push(make_rock_instance(
+            hf, hx, hz, hscale, 0.16, normal, 0.24, base_tone, 0.24, 0.08, 0.42, 0.7, rng,
+        ));
     }
 }
 
@@ -242,63 +278,9 @@ pub fn scatter_rocks_species(
     seed: u64,
     species: usize,
 ) -> Vec<InstanceTransform> {
-    let mut rng = Rng::new(seed);
+    let mut state = RockScatterState::new(count, seed, species, None);
     let mut out = Vec::with_capacity(count);
-    push_hero_boulders(hf, count, species, &mut rng, &mut out);
-
-    let near_target = count.min(340);
-    while out.len() < count {
-        let i = out.len();
-        let mut chosen = None;
-        for _ in 0..6 {
-            let (x, z, scale) = if i < near_target {
-                let angle = rng.next_f64() * core::f64::consts::TAU;
-                let (s, c) = sin_cos(angle);
-                let dist = 12.0 + rng.next_f64() * rng.next_f64() * 210.0;
-                let max_sc = if dist < 32.0 { 1.45 } else { 2.75 };
-                let sc = 0.55 + rng.next_f64() * rng.next_f64() * max_sc;
-                (c * dist, s * dist, sc)
-            } else {
-                let x = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-                let z = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-                let sc = 0.85 + rng.next_f64() * rng.next_f64() * 3.8;
-                (x, z, sc)
-            };
-            let (normal, slope) = terrain_normal_and_slope(hf, x, z);
-            let weight = slope_rock_weight(slope);
-            if rng.next_f64() <= weight {
-                chosen = Some((x, z, scale, normal, slope));
-                break;
-            }
-            chosen = Some((x, z, scale, normal, slope));
-        }
-        let Some((x, z, mut scale, normal, slope)) = chosen else {
-            continue;
-        };
-        if slope > 0.25 {
-            scale *= 1.0 + (slope - 0.25).min(0.45) * 0.5;
-        }
-        let y = hf.height_at(x, z) + 0.14 * scale;
-        let yaw = rng.next_f64() * core::f64::consts::TAU;
-        let tilt_x = (rng.next_f64() - 0.5) * 0.42;
-        let tilt_z = (rng.next_f64() - 0.5) * 0.42;
-        let rotation = slope_seated_rotation(normal, yaw, tilt_x, tilt_z);
-
-        let base_tone = if species == 0 { 0.76 } else { 0.62 };
-        let tone = base_tone + 0.36 * rng.next_f64() as f32;
-        let warm = (rng.next_f64() as f32 - 0.5) * 0.12;
-        out.push(InstanceTransform {
-            translation: Vec3::new(x, y, z),
-            rotation,
-            scale,
-            tint: [
-                (tone + warm).clamp(0.35, 1.15),
-                tone.clamp(0.35, 1.12),
-                (tone - warm * 0.8).clamp(0.35, 1.12),
-                1.0,
-            ],
-        });
-    }
+    state.step_slice(hf, count, &mut out);
     out
 }
 
@@ -388,8 +370,19 @@ pub fn build_local_colliders_with_rocks(
     scene: &Scene,
     rock_colliders: &[Option<TriMesh>],
 ) -> Vec<MeshCollider> {
+    build_local_colliders_with_rocks_dyn(hf, cx, cz, scene, rock_colliders)
+}
+
+#[inline(never)]
+fn build_local_colliders_with_rocks_dyn(
+    hf: &dyn Heightfield,
+    cx: f64,
+    cz: f64,
+    scene: &Scene,
+    rock_colliders: &[Option<TriMesh>],
+) -> Vec<MeshCollider> {
     let mut out = Vec::new();
-    if let Some(terrain_col) = build_local_collider(hf, cx, cz) {
+    if let Some(terrain_col) = build_local_collider_dyn(hf, cx, cz) {
         out.push(terrain_col);
     }
     let patch_r2 = (COLLIDER_PATCH_HALF_M + 3.0) * (COLLIDER_PATCH_HALF_M + 3.0);
@@ -422,6 +415,11 @@ pub fn build_local_colliders_with_rocks(
 /// Builds a small triangle-mesh collider patch centred on `(cx, cz)` from `hf`
 /// so `CharacterController` can walk anywhere on the 4 km clipmap terrain.
 pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider> {
+    build_local_collider_dyn(hf, cx, cz)
+}
+
+#[inline(never)]
+fn build_local_collider_dyn(hf: &dyn Heightfield, cx: f64, cz: f64) -> Option<MeshCollider> {
     let step = COLLIDER_PATCH_STEP_M;
     let half_cells = (COLLIDER_PATCH_HALF_M / step) as i32;
     let side = (half_cells * 2 + 1) as usize;

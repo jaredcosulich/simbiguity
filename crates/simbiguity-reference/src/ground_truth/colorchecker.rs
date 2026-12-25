@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use simbiguity_colour::{
     cie::{light_xyz, white_point},
-    delta_e_2000, lab_under, Bands, Lab, Spectrum, Xyz, BANDS,
+    lab_under, Bands, Lab, Spectrum, Xyz, BANDS,
 };
 use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
@@ -16,6 +16,10 @@ use simbiguity_render::scene::{LightSource, Material, Scene};
 use simbiguity_render::{Mesh, TraceScene};
 
 use crate::colorchecker_data::{COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT};
+use crate::ground_truth::colorchecker_xrite::aggregate_against_reference;
+pub use crate::ground_truth::colorchecker_xrite::{
+    evaluate_colorchecker_vs_xrite_2014, ohta_vs_xrite_2014_spread, XriteColorCheckerReport,
+};
 use crate::ground_truth::{d65_surface_linear_rgb, xyz_to_lab_scaled};
 use crate::render::trace_live_ray_linear;
 
@@ -24,15 +28,18 @@ use crate::render::trace_live_ray_linear;
 pub enum Illuminant {
     /// CIE Standard Illuminant A (gas-filled tungsten filament, 2856 K).
     A,
+    /// CIE Standard Illuminant D50 (horizon daylight, 5003 K, ICC PCS white).
+    D50,
     /// CIE Standard Illuminant D65 (average north-sky daylight, 6504 K).
     D65,
 }
 
 impl Illuminant {
-    /// Short name (`"A"` or `"D65"`).
+    /// Short name (`"A"`, `"D50"`, or `"D65"`).
     pub const fn name(self) -> &'static str {
         match self {
             Illuminant::A => "A",
+            Illuminant::D50 => "D50",
             Illuminant::D65 => "D65",
         }
     }
@@ -41,6 +48,7 @@ impl Illuminant {
     pub fn spectrum(self) -> Spectrum {
         match self {
             Illuminant::A => Spectrum::illuminant_a(),
+            Illuminant::D50 => Spectrum::d50(),
             Illuminant::D65 => Spectrum::d65(),
         }
     }
@@ -177,7 +185,7 @@ pub fn build_colorchecker_scene(
 
 /// Builds a 3-channel [`TraceScene`] batch encoding spectral bands `(b0, b1, b2)`
 /// of the ColorChecker chart under `light_bands` and `light_dir`.
-fn build_colorchecker_band_batch(
+pub(crate) fn build_colorchecker_band_batch(
     light_bands: &[f64; BANDS],
     light_dir: Vec3,
     b0: usize,
@@ -214,7 +222,7 @@ fn build_colorchecker_band_batch(
 
 /// Traces one ColorChecker patch across all three 3-band batches and integrates
 /// the resulting 8-band spectrum to CIE XYZ via `Bands::xyz()`.
-fn sample_colorchecker_8band_patch(
+pub(crate) fn sample_colorchecker_8band_patch(
     batches: &[TraceScene; 3],
     patch_idx: usize,
     n_samples: usize,
@@ -336,64 +344,17 @@ fn run_colorchecker_rgb_pipeline(
 /// patches under `illuminant` against exact CIE 1931 ground truth.
 fn aggregate_colorchecker_run(
     illuminant: Illuminant,
-    mut rendered_lab_for: impl FnMut(usize) -> Lab,
+    rendered_lab_for: impl FnMut(usize) -> Lab,
 ) -> ColorCheckerRun {
     let light_spec = illuminant.spectrum();
     let gt_wp = white_point(&light_spec).unwrap_or(Xyz::new(0.95047, 1.0, 1.08883));
-
-    let mut patches = Vec::with_capacity(COLORCHECKER_PATCH_COUNT);
-    let mut sum_all = 0.0;
-    let mut max_de = 0.0_f64;
-    let mut worst_patch = COLORCHECKER_PATCHES[0].name;
-    let mut sum_chrom = 0.0;
-    let mut count_chrom = 0usize;
-    let mut sum_sat = 0.0;
-    let mut count_sat = 0usize;
-    let mut sum_neut = 0.0;
-    let mut count_neut = 0usize;
-
-    for (i, patch) in COLORCHECKER_PATCHES.iter().enumerate() {
-        let rendered_lab = rendered_lab_for(i);
-        let reference_lab = lab_under(&patch.spectrum(), &light_spec)
-            .unwrap_or_else(|_| Lab::from_xyz(Xyz::new(0.0, 0.0, 0.0), gt_wp));
-        let de = delta_e_2000(reference_lab, rendered_lab);
-
-        sum_all += de;
-        if de > max_de {
-            max_de = de;
-            worst_patch = patch.name;
-        }
-        if patch.chromatic {
-            sum_chrom += de;
-            count_chrom += 1;
-        } else {
-            sum_neut += de;
-            count_neut += 1;
-        }
-        if patch.is_saturated() {
-            sum_sat += de;
-            count_sat += 1;
-        }
-
-        patches.push(ColorCheckerPatchResult {
-            index: patch.index,
-            name: patch.name,
-            saturated: patch.is_saturated(),
-            reference_lab,
-            rendered_lab,
-            delta_e: de,
-        });
-    }
-
-    ColorCheckerRun {
-        patches,
-        mean_delta_e: sum_all / COLORCHECKER_PATCH_COUNT as f64,
-        max_delta_e: max_de,
-        worst_patch,
-        chromatic_mean_delta_e: sum_chrom / count_chrom.max(1) as f64,
-        saturated_mean_delta_e: sum_sat / count_sat.max(1) as f64,
-        neutral_mean_delta_e: sum_neut / count_neut.max(1) as f64,
-    }
+    aggregate_against_reference(
+        |i| {
+            lab_under(&COLORCHECKER_PATCHES[i].spectrum(), &light_spec)
+                .unwrap_or_else(|_| Lab::from_xyz(Xyz::new(0.0, 0.0, 0.0), gt_wp))
+        },
+        rendered_lab_for,
+    )
 }
 
 /// Evaluates all 24 Macbeth ColorChecker Classic patches under `illuminant`
@@ -453,12 +414,17 @@ mod tests {
     #[test]
     fn illuminant_metadata_and_spectra() {
         assert_eq!(Illuminant::A.name(), "A");
+        assert_eq!(Illuminant::D50.name(), "D50");
         assert_eq!(Illuminant::D65.name(), "D65");
         let a = Illuminant::A.spectrum();
+        let d50 = Illuminant::D50.spectrum();
         let d65 = Illuminant::D65.spectrum();
-        // CIE A rises strongly from blue (450 nm) to red (700 nm); D65 does not.
+        // CIE A rises strongly from blue (450 nm) to red (700 nm); D65 does not;
+        // D50 sits warmer than D65 and cooler than A.
         assert!(a.at(700.0) > a.at(450.0) * 4.0);
         assert!(d65.at(450.0) > d65.at(700.0));
+        assert!(d50.at(700.0) / d50.at(450.0) > d65.at(700.0) / d65.at(450.0));
+        assert!(d50.at(700.0) / d50.at(450.0) < a.at(700.0) / a.at(450.0));
     }
 
     /// `colorchecker_patch_center` places the 24 chart patches on a distinct
@@ -583,6 +549,69 @@ mod tests {
             report.live_spectral.mean_delta_e <= 2.5,
             "CIE D65 live PBR spectral mean ΔE00 {:.3} exceeds 2.5",
             report.live_spectral.mean_delta_e
+        );
+    }
+
+    /// Target acceptance test: path-traced 8-band ColorChecker under CIE D50
+    /// against X-Rite's post-November 2014 CIELAB specification stays within
+    /// 4.0 (±10%) mean ΔE₀₀ (pinned <= 2.00 in `site/realism-floor.txt`).
+    #[test]
+    fn colorchecker_d50_vs_xrite_2014() {
+        let target_max = 4.0_f64;
+        let rel_tol = 0.10_f64;
+        let report = evaluate_colorchecker_vs_xrite_2014(8, 1);
+        assert_eq!(
+            report.pathtrace_vs_xrite_2014.patches.len(),
+            COLORCHECKER_PATCH_COUNT
+        );
+        assert_eq!(
+            crate::colorchecker_data::XRITE_2014_LAB_D50.len(),
+            COLORCHECKER_PATCH_COUNT
+        );
+        assert!(
+            report.pathtrace_vs_xrite_2014.mean_delta_e <= target_max,
+            "CIE D50 8-band path tracer vs X-Rite 2014 mean ΔE00 {:.3} exceeds {target_max:.1} target",
+            report.pathtrace_vs_xrite_2014.mean_delta_e
+        );
+        assert!(
+            report.pathtrace_vs_xrite_2014.mean_delta_e <= target_max * (1.0 + rel_tol),
+            "CIE D50 8-band path tracer vs X-Rite 2014 mean ΔE00 {:.3} exceeds target + 10%",
+            report.pathtrace_vs_xrite_2014.mean_delta_e
+        );
+        assert!(
+            report.pathtrace_vs_xrite_2014.mean_delta_e <= 2.00,
+            "CIE D50 8-band path tracer vs X-Rite 2014 mean ΔE00 {:.3} exceeds 2.00 floor",
+            report.pathtrace_vs_xrite_2014.mean_delta_e
+        );
+        assert!(
+            report.ohta_vs_xrite_2014_spread >= 0.5,
+            "expected non-zero inter-instrument spread, got {:.3}",
+            report.ohta_vs_xrite_2014_spread
+        );
+    }
+
+    /// Advisory acceptance test: documents the real inter-instrument spread
+    /// (≥ 0.5 ± 0.5 mean ΔE₀₀) between Ohta (1997) / ISO 17321-1 and X-Rite's
+    /// post-November 2014 pigment formulation under CIE D50.
+    #[test]
+    fn ohta_vs_xrite_2014_spread() {
+        let target_min = 0.5_f64;
+        let tol = 0.5_f64;
+        assert_eq!(COLORCHECKER_PATCHES.len(), COLORCHECKER_PATCH_COUNT);
+        assert_eq!(
+            crate::colorchecker_data::XRITE_2014_LAB_D50.len(),
+            COLORCHECKER_PATCH_COUNT
+        );
+        let spread = super::ohta_vs_xrite_2014_spread();
+        assert!(
+            spread.is_finite() && spread >= target_min && spread >= target_min - tol,
+            "expected Ohta 1997 vs X-Rite 2014 D50 spread >= {target_min} ΔE00, got {:.3}",
+            spread
+        );
+        assert!(
+            spread <= 4.0,
+            "Ohta 1997 vs X-Rite 2014 D50 spread {:.3} unexpectedly large",
+            spread
         );
     }
 }

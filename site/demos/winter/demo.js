@@ -5,7 +5,7 @@
 import { boot } from "../../js/boot.js";
 import { loadSnow } from "../../js/engines/snow.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncWeatherSliders } from "./controls.js";
 import { createCrystalStudio } from "./crystal-studio.js";
@@ -104,11 +104,12 @@ function createGardenRuntime(doc, canvas, exec, snow, getState, isPaused) {
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const snow = await loadSnow(
     new URL("../../pkg/simbiguity_snow_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   // Yield once after WebGL2 program compilation so software renderers never
   // stack shader linking and initial draw into a single long main-thread task.
   await new Promise((r) => setTimeout(r, 0));

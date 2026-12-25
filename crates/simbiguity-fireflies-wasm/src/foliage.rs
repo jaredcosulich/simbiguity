@@ -6,120 +6,70 @@ use std::vec::Vec;
 use simbiguity_core::Rng;
 use simbiguity_math::float::{cos, sin, sin_cos};
 use simbiguity_math::{Quat, Vec3};
+use simbiguity_render::meadow::{scatter_meadow, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO};
 use simbiguity_render::{InstanceTransform, Mesh};
 
-use crate::geometry::{build_cone_mesh, build_cylinder_mesh, push_f32s, push_u32s};
+use crate::geometry::{build_cone_mesh, build_cylinder_mesh};
 use crate::terrain::{clamp_f64, is_on_mown_path, meadow_height};
 
-/// Number of instanced grass tufts across the meadow (~40,000 blades total).
-pub const MEADOW_GRASS_TUFTS: usize = 13_334; // × 3 blades/tuft = 40,002 blades
+/// Budget of instanced clumped grass clusters across the dusk meadow (cover-driven).
+pub const MEADOW_GRASS_TUFTS: usize = 13_334;
+
+/// Number of curved 3-segment blades baked into each firefly meadow clump mesh.
+pub const FIREFLY_BLADES_PER_CLUMP: u32 = 9;
 
 /// Grid resolution for the procedural night-breeze bend texture.
 pub const BREEZE_GRID_W: u32 = 24;
 /// Grid height for the procedural night-breeze bend texture.
 pub const BREEZE_GRID_H: u32 = 24;
 
-/// Builds a 3-blade tapered grass tuft mesh spanning `y ∈ [0, 1]` for [`simbiguity_render::GrassLayer`].
-///
-/// Each blade is a single tapered triangle (base-left, base-right, tip) so 13,334
-/// tufts render 40,002 individual wind-bent blades cleanly at 60 fps.
-pub fn build_grass_tuft_mesh() -> Mesh {
-    let mut vertices = Vec::with_capacity(9 * 6);
-    let mut surface = Vec::with_capacity(9 * 6);
-    let mut indices = Vec::with_capacity(3 * 3);
-
-    let blade_specs: [(f64, f64, f64, f64, f64); 3] = [
-        (0.00, 0.00, 0.00, 0.14, 1.00),
-        (-0.16, 0.11, 2.094, 0.18, 0.88),
-        (0.16, 0.11, -2.094, 0.16, 0.93),
-    ];
-
-    for (ox, oz, yaw, lean, h_scale) in blade_specs {
-        let (sy, cy) = sin_cos(yaw);
-        let xform = |x: f64, y: f64, z: f64| -> Vec3 {
-            Vec3::new(x * cy + z * sy + ox, y, -x * sy + z * cy + oz)
-        };
-        let xnorm = |nx: f64, ny: f64, nz: f64| -> Vec3 {
-            Vec3::new(nx * cy + nz * sy, ny, -nx * sy + nz * cy)
-                .normalize()
-                .unwrap_or(Vec3::Y)
-        };
-        let mut push = |p: Vec3, n: Vec3, uv: [f32; 2]| -> u32 {
-            let id = (vertices.len() / 6) as u32;
-            push_f32s(
-                &mut vertices,
-                &[
-                    p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
-                ],
-            );
-            push_f32s(
-                &mut surface,
-                &[uv[0], uv[1], cy as f32, 0.0, -sy as f32, 1.0],
-            );
-            id
-        };
-
-        let w0 = 0.052;
-        let y2 = 1.00 * h_scale;
-
-        let b0l = push(xform(-w0, 0.0, 0.0), xnorm(0.0, 0.35, 0.94), [0.0, 0.0]);
-        let b0r = push(xform(w0, 0.0, 0.0), xnorm(0.0, 0.35, 0.94), [1.0, 0.0]);
-        let tip = push(xform(0.0, y2, lean), xnorm(0.0, 0.72, 0.69), [0.5, 1.0]);
-
-        push_u32s(&mut indices, &[b0l, b0r, tip]);
-    }
-
-    Mesh {
-        vertices,
-        surface,
-        indices,
-    }
-}
-
-/// Generates deterministic instanced grass tuft transforms (~40k blades total)
-/// across the meadow with natural olive-green albedo (`~0.4` linear luminance).
+/// Generates deterministic cover-driven instanced grass clump transforms across
+/// the dusk meadow using the shared Beer–Lambert meadow builder, keeping the
+/// dry-stone wall corridor clear and trimming blades along the mown path.
 pub fn build_grass_instances(
     tuft_count: usize,
     field_size: f64,
     seed: u64,
 ) -> Vec<InstanceTransform> {
-    let mut rng = Rng::with_stream(seed, 0x6772_6173_735f_0001);
     let half = 0.5 * field_size;
-    let mut transforms = Vec::with_capacity(tuft_count);
+    let blade_height_m = [0.38, 0.68];
+    let spec = MeadowSpec {
+        origin_xz: [-half, -half],
+        span_xz: [field_size, field_size],
+        target_cover: 0.95,
+        view_elevation_rad: 0.20,
+        blade_width_m: [
+            blade_height_m[0] * DEFAULT_BLADE_WIDTH_RATIO,
+            blade_height_m[1] * DEFAULT_BLADE_WIDTH_RATIO,
+        ],
+        blade_height_m,
+        blades_per_clump: FIREFLY_BLADES_PER_CLUMP,
+        clump_radius_m: 0.85,
+        children_per_parent: 2,
+        max_instances: tuft_count,
+        // Linear grass albedo ~0.40 green reflectance (realistic summer meadow).
+        base_tint: [0.24, 0.46, 0.16],
+        dry_tip_fraction: 0.10,
+        seed: seed ^ 0x6772_6173_735f_0001,
+    };
 
-    for _ in 0..tuft_count {
-        let x = rng.range(-half, half);
-        let z = rng.range(-half, half);
+    let mut rng = Rng::with_stream(seed, 0x7061_7468_5f6d_6f77);
+    let mut transforms = scatter_meadow(&spec, meadow_height, &[]);
+    transforms.retain_mut(|tf| {
+        let x = tf.translation.x;
+        let z = tf.translation.z;
         // Keep the narrow dry-stone wall centre corridor clear.
         if x.abs() < 0.48 {
-            continue;
+            return false;
         }
-        let on_path = is_on_mown_path(x, z);
-        if on_path && rng.next_f64() < 0.75 {
-            continue;
+        if is_on_mown_path(x, z) {
+            if rng.next_f64() < 0.72 {
+                return false;
+            }
+            tf.scale = rng.range(0.14, 0.24);
         }
-        let y = meadow_height(x, z);
-        let yaw = rng.range(0.0, core::f64::consts::TAU);
-        let height_scale = if on_path {
-            rng.range(0.14, 0.24)
-        } else {
-            rng.range(0.32, 0.68)
-        };
-        let shade = rng.range(0.84, 1.16) as f32;
-        // Linear grass albedo ~0.40 green reflectance (realistic summer meadow).
-        let tint = [
-            (0.24 * shade).min(1.0),
-            (0.46 * shade).min(1.0),
-            (0.16 * shade).min(1.0),
-            1.0,
-        ];
-        transforms.push(InstanceTransform {
-            translation: Vec3::new(x, y, z),
-            rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-            scale: height_scale,
-            tint,
-        });
-    }
+        true
+    });
     transforms
 }
 

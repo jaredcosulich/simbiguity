@@ -29,6 +29,14 @@
       "imports": [],
       "name": "GRADING_LABELS"
     },
+    "site/demos/camera/controls.js::__file_root__": {
+      "filePath": "site/demos/camera/controls.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/camera/readouts.js::formatMetered"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/camera/controls.js::bindControls": {
       "filePath": "site/demos/camera/controls.js",
       "importedBy": [
@@ -58,6 +66,7 @@
         "site/demos/camera/controls.js::DIAL_VALUES",
         "site/demos/camera/controls.js::GRADING_LABELS",
         "site/demos/camera/controls.js::dialOptions",
+        "site/demos/camera/state.js::BLADES",
         "site/demos/camera/state.js::GRADINGS"
       ],
       "name": "fillDials"
@@ -81,7 +90,8 @@
         "site/demos/camera/demo.js::main"
       ],
       "imports": [
-        "site/demos/camera/controls.js::pressedStates"
+        "site/demos/camera/controls.js::pressedStates",
+        "site/demos/camera/readouts.js::formatMetered"
       ],
       "name": "syncControls"
     },
@@ -121,6 +131,7 @@
         "site/demos/camera/readouts.js::writeReadouts",
         "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
+        "site/demos/camera/state.js::modeCode",
         "site/demos/camera/state.js::stateFromHash",
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/circuit-3d/pointer.js::canvasSize",
@@ -137,7 +148,9 @@
       "filePath": "site/demos/camera/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/camera/demo.js::__file_root__"
+        "site/demos/camera/demo.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -150,6 +163,17 @@
       "imports": [],
       "name": "fmt"
     },
+    "site/demos/camera/readouts.js::formatMetered": {
+      "filePath": "site/demos/camera/readouts.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::__file_root__",
+        "site/demos/camera/controls.js::syncControls",
+        "site/demos/camera/readouts.js::readoutText",
+        "site/demos/camera/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatMetered"
+    },
     "site/demos/camera/readouts.js::readoutText": {
       "filePath": "site/demos/camera/readouts.js",
       "importedBy": [
@@ -158,6 +182,7 @@
       ],
       "imports": [
         "site/demos/camera/readouts.js::fmt",
+        "site/demos/camera/readouts.js::formatMetered",
         "site/demos/camera/readouts.js::verdict"
       ],
       "name": "readoutText"
@@ -185,6 +210,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/camera/readouts.js::fmt",
+        "site/demos/camera/readouts.js::formatMetered",
         "site/demos/camera/readouts.js::readoutText",
         "site/demos/camera/readouts.js::verdict",
         "site/demos/camera/readouts.js::writeReadouts"
@@ -200,6 +226,15 @@
       ],
       "imports": [],
       "name": "APERTURES"
+    },
+    "site/demos/camera/state.js::BLADES": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::fillDials",
+        "site/demos/camera/state.js::stateFromHash"
+      ],
+      "imports": [],
+      "name": "BLADES"
     },
     "site/demos/camera/state.js::DEFAULTS": {
       "filePath": "site/demos/camera/state.js",
@@ -275,6 +310,15 @@
       ],
       "name": "hashFromState"
     },
+    "site/demos/camera/state.js::modeCode": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/demo.js::main",
+        "site/demos/camera/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "modeCode"
+    },
     "site/demos/camera/state.js::pick": {
       "filePath": "site/demos/camera/state.js",
       "importedBy": [
@@ -303,6 +347,7 @@
       ],
       "imports": [
         "site/demos/camera/state.js::APERTURES",
+        "site/demos/camera/state.js::BLADES",
         "site/demos/camera/state.js::DEFAULTS",
         "site/demos/camera/state.js::GRADINGS",
         "site/demos/camera/state.js::ISOS",
@@ -318,6 +363,7 @@
         "site/demos/camera/state.js::PRESETS",
         "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
+        "site/demos/camera/state.js::modeCode",
         "site/demos/camera/state.js::presetOf",
         "site/demos/camera/state.js::stateFromHash"
       ],
@@ -330,7 +376,7 @@
         "site/demos/camera/demo.js::main",
         "site/demos/camera/unsupported.test.js::__file_root__",
         "site/demos/flagship-room/draw-queue.js::__file_root__",
-        "site/demos/indirect/demo.js::renderIndirectFrame",
+        "site/demos/indirect/loop.js::__file_root__",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
         "site/demos/sea/demo.js::main",
@@ -349,7 +395,10 @@
         "site/demos/camera/unsupported.test.js::__file_root__",
         "site/demos/caustics/demo.js::draw3dOnly",
         "site/demos/flagship-room/draw-queue.js::__file_root__",
-        "site/demos/landscape/demo.js::main"
+        "site/demos/indirect/loop.js::__file_root__",
+        "site/demos/landscape/demo.js::main",
+        "site/demos/world/demo.js::main",
+        "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/camera/unsupported.js::unsupportedMessage"
@@ -387,6 +436,7 @@
         "site/demos/camera/demo.js"
       ],
       "imports": [
+        "site/demos/camera/readouts.js",
         "site/demos/camera/state.js"
       ]
     },
@@ -418,11 +468,14 @@
     "site/demos/camera/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/camera/demo.js"
+        "site/demos/camera/demo.js",
+        "site/js/early-start.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/camera/readouts.js": {
       "importedBy": [
+        "site/demos/camera/controls.js",
         "site/demos/camera/demo.js",
         "site/demos/camera/readouts.test.js"
       ],
@@ -456,14 +509,16 @@
         "site/demos/camera/unsupported.test.js",
         "site/demos/caustics/demo.js",
         "site/demos/flagship-room/draw-queue.js",
-        "site/demos/indirect/demo.js",
+        "site/demos/indirect/loop.js",
         "site/demos/landscape/demo.js",
         "site/demos/night/demo.js",
         "site/demos/obscura/demo.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
-        "site/demos/weather/demo.js"
+        "site/demos/weather/demo.js",
+        "site/demos/world/demo.js",
+        "site/js/webgpu-executor.test.js"
       ],
       "imports": [
         "site/js/gl-setup.js"

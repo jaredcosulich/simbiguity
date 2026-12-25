@@ -10,25 +10,27 @@
 //! the chandelier's filaments and updates the probes once, so the same
 //! switch at the same step always gives the same picture.
 
-use std::cell::RefCell;
+use std::boxed::Box;
+#[cfg(test)]
 use std::vec::Vec;
 
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::float;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, LiveGpuScene, Look, LookFlags,
-    OrbitCamera, Probes, ReflectionProbes,
+    OrbitCamera, Probes, ReflectionProbes, RenderScaleGovernor,
 };
 
+use crate::flagship::QualityLadder;
 use crate::indirect_scene::{
     foyer, foyer_reflection_probes, sofa_studio, step_foyer_reflection_probe, sync_foyer_probes,
-    Foyer, BULB_DARK, BULB_LIT, CHANDELIER, FOYER, NIGHT_SKY,
+    Foyer, BULB_DARK, BULB_LIT, CHANDELIER, NIGHT_SKY,
 };
 #[cfg(test)]
 use crate::status::ERR_HANDLE;
-use crate::status::OK;
+use crate::status::{BridgeSlot, ViewTable, OK};
 
-/// `f64`s in the readouts buffer.
-pub const GI_READOUT_COUNT: usize = 10;
+/// `f64`s in the readouts buffer (10 base indirect metrics + 6 quality-ladder metrics).
+pub const GI_READOUT_COUNT: usize = 16;
 
 /// One simulation step, seconds.
 pub const STEP: f64 = 1.0 / 60.0;
@@ -74,6 +76,16 @@ pub struct IndirectView {
     pub since_switch: f64,
     /// Horizontal offset (metres) of the movable lamp along the X axis.
     pub lamp_offset_x: f64,
+    /// Dynamic internal render-scale governor backing [`Self::quality`].
+    pub governor: RenderScaleGovernor,
+    /// Shared deterministic quality ladder (GI scale → GI samples → render scale → shadows → probes).
+    pub quality: QualityLadder,
+    /// Tracks recent camera/lamp motion for governor classification.
+    pub(crate) camera_moving: bool,
+    /// When `true`, GPU ReSTIR GI renders bounce light so steady-state CPU probe tracing yields.
+    pub(crate) rt_gi_active: bool,
+    /// Remaining CPU probe settle steps after a chandelier or lamp change while `rt_gi_active` is true.
+    pub(crate) probe_settle_steps: u32,
     /// The probes while they are switched off (out of the scene).
     parked: Option<Probes>,
     parked_refl: Option<ReflectionProbes>,
@@ -82,6 +94,10 @@ pub struct IndirectView {
     out: CommandBuffer,
     pub(crate) live_gpu: Option<LiveGpuScene>,
     pub(crate) trace_pack: Vec<u8>,
+    pub(crate) trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
+    pub(crate) last_encode_size: (u32, u32),
 }
 
 impl IndirectView {
@@ -109,6 +125,11 @@ impl IndirectView {
             flags: FLAG_ALL,
             since_switch: 0.0,
             lamp_offset_x: 0.0,
+            governor: RenderScaleGovernor::default(),
+            quality: QualityLadder::new(),
+            camera_moving: false,
+            rt_gi_active: false,
+            probe_settle_steps: 0,
             parked: None,
             parked_refl: None,
             pending: 0.0,
@@ -116,6 +137,10 @@ impl IndirectView {
             out: CommandBuffer::new(),
             live_gpu: None,
             trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
+            last_encode_size: (16, 10),
         };
         for _ in 0..WARM_STEPS.saturating_sub(6) {
             v.step();
@@ -140,6 +165,8 @@ impl IndirectView {
         if on != self.on {
             self.on = on;
             self.since_switch = 0.0;
+            self.probe_settle_steps = 45;
+            self.scene_revision = self.scene_revision.wrapping_add(1);
         }
     }
 
@@ -159,6 +186,7 @@ impl IndirectView {
             .with_ao(want_ao)
             .with_reflections(want_refl);
         Look::teaching(look_flags).apply_to_scene(s);
+        self.scene_revision = self.scene_revision.wrapping_add(1);
     }
 
     /// One fixed step: the filaments heat or cool toward the switch, the
@@ -166,7 +194,11 @@ impl IndirectView {
     /// once (while they are on).
     pub fn step(&mut self) {
         let target = if self.on { 1.0 } else { 0.0 };
+        let prev_glow = self.glow;
         self.glow += (target - self.glow) * (1.0 - float::exp(-STEP / FILAMENT_TAU));
+        if float::abs(self.glow - prev_glow) > 1e-4 {
+            self.scene_revision = self.scene_revision.wrapping_add(1);
+        }
         let s = &mut self.foyer.scene;
         let lamp_lumens = self.foyer.lamp_lumens;
         if let Some(LightSource::Point { lumens, .. }) = s.lights.get_mut(CHANDELIER) {
@@ -180,10 +212,18 @@ impl IndirectView {
             }
         }
         self.gi.lights.clone_from(&s.lights);
-        if let Some(p) = s.probes.as_mut() {
-            p.update(&self.gi);
+        let run_cpu_probes = !self.rt_gi_active || self.probe_settle_steps > 0;
+        if run_cpu_probes {
+            if let Some(p) = s.probes.as_mut() {
+                p.update(&self.gi);
+            }
+            if !self.rt_gi_active || self.probe_settle_steps % 6 == 0 {
+                step_foyer_reflection_probe(s, &self.gi);
+            }
         }
-        step_foyer_reflection_probe(s, &self.gi);
+        if self.probe_settle_steps > 0 {
+            self.probe_settle_steps -= 1;
+        }
         self.since_switch += STEP;
     }
 
@@ -202,6 +242,7 @@ impl IndirectView {
 
     /// Encodes one frame; returns its words.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        self.last_encode_size = (width.max(1), height.max(1));
         encode_frame(
             &self.foyer.scene,
             &self.camera,
@@ -212,135 +253,69 @@ impl IndirectView {
         );
         self.out.words()
     }
-
-    /// The probes' indirect light (lux, rgb) at `point` facing `normal`.
-    fn indirect_at(&self, point: Vec3, normal: Vec3) -> [f64; 3] {
-        self.probes()
-            .map_or([0.0; 3], |p| p.irradiance(point, normal))
-    }
-
-    /// The numbers the page shows: `[shot, chandelier on (1/0), filament
-    /// glow 0..1, probes, rays per frame (0 with probes off), indirect
-    /// light on the ceiling (lux), its red ÷ green (the wallpaper's tint),
-    /// indirect light on the floor (lux), seconds since the switch, effect
-    /// flags]`.
-    pub fn readouts(&self) -> [f64; GI_READOUT_COUNT] {
-        let lum = |e: [f64; 3]| 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2];
-        let corner = Vec3::new(FOYER.min.x + 0.4, FOYER.max.y, FOYER.min.z + 0.4);
-        let ceiling = self.indirect_at(corner, -Vec3::Y);
-        let mid = Vec3::new(3.0, 0.0, -3.0);
-        let floor = self.indirect_at(mid, Vec3::Y);
-        let (count, rays) = self.probes().map_or((0, 0), |p| {
-            let rays = if self.flags & FLAG_PROBES != 0 {
-                p.probes_per_frame() * p.settings.rays_per_probe
-            } else {
-                0
-            };
-            (p.grid.len(), rays)
-        });
-        [
-            self.shot as u32 as f64,
-            if self.on { 1.0 } else { 0.0 },
-            self.glow,
-            count as f64,
-            rays as f64,
-            lum(ceiling),
-            if ceiling[1] > 1e-12 {
-                ceiling[0] / ceiling[1]
-            } else {
-                0.0
-            },
-            lum(floor),
-            self.since_switch,
-            f64::from(self.flags),
-        ]
-    }
 }
 
 type Slot = (IndirectView, [f64; GI_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.0.foyer.scene
+    }
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        GI_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
-}
-
-fn with(h: u32, mut f: impl FnMut(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut f)
+    static VIEWS: ViewTable = const { ViewTable::new("indirect") };
 }
 
 #[inline(never)]
-fn with_dyn(
+pub(crate) fn with_args(
     h: u32,
-    f: &mut dyn FnMut(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32,
+    a: f64,
+    b: f64,
+    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], f64, f64) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("indirect", h),
-        }
-    })
-}
-
-#[inline(never)]
-pub(crate) fn with_fn(
-    h: u32,
-    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32,
-) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_u32_fn(h: u32, a: u32, f: fn(&mut IndirectView, u32) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| f(v, a))
-}
-
-#[inline(never)]
-pub(crate) fn with_f64_fn(h: u32, a: f64, f: fn(&mut IndirectView, f64) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| f(v, a))
-}
-
-#[inline(never)]
-pub(crate) fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn indirect_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.foyer.scene.meshes.get(i as usize) {
-        Some(m) => match kind {
-            0 => m.vertices.len() as i32,
-            _ => m.indices.len() as i32,
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r, a, b),
+            None => OK,
         },
-        None => crate::status::fail_index("mesh", i),
+        None => crate::status::ERR_HANDLE,
     })
 }
 
 #[inline(never)]
-fn indirect_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.foyer.scene.meshes.get(i as usize) {
-        Some(m) => {
-            ptr = match kind {
-                0 => m.vertices.as_ptr().cast(),
-                _ => m.indices.as_ptr().cast(),
-            };
-            OK
-        }
-        None => crate::status::fail_index("mesh", i),
-    });
-    ptr
+pub(crate) fn with_ptr_args(
+    h: u32,
+    a: u32,
+    b: u32,
+    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], u32, u32) -> *const (),
+) -> *const () {
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r, a, b),
+            None => core::ptr::null(),
+        },
+        None => core::ptr::null(),
+    })
 }
 
 /// Makes a view of the Foyer from shot `shot` (0 Foyer, 1 Floor) with
@@ -351,35 +326,24 @@ pub extern "C" fn render_indirect_new(shot: u32, flags: u32) -> i32 {
         return crate::status::fail_index("shot", shot);
     };
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             IndirectView::new(shot, flags),
             [0.0; GI_READOUT_COUNT],
-        )));
-        t.len() as i32
+        )))
     })
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_indirect_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("indirect", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Switches the chandelier on (`1`) or off (`0`).
 #[no_mangle]
 pub extern "C" fn render_indirect_set_light(h: u32, on: i32) -> i32 {
-    with_u32_fn(h, u32::from(on != 0), |v, flag| {
-        v.set_light(flag != 0);
+    with_args(h, f64::from(on), 0.0, |v, _, flag, _| {
+        v.set_light(flag != 0.0);
         OK
     })
 }
@@ -387,8 +351,8 @@ pub extern "C" fn render_indirect_set_light(h: u32, on: i32) -> i32 {
 /// Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]).
 #[no_mangle]
 pub extern "C" fn render_indirect_set_flags(h: u32, flags: u32) -> i32 {
-    with_u32_fn(h, flags, |v, fl| {
-        v.set_flags(fl);
+    with_args(h, f64::from(flags), 0.0, |v, _, fl, _| {
+        v.set_flags(fl as u32);
         OK
     })
 }
@@ -396,7 +360,7 @@ pub extern "C" fn render_indirect_set_flags(h: u32, flags: u32) -> i32 {
 /// Lets `seconds` of simulated time pass.
 #[no_mangle]
 pub extern "C" fn render_indirect_advance(h: u32, seconds: f64) -> i32 {
-    with_f64_fn(h, seconds, |v, s| {
+    with_args(h, seconds, 0.0, |v, _, s, _| {
         v.advance(s);
         OK
     })
@@ -405,21 +369,21 @@ pub extern "C" fn render_indirect_advance(h: u32, seconds: f64) -> i32 {
 /// Encodes one frame; returns its word count.
 #[no_mangle]
 pub extern "C" fn render_indirect_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where the last encoded frame's words are.
 #[no_mangle]
 pub extern "C" fn render_indirect_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera.
 #[no_mangle]
 pub extern "C" fn render_indirect_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+    with_args(h, d_yaw_deg, d_pitch_deg, |v, _, dy, dp| {
+        v.camera.orbit(dy.to_radians(), dp.to_radians());
+        v.camera_moving = true;
         OK
     })
 }
@@ -427,8 +391,9 @@ pub extern "C" fn render_indirect_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64
 /// Zooms the camera.
 #[no_mangle]
 pub extern "C" fn render_indirect_zoom(h: u32, factor: f64) -> i32 {
-    with_f64_fn(h, factor, |v, f| {
+    with_args(h, factor, 0.0, |v, _, f, _| {
         v.camera.zoom(f);
+        v.camera_moving = true;
         OK
     })
 }
@@ -436,58 +401,58 @@ pub extern "C" fn render_indirect_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        GI_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where the readouts buffer is.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes the view has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.foyer.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Mesh `i`'s vertex floats.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    indirect_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    indirect_mesh_len(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Mesh `i`'s triangle indices.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    indirect_mesh_ptr(h, i, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32 {
-    indirect_mesh_len(h, i, 1)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 pub use crate::indirect_gi::{
-    render_indirect_set_lamp_x, render_indirect_trace_scene_pack,
-    render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr,
-    render_indirect_trace_scene_refit,
+    render_indirect_photo_still, render_indirect_report_frame_ms, render_indirect_set_lamp_x,
+    render_indirect_set_render_scale, render_indirect_set_rt_gi_active,
+    render_indirect_trace_camera, render_indirect_trace_camera_ptr,
+    render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len,
+    render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit,
 };
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::status::ERR_INDEX;
+    use simbiguity_math::Vec3;
     use simbiguity_render::{Command, Program};
 
     fn frame(h: u32) -> Vec<Command> {

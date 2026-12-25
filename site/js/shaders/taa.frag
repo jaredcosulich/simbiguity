@@ -26,6 +26,15 @@ const float VARIANCE_GAMMA_STILL = 2.25;
 const float VARIANCE_GAMMA_MOVING = 0.75;
 const float DISOCC_REL_LOW = 0.06;
 const float DISOCC_REL_HIGH = 0.15;
+const float VELOCITY_FEEDBACK_HALF_PX = 1.5;
+const float VELOCITY_FEEDBACK_MAX_BLEND = 0.85;
+
+float velocity_feedback_blend(float baseBlend, float velPx) {
+  float base = clamp(baseBlend, 0.0, 1.0);
+  float v = max(velPx, 0.0);
+  float hi = max(base, VELOCITY_FEEDBACK_MAX_BLEND);
+  return mix(base, hi, v / (v + VELOCITY_FEEDBACK_HALF_PX));
+}
 
 vec3 rgb_to_ycocg(vec3 rgb) {
   float y = 0.25 * rgb.r + 0.50 * rgb.g + 0.25 * rgb.b;
@@ -210,28 +219,30 @@ void main() {
 
   vec3 historyRaw = sample_catmull_rom(u_src1, prevUv);
 
-  float motionT = max(clamp(velPx / 4.0, 0.0, 1.0), disocc);
+  float motionT = max(clamp(velPx / 2.0, 0.0, 1.0), disocc);
   float gamma = mix(VARIANCE_GAMMA_STILL, VARIANCE_GAMMA_MOVING, motionT);
   vec3 sigma = sqrt(max(m2 - m1 * m1, vec3(0.0)));
   vec3 aabbMin = max(nbMin, m1 - gamma * sigma);
   vec3 aabbMax = min(nbMax, m1 + gamma * sigma);
   vec3 history = max(ycocg_to_rgb(clip_aabb(aabbMin, aabbMax, rgb_to_ycocg(historyRaw))), vec3(0.0));
 
-  float blend = u_pass.x;
-  if (u_pass.y > 0.5 && length(vel) > 0.015) blend = max(blend, 0.5);
+  float blend = velocity_feedback_blend(u_pass.x, velPx);
   if (disocc > 0.0) blend = max(blend, disocc);
   if (offscreen) blend = 1.0;
   if (upscaling && blend < 0.99 && disocc < 0.5) {
     float distDispSq = minR2 / max(scale * scale, 1e-6);
     float prox = exp(-2.5 * distDispSq);
-    blend = clamp(blend * (0.05 + 1.45 * prox), 0.0, 1.0);
+    float proxStill = 0.05 + 1.45 * prox;
+    float proxWeight = mix(proxStill, max(proxStill, 1.0), motionT);
+    blend = clamp(blend * proxWeight, 0.0, 1.0);
   }
 
-  // Karis (2014) luminance-weighted blend with relative-luma contrast anti-flicker.
+  // Karis (2014) luminance-weighted blend with motion-relaxed contrast anti-flicker.
   float lH = dot(max(history, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
   float lC = dot(max(current, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
   float lDiff = abs(lC - lH) / max(max(lH, lC), 0.02);
-  float effBlend = blend < 0.99 ? blend * mix(1.0, 0.25, lDiff * lDiff) : blend;
+  float lumaFloor = mix(0.25, 1.0, motionT);
+  float effBlend = blend < 0.99 ? blend * mix(1.0, lumaFloor, lDiff * lDiff) : blend;
   float wH = (1.0 - effBlend) / (1.0 + lH);
   float wC = effBlend / (1.0 + lC);
   vec3 resolved = (history * wH + current * wC) / max(wH + wC, 1e-6);

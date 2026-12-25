@@ -2,9 +2,10 @@
 // Moth woodland showcase. Delegates scene lifecycle and controls to `./controller.js`.
 
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadEvolution } from "../../js/engines/evolution.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createEvolutionController } from "./controller.js";
 
@@ -13,11 +14,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("allele-plot");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const evolution = await loadEvolution(
     new URL("../../pkg/simbiguity_evolution_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createEvolutionController({ canvas, chartCanvas, evolution, exec });
@@ -40,6 +42,7 @@ async function main() {
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
   controller.rebuild();
+  markReadyAfterFirstFrame();
 }
 
 boot(main);

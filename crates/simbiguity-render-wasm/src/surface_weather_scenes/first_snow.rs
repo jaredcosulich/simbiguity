@@ -1,12 +1,12 @@
 //! First snowfall showcase (`#scene=firstsnow`) driven by `simbiguity-snow`.
 
 use simbiguity_math::float::clamp_f64;
-use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Look, Mesh, Scene, SurfaceWeather};
+use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::{Scene, SurfaceWeather};
 use simbiguity_snow::accumulate::accumulate_element;
 use simbiguity_snow::SnowElement;
 
-use super::{add_boxes, MatSpec};
+use super::{add_boxes, add_cyl, add_unit_cube, MatSpec};
 
 /// Steps `simbiguity-snow::accumulate::accumulate_element` for a 5-hour winter
 /// snowfall on flat ground, returning the resulting `(snow_accumulation,
@@ -56,15 +56,20 @@ fn branch_transform(start: Vec3, end: Vec3, radius: f64) -> Mat4 {
     }
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const FIRST_SNOW_ACC: f64 = 1.0;
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const FIRST_SNOW_ALB: f64 = 0.846_252_842_063_872_9;
+
 /// First snow settling on a cottage's pitched roof, windowsill ledge, fence
 /// rail and the upper faces of winter tree branches while vertical brick walls,
 /// trunk and overhanging roof eaves stay completely snow-free (`#scene=firstsnow`).
 #[inline(never)]
 pub fn first_snow_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 13.4;
-    s.ambient_lux = 11_000.0;
-    s.clear = [0.58, 0.72, 0.88, 1.0];
+    let mut s = super::scene_with(13.4, 11_000.0, [0.58, 0.72, 0.88, 1.0]);
+    #[cfg(target_arch = "wasm32")]
+    let (snow_acc, snow_alb) = (FIRST_SNOW_ACC, FIRST_SNOW_ALB);
+    #[cfg(not(target_arch = "wasm32"))]
     let (snow_acc, snow_alb) = simulate_first_snow();
     s.surface_weather = SurfaceWeather {
         snow_accumulation: snow_acc,
@@ -73,8 +78,8 @@ pub fn first_snow_scene() -> Scene {
         ..SurfaceWeather::NONE
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let cyl = s.add_mesh(Mesh::cylinder(1.0, 1.0, 22));
+    let slab = add_unit_cube(&mut s);
+    let cyl = add_cyl(&mut s, 1.0, 1.0, 22);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("sandstone", 51, 0.88, true).tint([0.36, 0.34, 0.30]),
@@ -110,7 +115,7 @@ pub fn first_snow_scene() -> Scene {
     let pitch = 28.0_f64.to_radians();
     for &sign in &[1.0_f64, -1.0_f64] {
         let roof = Mat4::translation(Vec3::new(-1.15, 2.52, -1.0 + 0.72 * sign))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, pitch * sign))
+            * super::rot_axis(Vec3::X, pitch * sign)
             * Mat4::scale(Vec3::new(3.75, 0.14, 1.96));
         s.add_node(slab, roof, slate);
     }
@@ -137,8 +142,6 @@ pub fn first_snow_scene() -> Scene {
     }
 
     MatSpec::finish_outdoor_sun(&mut s, 24.0, 38.0, 0.32, 0x5700_0027, 36_000.0);
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
     s
 }

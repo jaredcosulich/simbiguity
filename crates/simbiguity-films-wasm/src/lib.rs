@@ -168,6 +168,22 @@ pub extern "C" fn films_set_camera(handle: usize, yaw: f64, pitch: f64, distance
     0
 }
 
+/// Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀`,
+/// switching auto-exposure to manual.
+#[no_mangle]
+pub extern "C" fn films_set_lens(handle: usize, focal_35mm: f64, ev100: f64) -> i32 {
+    status::clear_error();
+    if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+        status::set_error("invalid lens focal length or ev100".into());
+        return -2;
+    }
+    let Some(view) = ptr_mut(handle) else {
+        return -1;
+    };
+    view.set_lens(focal_35mm, ev100);
+    0
+}
+
 /// Orbits the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn films_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32 {

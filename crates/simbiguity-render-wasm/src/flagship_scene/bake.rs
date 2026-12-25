@@ -15,6 +15,7 @@ impl FlagshipRoom {
         if self.uvs_packed_res != Some(key) {
             prepare_scene_for_bake(&mut self.scene, baked.atlas_config());
             self.uvs_packed_res = Some(key);
+            self.rebake_wear();
         }
         self.parked_baked = None;
         self.scene.baked_light = Some(baked);

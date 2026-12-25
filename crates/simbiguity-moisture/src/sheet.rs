@@ -127,8 +127,13 @@ impl Sheet {
         thickness: f64,
         material_id: &str,
     ) -> Result<Sheet, MoistureError> {
-        let catalog_mat = simbiguity_materials::find(material_id)?;
-        let mat = SheetMaterial::from_material(catalog_mat, thickness)?;
+        let catalog_mat = simbiguity_materials::find_optical(material_id)?;
+        let mat = match catalog_mat.porous {
+            Some(p) => {
+                SheetMaterial::porous(p.porosity, p.sorptivity, p.saturated_moisture, thickness)?
+            }
+            None => SheetMaterial::non_porous(thickness)?,
+        };
         Sheet::new(width, height, cell_size, mat)
     }
 

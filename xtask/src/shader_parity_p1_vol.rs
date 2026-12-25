@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::bloom::{tent, Image};
 use simbiguity_render::media::{
-    ambient_source_term, henyey_greenstein, light_source_term, march, march_atmosphere,
+    froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, henyey_greenstein,
     rayleigh_phase, Atmosphere, DensityVolume, Froxels, Medium, Scatter,
 };
 use simbiguity_render::scene::{LightSource, TextureId};
@@ -153,26 +153,39 @@ fn write_air_local_json(out: &mut String, jitter: f64) {
     let ambient = 12.0;
     let exposure = 0.05;
 
-    let mut local_scatter_rgb = [0.0; 3];
-    let mut local_trans = 1.0;
-    for ch in 0..3 {
-        let sc = march(&medium, &froxels, eye, dir, dist, jitter, |x| {
-            let mut s = ambient_source_term(ambient);
-            for l in &lights {
-                let col = match *l {
-                    LightSource::Sun { color, .. }
-                    | LightSource::Point { color, .. }
-                    | LightSource::Spot { color, .. }
-                    | LightSource::Projector { color, .. }
-                    | LightSource::Area { color, .. } => f64::from(color[ch]),
-                };
-                s += col * light_source_term(l, x, dir, medium.g, 1.0);
-            }
-            s
-        });
-        local_scatter_rgb[ch] = sc.in_scatter * exposure;
-        local_trans = sc.transmittance;
+    let mut injected = Vec::with_capacity(froxels.slices as usize);
+    let mut expected_inject = Vec::with_capacity(froxels.slices as usize);
+    for s in 0..froxels.slices {
+        let (z0, z1) = froxels.slice_bounds(s);
+        let x = eye + dir * (z0 + jitter * (z1 - z0));
+        let cell = froxel_inject_cell(&medium, None, &lights, ambient, 0.0, x, dir, &|_, _| 1.0);
+        expected_inject.push([
+            cell.in_scatter[0] * exposure,
+            cell.in_scatter[1] * exposure,
+            cell.in_scatter[2] * exposure,
+            cell.extinction,
+        ]);
+        injected.push(cell);
     }
+    let integrated = froxel_integrate_column(&froxels, None, eye, dir, 0.0, &injected);
+    let expected_integrate: Vec<[f64; 4]> = integrated
+        .iter()
+        .map(|c| {
+            [
+                c.in_scatter[0] * exposure,
+                c.in_scatter[1] * exposure,
+                c.in_scatter[2] * exposure,
+                c.transmittance,
+            ]
+        })
+        .collect();
+    let looked = froxel_lookup_column(&froxels, &integrated, dist);
+    let local_scatter_rgb = [
+        looked.in_scatter[0] * exposure,
+        looked.in_scatter[1] * exposure,
+        looked.in_scatter[2] * exposure,
+    ];
+    let local_trans = looked.transmittance[0];
 
     let med_unifs = medium.uniforms(&froxels);
     let inv_local = ray_inv_view_proj(eye, dir, dist);
@@ -182,7 +195,7 @@ fn write_air_local_json(out: &mut String, jitter: f64) {
     write_f64_slice(out, &inv_local.m);
     let _ = write!(
         out,
-        ",\"exposure\":{exposure},\"ambient\":{ambient},\"mediumUniforms\":"
+        ",\"exposure\":{exposure},\"ambient\":{ambient},\"jitter\":{jitter},\"froxelAtlas\":[1,1,8,8],\"mediumUniforms\":"
     );
     write_arr4_f32_slice(out, &med_unifs);
     out.push_str(",\"lights\":[");
@@ -192,14 +205,18 @@ fn write_air_local_json(out: &mut String, jitter: f64) {
         }
         write_f32_slice(out, &l.pack());
     }
+    out.push_str("],\"expectedInject\":");
+    write_rgba_grid(out, &expected_inject);
+    out.push_str(",\"expectedIntegrate\":");
+    write_rgba_grid(out, &expected_integrate);
     let _ = write!(
         out,
-        "],\"expected\":[{},{},{},{}]}}",
+        ",\"expected\":[{},{},{},{}]}}",
         local_scatter_rgb[0], local_scatter_rgb[1], local_scatter_rgb[2], local_trans
     );
 }
 
-/// Evaluates `media::march_atmosphere` and `render_sky_dome` for the aerial + sky dome cases.
+/// Evaluates `froxel_inject_cell`/`froxel_integrate_column`/`froxel_lookup_column` and `render_sky_dome` for the aerial + sky dome cases.
 fn write_air_aerial_and_sky_json(out: &mut String, jitter: f64) {
     let atmos = Atmosphere {
         aerosol_beta: [4.2e-5, 5.1e-5, 6.4e-5],
@@ -226,16 +243,34 @@ fn write_air_aerial_and_sky_json(out: &mut String, jitter: f64) {
     let dist_a = 2400.0;
     let exp_a = 1e-4;
     let clear_m = Medium::default();
-    let sc_atmos = march_atmosphere(
-        &clear_m,
-        Some(&atmos),
-        &atmos_froxels,
-        eye_a,
-        dir_a,
-        dist_a,
-        jitter,
-        |_| [0.0; 3],
-    );
+    let mut injected_a = Vec::with_capacity(atmos_froxels.slices as usize);
+    let mut expected_inject_a = Vec::with_capacity(atmos_froxels.slices as usize);
+    for s in 0..atmos_froxels.slices {
+        let (z0, z1) = atmos_froxels.slice_bounds(s);
+        let x = eye_a + dir_a * (z0 + jitter * (z1 - z0));
+        let cell = froxel_inject_cell(&clear_m, Some(&atmos), &[], 0.0, 0.0, x, dir_a, &|_, _| 1.0);
+        expected_inject_a.push([
+            cell.in_scatter[0] * exp_a,
+            cell.in_scatter[1] * exp_a,
+            cell.in_scatter[2] * exp_a,
+            cell.extinction,
+        ]);
+        injected_a.push(cell);
+    }
+    let integrated_a =
+        froxel_integrate_column(&atmos_froxels, Some(&atmos), eye_a, dir_a, 0.0, &injected_a);
+    let expected_integrate_a: Vec<[f64; 4]> = integrated_a
+        .iter()
+        .map(|c| {
+            [
+                c.in_scatter[0] * exp_a,
+                c.in_scatter[1] * exp_a,
+                c.in_scatter[2] * exp_a,
+                c.transmittance,
+            ]
+        })
+        .collect();
+    let sc_atmos = froxel_lookup_column(&atmos_froxels, &integrated_a, dist_a);
     let aerial_expected = [
         sc_atmos.in_scatter[0] * exp_a,
         sc_atmos.in_scatter[1] * exp_a,
@@ -262,9 +297,13 @@ fn write_air_aerial_and_sky_json(out: &mut String, jitter: f64) {
     write_f64_slice(out, &inv_aerial.m);
     let _ = write!(
         out,
-        ",\"exposure\":{exp_a},\"froxels\":[0,32,1,5000],\"atmosUniforms\":"
+        ",\"exposure\":{exp_a},\"jitter\":{jitter},\"froxelAtlas\":[1,1,8,8],\"froxels\":[0,32,1,5000],\"atmosUniforms\":"
     );
     write_arr4_f32_slice(out, &atmos_unifs);
+    out.push_str(",\"expectedInject\":");
+    write_rgba_grid(out, &expected_inject_a);
+    out.push_str(",\"expectedIntegrate\":");
+    write_rgba_grid(out, &expected_integrate_a);
     let _ = write!(
         out,
         ",\"expected\":[{},{},{},{}]}},\"skyDome\":{{\"eye\":",

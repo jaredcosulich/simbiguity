@@ -16,6 +16,7 @@ use crate::presets::PresetKind;
 
 /// Packs the vertical water column profile into `[depth_m, temp_c, salinity_psu, density_kg_m3]`
 /// quadruples for `ice_profile_ptr` / `ice_profile_len`.
+#[inline(never)]
 pub(crate) fn pack_profile_floats(col: &IceColumn, out: &mut Vec<f32>) {
     out.clear();
     let s = col.state();
@@ -32,6 +33,7 @@ pub(crate) fn pack_profile_floats(col: &IceColumn, out: &mut Vec<f32>) {
 
 /// Formats all physical readouts and the vertical column profile into `out` as JSON.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 pub(crate) fn format_readouts(
     kind: PresetKind,
     col: &IceColumn,

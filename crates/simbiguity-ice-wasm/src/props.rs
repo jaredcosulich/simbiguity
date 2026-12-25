@@ -1,62 +1,91 @@
-//! 3D procedural safe-load prop meshes (winter walker, snowmobile, passenger
-//! car, and status indicator rings) resting on the frozen lake surface.
+//! 3D procedural safe-load meshes for the frozen lake: a sculpted snowmobile,
+//! a sculpted passenger car, and Gold safe-load status beacon rings.
 
 use simbiguity_math::float::{cos, sin};
 use simbiguity_math::Vec3;
 use simbiguity_render::Mesh;
 
 use crate::geometry::MeshBuilder;
+use crate::walker_mesh::SkinnedLoftBuilder;
 
-/// Builds a stylized 3D winter walker standing on the ice (origin at feet `y = 0`).
-pub(crate) fn build_walker_mesh() -> Mesh {
-    let mut b = MeshBuilder::new();
-    // Boots + legs
-    b.push_box(Vec3::new(-0.16, 0.0, -0.09), Vec3::new(-0.04, 0.58, 0.09));
-    b.push_box(Vec3::new(0.04, 0.0, -0.09), Vec3::new(0.16, 0.58, 0.09));
-    // Parka torso
-    b.push_box(Vec3::new(-0.22, 0.56, -0.14), Vec3::new(0.22, 1.18, 0.14));
-    // Backpack
-    b.push_box(Vec3::new(-0.16, 0.68, -0.26), Vec3::new(0.16, 1.12, -0.14));
-    // Head + knit hat
-    b.push_box(Vec3::new(-0.12, 1.20, -0.12), Vec3::new(0.12, 1.46, 0.12));
-    b.finish()
-}
+pub(crate) use crate::walker_mesh::build_skinned_winter_walker;
 
-/// Builds a stylized 3D snowmobile (origin at ski base `y = 0`).
+/// Builds a sculpted 3D snowmobile with curved twin skis, sloped nose cowl,
+/// windshield, contoured seat, and rear track tunnel (origin at ski base `y = 0`).
+#[cold]
+#[inline(never)]
 pub(crate) fn build_snowmobile_mesh() -> Mesh {
-    let mut b = MeshBuilder::new();
-    // Front twin skis
-    b.push_box(Vec3::new(-0.42, 0.0, 0.28), Vec3::new(-0.26, 0.07, 1.05));
-    b.push_box(Vec3::new(0.26, 0.0, 0.28), Vec3::new(0.42, 0.07, 1.05));
-    // Rear track tunnel
-    b.push_box(Vec3::new(-0.28, 0.0, -0.95), Vec3::new(0.28, 0.28, 0.30));
-    // Chassis + nose hood
-    b.push_box(Vec3::new(-0.34, 0.26, -0.82), Vec3::new(0.34, 0.62, 0.78));
-    // Windshield / cowl
-    b.push_box(Vec3::new(-0.28, 0.62, 0.08), Vec3::new(0.28, 0.92, 0.42));
-    // Seat
-    b.push_box(Vec3::new(-0.22, 0.62, -0.72), Vec3::new(0.22, 0.78, -0.05));
-    b.finish()
+    const BODY: &[[f32; 6]] = &[
+        [0.0, 0.36, -0.88, 0.28, 0.22, 0.14],
+        [0.0, 0.44, -0.45, 0.34, 0.30, 0.18],
+        [0.0, 0.48, 0.10, 0.36, 0.30, 0.20],
+        [0.0, 0.44, 0.62, 0.30, 0.22, 0.16],
+        [0.0, 0.34, 0.88, 0.14, 0.10, 0.08],
+    ];
+    const SHIELD: &[[f32; 6]] = &[
+        [0.0, 0.66, 0.34, 0.26, 0.06, 0.05],
+        [0.0, 0.90, 0.14, 0.22, 0.04, 0.04],
+    ];
+    const TRACK: &[[f32; 6]] = &[
+        [0.0, 0.14, -0.94, 0.24, 0.14, 0.14],
+        [0.0, 0.14, 0.24, 0.24, 0.14, 0.14],
+    ];
+    const SKI: &[[f32; 6]] = &[
+        [0.0, 0.03, 0.20, 0.07, 0.03, 0.03],
+        [0.0, 0.03, 0.86, 0.07, 0.03, 0.03],
+        [0.0, 0.11, 1.08, 0.055, 0.025, 0.025],
+    ];
+
+    let mut b = SkinnedLoftBuilder::new();
+    b.add_rigid_loft(BODY, Vec3::ZERO, 12, Vec3::Y);
+    b.add_rigid_loft(SHIELD, Vec3::ZERO, 10, Vec3::Z);
+    b.add_rigid_loft(TRACK, Vec3::ZERO, 10, Vec3::Y);
+
+    for sx in [-0.36f64, 0.36] {
+        b.add_rigid_loft(SKI, Vec3::new(sx, 0.0, 0.0), 8, Vec3::Y);
+        let strut = [
+            [sx as f32, 0.05, 0.50, 0.032, 0.032, 0.032],
+            [(sx * 0.85) as f32, 0.34, 0.44, 0.035, 0.035, 0.035],
+        ];
+        b.add_rigid_loft(&strut, Vec3::ZERO, 8, Vec3::X);
+    }
+    b.finish().0
 }
 
-/// Builds a stylized 3D passenger car (origin at wheel base `y = 0`).
+/// Builds a sculpted 3D passenger car with curved body panels, sloped
+/// greenhouse cabin, and four tires (origin at wheel base `y = 0`).
+#[cold]
+#[inline(never)]
 pub(crate) fn build_car_mesh() -> Mesh {
-    let mut b = MeshBuilder::new();
-    // Four wheels
-    for &(wx, wz) in &[(-0.72, 0.78), (0.72, 0.78), (-0.72, -0.78), (0.72, -0.78)] {
-        b.push_box(
-            Vec3::new(wx - 0.12, 0.0, wz - 0.26),
-            Vec3::new(wx + 0.12, 0.44, wz + 0.26),
-        );
+    const BODY: &[[f32; 6]] = &[
+        [0.0, 0.46, -1.36, 0.70, 0.24, 0.18],
+        [0.0, 0.52, -0.95, 0.78, 0.30, 0.24],
+        [0.0, 0.54, 0.85, 0.78, 0.30, 0.26],
+        [0.0, 0.46, 1.38, 0.68, 0.20, 0.18],
+    ];
+    const CABIN: &[[f32; 6]] = &[
+        [0.0, 0.82, -0.82, 0.68, 0.14, 0.10],
+        [0.0, 1.00, -0.46, 0.62, 0.24, 0.22],
+        [0.0, 1.00, 0.24, 0.62, 0.24, 0.22],
+        [0.0, 0.80, 0.68, 0.66, 0.14, 0.10],
+    ];
+    const TIRE: &[[f32; 6]] = &[
+        [-0.12, 0.23, 0.0, 0.23, 0.23, 0.23],
+        [0.12, 0.23, 0.0, 0.23, 0.23, 0.23],
+    ];
+
+    let mut b = SkinnedLoftBuilder::new();
+    b.add_rigid_loft(BODY, Vec3::ZERO, 14, Vec3::Y);
+    b.add_rigid_loft(CABIN, Vec3::ZERO, 12, Vec3::Y);
+    for &(wx, wz) in &[(-0.74, 0.78), (0.74, 0.78), (-0.74, -0.78), (0.74, -0.78)] {
+        b.add_rigid_loft(TIRE, Vec3::new(wx, 0.0, wz), 12, Vec3::Y);
     }
-    // Lower body
-    b.push_box(Vec3::new(-0.78, 0.26, -1.32), Vec3::new(0.78, 0.78, 1.32));
-    // Greenhouse cabin
-    b.push_box(Vec3::new(-0.66, 0.78, -0.68), Vec3::new(0.66, 1.24, 0.56));
-    b.finish()
+    b.finish().0
 }
 
 /// Builds a flat status ring resting on the ice under each safe-load object.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_status_ring_mesh(inner_r: f64, outer_r: f64) -> Mesh {
     let mut b = MeshBuilder::new();
     let segs = 24usize;

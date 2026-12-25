@@ -6,7 +6,7 @@
 import { boot } from "../../js/boot.js";
 import { drawChart, makeChart } from "../../js/chart-canvas.js";
 import { loadFlocks } from "../../js/engines/flocks.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls } from "./controls.js";
 import { bindCanvasPointer } from "./pointer.js";
@@ -15,13 +15,14 @@ import { defaultSceneState, hashFromState, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const flocks = await loadFlocks(
     new URL("../../pkg/simbiguity_flocks_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
-  const chart = await makeChart("phi-plot");
+  const chart = await makeChart("phi-plot", null, { usePickExecutor: true });
   await new Promise((r) => setTimeout(r, 0));
 
   let state = stateFromHash(location.hash);

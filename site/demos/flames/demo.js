@@ -44,6 +44,7 @@ async function main() {
     scene = chemistry.flame(sceneCode(state.scene));
     scene.setDoor(state.door);
     if (state.scene === "lamp") scene.setWick(state.wick);
+    if (state.lens) scene.setLens(state.lens.focal35mm, state.lens.ev100);
     showScene(state.scene);
     speedSelect.value = String(state.speed);
     wickSelect.value = String(state.wick);
@@ -89,11 +90,12 @@ async function main() {
   for (const c of [picture, light, second]) resize.observe(c.plot);
 
   build();
-  let last = performance.now();
+  let last = null;
   const frame = (now) => {
-    const seconds = frameAdvance(state, (now - last) / 1000);
+    const dt = last === null ? 0 : Math.max(0, (now - last) / 1000);
     last = now;
-    if (seconds !== null) {
+    const seconds = frameAdvance(state, dt);
+    if (seconds !== null && seconds > 0) {
       scene.advance(seconds);
       draw();
     }

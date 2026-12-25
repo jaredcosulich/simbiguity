@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   createFlagshipPhotoController,
   formatPhotoTelemetry,
+  writeAutoPhotoReadouts,
   writePhotoReadouts,
 } from "./photo.js";
 
@@ -24,15 +25,15 @@ function makeFakeDoc() {
 }
 
 describe("formatPhotoTelemetry and writePhotoReadouts", () => {
-  // Verifies inactive or null telemetry resets Photo Mode readouts to Off WebGL2 defaults.
+  // Verifies inactive or null telemetry resets Photo Mode readouts to Live defaults.
   it("formats off-state defaults when inactive or missing telemetry", () => {
     assert.deepEqual(formatPhotoTelemetry(null, false), {
-      "r-photo-backend": "Off (WebGL2)",
+      "r-photo-backend": "Live",
       "r-photo-spp": "–",
       "r-photo-time": "–",
     });
     assert.deepEqual(formatPhotoTelemetry({ backend: "webgpu" }, false), {
-      "r-photo-backend": "Off (WebGL2)",
+      "r-photo-backend": "Live",
       "r-photo-spp": "–",
       "r-photo-time": "–",
     });
@@ -147,7 +148,7 @@ describe("createFlagshipPhotoController", () => {
     assert.equal(controller.isActive(), false);
     assert.equal(photoCanvas.hidden, true);
     assert.equal(destroyed, 1);
-    assert.equal(els["r-photo-backend"].textContent, "Off (WebGL2)");
+    assert.equal(els["r-photo-backend"].textContent, "Live");
   });
 
   // Verifies stop called while createSession is still pending destroys the late session without drawing.
@@ -177,5 +178,36 @@ describe("createFlagshipPhotoController", () => {
     assert.equal(destroyed, 1);
     assert.equal(stepped, 0);
     assert.equal(photoCanvas.hidden, true);
+  });
+
+  // Verifies writeAutoPhotoReadouts formats refining and done automatic photo states into flagship HUD elements.
+  it("writes automatic photo mode readouts and handles motion notifications", () => {
+    const { doc, els } = makeFakeDoc();
+    writeAutoPhotoReadouts(doc, {
+      status: "refining",
+      spp: 32,
+      noise: 0.031,
+      elapsedSec: 1.4,
+      lastPassMs: 4.2,
+    });
+    assert.equal(els["r-photo-backend"].textContent, "Photo: refining, 32 spp, noise 3.1 %");
+    assert.equal(els["r-photo-spp"].textContent, "32 spp");
+    assert.equal(els["r-photo-time"].textContent, "4.2 ms/pass (1.4 s)");
+
+    const photoCanvas = { hidden: true, width: 0, height: 0, style: { opacity: "0" } };
+    const ctrl = createFlagshipPhotoController({
+      doc,
+      photoCanvas,
+      getView: () => ({ photoStill: () => 0 }),
+      getCanvasSize: () => [320, 200],
+      auto: true,
+      forceUnavailable: true,
+      raf: () => 1,
+      cancelRaf: () => {},
+    });
+    assert.equal(ctrl.getAutoState().status, "unavailable");
+    assert.equal(ctrl.isLivePaused(), false);
+    ctrl.notifyMotion();
+    ctrl.stop();
   });
 });

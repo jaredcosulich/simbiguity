@@ -130,6 +130,147 @@ pub fn site_start_uses_if_missing(editor_json: &Json) -> Result<bool, String> {
     )
 }
 
+/// Checks every demo directory under `root/site/demos/` containing `index.html`
+/// and returns the sorted slugs whose entry script module graph never reaches
+/// the ready helper (`markReadyAfterFirstFrame`) or a `dataset.ready = "true"`
+/// signal.
+pub fn demos_missing_ready_signal(root: &Path) -> Result<Vec<String>, String> {
+    let demos_dir = root.join("site/demos");
+    let entries =
+        fs::read_dir(&demos_dir).map_err(|e| format!("reading {}: {e}", demos_dir.display()))?;
+    let mut slugs = Vec::new();
+    for entry in entries {
+        let dir = entry.map_err(|e| e.to_string())?.path();
+        if !dir.is_dir() || !dir.join("index.html").is_file() {
+            continue;
+        }
+        let slug = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| format!("non-UTF-8 demo dir: {}", dir.display()))?;
+        if !demo_reaches_ready_signal(&dir)? {
+            slugs.push(slug.to_string());
+        }
+    }
+    slugs.sort();
+    Ok(slugs)
+}
+
+fn demo_reaches_ready_signal(demo_dir: &Path) -> Result<bool, String> {
+    let html_path = demo_dir.join("index.html");
+    let html = fs::read_to_string(&html_path)
+        .map_err(|e| format!("reading {}: {e}", html_path.display()))?;
+    if source_marks_ready(&html) {
+        return Ok(true);
+    }
+
+    let mut stack = Vec::new();
+    for src in extract_script_srcs(&html) {
+        if !src.starts_with("http://") && !src.starts_with("https://") && !src.starts_with("//") {
+            stack.push(normalize_path(&demo_dir.join(src)));
+        }
+    }
+
+    let mut visited = BTreeSet::new();
+    while let Some(file) = stack.pop() {
+        if !visited.insert(file.clone()) || !file.is_file() {
+            continue;
+        }
+        let Ok(code) = fs::read_to_string(&file) else {
+            continue;
+        };
+        if source_marks_ready(&code) {
+            return Ok(true);
+        }
+        if let Some(parent) = file.parent() {
+            for spec in extract_relative_imports(&code) {
+                let next = normalize_path(&parent.join(spec));
+                if !visited.contains(&next) {
+                    stack.push(next);
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn source_marks_ready(source: &str) -> bool {
+    source.contains("markReadyAfterFirstFrame")
+        || source.contains("dataset.ready = \"true\"")
+        || source.contains("dataset.ready = 'true'")
+        || source.contains("dataset.ready=\"true\"")
+        || source.contains("dataset.ready='true'")
+}
+
+fn extract_script_srcs(html: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = html;
+    while let Some(pos) = rest.find("<script") {
+        rest = &rest[pos + 7..];
+        let Some(end) = rest.find('>') else {
+            break;
+        };
+        let tag = &rest[..end];
+        for needle in ["src=\"", "src='"] {
+            if let Some(spos) = tag.find(needle) {
+                let quote = needle.as_bytes()[4] as char;
+                let after = &tag[spos + 5..];
+                if let Some(qend) = after.find(quote) {
+                    out.push(after[..qend].to_string());
+                }
+            }
+        }
+        rest = &rest[end + 1..];
+    }
+    out
+}
+
+fn extract_relative_imports(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in code.lines() {
+        let trimmed = line.trim();
+        if !(trimmed.starts_with("import ")
+            || trimmed.starts_with("import\"")
+            || trimmed.starts_with("import'")
+            || trimmed.starts_with("export ")
+            || trimmed.contains(" from "))
+        {
+            continue;
+        }
+        let bytes = trimmed.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            let q = bytes[i];
+            if q == b'"' || q == b'\'' {
+                if let Some(end) = trimmed[i + 1..].find(q as char) {
+                    let spec = &trimmed[i + 1..i + 1 + end];
+                    if spec.starts_with("./") || spec.starts_with("../") {
+                        out.push(spec.to_string());
+                    }
+                    i += end + 2;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+    }
+    out
+}
+
+fn normalize_path(path: &Path) -> std::path::PathBuf {
+    let mut out = std::path::PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 #[path = "build_site_tests.rs"]
 mod tests;

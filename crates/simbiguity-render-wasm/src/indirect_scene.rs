@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Aabb, Finish, GiScene, LightSource, Look, Material, Mesh, MeshId, NodeId,
-    ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
+    Aabb, GiScene, Material, NodeId, ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec,
+    ReflectionProbes, Scene,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -103,26 +103,21 @@ pub struct Foyer {
     pub lamp_lumens: f64,
 }
 
-struct Builder {
-    s: Scene,
-    cube: MeshId,
-}
+use crate::surface_weather_scenes::{
+    add_point_light, add_slab_one, add_slabs, add_sphere, add_sun_light, add_unit_cube, cat_raw,
+    cat_raw_tinted,
+};
 
-/// A lamp's glass, drawn flat in `color`. Marked emissive so the shadow
-/// maps treat it as the light itself: the chandelier's point light sits
-/// among its six bulbs, and opaque bulbs would throw six round shadows up
-/// the walls. (The unlit shader ignores the strength; the probes see only
-/// PBR surfaces, so the glass adds no light twice.)
-fn lamp_glass(color: [f32; 3]) -> Material {
-    Material::unlit(color).with_emissive(1.0)
-}
-
-use crate::surface_weather_scenes::{add_slab_one, add_slabs};
-
-impl Builder {
-    fn slab(&mut self, min: Vec3, max: Vec3, material: Material) -> NodeId {
-        add_slab_one(&mut self.s, self.cube, min, max, material)
-    }
+pub(crate) fn make_foyer_probes(grid: ProbeGrid, max_distance: f64) -> Probes {
+    let settings = ProbeSettings {
+        rays_per_probe: PROBE_RAYS,
+        rays_per_frame: PROBE_RAYS * grid.len(),
+        hysteresis: 0.8,
+        max_distance,
+        normal_bias: 0.2,
+        ..ProbeSettings::default()
+    };
+    Probes::new(grid, settings)
 }
 
 /// The Foyer's probes: a grid spanning it wall to wall, about
@@ -150,15 +145,7 @@ pub fn foyer_probes() -> Probes {
         ),
         counts,
     };
-    let settings = ProbeSettings {
-        rays_per_probe: PROBE_RAYS,
-        rays_per_frame: PROBE_RAYS * grid.len(),
-        hysteresis: 0.8,
-        max_distance: 16.0,
-        normal_bias: 0.2,
-        ..ProbeSettings::default()
-    };
-    Probes::new(grid, settings)
+    make_foyer_probes(grid, 16.0)
 }
 
 /// Live local reflection probe spanning the Foyer for time-sliced
@@ -196,35 +183,16 @@ pub(crate) fn sync_foyer_probes(
     }
 }
 
-/// Builds the Foyer.
-pub fn foyer() -> Foyer {
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    // Outside the probes (the hall) a little even fill stands in for the
-    // bounce light the probes would give.
-    s.ambient_lux = 4.0;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let ball = s.add_mesh(Mesh::sphere(0.09, 16, 24));
-    let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
-    let mut b = Builder { s, cube };
+/// A lamp's glass, drawn flat in `color`. Marked emissive so the shadow
+/// maps treat it as the light itself: the chandelier's point light sits
+/// among its six bulbs, and opaque bulbs would throw six round shadows up
+/// the walls. (The unlit shader ignores the strength; the probes see only
+/// PBR surfaces, so the glass adds no light twice.)
+fn lamp_glass(color: [f32; 3]) -> Material {
+    crate::surface_weather_scenes::unlit_glow(color)
+}
 
-    let wallpaper = catalog_material("paper", Finish::Raw, 0.0, 0)
-        .with_tint([0.64, 0.08, 0.07])
-        .with_roughness(0.85);
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0)
-        .with_roughness(0.12)
-        .with_clearcoat(0.0, 0.0);
-    let skirting = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.5);
-    let hall_paint = catalog_material("lime-plaster", Finish::Raw, 0.0, 0)
-        .with_tint([1.0, 0.96, 0.88])
-        .with_roughness(0.85);
-    let oak = catalog_material("walnut", Finish::Raw, 0.0, 0)
-        .with_roughness(0.4)
-        .with_clearcoat(0.0, 0.0);
-    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25);
-
+const FOYER_SLABS: &[([f32; 3], [f32; 3], u8)] = {
     const X0: f32 = FOYER.min.x as f32;
     const X1: f32 = FOYER.max.x as f32;
     const Z0: f32 = FOYER.min.z as f32;
@@ -244,7 +212,7 @@ pub fn foyer() -> Foyer {
     const HH: f32 = 3.0;
     const SK: f32 = 0.14;
     // Mats: 0 floor, 1 plaster, 2 wallpaper, 3 skirting, 4 hall_paint, 5 oak, 6 brass
-    const SLABS: &[([f32; 3], [f32; 3], u8)] = &[
+    &[
         // Floor and ceiling.
         ([X0, -0.1, Z0], [X1, 0.0, Z1], 0),
         ([X0, H, Z0], [X1, H + 0.1, Z1], 1),
@@ -278,17 +246,39 @@ pub fn foyer() -> Foyer {
         ([0.42, 0.0, -2.3], [0.46, 0.82, -2.26], 5),
         ([5.4, 0.0, -3.7], [5.9, 0.45, -2.3], 5),
         ([1.7, 0.0, -5.75], [1.95, 0.6, -5.5], 6),
-    ];
+    ]
+};
+
+/// Builds the Foyer.
+pub fn foyer() -> Foyer {
+    let mut s = crate::surface_weather_scenes::scene_black();
+    s.ev100 = EV100;
+    // Outside the probes (the hall) a little even fill stands in for the
+    // bounce light the probes would give.
+    s.ambient_lux = 4.0;
+    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let cube = add_unit_cube(&mut s);
+    let ball = add_sphere(&mut s, 0.09, 16, 24);
+    let bulb = add_sphere(&mut s, 0.035, 6, 8);
+
+    let wallpaper = cat_raw_tinted("paper", 0.85, [0.64, 0.08, 0.07]);
+    let plaster = cat_raw("lime-plaster", 0.9);
+    let floor = cat_raw("walnut", 0.12).with_clearcoat(0.0, 0.0);
+    let skirting = cat_raw("lime-plaster", 0.5);
+    let hall_paint = cat_raw_tinted("lime-plaster", 0.85, [1.0, 0.96, 0.88]);
+    let oak = cat_raw("walnut", 0.4).with_clearcoat(0.0, 0.0);
+    let brass = cat_raw("brass", 0.25);
+
     add_slabs(
-        &mut b.s,
-        b.cube,
+        &mut s,
+        cube,
         &[floor, plaster, wallpaper, skirting, hall_paint, oak, brass],
-        SLABS,
+        FOYER_SLABS,
     );
     let h = FOYER.max.y;
     for dz in [0.35, 0.7, 1.05] {
         let p = Vec3::new(0.28, 0.95, -3.6 + dz);
-        b.s.add_node(ball, Mat4::translation(p), brass);
+        s.add_node(ball, Mat4::translation(p), brass);
     }
 
     // The chandelier: a rod from the ceiling, a brass cross of arms, a
@@ -297,65 +287,62 @@ pub fn foyer() -> Foyer {
     // chandelier's do) rather than throwing streaks across the walls.
     let c = CHANDELIER_AT;
     let mut lamp_nodes = Vec::new();
-    let rod = b.slab(
-        Vec3::new(c.x - 0.015, c.y + 0.12, c.z - 0.015),
-        Vec3::new(c.x + 0.015, h, c.z + 0.015),
-        brass,
-    );
-    lamp_nodes.push((rod, b.s.nodes[rod.0].transform));
-    let arm_x = b.slab(
-        Vec3::new(c.x - 0.45, c.y + 0.10, c.z - 0.02),
-        Vec3::new(c.x + 0.45, c.y + 0.12, c.z + 0.02),
-        brass,
-    );
-    lamp_nodes.push((arm_x, b.s.nodes[arm_x.0].transform));
-    let arm_z = b.slab(
-        Vec3::new(c.x - 0.02, c.y + 0.10, c.z - 0.45),
-        Vec3::new(c.x + 0.02, c.y + 0.12, c.z + 0.45),
-        brass,
-    );
-    lamp_nodes.push((arm_z, b.s.nodes[arm_z.0].transform));
+    let arms = [
+        (
+            Vec3::new(c.x - 0.015, c.y + 0.12, c.z - 0.015),
+            Vec3::new(c.x + 0.015, h, c.z + 0.015),
+        ),
+        (
+            Vec3::new(c.x - 0.45, c.y + 0.10, c.z - 0.02),
+            Vec3::new(c.x + 0.45, c.y + 0.12, c.z + 0.02),
+        ),
+        (
+            Vec3::new(c.x - 0.02, c.y + 0.10, c.z - 0.45),
+            Vec3::new(c.x + 0.02, c.y + 0.12, c.z + 0.45),
+        ),
+    ];
+    for (min, max) in arms {
+        let id = add_slab_one(&mut s, cube, min, max, brass);
+        lamp_nodes.push((id, s.nodes[id.0].transform));
+    }
     let mut bulbs = Vec::new();
     for k in 0..6 {
         let a = k as f64 * core::f64::consts::PI / 3.0;
         let (sa, ca) = simbiguity_math::float::sin_cos(a);
         let p = c + Vec3::new(0.42 * ca, 0.16, 0.42 * sa);
         let xf = Mat4::translation(p);
-        let id = b.s.add_node(bulb, xf, lamp_glass(BULB_LIT));
+        let id = s.add_node(bulb, xf, lamp_glass(BULB_LIT));
         bulbs.push(id);
         lamp_nodes.push((id, xf));
     }
     // The hall lamp's shade.
     let hl = HALL_LAMP_AT;
-    b.s.add_node(
+    s.add_node(
         bulb,
         Mat4::translation(hl + Vec3::new(0.0, 0.1, 0.0)) * Mat4::scale(Vec3::new(3.0, 1.5, 3.0)),
         lamp_glass([1.0, 0.9, 0.7]),
     );
 
-    let mut s = b.s;
-    s.lights.push(LightSource::Point {
-        position: CHANDELIER_AT,
-        lumens: CHANDELIER_LUMENS,
-        range: 0.0,
-        color: [1.0, 0.78, 0.52],
-    });
-    s.lights.push(LightSource::Point {
-        position: HALL_LAMP_AT,
-        lumens: HALL_LAMP_LUMENS,
-        range: 0.0,
-        color: [1.0, 0.86, 0.66],
-    });
-    s.lights.push(LightSource::Sun {
-        direction: MOON_TOWARD.normalize().unwrap_or(Vec3::Y),
-        lux: MOON_LUX,
-        color: MOON_COLOR,
-    });
+    add_point_light(
+        &mut s,
+        CHANDELIER_AT,
+        CHANDELIER_LUMENS,
+        0.0,
+        [1.0, 0.78, 0.52],
+    );
+    add_point_light(
+        &mut s,
+        HALL_LAMP_AT,
+        HALL_LAMP_LUMENS,
+        0.0,
+        [1.0, 0.86, 0.66],
+    );
+    add_sun_light(&mut s, MOON_TOWARD, MOON_LUX, MOON_COLOR);
     for (light, size) in [(0, 0.05), (1, 0.06), (2, 0.0045)] {
-        s.shadows.push(Shadow { light, size });
+        crate::surface_weather_scenes::add_shadow(&mut s, light, size);
     }
     s.probes = Some(foyer_probes());
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     Foyer {
         scene: s,
         bulbs,
@@ -371,6 +358,7 @@ pub use crate::indirect_sofa::sofa_studio;
 mod tests {
     use super::*;
     use simbiguity_render::GiScene;
+    use simbiguity_render::LightSource;
 
     /// The Foyer + Hall interior has 108 probes, 6 × 3 × 6, spanning both rooms
     /// (`INTERIOR`, capped at 3.0 m): the first a few centimetres in from one

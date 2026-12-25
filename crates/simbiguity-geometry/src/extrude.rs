@@ -20,6 +20,7 @@ impl TriMesh {
     /// keep flat normals while smooth curves share averaged normals. Profiles
     /// starting and ending on the axis (`r == 0`) close into watertight solids.
     /// Fewer than two distinct points give an empty mesh.
+    #[inline(never)]
     pub fn lathe(profile: &[[f64; 2]], segments: u32) -> TriMesh {
         let mut pts: Vec<[f64; 2]> = Vec::with_capacity(profile.len());
         for &[r, y] in profile {
@@ -95,6 +96,7 @@ impl TriMesh {
     /// mitred corners. Otherwise both ends are closed with ear-clipped caps.
     /// Fewer than three distinct profile points or two distinct path points
     /// give an empty mesh.
+    #[inline(never)]
     pub fn sweep(profile: &[[f64; 2]], path: &[Vec3]) -> TriMesh {
         let prof = clean_closed_profile(profile);
         if prof.len() < 3 {

@@ -22,6 +22,13 @@ import {
   supportsHardwareWebGpu,
   toUint8Array,
 } from "./webgpu-photo-layout.js";
+import {
+  buildPhotoBindGroupEntries,
+  createNeutralCausticBinding,
+  createPhotoCausticEngine,
+  fitCausticFrameFromWgpt,
+  stepPhotoCausticPass,
+} from "./webgpu-photo-caustics.js";
 export {
   CAMERA_UNIFORM_FLOATS,
   DEFAULT_PATHTRACE_WGSL_URL,
@@ -106,7 +113,16 @@ function uploadStorageSlice(device, slice, outList) {
 }
 
 /** Allocates uniform/accum/out/readback buffers, optional timestamp query set, and bind group. */
-function createFrameResources(device, pipeline, sceneBufs, width, height, hasTimestampQuery) {
+function createFrameResources(
+  device,
+  pipeline,
+  sceneBufs,
+  width,
+  height,
+  hasTimestampQuery,
+  causticView,
+  causticSampler,
+) {
   const U = globalThis.GPUBufferUsage;
   const pixels = width * height;
   const paramsBuf = device.createBuffer({ size: PARAMS_BYTE_LENGTH, usage: U.UNIFORM | U.COPY_DST });
@@ -127,19 +143,12 @@ function createFrameResources(device, pipeline, sceneBufs, width, height, hasTim
 
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: paramsBuf } },
-      { binding: 1, resource: { buffer: sceneBufs.bvh } },
-      { binding: 2, resource: { buffer: sceneBufs.tri } },
-      { binding: 3, resource: { buffer: sceneBufs.mat } },
-      { binding: 4, resource: { buffer: sceneBufs.light } },
-      { binding: 5, resource: { buffer: sceneBufs.area } },
-      { binding: 6, resource: { buffer: sceneBufs.lut } },
-      { binding: 7, resource: { buffer: accumBuf } },
-      { binding: 8, resource: { buffer: outBuf } },
-    ],
+    entries: buildPhotoBindGroupEntries(paramsBuf, sceneBufs, accumBuf, outBuf, causticView, causticSampler),
   });
-  return { buffers, paramsBuf, accumBuf, outBuf, readBuf, querySet, queryResolveBuf, queryReadBuf, bindGroup };
+  return {
+    buffers, paramsBuf, accumBuf, outBuf, readBuf,
+    querySet, queryResolveBuf, queryReadBuf, bindGroup, boundCausticView: causticView,
+  };
 }
 
 /** Encodes, submits, awaits, and optionally timestamps a single 1-spp compute pass. */
@@ -246,6 +255,10 @@ function buildGpuTelemetry(exec) {
 async function createPhotoExecutor({
   shaderCode = null,
   shaderUrl = DEFAULT_PATHTRACE_WGSL_URL,
+  causticShaderCode = null,
+  causticShaderUrl = undefined,
+  causticResolution = 2048,
+  causticPasses = 16,
   fetchImpl = globalThis.fetch,
   gpu = globalThis.navigator?.gpu,
   allowFallback = false,
@@ -259,9 +272,17 @@ async function createPhotoExecutor({
   const requiredFeatures = probe.hasTimestampQuery ? ["timestamp-query"] : [];
   const device = await probe.adapter.requestDevice({ requiredFeatures });
   const pipeline = await compileComputePipeline(device, wgsl);
+  const causticEngine = await createPhotoCausticEngine(device, {
+    causticShaderCode, causticShaderUrl, fetchImpl,
+  });
   return new WebGpuPhotoExecutor({
     device,
     pipeline,
+    causticEngine,
+    causticResolution: probe.adapterInfo?.isFallbackAdapter
+      ? Math.min(causticResolution, 256)
+      : causticResolution,
+    causticPasses,
     adapterInfo: probe.adapterInfo,
     hasTimestampQuery: probe.hasTimestampQuery,
     onDeviceLost,
@@ -278,6 +299,18 @@ function attachDeviceLostHandler(exec, device) {
   });
 }
 
+function destroyPhotoExecutor(exec) {
+  exec._destroying = true;
+  if (exec._frame) { destroyGpuResources(exec._frame.buffers, exec._frame.querySet); exec._frame = null; }
+  destroyGpuResources(exec._sceneBuffers);
+  exec._sceneBuffers = [];
+  exec._sceneBufs = null;
+  exec._causticEngine?.destroy?.();
+  exec._causticEngine = null;
+  try { exec._neutralCaustic?.texture?.destroy?.(); } catch { /* ignore */ }
+  try { exec.device?.destroy?.(); } catch { /* ignore */ }
+}
+
 /**
  * Reusable WebGPU compute Photo Mode executor.
  *
@@ -286,7 +319,10 @@ function attachDeviceLostHandler(exec, device) {
  * `timestamp-query` telemetry, and clean `device.lost` recovery.
  */
 export class WebGpuPhotoExecutor {
-  constructor({ device, pipeline, adapterInfo, hasTimestampQuery, onDeviceLost }) {
+  constructor({
+    device, pipeline, causticEngine = null, causticResolution = 2048,
+    causticPasses = 16, adapterInfo, hasTimestampQuery, onDeviceLost,
+  }) {
     this.device = device;
     this.pipeline = pipeline;
     this.adapterInfo = adapterInfo;
@@ -300,6 +336,12 @@ export class WebGpuPhotoExecutor {
     this._frame = null;
     this._header = null;
     this._lutOffsets = null;
+    this._causticEngine = causticEngine;
+    this._causticResolution = Math.max(16, causticResolution | 0);
+    this._causticTargetPasses = Math.max(1, causticPasses | 0);
+    this._causticFrameMat = null;
+    this._causticPassesDone = 0;
+    this._neutralCaustic = createNeutralCausticBinding(device);
     this._width = 0;
     this._height = 0;
     this._meta = null;
@@ -313,9 +355,7 @@ export class WebGpuPhotoExecutor {
   }
 
   /** Probes for WebGPU, compiles `pathtrace.wgsl`, and returns a ready executor. */
-  static create(opts = {}) {
-    return createPhotoExecutor(opts);
-  }
+  static create(opts = {}) { return createPhotoExecutor(opts); }
 
   /** Uploads a Rust-packed `WGPT` scene buffer (`Uint8Array` or `ArrayBuffer`). */
   uploadScene(sceneBytes) {
@@ -330,6 +370,15 @@ export class WebGpuPhotoExecutor {
     this._sceneBufs = sceneBufs;
     this._header = header;
     this._lutOffsets = luts;
+    this._causticFrameMat = this._causticEngine
+      ? fitCausticFrameFromWgpt(sceneBytes, header, this._causticResolution)
+      : null;
+    this._causticPassesDone = 0;
+    if (this._causticEngine && this._causticFrameMat) {
+      this._causticEngine.setSceneBuffers(sceneBufs, {
+        triCount: header.triCount, bvhNodeCount: header.bvhNodeCount,
+      });
+    }
     return header;
   }
 
@@ -344,6 +393,7 @@ export class WebGpuPhotoExecutor {
     this._height = h;
     this._meta = meta;
     this._seed = seed >>> 0;
+    this._causticPassesDone = 0;
     this.passesCompleted = 0;
     this.gpuTimeMsTotal = 0;
     this.wallTimeMsTotal = 0;
@@ -353,6 +403,7 @@ export class WebGpuPhotoExecutor {
       if (this._frame) destroyGpuResources(this._frame.buffers, this._frame.querySet);
       this._frame = createFrameResources(
         this.device, this.pipeline, this._sceneBufs, w, h, this.hasTimestampQuery,
+        this._neutralCaustic.view, this._neutralCaustic.sampler,
       );
     }
   }
@@ -364,9 +415,13 @@ export class WebGpuPhotoExecutor {
     const n = Math.max(1, count | 0);
     for (let i = 0; i < n; i++) {
       if (this.lost) throw new Error(this.lostReason || "WebGPU device lost");
+      stepPhotoCausticPass(this);
+      const activeCausticMat =
+        this._causticPassesDone > 0 && this._causticFrameMat ? this._causticFrameMat : null;
       const { raw } = buildParamsUniformBuffer({
         width: this._width, height: this._height, passIndex: this.passesCompleted,
         seed: this._seed, header: this._header, meta: this._meta, lutOffsets: this._lutOffsets,
+        causticMat: activeCausticMat,
       });
       this.device.queue.writeBuffer(this._frame.paramsBuf, 0, raw);
       const { wallMs, gpuMs } = await dispatchComputePass(
@@ -393,15 +448,11 @@ export class WebGpuPhotoExecutor {
   async readFloatImage() {
     if (this.lost) throw new Error(this.lostReason || "WebGPU device lost");
     if (!this._frame || !this._meta) throw new Error("beginFrame() must be called before readFloatImage()");
-    return readAccumFloatImage(
-      this.device, this._frame, this._width, this._height, this._meta.exposureScale ?? 1.0,
-    );
+    return readAccumFloatImage(this.device, this._frame, this._width, this._height, this._meta.exposureScale ?? 1.0);
   }
 
   /** Runs deterministic fixed-seed reference mode and returns linear float + RGBA8 outputs. */
-  async renderReference(opts) {
-    return renderReferenceFrame(this, opts);
-  }
+  async renderReference(opts) { return renderReferenceFrame(this, opts); }
 
   /** Presents the current accumulated RGBA8 frame onto a 2D canvas or context. */
   async presentToCanvas(canvasOrCtx) {
@@ -409,20 +460,8 @@ export class WebGpuPhotoExecutor {
   }
 
   /** Returns current backend and timing telemetry. */
-  telemetry() {
-    return buildGpuTelemetry(this);
-  }
+  telemetry() { return buildGpuTelemetry(this); }
 
   /** Releases all GPU buffers and destroys the device. */
-  destroy() {
-    this._destroying = true;
-    if (this._frame) {
-      destroyGpuResources(this._frame.buffers, this._frame.querySet);
-      this._frame = null;
-    }
-    destroyGpuResources(this._sceneBuffers);
-    this._sceneBuffers = [];
-    this._sceneBufs = null;
-    try { this.device?.destroy?.(); } catch { /* ignore */ }
-  }
+  destroy() { destroyPhotoExecutor(this); }
 }

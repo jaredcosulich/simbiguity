@@ -6,6 +6,8 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::aggregate_colorchecker_run",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::aggregate_against_reference",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::ohta_vs_xrite_2014_spread",
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -22,12 +24,15 @@
       "filePath": "crates/simbiguity-reference/src/colorchecker_data.rs",
       "importedBy": [
         "crates/simbiguity-reference/src/colorchecker_data.rs::COLORCHECKER_PATCHES",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::aggregate_colorchecker_run",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs::XRITE_2014_LAB_D50",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::colorchecker_patch_center",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_8band_pathtrace",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_rgb_pipeline",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::aggregate_against_reference",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::ohta_vs_xrite_2014_spread",
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -116,6 +121,27 @@
       "namedMethods": [
         "new"
       ]
+    },
+    "crates/simbiguity-reference/src/colorchecker_data.rs::__file_root__": {
+      "filePath": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs::XRITE_2014_LAB_D50"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-reference/src/colorchecker_xrite_data.rs::XRITE_2014_LAB_D50": {
+      "filePath": "crates/simbiguity-reference/src/colorchecker_xrite_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/colorchecker_data.rs::__file_root__",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::ohta_vs_xrite_2014_spread",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/colorchecker_data.rs::COLORCHECKER_PATCH_COUNT"
+      ],
+      "name": "XRITE_2014_LAB_D50"
     },
     "crates/simbiguity-reference/src/cornell_data.rs::CORNELL_CAMERA_DIR": {
       "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
@@ -224,6 +250,7 @@
       "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
       "importedBy": [
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_pipelines",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene",
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
@@ -436,6 +463,7 @@
         "crates/simbiguity-reference/src/cornell_data.rs::CornellQuad",
         "crates/simbiguity-reference/src/cornell_data.rs::CornellQuad::kind",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_pipelines",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene",
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
@@ -817,7 +845,7 @@
         "xtask/src/realism_demos.rs::RealismScore::detail_energy",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_gpu.rs::GpuScoreSummary",
         "xtask/src/realism_gpu.rs::GpuScoreSummary::detail_energy",
         "xtask/src/realism_gpu.rs::run_gpu_cmd",
@@ -919,6 +947,11 @@
       "importedBy": [
         "crates/simbiguity-reference/src/detail.rs::temporal_stability_report",
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "xtask/src/realism_demos.rs::RealismScore",
+        "xtask/src/realism_demos.rs::RealismScore::temporal_stability",
+        "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_gpu.rs::GpuCaptureResult",
         "xtask/src/realism_gpu.rs::GpuCaptureResult::temporal_stability",
         "xtask/src/realism_gpu.rs::GpuScoreSummary",
@@ -1040,10 +1073,12 @@
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs::parse",
+        "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::indirect_flip_vs_reference",
         "xtask/src/realism_tests.rs::materials_flip_vs_reference",
+        "xtask/src/realism_tests.rs::realism_scored_demo_count",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference",
         "xtask/src/sea_acceptance_tests.rs::sea_flip_vs_reference"
@@ -1071,9 +1106,11 @@
         "xtask/src/realism_demos.rs::run_cmd",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs::parse",
+        "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::indirect_flip_vs_reference",
         "xtask/src/realism_tests.rs::materials_flip_vs_reference",
+        "xtask/src/realism_tests.rs::realism_scored_demo_count",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference",
         "xtask/src/sea_acceptance_tests.rs::sea_flip_vs_reference",
@@ -1096,10 +1133,12 @@
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs",
         "xtask/src/realism_reference_cmd.rs::ReferenceArgs::parse",
+        "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::indirect_flip_vs_reference",
         "xtask/src/realism_tests.rs::materials_flip_vs_reference",
+        "xtask/src/realism_tests.rs::realism_scored_demo_count",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference",
         "xtask/src/sea_acceptance_tests.rs::sea_flip_vs_reference"
@@ -1355,6 +1394,8 @@
         "xtask/src/bake_tests.rs::bakes_add_linearly",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
         "xtask/src/bake_tests.rs::relight_matches_rebake",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
+        "xtask/src/caustics_tests.rs::photo_caustic_matches_brute_force_light_tracer",
         "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_breakdown.rs::analyze_scene",
         "xtask/src/realism_breakdown.rs::breakdown_cmd",
@@ -1363,16 +1404,19 @@
         "xtask/src/realism_breakdown.rs::print_breakdown_report",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_demos.rs::write_demo_images",
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_gpu.rs::score_gpu_vs_cpu_model",
         "xtask/src/realism_gpu.rs::score_gpu_vs_reference",
         "xtask/src/realism_reference_cmd.rs::reference_cmd",
+        "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::clouds_flip_vs_reference",
         "xtask/src/realism_tests.rs::error_breakdown_recorded",
+        "xtask/src/realism_tests.rs::every_3d_demo_has_a_realism_floor",
         "xtask/src/realism_tests.rs::extended_realism_floor_metrics_parse_and_enforce_limits",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::flagship_reference_has_converged",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::flip_black_vs_white_is_one",
@@ -1394,6 +1438,7 @@
         "xtask/src/realism_tests.rs::realism_gpu_frame_matches_cpu_model",
         "xtask/src/realism_tests.rs::realism_scores_every_flagship_demo",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/realism_tests.rs::world_hillside_vs_landscape_flip",
         "xtask/src/taa_acceptance_tests.rs::upscaled_67pct_vs_native_flip",
         "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
         "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
@@ -1414,6 +1459,7 @@
       "importedBy": [
         "crates/simbiguity-reference/src/flip.rs::flip",
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_tests.rs::flip_edge_shift_detects_spatial_feature_error"
@@ -1502,6 +1548,8 @@
       "importedBy": [
         "crates/simbiguity-reference/src/flip.rs::to_ycxcz_planes",
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::linear_luminance",
         "crates/simbiguity-reference/src/render/shade.rs::compute_texture_means",
         "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_breakdown.rs::build_setting_breakdown",
@@ -1583,12 +1631,33 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::XriteColorCheckerReport",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellBoxReport",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellColorBleed",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellRegionResult",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::cornell_camera_ray",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box"
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_BULB_HEIGHT_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_DISTANCE_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_EXPECTED_CUTOFF_DROP_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LampWallReport",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::build_lamp_wall_scene",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::evaluate_lamp_wall",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::lamp_wall_camera",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::LOG_RMSE_EPS",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::MeasuredBrdfReport",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::delta_e_at_45_0",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_model_grid",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::grid_log_rmse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::in_plane_dir",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::peak_outgoing_angle_deg",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::score_material_against_measured",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_ggx_material"
       ],
       "name": "__file_root__"
     },
@@ -1615,7 +1684,8 @@
     "crates/simbiguity-reference/src/ground_truth.rs::linear_rgb_to_lab": {
       "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::score_cornell_regions"
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::score_cornell_regions",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs::Xyz",
@@ -1633,7 +1703,9 @@
         "crates/simbiguity-reference/src/ground_truth.rs::linear_rgb_to_lab",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_8band_pathtrace",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_rgb_pipeline",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::score_cornell_regions"
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::score_cornell_regions",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::delta_e_at_45_0"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs::Xyz",
@@ -1661,6 +1733,10 @@
       "filePath": "crates/simbiguity-reference/src/image.rs",
       "importedBy": [
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::match_exposure",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "xtask/src/photo_pairs.rs::capture_demo_gpu_pair",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
         "xtask/src/realism_gpu.rs::GpuCaptureResult",
         "xtask/src/realism_gpu.rs::GpuCaptureResult::hdr_float",
         "xtask/src/realism_gpu.rs::capture_demo_gpu",
@@ -1913,10 +1989,26 @@
         "crates/simbiguity-reference/src/image.rs::FloatImage::to_srgb_tonemapped",
         "crates/simbiguity-reference/src/image.rs::colorize_heatmap",
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::match_exposure",
+        "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb",
         "crates/simbiguity-reference/src/render.rs::render_live",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
         "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
+        "xtask/src/caustics_tests.rs::photo_caustic_matches_brute_force_light_tracer",
+        "xtask/src/caustics_tests.rs::render_brute_force_sun_light_trace",
+        "xtask/src/photo_pairs.rs::capture_demo_gpu_pair",
+        "xtask/src/photo_pairs.rs::decode_photo_bytes",
+        "xtask/src/photo_pairs.rs::image_to_rgb_top_down",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs.rs::prepare_shipped_rgb",
         "xtask/src/realism_breakdown.rs::BreakdownImages",
         "xtask/src/realism_breakdown.rs::BreakdownImages::direct_live",
         "xtask/src/realism_breakdown.rs::BreakdownImages::direct_ref",
@@ -1938,6 +2030,7 @@
         "xtask/src/realism_checks.rs::crushed_fraction",
         "xtask/src/realism_checks.rs::luminance_stats",
         "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_demos.rs::write_demo_images",
         "xtask/src/realism_gpu.rs::GpuCaptureResult",
         "xtask/src/realism_gpu.rs::GpuCaptureResult::still_frames",
@@ -1946,8 +2039,10 @@
         "xtask/src/realism_gpu.rs::render_webgpu_reference_image",
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_gpu.rs::score_gpu_vs_reference",
-        "xtask/src/realism_image.rs::__file_root__",
+        "xtask/src/realism_image.rs::blur_rgb_image",
+        "xtask/src/realism_image.rs::capture_image_hash",
         "xtask/src/realism_plausibility.rs::evaluate_cg_plausibility",
+        "xtask/src/realism_tests.rs::blurred_demo_fails_realism_floor",
         "xtask/src/realism_tests.rs::clipped_fraction_of_half_white_image",
         "xtask/src/realism_tests.rs::crushed_fraction_counts_near_black_pixels",
         "xtask/src/realism_tests.rs::flip_black_vs_white_is_one",
@@ -1964,6 +2059,8 @@
         "xtask/src/realism_tests.rs::twinkle_metrics_detects_flickering_spikes_and_ignores_steady_frames",
         "xtask/src/realism_twinkle.rs::compute_twinkle_metrics",
         "xtask/src/sea_acceptance_tests.rs::band_temporal_stability",
+        "xtask/src/taa_acceptance_tests.rs::flagship_walk_sharpness_ratio",
+        "xtask/src/taa_acceptance_tests.rs::laplacian_variance",
         "xtask/src/taa_acceptance_tests.rs::linear_to_rgb_image",
         "xtask/src/taa_acceptance_tests.rs::render_accumulated_scene",
         "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
@@ -2183,7 +2280,7 @@
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
         "xtask/src/bake.rs::score_and_write_compare",
         "xtask/src/realism_breakdown.rs::analyze_scene",
-        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_image.rs::__file_root__",
         "xtask/src/realism_reference_cmd.rs::reference_cmd",
@@ -2283,6 +2380,7 @@
         "crates/simbiguity-reference/src/colorchecker_data.rs::COLORCHECKER_PATCHES",
         "crates/simbiguity-reference/src/colorchecker_data.rs::COLORCHECKER_PATCH_COUNT",
         "crates/simbiguity-reference/src/colorchecker_data.rs::ColorCheckerPatch",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs::XRITE_2014_LAB_D50",
         "crates/simbiguity-reference/src/cornell_data.rs::CORNELL_CAMERA_DIR",
         "crates/simbiguity-reference/src/cornell_data.rs::CORNELL_CAMERA_EYE_M",
         "crates/simbiguity-reference/src/cornell_data.rs::CORNELL_CAMERA_FOCAL_M",
@@ -2333,26 +2431,816 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::XriteColorCheckerReport",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellBoxReport",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellColorBleed",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellRegionResult",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::cornell_camera_ray",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_BULB_HEIGHT_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_DISTANCE_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LAMP_WALL_EXPECTED_CUTOFF_DROP_M",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::LampWallReport",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::build_lamp_wall_scene",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::evaluate_lamp_wall",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::lamp_wall_camera",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::LOG_RMSE_EPS",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::MeasuredBrdfReport",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::delta_e_at_45_0",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_model_grid",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::grid_log_rmse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::in_plane_dir",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::peak_outgoing_angle_deg",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::score_material_against_measured",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_ggx_material",
         "crates/simbiguity-reference/src/image.rs::FLOAT_IMAGE_MAGIC",
         "crates/simbiguity-reference/src/image.rs::FloatImage",
         "crates/simbiguity-reference/src/image.rs::RgbImage",
         "crates/simbiguity-reference/src/image.rs::colorize_heatmap",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDFS",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDF_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_PPD",
+        "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_WIDTH",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BINS",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BIN_WIDTH",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_MIN",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::log_lum_emd",
+        "crates/simbiguity-reference/src/photo_match.rs::match_exposure",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb",
         "crates/simbiguity-reference/src/render.rs::GBuffer",
         "crates/simbiguity-reference/src/render.rs::GBufferPixel",
         "crates/simbiguity-reference/src/render.rs::render_live",
         "crates/simbiguity-reference/src/render.rs::render_live_linear",
         "crates/simbiguity-reference/src/render.rs::trace_live_ray_linear",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::scene_cache_hash"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDFS": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDF_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf",
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs::ILM_L3_37_DARK_GREEN",
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs::LAIKA_CEILING_PAINT",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs::CC_IBIZA_SUNSET",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs::SATIN_WHITE"
+      ],
+      "name": "MEASURED_BRDFS"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDF_COUNT": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDFS",
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+      ],
+      "imports": [],
+      "name": "MEASURED_BRDF_COUNT"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_model_grid",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::grid_log_rmse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_h",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_l",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_v",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::new",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::x5",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::channel_sse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::eval_rm_candidate",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_channel_color",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_ggx_material",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::rgb",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_i_deg"
+      ],
+      "imports": [],
+      "name": "MEASURED_THETA_I_COUNT"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_model_grid",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::grid_log_rmse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::peak_outgoing_angle_deg",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_h",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_l",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::n_dot_v",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::new",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::GridGeom::x5",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::channel_sse",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::eval_rm_candidate",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_channel_color",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_ggx_material",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::rgb",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_o_deg"
+      ],
+      "imports": [],
+      "name": "MEASURED_THETA_O_COUNT"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::score_material_against_measured",
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDFS"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::category",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::label",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::licence",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::name",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::rgb",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::sha256",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::source_url",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_i_deg",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_o_deg"
+      ],
+      "name": "MeasuredBrdf"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::category": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::category"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::label": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::label"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::licence": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::licence"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::name": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::name"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::rgb": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT"
+      ],
+      "name": "MeasuredBrdf::rgb"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::sha256": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::sha256"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::source_url": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [],
+      "name": "MeasuredBrdf::source_url"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_i_deg": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_I_COUNT"
+      ],
+      "name": "MeasuredBrdf::theta_i_deg"
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf::theta_o_deg": {
+      "filePath": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MeasuredBrdf"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_THETA_O_COUNT"
+      ],
+      "name": "MeasuredBrdf::theta_o_deg"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::ColourStats": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::colourfulness",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_hist",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_std",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::mean_lab"
+      ],
+      "name": "ColourStats"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::ColourStats::colourfulness": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "ColourStats::colourfulness"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_hist": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "ColourStats::log_lum_hist"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_std": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "ColourStats::log_lum_std"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::ColourStats::mean_lab": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "ColourStats::mean_lab"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::D65_SRGB_WHITE": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/cie.rs::Xyz"
+      ],
+      "name": "D65_SRGB_WHITE",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_PPD": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "GLANCE_FLIP_PPD"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_WIDTH": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "GLANCE_FLIP_WIDTH"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BINS": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats"
+      ],
+      "imports": [],
+      "name": "LOG_LUM_BINS"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BIN_WIDTH": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::log_lum_emd"
+      ],
+      "imports": [],
+      "name": "LOG_LUM_BIN_WIDTH"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_MIN": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats"
+      ],
+      "imports": [],
+      "name": "LOG_LUM_MIN"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::MIN_LINEAR_Y": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance"
+      ],
+      "imports": [],
+      "name": "MIN_LINEAR_Y"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::cast_ab",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::colourfulness_ratio",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::contrast_ratio",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::delta_e_mean",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::flip_glance",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::hist_emd",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops"
+      ],
+      "name": "PhotoPairScore"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::cast_ab": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::cast_ab"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::colourfulness_ratio": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::colourfulness_ratio"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::contrast_ratio": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::contrast_ratio"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::delta_e_mean": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::delta_e_mean"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::exposure_gap_stops": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops"
+      ],
+      "name": "PhotoPairScore::exposure_gap_stops"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::flip_glance": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::flip_glance"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::hist_emd": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [],
+      "name": "PhotoPairScore::hist_emd"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::__file_root__": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::colour_stats": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-reference/src/flip.rs::srgb_to_linear",
+        "crates/simbiguity-reference/src/ground_truth.rs::linear_rgb_to_lab",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::colourfulness",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_hist",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_std",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::mean_lab",
+        "crates/simbiguity-reference/src/photo_match.rs::D65_SRGB_WHITE",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BINS",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BIN_WIDTH",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_MIN",
+        "crates/simbiguity-reference/src/photo_match.rs::MIN_LINEAR_Y",
+        "crates/simbiguity-reference/src/photo_match.rs::log2",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect"
+      ],
+      "name": "colour_stats",
+      "namedMethods": [
+        "clamp_bounds",
+        "get",
+        "is_empty",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::log2",
+        "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect"
+      ],
+      "name": "exposure_gap_stops"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::linear_luminance": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::srgb_to_linear"
+      ],
+      "name": "linear_luminance"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::log2": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "log2"
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::log_lum_emd": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-reference/src/photo_match.rs::LOG_LUM_BIN_WIDTH"
+      ],
+      "name": "log_lum_emd",
+      "namedMethods": [
+        "len",
+        "min"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::match_exposure": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-reference/src/image.rs::FloatImage",
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "match_exposure",
+      "namedMethods": [
+        "clone",
+        "from",
+        "is_finite",
+        "to_srgb_tonemapped"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match.rs::MIN_LINEAR_Y",
+        "crates/simbiguity-reference/src/photo_match.rs::linear_luminance",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect"
+      ],
+      "name": "region_median_luminance",
+      "namedMethods": [
+        "clamp_bounds",
+        "get",
+        "is_empty",
+        "len",
+        "max",
+        "push",
+        "sort_by",
+        "total_cmp",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs::score_pair": {
+      "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/difference.rs::Lab",
+        "crates/simbiguity-colour/src/difference.rs::delta_e_2000",
+        "crates/simbiguity-reference/src/flip.rs::flip_with_ppd",
+        "crates/simbiguity-reference/src/image.rs::FloatImage",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::colourfulness",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_hist",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::log_lum_std",
+        "crates/simbiguity-reference/src/photo_match.rs::ColourStats::mean_lab",
+        "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_PPD",
+        "crates/simbiguity-reference/src/photo_match.rs::GLANCE_FLIP_WIDTH",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::cast_ab",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::colourfulness_ratio",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::contrast_ratio",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::delta_e_mean",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::flip_glance",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore::hist_emd",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::log_lum_emd",
+        "crates/simbiguity-reference/src/photo_match.rs::match_exposure",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb"
+      ],
+      "name": "score_pair",
+      "namedMethods": [
+        "from",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::colour_stats",
+        "crates/simbiguity-reference/src/photo_match.rs::exposure_gap_stops",
+        "crates/simbiguity-reference/src/photo_match.rs::region_median_luminance",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs.rs::prepare_shipped_rgb"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y"
+      ],
+      "name": "Rect"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y"
+      ],
+      "inherentMethod": true,
+      "name": "Rect::clamp_bounds",
+      "namedMethods": [
+        "min",
+        "saturating_add"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y"
+      ],
+      "inherentMethod": true,
+      "name": "Rect::from_normalized",
+      "namedMethods": [
+        "clamp",
+        "from",
+        "max",
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y"
+      ],
+      "inherentMethod": true,
+      "name": "Rect::full"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb"
+      ],
+      "imports": [],
+      "name": "Rect::height"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb"
+      ],
+      "imports": [],
+      "name": "Rect::width"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb"
+      ],
+      "imports": [],
+      "name": "Rect::x"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::from_normalized",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::full",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb"
+      ],
+      "imports": [],
+      "name": "Rect::y"
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::__file_root__",
+        "xtask/src/photo_pairs.rs::prepare_shipped_rgb"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::clamp_bounds",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::x",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::y"
+      ],
+      "name": "crop_rgb",
+      "namedMethods": [
+        "clamp_bounds",
+        "copied",
+        "get",
+        "push",
+        "saturating_sub",
+        "solid",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb": {
+      "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs.rs::prepare_shipped_rgb"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::height",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect::width"
+      ],
+      "name": "resize_rgb",
+      "namedMethods": [
+        "clamp",
+        "clone",
+        "copied",
+        "get",
+        "is_empty",
+        "max",
+        "min",
+        "push",
+        "solid",
+        "unwrap_or",
+        "with_capacity"
+      ]
     },
     "crates/simbiguity-reference/src/render.rs::CameraRayGen": {
       "filePath": "crates/simbiguity-reference/src/render.rs",
@@ -2677,6 +3565,7 @@
       "inherentMethod": true,
       "name": "LiveRenderContext::trace_gbuffer",
       "namedMethods": [
+        "base_material_index",
         "copied",
         "get",
         "intersect",
@@ -2744,6 +3633,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::scene_cache_hash"
       ],
@@ -2855,16 +3745,19 @@
         "xtask/src/bake_tests.rs::bakes_add_linearly",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
         "xtask/src/bake_tests.rs::relight_matches_rebake",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
         "xtask/src/realism_breakdown.rs::analyze_scene",
-        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_gpu.rs::score_gpu_vs_cpu_model",
         "xtask/src/realism_reference_cmd.rs::reference_cmd",
         "xtask/src/realism_render.rs::__file_root__",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::flip_values_unchanged_after_move",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow",
         "xtask/src/realism_tests.rs::realism_gpu_frame_matches_cpu_model",
         "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit",
+        "xtask/src/realism_tests.rs::world_hillside_vs_landscape_flip",
         "xtask/src/realism_twinkle.rs::twinkle_cmd",
         "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
         "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment"
@@ -2901,6 +3794,7 @@
     "crates/simbiguity-reference/src/render.rs::render_live_linear": {
       "filePath": "crates/simbiguity-reference/src/render.rs",
       "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::evaluate_lamp_wall",
         "crates/simbiguity-reference/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2963,20 +3857,44 @@
         "crates/simbiguity-reference/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
-        "crates/simbiguity-colour/src/spectrum.rs"
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs"
       ],
       "namedMethods": [
         "approx_constant"
+      ]
+    },
+    "crates/simbiguity-reference/src/colorchecker_xrite_data.rs": {
+      "declaredBy": [
+        "crates/simbiguity-reference/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/colorchecker_data.rs",
+        "crates/simbiguity-reference/src/colorchecker_data.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/colorchecker_data.rs"
       ]
     },
     "crates/simbiguity-reference/src/cornell_data.rs": {
@@ -3059,6 +3977,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
         "xtask/src/realism_gpu.rs",
         "xtask/src/realism_gpu.rs",
         "xtask/src/realism_gpu_args.rs",
@@ -3094,6 +4013,8 @@
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
         "crates/simbiguity-reference/src/render/ibl_tests.rs",
         "crates/simbiguity-reference/src/render/shade.rs",
         "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
@@ -3108,6 +4029,7 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
+        "xtask/src/caustics_tests.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
@@ -3161,15 +4083,22 @@
       ],
       "declaresModules": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs"
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/lib.rs"
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/photo_match.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs",
@@ -3183,13 +4112,38 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs"
       ]
     },
     "crates/simbiguity-reference/src/image.rs": {
@@ -3204,10 +4158,16 @@
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bake.rs",
+        "xtask/src/caustics_tests.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_passes.rs",
@@ -3240,11 +4200,15 @@
     "crates/simbiguity-reference/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-reference/src/colorchecker_data.rs",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs",
         "crates/simbiguity-reference/src/cornell_data.rs",
         "crates/simbiguity-reference/src/detail.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/ground_truth.rs",
         "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
         "crates/simbiguity-reference/src/render.rs"
       ],
       "importedBy": [
@@ -3259,6 +4223,8 @@
         "crates/simbiguity-reference/src/colorchecker_data.rs",
         "crates/simbiguity-reference/src/colorchecker_data.rs",
         "crates/simbiguity-reference/src/colorchecker_data.rs",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs",
+        "crates/simbiguity-reference/src/colorchecker_xrite_data.rs",
         "crates/simbiguity-reference/src/cornell_data.rs",
         "crates/simbiguity-reference/src/cornell_data.rs",
         "crates/simbiguity-reference/src/cornell_data.rs",
@@ -3313,23 +4279,68 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs"
@@ -3339,6 +4350,102 @@
         "panic",
         "unreachable",
         "unwrap_used"
+      ]
+    },
+    "crates/simbiguity-reference/src/measured_brdf_data.rs": {
+      "declaredBy": [
+        "crates/simbiguity-reference/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "xtask/src/realism_ground_truth.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/dielectric_matte.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data/metallic_satin.rs"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match.rs": {
+      "declaredBy": [
+        "crates/simbiguity-reference/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/cie.rs",
+        "crates/simbiguity-colour/src/difference.rs",
+        "crates/simbiguity-colour/src/difference.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/ground_truth.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs"
+      ]
+    },
+    "crates/simbiguity-reference/src/photo_match_ops.rs": {
+      "declaredBy": [
+        "crates/simbiguity-reference/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-reference/src/image.rs"
       ]
     },
     "crates/simbiguity-reference/src/render.rs": {
@@ -3355,6 +4462,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
@@ -3364,6 +4472,7 @@
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake_tests.rs",
+        "xtask/src/caustics_tests.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_checks.rs",
@@ -3387,6 +4496,7 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render/ao.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-reference/src/render/cache.rs",

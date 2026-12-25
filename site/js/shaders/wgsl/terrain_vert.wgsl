@@ -14,6 +14,7 @@ struct VsOut {
   @location(3) v_tangent: vec4<f32>,
   @location(4) v_tint: vec4<f32>,
   @location(5) v_uv2: vec2<f32>,
+  @location(6) v_wear: vec4<f32>,
 };
 
 fn mod_pos(a: i32, m: i32) -> i32 {
@@ -166,6 +167,7 @@ fn vs_main(in: VsIn) -> VsOut {
     out.v_tint = vec4<f32>(col, 1.0);
     out.v_uv2 = vec2<f32>(-1.0);
   }
+  out.v_wear = vec4<f32>(0.0);
   out.pos = gl_clip_to_wgpu(u.u_viewProj * vec4<f32>(world, 1.0));
   return out;
 }

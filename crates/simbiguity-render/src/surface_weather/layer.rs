@@ -39,6 +39,21 @@ pub struct WeatheredSurface {
     pub wetness: f64,
 }
 
+#[inline(never)]
+fn blend_rgb(dst: &mut [f64; 3], src: [f64; 3], t: f64) {
+    for c in 0..3 {
+        dst[c] += (src[c] - dst[c]) * t;
+    }
+}
+
+#[inline(never)]
+fn apply_dielectric_cover(s: &mut WeatheredSurface, target_r: f64, target_ior: f64, mask: f64) {
+    s.roughness += (target_r - s.roughness) * mask;
+    s.metallic *= 1.0 - mask;
+    s.ior += (target_ior - s.ior) * mask;
+    s.clearcoat *= 1.0 - mask;
+}
+
 fn apply_dust_and_grime(
     s: &mut WeatheredSurface,
     n_geom: Vec3,
@@ -56,12 +71,8 @@ fn apply_dust_and_grime(
     let dust_mask =
         SurfaceWeather::clamp_range(dust_level * (ledge * wash + crevice * 0.75), 0.0, 0.72);
     let grime_mask = SurfaceWeather::clamp_range(dust_level * crevice * 0.85, 0.0, 0.65);
-    let dust_col = [0.36, 0.33, 0.28];
-    let grime_col = [0.10, 0.095, 0.085];
-    for c in 0..3 {
-        s.albedo[c] += (dust_col[c] - s.albedo[c]) * dust_mask;
-        s.albedo[c] += (grime_col[c] - s.albedo[c]) * grime_mask;
-    }
+    blend_rgb(&mut s.albedo, [0.36, 0.33, 0.28], dust_mask);
+    blend_rgb(&mut s.albedo, [0.10, 0.095, 0.085], grime_mask);
     let cover = dust_mask.max(grime_mask);
     s.roughness += (0.94 - s.roughness) * cover;
     s.metallic *= 1.0 - cover;
@@ -77,13 +88,8 @@ fn apply_snow_layer(s: &mut WeatheredSurface, n_geom: Vec3, exp_f: f64, weather:
     let s_alb = SurfaceWeather::clamp_range(weather.snow_albedo, 0.50, 0.95);
     let snow_col = [s_alb * 0.96, s_alb * 0.99, (s_alb * 1.03).min(0.97)];
     let snow_rough = 0.68 + (0.84 - 0.68) * SurfaceWeather::clamp_unit((s_alb - 0.50) / 0.35);
-    for (dst, &src) in s.albedo.iter_mut().zip(&snow_col) {
-        *dst += (src - *dst) * snow_cov;
-    }
-    s.roughness += (snow_rough - s.roughness) * snow_cov;
-    s.metallic *= 1.0 - snow_cov;
-    s.ior += (1.309 - s.ior) * snow_cov;
-    s.clearcoat *= 1.0 - snow_cov;
+    blend_rgb(&mut s.albedo, snow_col, snow_cov);
+    apply_dielectric_cover(s, snow_rough, 1.309, snow_cov);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -103,11 +109,7 @@ fn evaluate_surface_weather_core(
     mat: &MaterialWeather,
 ) -> WeatheredSurface {
     let mut out = WeatheredSurface {
-        albedo: [
-            SurfaceWeather::clamp_unit(base_albedo[0]),
-            SurfaceWeather::clamp_unit(base_albedo[1]),
-            SurfaceWeather::clamp_unit(base_albedo[2]),
-        ],
+        albedo: base_albedo.map(SurfaceWeather::clamp_unit),
         roughness: SurfaceWeather::clamp_range(base_roughness, MIN_ROUGHNESS, 1.0),
         metallic: SurfaceWeather::clamp_unit(base_metallic),
         ior: base_ior.max(1.0),
@@ -170,10 +172,7 @@ fn evaluate_surface_weather_core(
         for c in &mut out.albedo {
             *c *= absorb;
         }
-        out.roughness += (PUDDLE_ROUGHNESS - out.roughness) * puddle_mask;
-        out.metallic *= 1.0 - puddle_mask;
-        out.ior += (WATER_IOR - out.ior) * puddle_mask;
-        out.clearcoat *= 1.0 - puddle_mask;
+        apply_dielectric_cover(&mut out, PUDDLE_ROUGHNESS, WATER_IOR, puddle_mask);
     }
 
     // 4. Snow settling strictly on upward-facing surfaces (never walls/undersides).

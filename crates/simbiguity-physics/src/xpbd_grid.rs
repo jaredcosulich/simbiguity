@@ -12,6 +12,7 @@ use crate::cloth::ClothMaterial;
 use crate::error::PhysicsError;
 use crate::xpbd::{ConstraintBatches, ConstraintKind, DistanceConstraint};
 
+#[inline(never)]
 fn push_link(
     out: &mut Vec<DistanceConstraint>,
     positions: &[Vec3],
@@ -25,6 +26,7 @@ fn push_link(
     Ok(())
 }
 
+#[inline(never)]
 fn push_range(ranges: &mut Vec<(usize, usize)>, start: usize, end: usize) {
     if end > start {
         ranges.push((start, end));
@@ -41,78 +43,74 @@ fn add_stretch_and_shear(
 ) -> Result<(), PhysicsError> {
     let nx = columns + 1;
     let ny = rows + 1;
-    let idx = |i: usize, j: usize| j * nx + i;
-
-    // Vertical stretch: j even, then j odd (contiguous along i).
-    for parity in 0..2 {
-        let start = out.len();
-        for j in (parity..rows).step_by(2) {
-            for i in 0..nx {
-                push_link(
-                    out,
-                    positions,
-                    idx(i, j),
-                    idx(i, j + 1),
-                    material.stretch,
-                    ConstraintKind::Stretch,
-                )?;
+    // (j_max, j_step, i_max, i_step, da_i, db_i, db_j, compliance, kind)
+    let specs = [
+        (
+            rows,
+            2,
+            nx,
+            1,
+            0,
+            0,
+            1,
+            material.stretch,
+            ConstraintKind::Stretch,
+        ),
+        (
+            rows,
+            2,
+            columns,
+            1,
+            0,
+            1,
+            1,
+            material.shear,
+            ConstraintKind::Shear,
+        ),
+        (
+            rows,
+            2,
+            columns,
+            1,
+            1,
+            0,
+            1,
+            material.shear,
+            ConstraintKind::Shear,
+        ),
+        (
+            ny,
+            1,
+            columns,
+            2,
+            0,
+            1,
+            0,
+            material.stretch,
+            ConstraintKind::Stretch,
+        ),
+    ];
+    for (j_max, j_step, i_max, i_step, da_i, db_i, db_j, comp, kind) in specs {
+        for parity in 0..2 {
+            let start = out.len();
+            let mut j = if j_step == 2 { parity } else { 0 };
+            while j < j_max {
+                let mut i = if i_step == 2 { parity } else { 0 };
+                while i < i_max {
+                    push_link(
+                        out,
+                        positions,
+                        j * nx + i + da_i,
+                        (j + db_j) * nx + i + db_i,
+                        comp,
+                        kind,
+                    )?;
+                    i += i_step;
+                }
+                j += j_step;
             }
+            push_range(ranges, start, out.len());
         }
-        push_range(ranges, start, out.len());
-    }
-
-    // Shear down (i, j) -> (i+1, j+1): j even, then j odd (contiguous).
-    for parity in 0..2 {
-        let start = out.len();
-        for j in (parity..rows).step_by(2) {
-            for i in 0..columns {
-                push_link(
-                    out,
-                    positions,
-                    idx(i, j),
-                    idx(i + 1, j + 1),
-                    material.shear,
-                    ConstraintKind::Shear,
-                )?;
-            }
-        }
-        push_range(ranges, start, out.len());
-    }
-
-    // Shear up (i+1, j) -> (i, j+1): j even, then j odd (contiguous).
-    for parity in 0..2 {
-        let start = out.len();
-        for j in (parity..rows).step_by(2) {
-            for i in 0..columns {
-                push_link(
-                    out,
-                    positions,
-                    idx(i + 1, j),
-                    idx(i, j + 1),
-                    material.shear,
-                    ConstraintKind::Shear,
-                )?;
-            }
-        }
-        push_range(ranges, start, out.len());
-    }
-
-    // Horizontal stretch (i, j) -> (i+1, j): i even, then i odd.
-    for parity in 0..2 {
-        let start = out.len();
-        for j in 0..ny {
-            for i in (parity..columns).step_by(2) {
-                push_link(
-                    out,
-                    positions,
-                    idx(i, j),
-                    idx(i + 1, j),
-                    material.stretch,
-                    ConstraintKind::Stretch,
-                )?;
-            }
-        }
-        push_range(ranges, start, out.len());
     }
     Ok(())
 }
@@ -187,6 +185,8 @@ fn add_bend(
 
 /// Builds a grid's stretch, shear, and bend constraints already partitioned
 /// into 12 vertex-disjoint, kind-uniform colour batches.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_grid_batches(
     positions: &[Vec3],
     columns: usize,

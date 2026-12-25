@@ -5,30 +5,33 @@
 //! Exports (`render_materials_*`) follow the same rules as the circuit view: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
+mod spectroscope;
 mod view;
+pub use spectroscope::{
+    render_glass_min_deviation_deg, render_materials_measured_deviation_deg,
+    render_materials_set_photo_readback, render_materials_set_probe_wavelength,
+};
 pub use view::MaterialsView;
 
-use std::cell::RefCell;
+use std::boxed::Box;
 use std::string::String;
-use std::vec::Vec;
 
-use simbiguity_render::commands::LIGHT_STRIDE;
-use simbiguity_render::trace::{
-    pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
-};
-use simbiguity_render::{CommandBuffer, DecodeError, Texture, TraceScene, MAX_LIGHTS};
+use simbiguity_render::commands::{LIGHT_STRIDE, MAGIC, VERSION};
+use simbiguity_render::trace::{pack_trace_scene, SpectralMode};
+use simbiguity_render::{CommandBuffer, DecodeError, TraceScene, MAX_LIGHTS};
 
 pub use crate::materials_scene::{
     aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene,
-    clearcoat_scene, marble_bust_scene, materials_scene, metal_temper_scene, metals_scene,
-    milk_vs_water_scene, mis_scene, multiscatter_scene, photo_preset_scene,
-    photo_preset_scene_with_glass, sheen_scene, sky_brass_scene, sky_scene, thin_film_scene,
+    clearcoat_scene, glass_min_deviation_deg, marble_bust_scene, materials_scene,
+    measured_deviation_deg_from_rgb, metal_temper_scene, metals_scene, milk_vs_water_scene,
+    mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene,
+    sky_brass_scene, sky_scene, spectroscope_camera, spectroscope_scene, thin_film_scene,
     DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT,
     DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE,
     PRESET_CANDLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_MATERIALS,
     PRESET_METALS, PRESET_MILK, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN,
-    PRESET_SKY, PRESET_SKY_BRASS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM,
-    PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
+    PRESET_SKY, PRESET_SKY_BRASS, PRESET_SPECTROSCOPE, PRESET_TARNISH, PRESET_TEMPER,
+    PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
 };
 use crate::status::{fail, ERR_INDEX, OK};
 
@@ -38,13 +41,47 @@ pub const ERR_TOO_MANY_LIGHTS: i32 = -6;
 /// Values `render_materials_readouts` reports, in order.
 pub const MAT_READOUT_COUNT: usize = 5;
 
+/// Validates a `SetLights`-only command buffer wire encoding without pulling
+/// the full multi-opcode command decoder into `simbiguity-render-wasm`.
+fn decode_lights_buffer(words: &[u32]) -> Result<usize, DecodeError> {
+    if words.len() < 2 {
+        return Err(DecodeError::MissingHeader);
+    }
+    if words[0] != MAGIC {
+        return Err(DecodeError::BadMagic(words[0]));
+    }
+    if words[1] != VERSION {
+        return Err(DecodeError::UnsupportedVersion(words[1]));
+    }
+    let mut i = 2;
+    let mut count = 0;
+    while i < words.len() {
+        let (op, len) = (words[i] & 0xff, (words[i] >> 8) as usize);
+        let p = words
+            .get(i + 1..i + 1 + len)
+            .ok_or(DecodeError::Truncated)?;
+        if op != 13 {
+            return Err(DecodeError::UnknownOp { op, at: i });
+        }
+        if p.len() % LIGHT_STRIDE != 0 {
+            return Err(DecodeError::BadLength { op, at: i });
+        }
+        count = p.len() / LIGHT_STRIDE;
+        if count > MAX_LIGHTS {
+            return Err(DecodeError::TooManyLights { count, at: i });
+        }
+        i += 1 + len;
+    }
+    Ok(count)
+}
+
 /// Encodes a `SetLights` command with `n` lights and decodes it again, the
 /// way any backend would: `OK` up to [`MAX_LIGHTS`], otherwise
 /// [`ERR_TOO_MANY_LIGHTS`] with the decoder's reason as the last error.
 pub fn check_lights(n: u32) -> i32 {
     let mut b = CommandBuffer::new();
     b.push_lights(core::iter::repeat([0.0; LIGHT_STRIDE]).take(n as usize));
-    match CommandBuffer::decode(b.words()) {
+    match decode_lights_buffer(b.words()) {
         Ok(_) => OK,
         Err(e) => fail(ERR_TOO_MANY_LIGHTS, light_refusal(&e)),
     }
@@ -84,10 +121,36 @@ pub fn light_refusal(e: &DecodeError) -> String {
 /// A live view and the readouts buffer `render_materials_readouts` fills for it.
 type Slot = (MaterialsView, [f64; MAT_READOUT_COUNT]);
 
-thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
+impl crate::status::BridgeSlot for Slot {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> Option<&mut simbiguity_render::OrbitCamera> {
+        Some(&mut self.0.camera)
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        MAT_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
 }
 
+thread_local! {
+    static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("materials") };
+}
+
+#[cfg(test)]
 fn with(
     h: u32,
     mut f: impl FnMut(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32,
@@ -100,16 +163,12 @@ fn with_dyn(
     h: u32,
     f: &mut dyn FnMut(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
             Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("materials", h),
-        }
+            None => OK,
+        },
+        None => crate::status::ERR_HANDLE,
     })
 }
 
@@ -134,29 +193,31 @@ fn with_f64_fn(h: u32, a: f64, f: fn(&mut MaterialsView, f64) -> i32) -> i32 {
 }
 
 #[inline(never)]
+fn with_f64_out(h: u32, fallback: f64, f: fn(&MaterialsView) -> f64) -> f64 {
+    let mut out = fallback;
+    let status = with_dyn(h, &mut |v, _| {
+        out = f(v);
+        OK
+    });
+    if status < 0 {
+        fallback
+    } else {
+        out
+    }
+}
+
+#[inline(never)]
 fn with_ptr_fn(
     h: u32,
     f: fn(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> *const (),
 ) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_tex_ptr(h: u32, i: u32, f: fn(&Texture) -> *const ()) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => {
-            ptr = f(t);
-            OK
-        }
-        None => crate::status::fail_index("texture", i),
-    });
-    ptr
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r),
+            None => core::ptr::null(),
+        },
+        None => core::ptr::null(),
+    })
 }
 
 /// Builds a materials scene: bulb `distance` m above the spheres, `lights`
@@ -165,74 +226,53 @@ fn with_tex_ptr(h: u32, i: u32, f: fn(&Texture) -> *const ()) -> *const () {
 #[no_mangle]
 pub extern "C" fn render_materials_new(distance: f64, lights: u32) -> u32 {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             MaterialsView::new(distance, lights),
             [0.0; MAT_READOUT_COUNT],
-        )));
-        t.len() as u32
-    })
+        )))
+    }) as u32
 }
 
 /// Frees a materials view.
 #[no_mangle]
 pub extern "C" fn render_materials_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("materials", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_materials_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_u32_2_fn(h, width, height, |v, w, ht| v.encode(w, ht).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Address of the frame [`render_materials_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_materials_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_materials_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_materials_zoom(h: u32, factor: f64) -> i32 {
-    with_f64_fn(h, factor, |v, f| {
-        v.camera.zoom(f);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills the readouts buffer; returns [`MAT_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_materials_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        MAT_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Address of the readouts [`render_materials_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_materials_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// See [`check_lights`].
@@ -242,113 +282,89 @@ pub extern "C" fn render_materials_check_lights(n: u32) -> i32 {
 }
 
 #[cfg(test)]
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
+fn with_texture(h: u32, i: u32, mut f: impl FnMut(&simbiguity_render::Texture) -> i32) -> i32 {
     with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
         Some(t) => f(t),
         None => crate::status::fail_index("texture", i),
     })
 }
 
-#[inline(never)]
-fn materials_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn materials_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn materials_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_tex_stat(&v.scene, i, kind)
-    })
-}
-
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    materials_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent floats.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    materials_mesh_ptr(h, i, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 1)).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_surface_ptr`] (`0` if none).
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 1)
+    VIEWS.with(|t| t.mesh_stat(h, i, 1))
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    materials_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// Number of indices at [`render_materials_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 /// Number of textures in the scene (e.g. the 32×32 energy-compensation LUT).
 #[no_mangle]
 pub extern "C" fn render_materials_texture_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.textures.len() as i32)
+    VIEWS.with(|t| t.tex_count(h))
 }
 
 /// Width of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_width(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 0)
+    VIEWS.with(|t| t.tex_stat(h, i, 0))
 }
 
 /// Height of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_height(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 1)
+    VIEWS.with(|t| t.tex_stat(h, i, 1))
 }
 
 /// `1` if texture `i` is sRGB colour, `0` if linear data.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_srgb(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 2)
+    VIEWS.with(|t| t.tex_stat(h, i, 2))
 }
 
 /// Address of texture `i`'s RGBA8 bytes.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    with_tex_ptr(h, i, |t| t.pixels.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.tex_ptr(h, i))
 }
 
 /// Number of bytes at [`render_materials_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 3)
+    VIEWS.with(|t| t.tex_stat(h, i, 3))
 }
 
 /// Switches materials view `h` to scene preset `preset` (`0` = materials,
@@ -367,7 +383,7 @@ pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32 {
 /// on materials view `h`.
 #[no_mangle]
 pub extern "C" fn render_materials_set_glass(h: u32, ior: f64, roughness: f64, tint: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_glass(ior, roughness, tint);
         OK
     })
@@ -381,7 +397,7 @@ pub extern "C" fn render_materials_set_metal_film(
     metal_idx: u32,
     thickness_nm: f64,
 ) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_metal_film(metal_idx, thickness_nm);
         OK
     })
@@ -411,18 +427,7 @@ pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32 {
 /// or `-1.0` if the handle is invalid or no photo was started.
 #[no_mangle]
 pub extern "C" fn render_photo_progress(h: u32) -> f64 {
-    let mut progress = -1.0;
-    let status = with(h, |v, _| {
-        if let Some(p) = v.photo_progress() {
-            progress = p;
-        }
-        OK
-    });
-    if status < 0 {
-        -1.0
-    } else {
-        progress
-    }
+    with_f64_out(h, -1.0, |v| v.photo_progress().unwrap_or(-1.0))
 }
 
 /// Address of the RGBA8 pixel buffer written by [`render_photo_step`], or
@@ -447,12 +452,14 @@ pub extern "C" fn render_photo_pixels_len(h: u32) -> i32 {
 }
 
 /// Packs the active materials scene's [`TraceScene`] into a deterministic
-/// `WGPT` binary buffer for WebGPU compute path tracing and returns its byte
-/// length, or [`crate::status::ERR_HANDLE`].
+/// `WGPT` binary buffer for WebGPU compute path tracing (with hero-wavelength
+/// spectral mode enabled) and returns its byte length, or [`crate::status::ERR_HANDLE`].
 #[no_mangle]
 pub extern "C" fn render_materials_trace_scene_pack(h: u32) -> i32 {
     with_fn(h, |v, _| {
-        let trace = TraceScene::from_scene(&v.scene);
+        let mut trace = TraceScene::from_scene(&v.scene);
+        trace.spectral = SpectralMode::Hero;
+        trace.fixed_wavelength_nm = v.probe_wavelength_nm;
         v.trace_pack = pack_trace_scene(&v.scene, &trace);
         v.trace_pack.len() as i32
     })
@@ -491,9 +498,12 @@ pub extern "C" fn render_materials_trace_scene_pack_len(h: u32) -> i32 {
 pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32) -> i32 {
     with_u32_2_fn(h, width, height, |v, w, ht| {
         let aspect = f64::from(w.max(1)) / f64::from(ht.max(1));
-        v.trace_camera =
-            pack_scene_camera_f32(&v.scene, v.camera.eye(), v.camera.view_projection(aspect));
-        GPU_CAMERA_UNIFORM_FLOATS as i32
+        crate::status::fill_trace_camera(
+            &v.scene,
+            v.camera.eye(),
+            v.camera.view_projection(aspect),
+            &mut v.trace_camera,
+        )
     })
 }
 
@@ -502,6 +512,13 @@ pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32)
 #[no_mangle]
 pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32 {
     with_ptr_fn(h, |v, _| v.trace_camera.as_ptr().cast()).cast()
+}
+
+/// Evaluates one frame of the materials view's automatic Photo Mode stillness
+/// gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+#[no_mangle]
+pub extern "C" fn render_materials_photo_still(h: u32) -> i32 {
+    with_fn(h, |v, _| v.observe_photo_still().code())
 }
 
 /// Runs `f` on live materials handle `h`, returning `0` if invalid.
@@ -714,15 +731,22 @@ mod tests {
         let len = render_photo_pixels_len(h) as usize;
         // SAFETY: view `h` is alive and holds an `8 × 8 × 4` RGBA8 photo buffer.
         let px = unsafe { core::slice::from_raw_parts(render_photo_pixels_ptr(h), len) };
-        let first = &px[0..4];
-        assert_eq!(first[3], 255);
-        assert!(
-            first[0] > 0 && first[0] < 255,
-            "sky should be visible mid-tone, got {first:?}"
-        );
+        // Hero spectral mode draws per-pixel hero wavelengths at 1 spp, so all
+        // pixels are opaque mid-tone sky with slight spectral MC variance.
+        let mut r_sum = 0u32;
         for chunk in px.chunks_exact(4) {
-            assert_eq!(chunk, first);
+            assert_eq!(chunk[3], 255);
+            assert!(
+                chunk[0] > 0 && chunk[0] < 255,
+                "sky should be visible mid-tone, got {chunk:?}"
+            );
+            r_sum += u32::from(chunk[0]);
         }
+        let mean_r = r_sum / (px.len() / 4) as u32;
+        assert!(
+            (40..=220).contains(&mean_r),
+            "unexpected sky mean red {mean_r}"
+        );
         assert_eq!(render_materials_free(h), OK);
     }
 
@@ -914,7 +938,10 @@ mod tests {
         assert_eq!(b1.as_slice(), b2);
 
         let cam_len = render_materials_trace_camera(h, 64, 40);
-        assert_eq!(cam_len, GPU_CAMERA_UNIFORM_FLOATS as i32);
+        assert_eq!(
+            cam_len,
+            simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS as i32
+        );
         assert!(!render_materials_trace_camera_ptr(h).is_null());
 
         assert_eq!(render_materials_free(h), OK);
@@ -923,5 +950,38 @@ mod tests {
         assert!(render_materials_trace_scene_pack_ptr(h).is_null());
         assert_eq!(render_materials_trace_camera(h, 64, 40), ERR_HANDLE);
         assert!(render_materials_trace_camera_ptr(h).is_null());
+    }
+
+    /// Materials photo stillness gate reaches Ready after 12 frames and drops
+    /// to Moving on camera orbit or preset/glass/metal edits.
+    #[test]
+    fn materials_photo_still_tracks_camera_and_scene_edits() {
+        use simbiguity_render::trace::PHOTO_SETTLE_FRAMES;
+
+        let h = render_materials_new(1.0, 1);
+        assert!(h > 0);
+        for _ in 1..PHOTO_SETTLE_FRAMES {
+            assert_eq!(render_materials_photo_still(h), 1);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_materials_orbit(h, 10.0, 0.0), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_materials_photo_still(h);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_photo_scene(h, 3), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_materials_photo_still(h);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_materials_set_glass(h, 1.5, 0.05, 0.2), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_photo_still(h), ERR_HANDLE);
     }
 }

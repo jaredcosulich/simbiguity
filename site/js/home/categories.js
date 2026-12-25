@@ -35,6 +35,7 @@ export const SUBJECT_BY_SLUG = Object.freeze({
   sun: "Earth & sky",
   weather: "Earth & sky",
   landscape: "Earth & sky",
+  world: "Earth & sky",
   winter: "Earth & sky",
   wind: "Earth & sky",
   clouds: "Earth & sky",

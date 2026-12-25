@@ -435,7 +435,11 @@ pub fn ltc_rect_irradiance(
         rect_center + half_right + half_up - point,
         rect_center + half_right - half_up - point,
     ];
-    let local = corners.map(|p| Vec3::new(p.dot(t1), p.dot(t2), p.dot(n)));
+    let mut local = [Vec3::ZERO; 4];
+    for i in 0..4 {
+        let p = corners[i];
+        local[i] = Vec3::new(p.dot(t1), p.dot(t2), p.dot(n));
+    }
     let (clipped, count) = clip_quad_to_horizon(local);
     let form_factor = polygon_form_factor(&clipped[..count], two_sided);
     PI * radiance * form_factor
@@ -489,18 +493,22 @@ pub fn ltc_ggx(
         rect_center + half_right + half_up - point,
         rect_center + half_right - half_up - point,
     ];
-    let transformed = corners.map(|p| {
+    let mut transformed = [Vec3::ZERO; 4];
+    for i in 0..4 {
+        let p = corners[i];
         let lx = p.dot(t1);
         let ly = p.dot(t2);
         let lz = p.dot(n);
-        Vec3::new(a * lx + b * lz, ly, c * lx + d * lz)
-    });
+        transformed[i] = Vec3::new(a * lx + b * lz, ly, c * lx + d * lz);
+    }
     let (clipped, count) = clip_quad_to_horizon(transformed);
     let form_factor = polygon_form_factor(&clipped[..count], true);
-    core::array::from_fn(|k| {
+    let mut out = [0.0; 3];
+    for k in 0..3 {
         let scale = f0[k] * (mag - fresnel) + fresnel;
-        (radiance[k] * scale * form_factor).max(0.0)
-    })
+        out[k] = (radiance[k] * scale * form_factor).max(0.0);
+    }
+    out
 }
 
 /// Computes a shading-point-facing ribbon rectangle `(half_right, half_up)` of

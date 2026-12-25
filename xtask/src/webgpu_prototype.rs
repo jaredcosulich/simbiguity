@@ -15,15 +15,17 @@ use std::time::Instant;
 use simbiguity_geometry::{Aabb, Ray};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_reference::{
-    colorize_heatmap, flip, render_live, render_reference_with_seed, RgbImage,
+    colorize_heatmap, flip, render_live, render_reference_trace_with_seed,
+    render_reference_with_seed, RgbImage,
 };
 use simbiguity_render::brdf::exposure;
 use simbiguity_render::camera::Camera;
 use simbiguity_render::probes::{GiScene, ProbeGrid, ProbeSettings, Probes, EPSILON};
 use simbiguity_render::scene::Scene;
-use simbiguity_render::trace::{PhotoRenderer, TraceScene};
+use simbiguity_render::trace::{PhotoRenderer, SpectralMode, TraceScene};
 use simbiguity_render_wasm::flagship::FlagshipView;
 use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, DEFAULT_SEED};
+use simbiguity_render_wasm::materials::{MaterialsView, PRESET_PRISM, PRESET_SPECTROSCOPE};
 
 use crate::realism_demos::{build_demo, DemoCamera};
 use crate::webgpu_bvh::{build_gpu_bvh, measure_bvh_ray_stats, GpuBvhNode};
@@ -122,6 +124,7 @@ pub(crate) struct CompareArgs {
     pub height: u32,
     pub samples: u32,
     pub seed: u64,
+    pub spectral: SpectralMode,
     pub gpu_path: PathBuf,
     pub out_dir: Option<PathBuf>,
 }
@@ -134,6 +137,7 @@ impl CompareArgs {
         let mut height = 80u32;
         let mut samples = 64u32;
         let mut seed = 0u64;
+        let mut spectral = SpectralMode::Rgb;
         let mut gpu_path: Option<PathBuf> = None;
         let mut out_dir: Option<PathBuf> = None;
 
@@ -180,6 +184,14 @@ impl CompareArgs {
                         .parse()
                         .map_err(|_| "invalid --seed")?;
                 }
+                "--spectral" => {
+                    i += 1;
+                    spectral = match args.get(i).ok_or("--spectral needs a value")?.as_str() {
+                        "hero" => SpectralMode::Hero,
+                        "rgb" => SpectralMode::Rgb,
+                        other => return Err(format!("unknown --spectral `{other}`")),
+                    };
+                }
                 "--gpu" => {
                     i += 1;
                     gpu_path = Some(PathBuf::from(args.get(i).ok_or("--gpu needs a path")?));
@@ -201,6 +213,7 @@ impl CompareArgs {
             height,
             samples,
             seed,
+            spectral,
             gpu_path,
             out_dir,
         })
@@ -269,6 +282,22 @@ pub(crate) fn build_demo_with_preset(
         };
         let v = FlagshipView::new(p, FlagshipViewMode::Room, DEFAULT_SEED);
         return Ok((v.room.scene, DemoCamera::FirstPerson(v.camera)));
+    }
+    if slug == "materials" {
+        if let Some(p) = preset {
+            let mut v = MaterialsView::new(1.0, 1);
+            match p {
+                "prism" => {
+                    v.set_preset(PRESET_PRISM);
+                    return Ok((v.scene, DemoCamera::Orbit(v.camera)));
+                }
+                "spectroscope" => {
+                    v.set_preset(PRESET_SPECTROSCOPE);
+                    return Ok((v.scene, DemoCamera::Orbit(v.camera)));
+                }
+                _ => {}
+            }
+        }
     }
     let d = build_demo(slug).ok_or_else(|| format!("unknown demo `{slug}`"))?;
     Ok((d.scene, d.camera))
@@ -386,14 +415,27 @@ fn compare_flip_cmd(args: &[String]) -> Result<(), String> {
 
     let (scene, camera) = build_demo_with_preset(&opts.demo, Some(&opts.preset))?;
     let t0 = Instant::now();
-    let cpu_ref = render_reference_with_seed(
-        &scene,
-        &camera,
-        opts.width,
-        opts.height,
-        opts.samples,
-        opts.seed,
-    );
+    let cpu_ref = if opts.spectral == SpectralMode::Hero {
+        let mut trace = TraceScene::from_scene(&scene);
+        trace.spectral = SpectralMode::Hero;
+        render_reference_trace_with_seed(
+            trace,
+            &camera,
+            opts.width,
+            opts.height,
+            opts.samples,
+            opts.seed,
+        )
+    } else {
+        render_reference_with_seed(
+            &scene,
+            &camera,
+            opts.width,
+            opts.height,
+            opts.samples,
+            opts.seed,
+        )
+    };
     let cpu_sec = t0.elapsed().as_secs_f64();
 
     let (flip_mean, heatmap_vals) = flip(&cpu_ref, &gpu_img);

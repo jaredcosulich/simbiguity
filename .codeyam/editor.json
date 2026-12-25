@@ -314,6 +314,7 @@
     ".gitignore",
     "CONVENTIONS.md",
     "docs/coupling.md",
+    "scripts/coverage-workspace.sh",
     "scripts/golden_hashes_gen.rs",
     "scripts/invariants_prototype.rs",
     "scripts/package-release.sh",
@@ -328,6 +329,7 @@
     "site/demos/**/*.css",
     "site/home.css",
     "site/docs/index.html",
+    "site/compare/index.html",
     "site/docs/native-api.md",
     "site/examples/**/index.html",
     "site/isolated-components/**",
@@ -653,7 +655,11 @@
         "rust-toolchain.toml",
         "scripts/check-examples.sh",
         "scripts/check-xtask-perf.sh",
-        "scripts/check-xtask-browser.sh"
+        "scripts/check-xtask-browser.sh",
+        "scripts/check-realism-board.sh",
+        "site/compare/manifest.json",
+        "site/compare/fixtures/*.json",
+        "site/compare/**/*.png"
       ],
       "testFilePatterns": []
     },
@@ -669,6 +675,9 @@
       "sourceFilePatterns": [
         "xtask/**/*",
         "docs/realism/**/*",
+        "site/demos/*/tour.toml",
+        "site/demos/*/tour.json",
+        "site/compare/pairs/*.toml",
         "site/demos/**/ref/*.sbbake",
         "site/models/*.sbmesh",
         "site/models/manifest.json",
@@ -691,15 +700,28 @@
         "site/isolated-components/ExperimentControls/index.html",
         "site/isolated-components/ModelCard/index.html",
         "site/isolated-components/ScopeView/index.html",
-        "site/status/fixtures/all-green.json",
-        "site/status/fixtures/model-cards.json",
-        "site/status/fixtures/one-failing.json",
-        "site/status/fixtures/untested-capability.json",
         "site/status/index.html",
         "site/assets/materials/**",
         "site/integration/flagship-scorecard.test.js",
-        "site/status/fixtures/flagship-scorecard-regression.json",
-        "site/status/flagship-scorecard.json"
+        "site/status/flagship-scorecard.json",
+        "site/status/input-latency.json",
+        "site/status/wasm-tour.json",
+        "site/status/history/**",
+        "site/status/fixtures/colorchecker-d50-measured-gloss.json",
+        "site/status/fixtures/ground-truth-measured-gloss-failure.json",
+        "site/status/fixtures/ground-truth-measured-gloss.json",
+        "site/status/fixtures/pr-gallery/**",
+        "site/status/fixtures/**",
+        "site/status/fixtures/pr-gallery/broken-readout/after-circuit-lab.png",
+        "site/status/fixtures/pr-gallery/broken-readout/diff/circuit-lab.png",
+        "site/status/fixtures/pr-gallery/broken-readout/diff/flagship-room.png",
+        "site/status/fixtures/pr-gallery/broken-readout/index.html",
+        "site/status/fixtures/pr-gallery/broken-readout/summary.md",
+        "site/status/fixtures/pr-gallery/fork-software/index.html",
+        "site/status/fixtures/pr-gallery/fork-software/summary.md",
+        "site/status/fixtures/pr-gallery/no-baseline/index.html",
+        "site/status/fixtures/pr-gallery/no-baseline/summary.md",
+        "site/compare/index.html"
       ]
     },
     {
@@ -924,6 +946,7 @@
     {
       "dependsOn": [
         "simbiguity-render-wasm",
+        "simbiguity-house-wasm",
         "simbiguity-plants-wasm",
         "simbiguity-quakes-wasm",
         "simbiguity-fireflies-wasm",
@@ -934,12 +957,16 @@
       "name": "node-browser",
       "runner": "node",
       "runnerArgs": [
+        "--test-concurrency=1",
         "site/integration/browser-bench.test.js",
+        "site/integration/caustics-parity.test.js",
         "site/integration/clouds-parity.test.js",
+        "site/integration/demo-health.test.js",
         "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/photo-mode.test.js",
         "site/integration/realism-capture.test.js",
         "site/integration/shadow-parity.test.js",
         "site/integration/webgpu-photo-parity.test.js",
@@ -948,15 +975,18 @@
         "site/integration/webgpu-restir-gi.test.js",
         "site/integration/worker-offload.test.js",
         "site/js/shader-limits.test.js",
-        "site/js/water-shader.test.js"
+        "site/js/water-shader.test.js",
+        "site/integration/indirect-performance.test.js"
       ],
       "sourceFilePatterns": [
         "site/integration/browser-bench.test.js",
         "site/integration/clouds-parity.test.js",
+        "site/integration/demo-health.test.js",
         "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/photo-mode.test.js",
         "site/integration/realism-capture.test.js",
         "site/integration/shadow-parity.test.js",
         "site/integration/webgpu-photo-parity.test.js",
@@ -972,17 +1002,23 @@
         "scripts/shader-parity/**/*.js",
         "docs/shader-parity-report.md",
         "scripts/realism/**/*.js",
+        "site/demos/*/tour.json",
         "scripts/webgpu-prototype/**/*",
         "scripts/gpu-sim-parity/**/*.js",
-        "docs/webgpu-report.md"
+        "docs/webgpu-report.md",
+        "site/integration/indirect-performance.test.js",
+        "site/integration/caustics-parity.test.js"
       ],
       "testFilePatterns": [
         "site/integration/browser-bench.test.js",
+        "site/integration/caustics-parity.test.js",
         "site/integration/clouds-parity.test.js",
+        "site/integration/demo-health.test.js",
         "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/photo-mode.test.js",
         "site/integration/realism-capture.test.js",
         "site/integration/shadow-parity.test.js",
         "site/integration/webgpu-photo-parity.test.js",
@@ -991,12 +1027,14 @@
         "site/integration/webgpu-restir-gi.test.js",
         "site/integration/worker-offload.test.js",
         "site/js/shader-limits.test.js",
-        "site/js/water-shader.test.js"
+        "site/js/water-shader.test.js",
+        "site/integration/indirect-performance.test.js"
       ],
       "testInputs": [
         "site/js/shaders/**",
         "site/status/flagship-scorecard.json",
-        "site/status/fixtures/flagship-scorecard-regression.json"
+        "site/status/fixtures/flagship-scorecard-regression.json",
+        "site/status/demo-health.json"
       ]
     },
     {
@@ -1015,6 +1053,7 @@
       "sourceFilePatterns": [
         "site/boot.test.js",
         "site/smoke.test.js",
+        "site/compare/**/*.js",
         "site/demos/**/*.js",
         "site/docs/**/*.js",
         "site/examples/**/*.js",
@@ -1024,13 +1063,17 @@
         "scripts/gpu-sim-parity/browser-checks.js",
         "scripts/node-test-select.js",
         "site/demos/manifest.json",
+        "site/demos/*/tour.json",
         "site/demos/**/index.html",
         "site/demos/**/hero.png",
-        "site/index.html"
+        "site/favicon.ico",
+        "site/index.html",
+        "site/sw.js"
       ],
       "testFilePatterns": [
         "site/boot.test.js",
         "site/smoke.test.js",
+        "site/compare/**/*.test.js",
         "site/demos/**/*.test.js",
         "site/docs/**/*.test.js",
         "site/examples/**/*.test.js",
@@ -1818,6 +1861,7 @@
       ],
       "excludePatterns": [
         "site/integration/browser-bench.test.js",
+        "site/integration/caustics-parity.test.js",
         "site/integration/clouds-parity.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/p0-shader-parity.test.js",
@@ -1838,6 +1882,7 @@
         "site/integration/analogies.test.js",
         "site/integration/circuit-*.test.js",
         "site/integration/determinism.test.js",
+        "site/integration/gpu-pr-gallery.test.js",
         "site/integration/nonlinear.test.js",
         "site/integration/physics.test.js",
         "site/integration/sandbox-api.test.js",
@@ -1849,6 +1894,7 @@
         "site/integration/analogies.test.js",
         "site/integration/circuit-*.test.js",
         "site/integration/determinism.test.js",
+        "site/integration/gpu-pr-gallery.test.js",
         "site/integration/nonlinear.test.js",
         "site/integration/physics.test.js",
         "site/integration/sandbox-api.test.js",
@@ -1866,6 +1912,7 @@
         "site/integration/analogies.test.js",
         "site/integration/circuit-*.test.js",
         "site/integration/determinism.test.js",
+        "site/integration/gpu-pr-gallery.test.js",
         "site/integration/nonlinear.test.js",
         "site/integration/physics.test.js",
         "site/integration/sandbox-api.test.js",
@@ -2191,7 +2238,8 @@
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
         "crates/simbiguity-hurricanes/**/*.rs",
-        "crates/simbiguity-circuits/**/*.rs"
+        "crates/simbiguity-circuits/**/*.rs",
+        "crates/simbiguity-fluids/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -2225,7 +2273,8 @@
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
         "crates/simbiguity-hurricanes/**/*.rs",
-        "crates/simbiguity-circuits/**/*.rs"
+        "crates/simbiguity-circuits/**/*.rs",
+        "crates/simbiguity-fluids/**/*.rs"
       ]
     },
     {
@@ -3362,6 +3411,31 @@
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs"
       ]
+    },
+    {
+      "dependsOn": [
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-materials",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-texture"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-frame-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-frame-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-frame-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -3369,7 +3443,7 @@
       "changedCommand": "cargo test --no-fail-fast $(codeyam-editor editor cargo-packages-for {changed_files})",
       "changedPartitionRoot": "crates/*",
       "command": "cargo test --workspace --no-fail-fast",
-      "coverageCommand": "cargo llvm-cov --workspace --no-fail-fast --lcov --output-path target/llvm-cov/lcov.info",
+      "coverageCommand": "sh scripts/coverage-workspace.sh",
       "coverageExcludePaths": [
         "**/tests/**",
         "**/examples/**",
@@ -3455,7 +3529,9 @@
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
         "crates/simbiguity-hurricanes/**/*.rs",
-        "crates/simbiguity-circuits/**/*.rs"
+        "crates/simbiguity-circuits/**/*.rs",
+        "crates/simbiguity-fluids/**/*.rs",
+        "crates/simbiguity-audio/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -3490,7 +3566,9 @@
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
         "crates/simbiguity-hurricanes/**/*.rs",
-        "crates/simbiguity-circuits/**/*.rs"
+        "crates/simbiguity-circuits/**/*.rs",
+        "crates/simbiguity-fluids/**/*.rs",
+        "crates/simbiguity-audio/**/*.rs"
       ]
     },
     {

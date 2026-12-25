@@ -1,21 +1,23 @@
 // "Checked against the real world": measured-vs-published validation rows
-// spanning rendering ground truth (Cornell box, ColorChecker) and simulation
-// engines (rivers, wildfire, quakes, glaciers, tides).
+// spanning rendering ground truth (Cornell box, ColorChecker, EPFL measured
+// gloss) and simulation engines (rivers, wildfire, quakes, glaciers, tides).
 
 import { el } from "./dom.js";
 import { renderPill } from "./pill.js";
 import { formatFixed } from "./realism-section.js";
 import { renderSectionIntro } from "./section-intro.js";
+import {
+  datasetHref,
+  formatError,
+  formatMeasured,
+  formatPublished,
+  isValidationEntry,
+  pillForValidation,
+  provesTestHref,
+  validationGroupKey,
+} from "./validation-format.js";
 
-function isValidationEntry(entry) {
-  return (
-    entry !== null &&
-    typeof entry === "object" &&
-    typeof entry.id === "string" &&
-    typeof entry.crate === "string" &&
-    Number.isFinite(entry.measured)
-  );
-}
+export { formatError, formatMeasured, formatPublished, pillForValidation };
 
 /**
  * Fetch and validate the `validation` array from a status `report.json` payload.
@@ -32,91 +34,6 @@ export async function loadValidation(url = "report.json", fetchFn = fetch) {
   } catch {
     return [];
   }
-}
-
-/**
- * Derive the status pill class and label for one validation row.
- *
- * - Failed or out-of-tolerance required/target checks show red "Fail".
- * - Advisory observation checks show amber "Advisory" with their number rather
- *   than hiding or marking them as hard failures.
- * - Ignored tests show grey "Ignored".
- * - Passing checks show green "Pass" (required) or "Target" (target).
- */
-export function pillForValidation(entry) {
-  if (entry.status === "ignored") {
-    return { statusClass: "ignored", text: "Ignored", failedRow: false };
-  }
-  const failed = entry.status === "failed" || entry.withinTolerance === false;
-  if (entry.level === "advisory") {
-    return { statusClass: "untested", text: "Advisory", failedRow: false };
-  }
-  if (failed) {
-    return { statusClass: "failing", text: "Fail", failedRow: true };
-  }
-  if (entry.level === "target") {
-    return { statusClass: "passing", text: "Target", failedRow: false };
-  }
-  return { statusClass: "passing", text: "Pass", failedRow: false };
-}
-
-function unitSuffix(unit) {
-  return unit && unit !== "dimensionless" && unit !== "ratio" ? ` ${unit}` : "";
-}
-
-export function formatMeasured(entry) {
-  if (!Number.isFinite(entry.measured)) return "—";
-  if (entry.metric === "ratio") {
-    return `×${formatFixed(entry.measured, 3)}`;
-  }
-  if (entry.metric === "rel_error") {
-    return `${(entry.measured * 100).toFixed(1)}%`;
-  }
-  if (entry.metric === "deltaE") {
-    return `${formatFixed(entry.measured, 2)} ΔE₀₀`;
-  }
-  const digits = Math.abs(entry.measured) < 0.1 ? 4 : 3;
-  return `${formatFixed(entry.measured, digits)}${unitSuffix(entry.unit)}`;
-}
-
-export function formatPublished(entry) {
-  if (Number.isFinite(entry.published)) {
-    if (entry.metric === "ratio") return `×${formatFixed(entry.published, 2)}`;
-    if (entry.metric === "deltaE") return `${formatFixed(entry.published, 2)} ΔE₀₀`;
-    return `${formatFixed(entry.published, 2)}${unitSuffix(entry.unit)}`;
-  }
-  return entry.curve && entry.curve.length ? "curve" : "table";
-}
-
-export function formatError(entry) {
-  const err = Number.isFinite(entry.error) ? entry.error : entry.measured;
-  if (!Number.isFinite(err)) return "—";
-  const tol = entry.tolerance;
-  if (entry.metric === "ratio") {
-    const band = Number.isFinite(tol)
-      ? (tol >= 1 ? ` (${formatFixed(1 / tol, 2)}–${formatFixed(tol, 2)}×)` : ` (±${(tol * 100).toFixed(0)}%)`)
-      : "";
-    return `×${formatFixed(entry.measured, 2)}${band}`;
-  }
-  if (entry.metric === "rel_error") {
-    const bound = Number.isFinite(tol) ? ` (≤ ${(tol * 100).toFixed(0)}%)` : "";
-    return `${(err * 100).toFixed(1)}%${bound}`;
-  }
-  if (entry.metric === "deltaE") {
-    const bound = Number.isFinite(tol) ? ` (≤ ${formatFixed(tol, 2)})` : "";
-    return `${formatFixed(err, 2)}${bound}`;
-  }
-  const digits = Math.abs(err) < 0.1 ? 4 : 3;
-  const bound = Number.isFinite(tol) ? ` (≤ ${formatFixed(tol, 2)})` : "";
-  return `${formatFixed(err, digits)}${bound}`;
-}
-
-function datasetHref(dataset, repository) {
-  if (!dataset) return null;
-  if (repository) {
-    return `${repository.replace(/\/$/, "")}/blob/main/${dataset}`;
-  }
-  return `../../${dataset}`;
 }
 
 function renderCurveDetails(entry) {
@@ -192,6 +109,15 @@ function renderValidationRow(entry, repository) {
     : (entry.title || entry.id);
   const kind = entry.kind === "fidelity" ? "fidelity" : "observation";
   const detail = renderCurveDetails(entry);
+  const testHref = provesTestHref(entry);
+  const testLink = testHref
+    ? el(
+        "div",
+        { class: "validation-ref" },
+        "Test: ",
+        el("a", { href: testHref }, entry.proves),
+      )
+    : null;
 
   return el(
     "tr",
@@ -213,6 +139,7 @@ function renderValidationRow(entry, repository) {
         el("span", { class: `tag ${kind}` }, kind),
       ),
       entry.quantity ? el("div", { class: "validation-qty" }, entry.quantity) : null,
+      testLink,
       detail,
     ),
     renderSource(entry),
@@ -226,21 +153,21 @@ function renderValidationRow(entry, repository) {
 export function renderValidationTable(entries, { repository = "" } = {}) {
   const groups = new Map();
   for (const entry of entries) {
-    const key = entry.crate || "other";
+    const key = validationGroupKey(entry);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   }
 
   const bodies = [];
-  for (const [krate, list] of groups.entries()) {
+  for (const [groupLabel, list] of groups.entries()) {
     bodies.push(
       el(
         "tbody",
-        { "data-crate": krate },
+        { "data-crate": list[0]?.crate || groupLabel, "data-group": groupLabel },
         el(
           "tr",
           { class: "validation-group" },
-          el("th", { colspan: "6" }, krate),
+          el("th", { colspan: "6" }, groupLabel),
         ),
         list.map((entry) => renderValidationRow(entry, repository)),
       ),
@@ -268,6 +195,12 @@ export function renderValidationTable(entries, { repository = "" } = {}) {
   );
 }
 
+/** Reports whether the URL query/hash explicitly focuses the real-world validation section. */
+export function shouldFocusValidation(search = "", hash = "") {
+  const params = new URLSearchParams(String(search || ""));
+  return params.get("view") === "validation" || hash === "#validation";
+}
+
 export function renderValidation(validation, options = {}) {
   if (!Array.isArray(validation) || !validation.length) return [];
 
@@ -276,6 +209,12 @@ export function renderValidation(validation, options = {}) {
     "Checked against the real world",
     "Every check below compares simbiguity's deterministic output against published measurements or reference tables, with full provenance committed beside the crate.",
   );
+  const compareNote = el(
+    "p",
+    { class: "count" },
+    "Whole-scene camera comparisons live on ",
+    el("a", { href: options.compareHref || "../compare/" }, "Photo versus render →"),
+  );
   const table = renderValidationTable(validation, options);
-  return [intro, table];
+  return [intro, compareNote, table];
 }

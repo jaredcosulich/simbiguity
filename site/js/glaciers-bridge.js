@@ -14,10 +14,12 @@ export const SCENES = Object.freeze({
 });
 
 export class GlacierScene {
-  constructor(w, sceneCode) {
+  constructor(w, sceneCode, frameHost = null) {
     this.w = w;
     this.handle = w.glaciers_new(sceneCode);
     if (this.handle === 0) throw new Error(this.lastError());
+    this.frameHost = frameHost;
+    this.frameHandle = frameHost ? frameHost.create() : 0;
   }
 
   lastError() {
@@ -112,10 +114,29 @@ export class GlacierScene {
     return out;
   }
 
-  frame(width, height) {
+  /** Returns a view of the current delta scene-wire bytes in glaciers memory. */
+  sceneWire() {
     const { w, handle: h } = this;
-    const words = this.check(w.glaciers_encode(h, width, height));
-    return new Uint32Array(w.memory.buffer, w.glaciers_commands_ptr(h), words).slice();
+    const len = this.check(w.glaciers_scene_wire(h));
+    return new Uint8Array(w.memory.buffer, w.glaciers_wire_ptr(h), len);
+  }
+
+  /** Pairs glaciers' scene-wire output with the shared frame module (copy only). */
+  frame(width, height, frameHost = this.frameHost) {
+    const host = frameHost ?? this.frameHost;
+    if (!host) {
+      throw new Error("GlacierScene.frame requires a shared frameHost instance");
+    }
+    if (host !== this.frameHost) {
+      if (this.frameHost && this.frameHandle) this.frameHost.free(this.frameHandle);
+      this.frameHost = host;
+      this.frameHandle = host.create();
+    } else if (!this.frameHandle) {
+      this.frameHandle = host.create();
+    }
+    const wire = this.sceneWire();
+    host.apply(this.frameHandle, wire);
+    return host.encode(this.frameHandle, width, height);
   }
 
   readouts() {
@@ -128,6 +149,10 @@ export class GlacierScene {
   }
 
   free() {
+    if (this.frameHost && this.frameHandle) {
+      this.frameHost.free(this.frameHandle);
+      this.frameHandle = 0;
+    }
     if (this.handle) {
       this.w.glaciers_free(this.handle);
       this.handle = 0;

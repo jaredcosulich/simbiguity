@@ -31,7 +31,7 @@ use crate::forest_sync::{
 };
 use crate::forest_terrain::{build_forest_floor_grid, build_surround_grid, hillside_height};
 use crate::forest_textures::bake_floor_textures;
-use crate::meshes::{build_grass_tuft_mesh, build_sun_marker_mesh};
+use crate::meshes::build_sun_marker_mesh;
 
 /// Default summer day of year (`185` = early July).
 pub const DEFAULT_FOREST_DOY: f64 = 185.0;
@@ -97,7 +97,7 @@ impl ForestScene {
 
         let floor_mesh = scene.add_mesh(build_forest_floor_grid(extent[0], extent[1], 32, false));
         let surround_mesh = scene.add_mesh(build_surround_grid(extent[0], extent[1], 260.0, false));
-        let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+        let grass_mesh = scene.add_mesh(simbiguity_render::meadow::build_blade_clump_mesh(5, 3));
         let sun_mesh = scene.add_mesh(build_sun_marker_mesh());
         let assets = register_crown_assets(&mut scene);
 

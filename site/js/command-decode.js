@@ -88,6 +88,12 @@ export const UNIFORMS = Object.freeze([
   "u_glassRain",
   "u_foliage",
   "u_lodFade",
+  "u_cameraGlare",
+  "u_airFroxel",
+  "u_airTemporal",
+  "u_causticMap",
+  "u_wearBare",
+  "u_wearTint",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -121,9 +127,15 @@ export const VERTEX_STRIDE = 6;
 /** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
 export const INSTANCE_TRANSFORM_STRIDE = 12;
 
-/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–41 are variable). */
+/** Maximum bones in a SetBonePalette command (opcode 42). */
+export const MAX_BONES = 32;
+
+/** Floats per vertex in a skinning buffer: 4 joint indices + 4 weights. */
+export const SKIN_STRIDE = 8;
+
+/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–42 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2, 43: 3, 44: 0, 45: 3, 46: 25, 47: 6, 48: 22, 49: 2,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -132,6 +144,7 @@ function variableLengthOk(op, len) {
   if (op === 13) return len % LIGHT_STRIDE === 0;
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
   if (op === 30) return len >= 1 && (len - 1) % INSTANCE_TRANSFORM_STRIDE === 0;
+  if (op === 42) return len >= 16 && len % 16 === 0;
   return false;
 }
 
@@ -155,7 +168,7 @@ function decodeUploadTexture(words, p, len, at) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -212,6 +225,12 @@ function validateCommandAt(words, i, op, p, len) {
   }
   if (op === 41 && words[p + 3] > 1) {
     throw new CommandBufferError(`bad srgb flag ${words[p + 3]} at word ${i}`);
+  }
+  if (op === 42 && len / 16 > MAX_BONES) {
+    throw new CommandBufferError(`${len / 16} bones at word ${i}; at most ${MAX_BONES}`);
+  }
+  if (op === 49 && words[p + 1] > 1) {
+    throw new CommandBufferError(`unknown caustic slot ${words[p + 1]} at word ${i}`);
   }
 }
 
@@ -353,6 +372,43 @@ export function decodeCommands(words) {
         break;
       case 41:
         out.push(decodeUploadTexture(words, p, len, i));
+        break;
+      case 42:
+        out.push({ op: "bonePalette", count: len / 16, matrices: f32.slice(p, p + len) });
+        break;
+      case 43:
+        out.push({ op: "beginSegment", id: words[p], hashLo: words[p + 1], hashHi: words[p + 2] });
+        break;
+      case 44:
+        out.push({ op: "endSegment" });
+        break;
+      case 45:
+        out.push({ op: "replaySegment", id: words[p], hashLo: words[p + 1], hashHi: words[p + 2] });
+        break;
+      case 46:
+        out.push({ op: "cullSegment", id: words[p], planes: f32.slice(p + 1, p + 25) });
+        break;
+      case 47:
+        out.push({
+          op: "drawBounds",
+          min: [f32[p], f32[p + 1], f32[p + 2]],
+          max: [f32[p + 3], f32[p + 4], f32[p + 5]],
+        });
+        break;
+      case 48:
+        out.push({
+          op: "buildCausticMap",
+          target: words[p],
+          resolution: words[p + 1],
+          photonsPerTexel: words[p + 2],
+          seed: words[p + 3],
+          revisionLo: words[p + 4],
+          revisionHi: words[p + 5],
+          frameMat: f32.slice(p + 6, p + 22),
+        });
+        break;
+      case 49:
+        out.push({ op: "bindCausticMap", target: words[p], slot: words[p + 1] });
         break;
     }
     i = p + len;

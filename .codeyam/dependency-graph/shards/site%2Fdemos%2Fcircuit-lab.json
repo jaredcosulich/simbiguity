@@ -41,7 +41,9 @@
       "filePath": "site/demos/circuit-lab/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-lab/lab.js::__file_root__"
+        "site/demos/circuit-lab/lab.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -51,9 +53,22 @@
         "site/demos/circuit-lab/index.html::__file_root__"
       ],
       "imports": [
+        "site/demos/circuit-lab/readouts.js::formatReadouts",
+        "site/demos/circuit-lab/readouts.js::resolveExperimentName",
         "site/js/boot.js::boot"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/circuit-lab/lab.js::formatLabReadouts": {
+      "filePath": "site/demos/circuit-lab/lab.js",
+      "importedBy": [
+        "site/demos/circuit-lab/lab.js::main",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-lab/readouts.js::formatReadouts"
+      ],
+      "name": "formatLabReadouts"
     },
     "site/demos/circuit-lab/lab.js::main": {
       "filePath": "site/demos/circuit-lab/lab.js",
@@ -63,11 +78,57 @@
         "site/demos/circuit-lab/components/experiment-controls.js::ExperimentControls",
         "site/demos/circuit-lab/components/scope-view.js::ScopeView",
         "site/demos/circuit-lab/experiments.js::__file_root__",
+        "site/demos/circuit-lab/lab.js::formatLabReadouts",
+        "site/demos/circuit-lab/readouts.js::resolveExperimentName",
         "site/demos/circuit-lab/state.js::readState",
         "site/demos/circuit-lab/state.js::writeState",
-        "site/js/engines/circuits.js::loadCircuits"
+        "site/js/engines/circuits.js::loadCircuits",
+        "site/js/frame-pacer.js::markReadyAfterFirstFrame"
       ],
       "name": "main"
+    },
+    "site/demos/circuit-lab/readouts.js::EXPERIMENT_ALIASES": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/readouts.js::resolveExperimentName"
+      ],
+      "imports": [],
+      "name": "EXPERIMENT_ALIASES"
+    },
+    "site/demos/circuit-lab/readouts.js::formatReadouts": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/components/experiment-controls.js::ExperimentControls",
+        "site/demos/circuit-lab/components/experiment-controls.js::__file_root__",
+        "site/demos/circuit-lab/lab.js::__file_root__",
+        "site/demos/circuit-lab/lab.js::formatLabReadouts",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__",
+        "site/js/demo-clock.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatReadouts"
+    },
+    "site/demos/circuit-lab/readouts.js::resolveExperimentName": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/lab.js::__file_root__",
+        "site/demos/circuit-lab/lab.js::main",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-lab/readouts.js::EXPERIMENT_ALIASES"
+      ],
+      "name": "resolveExperimentName"
+    },
+    "site/demos/circuit-lab/readouts.test.js::__file_root__": {
+      "filePath": "site/demos/circuit-lab/readouts.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-lab/lab.js::formatLabReadouts",
+        "site/demos/circuit-lab/readouts.js::formatReadouts",
+        "site/demos/circuit-lab/readouts.js::resolveExperimentName"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/circuit-lab/scope.js::findTrigger": {
       "filePath": "site/demos/circuit-lab/scope.js",
@@ -135,21 +196,42 @@
     "site/demos/circuit-lab/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-lab/lab.js"
+        "site/demos/circuit-lab/lab.js",
+        "site/js/early-start.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/circuit-lab/lab.js": {
       "importedBy": [
-        "site/demos/circuit-lab/index.html"
+        "site/demos/circuit-lab/index.html",
+        "site/demos/circuit-lab/readouts.test.js"
       ],
       "imports": [
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-lab/components/experiment-controls.js",
         "site/demos/circuit-lab/components/scope-view.js",
         "site/demos/circuit-lab/experiments.js",
+        "site/demos/circuit-lab/readouts.js",
         "site/demos/circuit-lab/state.js",
         "site/js/boot.js",
-        "site/js/engines/circuits.js"
+        "site/js/engines/circuits.js",
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/circuit-lab/readouts.js": {
+      "importedBy": [
+        "site/demos/circuit-lab/components/experiment-controls.js",
+        "site/demos/circuit-lab/lab.js",
+        "site/demos/circuit-lab/readouts.test.js",
+        "site/js/demo-clock.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/circuit-lab/readouts.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-lab/lab.js",
+        "site/demos/circuit-lab/readouts.js"
       ]
     },
     "site/demos/circuit-lab/scope.js": {

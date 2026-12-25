@@ -134,7 +134,7 @@
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake.rs::score_and_write_compare",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
-        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_demos.rs::score_scene_with_blur",
         "xtask/src/realism_gpu.rs::score_demo_gpu",
         "xtask/src/realism_render.rs::__file_root__",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow",
@@ -161,9 +161,49 @@
         "write"
       ]
     },
+    "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed": {
+      "filePath": "crates/simbiguity-reference/src/render/cache.rs",
+      "importedBy": [
+        "crates/simbiguity-reference/src/lib.rs::__file_root__",
+        "crates/simbiguity-reference/src/render.rs::__file_root__",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render/cache.rs::trace_reference_row",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
+      ],
+      "name": "render_reference_trace_with_seed",
+      "namedMethods": [
+        "available_parallelism",
+        "collect",
+        "exposure_scale",
+        "extend",
+        "fetch_add",
+        "from",
+        "get",
+        "into_iter",
+        "join",
+        "map",
+        "max",
+        "min",
+        "new",
+        "push",
+        "scope",
+        "spawn",
+        "unwrap_or",
+        "unwrap_or_default",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
     "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed": {
       "filePath": "crates/simbiguity-reference/src/render/cache.rs",
       "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs::evaluate_lamp_wall",
         "crates/simbiguity-reference/src/lib.rs::__file_root__",
         "crates/simbiguity-reference/src/render.rs::__file_root__",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
@@ -181,35 +221,14 @@
       ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs::RgbImage",
-        "crates/simbiguity-reference/src/render/cache.rs::trace_reference_row",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-render/src/camera.rs::Camera",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
       ],
       "name": "render_reference_with_seed",
       "namedMethods": [
-        "available_parallelism",
-        "collect",
-        "exposure_scale",
-        "extend",
-        "fetch_add",
-        "from",
-        "from_scene",
-        "get",
-        "into_iter",
-        "join",
-        "map",
-        "max",
-        "min",
-        "new",
-        "push",
-        "scope",
-        "spawn",
-        "unwrap_or",
-        "unwrap_or_default",
-        "with_capacity",
-        "with_seed"
+        "from_scene"
       ]
     },
     "crates/simbiguity-reference/src/render/cache.rs::scene_cache_hash": {
@@ -246,7 +265,7 @@
     "crates/simbiguity-reference/src/render/cache.rs::trace_reference_row": {
       "filePath": "crates/simbiguity-reference/src/render/cache.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed"
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer"
@@ -573,10 +592,13 @@
       "name": "shade_indirect_ambient",
       "namedMethods": [
         "as_ref",
+        "casts_shadow",
         "charlie_directional_albedo",
         "clamp",
+        "copied",
         "dot",
         "from",
+        "get",
         "is_none",
         "is_some",
         "is_some_and",
@@ -692,11 +714,15 @@
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::Subsurface",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
       ],
       "name": "resolve_hit_material",
       "namedMethods": [
         "alpha_cutoffs",
+        "base_material_index",
+        "bsdf",
         "casts_shadow",
         "copied",
         "from",
@@ -704,6 +730,7 @@
         "map",
         "max",
         "pbr",
+        "trace",
         "transmission_diffuse",
         "unwrap_or"
       ]
@@ -964,9 +991,12 @@
         "crates/simbiguity-reference/src/render.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
         "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/lib.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
@@ -985,6 +1015,7 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/webgpu_prototype.rs",
         "xtask/src/webgpu_prototype.rs"
       ],
       "imports": [
@@ -1097,6 +1128,7 @@
         "crates/simbiguity-render/src/subsurface.rs",
         "crates/simbiguity-render/src/surface_weather/layer.rs",
         "crates/simbiguity-render/src/surface_weather/puddle.rs",
+        "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/scene.rs",

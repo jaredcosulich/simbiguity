@@ -1,6 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
+import { loadAeolian } from "./engines/aeolian.js";
+import { loadAvalanche } from "./engines/avalanche.js";
+import { loadFrameHost } from "./engines/frame.js";
+import { loadGlaciers } from "./engines/glaciers.js";
+import { loadHurricanes } from "./engines/hurricanes.js";
+import { loadLava } from "./engines/lava.js";
+import { loadWind } from "./engines/wind.js";
 import {
   TERRAIN_LAYER_SPECS,
   compositeLayerInto,
@@ -8,7 +18,12 @@ import {
   meanLuma,
   periodicWorley,
 } from "./terrain-atlas-composite.js";
-import { streamTerrainScannedAtlas } from "./terrain-atlas-stream.js";
+import {
+  streamTerrainScannedAtlas,
+  uploadSceneTexturesPreservingAtlas,
+} from "./terrain-atlas-stream.js";
+
+const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "pkg");
 
 function makeFakeScan(size, seedOffset) {
   const albedo = new Uint8Array(size * size * 4);
@@ -155,5 +170,78 @@ describe("streamTerrainScannedAtlas", () => {
     });
     assert.equal(res, null);
     assert.equal(uploads.length, 0);
+  });
+});
+
+describe("uploadSceneTexturesPreservingAtlas", () => {
+  // Uploads every scene texture when no scanned terrain atlas slots are locked.
+  it("uploads all scene textures when no atlas slots are locked", () => {
+    const uploads = [];
+    const sim = {
+      textures: () => [
+        { id: 0, width: 4, height: 2, pixels: new Uint8Array(32), srgb: true },
+        { id: 3, width: 8, height: 8, pixels: new Uint8Array(256), srgb: false },
+      ],
+    };
+    const exec = { uploadTexture: (...a) => uploads.push(a) };
+    const ids = uploadSceneTexturesPreservingAtlas(sim, exec);
+    assert.deepEqual(ids, [0, 3]);
+    assert.equal(uploads.length, ids.length);
+  });
+
+  // Skips locked scanned terrain atlas slots while uploading dynamic demo textures.
+  it("preserves locked scanned terrain atlas slots and uploads dynamic textures", () => {
+    const uploads = [];
+    const sim = {
+      textures: () => [
+        { id: 0, width: 4, height: 2, pixels: new Uint8Array(32), srgb: true },
+        { id: 1, width: 4, height: 2, pixels: new Uint8Array(32), srgb: false },
+        { id: 2, width: 4, height: 4, pixels: new Uint8Array(64), srgb: false },
+        { id: 3, width: 8, height: 8, pixels: new Uint8Array(256), srgb: true },
+      ],
+    };
+    const exec = {
+      _scannedTerrainAtlasIds: new Set([0, 1, 2]),
+      uploadTexture: (...a) => uploads.push(a),
+    };
+    const ids = uploadSceneTexturesPreservingAtlas(sim, exec);
+    assert.deepEqual(ids, [3]);
+    assert.equal(uploads.length, ids.length);
+  });
+
+  // Target acceptance test outdoor_demo_interaction_frame_ms_p95: drives real layered-clipmap WASM orbit + frame cycles across outdoor demos and pins p95 interaction frame encode <= 16.7 ms.
+  it("outdoor_demo_interaction_frame_ms_p95", async () => {
+    const demos = [
+      ["simbiguity_lava_wasm.wasm", loadLava, "channel"],
+      ["simbiguity_avalanche_wasm.wasm", loadAvalanche, "dry"],
+      ["simbiguity_hurricanes_wasm.wasm", loadHurricanes, "orbit"],
+      ["simbiguity_wind_wasm.wasm", loadWind, "ridge"],
+      ["simbiguity_glaciers_wasm.wasm", loadGlaciers, "grow"],
+      ["simbiguity_aeolian_wasm.wasm", loadAeolian, "barchans"],
+    ];
+    const frameHost = await loadFrameHost(await readFile(path.join(PKG_DIR, "simbiguity_frame_wasm.wasm")));
+    const frameCosts = [];
+    for (const [wasmName, loader, preset] of demos) {
+      const wasmBytes = await readFile(path.join(PKG_DIR, wasmName));
+      const engine = await loader(wasmBytes);
+      const sim = loader === loadGlaciers ? engine.scene(preset, frameHost) : engine.scene(preset);
+      // Warm initial upload and encode so steady-state orbit interaction cost is measured.
+      const warmupWords = sim.frame(640, 480);
+      assert.ok(warmupWords.length > 0, `${wasmName} must emit draw commands`);
+      for (let i = 0; i < 12; i++) {
+        const t0 = performance.now();
+        sim.orbit(0.05, 0.01 * (i % 2 === 0 ? 1 : -1));
+        const words = sim.frame(640, 480);
+        frameCosts.push(performance.now() - t0);
+        assert.ok(words.length > 0, `${wasmName} orbit frame ${i} must emit draw commands`);
+      }
+      sim.free();
+    }
+    const sorted = frameCosts.slice().sort((a, b) => a - b);
+    const p95 = sorted[Math.floor(sorted.length * 0.95)];
+    assert.ok(
+      p95 <= 16.7,
+      `expected outdoor_demo_interaction_frame_ms_p95 <= 16.7 ms, got ${p95.toFixed(3)} ms`,
+    );
   });
 });

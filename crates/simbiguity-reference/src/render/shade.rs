@@ -175,6 +175,26 @@ pub(super) fn resolve_hit_material(
             return resolve_material_maps(node.material, tex_means);
         }
     }
+    let base_idx = trace_scene.base_material_index(material_idx);
+    if base_idx != material_idx {
+        if let (Some(node_idx), Some(tm)) = (
+            mat_to_node.get(base_idx).copied(),
+            trace_scene.materials.get(material_idx),
+        ) {
+            if let Some(node) = scene.nodes.get(node_idx) {
+                let mut mat = resolve_material_maps(node.material, tex_means);
+                let worn = bsdf_to_material(tm.bsdf);
+                if !matches!(tm.bsdf, simbiguity_render::trace::Bsdf::Subsurface { .. }) {
+                    mat.color = worn.color;
+                }
+                mat.roughness = worn.roughness;
+                mat.metallic = worn.metallic;
+                mat.clearcoat = worn.clearcoat;
+                mat.clearcoat_roughness = worn.clearcoat_roughness;
+                return mat;
+            }
+        }
+    }
     if let Some(tm) = trace_scene.materials.get(material_idx) {
         let mut mat = bsdf_to_material(tm.bsdf);
         let peak = tm.emission[0].max(tm.emission[1]).max(tm.emission[2]);
@@ -196,6 +216,7 @@ pub(super) fn resolve_hit_material(
                 .unwrap_or(0.0);
             if td > 0.0 {
                 mat.transmission_diffuse = td;
+                mat.double_sided = true;
             } else if !trace_scene
                 .casts_shadow()
                 .get(material_idx)
@@ -206,6 +227,7 @@ pub(super) fn resolve_hit_material(
                     if grass.material.transmission_diffuse > 0.0 {
                         mat.transmission_diffuse = grass.material.transmission_diffuse;
                     }
+                    mat.double_sided = true;
                 }
             }
             if trace_scene

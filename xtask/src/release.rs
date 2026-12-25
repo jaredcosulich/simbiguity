@@ -29,6 +29,10 @@ use std::process::Command;
 
 use repo_rules::{changelog, public_api, publish as publish_rules, readme_demos};
 
+use crate::perf_history_io::{
+    promote_next_snapshot, verify_release_snapshot, PerfSnapshot, HISTORY_DIR_REL,
+};
+
 /// `readme`: regenerates the `<!-- demos:start -->` .. `<!-- demos:end -->`
 /// region of `README.md` from `site/demos/*/demo.toml`.
 pub fn readme(root: &Path) -> Result<(), String> {
@@ -86,6 +90,7 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
 
     let tag = format!("v{version}");
     check_tree_ready(root, &tag)?;
+    let perf_snapshot = check_perf_snapshot(root, &tag)?;
 
     if dry_run {
         if !fragment_files.is_empty() {
@@ -94,12 +99,19 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
                 fragment_files.len()
             );
         }
+        eprintln!(
+            "release: would promote {HISTORY_DIR_REL}/next.jsonl to {HISTORY_DIR_REL}/{tag}.jsonl and update releases.json"
+        );
         eprintln!("release: {tag} is ready (dry run, no tag made). Notes:\n{notes}");
         return Ok(());
     }
-    if !fragment_files.is_empty() {
-        commit_folded_changelog(root, &tag, &effective_changelog, &fragment_files)?;
-    }
+    commit_release_prep(
+        root,
+        &tag,
+        &effective_changelog,
+        &fragment_files,
+        &perf_snapshot,
+    )?;
     let message = format!("simbiguity {version}\n\n{notes}");
     git(root, &["tag", "-a", &tag, "-m", &message])?;
     eprintln!("release: tagged {tag}. Publish it with:\n  git push origin {tag}");
@@ -124,21 +136,49 @@ fn prepare_release_changelog(
     Ok((effective_changelog, fragment_files, notes))
 }
 
-/// Write the folded `CHANGELOG.md`, delete the consumed fragment files, and
-/// commit both paths so the upcoming release tag points at the clean result.
-fn commit_folded_changelog(
+/// Verifies `site/status/history/next.jsonl` exists and was recorded for
+/// `HEAD` or `HEAD`'s parent, and that `<tag>.jsonl` does not already exist.
+pub fn check_perf_snapshot(root: &Path, tag: &str) -> Result<PerfSnapshot, String> {
+    let head = git(root, &["rev-parse", "HEAD"])?.trim().to_string();
+    let parent = git(root, &["rev-parse", "HEAD^"])
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    verify_release_snapshot(root, tag, &head, parent.as_deref())
+}
+
+/// Promotes `next.jsonl` to `<tag>.jsonl`, appends `tag` to `releases.json`,
+/// folds any `changelog.d/` fragments into `CHANGELOG.md`, and commits all of
+/// them together so the upcoming annotated tag contains its own snapshot.
+fn commit_release_prep(
     root: &Path,
     tag: &str,
     effective_changelog: &str,
     fragment_files: &[PathBuf],
+    snapshot: &PerfSnapshot,
 ) -> Result<(), String> {
-    fs::write(root.join("CHANGELOG.md"), effective_changelog)
-        .map_err(|e| format!("writing CHANGELOG.md: {e}"))?;
-    for path in fragment_files {
-        fs::remove_file(path).map_err(|e| format!("removing {}: {e}", path.display()))?;
+    promote_next_snapshot(root, tag, snapshot)?;
+
+    let mut add_paths: Vec<&str> = vec![HISTORY_DIR_REL];
+    if !fragment_files.is_empty() {
+        fs::write(root.join("CHANGELOG.md"), effective_changelog)
+            .map_err(|e| format!("writing CHANGELOG.md: {e}"))?;
+        for path in fragment_files {
+            fs::remove_file(path).map_err(|e| format!("removing {}: {e}", path.display()))?;
+        }
+        add_paths.push("CHANGELOG.md");
+        add_paths.push("changelog.d");
     }
-    git(root, &["add", "-A", "--", "CHANGELOG.md", "changelog.d"])?;
-    let commit_msg = format!("release: fold changelog fragments for {tag}");
+
+    let mut git_args = vec!["add", "-A", "--"];
+    git_args.extend(add_paths);
+    git(root, &git_args)?;
+
+    let commit_msg = if fragment_files.is_empty() {
+        format!("release: snapshot performance history for {tag}")
+    } else {
+        format!("release: fold changelog fragments and snapshot performance history for {tag}")
+    };
     git(root, &["commit", "-m", &commit_msg])?;
     Ok(())
 }

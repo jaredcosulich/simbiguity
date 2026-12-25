@@ -11,9 +11,13 @@ import {
   buildDemoCaptureUrl,
   bytesToBase64,
   captureDemoGpuFrame,
+  computeCaptureHash,
   contentTypeForPath,
   executeWebGpuReferenceInPage,
+  loadAll3dDemoSpecs,
+  loadDemoCaptureSpec,
   parseCaptureCliArgs,
+  parseDemoRealismToml,
   readDemoFramesInPage,
   renderWebGpuReference,
   startSiteServer,
@@ -152,5 +156,130 @@ describe("realism GPU capture harness helpers", () => {
     await assert.rejects(
       () => executeWebGpuReferenceInPage({ width: 4, height: 2, samples: 1, seed: 0 }),
     );
+  });
+});
+
+describe("demo-manifest derived 3D capture specs", () => {
+  // parseDemoRealismToml extracts pose, hash, seed, time, and frame counts while ignoring non-3D manifests.
+  it("parses realism table fields defaults and non-3d manifests", () => {
+    const parsed = parseDemoRealismToml(
+      "sea",
+      `
+title = "Open Sea"
+[realism]
+view_3d = true # 3d demo
+pose = "buoy"
+hash = "preset=buoy&t=4.5"
+seed = 42
+time = 4.5
+settle_frames = 14
+stability_frames = 6
+`,
+    );
+    assert.deepEqual(parsed, {
+      slug: "sea",
+      route: "demos/sea/",
+      view3d: true,
+      pose: "buoy",
+      hash: "preset=buoy&t=4.5",
+      seed: 42,
+      time: 4.5,
+      settleFrames: 14,
+      stabilityFrames: 6,
+    });
+
+    const defaults = parseDemoRealismToml("room", "[realism]\nview_3d = true\n");
+    assert.equal(defaults.pose, "default");
+    assert.equal(defaults.hash, "");
+    assert.equal(defaults.seed, 0);
+    assert.equal(defaults.time, 0);
+    assert.equal(defaults.settleFrames, 12);
+    assert.equal(defaults.stabilityFrames, 8);
+
+    assert.equal(parseDemoRealismToml("tides", 'title = "Tides"\n'), null);
+    assert.equal(parseDemoRealismToml("plot", "[realism]\nview_3d = false\n"), null);
+    assert.throws(
+      () => parseDemoRealismToml("bad", "[realism]\nview_3d = true\npose = unquoted\n"),
+      /Expected quoted string/,
+    );
+  });
+
+  // loadDemoCaptureSpec and loadAll3dDemoSpecs derive all 3D demos from site/demos/*/demo.toml deterministically.
+  it("loads single specs gallery alias and sorted workspace 3D demo list", () => {
+    const repoRoot = path.resolve(process.cwd());
+    const specs = loadAll3dDemoSpecs(repoRoot);
+    assert.ok(specs.length >= 40, `expected >= 40 3D demos, got ${specs.length}`);
+    const slugs = specs.map((s) => s.slug);
+    assert.deepEqual(slugs, [...slugs].sort((a, b) => a.localeCompare(b)));
+
+    const gallery = loadDemoCaptureSpec(repoRoot, "gallery");
+    assert.equal(gallery?.slug, "material-library");
+    assert.equal(loadDemoCaptureSpec(repoRoot, ""), null);
+    assert.equal(loadDemoCaptureSpec(repoRoot, "nonexistent-demo"), null);
+    assert.deepEqual(loadAll3dDemoSpecs("/nonexistent-simbiguity-root"), []);
+  });
+
+  // computeCaptureHash returns deterministic 64-char SHA-256 hex digests sensitive to single-byte changes.
+  it("computes deterministic SHA-256 hashes over capture buffers", () => {
+    const a = computeCaptureHash(new Uint8Array([1, 2, 3, 4]));
+    const b = computeCaptureHash(new Uint8Array([1, 2, 3, 4]));
+    const c = computeCaptureHash(new Uint8Array([1, 2, 3, 5]));
+    assert.equal(a.length, 64);
+    assert.equal(a, b);
+    assert.notEqual(a, c);
+  });
+
+  // buildDemoCaptureUrl, parseCaptureCliArgs, and readDemoFramesInPage support --tour-stop frame-clock capture.
+  it("supports --tour-stop URL building CLI parsing and browser stop wait", async () => {
+    assert.equal(
+      buildDemoCaptureUrl("http://127.0.0.1:8080", "flagship-room", "#preset=noon", "webgpu", {
+        tourStop: "window-light",
+      }),
+      "http://127.0.0.1:8080/demos/flagship-room/?embed&webgpu=1&tour=main&tourClock=frame#preset=noon",
+    );
+    const parsed = parseCaptureCliArgs([
+      "capture-demo",
+      "--slug",
+      "flagship-room",
+      "--tour-stop",
+      "window-light",
+    ]);
+    assert.equal(parsed.tourStop, "window-light");
+
+    const prevDoc = globalThis.document;
+    const prevRaf = globalThis.requestAnimationFrame;
+    const prevExec = globalThis.__simbiguityLastExecutor;
+    try {
+      globalThis.document = { body: { dataset: { ready: "true", tourStop: "window-light" } } };
+      globalThis.requestAnimationFrame = (cb) => {
+        setTimeout(() => cb(performance.now()), 0);
+        return 1;
+      };
+      globalThis.__simbiguityLastExecutor = {
+        backend: "webgl2",
+        enableReadback: () => {},
+        readPreTonemapHdr: async () => null,
+        readCanvasRgba: async () => ({ width: 1, height: 1, rgba: new Uint8Array([10, 20, 30, 255]) }),
+      };
+      const okRes = await readDemoFramesInPage({
+        settleFrames: 1,
+        stabilityFrames: 1,
+        tourStop: "window-light",
+      });
+      assert.equal(okRes.ok, true);
+
+      globalThis.document = { body: { dataset: { ready: "true", tourDone: "true" } } };
+      const missRes = await readDemoFramesInPage({
+        settleFrames: 1,
+        stabilityFrames: 1,
+        tourStop: "missing-stop",
+      });
+      assert.equal(missRes.ok, false);
+      assert.match(missRes.error, /finished before reaching stop/);
+    } finally {
+      globalThis.document = prevDoc;
+      globalThis.requestAnimationFrame = prevRaf;
+      globalThis.__simbiguityLastExecutor = prevExec;
+    }
   });
 });

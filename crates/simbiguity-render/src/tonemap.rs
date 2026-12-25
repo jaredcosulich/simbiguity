@@ -358,10 +358,18 @@ fn mul(m: &[[f64; 3]; 3], v: [f64; 3]) -> [f64; 3] {
 /// values a screen expects.
 pub fn tonemap(rgb: [f64; 3]) -> [f64; 3] {
     let inset = mul(&AGX_INSET, rgb);
-    let curved = inset.map(filmic_curve);
+    let curved = [
+        filmic_curve(inset[0]),
+        filmic_curve(inset[1]),
+        filmic_curve(inset[2]),
+    ];
     let out = mul(&AGX_OUTSET, curved);
     let sums = mul(&AGX_OUTSET, [1.0; 3]);
-    [0, 1, 2].map(|c| (out[c] / sums[c]).clamp(0.0, 1.0))
+    [
+        (out[0] / sums[0]).clamp(0.0, 1.0),
+        (out[1] / sums[1]).clamp(0.0, 1.0),
+        (out[2] / sums[2]).clamp(0.0, 1.0),
+    ]
 }
 
 /// Krzysztof Narkowicz's fit of the ACES film curve, applied to each

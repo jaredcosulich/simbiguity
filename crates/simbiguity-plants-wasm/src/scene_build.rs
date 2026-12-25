@@ -5,6 +5,7 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_plants::{BranchModes, Plant};
+use simbiguity_render::meadow::build_blade_clump_mesh;
 use simbiguity_render::{
     Daylight, GrassLayer, InstanceSet, InstanceTransform, LightSource, Look, LookFlags, Material,
     MeshId, Scene,
@@ -12,12 +13,11 @@ use simbiguity_render::{
 
 use crate::fall::FallSubsystem;
 use crate::meshes::{
-    build_grass_tuft_mesh, build_ground_mesh, build_leaf_blade_mesh, build_samara_mesh,
-    build_single_leaf_mesh, build_sun_marker_mesh, build_tree_wood_mesh, build_tree_wood_rig,
-    WoodRig,
+    build_ground_mesh, build_leaf_blade_mesh, build_samara_mesh, build_single_leaf_mesh,
+    build_sun_marker_mesh, build_tree_wood_mesh, build_tree_wood_rig, WoodRig,
 };
 use crate::presets::SceneKind;
-use crate::wind::{SaplingState, WindSubsystem};
+use crate::wind::{SaplingState, WindSubsystem, GARDEN_BLADES_PER_CLUMP};
 
 pub(crate) struct SceneBuildOutput {
     pub scene: Scene,
@@ -46,7 +46,7 @@ pub(crate) fn build_full_scene(
     let ground_mesh = scene.add_mesh(build_ground_mesh(70.0));
     let leaf_mesh = scene.add_mesh(build_leaf_blade_mesh());
     let sun_mesh = scene.add_mesh(build_sun_marker_mesh());
-    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let grass_mesh = scene.add_mesh(build_blade_clump_mesh(GARDEN_BLADES_PER_CLUMP, 3));
     let (wood_mesh, focal_rig) = build_tree_wood_rig(plant.branches());
     let focal_wood = scene.add_mesh(wood_mesh);
     scene.dynamic_meshes.push(focal_wood);
@@ -159,6 +159,7 @@ pub(crate) fn build_full_scene(
         origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
         span_xz: [cfg.span_xz.x, cfg.span_xz.y],
         max_bend: 0.92,
+        thin_start: 34.0,
         grid_width: cfg.cols as u32,
         grid_height: cfg.rows as u32,
         bend_texels: wind.grass_bend_texels.clone(),
@@ -174,15 +175,13 @@ pub(crate) fn build_full_scene(
 
 pub(crate) fn ground_material(day_of_year: f64) -> Material {
     let grass = if day_of_year > 265.0 && day_of_year < 335.0 {
-        [0.24, 0.25, 0.11]
+        [0.18, 0.16, 0.07]
     } else if day_of_year >= 335.0 || day_of_year < 80.0 {
-        [0.22, 0.21, 0.17]
+        [0.16, 0.15, 0.11]
     } else {
-        [0.14, 0.27, 0.10]
+        [0.09, 0.19, 0.05]
     };
-    simbiguity_render::catalog_material("linen", simbiguity_render::Finish::Raw, 0.0, 4)
-        .with_tint(grass)
-        .with_roughness(0.92)
+    Material::textured(simbiguity_render::Maps::NONE, 0.96, 0.0).with_tint(grass)
 }
 
 pub(crate) fn leaf_material(plant: &Plant) -> Material {
@@ -324,6 +323,7 @@ pub(crate) fn apply_lighting_and_sky(
         sun_color,
         ambient_lux,
     });
+    scene.sky_ibl = Some(crate::forest_sync::forest_outdoor_sky_ibl(ambient_lux));
     let fill_dir = Vec3::new(-sun_dir.x, 0.75, -sun_dir.z)
         .normalize()
         .unwrap_or(Vec3::Y);

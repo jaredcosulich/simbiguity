@@ -3,10 +3,14 @@
 # reason: opt-level = 3 on simbiguity-optics/simbiguity-waves/simbiguity-math under real Fat LTO (measured 180550 bytes, -9.3 KB; caustics browser step 1.20x scalar / 1.09x SIMD)
 # reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes (measured 185047 bytes, tightened from 186500 to preserve total_scalar <= 11400000)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render (measured 176732 bytes)
-simbiguity_optics_wasm.wasm 180500
+# reason: shared simbiguity-render CommandBuffer push_cmd compaction (measured 173206 bytes)
+# reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
+simbiguity_optics_wasm.wasm 172500
 # reason: WebAssembly SIMD (simd128) build of optics caustics bridge (measured 46251 bytes)
 # reason: WebAssembly SIMD (simd128) build of 3D sunlit pool & dispersive RGB caustics bridge (measured 187892 bytes)
 # reason: opt-level = 3 on simbiguity-optics/simbiguity-waves/simbiguity-math SIMD build under real Fat LTO (measured 178830 bytes, -9.1 KB; caustics browser step 1.09x SIMD)
 # reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes SIMD build (measured 183006 bytes)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 175169 bytes)
-simbiguity_optics_wasm.simd.wasm 179000
+# reason: shared simbiguity-render CommandBuffer push_cmd compaction in SIMD build (measured 171635 bytes)
+# reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
+simbiguity_optics_wasm.simd.wasm 171000

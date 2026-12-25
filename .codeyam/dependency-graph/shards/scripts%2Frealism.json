@@ -2,9 +2,15 @@
   "entities": {
     "scripts/realism/capture-demo.js::__file_root__": {
       "filePath": "scripts/realism/capture-demo.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/integration/realism-capture.test.js::__file_root__"
+      ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/realism/demo-manifest.js::computeCaptureHash",
+        "scripts/realism/demo-manifest.js::loadAll3dDemoSpecs",
+        "scripts/realism/demo-manifest.js::loadDemoCaptureSpec",
+        "scripts/realism/demo-manifest.js::parseDemoRealismToml",
         "scripts/shader-parity/webgl2-harness.js::SWIFTSHADER_ARGS",
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend",
         "site/js/webgpu-photo-reference.js::encodeFloatImage"
@@ -115,6 +121,62 @@
       ],
       "name": "startSiteServer"
     },
+    "scripts/realism/demo-manifest.js::computeCaptureHash": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/capture-demo.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computeCaptureHash"
+    },
+    "scripts/realism/demo-manifest.js::loadAll3dDemoSpecs": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/capture-demo.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "loadAll3dDemoSpecs"
+    },
+    "scripts/realism/demo-manifest.js::loadDemoCaptureSpec": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/capture-demo.js::__file_root__",
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser"
+      ],
+      "imports": [
+        "scripts/realism/demo-manifest.js::parseDemoRealismToml"
+      ],
+      "name": "loadDemoCaptureSpec"
+    },
+    "scripts/realism/demo-manifest.js::parseDemoRealismToml": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/capture-demo.js::__file_root__",
+        "scripts/realism/demo-manifest.js::loadDemoCaptureSpec"
+      ],
+      "imports": [
+        "scripts/realism/demo-manifest.js::parseTomlString",
+        "scripts/realism/demo-manifest.js::stripTomlComment"
+      ],
+      "name": "parseDemoRealismToml"
+    },
+    "scripts/realism/demo-manifest.js::parseTomlString": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/demo-manifest.js::parseDemoRealismToml"
+      ],
+      "imports": [],
+      "name": "parseTomlString"
+    },
+    "scripts/realism/demo-manifest.js::stripTomlComment": {
+      "filePath": "scripts/realism/demo-manifest.js",
+      "importedBy": [
+        "scripts/realism/demo-manifest.js::parseDemoRealismToml"
+      ],
+      "imports": [],
+      "name": "stripTomlComment"
+    },
     "scripts/realism/restir-gi-verify.js::HEAVY_PATHTRACE_LOCK_DIR": {
       "filePath": "scripts/realism/restir-gi-verify.js",
       "importedBy": [
@@ -174,12 +236,21 @@
       "filePath": "scripts/realism/restir-gi-verify.js",
       "importedBy": [
         "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
+        "site/integration/indirect-performance.test.js::__file_root__",
         "site/integration/webgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
         "scripts/shader-parity/flip-metric.js::srgbToLinear"
       ],
       "name": "regionMeanRgb"
+    },
+    "scripts/realism/restir-gi-verify.js::runFireflyAndWalkInPage": {
+      "filePath": "scripts/realism/restir-gi-verify.js",
+      "importedBy": [
+        "scripts/realism/restir-gi-verify.js::verifyGiFireflyAndWalk"
+      ],
+      "imports": [],
+      "name": "runFireflyAndWalkInPage"
     },
     "scripts/realism/restir-gi-verify.js::runFourScenariosInPage": {
       "filePath": "scripts/realism/restir-gi-verify.js",
@@ -235,9 +306,23 @@
       ],
       "name": "verifyFourGiScenarios"
     },
+    "scripts/realism/restir-gi-verify.js::verifyGiFireflyAndWalk": {
+      "filePath": "scripts/realism/restir-gi-verify.js",
+      "importedBy": [
+        "site/integration/webgpu-restir-gi.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/walk-metrics.js::computeSpeckleFraction",
+        "scripts/realism/restir-gi-verify.js::runFireflyAndWalkInPage",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "verifyGiFireflyAndWalk"
+    },
     "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch": {
       "filePath": "scripts/realism/restir-gi-verify.js",
       "importedBy": [
+        "site/integration/indirect-performance.test.js::__file_root__",
         "site/integration/webgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
@@ -258,18 +343,29 @@
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
+        "scripts/realism/demo-manifest.js",
         "scripts/shader-parity/webgl2-harness.js",
         "scripts/webgpu-prototype/static-route-server.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
         "site/js/webgpu-photo-reference.js"
       ]
     },
+    "scripts/realism/demo-manifest.js": {
+      "importedBy": [
+        "scripts/realism/capture-demo.js",
+        "scripts/shader-parity/wgsl-demo-health.js",
+        "scripts/shader-parity/wgsl-demo-replay.js"
+      ],
+      "imports": []
+    },
     "scripts/realism/restir-gi-verify.js": {
       "importedBy": [
+        "site/integration/indirect-performance.test.js",
         "site/integration/webgpu-restir-gi.test.js"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/walk-metrics.js",
         "scripts/shader-parity/flip-metric.js",
         "scripts/shader-parity/webgl2-harness.js",
         "scripts/shader-parity/wgsl-runner.js",

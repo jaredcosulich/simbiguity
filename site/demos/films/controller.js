@@ -53,6 +53,9 @@ export function applyInitialSceneParams(sim, state) {
       state.dist ?? Number.NaN,
     );
   }
+  if (state.lens && typeof sim.setLens === "function") {
+    sim.setLens(state.lens.focal35mm, state.lens.ev100);
+  }
 }
 
 /** Creates the stateful controller coordinating WASM, WebGL2, and DOM controls. */

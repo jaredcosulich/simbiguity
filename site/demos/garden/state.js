@@ -219,6 +219,7 @@ export function defaultSceneState(scene = "field-oak") {
     droughtStart: m.droughtStart ?? 40,
     droughtSeverity: m.droughtSeverity ?? 0.85,
     sampleShift: m.sampleShift ?? 24,
+    dist: null,
   };
 }
 
@@ -277,6 +278,10 @@ export function stateFromHash(hash) {
     }
   }
   base.still = params.get("still") === "1";
+  if (params.has("dist")) {
+    const dist = Number(params.get("dist"));
+    if (Number.isFinite(dist) && dist >= 2.5 && dist <= 120) base.dist = dist;
+  }
   return base;
 }
 
@@ -314,6 +319,7 @@ export function hashFromState(state) {
     params.set("drought", (state.drought ?? 0).toFixed(2));
   }
   if (state.still) params.set("still", "1");
+  if (state.dist != null) params.set("dist", state.dist.toFixed(1));
   return `#${params.toString()}`;
 }
 

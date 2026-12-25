@@ -1,6 +1,7 @@
 // Interactive Rhythms engine demo driven by simbiguity-rhythms-wasm.
 
 import { loadRhythms } from "../../js/engines/rhythms.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { formatHash, parseHash } from "./state.js";
 import { drawFireflyRing, drawOrderChart } from "./fireflies-view.js";
 import { drawMetronomes, drawPairChart } from "./pair-view.js";
@@ -180,6 +181,7 @@ async function init() {
     api = await loadRhythms();
     showStatus("");
     renderStatic();
+    markReadyAfterFirstFrame();
   } catch (err) {
     showStatus(`Failed to load rhythms WASM module: ${err.message}`, true);
   }

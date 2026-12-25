@@ -9,7 +9,10 @@ use simbiguity_lightning::{
 };
 use simbiguity_math::{float, Vec3};
 
-use crate::presets::{build_discharge_for_scene, is_primary_hit};
+use crate::presets::{
+    build_discharge_for_scene, build_initial_discharge_for_scene, is_primary_hit,
+    match_struck_structure_id,
+};
 
 /// Preset scenes exposed by the lightning browser demo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +66,10 @@ pub struct LightningScene {
     pub primary_target_hits: u32,
     /// Struck structure id (`-1.0` if open ground).
     pub struck_structure_id: f64,
+    /// Per-scene growth step cap for incremental leader stepping (`usize::MAX` = until contact).
+    pub growth_max_steps: usize,
+    /// Whether the active 2D discharge has completed growth.
+    pub growth_done: bool,
     /// Packed segment array: `[x0, y0, x1, y1, current, is_main]` per segment.
     pub segments_buf: Vec<f64>,
     /// Rolling-sphere protection height `y(x)` per grid column `0..width`.
@@ -112,6 +119,8 @@ impl LightningScene {
             total_strikes: 0,
             primary_target_hits: 0,
             struck_structure_id: struck_id,
+            growth_max_steps: usize::MAX,
+            growth_done: true,
             segments_buf: Vec::new(),
             envelope_buf: Vec::new(),
             structures_buf: Vec::new(),
@@ -128,6 +137,100 @@ impl LightningScene {
         Ok(scene)
     }
 
+    /// Constructs a scene preset at step 0 for incremental per-frame leader growth.
+    pub fn build_incremental(
+        kind: SceneKind,
+        eta: f64,
+        seed: u64,
+        rod_height: f64,
+        sphere_radius: f64,
+        listener_dist: f64,
+    ) -> Result<Self, LightningError> {
+        let eta_clamped = float::clamp_f64(eta, 0.0, 4.0);
+        let rod_h = float::clamp_f64(rod_height, 2.0, 32.0);
+        let sphere_r = if sphere_radius.is_finite() && sphere_radius > 5.0 {
+            float::clamp_f64(sphere_radius, 15.0, 90.0)
+        } else {
+            ROLLING_SPHERE_RADIUS_M
+        };
+        let dist_m = if listener_dist.is_finite() && listener_dist >= 0.0 {
+            listener_dist
+        } else {
+            1029.0
+        };
+
+        let (structures, rods, discharge, max_steps) =
+            build_initial_discharge_for_scene(kind, eta_clamped, seed, rod_h)?;
+
+        let mut scene = Self {
+            kind,
+            discharge,
+            structures,
+            rods,
+            eta: eta_clamped,
+            seed,
+            rod_height: rod_h,
+            sphere_radius: sphere_r,
+            listener_dist: dist_m,
+            total_strikes: 0,
+            primary_target_hits: 0,
+            struck_structure_id: -1.0,
+            growth_max_steps: max_steps,
+            growth_done: false,
+            segments_buf: Vec::new(),
+            envelope_buf: Vec::new(),
+            structures_buf: Vec::new(),
+            readouts: [0.0; 16],
+        };
+        scene.sync_buffers()?;
+        Ok(scene)
+    }
+
+    /// Starts a fresh incremental strike with `seed` at step 0 without blocking on full growth.
+    pub fn begin_strike(&mut self, seed: u64) -> Result<(), LightningError> {
+        self.seed = seed;
+        let (structures, rods, discharge, max_steps) =
+            build_initial_discharge_for_scene(self.kind, self.eta, seed, self.rod_height)?;
+        self.structures = structures;
+        self.rods = rods;
+        self.discharge = discharge;
+        self.struck_structure_id = -1.0;
+        self.growth_max_steps = max_steps;
+        self.growth_done = false;
+        self.sync_buffers()
+    }
+
+    /// Advances incremental leader growth by up to `steps` breakdown cells,
+    /// returning `true` once the 2D discharge has reached contact or its step cap.
+    pub fn step_growth(&mut self, steps: u32) -> Result<bool, LightningError> {
+        if !self.growth_done && steps > 0 {
+            let grown = self.discharge.state().steps_grown;
+            let rem = self.growth_max_steps.saturating_sub(grown);
+            let n = (steps as usize).min(rem);
+            let added = if n > 0 {
+                self.discharge.step_growth(n)
+            } else {
+                0
+            };
+            let reached = self.discharge.is_contacted()
+                || self.discharge.state().steps_grown >= self.growth_max_steps
+                || added == 0;
+            if reached {
+                self.growth_done = true;
+                self.struck_structure_id =
+                    match_struck_structure_id(self.kind, &self.structures, &self.discharge);
+                if self.discharge.is_contacted() {
+                    self.total_strikes = self.total_strikes.saturating_add(1);
+                    if is_primary_hit(self.kind, self.struck_structure_id) {
+                        self.primary_target_hits = self.primary_target_hits.saturating_add(1);
+                    }
+                }
+            }
+            self.sync_buffers()?;
+        }
+        Ok(self.growth_done)
+    }
+
     /// Fires a fresh bolt with `seed`, incrementing the cumulative strike counters.
     pub fn strike(&mut self, seed: u64) -> Result<(), LightningError> {
         self.seed = seed;
@@ -137,6 +240,8 @@ impl LightningScene {
         self.rods = rods;
         self.discharge = discharge;
         self.struck_structure_id = struck_id;
+        self.growth_max_steps = usize::MAX;
+        self.growth_done = true;
         if self.discharge.is_contacted() {
             self.total_strikes = self.total_strikes.saturating_add(1);
             if is_primary_hit(self.kind, struck_id) {

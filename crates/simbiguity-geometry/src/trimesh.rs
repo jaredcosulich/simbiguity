@@ -129,6 +129,7 @@ impl TriMesh {
     }
 
     /// The smallest box holding every vertex (empty mesh → a point at 0).
+    #[inline(never)]
     pub fn bounds(&self) -> Aabb {
         let b = Aabb::around(self.positions.iter().copied());
         if b.is_empty() {
@@ -145,6 +146,7 @@ impl TriMesh {
     /// `other`'s material slots are mapped onto this mesh's palette by id
     /// (new ids are added); when either palette is empty the slots are kept
     /// as they are.
+    #[inline(never)]
     pub fn append(&mut self, other: &TriMesh) {
         let keep = (self.has_surface() || self.positions.is_empty()) && other.has_surface();
         let keep_lm =
@@ -202,6 +204,7 @@ impl TriMesh {
     /// A copy placed by `transform`. Normals and tangents turn with it, and
     /// a mirroring scale swaps each triangle's winding so the faces still
     /// point the way their normals do.
+    #[inline(never)]
     pub fn transformed(&self, transform: &Transform) -> TriMesh {
         let mut m = self.clone();
         for p in &mut m.positions {

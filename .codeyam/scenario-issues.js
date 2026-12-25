@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.27  protocol: 1  build: 79c7679df20c0e2640e1aa65b70d3e00844ab2d1  source-sha256: 98009bf875664a34a08a93fd9c52179988e36b72050565773c483a8a28f1b4c3
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: c65f8170dd4efdb937916675f7ea4400206ef06d76efb3bf1bf1179267820884
 const { findScenarioError, SCENARIO_ERROR_MARKER } = require("./scenario-metrics");
 
 function createIssue(kind, message, extra = {}) {
@@ -79,6 +79,7 @@ function buildResult({
   unmockedRoutes = [],
   mockUsage = { used: [], unused: [] },
   externalRequests = [],
+  liveServedRoutes = [],
   viewerOrigin = null,
 }) {
   const { captureOrigin, captureOriginDiffersFromViewer } = deriveOriginSplit(
@@ -107,6 +108,11 @@ function buildResult({
     // Requests grouped by origin, split mocked/unmocked and same/cross-origin.
     // The line that ends a "why is this page blank" misdiagnosis.
     externalRequests,
+    // Diagnostic-only: same-origin data reads (`GET`, fetch/xhr) no mock
+    // answered and the live server answered with a 2xx/3xx — the frame shows
+    // this host's state for each. Kept apart from `unmockedRoutes` so the
+    // self-heal never stubs a healthy route. Does NOT affect `ok`.
+    liveServedRoutes,
     // The two hops, named. See `deriveOriginSplit` for why they can differ and
     // why reporting the difference is not optional.
     captureOrigin,

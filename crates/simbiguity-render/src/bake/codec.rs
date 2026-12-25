@@ -231,6 +231,7 @@ impl<'a> Reader<'a> {
         Reader { bytes, pos: 0 }
     }
 
+    #[inline(never)]
     pub(super) fn take(&mut self, n: usize) -> Result<&'a [u8], BakeError> {
         let end = self.pos.checked_add(n).ok_or(BakeError::Truncated)?;
         if end > self.bytes.len() {
@@ -245,11 +246,13 @@ impl<'a> Reader<'a> {
         Ok(self.take(1)?[0])
     }
 
+    #[inline(never)]
     pub(super) fn read_u32(&mut self) -> Result<u32, BakeError> {
         let b = self.take(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
 
+    #[inline(never)]
     pub(super) fn read_u64(&mut self) -> Result<u64, BakeError> {
         let b = self.take(8)?;
         Ok(u64::from_le_bytes([
@@ -265,6 +268,7 @@ impl<'a> Reader<'a> {
         Ok(f64::from_bits(self.read_u64()?))
     }
 
+    #[inline(never)]
     pub(super) fn read_vec3(&mut self) -> Result<Vec3, BakeError> {
         Ok(Vec3::new(
             self.read_f64()?,

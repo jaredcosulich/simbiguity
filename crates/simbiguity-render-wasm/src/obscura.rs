@@ -5,8 +5,7 @@
 //! Exports (`render_obscura_*`) follow the same rules as the other views:
 //! plain numbers in, status codes out, bulk data through linear memory.
 
-use std::cell::RefCell;
-use std::vec::Vec;
+use std::boxed::Box;
 
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene};
 
@@ -14,7 +13,7 @@ use crate::obscura_scene::{
     clamp_or, obscura_camera, obscura_scene, optics, Sky, HOLE_MAX, HOLE_MIN, SCREEN_ALBEDO,
     SCREEN_MAX, SCREEN_MIN,
 };
-use crate::status::OK;
+use crate::status::{BridgeSlot, ViewTable};
 
 /// Values `render_obscura_readouts` reports, in order.
 pub const OBSCURA_READOUT_COUNT: usize = 10;
@@ -94,44 +93,33 @@ impl ObscuraView {
 
 type Slot = (ObscuraView, [f64; OBSCURA_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        OBSCURA_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
-}
-
-#[inline(never)]
-fn with_fn(h: u32, f: fn(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_dyn(
-    h: u32,
-    f: &mut dyn FnMut(&mut ObscuraView, &mut [f64; OBSCURA_READOUT_COUNT]) -> i32,
-) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("obscura", h),
-        }
-    })
+    static VIEWS: ViewTable = const { ViewTable::new("obscura") };
 }
 
 /// Creates a view: a hole `hole_mm` millimetres across, the screen
@@ -144,175 +132,127 @@ pub extern "C" fn render_obscura_new(hole_mm: f64, screen_m: f64, sky: u32, adju
         return crate::status::fail_index("sky", sky);
     };
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             ObscuraView::new(hole_mm * 1e-3, screen_m, sky, adjusted != 0),
             [0.0; OBSCURA_READOUT_COUNT],
-        )));
-        t.len() as i32
+        )))
     })
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_obscura_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("obscura", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes view `h` at `width × height`; returns the word count.
 #[no_mangle]
 pub extern "C" fn render_obscura_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where view `h`'s last frame's words start.
 #[no_mangle]
 pub extern "C" fn render_obscura_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits view `h`'s camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_obscura_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Zooms view `h`'s camera by `factor`.
 #[no_mangle]
 pub extern "C" fn render_obscura_zoom(h: u32, factor: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera.zoom(factor);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills view `h`'s readouts ([`ObscuraView::readouts`]); returns how many.
 #[no_mangle]
 pub extern "C" fn render_obscura_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        OBSCURA_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where view `h`'s readouts are.
 #[no_mangle]
 pub extern "C" fn render_obscura_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
-}
-
-#[inline(never)]
-fn obscura_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn obscura_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn obscura_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_tex_stat(&v.scene, i, kind)
-    })
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes view `h`'s scene has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    obscura_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    obscura_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    obscura_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_mesh_indices_len(h: u32, i: u32) -> i32 {
-    obscura_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 /// How many textures view `h`'s scene has (one: the garden picture).
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.textures.len() as i32)
+    VIEWS.with(|t| t.tex_count(h))
 }
 
 /// Texture `i`'s width, texels.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_width(h: u32, i: u32) -> i32 {
-    obscura_tex_stat(h, i, 0)
+    VIEWS.with(|t| t.tex_stat(h, i, 0))
 }
 
 /// Texture `i`'s height, texels.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_height(h: u32, i: u32) -> i32 {
-    obscura_tex_stat(h, i, 1)
+    VIEWS.with(|t| t.tex_stat(h, i, 1))
 }
 
 /// 1 if texture `i` is sRGB-encoded colour, 0 for data.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_srgb(h: u32, i: u32) -> i32 {
-    obscura_tex_stat(h, i, 2)
+    VIEWS.with(|t| t.tex_stat(h, i, 2))
 }
 
 /// Where texture `i`'s RGBA8 bytes start.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_tex_ptr(&v.scene, i);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| t.tex_ptr(h, i))
 }
 
 /// How many bytes texture `i` has.
 #[no_mangle]
 pub extern "C" fn render_obscura_texture_pixels_len(h: u32, i: u32) -> i32 {
-    obscura_tex_stat(h, i, 3)
+    VIEWS.with(|t| t.tex_stat(h, i, 3))
 }
 
 #[cfg(test)]
 mod tests {
+    use std::vec::Vec;
+
     use super::*;
-    use crate::status::{ERR_HANDLE, ERR_INDEX};
+    use crate::status::{ERR_HANDLE, ERR_INDEX, OK};
     use simbiguity_render::Command;
 
     fn frame(h: u32) -> Vec<Command> {
@@ -412,11 +352,13 @@ mod tests {
             assert_eq!(nv % stride, 0, "mesh {i}");
             assert_eq!(ni % 3, 0, "mesh {i}");
             assert!(idx.iter().all(|&k| (k as usize) < nv / stride), "mesh {i}");
-            with_dyn(h, &mut |v, _| {
-                let m = &v.scene.meshes[i as usize];
-                assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
-                assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
-                OK
+            VIEWS.with(|t| {
+                t.with_slot(h, &mut |s| {
+                    let m = &s.scene().meshes[i as usize];
+                    assert_eq!(verts, m.vertices.as_slice(), "mesh {i}");
+                    assert_eq!(idx, m.indices.as_slice(), "mesh {i}");
+                    OK
+                })
             });
         }
         assert!(render_obscura_mesh_vertices_ptr(h, 999).is_null());
@@ -446,9 +388,11 @@ mod tests {
         // length export just reported.
         let pixels =
             unsafe { core::slice::from_raw_parts(render_obscura_texture_pixels_ptr(h, 0), n) };
-        with_dyn(h, &mut |v, _| {
-            assert_eq!(pixels, v.scene.textures[0].pixels.as_slice());
-            OK
+        VIEWS.with(|t| {
+            t.with_slot(h, &mut |s| {
+                assert_eq!(pixels, s.scene().textures[0].pixels.as_slice());
+                OK
+            })
         });
         assert_eq!(render_obscura_texture_height(h, 1), ERR_INDEX);
         assert!(render_obscura_texture_pixels_ptr(h, 1).is_null());

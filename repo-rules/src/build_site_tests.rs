@@ -660,3 +660,77 @@ fn extracted_build_site_cache_and_baseline_awk_parse_cleanly() {
         "expected clean AWK parse with empty-baseline diagnostic, got: {awk_text}"
     );
 }
+
+/// Required acceptance test `every_demo_marks_ready`: verifies that zero demos
+/// under `site/demos/` lack a reachable ready signal (`markReadyAfterFirstFrame`
+/// or `dataset.ready = "true"`), and unit-tests synthetic demos both missing and
+/// reaching the ready helper via relative ES imports.
+#[test]
+fn every_demo_marks_ready() {
+    let missing =
+        demos_missing_ready_signal(&repo_root()).expect("scan site/demos for ready signals");
+    assert_eq!(
+        missing.len(),
+        0,
+        "demos whose entry script never reaches the ready signal: {missing:?}"
+    );
+
+    let fixture = TempFixtureDir::create("repo-rules-ready-signal").unwrap();
+    let root = fixture.path();
+
+    // Shared ready helper module.
+    fs::create_dir_all(root.join("site/js")).unwrap();
+    fs::write(
+        root.join("site/js/frame-pacer.js"),
+        "export function markReadyAfterFirstFrame() { document.body.dataset.ready = \"true\"; }\n",
+    )
+    .unwrap();
+
+    // Demo 1: reaches markReadyAfterFirstFrame via relative import.
+    let ok_dir = root.join("site/demos/ok-demo");
+    fs::create_dir_all(&ok_dir).unwrap();
+    fs::write(
+        ok_dir.join("index.html"),
+        "<!doctype html><script type=\"module\" src=\"demo.js\"></script>\n",
+    )
+    .unwrap();
+    fs::write(
+        ok_dir.join("demo.js"),
+        "import { markReadyAfterFirstFrame } from \"../../js/frame-pacer.js\";\nmarkReadyAfterFirstFrame();\n",
+    )
+    .unwrap();
+
+    // Demo 2: sets dataset.ready directly in a transitive local module.
+    let direct_dir = root.join("site/demos/direct-demo");
+    fs::create_dir_all(&direct_dir).unwrap();
+    fs::write(
+        direct_dir.join("index.html"),
+        "<!doctype html><script type='module' src='./entry.js'></script>\n",
+    )
+    .unwrap();
+    fs::write(direct_dir.join("entry.js"), "import './boot.js';\n").unwrap();
+    fs::write(
+        direct_dir.join("boot.js"),
+        "document.body.dataset.ready = 'true';\n",
+    )
+    .unwrap();
+
+    // Demo 3: never signals ready.
+    let broken_dir = root.join("site/demos/broken-demo");
+    fs::create_dir_all(&broken_dir).unwrap();
+    fs::write(
+        broken_dir.join("index.html"),
+        "<!doctype html><script type=\"module\" src=\"app.js\"></script>\n",
+    )
+    .unwrap();
+    fs::write(
+        broken_dir.join("app.js"),
+        "console.log('no ready signal');\n",
+    )
+    .unwrap();
+
+    assert_eq!(
+        demos_missing_ready_signal(root),
+        Ok(vec!["broken-demo".to_string()])
+    );
+}

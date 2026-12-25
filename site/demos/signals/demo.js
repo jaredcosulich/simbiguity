@@ -1,4 +1,5 @@
 import { loadSignals } from "../../js/engines/signals.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { parseHash, serializeHash } from "./state.js";
 import { syncControlsFromState, wireControls } from "./controls.js";
 import { renderFilterView } from "./filter-view.js";
@@ -95,6 +96,7 @@ async function main() {
   );
 
   render(false);
+  markReadyAfterFirstFrame();
 }
 
 main();

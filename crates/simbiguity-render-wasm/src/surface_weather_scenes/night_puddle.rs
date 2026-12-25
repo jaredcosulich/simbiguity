@@ -1,14 +1,17 @@
 //! Calm night puddle reflecting a warm lit mullioned window (`#scene=nightpuddle`).
 
 use simbiguity_math::float::sin_cos;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume};
-use simbiguity_render::{LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl, SurfaceWeather};
+use simbiguity_render::{LightSource, Material, Scene, SkyIbl, SurfaceWeather};
 use simbiguity_sky::{sunlight, PreethamSky};
 
 use crate::lighting_scenes::eval_preetham_radiance;
 
-use super::{add_boxes, build_day_sky, capture_street_probe, MatSpec};
+use super::{
+    add_at, add_boxes, add_cyl, add_point_light, add_sphere, add_sun_light, add_unit_cube,
+    build_day_sky, capture_street_probe, MatSpec,
+};
 
 impl MatSpec {
     #[inline(never)]
@@ -26,22 +29,20 @@ impl MatSpec {
             lux: sun_lux.max(min_lux),
             color: sun_color,
         });
-        s.shadows.push(Shadow {
-            light: 0,
-            size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-        });
+        super::add_shadow(s, 0, simbiguity_render::shadow::SUN_ANGULAR_RADIUS);
         s.sky_ibl = Some(ibl);
     }
 
     #[inline(never)]
-    pub(super) fn add_points(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
+    pub(crate) fn add_points(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
         for &(p, lumens, range, color) in lights {
-            s.lights.push(LightSource::Point {
-                position: Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])),
-                lumens: f64::from(lumens),
-                range: f64::from(range),
+            add_point_light(
+                s,
+                Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])),
+                f64::from(lumens),
+                f64::from(range),
                 color,
-            });
+            );
         }
     }
 
@@ -100,10 +101,7 @@ impl MatSpec {
 /// window at a grazing street angle (`#scene=nightpuddle`).
 #[inline(never)]
 pub fn night_puddle_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 3.2;
-    s.ambient_lux = 3.2;
-    s.clear = [0.015, 0.022, 0.045, 1.0];
+    let mut s = super::scene_with(3.2, 3.2, [0.015, 0.022, 0.045, 1.0]);
     s.surface_weather = SurfaceWeather {
         rain_rate_mm_h: 0.0,
         time_since_rain_s: 900.0,
@@ -113,9 +111,9 @@ pub fn night_puddle_scene() -> Scene {
         ..SurfaceWeather::NONE
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let pole = s.add_mesh(Mesh::cylinder(0.055, 3.2, 20));
-    let globe = s.add_mesh(Mesh::sphere(0.14, 20, 28));
+    let slab = add_unit_cube(&mut s);
+    let pole = add_cyl(&mut s, 0.055, 3.2, 20);
+    let globe = add_sphere(&mut s, 0.14, 20, 28);
 
     const SPECS: &[MatSpec] = &[
         MatSpec::catalog("slate", 41, 0.68, true)
@@ -163,16 +161,8 @@ pub fn night_puddle_scene() -> Scene {
         ([1.85, 3.25, -3.52], [0.05, 1.05, 0.08], 4),
     ];
     add_boxes(&mut s, slab, &mats, BOXES);
-    s.add_node(
-        pole,
-        Mat4::translation(Vec3::new(-2.35, 1.60, -2.55)),
-        dark_wood,
-    );
-    s.add_node(
-        globe,
-        Mat4::translation(Vec3::new(-2.35, 3.25, -2.55)),
-        lamp_glow,
-    );
+    add_at(&mut s, pole, Vec3::new(-2.35, 1.60, -2.55), dark_wood);
+    add_at(&mut s, globe, Vec3::new(-2.35, 3.25, -2.55), lamp_glow);
 
     // Warm light spilling out of the window + streetlamp + cool moonlight sky IBL.
     const POINTS: &[([f32; 3], f32, f32, [f32; 3])] = &[
@@ -180,16 +170,8 @@ pub fn night_puddle_scene() -> Scene {
         ([-2.35, 3.25, -2.55], 1_900.0, 14.0, [1.0, 0.80, 0.48]),
     ];
     MatSpec::add_points(&mut s, POINTS);
-    let moon_dir = Vec3::new(0.4, 0.65, 0.64).normalize().unwrap_or(Vec3::Y);
-    s.lights.push(LightSource::Sun {
-        direction: moon_dir,
-        lux: 4.5,
-        color: [0.58, 0.72, 1.0],
-    });
-    s.shadows.push(Shadow {
-        light: 0,
-        size: 0.18,
-    });
+    add_sun_light(&mut s, Vec3::new(0.4, 0.65, 0.64), 4.5, [0.58, 0.72, 1.0]);
+    super::add_shadow(&mut s, 0, 0.18);
 
     let night_ibl = SkyIbl::from_radiance(
         24,
@@ -203,9 +185,7 @@ pub fn night_puddle_scene() -> Scene {
     .with_outdoor(true);
     s.sky_ibl = Some(night_ibl);
 
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
 
     capture_street_probe(
         &mut s,

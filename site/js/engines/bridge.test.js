@@ -5,6 +5,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  clearEarlyStart,
+  setEarlyModule,
+} from "../early-start.js";
+import {
   Bridge,
   BridgeError,
   BridgeVersionError,
@@ -193,6 +197,57 @@ test("instantiate prefers simd wasm and falls back to scalar on 404", async () =
     assert.ok(instScalar instanceof WebAssembly.Instance);
     assert.deepEqual(seenScalar, ["pkg/test_bridge.wasm"]);
   } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+// Acceptance invariant instantiate_uses_early_module_without_refetching: when
+// early-start already compiled the module for a URL, instantiate reuses it
+// with 0 extra fetch calls for both string and URL sources.
+test("instantiate_uses_early_module_without_refetching", async () => {
+  const emptyWasm = Uint8Array.of(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
+  const compiled = await WebAssembly.compile(emptyWasm);
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  try {
+    globalThis.fetch = async () => {
+      fetchCalls += 1;
+      throw new Error("fetch should not be called when early module exists");
+    };
+    const url = "https://example.test/site/pkg/early_bridge.wasm";
+    setEarlyModule(url, Promise.resolve(compiled));
+    const inst = await instantiate(url);
+    assert.ok(inst instanceof WebAssembly.Instance);
+    assert.equal(fetchCalls, 0);
+
+    setEarlyModule(url, Promise.resolve(compiled));
+    const instFromUrl = await instantiate(new URL(url));
+    assert.ok(instFromUrl instanceof WebAssembly.Instance);
+    assert.equal(fetchCalls, 0);
+  } finally {
+    clearEarlyStart();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+// instantiate_falls_back_when_early_compile_rejects: if the pre-started early
+// compile rejects, instantiate falls back cleanly to standard fetch + streaming.
+test("instantiate_falls_back_when_early_compile_rejects", async () => {
+  const emptyWasm = Uint8Array.of(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
+  const originalFetch = globalThis.fetch;
+  const fetched = [];
+  try {
+    globalThis.fetch = async (url) => {
+      fetched.push(String(url));
+      return new Response(emptyWasm, { status: 200, headers: { "content-type": "application/wasm" } });
+    };
+    const url = "https://example.test/site/pkg/fallback_bridge.wasm";
+    setEarlyModule(url, Promise.reject(new Error("early compile boom")));
+    const inst = await instantiate(url, { simd: preferSimd() });
+    assert.ok(inst instanceof WebAssembly.Instance);
+    assert.equal(fetched.length, 1);
+  } finally {
+    clearEarlyStart();
     globalThis.fetch = originalFetch;
   }
 });

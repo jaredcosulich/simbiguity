@@ -68,7 +68,22 @@ export const PHOTO_SCENES = Object.freeze([
   "nightpuddle",
   "firstsnow",
   "rainwindow",
+  "spectroscope",
 ]);
+
+/** Allowed spectroscope light-source choices (white or Fraunhofer F/d/C lines). */
+export const LIGHT_CHOICES = Object.freeze(["white", "f", "d", "c"]);
+
+/** Probe wavelength in nanometres for each spectroscope light choice (`0` = white). */
+export const LIGHT_WAVELENGTH_NM = Object.freeze({
+  white: 0,
+  f: 486.13,
+  d: 589.3,
+  c: 656.27,
+});
+
+/** Default spectroscope glass optical constants (Schott N-SF11). */
+export const SF11_OPTICAL = Object.freeze({ nD: 1.78472, b: 0.01600 });
 
 /** Catalog metals with measured complex refractive indices, in Rust `METALS` order. */
 export const METAL_CHOICES = Object.freeze([
@@ -159,13 +174,35 @@ export function metalIndex(metal) {
 }
 
 /**
- * Builds the full URL hash combining lighting state, photo-mode state,
- * glass-of-water slider state, and metal/thin-film slider state (omitting defaults).
+ * Reads the spectroscope light-source choice (`white|f|d|c`) from the URL hash.
+ * Pure: no DOM.
+ * @param {string} hash
+ * @returns {"white" | "f" | "d" | "c"}
  */
-export function hashWithPhoto(state, photoState = {}, glassState = null, metalFilmState = null) {
+export function lightStateFromHash(hash) {
+  const p = new URLSearchParams(String(hash).replace(/^#/, ""));
+  const raw = (p.get("light") || "").toLowerCase();
+  return LIGHT_CHOICES.includes(raw) ? raw : "white";
+}
+
+/**
+ * Builds the full URL hash combining lighting state, photo-mode state,
+ * glass-of-water slider state, metal/thin-film slider state, and spectroscope
+ * light state (omitting defaults).
+ */
+export function hashWithPhoto(
+  state,
+  photoState = {},
+  glassState = null,
+  metalFilmState = null,
+  lightChoice = "white",
+) {
   const base = hashFromState(state).replace(/^#/, "");
   const parts = base ? [base] : [];
   if (photoState.scene && photoState.scene !== "materials") parts.push(`scene=${photoState.scene}`);
+  if (photoState.scene === "spectroscope" && lightChoice && lightChoice !== "white") {
+    parts.push(`light=${lightChoice}`);
+  }
   if (photoState.scene === "glass" && glassState) {
     if (Math.abs(glassState.ior - DEFAULT_GLASS.ior) > 1e-3) {
       parts.push(`ior=${glassState.ior.toFixed(3).replace(/\.?0+$/, "")}`);
@@ -222,7 +259,7 @@ export function orbitPoseFromHash(hash) {
 }
 
 /**
- * Parses all four URL-hash state slices for the materials demo at once.
+ * Parses all URL-hash state slices for the materials demo at once.
  * Pure: no DOM.
  * @param {string} hash
  */
@@ -232,5 +269,6 @@ export function parseDemoHash(hash) {
     photoState: photoStateFromHash(hash),
     glassState: glassStateFromHash(hash),
     metalFilmState: metalFilmStateFromHash(hash),
+    lightChoice: lightStateFromHash(hash),
   };
 }

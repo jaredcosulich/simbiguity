@@ -78,19 +78,31 @@ export function createSharedSamplers(device) {
   };
 }
 
-/** Creates GPU vertex/surface/lightmap/index buffers for one uploaded mesh. */
-export function createWgpuMesh(device, vertices, indices, surface = null, lightmapUvs = null) {
+/** Creates GPU vertex/surface/lightmap/wear/skin/index buffers for one uploaded mesh. */
+export function createWgpuMesh(
+  device,
+  vertices,
+  indices,
+  surface = null,
+  lightmapUvs = null,
+  skin = null,
+  wear = null,
+) {
   const U = globalThis.GPUBufferUsage;
   const vertexCount = Math.max(1, Math.floor(vertices.length / 6));
   const surfData = surface && surface.length > 0 ? surface : buildDefaultSurface(vertexCount);
   const lmData = lightmapUvs && lightmapUvs.length > 0 ? lightmapUvs : buildDefaultLightmapUvs(vertexCount);
+  const wearData = wear && wear.length === vertexCount * 4 ? wear : new Uint8Array(vertexCount * 4);
   const idxData = indices instanceof Uint32Array ? indices : new Uint32Array(indices);
   return {
     vbo: createUploadedBuffer(device, vertices, U.VERTEX),
     sbo: createUploadedBuffer(device, surfData, U.VERTEX),
     lmbo: createUploadedBuffer(device, lmData, U.VERTEX),
+    wearbo: createUploadedBuffer(device, wearData, U.VERTEX),
+    skbo: skin && skin.length > 0 ? createUploadedBuffer(device, skin, U.VERTEX) : null,
     ibo: createUploadedBuffer(device, idxData, U.INDEX),
     floats: vertices.length,
+    wearBytes: wearData.length,
     indexCount: idxData.length,
   };
 }
@@ -101,7 +113,19 @@ export function destroyWgpuMesh(mesh) {
   mesh.vbo?.destroy?.();
   mesh.sbo?.destroy?.();
   mesh.lmbo?.destroy?.();
+  mesh.wearbo?.destroy?.();
+  mesh.skbo?.destroy?.();
   mesh.ibo?.destroy?.();
+}
+
+/** Updates a mesh's normalized RGBA8 wear vertex buffer in place when byte count matches. */
+export function updateWgpuMeshWear(device, mesh, wear) {
+  if (!mesh || !mesh.wearbo || !wear || wear.length !== mesh.wearBytes) return false;
+  const bytes = wear instanceof Uint8Array
+    ? wear
+    : new Uint8Array(wear.buffer, wear.byteOffset, wear.byteLength);
+  device.queue.writeBuffer(mesh.wearbo, 0, bytes);
+  return true;
 }
 
 /** Updates a mesh's position+normal vertex buffer in place when float count matches. */
@@ -157,13 +181,13 @@ export function createWgpuMipChainTexture(device, mips, srgb) {
   return { texture, view: texture.createView(), width: base.width, height: base.height, srgb: Boolean(srgb) };
 }
 
-/** Maps a `.sbtex` format tag (`bc3`, `etc2`, `astc`) and sRGB flag to a WebGPU texture format. */
-export function wgpuCompressedFormat(formatTag, srgb) {
-  if (formatTag === "bc3") return srgb ? "bc3-rgba-unorm-srgb" : "bc3-rgba-unorm";
-  if (formatTag === "etc2") return srgb ? "etc2-rgba8unorm-srgb" : "etc2-rgba8unorm";
-  if (formatTag === "astc") return srgb ? "astc-4x4-unorm-srgb" : "astc-4x4-unorm";
-  throw new Error(`Unsupported WebGPU compressed format tag: ${formatTag}`);
-}
+import { wgpuCompressedFormat } from "./wgpu-streamed-texture.js";
+
+export {
+  allocateWgpuStreamedTexture,
+  wgpuCompressedFormat,
+  writeWgpuStreamedLevel,
+} from "./wgpu-streamed-texture.js";
 
 /** Uploads a pre-compressed GPU mip chain (`bc3`, `etc2`, or `astc`, 4×4 blocks of 16 bytes). */
 export function createWgpuCompressedTexture(device, mips, formatTag, srgb) {
@@ -196,6 +220,7 @@ export function uploadWgpuVolume(device, width, height, depth, data, existing = 
     : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   const same = Boolean(
     existing &&
+      !existing.external &&
       existing.width === width &&
       existing.height === height &&
       existing.depth === depth &&
@@ -203,7 +228,7 @@ export function uploadWgpuVolume(device, width, height, depth, data, existing = 
   );
   let entry = existing;
   if (!same) {
-    existing?.texture?.destroy?.();
+    if (existing && !existing.external) existing.texture?.destroy?.();
     const texture = device.createTexture({
       size: [width, height, depth],
       dimension: "3d",

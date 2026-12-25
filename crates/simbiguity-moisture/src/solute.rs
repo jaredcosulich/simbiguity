@@ -69,37 +69,30 @@ pub(crate) fn advect_solute(
     }
 
     let old_mobile = mobile.to_vec();
+    let mut advect = |a: usize, b: usize, f: f64| {
+        let (src, dst, mag) = if f > 0.0 {
+            (a, b, f)
+        } else if f < 0.0 {
+            (b, a, -f)
+        } else {
+            return;
+        };
+        if theta_before[src] > 1e-12 {
+            let denom = theta_before[src].max(out_sum[src]);
+            let dm = old_mobile[src] * (mag / denom);
+            mobile[src] -= dm;
+            mobile[dst] += dm;
+        }
+    };
     for y in 0..height {
         let row = y * width;
         for x in 0..width {
             let i = row + x;
             if x + 1 < width {
-                let f = flux_x[i];
-                if f > 0.0 && theta_before[i] > 1e-12 {
-                    let denom = theta_before[i].max(out_sum[i]);
-                    let dm = old_mobile[i] * (f / denom);
-                    mobile[i] -= dm;
-                    mobile[i + 1] += dm;
-                } else if f < 0.0 && theta_before[i + 1] > 1e-12 {
-                    let denom = theta_before[i + 1].max(out_sum[i + 1]);
-                    let dm = old_mobile[i + 1] * ((-f) / denom);
-                    mobile[i + 1] -= dm;
-                    mobile[i] += dm;
-                }
+                advect(i, i + 1, flux_x[i]);
             }
             if y + 1 < height {
-                let f = flux_y[i];
-                if f > 0.0 && theta_before[i] > 1e-12 {
-                    let denom = theta_before[i].max(out_sum[i]);
-                    let dm = old_mobile[i] * (f / denom);
-                    mobile[i] -= dm;
-                    mobile[i + width] += dm;
-                } else if f < 0.0 && theta_before[i + width] > 1e-12 {
-                    let denom = theta_before[i + width].max(out_sum[i + width]);
-                    let dm = old_mobile[i + width] * ((-f) / denom);
-                    mobile[i + width] -= dm;
-                    mobile[i] += dm;
-                }
+                advect(i, i + width, flux_y[i]);
             }
         }
     }

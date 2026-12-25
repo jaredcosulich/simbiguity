@@ -30,6 +30,16 @@ function parseNum(raw, min, max) {
   return Math.min(max, Math.max(min, v));
 }
 
+function parseLens(raw) {
+  if (!raw) return null;
+  const parts = String(raw).split(",");
+  if (parts.length !== 2) return null;
+  const focal35mm = Number(parts[0]);
+  const ev100 = Number(parts[1]);
+  if (!Number.isFinite(focal35mm) || focal35mm <= 0 || !Number.isFinite(ev100)) return null;
+  return { focal35mm, ev100 };
+}
+
 /** Parses URL hash parameters into a normalised demo state object. */
 export function stateFromHash(hash) {
   const clean = (hash || "").replace(/^#/, "");
@@ -44,8 +54,9 @@ export function stateFromHash(hash) {
   const pitch = parseNum(params.get("pitch"), -1.5, 1.5);
   const dist = parseNum(params.get("dist"), 0.65, 4.0);
   const popped = params.get("pop") === "1";
+  const lens = parseLens(params.get("lens"));
 
-  return {
+  const out = {
     scene,
     ratio,
     evap,
@@ -57,16 +68,25 @@ export function stateFromHash(hash) {
     dist,
     popped,
   };
+  if (lens) out.lens = lens;
+  return out;
 }
 
 /** Serialises interactive state back to a clean URL hash. */
 export function hashFromState(state) {
-  const p = new URLSearchParams();
-  p.set("scene", state.scene);
+  const parts = [`scene=${encodeURIComponent(state.scene)}`];
   if (state.scene === "catenoid") {
-    p.set("ratio", state.ratio.toFixed(2));
+    parts.push(`ratio=${state.ratio.toFixed(2)}`);
   } else if (state.scene === "bubble" && Math.abs(state.evap - SCENE_INFO.bubble.evap) >= 0.1) {
-    p.set("evap", state.evap.toFixed(1));
+    parts.push(`evap=${state.evap.toFixed(1)}`);
   }
-  return `#${p.toString()}`;
+  if (
+    state.lens &&
+    Number.isFinite(state.lens.focal35mm) &&
+    state.lens.focal35mm > 0 &&
+    Number.isFinite(state.lens.ev100)
+  ) {
+    parts.push(`lens=${Number(state.lens.focal35mm.toFixed(2))},${Number(state.lens.ev100.toFixed(2))}`);
+  }
+  return `#${parts.join("&")}`;
 }

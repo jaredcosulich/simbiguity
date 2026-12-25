@@ -1,0 +1,39 @@
+{
+  "name": "Engine Status - Realism Board Blurred Floor Failure",
+  "id": "308c1abf-35b3-46a9-85d4-086c8a415302",
+  "url": "/status/?report=fixtures/realism-board-blurred-regression.json&view=realism",
+  "dimensions": [
+    "Desktop"
+  ],
+  "mocks": {
+    "http": {
+      "GET /status/bench.json": {
+        "status": 200,
+        "body": [
+          {
+            "medianUs": 1.39,
+            "name": "hello circuit solve",
+            "p95Us": 2.1
+          },
+          {
+            "medianUs": 25.53,
+            "name": "10-resistor ladder",
+            "p95Us": 27.24
+          },
+          {
+            "medianUs": 2.13,
+            "name": "Lu::decompose (n=10)",
+            "p95Us": 2.17
+          }
+        ]
+      }
+    }
+  },
+  "clock": {
+    "now": "2026-12-22T12:30:00Z",
+    "frozen": true
+  },
+  "scenarioType": "application",
+  "pageFilePath": "site/status/index.html",
+  "description": "Deliberately blurred flagship-room demo failing its FLIP (0.218 > 0.09) and detail energy (0.087 > 0.04) floors on the derived 56-demo realism board, highlighting the failing row and red summary pill."
+}

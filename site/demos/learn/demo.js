@@ -1,6 +1,7 @@
 // demo.js — interactive controller for the Learn engine demo.
 
 import { loadLearn } from "../../js/engines/learn.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { applyPreset, formatHash, parseHash, PRESETS } from "./state.js";
 import {
   defaultPresetForPanel,
@@ -212,6 +213,7 @@ async function init() {
   try {
     engine = await loadLearn();
     renderActive();
+    markReadyAfterFirstFrame();
   } catch (err) {
     setStatus(`Failed to load simbiguity-learn WASM: ${err.message}`, true);
   }

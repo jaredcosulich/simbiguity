@@ -23,6 +23,7 @@
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "site/demos/analogies/mapping.js::getCircuitParams",
         "site/demos/analogies/mapping.js::getPhysicsParams",
+        "site/js/command-decode.js::decodeCommands",
         "site/js/engines/circuits.js::loadCircuits",
         "site/js/engines/physics.js::Integrator",
         "site/js/engines/physics.js::loadPhysics"
@@ -66,6 +67,7 @@
       "filePath": "site/integration/browser-bench.test.js",
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench-runner.js::__file_root__",
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/args.js::parseCliArgs",
         "scripts/browser-bench/budget.js::budgetKeyForEntry",
@@ -76,6 +78,10 @@
         "scripts/browser-bench/catalog.js::loadDemoCatalog",
         "scripts/browser-bench/catalog.js::parseFeaturedHashes",
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency",
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
+        "scripts/browser-bench/load-server.js::measureUnusedPreloadWarnings",
         "scripts/browser-bench/probe.js::buildProbeInitScript",
         "scripts/browser-bench/probe.js::classifyWasmExport",
         "scripts/browser-bench/reference-wasm.js::buildReferenceWasmBytes",
@@ -94,6 +100,17 @@
         "scripts/browser-bench/stats.js::median",
         "scripts/browser-bench/stats.js::nearestRankQuantile",
         "scripts/browser-bench/stats.js::summarizeSamples"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/caustics-parity.test.js::__file_root__": {
+      "filePath": "site/integration/caustics-parity.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
+        "site/js/command-decode.js::decodeCommands",
+        "site/js/engines/render.js::loadRender"
       ],
       "name": "__file_root__"
     },
@@ -132,6 +149,30 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/demo-health.test.js::__file_root__": {
+      "filePath": "site/integration/demo-health.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/demo-health-metrics.js::DEMO_HEALTH_THRESHOLDS",
+        "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
+        "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
+        "scripts/browser-bench/demo-health-metrics.js::parseInteractionSpec",
+        "scripts/browser-bench/demo-health-probe.js::buildHealthProbeInitScript",
+        "scripts/browser-bench/demo-health-probe.js::capturePrimaryVisualPng",
+        "scripts/browser-bench/demo-health-probe.js::collectDomReadouts",
+        "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
+        "scripts/browser-bench/demo-health-probe.js::driveDemoInteraction",
+        "scripts/browser-bench/demo-health.js::computeLuminanceVariance",
+        "scripts/browser-bench/demo-health.js::evaluateDemoPicture",
+        "scripts/browser-bench/demo-health.js::findBrokenReadouts",
+        "scripts/browser-bench/demo-health.js::isBlankFrame",
+        "scripts/browser-bench/demo-health.js::parseDemoHealthArgs",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "site/demos/gaits/scene-view.js::formatPaddockHud"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/determinism.test.js::__file_root__": {
       "filePath": "site/integration/determinism.test.js",
       "importedBy": [],
@@ -162,22 +203,46 @@
       "imports": [
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/args.js::parseCliArgs",
-        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS",
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/picture-metrics.js::PICTURE_THRESHOLDS",
+        "scripts/browser-bench/picture-metrics.js::computeFrameMeanAbsDiff",
+        "scripts/browser-bench/picture-metrics.js::computeLaplacianVariance",
+        "scripts/browser-bench/picture-metrics.js::computeLuminancePlane",
+        "scripts/browser-bench/picture-metrics.js::computeMeanLuminance",
+        "scripts/browser-bench/picture-metrics.js::computeSharpnessRatio",
+        "scripts/browser-bench/picture-metrics.js::computeSpeckleFraction",
+        "scripts/browser-bench/picture-metrics.js::countFrozenFrames",
+        "scripts/browser-bench/picture-metrics.js::evaluatePictureCaptures",
+        "scripts/browser-bench/picture-metrics.js::framesAreIdentical",
+        "scripts/browser-bench/picture-metrics.js::isBlackFrame",
+        "scripts/browser-bench/png-decode.js::decodePngRgba",
+        "scripts/browser-bench/scorecard.js::__file_root__",
         "scripts/browser-bench/scorecard.js::buildFlagshipScorecard",
-        "scripts/browser-bench/scorecard.js::evaluateScorecardAxes",
         "scripts/browser-bench/scorecard.js::extractFlagshipRealism",
         "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
         "scripts/browser-bench/scorecard.js::parseFlagshipRealismFloor",
+        "scripts/browser-bench/scorecard.js::summarizeWearIdleBench",
+        "scripts/browser-bench/server.js::startStaticServer",
+        "scripts/browser-bench/texture-stream.js::TEXTURE_STREAM_TARGETS",
+        "scripts/browser-bench/texture-stream.js::computeHdrMeanAbsDiff",
+        "scripts/browser-bench/texture-stream.js::computeHighFreqDetailEnergy",
+        "scripts/browser-bench/texture-stream.js::evaluateTextureStreamMeasurement",
+        "scripts/browser-bench/texture-stream.js::measureFlagshipTextureStream",
+        "scripts/browser-bench/texture-stream.js::runTextureStreamBench",
+        "scripts/browser-bench/walk-runner.js::measureAirAb",
         "scripts/browser-bench/walk-runner.js::readHeadCommit",
         "scripts/browser-bench/walk-runner.js::readJsonIfExists",
         "scripts/browser-bench/walk-runner.js::resolveWalkRealism",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
-        "scripts/browser-bench/walk.js::WALK_VIEWPORT",
-        "scripts/browser-bench/walk.js::buildWalkProbeInitScript",
+        "scripts/browser-bench/walk-runner.js::summarizeAirAb",
+        "scripts/browser-bench/walk.js::__file_root__",
         "scripts/browser-bench/walk.js::launchRealGpuBrowser",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
-        "scripts/browser-bench/walk.js::parseFrameReadoutMs",
-        "scripts/browser-bench/walk.js::selectPeakQualityRung"
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS",
+        "site/demos/flagship-room/state.js::__file_root__",
+        "site/demos/flagship-room/state.js::stateFromHash"
       ],
       "name": "__file_root__"
     },
@@ -189,12 +254,54 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/frame-wasm.test.js::__file_root__": {
+      "filePath": "site/integration/frame-wasm.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "site/js/engines/frame.js::loadFrameHost",
+        "site/js/engines/glaciers.js::loadGlaciers"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/glaciers-wasm.test.js::__file_root__": {
       "filePath": "site/integration/glaciers-wasm.test.js",
       "importedBy": [],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "site/js/engines/frame.js::loadFrameHost",
         "site/js/engines/glaciers.js::loadGlaciers"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/gpu-pr-gallery.test.js::__file_root__": {
+      "filePath": "site/integration/gpu-pr-gallery.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
+        "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo",
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel",
+        "scripts/browser-bench/gpu-probe.js::parseGpuProbeArgs",
+        "scripts/browser-bench/gpu-probe.js::probeGpu",
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
+        "scripts/browser-bench/health-gallery-runner.js::runHealthGallerySweep",
+        "scripts/browser-bench/png-decode.js::decodePngRgba",
+        "scripts/browser-bench/png-encode.js::downsampleRgba",
+        "scripts/browser-bench/png-encode.js::encodePngRgba",
+        "scripts/browser-bench/pr-gallery-template.js::buildGalleryFilterScript",
+        "scripts/browser-bench/pr-gallery-template.js::escapeMarkdownCell",
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs",
+        "scripts/browser-bench/pr-gallery-template.js::fmtDiffPct",
+        "scripts/browser-bench/pr-gallery-template.js::fmtMs",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderScorecardPanelHtml",
+        "scripts/browser-bench/pr-gallery-template.js::statusPillLabel",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery",
+        "scripts/browser-bench/pr-gallery.js::parsePrGalleryArgs"
       ],
       "name": "__file_root__"
     },
@@ -203,6 +310,7 @@
       "importedBy": [],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/gpu-sim-parity/browser-checks.js::checkSmoke3dParity",
         "scripts/gpu-sim-parity/browser-checks.js::relRms",
         "scripts/gpu-sim-parity/runner.js::buildGpuSimServerOptions",
         "scripts/gpu-sim-parity/runner.js::runGpuSimParityInBrowser",
@@ -255,6 +363,19 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/ice.js::loadIce"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/indirect-performance.test.js::__file_root__": {
+      "filePath": "site/integration/indirect-performance.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/realism/restir-gi-verify.js::regionMeanRgb",
+        "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS"
       ],
       "name": "__file_root__"
     },
@@ -399,6 +520,8 @@
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p1-vol-passes.js::P1_VOL_PASS_HELPERS",
         "scripts/shader-parity/p1-vol-passes.js::runAirApplyPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirIntegratePass",
         "scripts/shader-parity/p1-vol-passes.js::runAirPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudShadowPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudsPass",
@@ -448,6 +571,20 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/photo-mode.test.js::__file_root__": {
+      "filePath": "site/integration/photo-mode.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/webgpu-prototype/runner.js::compareGpuFrameWithCpu",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
+        "site/js/engines/house.js::loadHouse",
+        "site/js/engines/render.js::loadRender",
+        "site/js/photo-mode.js::createAutoPhotoMode"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/physics.test.js::__file_root__": {
       "filePath": "site/integration/physics.test.js",
       "importedBy": [],
@@ -479,6 +616,7 @@
       "filePath": "site/integration/realism-capture.test.js",
       "importedBy": [],
       "imports": [
+        "scripts/realism/capture-demo.js::__file_root__",
         "scripts/realism/capture-demo.js::buildDemoCaptureUrl",
         "scripts/realism/capture-demo.js::bytesToBase64",
         "scripts/realism/capture-demo.js::captureDemoGpuFrame",
@@ -609,7 +747,12 @@
         "scripts/wasm-size/symbols.js::classifyCrate",
         "scripts/wasm-size/symbols.js::demangleRustSymbol",
         "scripts/wasm-size/symbols.js::groupGenericStems",
-        "scripts/wasm-size/symbols.js::normalizeGenericStem"
+        "scripts/wasm-size/symbols.js::normalizeGenericStem",
+        "scripts/wasm-size/tour.js::computeTourReport",
+        "scripts/wasm-size/tour.js::discoverDemoWasmFiles",
+        "scripts/wasm-size/tour.js::extractWasmFilesFromSource",
+        "scripts/wasm-size/tour.js::measureWasmTour",
+        "scripts/wasm-size/tour.js::simdFilenameFor"
       ],
       "name": "__file_root__"
     },
@@ -672,8 +815,13 @@
         "scripts/shader-parity/composite-runner.js::__file_root__",
         "scripts/shader-parity/flip-metric.js::computeFlipRgba",
         "scripts/shader-parity/flip-metric.js::srgbToLinear",
+        "scripts/shader-parity/gpu-driven-runner.js::verifyFlagshipGpuDrivenInBrowser",
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
         "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser",
         "scripts/shader-parity/wgsl-parity-rust.js::runWgslShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-runner.js::__file_root__",
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
         "scripts/shader-parity/wgsl-runner.js::startSiteServer",
@@ -689,9 +837,11 @@
         "scripts/realism/restir-gi-verify.js::regionMeanRgb",
         "scripts/realism/restir-gi-verify.js::tonemapAgxLinearRgb",
         "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
+        "scripts/realism/restir-gi-verify.js::verifyGiFireflyAndWalk",
         "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
         "site/js/wgpu-gi-verify-page.js::runFourScenariosInBrowser",
-        "site/js/wgpu-gi-verify-page.js::runGiBatchInBrowser"
+        "site/js/wgpu-gi-verify-page.js::runGiBatchInBrowser",
+        "site/js/wgpu-gi-verify-walk.js::runFireflyClampAndWalkCheckInBrowser"
       ],
       "name": "__file_root__"
     },
@@ -749,6 +899,7 @@
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
         "site/demos/analogies/mapping.js",
+        "site/js/command-decode.js",
         "site/js/engines/circuits.js",
         "site/js/engines/physics.js"
       ]
@@ -785,10 +936,20 @@
         "scripts/browser-bench/budget.js",
         "scripts/browser-bench/catalog.js",
         "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/latency.js",
+        "scripts/browser-bench/load-server.js",
         "scripts/browser-bench/probe.js",
         "scripts/browser-bench/reference-wasm.js",
         "scripts/browser-bench/server.js",
         "scripts/browser-bench/stats.js"
+      ]
+    },
+    "site/integration/caustics-parity.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/js/command-decode.js",
+        "site/js/engines/render.js"
       ]
     },
     "site/integration/circuit-3d-demo.test.js": {
@@ -817,6 +978,16 @@
         "scripts/shader-parity/clouds-bench.js"
       ]
     },
+    "site/integration/demo-health.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js",
+        "scripts/browser-bench/demo-health-metrics.js",
+        "scripts/browser-bench/demo-health-probe.js",
+        "scripts/browser-bench/demo-health.js",
+        "site/demos/gaits/scene-view.js"
+      ]
+    },
     "site/integration/determinism.test.js": {
       "importedBy": [],
       "imports": [
@@ -840,9 +1011,18 @@
       "imports": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/args.js",
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/picture-metrics.js",
+        "scripts/browser-bench/png-decode.js",
         "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/texture-stream.js",
         "scripts/browser-bench/walk-runner.js",
-        "scripts/browser-bench/walk.js"
+        "scripts/browser-bench/walk.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-runner.js",
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/demos/flagship-room/state.js"
       ]
     },
     "site/integration/flocks-wasm.test.js": {
@@ -851,11 +1031,33 @@
         "site/js/engines/flocks.js"
       ]
     },
+    "site/integration/frame-wasm.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "site/js/engines/frame.js",
+        "site/js/engines/glaciers.js"
+      ]
+    },
     "site/integration/glaciers-wasm.test.js": {
       "importedBy": [],
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
+        "site/js/engines/frame.js",
         "site/js/engines/glaciers.js"
+      ]
+    },
+    "site/integration/gpu-pr-gallery.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js",
+        "scripts/browser-bench/demo-health-gallery.js",
+        "scripts/browser-bench/gpu-probe.js",
+        "scripts/browser-bench/health-gallery-runner.js",
+        "scripts/browser-bench/png-decode.js",
+        "scripts/browser-bench/png-encode.js",
+        "scripts/browser-bench/pr-gallery-template.js",
+        "scripts/browser-bench/pr-gallery.js"
       ]
     },
     "site/integration/gpu-sim-parity.test.js": {
@@ -899,6 +1101,16 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/ice.js"
+      ]
+    },
+    "site/integration/indirect-performance.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/realism/restir-gi-verify.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-runner.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
       ]
     },
     "site/integration/lava-wasm.test.js": {
@@ -991,6 +1203,17 @@
         "site/js/engines/perception.js"
       ]
     },
+    "site/integration/photo-mode.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/webgpu-prototype/runner.js",
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/js/engines/house.js",
+        "site/js/engines/render.js",
+        "site/js/photo-mode.js"
+      ]
+    },
     "site/integration/physics.test.js": {
       "importedBy": [],
       "imports": [
@@ -1071,7 +1294,8 @@
         "scripts/wasm-size/budget.js",
         "scripts/wasm-size/parse.js",
         "scripts/wasm-size/report.js",
-        "scripts/wasm-size/symbols.js"
+        "scripts/wasm-size/symbols.js",
+        "scripts/wasm-size/tour.js"
       ]
     },
     "site/integration/waves-wasm.test.js": {
@@ -1105,6 +1329,9 @@
       "imports": [
         "scripts/shader-parity/composite-runner.js",
         "scripts/shader-parity/flip-metric.js",
+        "scripts/shader-parity/gpu-driven-runner.js",
+        "scripts/shader-parity/wgsl-air-parity.js",
+        "scripts/shader-parity/wgsl-demo-health.js",
         "scripts/shader-parity/wgsl-parity-rust.js",
         "scripts/shader-parity/wgsl-runner.js"
       ]
@@ -1113,7 +1340,8 @@
       "importedBy": [],
       "imports": [
         "scripts/realism/restir-gi-verify.js",
-        "site/js/wgpu-gi-verify-page.js"
+        "site/js/wgpu-gi-verify-page.js",
+        "site/js/wgpu-gi-verify-walk.js"
       ]
     },
     "site/integration/wind-wasm.test.js": {

@@ -110,6 +110,9 @@ int32_t render_camera_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Where mesh `i`'s vertex floats start. */
 const float* render_camera_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
+/* Writes the metered `[shutter_s, iso]` as two `f64` values to `out_ptr`. */
+int32_t render_camera_metered(uint32_t h, double* out_ptr);
+
 /*
  * A new camera view: aperture f-number, shutter seconds, ISO, daylight
  * (`0`/`1`), bloom (`0`/`1`). Returns its handle (never `0`).
@@ -125,12 +128,18 @@ int32_t render_camera_readouts(uint32_t h);
 /* Where the readouts buffer starts. */
 const double* render_camera_readouts_ptr(uint32_t h);
 
+/* Sets the aperture diaphragm blade count (`0` = glare off, `5..=9` = starburst + ghosts). */
+int32_t render_camera_set_blades(uint32_t h, uint32_t blades);
+
 /*
  * Updates the physical camera's lens dials, focus distance, autofocus toggle
  * (`0`/`1`), and 3D colour-grading LUT preset (`0` neutral, `1` daylight film,
  * `2` overcast).
  */
 int32_t render_camera_set_lens(uint32_t h, double aperture, double shutter, double iso, double focus_m, uint32_t autofocus, uint32_t grading);
+
+/* Sets the camera's exposure mode (`0` = manual, `1` = aperture priority). */
+int32_t render_camera_set_mode(uint32_t h, uint32_t mode);
 
 /* Advances the spinning fan and deterministic grain frame index by `dt` seconds. */
 int32_t render_camera_step(uint32_t h, double dt);
@@ -158,12 +167,32 @@ uint64_t render_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uin
  */
 uint64_t render_fingerprint(uint32_t h);
 
+/* Number of `f64` values in the flagship room's encoded [`simbiguity_geometry::AcousticLayout`]. */
+int32_t render_flagship_acoustic_layout_len(uint32_t handle);
+
+/* Pointer to the flagship room's encoded [`simbiguity_geometry::AcousticLayout`] `f64` buffer. */
+const double* render_flagship_acoustic_layout_ptr(uint32_t handle);
+
 /*
  * Lazily bakes live irradiance and reflection probes for flagship handle
  * `handle` when constructed without eager probe baking; no-op when probes
  * already exist. Returns `OK` (`0`) or `ERR_HANDLE`.
  */
 int32_t render_flagship_bake_probes(uint32_t handle);
+
+/*
+ * Traces the flagship room's light-space sun caustic ratio map on the CPU at
+ * `resolution × resolution` (default `256` when `resolution == 0`) for the
+ * WebGL2 fallback path. Returns the number of `f32` elements (`res * res * 4`)
+ * at [`render_flagship_caustic_map_cpu_ptr`], or `0` if caustics are inactive.
+ */
+int32_t render_flagship_caustic_map_cpu(uint32_t handle, uint32_t resolution);
+
+/*
+ * Pointer to the RGBA `f32` caustic ratio map produced by
+ * [`render_flagship_caustic_map_cpu`], or null if empty / invalid handle.
+ */
+const float* render_flagship_caustic_map_cpu_ptr(uint32_t handle);
 
 /* Pointer to the encoded draw-command words. */
 const uint32_t* render_flagship_commands_ptr(uint32_t handle);
@@ -173,6 +202,12 @@ int32_t render_flagship_encode(uint32_t handle, uint32_t width, uint32_t height)
 
 /* Frees a flagship view handle. */
 int32_t render_flagship_free(uint32_t handle);
+
+/*
+ * Invalidates all cached static segments on this flagship view so the next
+ * encoded frame re-emits `BeginSegment .. EndSegment`.
+ */
+int32_t render_flagship_invalidate_segments(uint32_t handle);
 
 /*
  * Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
@@ -206,6 +241,15 @@ int32_t render_flagship_mesh_vertices_len(uint32_t handle, uint32_t index);
 /* Pointer to vertex floats of mesh `index`. */
 const float* render_flagship_mesh_vertices_ptr(uint32_t handle, uint32_t index);
 
+/*
+ * Byte count (`4 * vertex_count`, or `0` when absent) of the RGBA8 lived-in
+ * vertex wear stream for mesh `index`.
+ */
+int32_t render_flagship_mesh_wear_len(uint32_t handle, uint32_t index);
+
+/* Pointer to packed RGBA8 per-vertex lived-in wear bytes of mesh `index`. */
+const uint8_t* render_flagship_mesh_wear_ptr(uint32_t handle, uint32_t index);
+
 /* Allocates a new flagship period room view and returns its handle (never 0). */
 uint32_t render_flagship_new(uint32_t preset, uint32_t mode, uint32_t seed);
 
@@ -228,8 +272,34 @@ int32_t render_flagship_report_frame_ms(uint32_t handle, double frame_ms);
 /* Resets camera and curtain to the default pose for the current preset/mode. */
 int32_t render_flagship_reset(uint32_t handle);
 
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric light in
+ * the air (froxel shafts) on this flagship view for compare-panel A/B toggle.
+ */
+int32_t render_flagship_set_air(uint32_t handle, uint32_t enabled);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven static
+ * geometry segments and frustum culling on this flagship view.
+ */
+int32_t render_flagship_set_gpu_driven(uint32_t handle, uint32_t enabled);
+
+/*
+ * Updates the room's lived-in `age_years` (`0..=100`) and `use_level`
+ * (`0..=1`), restyling cached per-vertex wear streams in place. Returns `0`
+ * on success or `1` on an invalid handle.
+ */
+uint32_t render_flagship_set_lived_in(uint32_t handle, double age_years, double use_level);
+
 /* Switches view mode (`0` room, `1` three-seed chair showcase). */
 int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);
+
+/*
+ * Places the flagship room's character controller and camera at eye `(x, y, z)`
+ * looking along `(yaw_rad, pitch_rad)` radians. Rejects non-finite input with
+ * [`ERR_PARAM`].
+ */
+int32_t render_flagship_set_pose(uint32_t handle, double x, double y, double z, double yaw_rad, double pitch_rad);
 
 /* Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight). */
 int32_t render_flagship_set_preset(uint32_t handle, uint32_t preset);
@@ -246,6 +316,18 @@ int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
  * before/after surface comparison).
  */
 int32_t render_flagship_set_surface_detail(uint32_t handle, uint32_t enabled);
+
+/*
+ * Sets the texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+ * and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+ */
+int32_t render_flagship_set_texture_budget(uint32_t handle, uint32_t bytes_lo, uint32_t bytes_hi, uint32_t bytes_per_texel_x4);
+
+/*
+ * Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
+ * flagship view's look governor and quality-ladder ceiling, refreshing readouts.
+ */
+int32_t render_flagship_set_tier(uint32_t handle, uint32_t tier);
 
 /* Steps walking physics, cloth curtain simulation, and eye auto-exposure. */
 int32_t render_flagship_step(uint32_t handle, double forward, double strafe, double dt);
@@ -267,6 +349,12 @@ int32_t render_flagship_texture_count(uint32_t handle);
 
 /* Height of texture `index`. */
 int32_t render_flagship_texture_height(uint32_t handle, uint32_t index);
+
+/* Number of per-binding requested texture tiers from the residency planner. */
+int32_t render_flagship_texture_needs_len(uint32_t handle);
+
+/* Pointer to the per-binding requested texture tier (`u32`) slice in binding order. */
+const uint32_t* render_flagship_texture_needs_ptr(uint32_t handle);
 
 /* Byte length of texture `index`. */
 int32_t render_flagship_texture_pixels_len(uint32_t handle, uint32_t index);
@@ -395,11 +483,23 @@ int32_t render_indirect_new(uint32_t shot, uint32_t flags);
 /* Orbits the camera. */
 int32_t render_indirect_orbit(uint32_t h, double d_yaw_deg, double d_pitch_deg);
 
+/*
+ * Evaluates one frame of the indirect view's automatic Photo Mode stillness
+ * gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+ */
+int32_t render_indirect_photo_still(uint32_t h);
+
 /* Fills the readouts buffer; returns its length. */
 int32_t render_indirect_readouts(uint32_t h);
 
 /* Where the readouts buffer is. */
 const double* render_indirect_readouts_ptr(uint32_t h);
+
+/*
+ * Feeds a measured frame cost (ms) into the indirect view's shared [`crate::flagship::QualityLadder`].
+ * `moving < 0` uses the view's accumulated orbit/zoom/lamp motion flag; `0` = still, `> 0` = moving.
+ */
+int32_t render_indirect_report_frame_ms(uint32_t h, double frame_ms, int32_t moving);
 
 /* Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]). */
 int32_t render_indirect_set_flags(uint32_t h, uint32_t flags);
@@ -409,6 +509,24 @@ int32_t render_indirect_set_lamp_x(uint32_t h, double offset_x);
 
 /* Switches the chandelier on (`1`) or off (`0`). */
 int32_t render_indirect_set_light(uint32_t h, int32_t on);
+
+/* Overrides the internal dynamic render scale (`0.5..=1.0`) on the indirect view's governor. */
+int32_t render_indirect_set_render_scale(uint32_t h, double scale);
+
+/* Toggles whether live WebGPU ReSTIR GI is actively rendering indirect light on the GPU. */
+int32_t render_indirect_set_rt_gi_active(uint32_t h, int32_t active);
+
+/*
+ * Packs the 28-float camera and environment uniform slice for WebGPU Photo
+ * Mode on indirect handle `h` at `width × height` pixels.
+ */
+int32_t render_indirect_trace_camera(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Pointer to the 28 `f32` camera/environment scalars filled by
+ * [`render_indirect_trace_camera`], or null if invalid.
+ */
+const float* render_indirect_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a
@@ -484,6 +602,12 @@ const double* render_landscape_readouts_ptr(uint32_t handle);
 
 /* Resets the walker/flyer back to the starting hilltop overlook. */
 int32_t render_landscape_reset(uint32_t handle);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric air and
+ * aerial perspective passes on this landscape view (for A/B GPU benchmarking).
+ */
+int32_t render_landscape_set_air(uint32_t handle, uint32_t enabled);
 
 /* Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on). */
 int32_t render_landscape_set_debug_rings(uint32_t handle, uint32_t on);
@@ -579,6 +703,12 @@ uint32_t render_materials_new(double distance, uint32_t lights);
 /* Orbits the camera by degrees. */
 int32_t render_materials_orbit(uint32_t h, double d_yaw_deg, double d_pitch_deg);
 
+/*
+ * Evaluates one frame of the materials view's automatic Photo Mode stillness
+ * gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+ */
+int32_t render_materials_photo_still(uint32_t h);
+
 /* Fills the readouts buffer; returns [`MAT_READOUT_COUNT`]. */
 int32_t render_materials_readouts(uint32_t h);
 
@@ -629,8 +759,8 @@ const float* render_materials_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the active materials scene's [`TraceScene`] into a deterministic
- * `WGPT` binary buffer for WebGPU compute path tracing and returns its byte
- * length, or [`crate::status::ERR_HANDLE`].
+ * `WGPT` binary buffer for WebGPU compute path tracing (with hero-wavelength
+ * spectral mode enabled) and returns its byte length, or [`crate::status::ERR_HANDLE`].
  */
 int32_t render_materials_trace_scene_pack(uint32_t h);
 
@@ -842,6 +972,23 @@ int32_t render_obscura_zoom(uint32_t h, double factor);
  */
 int32_t render_photo_begin(uint32_t h, uint32_t width, uint32_t height);
 
+/* Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`). */
+uint32_t render_photo_max_spp(void);
+
+/*
+ * Computes the reference-free sample-doubling relative luminance RMS noise
+ * estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+ * `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+ * Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+ */
+double render_photo_noise_estimate(const float* half_ptr, const float* full_ptr, uint32_t width, uint32_t height);
+
+/*
+ * Target relative luminance RMS noise at which automatic Photo Mode stops
+ * refining (`PHOTO_NOISE_TARGET`).
+ */
+double render_photo_noise_target(void);
+
 /*
  * Length in bytes (`width × height × 4`) of the buffer at
  * [`render_photo_pixels_ptr`], or a negative error code.
@@ -964,6 +1111,12 @@ int32_t render_sun_set(uint32_t h, uint32_t place, uint32_t date, double hour, u
 int32_t render_sun_zoom(uint32_t h, double factor);
 
 /*
+ * Classifies measured device signals into a quality tier code (`0` Phone,
+ * `1` Laptop, `2` Desktop) without requiring a scene handle.
+ */
+uint32_t render_tier_classify(double probe_ms, uint32_t software, uint32_t max_texture_dim, uint32_t coarse, uint32_t physical_pixels);
+
+/*
  * Fills view `h`'s cloud-info buffer (`[base_m, top_m, cover, kind, exact_lcl_m]`);
  * returns its length.
  */
@@ -1038,6 +1191,96 @@ int32_t render_weather_tick(uint32_t h, double dt);
 
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_weather_zoom(uint32_t h, double factor);
+
+/* Pointer to the encoded command buffer's `u32` words. */
+const uint32_t* render_world_commands_ptr(uint32_t handle);
+
+/* Culls through exterior portals and encodes one frame; returns word count. */
+int32_t render_world_encode(uint32_t handle, uint32_t width, uint32_t height);
+
+/* Releases a walkable world view. */
+int32_t render_world_free(uint32_t handle);
+
+/*
+ * Replaces rock species `slot` (`0` = granite, `1` = slate) with a decoded
+ * CC0 `.sbmesh` model from linear memory.
+ */
+int32_t render_world_load_rock(uint32_t handle, uint32_t slot, const uint8_t* ptr, uint32_t len);
+
+/* Turns the first-person camera by `(d_yaw, d_pitch)` radians. */
+int32_t render_world_look(uint32_t handle, double d_yaw, double d_pitch);
+
+/* Number of meshes registered in this world scene. */
+int32_t render_world_mesh_count(uint32_t handle);
+
+/* Index count of mesh `id`. */
+int32_t render_world_mesh_indices_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s `u32` triangle indices. */
+const uint32_t* render_world_mesh_indices_ptr(uint32_t handle, uint32_t id);
+
+/* Float count of mesh `id`'s surface buffer (UV + tangent), or 0. */
+int32_t render_world_mesh_surface_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s surface buffer. */
+const float* render_world_mesh_surface_ptr(uint32_t handle, uint32_t id);
+
+/* Float count of mesh `id`'s vertex buffer. */
+int32_t render_world_mesh_vertices_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved position+normal floats. */
+const float* render_world_mesh_vertices_ptr(uint32_t handle, uint32_t id);
+
+/*
+ * Builds the walkable world at `Core` stage (cottage + inner clipmap + sky)
+ * and returns its handle (`>= 1`).
+ */
+uint32_t render_world_new(uint32_t seed, double hour);
+
+/* Refreshes and returns the number of world readouts. */
+int32_t render_world_readouts(uint32_t handle);
+
+/* Pointer to the world readouts `f64` array. */
+const double* render_world_readouts_ptr(uint32_t handle);
+
+/* Opens (`open != 0`) or shuts (`open == 0`) the cottage front door. */
+int32_t render_world_set_door(uint32_t handle, uint32_t open);
+
+/* Moves the single live sun to `hour` (`0..24`), updating both cottage and hills. */
+int32_t render_world_set_hour(uint32_t handle, double hour);
+
+/* Jumps to a named place (`0=inside, 1=doorway, 2=hillside, 3=look-back`). */
+int32_t render_world_set_place(uint32_t handle, uint32_t place);
+
+/* Positions the walker at `(x, z)` metres facing `(yaw_deg, pitch_deg)`. */
+int32_t render_world_set_pose(uint32_t handle, double x, double z, double yaw_deg, double pitch_deg);
+
+/* Advances walking motion and eye adaptation using fixed `1/60 s` substeps. */
+int32_t render_world_step(uint32_t handle, double forward, double strafe, double dt);
+
+/*
+ * Advances staged streaming load up to `budget_ms` and returns the active
+ * stage (`0=Core, 1=Rings, 2=Rocks, 3=Fields, 4=Colliders, 5=Done`).
+ */
+int32_t render_world_stream_step(uint32_t handle, double budget_ms);
+
+/* Number of textures registered in this world scene. */
+int32_t render_world_texture_count(uint32_t handle);
+
+/* Height in texels of texture `id`. */
+int32_t render_world_texture_height(uint32_t handle, uint32_t id);
+
+/* Byte count of texture `id`'s RGBA8 pixel buffer. */
+int32_t render_world_texture_pixels_len(uint32_t handle, uint32_t id);
+
+/* Pointer to texture `id`'s RGBA8 pixels. */
+const uint8_t* render_world_texture_pixels_ptr(uint32_t handle, uint32_t id);
+
+/* Whether texture `id` is sRGB (`1`) or linear (`0`). */
+int32_t render_world_texture_srgb(uint32_t handle, uint32_t id);
+
+/* Width in texels of texture `id`. */
+int32_t render_world_texture_width(uint32_t handle, uint32_t id);
 
 #ifdef __cplusplus
 }

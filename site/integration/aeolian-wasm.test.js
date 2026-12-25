@@ -43,7 +43,7 @@ describe("aeolian_deterministic", () => {
     below.free();
 
     const fence = aeolian.scene("snowfence");
-    assert.equal(fence.meshes().length, 3);
+    assert.equal(fence.meshes().length, 4);
     assert.equal(fence.readouts().is_snow, true);
     fence.free();
 

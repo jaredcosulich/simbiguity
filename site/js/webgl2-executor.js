@@ -14,35 +14,28 @@
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
+import { takeEarlyText } from "./early-start.js";
+import { forEachValidatedCommand, validateCommandStream } from "./command-decode.js";
+import { resetFrameTextures } from "./gl-bindings.js";
 import {
-  CommandBufferError, forEachValidatedCommand, validateCommandStream,
-} from "./command-decode.js";
-import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
-import {
-  createCompressedTexture,
   createMesh,
-  createMipChainTexture,
-  createTexture,
-  probeGlCompressedFormats,
   setCull,
+  updateMeshWear,
   uploadHalfFloatTexture,
-  uploadVolumeTexture,
 } from "./gl-ops.js";
-import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
-import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
+import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture } from "./gl-setup.js";
 import {
   compileEagerPrograms,
-  compileProgramAsync,
   dispatchGlWord,
-  getOrCompileProgram,
   initExecutorGlState,
   resetGlFrameTracking,
   runPacedStream,
 } from "./webgl2-dispatch.js";
+import { installWebGL2ExecutorMethods } from "./webgl2-executor-methods.js";
 import { GpuTimer } from "./frame-pacer.js";
 
 export {
-  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_BONES, MAX_LIGHTS, NO_TEXTURE, SCREEN, SKIN_STRIDE, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
   BAKED_ATLAS_UNIT,
@@ -98,6 +91,11 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "motion_blur.frag"],
   ["mesh.vert", "velocity.frag"],
   ["instanced_depth.vert", "depth.frag"],
+  ["mesh_skinned.vert", "pbr.frag"],
+  ["mesh_skinned.vert", "depth.frag"],
+  ["fullscreen.vert", "glare.frag"],
+  ["fullscreen.vert", "air_inject.frag"],
+  ["fullscreen.vert", "air_integrate.frag"],
 ]);
 
 /**
@@ -111,7 +109,16 @@ export const PASS_PROGRAMS = Object.freeze(
 );
 
 async function fetchText(name) {
-  const res = await fetch(new URL(`./shaders/${name}`, import.meta.url));
+  const url = new URL(`./shaders/${name}`, import.meta.url);
+  const early = takeEarlyText(url);
+  if (early) {
+    try {
+      return await early;
+    } catch {
+      // Fall back to on-demand fetch when the early shader request fails.
+    }
+  }
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`could not load shader ${name}: HTTP ${res.status}`);
   return res.text();
 }
@@ -135,16 +142,6 @@ function endFrame(exec) {
   exec._boundMeshId = -1;
   exec.bindTarget(null);
   exec.gpuTimer.end();
-}
-
-function replaceGlTexture(exec, id, tex) {
-  const old = exec.textures.get(id);
-  if (old && old !== tex) exec.gl.deleteTexture(old);
-  exec.textures.set(id, tex);
-  exec._halfFloatMeta?.delete(id);
-  exec._boundTex0 = null;
-  exec._boundTex1 = null;
-  exec._boundTex2 = null;
 }
 
 function initWebGL2ExecutorFields(exec, gl, sources, options) {
@@ -180,6 +177,49 @@ function initWebGL2ExecutorFields(exec, gl, sources, options) {
   }
 }
 
+/** Uploads or refreshes a 2D RGBA16F texture on `exec`, invalidating cached texture bindings. */
+export function uploadGlHalfFloatTexture(exec, id, width, height, halfPixels) {
+  const prevTex = exec.textures.get(id) ?? null;
+  const prevMeta = exec._halfFloatMeta.get(id) ?? null;
+  const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
+  if (prevTex && !same) exec.gl.deleteTexture(prevTex);
+  const tex = uploadHalfFloatTexture(exec.gl, width, height, halfPixels, same ? prevTex : null, same);
+  exec.textures.set(id, tex);
+  exec._halfFloatMeta.set(id, { width, height });
+  exec._boundTex0 = null;
+  if (!same) {
+    exec._boundTex1 = null;
+    exec._boundTex2 = null;
+  }
+}
+
+/** Creates or resizes an HDR offscreen render target on `exec`, throwing if float targets lack support. */
+export function ensureGlTarget(exec, id, width, height, format) {
+  if (!exec.supportsHdr) throw new HdrUnsupportedError();
+  const old = exec.targets.get(id);
+  if (old && old.width === width && old.height === height && old.format === format) return;
+  if (old) deleteTarget(exec.gl, old);
+  exec.targets.set(id, createTarget(exec.gl, width, height, format));
+  exec._boundTex0 = null;
+}
+
+function uploadGlCausticMap(exec, width, height, floats) {
+  const prev = exec.causticMap;
+  const same = Boolean(prev && prev.width === width && prev.height === height);
+  const tex = uploadProbeTexture(exec.gl, width, height, floats, prev?.tex ?? null, same);
+  exec.causticMap = { tex, width, height };
+}
+
+function getGlCausticStats(exec) {
+  return {
+    active: Boolean(exec.causticMap && (exec._causticBound ?? true)),
+    resolution: exec.causticMap?.width ?? 0,
+    rebuildCount: exec._causticRebuildCount ?? 0,
+    lastRebuildGpuMs: null,
+    lastRevisionKey: exec._lastCausticRevisionKey ?? null,
+  };
+}
+
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
@@ -202,73 +242,31 @@ export class WebGL2Executor {
 
   /**
    * Uploads (or replaces) mesh `id`: interleaved position+normal floats,
-   * u32 triangle indices, optional surface (UV + tangent) floats, and
-   * optional non-overlapping lightmap UV floats (`a_uv2`, location 8).
+   * u32 triangle indices, optional surface (UV + tangent) floats, optional
+   * non-overlapping lightmap UV floats (`a_uv2`, location 8), optional
+   * skinning attributes (`a_joints` / `a_weights`, locations 9 and 10), and
+   * optional normalized RGBA8 wear stream (`a_wear`, location 11).
    */
-  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null) {
-    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs));
+  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
+    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs, skin, wear));
     this._boundMeshId = -1;
+  }
+
+  /** Updates mesh `id`'s normalized RGBA8 wear stream in place without rebuilding its VAO. */
+  updateMeshWear(id, wear) {
+    const mesh = this.meshes.get(id);
+    if (!mesh) return false;
+    return updateMeshWear(this.gl, mesh, wear);
   }
 
   /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
   hasMesh(id) { return this.meshes.has(id); }
 
-  /**
-   * Uploads (or replaces) texture `id`: `width × height` RGBA8 texels,
-   * rows from v = 0. `srgb` marks colour (decoded to linear on sampling).
-   */
-  uploadTexture(id, width, height, pixels, srgb) {
-    replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
-  }
+  /** Uploads (or refreshes in place) the CPU-traced RGBA float light-space caustic ratio map. */
+  uploadCausticMap(width, height, floats) { uploadGlCausticMap(this, width, height, floats); }
 
-  /**
-   * Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from
-   * packed IEEE-754 binary16 `Uint16Array` texels (`width × height × 4`).
-   */
-  uploadHalfFloatTexture(id, width, height, halfPixels) {
-    const prevTex = this.textures.get(id) ?? null;
-    const prevMeta = this._halfFloatMeta.get(id) ?? null;
-    const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
-    if (prevTex && !same) this.gl.deleteTexture(prevTex);
-    const tex = uploadHalfFloatTexture(this.gl, width, height, halfPixels, same ? prevTex : null, same);
-    this.textures.set(id, tex);
-    this._halfFloatMeta.set(id, { width, height });
-    this._boundTex0 = null;
-    if (!same) {
-      this._boundTex1 = null;
-      this._boundTex2 = null;
-    }
-  }
-
-  /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
-  supportedCompressedFormats() {
-    const { bc3, etc2, astc } = probeGlCompressedFormats(this.gl);
-    return { bc3, etc2, astc };
-  }
-
-  /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
-  uploadCompressedTexture(id, mips, formatTag, srgb) {
-    replaceGlTexture(this, id, createCompressedTexture(this.gl, mips, formatTag, srgb));
-  }
-
-  /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
-  uploadMipChainTexture(id, mips, srgb) {
-    replaceGlTexture(this, id, createMipChainTexture(this.gl, mips, srgb));
-  }
-
-  /** Uploads (or refreshes in place) 3D density volume `id`. */
-  uploadVolume(id, width, height, depth, data, repeat = false) {
-    upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
-  }
-
-  /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
-  lastGpuMs() { return this.gpuTimer.poll(); }
-
-  /** Reads the last pre-tonemap HDR offscreen target as top-down linear RGB floats. */
-  readPreTonemapHdr() { return readPreTonemapHdrFrame(this); }
-
-  /** Reads the tone-mapped default canvas framebuffer as top-down RGBA8 bytes. */
-  readCanvasRgba() { return readCanvasRgbaFrame(this); }
+  /** Reports caustic map status for the WebGL2 CPU fallback path. */
+  causticStats() { return getGlCausticStats(this); }
 
   /** Replays one frame. */
   execute(words) {
@@ -296,37 +294,6 @@ export class WebGL2Executor {
   }
 
   #paceToken = 0;
-
-  ensureTargetValues(id, width, height, format) {
-    if (!this.supportsHdr) throw new HdrUnsupportedError();
-    const old = this.targets.get(id);
-    if (old && old.width === width && old.height === height && old.format === format) return;
-    if (old) deleteTarget(this.gl, old);
-    this.targets.set(id, createTarget(this.gl, width, height, format));
-    this._boundTex0 = null;
-  }
-
-  ensureTarget(c) {
-    this.ensureTargetValues(c.id, c.width, c.height, c.format);
-  }
-
-  getTarget(id) {
-    const t = this.targets.get(id);
-    if (!t) throw new CommandBufferError(`render target ${id} was never created`);
-    return t;
-  }
-
-  bindTarget(t) {
-    this.bound = t;
-    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
-  }
-
-  getProgram(id) { return getOrCompileProgram(this, PROGRAMS, id); }
-
-  async ensureProgramAsync(id) { return compileProgramAsync(this, PROGRAMS, id); }
-
-  uniformLoc(slot) {
-    if (!this.current) throw new CommandBufferError("uniform set before any program");
-    return this.current.loc[slot] ?? null;
-  }
 }
+
+installWebGL2ExecutorMethods(WebGL2Executor.prototype, PROGRAMS, uploadGlHalfFloatTexture, ensureGlTarget);

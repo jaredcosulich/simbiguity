@@ -1,0 +1,19 @@
+# Lamp-next-to-wall live shader vs path-traced reference benchmark using the
+# derived house linen drum luminaire (r = 0.21 m, h = 0.22 m, 800 lm 2700 K
+# incandescent bulb, theta_c = 62.35 deg, L = 122.1 cd/m^2) at 0.40 m from a
+# matte white wall.
+id = "lamp_wall_live_matches_reference"
+title = "Lamp beside matte wall (live vs path tracer)"
+quantity = "mean relative luminance error on lit wall below drum shade"
+unit = "dimensionless"
+published = 0.0
+measured = 0.003575252819075
+metric = "rel_error"
+tolerance = 0.03
+level = "target"
+kind = "fidelity"
+references = [
+  { title = "ANSI/IES LM-63-19, Standard File Format for the Electronic Transfer of Photometric Data and Related Information", year = 2019, url = "https://store.ies.org/product/lm-63-19-approved-method-ies-standard-file-format-for-the-electronic-transfer-of-photometric-data-and-related-information/" },
+]
+proves = "ground_truth::lamp_wall::tests::lamp_wall_live_matches_reference"
+note = "Compares CPU live shading (render_live_linear) against the Monte Carlo path tracer (render_reference_with_seed, 16 spp) for Luminaire::house_linen_drum 0.40 m in front of a matte white wall; also verifies direct cutoff drop 0.210 +/- 0.02 m and drum shade luminance 122.1 cd/m^2."

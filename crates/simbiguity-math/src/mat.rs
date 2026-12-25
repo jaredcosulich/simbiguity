@@ -166,6 +166,7 @@ impl Mat4 {
     /// The inverse matrix (undoes this transform), or `None` when the
     /// matrix is singular — e.g. a scale of zero squashes space flat and
     /// cannot be undone. Uses the adjugate (cofactor) formula.
+    #[inline(never)]
     pub fn inverse(&self) -> Option<Mat4> {
         let a = &self.m;
         let b00 = a[0] * a[5] - a[1] * a[4];

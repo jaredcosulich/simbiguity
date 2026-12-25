@@ -119,6 +119,16 @@ pub extern "C" fn chemistry_set_wick(h: u32, setting: f64) -> i32 {
     })
 }
 
+/// Sets flame scene `h`'s physical 35 mm-equivalent focal length and fixed `EV₁₀₀`.
+#[no_mangle]
+pub extern "C" fn chemistry_set_lens(h: u32, focal_35mm: f64, ev100: f64) -> i32 {
+    with_view(h, |v| {
+        only(v.as_flame_mut(), "this scene has no lens", |f| {
+            f.set_lens(focal_35mm, ev100)
+        })
+    })
+}
+
 /// Runs a control on the one kind of scene it belongs to: `part` is that
 /// scene, or `None` when the handle holds the other kind, which is refused
 /// with `missing` ("this scene has no door"). A control's own refusal is
@@ -419,6 +429,10 @@ mod tests {
         let candle = chemistry_flame_new(0);
         assert_eq!(chemistry_set_lamp(candle, 1), ERR_PARAM);
         assert_eq!(last_error(), "this scene has no lamp");
+        assert_eq!(chemistry_set_lens(letter, 50.0, 10.0), ERR_PARAM);
+        assert_eq!(last_error(), "this scene has no lens");
+        assert_eq!(chemistry_set_lens(candle, 50.0, 10.0), OK);
+        assert_eq!(chemistry_set_lens(0, 50.0, 10.0), ERR_HANDLE);
         assert_eq!(chemistry_set_door(0, 1), ERR_HANDLE);
     }
 

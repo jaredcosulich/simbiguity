@@ -10,14 +10,15 @@ use simbiguity_math::{Mat4, Vec2, Vec3};
 use simbiguity_render::camera::FirstPersonCamera;
 use simbiguity_render::clouds::{CloudNoiseVolume, CLOUD_VOLUME_SIZE};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FlatHeightfield, FrameBuf, Look, NodeId, OrbitCamera, Scene,
-    TextureId,
+    encode_frame, Atmosphere, CommandBuffer, FlatHeightfield, FrameBuf, Look, NodeId, OrbitCamera,
+    Scene, TextureId,
 };
 
 use crate::coast_scene::{
     attach_coast_and_town, attach_lighting_and_clouds, make_eye_camera, make_orbit_camera,
     phys_to_scene, phys_to_scene_vec3,
 };
+use crate::earth_coast::{attach_coast_ground, EarthCoastHeightfield};
 use crate::ocean_textures::{attach_tropical_ocean, bake_coverage_texture, bake_ocean_textures};
 use crate::presets::{
     build_preset_params, enthalpy_disequilibrium, CameraMode, PresetKind, COAST_X_PHYS_M,
@@ -67,6 +68,7 @@ pub struct HurricaneView {
     ocean_normal_tex: TextureId,
     ocean_mr_tex: TextureId,
     surge_node: NodeId,
+    orbit_atmosphere: Atmosphere,
     frame_index: u32,
     mesh_version: u32,
     texture_version: u32,
@@ -86,17 +88,22 @@ impl HurricaneView {
         Look::realistic().apply_to_scene(&mut scene);
         scene.probes = None;
         scene.shadows.clear();
-        scene.atmosphere = None;
         scene.post.taa = true;
         scene.post.bloom = 0.24;
         scene.clear = [0.0, 0.0, 0.0, 0.0];
 
+        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first.
+        attach_coast_ground(&mut scene, storm.state().lat_deg);
         let (ocean_atlas_tex, ocean_normal_tex, ocean_mr_tex) = attach_tropical_ocean(&mut scene);
         let surge_node = attach_coast_and_town(&mut scene);
-        let coverage_tex = attach_lighting_and_clouds(&mut scene);
+        let (coverage_tex, orbit_atmosphere) = attach_lighting_and_clouds(&mut scene);
 
         let cloud_volume = CloudNoiseVolume::generate(HURRICANE_CLOUD_SEED, CLOUD_VOLUME_SIZE);
         let camera_mode = preset.default_camera_mode();
+        scene.atmosphere = match camera_mode {
+            CameraMode::Orbit => Some(orbit_atmosphere),
+            CameraMode::Eye => None,
+        };
         let center_scene = phys_to_scene_vec3(storm.state().center_m, 0.0);
 
         let mut view = Self {
@@ -115,6 +122,7 @@ impl HurricaneView {
             ocean_normal_tex,
             ocean_mr_tex,
             surge_node,
+            orbit_atmosphere,
             frame_index: 0,
             mesh_version: 1,
             texture_version: 1,
@@ -137,6 +145,19 @@ impl HurricaneView {
         self.outflow_c = outflow_c;
         self.landfall_steered = preset == PresetKind::Landfall;
         self.camera_mode = preset.default_camera_mode();
+        self.scene.atmosphere = match self.camera_mode {
+            CameraMode::Orbit => Some(self.orbit_atmosphere),
+            CameraMode::Eye => None,
+        };
+        if let Some(t) = self.scene.terrain.as_mut() {
+            let hf = EarthCoastHeightfield {
+                lat_deg: self.storm.state().lat_deg,
+            };
+            let cx = COAST_X_PHYS_M * SCENE_PER_PHYS + 1_600.0;
+            t.clipmap.invalidate();
+            t.clipmap.update_layered(cx, 0.0, &hf);
+        }
+        self.buf.terrain_sent = None;
         self.time_s = 0.0;
         let center_scene = phys_to_scene_vec3(self.storm.state().center_m, 0.0);
         self.orbit_camera = make_orbit_camera(preset, center_scene);
@@ -216,6 +237,13 @@ impl HurricaneView {
             });
         }
         self.storm.apply(StormInput::SetLatitude(lat_deg));
+        if let Some(t) = self.scene.terrain.as_mut() {
+            let hf = EarthCoastHeightfield { lat_deg };
+            let cx = COAST_X_PHYS_M * SCENE_PER_PHYS + 1_600.0;
+            t.clipmap.invalidate();
+            t.clipmap.update_layered(cx, 0.0, &hf);
+        }
+        self.buf.terrain_sent = None;
         self.sync_visuals();
         Ok(())
     }
@@ -272,6 +300,10 @@ impl HurricaneView {
     pub fn set_camera_mode(&mut self, mode: CameraMode) {
         if self.camera_mode != mode {
             self.camera_mode = mode;
+            self.scene.atmosphere = match mode {
+                CameraMode::Orbit => Some(self.orbit_atmosphere),
+                CameraMode::Eye => None,
+            };
             self.sync_cameras_to_eye();
             self.buf.taa.reset();
             self.refresh_readouts();

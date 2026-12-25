@@ -36,13 +36,40 @@ export function drawOrExplain(exec, commands, overlay) {
 
 /**
  * Asynchronous counterpart to `drawOrExplain` that yields between offscreen
- * render passes via `exec.executePaced` so software WebGL2 backends do not
- * block the main thread during heavy multi-pass frames.
+ * render passes via `exec.executePaced` (or `whenSlotFree` + `submitPaced`
+ * when a `sample` callback is provided so latest-moment state is encoded after
+ * the previous GPU frame finishes).
  */
-export async function drawOrExplainPaced(exec, commands, overlay) {
+export async function drawOrExplainPaced(exec, commands, overlay, options = null) {
+  const sample = typeof options === "function" ? options : (options?.sample ?? null);
+  const onDone = typeof options === "object" && options !== null ? (options.onDone ?? null) : null;
   let message = null;
   try {
-    await exec.executePaced(commands);
+    if (typeof sample === "function") {
+      if (typeof exec.whenSlotFree === "function" && typeof exec.submitPaced === "function") {
+        const ready = await exec.whenSlotFree();
+        if (!ready) return false;
+        const words = await sample();
+        if (words == null) return false;
+        exec.submitPaced(words, onDone);
+      } else {
+        const words = await sample();
+        if (words == null) return false;
+        await exec.executePaced(words);
+        if (typeof onDone === "function") onDone(performance.now());
+      }
+    } else if (
+      typeof onDone === "function" &&
+      typeof exec.whenSlotFree === "function" &&
+      typeof exec.submitPaced === "function"
+    ) {
+      const ready = await exec.whenSlotFree();
+      if (!ready) return false;
+      exec.submitPaced(commands, onDone);
+    } else {
+      await exec.executePaced(commands);
+      if (typeof onDone === "function") onDone(performance.now());
+    }
   } catch (e) {
     message = unsupportedMessage(e);
   }

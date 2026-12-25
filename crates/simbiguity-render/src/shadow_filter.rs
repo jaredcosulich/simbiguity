@@ -59,8 +59,8 @@ pub fn shadow_rotation_angle(frag_x: f64, frag_y: f64, frame: u64) -> f64 {
 /// (`size × size`), returning `1.0` when lit and `0.0` when shadowed.
 fn compare_texel(map: &[f32], size: usize, ix: isize, iy: isize, receiver_distance: f64) -> f64 {
     let max_i = (size - 1) as isize;
-    let x = ix.clamp(0, max_i) as usize;
-    let y = iy.clamp(0, max_i) as usize;
+    let x = ix.max(0).min(max_i) as usize;
+    let y = iy.max(0).min(max_i) as usize;
     let stored = f64::from(map[y * size + x]);
     if stored < receiver_distance {
         0.0

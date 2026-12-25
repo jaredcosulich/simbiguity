@@ -254,7 +254,17 @@ fn probes_plot_and_determinism_behaviour_and_errors() {
     assert_eq!(circuits_plot_draw(h, 320.0, 200.0, 0.0, 10.0), OK);
     let cmd_len = circuits_plot_commands_len(h);
     assert!(cmd_len > 0);
-    assert!(!circuits_plot_commands_ptr(h).is_null());
+    let cptr = circuits_plot_commands_ptr(h);
+    assert!(!cptr.is_null());
+    let words = unsafe { core::slice::from_raw_parts(cptr, cmd_len as usize) };
+    // Command buffer starts with SBRC header + Clear (op 1) + SetProgram(Unlit) (op 3).
+    assert!(words.len() >= 10);
+    assert_eq!(words[2] & 0xFF, 1, "plot buffer should start with Clear");
+    assert_eq!(
+        words[7] & 0xFF,
+        3,
+        "plot buffer should bind Unlit program after Clear"
+    );
     let mc = circuits_plot_mesh_count(h);
     assert!(mc > 0);
     assert!(!circuits_plot_mesh_vertices_ptr(h, 0).is_null());

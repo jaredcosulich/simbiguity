@@ -2,7 +2,7 @@ import { boot } from "../../js/boot.js";
 import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
 import { bindControls, bindHour, pressedStates, syncControls, syncHour } from "../sun/controls.js";
@@ -18,11 +18,13 @@ const ALL_CHOICES = Object.freeze({ ...CHOICES, view: VIEWS, speed: SPEEDS });
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const { Weather } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   const yieldTask = () => new Promise((r) => setTimeout(r, 0));
-  const exec = await WebGL2Executor.create(gl, state.noFloat ? { floatTargets: false } : {});
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+    ...(state.noFloat ? { floatTargets: false } : {}),
+  });
   await yieldTask();
   const view = new Weather(state);
   for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);

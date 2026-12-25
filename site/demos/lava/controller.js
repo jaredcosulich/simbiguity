@@ -1,6 +1,7 @@
 // controller.js — stateful WebGL2/WASM loop and UI interaction controller for
 // the 3D volcanic lava flows showcase.
 
+import { uploadSceneTexturesPreservingAtlas } from "../../js/terrain-atlas-stream.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";
 import { writeReadouts } from "./readouts.js";
@@ -15,9 +16,7 @@ export const LIVE_STEP_SECONDS = 8.0;
 
 /** Uploads every texture owned by `sim` to the WebGL2 executor. */
 export function uploadSceneTextures(sim, exec) {
-  for (const t of sim.textures()) {
-    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-  }
+  uploadSceneTexturesPreservingAtlas(sim, exec);
 }
 
 /** Uploads meshes when `sim.meshVersion()` advances, returning the latest version. */

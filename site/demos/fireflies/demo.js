@@ -3,11 +3,10 @@
 // Krisciunas–Schaefer moonlight + star dome, 562 nm Gaussian spectrum,
 // GrassLayer meadow, HDR bloom, and CIE mesopic night vision) rendered on WebGL2.
 
-import { preferWorker } from "../../js/engines/bridge.js";
+import { isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadFireflies } from "../../js/engines/fireflies.js";
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawChart } from "./chart-view.js";
 import { showStatus, syncControls, wireControls } from "./controls.js";
@@ -251,22 +250,14 @@ async function boot() {
   syncControls(document, state);
 
   try {
-    const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-    if (!gl) {
-      throw new Error("WebGL2 context unavailable");
-    }
-    const dbg = gl.getExtension?.("WEBGL_debug_renderer_info");
-    const renderer = String(
-      (dbg && gl.getParameter?.(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter?.(gl.RENDERER) || "",
-    );
-    backingScale = /swiftshader|llvmpipe|software/i.test(renderer) ? 0.6 : 1;
     const [api, executor] = await Promise.all([
       loadFireflies(
         new URL("../../pkg/simbiguity_fireflies_wasm.wasm", import.meta.url),
         { worker: preferWorker() },
       ),
-      WebGL2Executor.create(gl),
+      pickExecutor(canvas, { webglAttributes: { antialias: false, preserveDrawingBuffer: true } }),
     ]);
+    backingScale = isSoftwareExecutor(executor) ? 0.6 : 1;
     await yieldTask();
     firefliesApi = api;
     exec = executor;

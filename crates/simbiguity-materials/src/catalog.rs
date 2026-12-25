@@ -84,6 +84,11 @@ pub const SOURCES: &[Source] = &[
         locator: "https://refractiveindex.info/",
     },
     Source {
+        key: "schott",
+        title: "SCHOTT Optical Glass Data Sheets: N-BK7 (517642.251) and N-SF11 (785258.322), Sellmeier coefficients, two-point F/C Cauchy fit, density and elastic moduli",
+        locator: "https://www.schott.com/shop/advanced-optics/en/Optical-Glass/c/glass-OpticalGlass",
+    },
+    Source {
         key: "et-youngs-modulus",
         title: "The Engineering ToolBox, Young's Modulus, Tensile Strength and Yield Strength Values for some Materials",
         locator: "https://www.engineeringtoolbox.com/young-modulus-d_417.html",
@@ -1075,6 +1080,88 @@ pub const MATERIALS: &[Material] = &[
         heat: Heat {
             conductivity: cite(0.85, "et-conductivity"),
             specific_heat: cite(650.0, ESTIMATE),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "bk7",
+        name: "Schott N-BK7 crown glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.95, 0.95, 0.95], ESTIMATE),
+            roughness: cite(0.01, ESTIMATE),
+            ior: Some(cite(1.5168, "schott")),
+            texture: None,
+            transmission: Some(Transmission {
+                factor: cite(1.0, ESTIMATE),
+                attenuation_color: cite([0.996, 0.998, 0.996], "schott"),
+                attenuation_distance: cite(0.25, "schott"),
+                dispersion: Some(cite(0.00422, "schott")),
+            }),
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(2510.0, "schott"),
+            friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(82.0e9, "schott", 0.206, "schott", 0.0005, "cremer-heckl"),
+            strength: Some(&strength::GLASS),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(1.114, "schott"),
+            specific_heat: cite(858.0, "schott"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "sf11",
+        name: "Schott N-SF11 dense flint glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.95, 0.95, 0.95], ESTIMATE),
+            roughness: cite(0.01, ESTIMATE),
+            ior: Some(cite(1.78472, "schott")),
+            texture: None,
+            transmission: Some(Transmission {
+                factor: cite(1.0, ESTIMATE),
+                attenuation_color: cite([0.994, 0.996, 0.990], "schott"),
+                attenuation_distance: cite(0.25, "schott"),
+                dispersion: Some(cite(0.01600, "schott")),
+            }),
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(3220.0, "schott"),
+            friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(66.0e9, "schott", 0.237, "schott", 0.0005, "cremer-heckl"),
+            strength: Some(&strength::CRYSTAL),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.737, "schott"),
+            specific_heat: cite(431.0, "schott"),
             emissivity: Some(cite(0.92, "et-emissivity")),
             latent_heat_fusion: None,
         },
@@ -2347,7 +2434,8 @@ mod tests {
         assert_eq!(duplicates, 0, "duplicate ids");
         for id in &ids {
             assert!(
-                id.chars().all(|c| c.is_ascii_lowercase() || c == '-'),
+                id.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
                 "{id}"
             );
         }
@@ -2371,6 +2459,8 @@ mod tests {
                 "frosted-glass",
                 "bottle-glass",
                 "crystal",
+                "bk7",
+                "sf11",
                 "ice",
                 "diamond",
                 "porcelain",
@@ -2896,5 +2986,72 @@ mod tests {
         assert_eq!(g.erodibility, cite(5.0e-6, "whipple-tucker"));
         assert_eq!(g.talus_angle.source, "selby");
         assert!((g.talus_angle.value - 38.0_f64.to_radians()).abs() < 1e-12);
+    }
+
+    fn sellmeier_n(lam_um: f64, b: [f64; 3], c: [f64; 3]) -> f64 {
+        let l2 = lam_um * lam_um;
+        let n2 = 1.0 + b[0] * l2 / (l2 - c[0]) + b[1] * l2 / (l2 - c[1]) + b[2] * l2 / (l2 - c[2]);
+        n2.sqrt()
+    }
+
+    fn cauchy_fc_n(a_fc: f64, b_um2: f64, lam_um: f64) -> f64 {
+        a_fc + b_um2 / (lam_um * lam_um)
+    }
+
+    fn prism_60_min_dev_deg(n: f64) -> f64 {
+        (2.0 * (0.5 * n).asin()).to_degrees() - 60.0
+    }
+
+    /// Acceptance test: two-point Cauchy fit through Fraunhofer F (486.13 nm)
+    /// and C (656.27 nm) using catalog `bk7`'s Cauchy slope matches Schott
+    /// N-BK7 Sellmeier minimum-deviation angle across 450–700 nm within `0.01°`.
+    #[test]
+    fn cauchy_vs_sellmeier_bk7_deviation() {
+        let bk7 = find("bk7").unwrap().look.unwrap();
+        let b_um2 = bk7.transmission.unwrap().dispersion.unwrap().value;
+        // Schott N-BK7 Sellmeier coefficients (datasheet).
+        let sb = [1.03961212, 0.231792344, 1.01046945];
+        let sc = [0.00600069867, 0.0200179144, 103.560653];
+        let n_f = sellmeier_n(0.48613, sb, sc);
+        let a_fc = n_f - b_um2 / (0.48613 * 0.48613);
+        let mut max_err = 0.0f64;
+        for nm in (450..=700).step_by(5) {
+            let lam_um = nm as f64 * 1e-3;
+            let err = (prism_60_min_dev_deg(cauchy_fc_n(a_fc, b_um2, lam_um))
+                - prism_60_min_dev_deg(sellmeier_n(lam_um, sb, sc)))
+            .abs();
+            max_err = max_err.max(err);
+        }
+        assert!(
+            max_err <= 0.01,
+            "BK7 Cauchy vs Sellmeier max deviation error {max_err:.4}° > 0.01°"
+        );
+    }
+
+    /// Acceptance test: two-point Cauchy fit through Fraunhofer F (486.13 nm)
+    /// and C (656.27 nm) using catalog `sf11`'s Cauchy slope matches Schott
+    /// N-SF11 Sellmeier minimum-deviation angle across 450–700 nm within the
+    /// documented `0.20°` model limit (~0.184° at 450 nm).
+    #[test]
+    fn cauchy_vs_sellmeier_sf11_deviation() {
+        let sf11 = find("sf11").unwrap().look.unwrap();
+        let b_um2 = sf11.transmission.unwrap().dispersion.unwrap().value;
+        // Schott N-SF11 Sellmeier coefficients (datasheet).
+        let sb = [1.73759695, 0.313747346, 1.89878101];
+        let sc = [0.013188707, 0.0623068142, 155.23629];
+        let n_f = sellmeier_n(0.48613, sb, sc);
+        let a_fc = n_f - b_um2 / (0.48613 * 0.48613);
+        let mut max_err = 0.0f64;
+        for nm in (450..=700).step_by(5) {
+            let lam_um = nm as f64 * 1e-3;
+            let err = (prism_60_min_dev_deg(cauchy_fc_n(a_fc, b_um2, lam_um))
+                - prism_60_min_dev_deg(sellmeier_n(lam_um, sb, sc)))
+            .abs();
+            max_err = max_err.max(err);
+        }
+        assert!(
+            max_err <= 0.20,
+            "SF11 Cauchy vs Sellmeier max deviation error {max_err:.4}° > 0.20°"
+        );
     }
 }

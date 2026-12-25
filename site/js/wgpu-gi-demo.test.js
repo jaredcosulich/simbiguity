@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   DEFAULT_DEMO_GI_SCALE,
   formatGiBackendLabel,
+  formatGiPerPassSummary,
   formatGiStageTooltip,
   readGiOptsFromLocation,
   settleDemoRtGi,
@@ -249,6 +250,43 @@ describe("settleDemoRtGi and formatGiBackendLabel", () => {
     assert.equal(
       formatGiStageTooltip({ restirMs: 1.5, denoiseMs: 0.9, upsampleMs: 0.2, probesMs: 0.3, refitMs: 1.1 }),
       "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.3 ms · refit 1.1 ms",
+    );
+  });
+
+  // Verifies formatGiPerPassSummary formats per-pass maps collapsing atrous passes and falls back cleanly on missing data.
+  it("formats compact per-pass GI summaries and handles fallback and empty inputs", () => {
+    assert.equal(formatGiPerPassSummary(null), "–");
+    assert.equal(formatGiPerPassSummary(undefined), "–");
+    assert.equal(
+      formatGiPerPassSummary({
+        perPassMs: {
+          "gi-probe-trace": 0.42,
+          "gi-restir-initial": 3.14,
+          "gi-restir-temporal": 0.21,
+          "gi-restir-spatial": 0.85,
+          "dn-temporal": 0.18,
+          "dn-atrous-0": 0.1,
+          "dn-atrous-1": 0.1,
+          "dn-atrous-2": 0.1,
+          "dn-atrous-3": 0.1,
+          "dn-upsample": 0.24,
+        },
+      }),
+      "probes 0.4 · init 3.1 · temp 0.2 · spat 0.8 · dnT 0.2 · atr×4 0.4 · up 0.2 ms",
+    );
+    assert.equal(
+      formatGiPerPassSummary({
+        perPassMs: {
+          "gi-restir-initial": 2.0,
+          "custom-pass": 0.5,
+          "bad-val": NaN,
+        },
+      }),
+      "init 2.0 · custom-pass 0.5 ms",
+    );
+    assert.equal(
+      formatGiPerPassSummary({ restirMs: 1.2, denoiseMs: 0.4, upsampleMs: 0, probesMs: 0, refitMs: null }),
+      "trace 1.2 ms · denoise 0.4 ms",
     );
   });
 

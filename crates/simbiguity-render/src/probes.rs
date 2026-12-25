@@ -45,7 +45,7 @@
 //! still fades the bounce light smoothly instead of popping.
 //!
 //! What the probes leave out on purpose: the direct light of the scene's
-//! [`LightSource`]s, which the shader computes exactly. Rays never see a
+//! [`crate::scene::LightSource`]s, which the shader computes exactly. Rays never see a
 //! point lamp, only what it lit. An emissive *surface* (a glowing panel)
 //! is different: rays hit it, so probes carry its light.
 //!
@@ -61,7 +61,9 @@ use simbiguity_geometry::Aabb;
 use simbiguity_math::{float, Vec3};
 
 use crate::portals::Level;
-use crate::scene::{LightSource, NodeId, Scene, Shading};
+#[cfg(test)]
+use crate::scene::LightSource;
+use crate::scene::{NodeId, Scene, Shading};
 
 mod atlas;
 mod blend;
@@ -353,18 +355,35 @@ impl Probes {
             normal_bias: simbiguity_math::clamp_f64(max_step * 0.08, 0.05, 0.16),
             ..ProbeSettings::default()
         };
+        let mut probes = Self::warm_up(
+            grid,
+            settings,
+            GiScene::from_scene_multi_room(scene),
+            scene.ambient_lux,
+            8,
+        );
+        probes.settings.rays_per_frame = rays * probes.grid.len().min(16);
+        Some(probes)
+    }
+
+    #[inline(never)]
+    fn warm_up(
+        grid: ProbeGrid,
+        settings: ProbeSettings,
+        mut gi: GiScene,
+        ambient_lux: f64,
+        steps: usize,
+    ) -> Probes {
         let mut probes = Probes::new(grid, settings);
-        let mut gi = GiScene::from_scene_multi_room(scene);
-        if scene.ambient_lux > 0.0 {
-            let sky = scene.ambient_lux * core::f64::consts::FRAC_1_PI;
+        if ambient_lux > 0.0 {
+            let sky = ambient_lux * core::f64::consts::FRAC_1_PI;
             gi.sky = [sky, sky, sky];
         }
-        for _ in 0..8 {
+        for _ in 0..steps {
             probes.update(&gi);
         }
         probes.settings.hysteresis = 0.75;
-        probes.settings.rays_per_frame = rays * grid.len().min(16);
-        Some(probes)
+        probes
     }
 
     /// Automatically places a probe grid spanning `bounds` for `scene`, sizing
@@ -426,20 +445,16 @@ impl Probes {
             normal_bias: (spacing * 0.1).clamp(0.05, 0.18),
             ..ProbeSettings::default()
         };
-        let mut probes = Probes::new(grid, settings);
-        let mut gi = GiScene::from_scene(scene);
-        if scene.ambient_lux > 0.0 {
-            let sky = scene.ambient_lux * core::f64::consts::FRAC_1_PI;
-            gi.sky = [sky, sky, sky];
-        }
         // Warm up across three full 4-rotation cycles with low hysteresis so
         // multi-bounce indoor indirect light converges before frame 1, then
         // restore smooth runtime hysteresis.
-        for _ in 0..12 {
-            probes.update(&gi);
-        }
-        probes.settings.hysteresis = 0.75;
-        Some(probes)
+        Some(Self::warm_up(
+            grid,
+            settings,
+            GiScene::from_scene(scene),
+            scene.ambient_lux,
+            12,
+        ))
     }
 
     /// The texture atlas as of the last [`Self::update`] (empty before the
@@ -469,7 +484,10 @@ impl Probes {
     /// (along with the per-rotation estimates) if either changed.
     fn sync_cache(&mut self, scene: &GiScene) {
         let rays = self.settings.rays_per_probe.max(1);
-        let keys: Vec<LightKey> = scene.lights.iter().map(light_key).collect();
+        let mut keys = Vec::with_capacity(scene.lights.len());
+        for l in &scene.lights {
+            keys.push(light_key(l));
+        }
         if self.cache.rays == rays && self.cache.lights == keys {
             return;
         }
@@ -481,8 +499,9 @@ impl Probes {
         for r in 0..ROTATIONS {
             let mut rng = Rng::with_stream(self.settings.seed, r as u64);
             let q = random_rotation(&mut rng);
-            c.dirs
-                .extend((0..rays).map(|k| rotate(q, fibonacci_direction(k, rays))));
+            for k in 0..rays {
+                c.dirs.push(rotate(q, fibonacci_direction(k, rays)));
+            }
         }
         c.built = vec![false; slots];
         c.hits = vec![None; slots * rays];
@@ -501,25 +520,23 @@ impl Probes {
             return;
         }
         let rays = self.cache.rays;
-        let slot = p * ROTATIONS + r;
+        let base = (p * ROTATIONS + r) * rays;
         let coverage = self.grid.coverage().expanded(1e-6);
-        let fresh: Vec<Bounce> = (0..rays)
-            .map(
-                |k| match self.cache.hits.get(slot * rays + k).copied().flatten() {
-                    Some(h) if !h.inside => {
-                        if !coverage.contains(h.point) {
-                            Bounce::Ambient
-                        } else {
-                            self.lookup(h.point, h.normal)
-                                .map_or(Bounce::Dark, Bounce::Probes)
-                        }
+        for k in 0..rays {
+            let b = match self.cache.hits.get(base + k).copied().flatten() {
+                Some(h) if !h.inside => {
+                    if !coverage.contains(h.point) {
+                        Bounce::Ambient
+                    } else {
+                        self.lookup(h.point, h.normal)
+                            .map_or(Bounce::Dark, Bounce::Probes)
                     }
-                    _ => Bounce::Dark,
-                },
-            )
-            .collect();
-        if let Some(dst) = self.cache.bounce.get_mut(slot * rays..(slot + 1) * rays) {
-            dst.copy_from_slice(&fresh);
+                }
+                _ => Bounce::Dark,
+            };
+            if let Some(dst) = self.cache.bounce.get_mut(base + k) {
+                *dst = b;
+            }
         }
     }
 
@@ -531,7 +548,10 @@ impl Probes {
         }
         let origin = self.grid.position(p);
         let max = self.settings.max_distance;
-        let units: Vec<LightSource> = scene.lights.iter().map(|l| unit_light(l).0).collect();
+        let mut units = Vec::with_capacity(scene.lights.len());
+        for l in &scene.lights {
+            units.push(unit_light(l).0);
+        }
         let c = &mut self.cache;
         let (rays, lights) = (c.rays, c.lights.len());
         for k in 0..rays {
@@ -588,14 +608,11 @@ impl Probes {
         self.sync_cache(scene);
         let count = self.probes_per_frame();
         let mut samples = Vec::with_capacity(self.settings.rays_per_probe);
-        let strengths: Vec<([f64; 3], f64)> = scene
-            .lights
-            .iter()
-            .map(|l| {
-                let (_, s, c) = unit_light(l);
-                (c.map(f64::from), s)
-            })
-            .collect();
+        let mut strengths = Vec::with_capacity(scene.lights.len());
+        for l in &scene.lights {
+            let (_, s, c) = unit_light(l);
+            strengths.push((c.map(f64::from), s));
+        }
         let s_hash = strengths_hash(&strengths);
         if self.last_strengths_hash != s_hash {
             self.clear_rotation_slots();

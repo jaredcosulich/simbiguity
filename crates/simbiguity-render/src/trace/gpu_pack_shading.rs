@@ -3,14 +3,19 @@
 
 use alloc::vec::Vec;
 
+use simbiguity_colour::spectrum::SAMPLES as SPECTRAL_SAMPLES;
+use simbiguity_colour::uplift::{basis_sample, d65_norm_sample, observer_srgb_weight_sample};
 use simbiguity_math::Vec3;
 
-use crate::brdf::{multiscatter_lut, spectral_fresnel, PI};
+#[cfg(feature = "spectral-fresnel")]
+use crate::brdf::spectral_fresnel;
+use crate::brdf::{multiscatter_lut, PI};
 use crate::scene::{LightShape, LightSource};
 use crate::trace::bsdf::Bsdf;
+#[cfg(feature = "spectral-fresnel")]
+use crate::trace::gpu_pack::FRESNEL_LUT_SAMPLES;
 use crate::trace::gpu_pack::{
-    f32_bits, norm_or, push_f32s, push_u32, push_zeros, set_arr3, set_vec3, FRESNEL_LUT_SAMPLES,
-    IES_SAMPLES,
+    f32_bits, norm_or, push_f32s, push_u32, push_zeros, set_arr3, set_vec3, IES_SAMPLES,
 };
 use crate::trace::scene::{TraceMaterial, TraceScene};
 
@@ -22,7 +27,10 @@ pub(super) fn append_materials_and_fresnel(
     casts_shadow: &[bool],
     alpha_cutoffs: &[f32],
 ) -> usize {
+    #[cfg(feature = "spectral-fresnel")]
     let mut fresnel_count = 0usize;
+    #[cfg(not(feature = "spectral-fresnel"))]
+    let fresnel_count = 0usize;
     if materials.is_empty() {
         push_zeros(mat_out, 32);
         push_zeros(fresnel_out, 4);
@@ -65,9 +73,11 @@ pub(super) fn append_materials_and_fresnel(
         w[29] = alpha_cutoffs.get(mi).copied().unwrap_or(0.0);
 
         match mat.bsdf {
+            #[cfg(feature = "transmission")]
             Bsdf::Dielectric { sigma_a, .. } => {
                 set_arr3(&mut w, 16, sigma_a);
             }
+            #[cfg(feature = "sss")]
             Bsdf::Subsurface {
                 sigma_s,
                 sigma_a,
@@ -81,6 +91,7 @@ pub(super) fn append_materials_and_fresnel(
                 set_arr3(&mut w, 20, sigma_s);
                 w[23] = g as f32;
             }
+            #[cfg(feature = "spectral-fresnel")]
             Bsdf::Spectral { .. } => {
                 w[28] = fresnel_count as f32;
                 fresnel_count += 1;
@@ -282,4 +293,29 @@ pub(super) fn append_ies_profiles(out: &mut Vec<u8>, trace: &TraceScene) {
             push_u32(out, f32_bits(mult as f32));
         }
     }
+}
+
+/// Appends the 81-sample spectral LUT block (`81 × 7 f32` plus 1 padding `f32`
+/// for 16-byte alignment): per wavelength `[observer_srgb_weight.rgb,
+/// basis.rgb, D65 / k]`.
+#[inline(never)]
+pub(super) fn append_spectral_table(out: &mut Vec<u8>) {
+    for i in 0..SPECTRAL_SAMPLES {
+        let obs = observer_srgb_weight_sample(i);
+        let b = basis_sample(i);
+        let d = d65_norm_sample(i);
+        push_f32s(
+            out,
+            &[
+                obs[0] as f32,
+                obs[1] as f32,
+                obs[2] as f32,
+                b[0] as f32,
+                b[1] as f32,
+                b[2] as f32,
+                d as f32,
+            ],
+        );
+    }
+    push_u32(out, 0);
 }

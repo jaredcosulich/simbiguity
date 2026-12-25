@@ -12,6 +12,7 @@ use crate::bench::TRIES;
 pub use crate::browser_bench_cli::{
     build_remeasure_args, build_runner_args, parse_args, BrowserBenchConfig,
 };
+use crate::browser_bench_load::merge_load_json_into_bench_file;
 pub use crate::browser_bench_parse::{
     discover_manifest_demos, parse_demo_rows_json, parse_max_ratio_budgets,
 };
@@ -276,6 +277,11 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     };
 
     let bench_path = resolve(cfg.check_only.as_deref().unwrap_or(&cfg.out));
+    if let Some(ref load_rel) = cfg.load_json {
+        let load_path = resolve(load_rel);
+        merge_load_json_into_bench_file(&load_path, &bench_path)?;
+        return Ok(());
+    }
     let rows = if cfg.check_only.is_some() {
         let bench_text = fs::read_to_string(&bench_path)
             .map_err(|e| format!("reading {}: {e}", bench_path.display()))?;

@@ -152,7 +152,7 @@ impl Hands {
             statics,
             meshes,
             camera,
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
         };
         h.place_dynamic();
@@ -304,6 +304,11 @@ impl Hands {
     /// The scene as drawn, for reading.
     pub fn scene(&self) -> &Scene {
         &self.scene
+    }
+
+    /// The orbit camera viewing the room.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
     }
 
     /// The last frame [`Hands::encode`] built.
@@ -470,5 +475,15 @@ mod tests {
             3,
             "55 ms pays for 3 whole 60 Hz steps"
         );
+    }
+
+    /// `Hands::camera` exposes the active orbit camera with a finite eye
+    /// position and positive field of view for realism scoring.
+    #[test]
+    fn camera_exposes_valid_orbit_camera() {
+        let h = Hands::new().expect("room");
+        let cam = h.camera();
+        assert!(cam.eye().length() > 0.0);
+        assert!(cam.fov_y > 0.0);
     }
 }

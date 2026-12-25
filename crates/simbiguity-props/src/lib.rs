@@ -47,7 +47,11 @@ pub mod dress;
 pub mod fixtures;
 pub mod furniture;
 pub mod mouldings;
+pub mod preset;
 pub mod room;
+pub mod traffic;
+
+pub use preset::{BuiltRoom, RoomKind, RoomPalette, RoomPreset};
 
 /// Errors returned by fallible prop builders when a caller passes invalid
 /// dimensions or an unknown material id.
@@ -218,11 +222,39 @@ impl Prop {
     }
 
     /// Appends one visual part.
+    #[inline(never)]
     pub fn push_part(&mut self, part: PropPart) {
         self.parts.push(part);
     }
 
+    /// Creates and appends a non-emissive visual part with natural tint.
+    #[inline(never)]
+    pub(crate) fn push_mesh(
+        &mut self,
+        mesh: TriMesh,
+        material: &'static str,
+        finish: Finish,
+        seed: u64,
+    ) {
+        self.parts.push(PropPart::new(mesh, material, finish, seed));
+    }
+
+    /// Creates and appends a non-emissive visual part with `tint`.
+    #[inline(never)]
+    pub(crate) fn push_mesh_tinted(
+        &mut self,
+        mesh: TriMesh,
+        material: &'static str,
+        finish: Finish,
+        seed: u64,
+        tint: [f32; 3],
+    ) {
+        self.parts
+            .push(PropPart::new(mesh, material, finish, seed).with_tint(tint));
+    }
+
     /// Appends one convex box collider.
+    #[inline(never)]
     pub fn push_collider(&mut self, collider: ConvexPart) {
         self.colliders.push(collider);
     }
@@ -262,6 +294,7 @@ impl Prop {
     }
 
     /// Axis-aligned bounding box around all visual parts.
+    #[inline(never)]
     pub fn bounds(&self) -> Aabb {
         let mut b = Aabb::EMPTY;
         for part in &self.parts {
@@ -369,23 +402,105 @@ pub(crate) fn append_bevel_box(
     mesh.append(&bevel_box(centre, size, radius, segs));
 }
 
-/// Helper: appends multiple bevelled boxes `(centre, size)` to `mesh`.
+/// Helper: appends one transformed bevelled box to `mesh`.
 #[inline(never)]
-pub(crate) fn append_bevel_boxes(
+pub(crate) fn append_bevel_box_tf(
     mesh: &mut TriMesh,
-    boxes: &[([f64; 3], [f64; 3])],
+    centre: Vec3,
+    size: Vec3,
+    radius: f64,
+    segs: u32,
+    tf: &Transform,
+) {
+    mesh.append(&bevel_box(centre, size, radius, segs).transformed(tf));
+}
+
+/// Helper: appends a transformed copy of `src` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_transformed(mesh: &mut TriMesh, src: &TriMesh, tf: &Transform) {
+    mesh.append(&src.transformed(tf));
+}
+
+/// Helper: appends a translated copy of `src` at `pos` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_at(mesh: &mut TriMesh, src: &TriMesh, pos: Vec3) {
+    mesh.append(&src.transformed(&Transform::from_position(pos)));
+}
+
+/// Helper: appends a rotated cylinder at `pos` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_cyl_rot(
+    mesh: &mut TriMesh,
+    r: f64,
+    h: f64,
+    segs: u32,
+    pos: Vec3,
+    axis: Vec3,
+    ang: f64,
+) {
+    let tf = Transform {
+        position: pos,
+        rotation: Quat::from_axis_angle(axis, ang),
+        ..Transform::IDENTITY
+    };
+    mesh.append(&TriMesh::cylinder(r, h, segs).transformed(&tf));
+}
+
+/// Helper: pushes multiple `(min, max)` box colliders from compact `f32` tables.
+#[inline(never)]
+pub(crate) fn push_colliders_min_max_f32(prop: &mut Prop, boxes: &[([f32; 3], [f32; 3])]) {
+    for &(lo, hi) in boxes {
+        prop.push_collider(ConvexPart::from_min_max(
+            Vec3::new(f64::from(lo[0]), f64::from(lo[1]), f64::from(lo[2])),
+            Vec3::new(f64::from(hi[0]), f64::from(hi[1]), f64::from(hi[2])),
+        ));
+    }
+}
+
+/// Helper: pushes multiple `(centre, size)` box colliders from compact `f32` tables.
+#[inline(never)]
+pub(crate) fn push_colliders_cs_f32(prop: &mut Prop, boxes: &[([f32; 3], [f32; 3])]) {
+    for &(c, s) in boxes {
+        prop.push_collider(ConvexPart::from_centre_size(
+            Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+            Vec3::new(f64::from(s[0]), f64::from(s[1]), f64::from(s[2])),
+        ));
+    }
+}
+
+/// Helper: appends multiple bevelled boxes `(centre, size)` from a compact `f32` table.
+#[inline(never)]
+pub(crate) fn append_bevel_boxes_f32(
+    mesh: &mut TriMesh,
+    boxes: &[([f32; 3], [f32; 3])],
     radius: f64,
     segs: u32,
 ) {
     for &(c, s) in boxes {
         append_bevel_box(
             mesh,
-            Vec3::new(c[0], c[1], c[2]),
-            Vec3::new(s[0], s[1], s[2]),
+            Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+            Vec3::new(f64::from(s[0]), f64::from(s[1]), f64::from(s[2])),
             radius,
             segs,
         );
     }
+}
+
+/// Helper: builds a lathed mesh from a compact `f32` `(radius, y)` profile with optional `y_scale`.
+#[inline(never)]
+pub(crate) fn lathe_f32_scaled(profile: &[[f32; 2]], y_scale: f64, segs: u32) -> TriMesh {
+    let mut pts = Vec::with_capacity(profile.len());
+    for &[r, y] in profile {
+        pts.push([f64::from(r), f64::from(y) * y_scale]);
+    }
+    TriMesh::lathe(&pts, segs)
+}
+
+/// Helper: builds a lathed mesh from a compact `f32` `(radius, y)` profile.
+#[inline(never)]
+pub(crate) fn lathe_f32(profile: &[[f32; 2]], segs: u32) -> TriMesh {
+    lathe_f32_scaled(profile, 1.0, segs)
 }
 
 /// Deterministic micro-imperfections drawn from `simbiguity-core`'s [`Rng`].
@@ -409,6 +524,7 @@ impl Imperfection {
     /// Draws a deterministic imperfection from `seed` with bounded yaw
     /// (`max_yaw_rad`), planar offset (`max_offset_m`) and tilt
     /// (`max_tilt_rad`).
+    #[inline(never)]
     pub fn from_seed(
         seed: u64,
         max_yaw_rad: f64,
@@ -437,13 +553,15 @@ impl Imperfection {
 }
 
 /// Validates that a catalog material id exists in `simbiguity-materials`.
+#[inline(never)]
 pub(crate) fn check_material(id: &'static str) -> Result<(), PropError> {
-    simbiguity_materials::find(id)
+    simbiguity_materials::find_optical(id)
         .map(|_| ())
         .map_err(|_| PropError::UnknownMaterial(id))
 }
 
 /// Validates that a dimension is finite and strictly positive.
+#[inline(never)]
 pub(crate) fn check_positive(val: f64, what: &'static str) -> Result<(), PropError> {
     if val.is_finite() && val > 0.0 {
         Ok(())
@@ -456,6 +574,24 @@ pub(crate) fn check_positive(val: f64, what: &'static str) -> Result<(), PropErr
 #[inline(never)]
 pub(crate) fn bevel_box(centre: Vec3, size: Vec3, radius: f64, segs: u32) -> TriMesh {
     TriMesh::rounded_cuboid(size, radius, segs).transformed(&Transform::from_position(centre))
+}
+
+/// Helper: a closed bevelled cylinder along +Y centred at the origin, built via `TriMesh::lathe`.
+#[inline(never)]
+pub(crate) fn bevel_cyl(radius: f64, height: f64, bevel: f64, segs: u32) -> TriMesh {
+    let hy = height * 0.5;
+    let b = bevel.min(radius * 0.45).min(hy * 0.45);
+    TriMesh::lathe(
+        &[
+            [0.0, -hy],
+            [radius - b, -hy],
+            [radius, -hy + b],
+            [radius, hy - b],
+            [radius - b, hy],
+            [0.0, hy],
+        ],
+        segs,
+    )
 }
 
 #[cfg(test)]
@@ -575,7 +711,7 @@ mod tests {
         assert!((moved - (pivot + Vec3::new(0.0, 0.0, -1.0))).length() < 1e-12);
 
         let mut mesh = TriMesh::default();
-        append_bevel_boxes(
+        append_bevel_boxes_f32(
             &mut mesh,
             &[
                 ([0.0, 0.1, 0.0], [0.2, 0.2, 0.2]),

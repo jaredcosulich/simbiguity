@@ -9,7 +9,7 @@
 
 struct DenoiseParams {
   dims: vec4<u32>,       // full_w, full_h, frame_idx, flags (bit4=standalone)
-  step_cfg: vec4<f32>,   // step_size_px, alpha_min, phi_color, phi_normal
+  step_cfg: vec4<f32>,   // active_gi_w, active_gi_h, phi_color, phi_normal
   depth_cfg: vec4<f32>,  // phi_depth, max_history, indirect_cap, spec_phi_color
   eye_pad: vec4<f32>,    // eye.xyz, 0
   inv_vp: mat4x4<f32>,
@@ -76,7 +76,12 @@ fn denoise_upsample(@builtin(global_invocation_id) gid: vec3<u32>) {
   let p = vec2<i32>(gid.xy);
   let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + 0.5) / vec2<f32>(f32(full_w), f32(full_h));
 
-  let gi_dim = textureDimensions(t_raw_diff);
+  let tex_dim = textureDimensions(t_raw_diff);
+  let active_dim = vec2<u32>(
+    select(tex_dim.x, u32(round(dn.step_cfg.x)), dn.step_cfg.x > 0.5),
+    select(tex_dim.y, u32(round(dn.step_cfg.y)), dn.step_cfg.y > 0.5),
+  );
+  let gi_dim = min(active_dim, tex_dim);
   let max_gi = vec2<i32>(gi_dim) - vec2<i32>(1);
   let standalone = (dn.dims.w & 16u) != 0u;
 

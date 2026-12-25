@@ -181,7 +181,8 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
-        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/status.rs::clear_error"
@@ -223,7 +224,8 @@
     "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_count": {
       "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view"
@@ -263,6 +265,40 @@
         "as_ptr",
         "get",
         "map_or",
+        "null",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_len": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::with_view",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "evolution_mesh_skin_len",
+      "namedMethods": [
+        "len",
+        "mesh_skin_weights",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_ptr": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::with_view",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "evolution_mesh_skin_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "is_empty",
+        "mesh_skin_weights",
         "null",
         "unwrap_or"
       ]
@@ -353,7 +389,8 @@
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/tests.rs::abi_version_and_invalid_preset_error",
         "crates/simbiguity-evolution-wasm/src/tests.rs::all_five_presets_encode_and_report_readouts",
-        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
+        "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
@@ -673,6 +710,8 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_count",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_indices_len",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_indices_ptr",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_len",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_ptr",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_surface_len",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_surface_ptr",
         "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_version",
@@ -731,6 +770,22 @@
         "with"
       ]
     },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::BODY_TRIS": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh"
+      ],
+      "imports": [],
+      "name": "BODY_TRIS"
+    },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::BODY_VERTS": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh"
+      ],
+      "imports": [],
+      "name": "BODY_VERTS"
+    },
     "crates/simbiguity-evolution-wasm/src/moths.rs::MOTH_COUNT": {
       "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
       "importedBy": [
@@ -750,6 +805,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::slots",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::slots",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::add_hero_skinned_moths",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances"
       ],
       "imports": [
@@ -836,7 +892,8 @@
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/moths.rs::MothSlot",
         "crates/simbiguity-evolution-wasm/src/moths.rs::build_moth_instances",
-        "crates/simbiguity-evolution-wasm/src/moths.rs::generate_moth_slots"
+        "crates/simbiguity-evolution-wasm/src/moths.rs::generate_moth_slots",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette"
       ],
       "imports": [
         "crates/simbiguity-math/src/quat.rs::Quat"
@@ -852,6 +909,22 @@
       ],
       "imports": [],
       "name": "MothSlot::scale"
+    },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::WING_HALF": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh"
+      ],
+      "imports": [],
+      "name": "WING_HALF"
+    },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::WING_TRIS": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh"
+      ],
+      "imports": [],
+      "name": "WING_TRIS"
     },
     "crates/simbiguity-evolution-wasm/src/moths.rs::build_moth_instances": {
       "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
@@ -895,16 +968,36 @@
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
-      "name": "build_moth_mesh",
+      "name": "build_moth_mesh"
+    },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_moth_mesh",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::BODY_TRIS",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::BODY_VERTS",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::WING_HALF",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::WING_TRIS",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex",
+        "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer"
+      ],
+      "name": "build_skinned_moth_mesh",
       "namedMethods": [
+        "blend2",
+        "chunks_exact",
         "extend_from_slice",
-        "iter",
         "len",
-        "new",
-        "with_capacity",
-        "zip"
+        "push",
+        "rigid",
+        "sqrt",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/moths.rs::generate_moth_slots": {
@@ -959,6 +1052,34 @@
         "crates/simbiguity-evolution/src/camouflage.rs::MothMorph"
       ],
       "name": "morph_tint"
+    },
+    "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_visuals",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::MothSlot::rotation",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette"
+      ],
+      "name": "moth_wing_palette",
+      "namedMethods": [
+        "from_axis_angle",
+        "from_mat4s",
+        "new",
+        "rotation",
+        "translation"
+      ]
     },
     "crates/simbiguity-evolution-wasm/src/presets.rs::HistoricalMarker": {
       "filePath": "crates/simbiguity-evolution-wasm/src/presets.rs",
@@ -1028,6 +1149,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::new",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_readouts",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_series",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_visuals",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_dominance",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_migration",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_population",
@@ -1038,7 +1160,8 @@
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances",
         "crates/simbiguity-evolution-wasm/src/tests.rs::c_abi_setters_and_determinism_fingerprint",
         "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode",
-        "crates/simbiguity-evolution-wasm/src/tests.rs::preset_kind_metadata_defaults"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::preset_kind_metadata_defaults",
+        "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind::Clean1848",
@@ -1789,10 +1912,12 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view",
         "crates/simbiguity-evolution-wasm/src/lib.rs::with_view_mut",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
-        "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode"
+        "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode",
+        "xtask/src/realism_builders_extended.rs::build_life_fluid_space_demo"
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/moths.rs::MothSlot",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette",
         "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-evolution-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::HistoryPoint",
@@ -1816,6 +1941,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::encode",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::fingerprint",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::history",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
@@ -1876,7 +2002,8 @@
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId"
+        "crates/simbiguity-render/src/scene.rs::TextureId",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
       ],
       "name": "EvolutionView"
     },
@@ -2122,6 +2249,19 @@
       ],
       "name": "EvolutionView::floor_tex"
     },
+    "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::hero_moth_palette": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::new",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::refresh_visuals"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "EvolutionView::hero_moth_palette"
+    },
     "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::history": {
       "filePath": "crates/simbiguity-evolution-wasm/src/scene.rs",
       "importedBy": [
@@ -2170,6 +2310,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::mesh_version"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette",
         "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-evolution-wasm/src/presets.rs::preset_camera",
         "crates/simbiguity-evolution-wasm/src/readouts.rs::ReadoutData",
@@ -2192,6 +2333,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::eaten_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::encode",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::history",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::migration",
@@ -2317,6 +2459,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::drift_traces",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::eaten_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::history",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
@@ -2536,6 +2679,8 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::set_year"
       ],
       "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette",
+        "crates/simbiguity-evolution-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::CLINE_DEMES",
         "crates/simbiguity-evolution-wasm/src/scene.rs::DRIFT_VISIBLE_LINES",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::bark_textures",
@@ -2544,6 +2689,7 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::drift_pop",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::eaten_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::kind",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::mesh_version",
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::moth",
@@ -2556,14 +2702,20 @@
         "crates/simbiguity-evolution-wasm/src/scene.rs::EvolutionView::soot",
         "crates/simbiguity-evolution-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::rebake_woodland_textures",
-        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances"
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances",
+        "crates/simbiguity-evolution/src/cline.rs::Cline",
+        "crates/simbiguity-math/src/float.rs::sin"
       ],
       "inherentMethod": true,
       "name": "EvolutionView::refresh_visuals",
       "namedMethods": [
+        "generation",
         "max",
         "refresh_readouts",
         "refresh_series",
+        "set_bone_palette",
+        "sin",
+        "state",
         "wrapping_add"
       ]
     },
@@ -3245,6 +3397,7 @@
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::bark_textures",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::eaten_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::moth_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::placements",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::scene",
@@ -3252,7 +3405,8 @@
         "crates/simbiguity-evolution-wasm/src/woodland.rs::TrunkPlacement",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId"
+        "crates/simbiguity-render/src/scene.rs::TextureId",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
       ],
       "name": "WoodlandSceneAssets"
     },
@@ -3291,6 +3445,18 @@
       ],
       "name": "WoodlandSceneAssets::floor_tex"
     },
+    "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::hero_moth_palette": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::add_hero_skinned_moths",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "WoodlandSceneAssets::hero_moth_palette"
+    },
     "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::moth_set_idx": {
       "filePath": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
       "importedBy": [
@@ -3316,6 +3482,7 @@
       "filePath": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::add_hero_skinned_moths",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::rebake_woodland_textures",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::refresh_moth_instances"
@@ -3337,6 +3504,38 @@
       ],
       "name": "WoodlandSceneAssets::slots"
     },
+    "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::add_hero_skinned_moths": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/moths.rs::MothSlot",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::hero_moth_palette",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::scene",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::Maps",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "add_hero_skinned_moths",
+      "namedMethods": [
+        "add_skinned_node",
+        "new",
+        "rotation",
+        "scale",
+        "textured",
+        "translation",
+        "with_tint"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene": {
       "filePath": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
       "importedBy": [
@@ -3346,18 +3545,23 @@
       ],
       "imports": [
         "crates/simbiguity-evolution-wasm/src/moths.rs::build_moth_mesh",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::build_skinned_moth_mesh",
         "crates/simbiguity-evolution-wasm/src/moths.rs::generate_moth_slots",
+        "crates/simbiguity-evolution-wasm/src/moths.rs::moth_wing_palette",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::bark_textures",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::eaten_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::floor_tex",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::hero_moth_palette",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::moth_set_idx",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::placements",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::scene",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::WoodlandSceneAssets::slots",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::add_hero_skinned_moths",
         "crates/simbiguity-evolution-wasm/src/textures.rs::BARK_TEX_SIZE",
         "crates/simbiguity-evolution-wasm/src/textures.rs::FLOOR_TEX_SIZE",
         "crates/simbiguity-evolution-wasm/src/textures.rs::create_foliage_texture",
+        "crates/simbiguity-evolution-wasm/src/textures.rs::create_peppered_moth_wing_texture",
         "crates/simbiguity-evolution-wasm/src/textures.rs::create_solid_srgb_texture",
         "crates/simbiguity-evolution-wasm/src/textures.rs::create_srgb_texture",
         "crates/simbiguity-evolution-wasm/src/woodland.rs::build_ground_mesh",
@@ -3381,6 +3585,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -3401,10 +3606,13 @@
       ],
       "name": "build_woodland_scene",
       "namedMethods": [
+        "add_bone_palette",
         "add_instance_set",
         "add_mesh",
         "add_node",
+        "add_skinned_mesh",
         "apply_to_scene",
+        "first",
         "from_axis_angle",
         "len",
         "min",
@@ -3632,6 +3840,24 @@
       ],
       "name": "c_abi_setters_and_determinism_fingerprint"
     },
+    "crates/simbiguity-evolution-wasm/src/tests.rs::evolution_abi_exposes_hero_moth_skin_buffer": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_free",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_count",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_len",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_mesh_skin_ptr",
+        "crates/simbiguity-evolution-wasm/src/lib.rs::evolution_new"
+      ],
+      "name": "evolution_abi_exposes_hero_moth_skin_buffer",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "from_raw_parts",
+        "is_null"
+      ]
+    },
     "crates/simbiguity-evolution-wasm/src/tests.rs::moth_woodland_frame_encode": {
       "filePath": "crates/simbiguity-evolution-wasm/src/tests.rs",
       "importedBy": [],
@@ -3778,6 +4004,27 @@
         "add_texture",
         "fbm",
         "new"
+      ]
+    },
+    "crates/simbiguity-evolution-wasm/src/textures.rs::create_peppered_moth_wing_texture": {
+      "filePath": "crates/simbiguity-evolution-wasm/src/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs::build_woodland_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "create_peppered_moth_wing_texture",
+      "namedMethods": [
+        "abs",
+        "add_texture",
+        "clamp",
+        "min",
+        "saturating_sub",
+        "sin",
+        "wrapping_mul"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/textures.rs::create_solid_srgb_texture": {
@@ -4137,6 +4384,8 @@
         "crates/simbiguity-evolution-wasm/src/tests.rs",
         "crates/simbiguity-evolution-wasm/src/tests.rs",
         "crates/simbiguity-evolution-wasm/src/tests.rs",
+        "crates/simbiguity-evolution-wasm/src/tests.rs",
+        "crates/simbiguity-evolution-wasm/src/tests.rs",
         "crates/simbiguity-evolution-wasm/src/tests.rs"
       ],
       "imports": [
@@ -4186,7 +4435,9 @@
         "crates/simbiguity-evolution-wasm/src/textures.rs",
         "crates/simbiguity-evolution-wasm/src/textures.rs",
         "crates/simbiguity-evolution-wasm/src/textures.rs",
-        "crates/simbiguity-evolution-wasm/src/woodland.rs"
+        "crates/simbiguity-evolution-wasm/src/woodland.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ],
       "namedMethods": [
         "new"
@@ -4203,6 +4454,9 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
+        "crates/simbiguity-evolution-wasm/src/scene.rs",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
@@ -4217,12 +4471,16 @@
         "crates/simbiguity-evolution/src/camouflage.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/types.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/presets.rs": {
@@ -4241,7 +4499,8 @@
         "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
-        "crates/simbiguity-evolution-wasm/src/tests.rs"
+        "crates/simbiguity-evolution-wasm/src/tests.rs",
+        "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -4278,11 +4537,13 @@
       "importedBy": [
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
-        "crates/simbiguity-evolution-wasm/src/tests.rs"
+        "crates/simbiguity-evolution-wasm/src/tests.rs",
+        "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/determinism/mod.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
@@ -4307,13 +4568,15 @@
         "crates/simbiguity-evolution/src/selection.rs",
         "crates/simbiguity-evolution/src/selection.rs",
         "crates/simbiguity-evolution/src/wright_fisher.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     },
     "crates/simbiguity-evolution-wasm/src/scene_presets.rs": {
@@ -4363,8 +4626,11 @@
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
+        "crates/simbiguity-evolution-wasm/src/moths.rs",
+        "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
+        "crates/simbiguity-evolution-wasm/src/textures.rs",
         "crates/simbiguity-evolution-wasm/src/textures.rs",
         "crates/simbiguity-evolution-wasm/src/textures.rs",
         "crates/simbiguity-evolution-wasm/src/textures.rs",
@@ -4392,7 +4658,8 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -4481,6 +4748,8 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/moths.rs",
         "crates/simbiguity-evolution-wasm/src/presets.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
@@ -4495,6 +4764,7 @@
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
         "crates/simbiguity-evolution-wasm/src/lib.rs",
+        "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
         "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",

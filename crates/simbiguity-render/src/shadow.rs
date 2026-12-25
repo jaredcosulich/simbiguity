@@ -368,11 +368,18 @@ pub fn plan_sized_with_camera(
             let d = direction.normalize().unwrap_or(Vec3::Y);
             map.kind = MapKind::Sun;
             map.light = [d.x, d.y, d.z, 0.0];
-            if let Some(cv) = view {
+            #[cfg(any(feature = "sun-cascades", feature = "outdoor"))]
+            let used_cascades = if let Some(cv) = view {
                 crate::shadow_cascades::populate_cascaded_sun_map(
                     &mut map, d, size, bounds, res, cv,
                 );
+                true
             } else {
+                false
+            };
+            #[cfg(not(any(feature = "sun-cascades", feature = "outdoor")))]
+            let used_cascades = false;
+            if !used_cascades {
                 map.view_proj[0] = sun_view_projection(d, bounds);
                 map.params = [
                     sun_extent(bounds) / f64::from(res),

@@ -8,8 +8,8 @@ use std::vec::Vec;
 use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::{
-    bake_terrain_material_atlas, catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish,
-    FlatHeightfield, Heightfield, Impostor, InstanceSet, LodLevel, Look, Maps, Material,
+    bake_terrain_material_atlas, Atmosphere, ClipmapConfig, Daylight, DensityVolume,
+    FlatHeightfield, Heightfield, Impostor, InstanceSet, LodLevel, Maps, Material, Medium,
     ProceduralTerrain, Scene,
 };
 use simbiguity_sky::atmosphere::{
@@ -25,6 +25,7 @@ pub use crate::landscape_rocks::{
     build_local_collider, build_local_colliders_with_rocks, install_scanned_rock, rock_mesh,
     scatter_rocks, scatter_rocks_species, slope_rock_weight, terrain_normal_and_slope,
 };
+use crate::surface_weather_scenes::{cat_mat, cat_raw};
 use crate::weather::outdoor_ev100;
 
 /// Number of instanced boulders placed across the 4 km landscape world.
@@ -70,6 +71,7 @@ pub enum ActiveHeightfield {
 }
 
 impl Heightfield for ActiveHeightfield {
+    #[inline(never)]
     fn height_at(&self, x: f64, z: f64) -> f64 {
         match self {
             ActiveHeightfield::Hills(t) => t.height_at(x, z),
@@ -168,14 +170,12 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
 
     // Sky horizon tint shifts smoothly from cool alpine blue at noon to warm
     // golden-amber at sunset so distant ridges fade into the true sky colour.
-    let low_sun = (1.0 - ((elev - 1.0) / 18.0).clamp(0.0, 1.0)) as f32;
-    let noon_sky = [0.26f32, 0.54, 0.96];
+    let low_sun = (1.0 - crate::landscape_moisture::clamp01((elev - 1.0) / 18.0)) as f32;
+    let mut sky_color = [0.26f32, 0.54, 0.96];
     let sunset_sky = [0.96f32, 0.48, 0.22];
-    let sky_color = [
-        noon_sky[0] + (sunset_sky[0] - noon_sky[0]) * low_sun,
-        noon_sky[1] + (sunset_sky[1] - noon_sky[1]) * low_sun,
-        noon_sky[2] + (sunset_sky[2] - noon_sky[2]) * low_sun,
-    ];
+    for c in 0..3 {
+        sky_color[c] += (sunset_sky[c] - sky_color[c]) * low_sun;
+    }
     let sky_nits = (sky_lux / core::f64::consts::PI).max(15.0);
 
     let atmosphere = Atmosphere::from_optical_depths(
@@ -198,6 +198,40 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
     }
 }
 
+/// Builds the landscape's low-altitude valley haze: a [`Medium::fog`] with one
+/// [`DensityVolume`] spanning from the terrain's low ground up to ~40 m above
+/// it, thickening at low sun elevations so morning/dawn valleys hold soft mist
+/// while upper slopes stay clear.
+#[inline(never)]
+pub fn landscape_valley_haze(hf: &ActiveHeightfield, sun_elevation_deg: f64) -> Medium {
+    let mut low_y = hf.height_at(0.0, 0.0);
+    if matches!(hf, ActiveHeightfield::Hills(_)) {
+        for idx in 0..25 {
+            let ix = (idx % 5) - 2;
+            let iz = (idx / 5) - 2;
+            let h = hf.height_at(f64::from(ix) * 160.0, f64::from(iz) * 160.0);
+            if h < low_y {
+                low_y = h;
+            }
+        }
+    }
+    let low_sun = ((22.0 - sun_elevation_deg) / 18.0).clamp(0.0, 1.0);
+    let mut haze = Medium::fog(0.0010 + 0.0020 * low_sun);
+    haze.density = 0.0;
+    haze.g = 0.55 + 0.15 * low_sun;
+    haze.far = 8_000.0;
+    // Two stacked valley layers so the mist sits densest in the hollows and
+    // thins with height up the slopes into clear aerial perspective.
+    for (top, density) in [(22.0, 0.70), (44.0, 0.35)] {
+        haze.volumes.push(DensityVolume {
+            min: Vec3::new(-WORLD_HALF_EXTENT_M, low_y - 10.0, -WORLD_HALF_EXTENT_M),
+            max: Vec3::new(WORLD_HALF_EXTENT_M, low_y + top, WORLD_HALF_EXTENT_M),
+            density,
+        });
+    }
+    haze
+}
+
 /// Builds the complete outdoor landscape [`Scene`]: layered clipmap terrain
 /// driven by real terrain hydrology, moisture and snow simulations, detailed
 /// and coarse rock meshes, baked octahedral impostor atlas, and 10 000 rock
@@ -212,21 +246,16 @@ pub fn build_landscape_scene(
     build_landscape_scene_with_fields(hf, &fields, world, hour, turbidity)
 }
 
-/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
-pub fn build_landscape_scene_with_fields(
-    hf: &ActiveHeightfield,
-    fields: &LandscapeSimFields,
-    world: WorldKind,
-    hour: f64,
-    turbidity: f64,
-) -> (Scene, SkyLighting) {
-    let mut scene = Scene::new();
-    scene.clear = [0.02, 0.04, 0.08, 1.0];
-
-    let sim_hf = SimulatedHeightfield { base: hf, fields };
-
-    // Register the 4x2 terrain material atlas + detail map first so GPU texture
-    // IDs 0, 1, 2 always correspond to (albedo+height, packed NxyRAO, detail).
+/// Registers the 4×2 terrain material atlas (texture IDs 0, 1, 2), attaches the
+/// 7-level clipmap terrain with `active_levels`, and registers the two boulder
+/// species [`InstanceSet`]s with procedural meshes and octahedral impostors.
+#[inline(never)]
+pub(crate) fn init_terrain_and_rock_sets(
+    scene: &mut Scene,
+    active_levels: usize,
+    ta: Vec<simbiguity_render::InstanceTransform>,
+    tb: Vec<simbiguity_render::InstanceTransform>,
+) {
     let (terr_alb, terr_nra, terr_det) = bake_terrain_material_atlas(64, 128, 42);
     let terr_alb_id = scene.add_texture(terr_alb);
     let terr_nra_id = scene.add_texture(terr_nra);
@@ -254,21 +283,16 @@ pub fn build_landscape_scene_with_fields(
         ..Maps::NONE
     };
     let terrain_mat = Material::textured(terrain_maps, 1.0, 0.0);
-    {
-        let terrain = scene.add_terrain(cfg, terrain_mat);
-        terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
-        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
-    }
+    let terrain = scene.add_terrain(cfg, terrain_mat);
+    terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
+    terrain.clipmap.active_levels = active_levels.clamp(1, 7);
 
-    // Rock meshes + octahedral billboard impostors (two species: granite + slate,
-    // upgraded in-place when scanned CC0 `boulder_01.sbmesh` & `boulder_02.sbmesh`
-    // are loaded from JS).
     let rock_lod0 = rock_mesh(true);
     let rock_lod1 = rock_mesh(false);
     let rock_bounds = rock_lod0.bounds();
     let rock_radius = ((rock_bounds.max - rock_bounds.min).length() * 0.5).max(0.5);
-    let granite_mat = catalog_material("granite", Finish::Raw, 0.0, 0).with_roughness(0.86);
-    let slate_mat = catalog_material("slate", Finish::Raw, 0.0, 1).with_roughness(0.88);
+    let granite_mat = cat_raw("granite", 0.86);
+    let slate_mat = cat_mat("slate", false, 1, 0.88);
     let granite_atlas = scene.add_texture(Impostor::bake_atlas_texture(
         &rock_lod1,
         &granite_mat,
@@ -281,18 +305,9 @@ pub fn build_landscape_scene_with_fields(
     let lod1_id = scene.add_mesh(rock_lod1);
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
 
-    let half = ROCK_INSTANCE_COUNT / 2;
-    let (transforms_a, transforms_b) = match world {
-        WorldKind::Hills => (
-            scatter_rocks_species(&sim_hf, half, 2026, 0),
-            scatter_rocks_species(&sim_hf, ROCK_INSTANCE_COUNT - half, 4052, 1),
-        ),
-        WorldKind::Empty => (Vec::new(), Vec::new()),
-    };
-
     for (transforms, material, atlas) in [
-        (transforms_a, granite_mat, granite_atlas),
-        (transforms_b, slate_mat, slate_atlas),
+        (ta, granite_mat, granite_atlas),
+        (tb, slate_mat, slate_atlas),
     ] {
         scene.add_instance_set(InstanceSet {
             mesh: lod0_id,
@@ -314,13 +329,39 @@ pub fn build_landscape_scene_with_fields(
             casts_shadow: false,
         });
     }
+}
+
+/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
+pub fn build_landscape_scene_with_fields(
+    hf: &ActiveHeightfield,
+    fields: &LandscapeSimFields,
+    world: WorldKind,
+    hour: f64,
+    turbidity: f64,
+) -> (Scene, SkyLighting) {
+    let mut scene = crate::surface_weather_scenes::scene_with(0.0, 0.0, [0.02, 0.04, 0.08, 1.0]);
+
+    let sim_hf = SimulatedHeightfield { base: hf, fields };
+    let half = ROCK_INSTANCE_COUNT / 2;
+    let (ta, tb) = match world {
+        WorldKind::Hills => (
+            scatter_rocks_species(&sim_hf, half, 2026, 0),
+            scatter_rocks_species(&sim_hf, ROCK_INSTANCE_COUNT - half, 4052, 1),
+        ),
+        WorldKind::Empty => (Vec::new(), Vec::new()),
+    };
+    init_terrain_and_rock_sets(&mut scene, 7, ta, tb);
+    if let Some(terrain) = scene.terrain.as_mut() {
+        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
+    }
 
     let lighting = compute_sky_lighting(hour, turbidity);
     scene.set_daylight(&lighting.daylight);
     scene.ev100 = lighting.ev100;
     scene.atmosphere = Some(lighting.atmosphere);
+    scene.medium = landscape_valley_haze(hf, lighting.sun_elevation_deg);
     scene.sky_ibl = Some(build_landscape_sky_ibl(lighting.daylight.ambient_lux, 1));
-    Look::realistic().apply_to_scene(&mut scene);
+    crate::surface_weather_scenes::apply_look(&mut scene, 0.0);
     (scene, lighting)
 }
 
@@ -506,5 +547,28 @@ mod tests {
         assert_eq!(a0.len(), 24);
         assert_eq!(a0, b0);
         assert_ne!(a0[0].translation, a1[0].translation);
+    }
+
+    /// Valley haze is active in the low hollows, thins with elevation above the
+    /// layered volume stack, and is denser at dawn/low sun than at midday.
+    #[test]
+    fn landscape_valley_haze_thins_with_height_and_thickens_at_low_sun() {
+        let hills = ActiveHeightfield::Hills(ProceduralTerrain::default());
+        let dawn = landscape_valley_haze(&hills, 6.0);
+        let noon = landscape_valley_haze(&hills, 55.0);
+        assert!(dawn.is_active());
+        assert!(noon.is_active());
+        assert!(dawn.scattering > noon.scattering);
+        assert_eq!(dawn.volumes.len(), 2);
+        let low_y = dawn.volumes[0].min.y;
+        let d_valley = dawn.density_at(Vec3::new(0.0, low_y + 15.0, 0.0));
+        let d_mid = dawn.density_at(Vec3::new(0.0, low_y + 42.0, 0.0));
+        let d_peak = dawn.density_at(Vec3::new(0.0, low_y + 80.0, 0.0));
+        assert!(d_valley > d_mid && d_mid > d_peak && d_peak == 0.0);
+
+        let flat = ActiveHeightfield::Empty(FlatHeightfield::default());
+        let flat_haze = landscape_valley_haze(&flat, 8.0);
+        assert!(flat_haze.is_active());
+        assert_eq!(flat_haze.volumes.len(), 2);
     }
 }

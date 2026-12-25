@@ -1,5 +1,30 @@
 {
   "entities": {
+    "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::assemble_coarse_level",
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel::refresh_row_uniform"
+      ],
+      "name": "MgLevel"
+    },
+    "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel::refresh_row_uniform": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel",
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "MgLevel::refresh_row_uniform",
+      "namedMethods": [
+        "fill",
+        "resize"
+      ]
+    },
     "crates/simbiguity-fluids/src/multigrid/coarsen.rs::assemble_coarse_level": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
       "importedBy": [
@@ -9,6 +34,7 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Boundaries",
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level"
       ],
       "name": "assemble_coarse_level",
@@ -97,7 +123,9 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Boundaries",
-        "crates/simbiguity-fluids/src/grid.rs::Boundary"
+        "crates/simbiguity-fluids/src/grid.rs::Boundary",
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel",
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::MgLevel::refresh_row_uniform"
       ],
       "name": "update_coarse_level",
       "namedMethods": [
@@ -106,8 +134,19 @@
         "fill",
         "iter",
         "iter_mut",
+        "refresh_row_uniform",
         "zip"
       ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::Z_SLAB_TARGET": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on"
+      ],
+      "imports": [],
+      "name": "Z_SLAB_TARGET"
     },
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
@@ -117,8 +156,7 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_general",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_periodic",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_uniform_3d"
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_periodic"
       ],
       "name": "apply_level"
     },
@@ -155,28 +193,14 @@
       "imports": [],
       "name": "apply_level_periodic"
     },
-    "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_uniform_3d": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level"
-      ],
-      "imports": [
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic",
-        "crates/simbiguity-math/src/simd.rs::F64x2"
-      ],
-      "name": "apply_level_uniform_3d",
-      "namedMethods": [
-        "from_array",
-        "splat",
-        "to_array"
-      ]
-    },
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_general",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level_uniform_3d",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_uniform_3d"
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows_range",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows_range",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_general_3d_range"
       ],
       "imports": [],
       "name": "ax_cell_non_periodic",
@@ -187,19 +211,31 @@
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth"
       ],
       "name": "post_smooth"
     },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on"
+      ],
+      "name": "post_smooth_on"
+    },
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual",
@@ -208,13 +244,29 @@
       ],
       "name": "pre_smooth_and_residual"
     },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on"
+      ],
+      "name": "pre_smooth_and_residual_on"
+    },
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual"
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "residual",
@@ -227,17 +279,39 @@
         "store"
       ]
     },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::Z_SLAB_TARGET",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows_range"
+      ],
+      "name": "residual_on",
+      "namedMethods": [
+        "for_len",
+        "len",
+        "threads"
+      ]
+    },
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual"
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::apply_level",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_uniform_3d",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "smooth",
@@ -251,14 +325,46 @@
     "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual"
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_slice"
+      ],
+      "name": "smooth_from_zero"
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::Z_SLAB_TARGET",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_slice"
+      ],
+      "name": "smooth_from_zero_on",
+      "namedMethods": [
+        "for_len",
+        "len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_slice": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero_on"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
-      "name": "smooth_from_zero",
+      "name": "smooth_from_zero_slice",
       "namedMethods": [
         "len",
         "load",
@@ -266,27 +372,114 @@
         "store"
       ]
     },
-    "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_uniform_3d": {
+    "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::Z_SLAB_TARGET",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows_range",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_general_3d_range"
+      ],
+      "name": "smooth_on",
+      "namedMethods": [
+        "for_len",
+        "len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::for_each_uniform_pair": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows_range",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows_range"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "for_each_uniform_pair",
+      "namedMethods": [
+        "from_array",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows_range"
+      ],
+      "name": "residual_3d_rows"
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows_range": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::residual_3d_rows"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::for_each_uniform_pair",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "residual_3d_rows_range",
+      "namedMethods": [
+        "from_array",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth"
       ],
       "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows_range"
+      ],
+      "name": "smooth_3d_rows"
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows_range": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_3d_rows"
+      ],
+      "imports": [
         "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::for_each_uniform_pair",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
-      "name": "smooth_uniform_3d",
+      "name": "smooth_3d_rows_range",
       "namedMethods": [
         "from_array",
         "splat",
         "to_array"
       ]
     },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs::smooth_general_3d_range": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::ax_cell_non_periodic"
+      ],
+      "name": "smooth_general_3d_range"
+    },
     "crates/simbiguity-fluids/src/multigrid/transfer.rs::axpy_row": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict"
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_fine_range",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_coarse_range"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
@@ -302,14 +495,27 @@
     "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid.rs::__file_root__",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_fine_range"
+      ],
+      "name": "prolong"
+    },
+    "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_fine_range": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/transfer.rs::axpy_row",
         "crates/simbiguity-fluids/src/multigrid/transfer.rs::scale_row"
       ],
-      "name": "prolong",
+      "name": "prolong_fine_range",
       "namedMethods": [
         "enumerate",
         "iter",
@@ -318,11 +524,34 @@
         "zip"
       ]
     },
+    "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_fine_range"
+      ],
+      "name": "prolong_on",
+      "namedMethods": [
+        "for_len",
+        "len",
+        "new",
+        "threads"
+      ]
+    },
     "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid.rs::__file_root__",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid/transfer.rs::axpy_row"
@@ -337,10 +566,51 @@
         "zip"
       ]
     },
+    "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_coarse_range": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::axpy_row"
+      ],
+      "name": "restrict_coarse_range",
+      "namedMethods": [
+        "contains",
+        "enumerate",
+        "fill",
+        "iter",
+        "iter_mut",
+        "len",
+        "new",
+        "take",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_coarse_range"
+      ],
+      "name": "restrict_on",
+      "namedMethods": [
+        "for_len",
+        "len",
+        "threads"
+      ]
+    },
     "crates/simbiguity-fluids/src/multigrid/transfer.rs::scale_row": {
       "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong"
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_fine_range"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
@@ -352,6 +622,147 @@
         "splat",
         "store"
       ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_2D": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest"
+      ],
+      "imports": [],
+      "name": "COARSE_OMEGA_2D"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_3D": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest"
+      ],
+      "imports": [],
+      "name": "COARSE_OMEGA_3D"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_SWEEPS": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest"
+      ],
+      "imports": [],
+      "name": "COARSE_SWEEPS"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_2D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_3D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_SWEEPS",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_2D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_3D"
+      ],
+      "name": "MultigridHierarchy"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_2D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_OMEGA_3D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::COARSE_SWEEPS"
+      ],
+      "inherentMethod": true,
+      "name": "MultigridHierarchy::solve_coarsest"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_2D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_3D"
+      ],
+      "inherentMethod": true,
+      "name": "MultigridHierarchy::v_cycle",
+      "namedMethods": [
+        "len",
+        "rev",
+        "solve_coarsest",
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth_on",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong_on",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict_on",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::solve_coarsest",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_2D",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_3D"
+      ],
+      "inherentMethod": true,
+      "name": "MultigridHierarchy::v_cycle_on",
+      "namedMethods": [
+        "len",
+        "rev",
+        "solve_coarsest",
+        "split_at_mut",
+        "threads",
+        "v_cycle"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_2D": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [],
+      "name": "OMEGA_2D"
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs::OMEGA_3D": {
+      "filePath": "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs::MultigridHierarchy::v_cycle_on"
+      ],
+      "imports": [],
+      "name": "OMEGA_3D"
     }
   },
   "files": {
@@ -380,13 +791,44 @@
       ],
       "importedBy": [
         "crates/simbiguity-fluids/src/multigrid.rs",
-        "crates/simbiguity-fluids/src/multigrid.rs",
-        "crates/simbiguity-fluids/src/multigrid.rs",
-        "crates/simbiguity-fluids/src/multigrid.rs",
-        "crates/simbiguity-fluids/src/multigrid.rs"
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
         "crates/simbiguity-math/src/simd.rs"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/multigrid.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/multigrid.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-fluids/src/multigrid/transfer.rs": {
@@ -396,10 +838,38 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/multigrid.rs",
         "crates/simbiguity-fluids/src/multigrid.rs",
+        "crates/simbiguity-fluids/src/multigrid.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ]
+    },
+    "crates/simbiguity-fluids/src/multigrid/vcycle.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/multigrid.rs"
+      ],
+      "importedBy": [
         "crates/simbiguity-fluids/src/multigrid.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs"
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs"
       ]
     }
   }

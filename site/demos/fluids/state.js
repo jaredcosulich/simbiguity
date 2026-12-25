@@ -50,18 +50,22 @@ export const SOLVERS = Object.freeze(["multigrid", "mic0"]);
 
 /**
  * Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from
- * the URL hash without altering the core `stateFromHash` shape.
+ * the URL hash (and optional query string fallback) without altering the core
+ * `stateFromHash` shape.
  * @param {string} hash
+ * @param {string} [search]
  * @returns {{ resolution: string, solver: string, debugBand: boolean }}
  */
-export function solverOptionsFromHash(hash) {
-  const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
-  const res = params.get("res");
-  const solver = params.get("solver");
+export function solverOptionsFromHash(hash, search = "") {
+  const hashParams = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const searchParams = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+  const get = (key) => hashParams.get(key) ?? searchParams.get(key);
+  const res = get("res");
+  const solver = get("solver");
   return {
     resolution: RESOLUTIONS.includes(res) ? res : "standard",
     solver: SOLVERS.includes(solver) ? solver : "multigrid",
-    debugBand: params.get("debug") === "1",
+    debugBand: get("debug") === "1",
   };
 }
 

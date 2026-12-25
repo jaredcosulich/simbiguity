@@ -19,8 +19,10 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LiveGpuScene,
-    Look, MaterialCache, Mesh, Model, NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
+    encode_frame_culled, encode_frame_with_cells, restyle_scene_wear, AutoExposure, Camera,
+    CommandBuffer, Environment, FirstPersonCamera, FrameBuf, LiveGpuScene, LivedIn, Look,
+    MaterialCache, MeshId, Model, NodeId, OrbitCamera, Ray, ResidencyBudget, Scene,
+    TextureResidency, Visibility,
 };
 
 pub use crate::house_scene::{
@@ -66,15 +68,20 @@ pub struct HouseView {
     /// What the player could see at the last [`Self::encode`].
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
-    size: (u32, u32),
+    pub(crate) size: (u32, u32),
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
     materials: MaterialCache,
     bindings_json: Vec<u8>,
     saved_surface_detail: Vec<(f32, f32, u8)>,
+    texture_residency: TextureResidency,
+    texture_budget: ResidencyBudget,
     pub(crate) live_gpu: Option<LiveGpuScene>,
     pub(crate) trace_pack: Vec<u8>,
+    pub(crate) trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
 }
 
 impl Default for HouseView {
@@ -91,6 +98,7 @@ impl HouseView {
     }
 
     /// The house furnished and dressed deterministically from `seed`.
+    #[inline(never)]
     pub fn with_seed(seed: u64) -> HouseView {
         let (scene, layout, materials) = house_scene_with_cache(seed);
         let start = room_centre(0, 0);
@@ -123,7 +131,7 @@ impl HouseView {
             autofocus: true,
             autofocus_dirty: false,
             visible: Visibility::default(),
-            size: (1, 1),
+            size: (16, 10),
             look: Look::realistic()
                 .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
@@ -131,8 +139,13 @@ impl HouseView {
             materials,
             bindings_json,
             saved_surface_detail: Vec::new(),
+            texture_residency: TextureResidency::new(),
+            texture_budget: ResidencyBudget::desktop(),
             live_gpu: None,
             trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
         };
         v.update_visibility(16.0 / 10.0);
         v.update_autofocus(0.0);
@@ -163,11 +176,42 @@ impl HouseView {
                 .into_bytes();
         self.saved_surface_detail.clear();
         self.autofocus_dirty = true;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
         Ok(upgraded)
+    }
+
+    /// Restyles lived-in per-vertex wear across all ten rooms (`age_years` in
+    /// `0..=100`, `use_level` in `0..=1`) without rebuilding meshes or casting rays.
+    #[inline(never)]
+    pub fn set_lived_in(&mut self, age_years: f64, use_level: f64) {
+        let age = if age_years.is_finite() {
+            simbiguity_math::clamp_f64(age_years, 0.0, 100.0)
+        } else {
+            LivedIn::DEFAULT.age_years
+        };
+        let use_l = if use_level.is_finite() {
+            simbiguity_math::clamp_f64(use_level, 0.0, 1.0)
+        } else {
+            LivedIn::DEFAULT.use_level
+        };
+        if let Some(geo) = self.layout.wear_geometry.as_ref() {
+            restyle_scene_wear(
+                &mut self.scene,
+                geo,
+                LivedIn {
+                    age_years: age,
+                    use_level: use_l,
+                    environment: Environment::DryRoom,
+                },
+            );
+            self.buf.invalidate_segments();
+            self.scene_revision = self.scene_revision.wrapping_add(1);
+        }
     }
 
     /// Pulls the camera's focus plane toward whatever visible surface lies
     /// under the player's crosshair (`dt == 0.0` snaps immediately).
+    #[inline(never)]
     pub fn update_autofocus(&mut self, dt: f64) -> f64 {
         self.autofocus_dirty = false;
         if !self.autofocus {
@@ -202,6 +246,7 @@ impl HouseView {
     }
 
     /// Recomputes what the player can see for a viewport of `aspect`.
+    #[inline(never)]
     pub fn update_visibility(&mut self, aspect: f64) {
         let frustum = view_frustum(&self.player.view_projection(aspect));
         self.visible = self
@@ -210,7 +255,19 @@ impl HouseView {
             .visibility(&self.scene, self.player.eye(), &frustum);
     }
 
+    /// Configures the GPU memory budget and format byte-density multiplier
+    /// used by the per-frame texture residency planner.
+    pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32) {
+        self.texture_budget = ResidencyBudget::new(bytes, bytes_per_texel_x4);
+    }
+
+    /// Per-binding requested texture tiers from the most recent [`Self::encode`].
+    pub fn texture_needs(&self) -> &[u32] {
+        self.texture_residency.requested_tiers()
+    }
+
     /// Culls and encodes one frame of the current view; returns its words.
+    #[inline(never)]
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         let (w, h) = (width.max(1), height.max(1));
         self.size = (w, h);
@@ -218,7 +275,7 @@ impl HouseView {
         let map = self.mode == ViewMode::Map;
         self.set_map_extras(map);
         let prev_dof = self.scene.post.camera.dof;
-        if map {
+        let (eye, fov_y) = if map {
             self.scene.post.camera.dof = false;
             let keep = map_keep(&self.visible, &self.layout);
             encode_frame_culled(
@@ -231,26 +288,38 @@ impl HouseView {
                 &mut self.out,
             );
             self.scene.post.camera.dof = prev_dof;
+            (self.map.eye(), self.map.fov_y())
         } else {
             if self.autofocus_dirty {
                 self.update_autofocus(0.0);
             }
             self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
-            encode_frame_culled(
+            encode_frame_with_cells(
                 &self.scene,
                 &self.player,
                 w,
                 h,
+                &self.layout.level,
                 &self.visible,
                 &mut self.buf,
                 &mut self.out,
             );
-        }
+            (self.player.eye(), self.player.fov_y())
+        };
+        self.texture_residency.step(
+            &self.scene,
+            eye,
+            fov_y,
+            h,
+            &self.scene.texture_bindings,
+            &self.texture_budget,
+        );
         self.out.words()
     }
 
     /// Shows the map-only nodes (tiles, player marker, lit doorways) in
     /// the map view and hides them while walking.
+    #[inline(never)]
     pub(crate) fn set_map_extras(&mut self, map: bool) {
         for &n in &self.layout.tiles {
             self.scene.node_mut(n).visible = map;
@@ -271,6 +340,21 @@ impl HouseView {
         self.scene.node_mut(gaze).transform = Mat4::translation(mid)
             * Mat4::rotation(simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw))
             * Mat4::scale(Vec3::new(0.08, 0.08, 1.2));
+    }
+
+    /// Enables or disables GPU-driven per-cell static segments and frustum culling.
+    pub fn set_gpu_driven(&mut self, enabled: bool) {
+        self.buf.set_gpu_driven(enabled);
+    }
+
+    /// Returns `true` when GPU-driven static segments are enabled.
+    pub fn is_gpu_driven(&self) -> bool {
+        self.buf.is_gpu_driven()
+    }
+
+    /// Invalidates all cached static segments so the next frame re-records them.
+    pub fn invalidate_segments(&mut self) {
+        self.buf.invalidate_segments();
     }
 
     /// Advances eye auto-exposure by `dt` seconds and returns the adapted EV₁₀₀.
@@ -296,6 +380,7 @@ impl HouseView {
     /// Walks `forward` metres ahead and `strafe` metres right, stopping at
     /// walls and closed doors and sliding along them. Returns `true` if
     /// the player moved at all.
+    #[inline(never)]
     pub fn walk(&mut self, forward: f64, strafe: f64) -> bool {
         let from = self.player.position;
         let to = self.player.step_target(forward, strafe);
@@ -345,6 +430,7 @@ impl HouseView {
         self.layout.level.portals[door.portal].open = open;
         self.scene.node_mut(door.leaf).visible = !open;
         self.autofocus_dirty = true;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
         true
     }
 
@@ -354,6 +440,7 @@ impl HouseView {
     /// = none), lights reaching it, doors closed, objects at reduced
     /// detail, objects with levels of detail, exposure EV100, adaptation
     /// luminance cd/m²]`.
+    #[inline(never)]
     pub fn readouts(&self) -> [f64; HOUSE_READOUT_COUNT] {
         let v = &self.visible;
         let level = &self.layout.level;
@@ -466,20 +553,22 @@ fn fmt_u32(prefix: &str, mut n: u32) -> String {
 }
 
 #[inline(never)]
+fn lookup_slot(t: &mut [Option<Slot>], h: u32) -> Result<&mut Slot, i32> {
+    (h as usize)
+        .checked_sub(1)
+        .and_then(|i| t.get_mut(i))
+        .and_then(Option::as_mut)
+        .ok_or_else(|| fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)))
+}
+
+#[inline(never)]
 pub(crate) fn with_dyn(
     h: u32,
     f: &mut dyn FnMut(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)),
-        }
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(e) => e,
     })
 }
 
@@ -488,7 +577,10 @@ pub(crate) fn with_fn(
     h: u32,
     f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(e) => e,
+    })
 }
 
 #[inline(never)]
@@ -496,12 +588,10 @@ pub(crate) fn with_ptr_fn(
     h: u32,
     f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> *const (),
 ) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(_) => core::ptr::null(),
+    })
 }
 
 /// Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`).
@@ -593,10 +683,26 @@ pub extern "C" fn house_free(h: u32) -> i32 {
     })
 }
 
+#[inline(never)]
+fn with_u32_2(h: u32, a: u32, b: u32, f: fn(&mut HouseView, u32, u32) -> i32) -> i32 {
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => f(v, a, b),
+        Err(e) => e,
+    })
+}
+
+#[inline(never)]
+fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => f(v, a, b),
+        Err(e) => e,
+    })
+}
+
 /// Culls and encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn house_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    with_u32_2(h, width, height, |v, w, hh| v.encode(w, hh).len() as i32)
 }
 
 /// Address of the frame [`house_encode`] wrote.
@@ -608,9 +714,8 @@ pub extern "C" fn house_commands_ptr(h: u32) -> *const u32 {
 /// Turns the player by degrees (positive yaw = left, positive pitch = up).
 #[no_mangle]
 pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.player
-            .look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+    with_f64_2(h, d_yaw_deg, d_pitch_deg, |v, dy, dp| {
+        v.player.look(dy.to_radians(), dp.to_radians());
         v.update_autofocus(1.0 / 30.0);
         OK
     })
@@ -619,13 +724,13 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 /// Walks the player; returns `1` if they moved, `0` if a wall stopped them.
 #[no_mangle]
 pub extern "C" fn house_walk(h: u32, forward: f64, strafe: f64) -> i32 {
-    with_dyn(h, &mut |v, _| i32::from(v.walk(forward, strafe)))
+    with_f64_2(h, forward, strafe, |v, f, s| i32::from(v.walk(f, s)))
 }
 
 /// Advances eye auto-exposure by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn house_step_exposure(h: u32, dt: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_f64_2(h, dt, 0.0, |v, dt, _| {
         v.step_exposure(dt);
         OK
     })
@@ -643,7 +748,7 @@ pub extern "C" fn house_set_pose(h: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg
 /// Opens (`open != 0`) or closes door `i`.
 #[no_mangle]
 pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_u32_2(h, i, open as u32, |v, i, open| {
         if v.set_door(i as usize, open != 0) {
             OK
         } else {
@@ -661,12 +766,16 @@ pub extern "C" fn house_door_count(h: u32) -> i32 {
 /// `0` = walk view, `1` = map (debug) view.
 #[no_mangle]
 pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.mode = if mode == 1 {
+    with_u32_2(h, mode, 0, |v, mode, _| {
+        let next = if mode == 1 {
             ViewMode::Map
         } else {
             ViewMode::Walk
         };
+        if v.mode != next {
+            v.mode = next;
+            v.scene_revision = v.scene_revision.wrapping_add(1);
+        }
         OK
     })
 }
@@ -674,7 +783,7 @@ pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
 /// Head-bob height in metres (`0` = off, the default).
 #[no_mangle]
 pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_f64_2(h, metres, 0.0, |v, metres, _| {
         v.player.head_bob = if metres.is_finite() {
             float::clamp_f64(metres, 0.0, 0.1)
         } else {
@@ -687,8 +796,8 @@ pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
 /// Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number.
 #[no_mangle]
 pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.set_autofocus(enabled != 0, f_number);
+    with_f64_2(h, f64::from(enabled), f_number, |v, en, fn_| {
+        v.set_autofocus(en != 0.0, fn_);
         OK
     })
 }
@@ -735,16 +844,65 @@ pub extern "C" fn house_texture_bindings_ptr(h: u32) -> *const u8 {
     with_ptr_fn(h, |v, _| v.bindings_json.as_ptr().cast()).cast()
 }
 
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven per-cell
+/// static geometry segments and frustum culling on this house view.
+#[no_mangle]
+pub extern "C" fn house_set_gpu_driven(h: u32, enabled: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        v.set_gpu_driven(enabled != 0);
+        OK
+    })
+}
+
+/// Invalidates all cached static segments on this house view so the next
+/// encoded frame re-emits `BeginSegment .. EndSegment`.
+#[no_mangle]
+pub extern "C" fn house_invalidate_segments(h: u32) -> i32 {
+    with_fn(h, |v, _| {
+        v.invalidate_segments();
+        OK
+    })
+}
+
+/// Number of per-binding requested texture tiers from the house residency planner.
+#[no_mangle]
+pub extern "C" fn house_texture_needs_len(h: u32) -> i32 {
+    with_fn(h, |v, _| v.texture_needs().len() as i32)
+}
+
+/// Pointer to the per-binding requested texture tier (`u32`) slice in binding order.
+#[no_mangle]
+pub extern "C" fn house_texture_needs_ptr(h: u32) -> *const u32 {
+    with_ptr_fn(h, |v, _| v.texture_needs().as_ptr().cast()).cast()
+}
+
+/// Sets the house texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+/// and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+#[no_mangle]
+pub extern "C" fn house_set_texture_budget(
+    h: u32,
+    bytes_lo: u32,
+    bytes_hi: u32,
+    bytes_per_texel_x4: u32,
+) -> i32 {
+    let bytes = (u64::from(bytes_hi) << 32) | u64::from(bytes_lo);
+    with_dyn(h, &mut |v, _| {
+        v.set_texture_budget(bytes, bytes_per_texel_x4);
+        OK
+    })
+}
+
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
 /// stochastic anti-tiling, and macro variation across all house scene nodes.
 #[no_mangle]
 pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_u32_2(h, enabled, 0, |v, enabled, _| {
         simbiguity_render::set_scene_surface_detail(
             &mut v.scene.nodes,
             &mut v.saved_surface_detail,
             enabled != 0,
         );
+        v.scene_revision = v.scene_revision.wrapping_add(1);
         OK
     })
 }
@@ -764,24 +922,35 @@ pub extern "C" fn house_pose(h: u32) -> i32 {
 }
 
 #[inline(never)]
-fn mesh_stat(h: u32, i: u32, f: fn(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
-    })
-}
-
-#[inline(never)]
-fn mesh_ptr(h: u32, i: u32, f: fn(&Mesh) -> *const ()) -> *const () {
+fn mesh_slice(h: u32, i: u32, kind: u8) -> (*const (), i32) {
     let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => {
-            ptr = f(m);
-            OK
+    let len = with_dyn(h, &mut |v, _| {
+        let Some(m) = v.scene.meshes.get(i as usize) else {
+            return fail(ERR_INDEX, fmt_u32("no mesh ", i));
+        };
+        match kind {
+            0 => {
+                ptr = m.vertices.as_ptr().cast();
+                m.vertices.len() as i32
+            }
+            1 => {
+                ptr = m.indices.as_ptr().cast();
+                m.indices.len() as i32
+            }
+            2 => {
+                ptr = m.surface.as_ptr().cast();
+                m.surface.len() as i32
+            }
+            _ => {
+                let s = v.scene.mesh_wear(MeshId(i));
+                if !s.is_empty() {
+                    ptr = s.as_ptr().cast();
+                }
+                s.len() as i32
+            }
         }
-        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
     });
-    ptr
+    (ptr, len)
 }
 
 /// Number of meshes in the scene.
@@ -793,45 +962,78 @@ pub extern "C" fn house_mesh_count(h: u32) -> i32 {
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    mesh_ptr(h, i, |m| m.vertices.as_ptr().cast()).cast()
+    mesh_slice(h, i, 0).0.cast()
 }
 
 /// Number of `f32`s at [`house_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.vertices.len() as i32)
+    mesh_slice(h, i, 0).1
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    mesh_ptr(h, i, |m| m.indices.as_ptr().cast()).cast()
+    mesh_slice(h, i, 1).0.cast()
 }
 
 /// Number of indices at [`house_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.indices.len() as i32)
+    mesh_slice(h, i, 1).1
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    mesh_ptr(h, i, |m| m.surface.as_ptr().cast()).cast()
+    mesh_slice(h, i, 2).0.cast()
 }
 
 /// Number of `f32`s at [`house_mesh_surface_ptr`] (`0` if the mesh has no UVs).
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.surface.len() as i32)
+    mesh_slice(h, i, 2).1
+}
+
+/// Address of mesh `i`'s packed RGBA8 per-vertex lived-in wear bytes.
+#[no_mangle]
+pub extern "C" fn house_mesh_wear_ptr(h: u32, i: u32) -> *const u8 {
+    mesh_slice(h, i, 3).0.cast()
+}
+
+/// Byte count at [`house_mesh_wear_ptr`] (`4 * vertex_count`, or `0` when absent).
+#[no_mangle]
+pub extern "C" fn house_mesh_wear_len(h: u32, i: u32) -> i32 {
+    mesh_slice(h, i, 3).1
+}
+
+/// Updates house-wide lived-in wear (`age_years` in `0..=100`, `use_level` in `0..=1`).
+#[no_mangle]
+pub extern "C" fn house_set_lived_in(h: u32, age_years: f64, use_level: f64) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        v.set_lived_in(age_years, use_level);
+        OK
+    })
 }
 
 #[inline(never)]
-fn tex_stat(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => f(t),
-        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
-    })
+fn tex_info(h: u32, i: u32, kind: u8) -> (*const u8, i32) {
+    let mut ptr = core::ptr::null();
+    let val = with_dyn(h, &mut |v, _| {
+        let Some(t) = v.scene.textures.get(i as usize) else {
+            return fail(ERR_INDEX, fmt_u32("no texture ", i));
+        };
+        match kind {
+            0 => t.width as i32,
+            1 => t.height as i32,
+            2 => i32::from(t.srgb),
+            _ => {
+                ptr = t.pixels.as_ptr();
+                t.pixels.len() as i32
+            }
+        }
+    });
+    (ptr, val)
 }
 
 /// Number of procedural textures registered on the house scene.
@@ -843,41 +1045,34 @@ pub extern "C" fn house_texture_count(h: u32) -> i32 {
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.width as i32)
+    tex_info(h, i, 0).1
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.height as i32)
+    tex_info(h, i, 1).1
 }
 
 /// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
 #[no_mangle]
 pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| i32::from(t.srgb))
+    tex_info(h, i, 2).1
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => {
-            ptr = t.pixels.as_ptr();
-            OK
-        }
-        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
-    });
-    ptr
+    tex_info(h, i, 3).0
 }
 
 /// Byte length at [`house_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.pixels.len() as i32)
+    tex_info(h, i, 3).1
 }
 
+pub use crate::house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr};
 pub use crate::house_trace::{
     house_trace_scene_pack, house_trace_scene_pack_len, house_trace_scene_pack_ptr,
     house_trace_scene_refit,
@@ -888,7 +1083,7 @@ mod tests {
     use super::*;
     use crate::house_scene::room_bounds;
     use crate::status::last_error;
-    use simbiguity_render::{Aabb, Command, Program};
+    use simbiguity_render::{Aabb, Command, Mesh, Program, Texture};
 
     fn with(
         h: u32,
@@ -898,7 +1093,10 @@ mod tests {
     }
 
     fn with_texture(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
-        tex_stat(h, i, f)
+        with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+            Some(tex) => f(tex),
+            None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
+        })
     }
 
     /// The readouts slots, by name, so tests read like the page.
@@ -1602,11 +1800,26 @@ mod tests {
         };
         assert!(bjson.contains("\"scanned\":\"plaster\""));
         assert!(bjson.contains("\"scanned\":\"wood-floor\""));
+        assert!(bjson.contains("\"maxTier\":2048"));
+        assert!(house_encode(h, 1280, 900) > 2);
+        let nlen = house_texture_needs_len(h);
+        assert!(nlen > 0, "expected non-empty house texture needs array");
+        let nptr = house_texture_needs_ptr(h);
+        assert!(!nptr.is_null());
+        let hneeds = unsafe { core::slice::from_raw_parts(nptr, nlen as usize) };
+        assert!(hneeds.iter().any(|&t| t >= 64));
+        assert_eq!(house_set_texture_budget(h, 16 * 1024 * 1024, 0, 4), OK);
         assert_eq!(house_set_surface_detail(h, 0), OK);
         assert_eq!(house_set_surface_detail(h, 1), OK);
 
         assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_texture_needs_len(h), ERR_HANDLE);
+        assert!(house_texture_needs_ptr(h).is_null());
+        assert_eq!(
+            house_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            ERR_HANDLE
+        );
         assert_eq!(house_set_surface_detail(h, 0), ERR_HANDLE);
         assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);
@@ -1651,5 +1864,134 @@ mod tests {
         assert!(view
             .load_scanned_model("scanned_chair", b"not-sbmesh")
             .is_err());
+    }
+
+    /// Required acceptance test (`gpu_driven_off_stream_is_bit_identical`,
+    /// tolerance 0): with `gpu_driven` disabled on `HouseView`, the encoded
+    /// frame command stream matches a baseline view word-for-word (0 diff), and
+    /// `house_set_gpu_driven` / `house_invalidate_segments` FFI exports work.
+    #[test]
+    fn gpu_driven_off_stream_is_bit_identical() {
+        let mut baseline = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        let mut toggled = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        toggled.set_gpu_driven(true);
+        toggled.set_gpu_driven(false);
+        assert!(!baseline.is_gpu_driven());
+        assert!(!toggled.is_gpu_driven());
+
+        let w_base = baseline.encode(640, 400).to_vec();
+        let w_off = toggled.encode(640, 400).to_vec();
+        let diff_words = w_base
+            .iter()
+            .zip(w_off.iter())
+            .filter(|(a, b)| a != b)
+            .count()
+            + w_base.len().abs_diff(w_off.len());
+        assert_eq!(
+            diff_words, 0,
+            "House gpu_driven=false must be bit-identical"
+        );
+
+        let h = house_new_with_seed(DEFAULT_HOUSE_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(house_set_gpu_driven(h, 1), OK);
+        let cold = house_encode(h, 640, 400);
+        let warm = house_encode(h, 640, 400);
+        assert!(
+            warm < cold,
+            "House warm replay frame must be smaller than cold record"
+        );
+        assert_eq!(house_invalidate_segments(h), OK);
+        let rerecord = house_encode(h, 640, 400);
+        assert!(
+            rerecord > warm,
+            "house_invalidate_segments must force re-record"
+        );
+        assert_eq!(house_free(h), OK);
+        assert_eq!(house_set_gpu_driven(h, 1), ERR_HANDLE);
+        assert_eq!(house_invalidate_segments(h), ERR_HANDLE);
+    }
+
+    /// Exercises `house_mesh_wear_ptr`, `house_mesh_wear_len`, `house_set_lived_in`,
+    /// `house_acoustic_layout_len`, and `house_acoustic_layout_ptr` on a live handle
+    /// and verifies handle-error behavior after free.
+    #[test]
+    fn house_wear_and_acoustic_layout_exports_work() {
+        let h = house_new();
+        assert_ne!(h, 0);
+        assert_eq!(house_set_lived_in(h, 25.0, 0.7), OK);
+        let mc = house_mesh_count(h);
+        assert!(mc > 0);
+        let mut saw_wear = false;
+        for i in 0..mc as u32 {
+            let len = house_mesh_wear_len(h, i);
+            let ptr = house_mesh_wear_ptr(h, i);
+            if len > 0 {
+                assert!(!ptr.is_null());
+                saw_wear = true;
+            }
+        }
+        assert!(
+            saw_wear,
+            "expected at least one mesh with lived-in wear bytes"
+        );
+        let layout_len = crate::house_acoustic::house_acoustic_layout_len(h);
+        assert!(layout_len > 0);
+        assert!(!crate::house_acoustic::house_acoustic_layout_ptr(h).is_null());
+        assert_eq!(house_free(h), OK);
+        assert_eq!(house_set_lived_in(h, 10.0, 0.5), ERR_HANDLE);
+        assert_eq!(
+            crate::house_acoustic::house_acoustic_layout_len(h),
+            ERR_HANDLE
+        );
+        assert!(crate::house_acoustic::house_acoustic_layout_ptr(h).is_null());
+    }
+
+    /// Target acceptance test (`house_one_room_walk_replay_fraction >= 0.9`):
+    /// while walking and looking around inside Room 1 of the House, at least
+    /// 90% of steady frames replay every visible cell segment without
+    /// re-recording.
+    #[test]
+    fn house_one_room_walk_replay_fraction() {
+        let mut v = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        v.set_gpu_driven(true);
+        // Close room 1's doorway so we stay cleanly inside one room while walking & turning.
+        v.set_door(0, false);
+        let c = room_centre(0, 0);
+        v.set_pose(c.x, c.z, -90.0, 0.0);
+        // Warmup frame records room 1's cell segment.
+        let _ = v.encode(640, 400);
+
+        const FRAMES: usize = 30;
+        let mut full_replay_frames = 0usize;
+        for f in 0..FRAMES {
+            let phase = (f as f64 / FRAMES as f64) * core::f64::consts::TAU;
+            let x = c.x + 0.35 * phase.sin();
+            let z = c.z + 0.35 * phase.cos();
+            let yaw = -90.0 + 25.0 * phase.sin();
+            v.set_pose(x, z, yaw, 0.0);
+            let words = v.encode(640, 400);
+            let cmds = simbiguity_render::CommandBuffer::decode(words).unwrap();
+            let begins = cmds
+                .iter()
+                .filter(|c| matches!(c, simbiguity_render::Command::BeginSegment { .. }))
+                .count();
+            let replays = cmds
+                .iter()
+                .filter(|c| matches!(c, simbiguity_render::Command::ReplaySegment { .. }))
+                .count();
+            if begins == 0 && replays > 0 {
+                full_replay_frames += 1;
+            }
+        }
+        let fraction = full_replay_frames as f64 / FRAMES as f64;
+        std::println!(
+            "house_one_room_walk_replay_fraction: {:.3} ({full_replay_frames}/{FRAMES})",
+            fraction
+        );
+        assert!(
+            fraction >= 0.9,
+            "expected house one-room walk replay fraction >= 0.9, got {fraction:.3}"
+        );
     }
 }

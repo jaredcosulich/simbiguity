@@ -179,6 +179,7 @@
         "scripts/realism/restir-gi-verify.js::scoreBatchResult",
         "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
         "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser",
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser",
         "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
@@ -292,6 +293,16 @@
       ],
       "imports": [],
       "name": "ycxczToXyz"
+    },
+    "scripts/shader-parity/gpu-driven-runner.js::verifyFlagshipGpuDrivenInBrowser": {
+      "filePath": "scripts/shader-parity/gpu-driven-runner.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "verifyFlagshipGpuDrivenInBrowser"
     },
     "scripts/shader-parity/mutation-utils.js::buildMultiShaderMutations": {
       "filePath": "scripts/shader-parity/mutation-utils.js",
@@ -566,6 +577,7 @@
       "filePath": "scripts/shader-parity/p1-runner.js",
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::runP1ParityInBrowser",
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -585,6 +597,8 @@
         "scripts/shader-parity/p1-page-passes.js::runSssPass",
         "scripts/shader-parity/p1-page-passes.js::runTaaPass",
         "scripts/shader-parity/p1-vol-passes.js::runAirApplyPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirIntegratePass",
         "scripts/shader-parity/p1-vol-passes.js::runAirPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudShadowPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudsPass",
@@ -629,7 +643,7 @@
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/shader-parity/p1-vol-passes.js::runAirPass"
+        "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass"
       ],
       "name": "P1_VOL_PASS_HELPERS"
     },
@@ -642,11 +656,29 @@
       "imports": [],
       "name": "runAirApplyPass"
     },
-    "scripts/shader-parity/p1-vol-passes.js::runAirPass": {
+    "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass": {
       "filePath": "scripts/shader-parity/p1-vol-passes.js",
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
         "scripts/shader-parity/p1-vol-passes.js::P1_VOL_PASS_HELPERS",
+        "site/integration/p1-p2-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runAirInjectPass"
+    },
+    "scripts/shader-parity/p1-vol-passes.js::runAirIntegratePass": {
+      "filePath": "scripts/shader-parity/p1-vol-passes.js",
+      "importedBy": [
+        "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
+        "site/integration/p1-p2-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runAirIntegratePass"
+    },
+    "scripts/shader-parity/p1-vol-passes.js::runAirPass": {
+      "filePath": "scripts/shader-parity/p1-vol-passes.js",
+      "importedBy": [
+        "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -962,6 +994,7 @@
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p2-runner.js::summarizeP2Target",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1002,6 +1035,7 @@
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p2-runner.js::summarizeP2Target",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1392,9 +1426,13 @@
         "scripts/realism/restir-gi-verify.js::measureFlagshipDefaultPageWebGpu",
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend",
         "scripts/shader-parity/webgl2-runner.js::__file_root__",
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
+        "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2",
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/integration/indirect-performance.test.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__",
         "site/integration/worker-offload.test.js::__file_root__"
       ],
@@ -1565,6 +1603,195 @@
       "imports": [],
       "name": "renderShadowVariantsInPage"
     },
+    "scripts/shader-parity/wgsl-air-parity.js::renderWgslAirParityInPage": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser"
+      ],
+      "imports": [],
+      "name": "renderWgslAirParityInPage"
+    },
+    "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/p1-runner.js::loadRustP1Ref",
+        "scripts/shader-parity/wgsl-air-parity.js::renderWgslAirParityInPage",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "runWgslAirParityInBrowser"
+    },
+    "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/parity-common.js::mergeError",
+        "scripts/shader-parity/parity-common.js::vecError"
+      ],
+      "name": "summarizeWgslAirParity"
+    },
+    "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth": {
+      "filePath": "scripts/shader-parity/wgsl-demo-health.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/realism/demo-manifest.js::loadDemoCaptureSpec",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-demo-health.js::probeSingleDemoHealth",
+        "scripts/shader-parity/wgsl-demo-inventory.js::discoverPickExecutorDemos",
+        "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__"
+      ],
+      "name": "checkDemosFallbackAndWebGpuHealth"
+    },
+    "scripts/shader-parity/wgsl-demo-health.js::probeSingleDemoHealth": {
+      "filePath": "scripts/shader-parity/wgsl-demo-health.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth"
+      ],
+      "imports": [
+        "scripts/shader-parity/wgsl-demo-inventory.js::formatDemoUrl"
+      ],
+      "name": "probeSingleDemoHealth"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::BUCKET_E_WEBGL2_ALLOWLIST": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "BUCKET_E_WEBGL2_ALLOWLIST"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::discoverDirectWebGl2Demos": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "discoverDirectWebGl2Demos"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::discoverPickExecutorDemos": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/wgsl-demo-inventory.js::walkDemoJsFiles"
+      ],
+      "name": "discoverPickExecutorDemos"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::formatDemoUrl": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-health.js::probeSingleDemoHealth",
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatDemoUrl"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::medianOf": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "medianOf"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::parseRealismFlipFloors": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "site/js/demo-backend-inventory.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseRealismFlipFloors"
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js::walkDemoJsFiles": {
+      "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-inventory.js::discoverPickExecutorDemos"
+      ],
+      "imports": [],
+      "name": "walkDemoJsFiles"
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js::__file_root__": {
+      "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js::__file_root__",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides"
+      ],
+      "imports": [
+        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
+        "scripts/shader-parity/wgsl-demo-inventory.js::BUCKET_E_WEBGL2_ALLOWLIST",
+        "scripts/shader-parity/wgsl-demo-inventory.js::discoverDirectWebGl2Demos",
+        "scripts/shader-parity/wgsl-demo-inventory.js::discoverPickExecutorDemos",
+        "scripts/shader-parity/wgsl-demo-inventory.js::parseRealismFlipFloors"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js::initReplayHostInPage": {
+      "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser"
+      ],
+      "imports": [],
+      "name": "initReplayHostInPage"
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2": {
+      "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-demo-inventory.js::discoverPickExecutorDemos",
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__"
+      ],
+      "name": "replayDemoFramesWebGpuVsWebGl2"
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js::replayOneDemoInHost": {
+      "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser"
+      ],
+      "imports": [],
+      "name": "replayOneDemoInHost"
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js::runReplayWorkerBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2"
+      ],
+      "imports": [
+        "scripts/realism/demo-manifest.js::loadDemoCaptureSpec",
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba",
+        "scripts/shader-parity/wgsl-demo-inventory.js::formatDemoUrl",
+        "scripts/shader-parity/wgsl-demo-inventory.js::medianOf",
+        "scripts/shader-parity/wgsl-demo-replay.js::initReplayHostInPage",
+        "scripts/shader-parity/wgsl-demo-replay.js::replayOneDemoInHost",
+        "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS"
+      ],
+      "name": "runReplayWorkerBrowser"
+    },
     "scripts/shader-parity/wgsl-parity-rust.js::__file_root__": {
       "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
       "importedBy": [],
@@ -1597,6 +1824,17 @@
       "imports": [],
       "name": "runWgslShadowParityInBrowser"
     },
+    "scripts/shader-parity/wgsl-runner.js::__file_root__": {
+      "filePath": "scripts/shader-parity/wgsl-runner.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
+        "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2"
+      ],
+      "name": "__file_root__"
+    },
     "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides": {
       "filePath": "scripts/shader-parity/wgsl-runner.js",
       "importedBy": [
@@ -1605,6 +1843,7 @@
       "imports": [
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-demo-replay.js::__file_root__",
         "scripts/shader-parity/wgsl-runner.js::startSiteServer",
         "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS"
       ],
@@ -1627,11 +1866,14 @@
       "importedBy": [
         "scripts/realism/restir-gi-verify.js::measureFlagshipDefaultPageWebGpu",
         "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
+        "scripts/realism/restir-gi-verify.js::verifyGiFireflyAndWalk",
         "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
         "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser",
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/gpu-sim-parity.test.js::__file_root__",
+        "site/integration/indirect-performance.test.js::__file_root__",
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -1698,10 +1940,19 @@
       "importedBy": [
         "scripts/realism/restir-gi-verify.js",
         "scripts/shader-parity/clouds-bench.js",
+        "scripts/shader-parity/wgsl-demo-replay.js",
         "scripts/shader-parity/wgsl-runner.js",
         "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": []
+    },
+    "scripts/shader-parity/gpu-driven-runner.js": {
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/webgpu-prototype/webgpu-harness.js"
+      ]
     },
     "scripts/shader-parity/mutation-utils.js": {
       "importedBy": [
@@ -1739,6 +1990,7 @@
     },
     "scripts/shader-parity/p1-runner.js": {
       "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js",
         "site/integration/p1-p2-shader-parity.test.js"
       ],
       "imports": [
@@ -1800,6 +2052,7 @@
         "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
         "scripts/shader-parity/twinkle-runner.js",
+        "scripts/shader-parity/wgsl-air-parity.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js"
       ],
@@ -1859,9 +2112,13 @@
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/webgl2-runner.js",
+        "scripts/shader-parity/wgsl-demo-health.js",
+        "scripts/shader-parity/wgsl-demo-replay.js",
         "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
+        "site/integration/indirect-performance.test.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js",
         "site/integration/shadow-parity.test.js",
@@ -1891,6 +2148,51 @@
         "scripts/shader-parity/webgl2-harness.js"
       ]
     },
+    "scripts/shader-parity/wgsl-air-parity.js": {
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/shader-parity/p1-runner.js",
+        "scripts/shader-parity/parity-common.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
+      ]
+    },
+    "scripts/shader-parity/wgsl-demo-health.js": {
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-replay.js",
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/realism/demo-manifest.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-demo-inventory.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
+      ]
+    },
+    "scripts/shader-parity/wgsl-demo-inventory.js": {
+      "importedBy": [
+        "scripts/shader-parity/wgsl-demo-health.js",
+        "scripts/shader-parity/wgsl-demo-replay.js",
+        "site/js/demo-backend-inventory.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/shader-parity/wgsl-demo-replay.js": {
+      "importedBy": [
+        "scripts/shader-parity/wgsl-runner.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/realism/demo-manifest.js",
+        "scripts/shader-parity/flip-metric.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-demo-health.js",
+        "scripts/shader-parity/wgsl-demo-inventory.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
+      ]
+    },
     "scripts/shader-parity/wgsl-parity-rust.js": {
       "importedBy": [
         "site/integration/webgpu-renderer-parity.test.js"
@@ -1906,13 +2208,16 @@
       "importedBy": [
         "scripts/realism/restir-gi-verify.js",
         "scripts/shader-parity/clouds-bench.js",
+        "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
+        "site/integration/indirect-performance.test.js",
         "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
         "scripts/shader-parity/flip-metric.js",
         "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-demo-replay.js",
         "scripts/webgpu-prototype/webgpu-harness.js"
       ]
     }

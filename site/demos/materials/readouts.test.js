@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { fmt, ninthVerdict, photoProgressText, readoutText } from "./readouts.js";
+import {
+  SPECTRAL_PHOTO_HUD,
+  fmt,
+  ninthVerdict,
+  photoProgressText,
+  readoutText,
+  spectroscopeHudText,
+} from "./readouts.js";
 
 describe("fmt", () => {
   // One decimal by default, padded so readouts do not jump in width: 63.66 shows as 63.7, 2 as 2.0.
@@ -81,5 +88,25 @@ describe("photoProgressText", () => {
   it("reports converged when reaching a target of at least sixteen samples", () => {
     assert.equal(photoProgressText(16, 16), "16 spp — converged");
     assert.equal(photoProgressText(32.2, 32), "32 spp — converged");
+  });
+});
+
+describe("spectroscopeHudText", () => {
+  // Static spectral photo banner names hero wavelength x3 and CIE 1931.
+  it("exposes the spectral photo hud banner", () => {
+    assert.equal(SPECTRAL_PHOTO_HUD, "Spectral photo: hero λ ×3 · CIE 1931");
+  });
+
+  // Monochrome lines display measured and predicted bend angles with two decimal places.
+  it("formats monochrome measured and predicted bend angles", () => {
+    assert.equal(spectroscopeHudText(66.342, 66.343, "d"), "Bent 66.34° · predicted 66.34°");
+    assert.equal(spectroscopeHudText(Number.NaN, 69.157, "f"), "Predicted 69.16°");
+  });
+
+  // White light labels the prediction as the sodium d-line and handles non-finite inputs cleanly.
+  it("labels d-line prediction for white light and handles non-finite values", () => {
+    assert.equal(spectroscopeHudText(66.38, 66.343, "white"), "Bent 66.38° · predicted d-line 66.34°");
+    assert.equal(spectroscopeHudText(Number.NaN, 66.343, "white"), "Predicted d-line 66.34°");
+    assert.equal(spectroscopeHudText(Number.NaN, Number.NaN, "c"), "Predicted –");
   });
 });

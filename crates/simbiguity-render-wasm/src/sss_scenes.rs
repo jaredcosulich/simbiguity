@@ -14,11 +14,14 @@
 //!   water beside an identical glass of measured whole milk (Jensen 2001),
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
-use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
+use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::{Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{
+    add_at, add_cyl, add_placed, add_sphere, add_spot_light, build_studio_room, cat_glass, cat_raw,
+    cat_raw_tinted,
+};
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
 pub const PRESET_MARBLE: u32 = 16;
@@ -31,111 +34,146 @@ pub const PRESET_MILK: u32 = 19;
 
 /// Dark studio room with filmic tone-mapping so subsurface glow and soft
 /// shadow terminators read clearly without clipping.
-#[inline(never)]
 fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = [0.012, 0.013, 0.016, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let floor = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.55, 0.52, 0.50])
-        .with_roughness(0.85);
-    let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.40, 0.42, 0.48])
-        .with_roughness(0.92);
-    const WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
-        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
-        ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 0, 1),
-    ];
-    add_placed(&mut s, &[slab], &[floor, wall], Vec3::ZERO, WALLS);
-    s
+    build_studio_room(
+        ev100,
+        ambient_lux,
+        [0.012, 0.013, 0.016, 1.0],
+        cat_raw_tinted("slate", 0.85, [0.55, 0.52, 0.50]),
+        cat_raw_tinted("slate", 0.92, [0.40, 0.42, 0.48]),
+        -1.2,
+    )
+}
+
+struct SssSpec {
+    id: &'static str,
+    rough: f32,
+    ior: f32,
+    mfp: [f32; 3],
+    albedo: [f32; 3],
+    aniso: f32,
+    scale: f32,
+}
+
+const SSS_SPECS: [SssSpec; 6] = [
+    SssSpec {
+        id: "marble",
+        rough: 0.24,
+        ior: 1.572,
+        mfp: [0.00851, 0.00556, 0.00395],
+        albedo: [0.99904, 0.99844, 0.99764],
+        aniso: 0.0,
+        scale: 1.6,
+    },
+    SssSpec {
+        id: "candle-wax",
+        rough: 0.30,
+        ior: 1.44,
+        mfp: [0.0140, 0.0072, 0.0028],
+        albedo: [0.9975, 0.9920, 0.9620],
+        aniso: 0.65,
+        scale: 1.6,
+    },
+    SssSpec {
+        id: "skin",
+        rough: 0.38,
+        ior: 1.40,
+        mfp: [0.00367, 0.00137, 0.00068],
+        albedo: [0.95855, 0.83810, 0.67785],
+        aniso: 0.80,
+        scale: 2.4,
+    },
+    SssSpec {
+        id: "milk",
+        rough: 0.06,
+        ior: 1.35,
+        mfp: [0.01090, 0.00658, 0.00251],
+        albedo: [0.99957, 0.99925, 0.99630],
+        aniso: 0.75,
+        scale: 1.8,
+    },
+    SssSpec {
+        id: "jade",
+        rough: 0.16,
+        ior: 1.61,
+        mfp: [0.0032, 0.0095, 0.0024],
+        albedo: [0.890, 0.991, 0.860],
+        aniso: 0.30,
+        scale: 1.8,
+    },
+    SssSpec {
+        id: "soap",
+        rough: 0.26,
+        ior: 1.45,
+        mfp: [0.0092, 0.0074, 0.0052],
+        albedo: [0.9965, 0.9945, 0.9890],
+        aniso: 0.55,
+        scale: 1.5,
+    },
+];
+
+#[inline(never)]
+fn sss_preset(idx: usize) -> Material {
+    let s = &SSS_SPECS[idx];
+    cat_raw(s.id, s.rough)
+        .with_ior(s.ior)
+        .with_subsurface_params(s.mfp, s.albedo, s.aniso, s.scale)
 }
 
 /// Measured Jensen et al. (2001) Carrara marble subsurface material.
 fn marble_sss() -> Material {
-    catalog_material("marble", Finish::Raw, 0.0, 0)
-        .with_roughness(0.24)
-        .with_ior(1.572)
-        .with_subsurface_params(
-            [0.00851, 0.00556, 0.00395],
-            [0.99904, 0.99844, 0.99764],
-            0.0,
-            1.6,
-        )
+    sss_preset(0)
 }
 
 /// Measured paraffin/beeswax candle subsurface material.
 fn wax_sss() -> Material {
-    catalog_material("candle-wax", Finish::Raw, 0.0, 0)
-        .with_roughness(0.30)
-        .with_ior(1.44)
-        .with_subsurface_params(
-            [0.0140, 0.0072, 0.0028],
-            [0.9975, 0.9920, 0.9620],
-            0.65,
-            1.6,
-        )
+    sss_preset(1)
 }
 
 /// Measured Jensen et al. (2001) / Donner & Jensen human skin material.
 fn skin_sss() -> Material {
-    catalog_material("skin", Finish::Raw, 0.0, 0)
-        .with_roughness(0.38)
-        .with_ior(1.40)
-        .with_subsurface_params(
-            [0.00367, 0.00137, 0.00068],
-            [0.95855, 0.83810, 0.67785],
-            0.80,
-            2.4,
-        )
+    sss_preset(2)
 }
 
 /// Measured Jensen et al. (2001) whole milk material.
 fn milk_sss() -> Material {
-    catalog_material("milk", Finish::Raw, 0.0, 0)
-        .with_roughness(0.06)
-        .with_ior(1.35)
-        .with_subsurface_params(
-            [0.01090, 0.00658, 0.00251],
-            [0.99957, 0.99925, 0.99630],
-            0.75,
-            1.8,
-        )
+    sss_preset(3)
 }
 
 /// Translucent nephrite jade material.
 fn jade_sss() -> Material {
-    catalog_material("jade", Finish::Raw, 0.0, 0)
-        .with_roughness(0.16)
-        .with_ior(1.61)
-        .with_subsurface_params([0.0032, 0.0095, 0.0024], [0.890, 0.991, 0.860], 0.30, 1.8)
+    sss_preset(4)
 }
 
 /// Translucent castile / glycerine soap material.
 fn soap_sss() -> Material {
-    catalog_material("soap", Finish::Raw, 0.0, 0)
-        .with_roughness(0.26)
-        .with_ior(1.45)
-        .with_subsurface_params(
-            [0.0092, 0.0074, 0.0052],
-            [0.9965, 0.9945, 0.9890],
-            0.55,
-            1.5,
-        )
+    sss_preset(5)
+}
+
+#[inline(never)]
+fn capsule_mesh(radius: f64, length: f64, segments: u32) -> Mesh {
+    let half = length * 0.5;
+    let mut prof = [[0.0; 2]; 10];
+    for i in 0..5 {
+        let a = -core::f64::consts::FRAC_PI_2 + (i as f64) * (core::f64::consts::FRAC_PI_2 / 4.0);
+        let (s, c) = simbiguity_math::float::sin_cos(a);
+        prof[i] = [radius * c.max(0.0), -half + radius * s];
+        prof[9 - i] = [radius * c.max(0.0), half - radius * s];
+    }
+    Mesh::from_trimesh(&simbiguity_geometry::TriMesh::lathe(&prof, segments))
 }
 
 /// Adds a classical sculpted bust (pedestal, shoulders, neck, head, nose ridge
 /// and ear rims) centred at `x` with `mat`.
 #[inline(never)]
 fn add_bust(s: &mut Scene, x: f64, mat: Material) {
-    let pedestal = s.add_mesh(Mesh::cylinder(0.14, 0.08, 36));
-    let torso = s.add_mesh(Mesh::sphere(0.19, 28, 40));
-    let neck = s.add_mesh(Mesh::cylinder(0.065, 0.13, 28));
-    let head = s.add_mesh(Mesh::sphere(0.145, 32, 48));
-    let nose = s.add_mesh(Mesh::capsule(0.022, 0.045, 12, 16));
-    let ear = s.add_mesh(Mesh::sphere(0.036, 16, 24));
-    let dark_plinth = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let pedestal = add_cyl(s, 0.14, 0.08, 36);
+    let torso = add_sphere(s, 0.19, 28, 40);
+    let neck = add_cyl(s, 0.065, 0.13, 28);
+    let head = add_sphere(s, 0.145, 32, 48);
+    let nose = s.add_mesh(capsule_mesh(0.022, 0.045, 16));
+    let ear = add_sphere(s, 0.036, 16, 24);
+    let dark_plinth = cat_raw("slate", 0.55);
 
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.04, 0.0], [1.0, 1.0, 1.0], 0, 0),
@@ -156,7 +194,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
     s.add_node(
         nose,
         Mat4::translation(Vec3::new(x, 0.495, 0.152))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, 0.16)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::X, 0.16),
         mat,
     );
 }
@@ -167,9 +205,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
 #[inline(never)]
 pub fn marble_bust_scene() -> Scene {
     let mut s = sss_studio(4.7, 6.0);
-    let mut chalky = catalog_material("marble", Finish::Raw, 0.0, 0)
-        .with_roughness(0.24)
-        .with_ior(1.572);
+    let mut chalky = cat_raw("marble", 0.24).with_ior(1.572);
     chalky.subsurface = simbiguity_render::Subsurface::NONE;
     let marble = marble_sss();
 
@@ -178,36 +214,38 @@ pub fn marble_bust_scene() -> Scene {
 
     // Matching angled warm spotlights (one per bust, identical offset) so the
     // ONLY visual difference between left and right is diffuse chalk vs SSS.
-    let bulb = s.add_mesh(Mesh::sphere(0.028, 12, 16));
+    let bulb = add_sphere(&mut s, 0.028, 12, 16);
     for bx in [-0.44, 0.44] {
         let spot_pos = Vec3::new(bx + 0.95, 1.10, 0.35);
         let spot_dir = (Vec3::new(bx, 0.42, 0.0) - spot_pos)
             .normalize()
             .unwrap_or(-Vec3::Y);
-        s.lights.push(LightSource::Spot {
-            position: spot_pos,
-            direction: spot_dir,
-            lumens: 2600.0,
-            inner: 16f64.to_radians(),
-            outer: 36f64.to_radians(),
-            range: f64::INFINITY,
-            color: [1.0, 0.92, 0.80],
-        });
-        s.add_node(
+        add_spot_light(
+            &mut s,
+            spot_pos,
+            spot_dir,
+            2600.0,
+            16.0,
+            36.0,
+            [1.0, 0.92, 0.80],
+        );
+        add_at(
+            &mut s,
             bulb,
-            Mat4::translation(spot_pos),
-            Material::unlit([1.0, 0.94, 0.82]).with_emissive(1.0),
+            spot_pos,
+            crate::surface_weather_scenes::unlit_glow([1.0, 0.94, 0.82]),
         );
     }
     // Symmetric warm rim light behind both busts so thin ears & edges glow on
     // the SSS bust while remaining dark chalk on the plain diffuse bust.
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.0, 0.62, -0.78),
-        lumens: 1200.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.80, 0.58],
-    });
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::add_point_light(
+        &mut s,
+        Vec3::new(0.0, 0.62, -0.78),
+        1200.0,
+        f64::INFINITY,
+        [1.0, 0.80, 0.58],
+    );
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -220,22 +258,20 @@ pub fn candle_scene() -> Scene {
     let jade = jade_sss();
     let soap = soap_sss();
 
-    let holder = s.add_mesh(Mesh::cylinder(0.16, 0.025, 40));
-    let pillar = s.add_mesh(Mesh::cylinder(0.115, 0.36, 48));
-    let rim_ring = s.add_mesh(Mesh::sphere(0.115, 24, 40));
-    let wick = s.add_mesh(Mesh::cylinder(0.004, 0.045, 12));
-    let flame_outer = s.add_mesh(Mesh::sphere(0.022, 16, 24));
-    let flame_core = s.add_mesh(Mesh::sphere(0.011, 12, 16));
-    let pebble = s.add_mesh(Mesh::sphere(0.095, 28, 40));
+    let holder = add_cyl(&mut s, 0.16, 0.025, 40);
+    let pillar = add_cyl(&mut s, 0.115, 0.36, 48);
+    let rim_ring = add_sphere(&mut s, 0.115, 24, 40);
+    let wick = add_cyl(&mut s, 0.004, 0.045, 12);
+    let flame_outer = add_sphere(&mut s, 0.022, 16, 24);
+    let flame_core = add_sphere(&mut s, 0.011, 12, 16);
+    let pebble = add_sphere(&mut s, 0.095, 28, 40);
     let soap_bar = s.add_mesh(Mesh::cuboid(Vec3::new(0.18, 0.065, 0.11)));
 
     let mats = [
-        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.24),
+        cat_raw("brass", 0.24),
         wax.with_thickness(0.016),
         wax.with_thickness(0.008),
-        catalog_material("cotton", Finish::Raw, 0.0, 0)
-            .with_tint([0.08, 0.07, 0.06])
-            .with_roughness(0.95),
+        cat_raw_tinted("cotton", 0.95, [0.08, 0.07, 0.06]),
         Material::emissive([1.0, 0.52, 0.10], 0.5, 1400.0),
         Material::emissive([1.0, 0.92, 0.68], 0.5, 3200.0),
         Material::glow([1.0, 0.55, 0.14], 0.65),
@@ -262,36 +298,24 @@ pub fn candle_scene() -> Scene {
     ];
     add_placed(&mut s, &meshes, &mats, Vec3::ZERO, ITEMS);
 
-    let flame_pos = Vec3::new(0.0, 0.445, 0.0);
     s.add_node(
         soap_bar,
         Mat4::translation(Vec3::new(0.35, 0.034, 0.08))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, -0.32)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::Y, -0.32),
         soap,
     );
 
     // Flame light source right at the candle wick + an inner-wax scatter fill
     // representing light trapped inside the melted wax cup (no engine dependency).
-    s.lights.push(LightSource::Point {
-        position: flame_pos,
-        lumens: 520.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.64, 0.24],
-    });
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.0, 0.34, -0.06),
-        lumens: 180.0,
-        range: 1.5,
-        color: [1.0, 0.46, 0.12],
-    });
-    // Gentle cool studio fill so the room stays readable
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-1.1, 1.1, 1.1),
-        lumens: 260.0,
-        range: f64::INFINITY,
-        color: [0.78, 0.86, 1.0],
-    });
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::MatSpec::add_points(
+        &mut s,
+        &[
+            ([0.0, 0.445, 0.0], 520.0, f32::INFINITY, [1.0, 0.64, 0.24]),
+            ([0.0, 0.34, -0.06], 180.0, 1.5, [1.0, 0.46, 0.12]),
+            ([-1.1, 1.1, 1.1], 260.0, f32::INFINITY, [0.78, 0.86, 1.0]),
+        ],
+    );
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -305,13 +329,13 @@ pub fn backlit_skin_scene() -> Scene {
     let skin = skin_sss();
 
     // Sculpted palm (thicker core) + five slender fingers (thin edges glow red)
-    let palm = s.add_mesh(Mesh::sphere(0.14, 28, 40));
-    let wrist = s.add_mesh(Mesh::cylinder(0.065, 0.16, 24));
-    let finger = s.add_mesh(Mesh::capsule(0.022, 0.13, 16, 24));
-    let thumb = s.add_mesh(Mesh::capsule(0.024, 0.095, 16, 24));
-    let ear_helix = s.add_mesh(Mesh::sphere(0.115, 28, 40));
-    let ear_core = s.add_mesh(Mesh::sphere(0.072, 24, 32));
-    let ear_lobe = s.add_mesh(Mesh::sphere(0.052, 20, 28));
+    let palm = add_sphere(&mut s, 0.14, 28, 40);
+    let wrist = add_cyl(&mut s, 0.065, 0.16, 24);
+    let finger = s.add_mesh(capsule_mesh(0.022, 0.13, 24));
+    let thumb = s.add_mesh(capsule_mesh(0.024, 0.095, 24));
+    let ear_helix = add_sphere(&mut s, 0.115, 28, 40);
+    let ear_core = add_sphere(&mut s, 0.072, 24, 32);
+    let ear_lobe = add_sphere(&mut s, 0.052, 20, 28);
 
     let hx = -0.18;
     let skin_mats = [
@@ -335,53 +359,46 @@ pub fn backlit_skin_scene() -> Scene {
         Vec3::ZERO,
         STATIC_PARTS,
     );
-    // Four fingers fanned gently upward so light streams between them
-    let fingers = [
-        (-0.095, 0.455, 0.14, 0.92),
-        (-0.032, 0.490, 0.04, 1.05),
-        (0.032, 0.480, -0.05, 0.98),
-        (0.092, 0.440, -0.16, 0.80),
+    // Four fingers fanned gently upward + thumb so light streams between them
+    let digits = [
+        (finger, -0.095, 0.455, 0.0, 0.14, 0.92, 0.92, 0.65, 0.0085),
+        (finger, -0.032, 0.490, 0.0, 0.04, 0.92, 1.05, 0.65, 0.0085),
+        (finger, 0.032, 0.480, 0.0, -0.05, 0.92, 0.98, 0.65, 0.0085),
+        (finger, 0.092, 0.440, 0.0, -0.16, 0.92, 0.80, 0.65, 0.0085),
+        (thumb, -0.165, 0.29, 0.01, 0.68, 0.95, 1.0, 0.72, 0.010),
     ];
-    for (fx, fy, rot_z, len_scale) in fingers {
+    for (mesh_id, fx, fy, fz, rot_z, sx, sy, sz, thick) in digits {
         s.add_node(
-            finger,
-            Mat4::translation(Vec3::new(hx + fx, fy, 0.0))
-                * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, rot_z))
-                * Mat4::scale(Vec3::new(0.92, len_scale, 0.65)),
-            skin.with_thickness(0.0085),
+            mesh_id,
+            Mat4::translation(Vec3::new(hx + fx, fy, fz))
+                * crate::surface_weather_scenes::rot_axis(Vec3::Z, rot_z)
+                * Mat4::scale(Vec3::new(sx, sy, sz)),
+            skin.with_thickness(thick),
         );
     }
-    // Thumb
-    s.add_node(
-        thumb,
-        Mat4::translation(Vec3::new(hx - 0.165, 0.29, 0.01))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, 0.68))
-            * Mat4::scale(Vec3::new(0.95, 1.0, 0.72)),
-        skin.with_thickness(0.010),
-    );
 
-    // Bright warm back-lamp directly behind the hand & ear
+    // Bright warm back-lamp directly behind the hand & ear + soft cool front fill.
     let lamp_pos = Vec3::new(0.04, 0.36, -0.45);
-    s.lights.push(LightSource::Point {
-        position: lamp_pos,
-        lumens: 2400.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.78, 0.56],
-    });
-    // Soft cool front fill so the silhouette and surface contours stay visible
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-0.65, 0.85, 1.35),
-        lumens: 420.0,
-        range: f64::INFINITY,
-        color: [0.85, 0.90, 1.0],
-    });
-    let bulb = s.add_mesh(Mesh::sphere(0.055, 16, 24));
-    s.add_node(
+    crate::surface_weather_scenes::MatSpec::add_points(
+        &mut s,
+        &[
+            (
+                [0.04, 0.36, -0.45],
+                2400.0,
+                f32::INFINITY,
+                [1.0, 0.78, 0.56],
+            ),
+            ([-0.65, 0.85, 1.35], 420.0, f32::INFINITY, [0.85, 0.90, 1.0]),
+        ],
+    );
+    let bulb = add_sphere(&mut s, 0.055, 16, 24);
+    add_at(
+        &mut s,
         bulb,
-        Mat4::translation(lamp_pos),
+        lamp_pos,
         Material::emissive([1.0, 0.90, 0.72], 0.2, 2200.0),
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -391,34 +408,22 @@ pub fn backlit_skin_scene() -> Scene {
 #[inline(never)]
 pub fn milk_vs_water_scene() -> Scene {
     let mut s = sss_studio(4.0, 18.0);
-    let glass_shell = s.add_mesh(Mesh::cylinder(0.145, 0.34, 48));
-    let liquid = s.add_mesh(Mesh::cylinder(0.130, 0.275, 48));
-    let rim_marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.03, 0.44, 0.03)));
+    let glass_shell = add_cyl(&mut s, 0.145, 0.34, 48);
+    let liquid = add_cyl(&mut s, 0.130, 0.275, 48);
+    let rim_marker = crate::surface_weather_scenes::add_unit_cube(&mut s);
 
     // Striped back reference rods, liquid cylinders, and clear glass tumblers.
-    let stripe_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
-        .with_tint([1.0, 0.28, 0.19])
-        .with_roughness(0.55);
-    let stripe_b = catalog_material("porcelain", Finish::Raw, 0.0, 0)
-        .with_tint([0.19, 0.56, 0.96])
-        .with_roughness(0.55);
-    let tumbler_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
-        .with_roughness(0.02)
-        .with_transmission(1.0)
-        .with_ior(1.52)
-        .with_attenuation([0.94, 0.99, 0.96], 0.20);
-    let water = catalog_material("water", Finish::Raw, 0.0, 0)
-        .with_roughness(0.02)
-        .with_transmission(1.0)
-        .with_ior(1.333)
-        .with_attenuation([0.65, 0.93, 0.96], 1.0);
+    let stripe_a = cat_raw_tinted("porcelain", 0.55, [1.0, 0.28, 0.19]);
+    let stripe_b = cat_raw_tinted("porcelain", 0.55, [0.19, 0.56, 0.96]);
+    let tumbler_glass = cat_glass("glass", 0.02, 1.52, [0.94, 0.99, 0.96], 0.20);
+    let water = cat_glass("water", 0.02, 1.333, [0.65, 0.93, 0.96], 1.0);
     let milk = milk_sss().with_thickness(0.028);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
-        ([-0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
-        ([-0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
-        ([0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
-        ([0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
+        ([-0.34, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 0),
+        ([-0.22, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 1),
+        ([0.22, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 0),
+        ([0.34, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 1),
         ([-0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 3),
         ([-0.28, 0.17, 0.0], [1.0, 1.0, 1.0], 2, 2),
         ([0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 4),
@@ -437,7 +442,7 @@ pub fn milk_vs_water_scene() -> Scene {
         ([-0.95, 0.75, -0.75], 1800.0, [1.0, 0.88, 0.72]),
         ([0.95, 0.65, -0.70], 1500.0, [0.92, 0.96, 1.0]),
     ];
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
     add_point_lamps(&mut s, bulb, LAMPS);
     s
 }

@@ -23,6 +23,7 @@ import { obscuraClass } from "../obscura-bridge.js";
 import { shadowsClass } from "../shadows-bridge.js";
 import { sunClass } from "../sun-bridge.js";
 import { weatherClass } from "../weather-bridge.js";
+import { worldClass } from "../world-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./render.exports.js";
 
@@ -55,6 +56,15 @@ function renderApi(bridge) {
   const { check } = bridge;
   return {
     bridge,
+    tierClassify(probeMs, software, maxTextureDim, coarsePointer, physicalPixels) {
+      return w.render_tier_classify(
+        probeMs,
+        software ? 1 : 0,
+        maxTextureDim,
+        coarsePointer ? 1 : 0,
+        physicalPixels,
+      );
+    },
     Air: airClass(w, check),
     Camera: cameraClass(w, check),
     Flagship: flagshipClass(w, check),
@@ -68,5 +78,6 @@ function renderApi(bridge) {
     Shadows: shadowsClass(w, check),
     Sun: sunClass(w, check),
     Weather: weatherClass(w, check),
+    World: worldClass(w, check),
   };
 }

@@ -5,14 +5,13 @@ use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_glaciers::{Glacier, GlacierError};
-use simbiguity_math::Mat4;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Maps, Material, MeshId, OrbitCamera,
-    Scene, TextureId,
+    attach_layered_ground, ClipmapConfig, Look, OrbitCamera, Scene, SceneWriter, TextureId,
+    WireCamera, WireError,
 };
 use simbiguity_terrain::Heightfield;
 
-use crate::geometry::build_glacier_mesh;
+use crate::ground::GlacierGroundHeightfield;
 use crate::presets::{
     apply_alpine_lighting, build_preset_glacier, preset_camera, SceneKind, TerminusRecord,
 };
@@ -39,10 +38,10 @@ pub struct GlacierView {
     /// Orbitable camera.
     pub camera: OrbitCamera,
     surface_tex: TextureId,
-    terrain_mesh: MeshId,
     mesh_version: u32,
-    buf: FrameBuf,
-    out: CommandBuffer,
+    last_wire_version: Option<u32>,
+    writer: SceneWriter,
+    wire: Vec<u8>,
     text: String,
 }
 
@@ -53,18 +52,31 @@ impl GlacierView {
         let (glacier, heightfield, initial_bed, history) = build_preset_glacier(kind)?;
 
         let mut scene = Scene::new();
-        Look::teaching(LookFlags::ALL.without_probes()).apply_to_scene(&mut scene);
+        Look::realistic().apply_to_scene(&mut scene);
+
+        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first.
+        let clip_cfg = ClipmapConfig {
+            grid_size: 36,
+            levels: 5,
+            base_spacing: 0.46,
+            min_height: -2.0,
+            max_height: 16.0,
+        };
+        attach_layered_ground(&mut scene, clip_cfg, 260.0, 0.50, 64, 128, 706);
 
         let surface_tex = create_surface_texture(&mut scene);
-        let terrain_mesh = scene.add_mesh(build_glacier_mesh(&glacier, false));
-        scene.dynamic_meshes.push(terrain_mesh);
-
-        let maps = Maps {
-            albedo: Some(surface_tex),
-            ..Maps::NONE
-        };
-        let mat = Material::textured(maps, 0.88, 0.0);
-        scene.add_node(terrain_mesh, Mat4::IDENTITY, mat);
+        {
+            let hf = GlacierGroundHeightfield {
+                glacier: &glacier,
+                initial_bed: &initial_bed,
+                history: &history,
+                kind,
+                hide_ice: false,
+            };
+            if let Some(t) = scene.terrain.as_mut() {
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+        }
 
         bake_glacier_texture(
             &mut scene,
@@ -87,10 +99,10 @@ impl GlacierView {
             scene,
             camera: preset_camera(kind),
             surface_tex,
-            terrain_mesh,
             mesh_version: 1,
-            buf: FrameBuf::new(),
-            out: CommandBuffer::new(),
+            last_wire_version: None,
+            writer: SceneWriter::new(),
+            wire: Vec::new(),
             text: String::new(),
         };
         view.refresh_readouts();
@@ -158,9 +170,18 @@ impl GlacierView {
     }
 
     fn rebuild_visuals(&mut self) {
-        let mesh = build_glacier_mesh(&self.glacier, self.hide_ice);
-        if let Some(slot) = self.scene.meshes.get_mut(self.terrain_mesh.0 as usize) {
-            *slot = mesh;
+        {
+            let hf = GlacierGroundHeightfield {
+                glacier: &self.glacier,
+                initial_bed: &self.initial_bed,
+                history: &self.history,
+                kind: self.kind,
+                hide_ice: self.hide_ice,
+            };
+            if let Some(t) = self.scene.terrain.as_mut() {
+                t.clipmap.invalidate();
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
         }
         bake_glacier_texture(
             &mut self.scene,
@@ -186,22 +207,28 @@ impl GlacierView {
         );
     }
 
-    /// Encodes one WebGL2 draw-command buffer frame for viewport `width × height`.
-    pub fn encode(&mut self, width: u32, height: u32) -> usize {
-        encode_frame(
+    /// Serializes the current scene and camera into the internal scene-wire
+    /// buffer, returning the byte length written for the shared frame module.
+    pub fn write_wire(&mut self) -> Result<usize, WireError> {
+        let unchanged = self.last_wire_version == Some(self.mesh_version);
+        let len = self.writer.write_if_scene_unchanged(
             &self.scene,
-            &self.camera,
-            width.max(1),
-            height.max(1),
-            &mut self.buf,
-            &mut self.out,
-        );
-        self.out.words().len()
+            &WireCamera::Orbit(self.camera),
+            unchanged,
+            &mut self.wire,
+        )?;
+        self.last_wire_version = Some(self.mesh_version);
+        Ok(len)
     }
 
-    /// Pointer to the encoded command buffer words.
-    pub fn commands_ptr(&self) -> *const u32 {
-        self.out.words().as_ptr()
+    /// Pointer to the most recently written scene-wire bytes.
+    pub fn wire_ptr(&self) -> *const u8 {
+        self.wire.as_ptr()
+    }
+
+    /// Byte slice of the most recently written scene-wire frame.
+    pub fn wire_bytes(&self) -> &[u8] {
+        &self.wire
     }
 
     /// Pointer to the UTF-8 JSON readout buffer.

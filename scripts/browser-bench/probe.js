@@ -82,12 +82,17 @@ function rafWrapperSource() {
   return `
     const origRaf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = function (cb) {
+      if (cb && cb.__simbiguityReadyMarker) {
+        return origRaf(cb);
+      }
       return origRaf((ts) => {
         const start = performance.now();
         if (state.lastRaf !== null) {
           state.frameIntervals.push(start - state.lastRaf);
         }
         state.lastRaf = start;
+        if (state.hadStep) state.stepSamples.push(state.pendingStep);
+        if (state.hadEncode) state.encodeSamples.push(state.pendingEncode);
         state.pendingStep = 0;
         state.pendingEncode = 0;
         state.hadStep = false;

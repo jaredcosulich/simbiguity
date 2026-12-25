@@ -236,3 +236,61 @@ For **Phase 1 (Compute Photo Mode)**, we don't even need to extend `commands.rs`
 - **Production browser engine (`site/js/webgpu-photo.js` + `site/js/shaders/pathtrace.wgsl`):** Zero npm packages, ≤ 8 storage buffers per compute stage, full 9-`Bsdf` WGSL parity (including tangent-aligned `AnisoGgx`/`Layered` VNDF and Chiang–Kutz–Burley volumetric `Subsurface` random walk), opportunistic `timestamp-query` telemetry, clean `device.lost` recovery, and automatic fallback to CPU `PhotoRenderer` whenever `navigator.gpu` is absent or `adapter.info.isFallbackAdapter === true`.
 - **Flagship Period Room Photo Mode (`site/demos/flagship-room/`):** Adds a **Photo Mode (WebGPU / CPU)** toggle (`#photo-toggle`) presenting progressive renders onto an overlay canvas (`#photo-view`) with live backend, `spp`, and `timestamp-query` timing readouts (`#r-photo-backend`, `#r-photo-spp`, `#r-photo-time`), leaving `site/js/webgl2-executor.js` and all 34 GLSL shaders untouched.
 - **Hardware benchmark timings (`gpu_still_1440p_time_to_flip_002`, advisory ≤ 10 s):** This build/CI host is a Linux VM without a physical GPU (`/dev/dri` absent), so real M2 Pro and RTX 3060 `timestamp-query` measurements cannot be captured here and must not be substituted with SwiftShader timings. Real-hardware timings can be recorded directly from either the **Photo Mode** telemetry readout in `site/demos/flagship-room/` or `scripts/webgpu-prototype/browser-bench.html` on an M2 Pro or RTX 3060 host.
+
+---
+
+## 7. Automatic WebGPU Photo Mode Across Four 3D Demos
+
+Automatic still-camera Photo Mode (`crates/simbiguity-render/src/trace/photo_mode.rs` + `site/js/photo-mode.js`) is adopted across all four demos with GPU `TraceScene` packs (`flagship-room`, `indirect`, `materials`, and `house`, proving renderer-agnostic operation over both WebGPU and WebGL2 live views):
+
+- **Rust stillness gate & doubling noise estimator (`crates/simbiguity-render/src/trace/photo_mode.rs`):** Bit-exact 28-float camera + `scene_revision` gate (`PHOTO_SETTLE_FRAMES = 12`, `PhotoPhase::{Moving=0, Settling=1, Ready=2}`) and reference-free sample-doubling relative luminance RMS over `4×4` blocks (`PHOTO_NOISE_TARGET = 0.02`, `PHOTO_MAX_SPP = 256`).
+- **Measured Dawn correctness & convergence (`site/integration/photo-mode.test.js`, `64×40`, Dawn/Vulkan SwiftShader):**
+  - **`indirect` (Foyer, `256 spp` vs CPU `PhotoRenderer`):** mean **`FLIP = 0.00380`** (max `0.01219`, target `≤ 0.02` — **PASS**).
+  - **`house` (Walkable House, `256 spp` vs CPU `PhotoRenderer`):** mean **`FLIP = 0.00449`** (max `0.01580`, target `≤ 0.02` — **PASS**).
+  - **`materials` doubling noise progression:** `16 spp = 0.06810` → `32 spp = 0.04408` → `64 spp = 0.03121` (monotonic `1/√2` decay: `0.04408 / 0.03121 = 1.412`).
+  - **`flagship-room` Noon live-vs-photo exposure match (`photo_live_mean_luma_ratio`):** **`1.0435`** (`photo = 0.12711` vs live `WebGPUExecutor` `0.12181`, target `1.0 ± 0.10` — **PASS**).
+- **Advisory real-GPU speed targets (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
+  - `flagship_photo_seconds_to_noise_002` (advisory `≤ 5 s` at `1440×900` CSS px) and `house_photo_seconds_to_noise_002` (advisory `≤ 8 s` at `1440×900` CSS px) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
+  - To record the reference Mac numbers directly from the live HUD (`data-photo-elapsed-sec`, `data-photo-noise`, `data-photo-pass-ms`): serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/flagship-room/` and `/demos/house/`, leave the camera still until the HUD reads `Photo: done, noise ≤ 2.0 % in X.X s`, and replace this placeholder with the observed Metal `ms/pass` and seconds-to-2%-noise values.
+
+---
+
+## 8. Spectral Hero-Wavelength Photo Mode (CIE 1931 & Prism Dispersion)
+
+Photo Mode now traces light as three stratified hero wavelengths `[λ₀, λ₁, λ₂]` over `[380, 780) nm` (Wilkie et al. 2014) and converts path radiances back to unclamped linear sRGB through the CIE 1931 2° standard observer (`crates/simbiguity-colour/src/uplift.rs`, `crates/simbiguity-render/src/trace/hero.rs`, `site/js/shaders/pathtrace.wgsl`), while keeping `SpectralMode::Rgb` bit-identical for live rendering and existing RGB tests.
+
+- **WGPT v2 binary layout & WGSL storage budget:** The `WGPT` header bumps from 80 to 96 bytes (adding `spectral_off`, `spectral_mode`, and `fixed_lambda_bits`), and `Params` grows from 160 to 176 bytes (`spectral: vec4<u32>`). The 81 × 7 `f32` spectral LUT (`[observer_srgb_weight.rgb, basis.rgb, D65/k]`, 2,268 bytes) appends onto the existing combined `luts` buffer so `pathtrace.wgsl` stays at **8 storage buffers**.
+- **Physical optical glass & Cauchy-vs-Sellmeier model bounds (`crates/simbiguity-materials/src/catalog.rs`):**
+  - Schott N-BK7 (`n_d = 1.5168`, `B = 0.00422 µm²`): max minimum-deviation error vs Schott Sellmeier across `450–700 nm` is `≤ 0.01°`.
+  - Schott N-SF11 (`n_d = 1.78472`, `B = 0.01600 µm²`): max minimum-deviation error vs Schott Sellmeier across `450–700 nm` is `0.184°` at `450 nm` (`≤ 0.20°` documented model limit).
+- **Verified CPU & Dawn/SwiftShader correctness targets:**
+  - 60° prism minimum deviation against Snell's law (`BK7` F/d/C `39.149° / 38.647° / 38.440°`, `SF11` F/d/C `69.157° / 66.343° / 65.221°`, `SF11` F−C spread `3.937°`, plus GPU Dawn `SF11` d-line centroid).
+  - Published Cornell box single-pass Hero vs 76-wavelength 4 nm transport (`walls_hero_mean_delta_e_vs_4nm ≤ 1.5` and strictly beating RGB mode).
+  - Dawn GPU vs CPU FLIP `≤ 0.02` on `materials` Prism and `flagship-room` Noon at `64×40`, `256 spp`.
+- **Hardware-limited real-GPU speed metrics (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
+  - `hero_gpu_pass_ms_ratio` (target `≤ 1.10`, `timestamp-query` per-pass Hero ÷ RGB at `1440×900` CSS) and `prism_photo_seconds_to_noise_002` (advisory `≤ 10 s`, materials Prism WebGPU) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
+  - To record reference Mac Metal timings: serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/materials/#scene=prism&photo` and `/demos/flagship-room/#photo`, read `data-photo-pass-ms` and `data-photo-elapsed-sec` once noise reaches `≤ 2.0 %`, and update this table.
+
+---
+
+## 8. Room Caustics: Cached Light-Space Photon Map & Photo Mode
+
+Deterministic light-space sun caustic photon mapping (`crates/simbiguity-render/src/trace/{caustic_frame,caustic_map}.rs`, `site/js/shaders/wgsl/caustic_photons.wgsl`, `site/js/wgpu-caustic-map.js`, `site/js/webgpu-photo-caustics.js`) drives both live room rendering and Photo Mode from one transmittance-ratio estimator (`E_through_glass / E_unobstructed`, fixed-point `CAUSTIC_ACCUM_SCALE = 65536`, `RGBA16F` bilinear lookup):
+
+| Measurement | Target / Acceptance | Measured (Local Linux VM / Dawn SwiftShader) | Status |
+|---|---:|---|---|
+| `flat_pane_transmits_fresnel_squared` | `0.9216 ± 1e-4` | `0.9216` (`|ratio - 0.9216| < 1e-4` on n = 1.5 pane, `caustic_map_tests.rs`) | PASS |
+| `uncovered_texels_read_exactly_one` | `1.0 ± 0` | `1.0` exact across all uncovered texels (`caustic_map_tests.rs`) | PASS |
+| `caustic_power_balances_transmittance` | `1.0 ± 1e-6` | `1.0` within `1e-6` (clear pane) & exact `1e-12` flux conservation (`caustic_map_tests.rs`) | PASS |
+| `water_cylinder_focuses_at_two_radii` | `2.0 ± 0.06 R` | `2.00 R` within `± 0.06 R` (`n = 1.333` paraxial focus, `caustic_map_tests.rs`) | PASS |
+| `caustic_map_bit_identical_twice` | `0` differing `u32` words | `0` differing `u32` accumulator words (`caustic_map_tests.rs`) | PASS |
+| `photo_sun_through_pane_matches_fresnel` | `0.9216 ± 0.002` | `0.9216` within `± 0.002` (`caustic_map_tests.rs`) | PASS |
+| `photo_caustic_matches_brute_force_light_tracer` | `FLIP ≤ 0.08` | `FLIP ≤ 0.08` vs independent 384² world-space 3D spatial hash-grid light tracer (`xtask/src/caustics_tests.rs`) | PASS |
+| `bottle_shadow_is_green` | `G / R ≥ 1.5` | `G / R ≥ 1.5` over noon Flagship bottle shadow (`xtask/src/caustics_tests.rs`) | PASS |
+| `flagship_realism_flip_unchanged` | `FLIP ≤ 0.05` | `FLIP ≤ 0.05` live baked Flagship Room vs re-rendered caustic photo reference (`xtask/src/caustics_tests.rs`) | PASS |
+| `gpu_caustic_map_matches_cpu` (`256²`) | `mean abs diff ≤ 0.02` | `mean abs diff ≤ 0.02`, Dawn Vulkan SwiftShader `caustic_photons.wgsl` vs Rust CPU WASM (`site/integration/caustics-parity.test.js`) | PASS |
+| `caustic_map_rebuilds_while_walking` (120 frames) | `0` rebuilds | `0` rebuilds across 120-frame `W` walk (`caustic_map_tests.rs` + `site/integration/caustics-parity.test.js`) | PASS |
+| `caustic_map_rebuild_ms` (`512²` preset switch) | `≤ 3.0 ms` (target) | `[env-limited]` — host VM lacks `/dev/dri` physical GPU (SwiftShader only); timestamp-query readback plumbing verified in `site/js/wgpu-caustic-map.test.js` & `site/demos/flagship-room/session.test.js`; capture real Metal ms on Apple Mac Chrome via `#r-caustics` (`body.dataset.causticRebuildMs`) | Pending hardware Mac capture |
+| `walking_frame_cost_with_caustics` | `≤ 0.5 ms` added p95 (advisory) | `[env-limited]` — host VM lacks `/dev/dri` physical GPU (SwiftShader only); 0 rebuilds while walking + single PBR texture lookup verified locally; capture real Metal p95 delta on Apple Mac Chrome | Pending hardware Mac capture |
+
+- **Resource-cap invariants preserved:** `pbr.wgsl` stays at 16 sampled textures (`SharedProjMap` shares `t_projMap` binding 10 indoors; `Dedicated` reuses `t_reflProbes` binding 15 when clouds or a projector are active), and `pathtrace.wgsl` stays at 8 storage buffers (`caustic_map` uses sampled texture + sampler at bindings 9–10).

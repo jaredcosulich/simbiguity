@@ -2,7 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  FLAGS, GI_READOUT_COUNT, SHOTS, flagsOf, indirectClass, indirectReadoutsFromArray,
+  FLAGS,
+  GI_READOUT_COUNT,
+  INDIRECT_QUALITY_READOUT_COUNT,
+  SHOTS,
+  flagsOf,
+  indirectClass,
+  indirectReadoutsFromArray,
 } from "./indirect-bridge.js";
 
 describe("indirect bridge constants", () => {
@@ -11,6 +17,7 @@ describe("indirect bridge constants", () => {
   // any set of effects packs into one integer without two colliding.
   it("matches the bridge's readout count, shot order and flag bits", () => {
     assert.equal(GI_READOUT_COUNT, 10);
+    assert.equal(INDIRECT_QUALITY_READOUT_COUNT, 16);
     assert.deepEqual(SHOTS, ["foyer", "floor", "sofa"]);
     assert.deepEqual(FLAGS, { probes: 1, ao: 2, reflections: 4 });
     assert.ok(Object.isFrozen(SHOTS));
@@ -82,6 +89,27 @@ describe("indirectReadoutsFromArray", () => {
       (e) => e instanceof RangeError && /need 10 numbers, got 9/.test(e.message),
     );
   });
+
+  // Decodes optional quality-ladder slots 10..15 while clamping out-of-range rung codes.
+  it("decodes extended 16-slot quality-ladder telemetry readouts", () => {
+    const r = indirectReadoutsFromArray([
+      0, 1, 0.9, 108, 5184, 15, 1.75, 90, 0.5, 7,
+      0.85, 2, 0.5, 0.5, 1024, 1,
+    ]);
+    assert.equal(r.renderScale, 0.85);
+    assert.equal(r.qualityRungCode, 2);
+    assert.equal(r.giScale, 0.5);
+    assert.equal(r.giSamples, 0.5);
+    assert.equal(r.shadowResolution, 1024);
+    assert.equal(r.useProbeGi, true);
+
+    const clamped = indirectReadoutsFromArray([
+      0, 1, 1, 108, 5184, 15, 1.7, 90, 0, 7,
+      1, 99, 1, 1, 2048, 0,
+    ]);
+    assert.equal(clamped.useProbeGi, false);
+    assert.ok(clamped.qualityRungCode >= 0 && typeof clamped.qualityRung === "string");
+  });
 });
 
 /** Fake bridge exports: one view with one 3-vertex mesh. */
@@ -108,6 +136,9 @@ function fakeExports() {
     render_indirect_orbit: rec("orbit"),
     render_indirect_zoom: rec("zoom"),
     render_indirect_set_lamp_x: rec("lampX"),
+    render_indirect_report_frame_ms: rec("reportFrameMs"),
+    render_indirect_set_render_scale: rec("setRenderScale"),
+    render_indirect_set_rt_gi_active: rec("setRtGiActive"),
     render_indirect_trace_scene_pack: rec("pack", 8),
     render_indirect_trace_scene_refit: rec("refit", 4),
     render_indirect_trace_scene_pack_ptr: () => 256,
@@ -190,5 +221,25 @@ describe("indirectClass", () => {
     assert.throws(() => view.free(), /status -1/);
     w.render_indirect_new = () => -2;
     assert.throws(() => new (indirectClass(w, check))(), /status -2/);
+  });
+
+  // Forwards governor frame timings, render scale overrides, and RT GI active flags across FFI.
+  it("forwards reportFrameMs setRenderScale and setRtGiActive across FFI", () => {
+    const { w, calls } = fakeExports();
+    const view = new (indirectClass(w, check))();
+    view.reportFrameMs(18.5, true);
+    view.reportFrameMs(12.0, false);
+    view.reportFrameMs(15.0);
+    view.setRenderScale(0.8);
+    view.setRtGiActive(true);
+    view.setRtGiActive(false);
+    assert.deepEqual(calls.slice(1), [
+      ["reportFrameMs", 5, 18.5, 1],
+      ["reportFrameMs", 5, 12.0, 0],
+      ["reportFrameMs", 5, 15.0, -1],
+      ["setRenderScale", 5, 0.8],
+      ["setRtGiActive", 5, 1],
+      ["setRtGiActive", 5, 0],
+    ]);
   });
 });

@@ -1,5 +1,91 @@
 {
   "entities": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::accumulate_prop_absorbers": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_index",
+        "crates/simbiguity-props/src/lib.rs::Prop::append",
+        "crates/simbiguity-props/src/lib.rs::Prop::bounds",
+        "crates/simbiguity-props/src/lib.rs::Prop::colliders",
+        "crates/simbiguity-props/src/lib.rs::Prop::new",
+        "crates/simbiguity-props/src/lib.rs::Prop::parts",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_part",
+        "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::transformed",
+        "crates/simbiguity-props/src/lib.rs::Prop::triangle_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::add_absorber_area"
+      ],
+      "name": "accumulate_prop_absorbers",
+      "namedMethods": [
+        "area"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::add_absorber_area": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::accumulate_prop_absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber"
+      ],
+      "name": "add_absorber_area",
+      "namedMethods": [
+        "iter_mut",
+        "push"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::encode_flagship_acoustic_layout": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::AcousticLayout",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Emitter",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::EmitterKind",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::FloorPatch",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::LayoutPortal",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::LayoutRoom",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::OUTSIDE_ROOM",
+        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_HEIGHT",
+        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_WIDTH",
+        "crates/simbiguity-props/src/lib.rs::Imperfection",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::mat_idx"
+      ],
+      "name": "encode_flagship_acoustic_layout",
+      "namedMethods": [
+        "encode_parts",
+        "from_seed",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::mat_idx": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::encode_flagship_acoustic_layout"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_index"
+      ],
+      "name": "mat_idx",
+      "namedMethods": [
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs::FlagshipRoom": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
       "importedBy": [],
@@ -36,7 +122,8 @@
       "name": "FlagshipRoom::load_baked_light",
       "namedMethods": [
         "atlas_config",
-        "from_bytes"
+        "from_bytes",
+        "rebake_wear"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs::FlagshipRoom::set_baked_enabled": {
@@ -119,6 +206,74 @@
         "max"
       ]
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::build_curtain": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
+      ],
+      "name": "build_curtain",
+      "namedMethods": [
+        "default",
+        "grid",
+        "index",
+        "new",
+        "ok",
+        "pin",
+        "push",
+        "step"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs::Transform",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::build_curtain",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::add_cloth_mesh",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "place_curtain_and_rail",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "as_ref",
+        "cylinder",
+        "from_axis_angle",
+        "from_position",
+        "from_trimesh",
+        "map",
+        "new",
+        "rounded_cuboid",
+        "transformed"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::BRASS_LANTERN": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
       "importedBy": [
@@ -142,6 +297,14 @@
       ],
       "imports": [],
       "name": "CERAMIC_VASE"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::CLOCK_PROF": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::fallback_scanned_prop"
+      ],
+      "imports": [],
+      "name": "CLOCK_PROF"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
@@ -206,15 +369,13 @@
       ],
       "name": "FlagshipScannedSlot::transform"
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::TABLE_KO": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::KEEP_OUTS": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter"
       ],
-      "imports": [
-        "crates/simbiguity-props/src/dimensions.rs::TABLE_HEIGHT"
-      ],
-      "name": "TABLE_KO"
+      "imports": [],
+      "name": "KEEP_OUTS"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::fallback_scanned_prop": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
@@ -237,6 +398,8 @@
         "crates/simbiguity-props/src/lib.rs::Prop::new",
         "crates/simbiguity-props/src/lib.rs::Prop::parts",
         "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
         "crates/simbiguity-props/src/lib.rs::Prop::push_part",
         "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
         "crates/simbiguity-props/src/lib.rs::Prop::transformed",
@@ -245,17 +408,21 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::BRASS_LANTERN",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::BRASS_VASE",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::CERAMIC_VASE",
+        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::CLOCK_PROF",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::id",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::seed"
       ],
       "name": "fallback_scanned_prop",
       "namedMethods": [
-        "bevelled_cylinder",
+        "from",
         "from_axis_angle",
         "lathe",
+        "len",
         "new",
+        "push",
         "push_part",
         "transformed",
+        "with_capacity",
         "with_tint"
       ]
     },
@@ -288,19 +455,17 @@
       "name": "install_flagship_scanned_model",
       "namedMethods": [
         "add_node",
+        "any",
         "clear",
         "clone",
-        "collect",
         "collider_mesh",
-        "enumerate",
-        "filter_map",
         "get_mut",
         "is_empty",
         "iter",
+        "iter_mut",
         "new",
         "node_mut",
         "push",
-        "then_some",
         "to_mat4",
         "transformed",
         "triangle_count",
@@ -315,6 +480,7 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
         "crates/simbiguity-geometry/src/transform.rs::Transform",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -342,12 +508,13 @@
         "crates/simbiguity-props/src/dress/types.rs::PlacementSurface",
         "crates/simbiguity-props/src/dress/types.rs::RoomDressingSpec",
         "crates/simbiguity-props/src/dress/types.rs::RoomUse",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::accumulate_prop_absorbers",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::fallback_nodes",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::id",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::seed",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::transform",
-        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::TABLE_KO",
+        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::KEEP_OUTS",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::fallback_scanned_prop",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
@@ -358,6 +525,7 @@
       "namedMethods": [
         "build_procedural_prop",
         "consts",
+        "from",
         "len",
         "mantel",
         "new",
@@ -366,6 +534,14 @@
         "with_capacity",
         "wrapping_add"
       ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::LAMPLIGHT_EV100": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter"
+      ],
+      "imports": [],
+      "name": "LAMPLIGHT_EV100"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
@@ -386,6 +562,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::lit_overrides",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::pendant_shade_emissive",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::pendant_shade_node",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::sync_wear_targets",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::writing_box_nodes",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::NodeId",
@@ -426,6 +603,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::apply_lit_state",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::sync_wear_targets",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter"
       ],
       "imports": [
@@ -454,6 +632,25 @@
       ],
       "name": "PresetFixtures::pendant_shade_node"
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::sync_wear_targets": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::lit_overrides",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/scene.rs::Shading::Pbr"
+      ],
+      "inherentMethod": true,
+      "name": "PresetFixtures::sync_wear_targets",
+      "namedMethods": [
+        "get",
+        "is_blended",
+        "is_transmissive"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::writing_box_nodes": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
       "importedBy": [
@@ -472,6 +669,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
@@ -488,6 +686,7 @@
         "crates/simbiguity-props/src/clutter.rs::cup",
         "crates/simbiguity-props/src/clutter.rs::picture_frame",
         "crates/simbiguity-props/src/clutter.rs::pocket_watch",
+        "crates/simbiguity-props/src/clutter.rs::tumbler",
         "crates/simbiguity-props/src/clutter.rs::writing_box",
         "crates/simbiguity-props/src/dimensions.rs::CHEST_HEIGHT",
         "crates/simbiguity-props/src/dimensions.rs::SOCKET_HEIGHT",
@@ -498,25 +697,29 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::flame_node",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::writing_box_nodes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "place_desk_and_wall_clutter",
       "namedMethods": [
+        "add",
+        "add_res",
         "book_stack",
         "bottle",
         "candlestick",
         "cup",
         "len",
         "light_switch",
+        "map",
         "picture_frame",
         "pocket_watch",
         "power_socket",
         "push",
         "to_prop",
         "to_prop_lit",
+        "tumbler",
         "writing_box"
       ]
     },
@@ -527,6 +730,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
         "crates/simbiguity-geometry/src/transform.rs::Transform",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -550,26 +754,33 @@
         "crates/simbiguity-props/src/fixtures.rs::desk_lamp_with",
         "crates/simbiguity-props/src/fixtures.rs::pendant",
         "crates/simbiguity-props/src/fixtures.rs::radiator",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::accumulate_prop_absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::LAMPLIGHT_EV100",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::lit_overrides",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::pendant_shade_emissive",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures::pendant_shade_node",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_desk_and_wall_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_lit_pair",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "place_fixtures_and_clutter",
       "namedMethods": [
+        "add",
+        "bankers_lamp",
+        "bulb_emissive_pair",
         "default",
         "desk_lamp_with",
         "from_position",
-        "get",
         "lamps_on",
         "new",
         "pendant",
-        "radiator"
+        "radiator",
+        "shade_emissive_pair",
+        "tapered_linen_pendant"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_lit_pair": {
@@ -586,6 +797,8 @@
         "crates/simbiguity-props/src/lib.rs::Prop::new",
         "crates/simbiguity-props/src/lib.rs::Prop::parts",
         "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
         "crates/simbiguity-props/src/lib.rs::Prop::push_part",
         "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
         "crates/simbiguity-props/src/lib.rs::Prop::transformed",
@@ -601,84 +814,258 @@
       "namedMethods": [
         "add_mesh",
         "add_node",
+        "enumerate",
         "from_trimesh",
         "iter",
-        "new",
         "push",
         "transformed",
         "triangle_count",
+        "unlit",
+        "with_emissive",
         "zip"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::build_curtain": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
-        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
-      ],
-      "name": "build_curtain",
-      "namedMethods": [
-        "default",
-        "grid",
-        "index",
-        "new",
-        "ok",
-        "pin",
-        "push",
-        "step"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
-      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/room.rs::Opening",
+        "crates/simbiguity-geometry/src/room.rs::Wall",
+        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_HEIGHT",
+        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_WIDTH"
+      ],
+      "name": "FLAGSHIP_DOOR"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/room.rs::Opening",
+        "crates/simbiguity-geometry/src/room.rs::Wall"
+      ],
+      "name": "FLAGSHIP_WINDOW"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_desk_and_wall_clutter",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_chair_seeds_showcase",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_open_props_showcase",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_studio_seeds_showcase"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "Placer"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::absorbers": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber"
+      ],
+      "name": "Placer::absorbers"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache"
+      ],
+      "name": "Placer::cache"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
+        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count"
+      ],
+      "name": "Placer::colliders"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::count": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+      ],
+      "imports": [],
+      "name": "Placer::count"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::add_cloth_mesh",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "Placer::scene"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add_res",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books"
+      ],
+      "imports": [
         "crates/simbiguity-geometry/src/transform.rs::Transform",
-        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
-        "crates/simbiguity-materials/src/modifiers.rs::Finish",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/quat.rs::Quat",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-props/src/lib.rs::Prop::append",
+        "crates/simbiguity-props/src/lib.rs::Prop::bounds",
+        "crates/simbiguity-props/src/lib.rs::Prop::colliders",
+        "crates/simbiguity-props/src/lib.rs::Prop::new",
+        "crates/simbiguity-props/src/lib.rs::Prop::parts",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_part",
+        "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::transformed",
+        "crates/simbiguity-props/src/lib.rs::Prop::triangle_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::accumulate_prop_absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop"
+      ],
+      "inherentMethod": true,
+      "name": "Placer<'_>::add",
+      "namedMethods": [
+        "as_deref_mut",
+        "from_axis_angle",
+        "from_position",
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add_res": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+      ],
+      "imports": [
+        "crates/simbiguity-props/src/lib.rs::Prop::append",
+        "crates/simbiguity-props/src/lib.rs::Prop::bounds",
+        "crates/simbiguity-props/src/lib.rs::Prop::colliders",
+        "crates/simbiguity-props/src/lib.rs::Prop::new",
+        "crates/simbiguity-props/src/lib.rs::Prop::parts",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_part",
+        "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::transformed",
+        "crates/simbiguity-props/src/lib.rs::Prop::triangle_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add"
+      ],
+      "inherentMethod": true,
+      "name": "Placer<'_>::add_res",
+      "namedMethods": [
+        "add"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::WALL_COLS": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+      ],
+      "imports": [],
+      "name": "WALL_COLS"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::add_cloth_mesh": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::build_curtain",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
-      "name": "place_curtain_and_rail",
+      "name": "add_cloth_mesh",
       "namedMethods": [
         "add_mesh",
         "add_node",
-        "as_ref",
-        "cylinder",
         "default",
         "extend_from_slice",
-        "from_axis_angle",
-        "from_position",
-        "from_trimesh",
         "len",
-        "map",
-        "new",
-        "push",
-        "rounded_cuboid",
-        "transformed"
+        "push"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books": {
@@ -688,6 +1075,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
@@ -710,18 +1098,28 @@
         "crates/simbiguity-props/src/furniture/seating.rs::sofa_frame",
         "crates/simbiguity-props/src/lib.rs::Imperfection",
         "crates/simbiguity-props/src/room/fireplace.rs::fireplace",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add_res",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "place_furniture_and_books",
       "namedMethods": [
+        "add",
+        "add_res",
         "book_row",
         "chair",
         "chest_of_drawers",
         "easel",
         "fireplace",
         "from_seed",
+        "map",
         "rug",
         "shelf",
         "sofa_frame",
@@ -733,8 +1131,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
@@ -756,10 +1153,15 @@
         "crates/simbiguity-props/src/lib.rs::Prop::new",
         "crates/simbiguity-props/src/lib.rs::Prop::parts",
         "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh",
+        "crates/simbiguity-props/src/lib.rs::Prop::push_mesh_tinted",
         "crates/simbiguity-props/src/lib.rs::Prop::push_part",
         "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
         "crates/simbiguity-props/src/lib.rs::Prop::transformed",
         "crates/simbiguity-props/src/lib.rs::Prop::triangle_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -780,56 +1182,6 @@
         "triangle_count"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_desk_and_wall_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
-        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_chair_seeds_showcase",
-        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_open_props_showcase",
-        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_studio_seeds_showcase"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/transform.rs::Transform",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
-        "crates/simbiguity-props/src/lib.rs::Prop::append",
-        "crates/simbiguity-props/src/lib.rs::Prop::bounds",
-        "crates/simbiguity-props/src/lib.rs::Prop::colliders",
-        "crates/simbiguity-props/src/lib.rs::Prop::new",
-        "crates/simbiguity-props/src/lib.rs::Prop::parts",
-        "crates/simbiguity-props/src/lib.rs::Prop::push_collider",
-        "crates/simbiguity-props/src/lib.rs::Prop::push_part",
-        "crates/simbiguity-props/src/lib.rs::Prop::to_trimesh",
-        "crates/simbiguity-props/src/lib.rs::Prop::transformed",
-        "crates/simbiguity-props/src/lib.rs::Prop::triangle_count",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "place_prop_at",
-      "namedMethods": [
-        "from_axis_angle",
-        "from_position",
-        "new"
-      ]
-    },
     "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
       "importedBy": [
@@ -837,8 +1189,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
-        "crates/simbiguity-geometry/src/room.rs::Opening",
-        "crates/simbiguity-geometry/src/room.rs::Wall",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::Absorber",
         "crates/simbiguity-geometry/src/transform.rs::Transform",
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -856,24 +1207,32 @@
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
-        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_HEIGHT",
-        "crates/simbiguity-props/src/dimensions.rs::STANDARD_DOOR_WIDTH",
         "crates/simbiguity-props/src/room/door.rs::DoorSpec",
         "crates/simbiguity-props/src/room/door.rs::door",
         "crates/simbiguity-props/src/room/shell.rs::RoomSpec",
         "crates/simbiguity-props/src/room/shell.rs::room_shell",
         "crates/simbiguity-props/src/room/window.rs::WindowSpec",
         "crates/simbiguity-props/src/room/window.rs::window",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::absorbers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer<'_>::add_res",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::WALL_COLS",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "place_room_architecture",
       "namedMethods": [
+        "add_res",
         "cuboid",
         "default",
         "door",
+        "from",
         "from_position",
         "new",
         "push",
@@ -885,12 +1244,19 @@
     "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::resolve_prop_material": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_lit_pair",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
+        "crates/simbiguity-render-wasm/src/room_kit.rs::place_built_room",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::add_prop_to_cell",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::build_cottage_door",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs::build_cottage_lamp_and_clutter",
+        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs::build_cottage_exterior"
       ],
       "imports": [
         "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer::scene",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/scene.rs::Material",
@@ -910,6 +1276,268 @@
         "with_tint"
       ]
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_golden_hour"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux"
+      ],
+      "name": "GOLDEN_SPEC"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux"
+      ],
+      "name": "MOON_SPEC"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_noon"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux"
+      ],
+      "name": "NOON_SPEC"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux"
+      ],
+      "name": "OutdoorSpec"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::sync_refl_gi",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::ambient_lux"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::clear"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::dir"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::dust_scattering"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::ev100"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::fallback"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_golden_hour",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::portal_color"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::portal_lm"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::portal_pos"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::portal_range"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::portal_size"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_golden_hour",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_noon",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::sun_color"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [],
+      "name": "OutdoorSpec::sun_lux"
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
@@ -921,6 +1549,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::probes",
@@ -1059,6 +1688,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_window_sky_nits",
@@ -1077,12 +1707,138 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::GOLDEN_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_height",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_width",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_cube_faces",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_cube_faces_sized",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance_sized",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_radiance_sized_dyn",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_sky_and_clouds",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::mip_count",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::outdoor",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::params_uniform",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_prefiltered",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::sh",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::texels",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::tile_inner",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::tile_size",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::uniform",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::version",
+        "crates/simbiguity-render/src/ibl.rs::SkyIbl::with_outdoor",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "apply_golden_hour",
+      "namedMethods": [
+        "cloned"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
+        "crates/simbiguity-props/src/dimensions.rs::CHEST_HEIGHT",
+        "crates/simbiguity-props/src/dimensions.rs::TABLE_HEIGHT",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::push_spectral_sphere",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
+        "crates/simbiguity-render/src/media.rs::Medium",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "apply_lamplight",
+      "namedMethods": [
+        "bankers_lamp",
+        "candle",
+        "default",
+        "light_spectrum",
+        "new",
+        "output_lumens",
+        "push",
+        "rect",
+        "tapered_linen_pendant"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::MOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "apply_moonlight"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_noon": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::NOON_SPEC",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "apply_noon",
+      "namedMethods": [
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_golden_hour",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_noon"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ambient_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dir",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::dust_scattering",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::ev100",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::fallback",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_lm",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_pos",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_range",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::portal_size",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_lux",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_room_dust",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_height",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_width",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_cube_faces",
@@ -1105,80 +1861,7 @@
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
-      "name": "apply_golden_hour",
-      "namedMethods": [
-        "cloned",
-        "new",
-        "normalize",
-        "push",
-        "rect",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-props/src/dimensions.rs::CHEST_HEIGHT",
-        "crates/simbiguity-props/src/dimensions.rs::TABLE_HEIGHT",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "apply_lamplight",
-      "namedMethods": [
-        "new",
-        "push",
-        "rect",
-        "sphere",
-        "with_ies"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_moonlight": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "apply_moonlight",
-      "namedMethods": [
-        "new",
-        "normalize",
-        "push",
-        "rect",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_noon": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "apply_noon",
+      "name": "apply_outdoor_preset",
       "namedMethods": [
         "new",
         "normalize",
@@ -1219,7 +1902,6 @@
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::uniform",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::version",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::with_outdoor",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "apply_preset_core"
@@ -1232,10 +1914,12 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::clear",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_height",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_width",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_cube_faces",
@@ -1265,6 +1949,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -1277,7 +1962,7 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
+        "crates/simbiguity-render/src/pipeline.rs::CAUSTIC_MAP_SIZE",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/shadow.rs::Shadow"
       ],
@@ -1285,13 +1970,17 @@
       "namedMethods": [
         "any",
         "apply_to_scene",
+        "as_ref",
         "clear",
         "enumerate",
+        "is_none",
         "iter",
+        "map",
         "push",
         "realistic",
         "shadow_size",
         "teaching",
+        "update_caustic_frame",
         "with_render_scale"
       ]
     },
@@ -1303,6 +1992,7 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::OutdoorSpec::sun_color",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
@@ -1310,14 +2000,12 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "configure_lighting_and_cache",
       "namedMethods": [
-        "as_ref",
         "map"
       ]
     },
@@ -1340,17 +2028,39 @@
         "new"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_room_dust": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_outdoor_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/media.rs::DensityVolume",
+        "crates/simbiguity-render/src/media.rs::Medium"
+      ],
+      "name": "flagship_room_dust",
+      "namedMethods": [
+        "dust",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSettings",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl"
       ],
-      "name": "preset_sky",
+      "name": "flagship_sky",
       "namedMethods": [
         "ok"
       ]
@@ -1368,6 +2078,30 @@
       "namedMethods": [
         "from",
         "map"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::push_spectral_sphere": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "push_spectral_sphere",
+      "namedMethods": [
+        "len",
+        "push",
+        "set_light_spectrum",
+        "sphere",
+        "with_ies"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::CLOTH_DT": {
@@ -1388,13 +2122,53 @@
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs::flagship_walking_frame_shadow_draws",
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
-        "xtask/src/realism_builders.rs::build_demo",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
+        "xtask/src/realism_builders.rs::build_interior_demo",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
         "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second",
         "xtask/src/webgpu_prototype.rs::build_demo_with_preset"
       ],
       "imports": [],
       "name": "DEFAULT_SEED"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::bankers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::pendant",
+        "crates/simbiguity-render/src/photometry.rs::IesId"
+      ],
+      "name": "FlagshipIes"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::bankers": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/photometry.rs::IesId"
+      ],
+      "name": "FlagshipIes::bankers"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::pendant": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/photometry.rs::IesId"
+      ],
+      "name": "FlagshipIes::pendant"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -1423,7 +2197,10 @@
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake.rs::score_and_write_compare",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
-        "xtask/src/realism_builders.rs::build_demo",
+        "xtask/src/caustics_tests.rs::bottle_shadow_is_green",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
+        "xtask/src/realism_builders.rs::build_interior_demo",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
         "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second",
         "xtask/src/webgpu_prototype.rs::build_demo_with_preset"
@@ -1538,6 +2315,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -1554,20 +2332,29 @@
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
         "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
+        "crates/simbiguity-props/src/traffic.rs::traffic_paths",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::add_absorber_area",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::encode_flagship_acoustic_layout",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::install_flagship_scanned_model",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::CLOTH_DT",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::bankers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::pendant",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::lamps_on",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::acoustic_layout",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_ambient_lux",
@@ -1576,7 +2363,10 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::cloth_mesh",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::curtain_mean_speed",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::load_scanned_model",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::materials",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::mode",
@@ -1584,11 +2374,12 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset_fixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::prop_count",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::refl_dirty_faces",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scanned_slots",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::seed",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::shade_ies",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::sky_node",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::snapshot_base_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_cloth",
@@ -1597,10 +2388,14 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::triangle_count",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::uvs_packed_res",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::vertex_buf",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_geometry",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_inputs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::write_cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::Reflections",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::Room",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::OBSTACLES",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::ROOM_SIZE",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_for_bake",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
@@ -1616,6 +2411,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -1628,17 +2424,30 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
-        "crates/simbiguity-render/src/photometry.rs::IesProfile",
         "crates/simbiguity-render/src/sbmesh.rs::Model",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/wear/mod.rs::WearGeometry",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs",
+        "crates/simbiguity-render/src/wear/mod.rs::bake_wear_geometry",
+        "crates/simbiguity-render/src/wear/mod.rs::restyle_scene_wear",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
       ],
       "name": "FlagshipRoom"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::acoustic_layout": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [],
+      "name": "FlagshipRoom::acoustic_layout"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -1649,6 +2458,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::lamps_on",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::parked_baked",
@@ -1656,7 +2466,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset_fixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::refl_dirty_faces",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::shade_ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::snapshot_base_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::Reflections",
@@ -1666,7 +2475,6 @@
       "name": "FlagshipRoom::apply_preset",
       "namedMethods": [
         "apply_lit_state",
-        "as_ref",
         "is_some",
         "lamps_on",
         "mode",
@@ -1681,12 +2489,12 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset_fixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::shade_ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::Room",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_room_probes_into_cache"
@@ -1733,6 +2541,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::curtain_mean_speed",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::write_cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
@@ -1775,6 +2584,36 @@
       ],
       "name": "FlagshipRoom::colliders"
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::curtain_mean_speed": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::cloth"
+      ],
+      "inherentMethod": true,
+      "name": "FlagshipRoom::curtain_mean_speed",
+      "namedMethods": [
+        "as_ref",
+        "len",
+        "length",
+        "min"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes"
+      ],
+      "name": "FlagshipRoom::ies"
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "importedBy": [
@@ -1788,6 +2627,19 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache"
       ],
       "name": "FlagshipRoom::lighting_cache"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
+      ],
+      "name": "FlagshipRoom::lived_in"
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::load_scanned_model": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -1891,11 +2743,30 @@
       "imports": [],
       "name": "FlagshipRoom::prop_count"
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_geometry",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_inputs",
+        "crates/simbiguity-render/src/wear/mod.rs::bake_wear_geometry"
+      ],
+      "inherentMethod": true,
+      "name": "FlagshipRoom::rebake_wear",
+      "namedMethods": [
+        "as_mut"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::refl_dirty_faces": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_reflection_probe",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
@@ -1921,6 +2792,8 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::load_scanned_model",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::snapshot_base_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_reflection_probe",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::write_cloth",
@@ -1942,18 +2815,26 @@
       "imports": [],
       "name": "FlagshipRoom::seed"
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::shade_ies": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
       ],
       "imports": [
-        "crates/simbiguity-render/src/photometry.rs::IesId"
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::refl_dirty_faces",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_geometry",
+        "crates/simbiguity-render/src/wear/mod.rs::restyle_scene_wear"
       ],
-      "name": "FlagshipRoom::shade_ies"
+      "inherentMethod": true,
+      "name": "FlagshipRoom::set_lived_in",
+      "namedMethods": [
+        "as_ref",
+        "clamp_f64",
+        "is_finite"
+      ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::sky_node": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -2075,6 +2956,31 @@
       "imports": [],
       "name": "FlagshipRoom::vertex_buf"
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_geometry": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/wear/mod.rs::WearGeometry"
+      ],
+      "name": "FlagshipRoom::wear_geometry"
+    },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_inputs": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::rebake_wear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs"
+      ],
+      "name": "FlagshipRoom::wear_inputs"
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::write_cloth": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "importedBy": [
@@ -2106,6 +3012,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_for_bake",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::rebuild_view",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_mode",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::alloc_flagship_view",
@@ -2121,7 +3028,10 @@
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs::flagship_walking_frame_shadow_draws",
         "xtask/src/bake.rs::run_preset",
         "xtask/src/bake_tests.rs::flagship_room_baked_flip_vs_reference",
-        "xtask/src/realism_builders.rs::build_demo",
+        "xtask/src/caustics_tests.rs::bottle_shadow_is_green",
+        "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
+        "xtask/src/realism_builders.rs::build_interior_demo",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in",
         "xtask/src/realism_tests.rs::lamp_off_dark_adapts_slowly",
         "xtask/src/realism_tests.rs::lamp_on_in_the_dark_adapts_in_about_a_second",
         "xtask/src/webgpu_prototype.rs::build_demo_with_preset"
@@ -2207,9 +3117,21 @@
       "inherentMethod": true,
       "name": "FlagshipViewMode::from_code"
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::OBSTACLES": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
+      "imports": [],
+      "name": "OBSTACLES"
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::ROOM_SIZE": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
+      ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -2255,7 +3177,8 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "xtask/src/realism_tests.rs::flagship_lived_in_reads_as_lived_in"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
@@ -2274,22 +3197,40 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_for_bake"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_index",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-props/src/traffic.rs::traffic_paths",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::add_absorber_area",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs::encode_flagship_acoustic_layout",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_furniture_and_books",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::bankers",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipIes::pendant",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::acoustic_layout",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_ambient_lux",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_ev100",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_lights",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::cloth_mesh",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::materials",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::parked_baked",
@@ -2300,16 +3241,19 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scanned_slots",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::scene",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::seed",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::shade_ies",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::sky_node",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::snapshot_base_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::time_s",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::triangle_count",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::uvs_packed_res",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::vertex_buf",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_geometry",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::wear_inputs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::write_cloth",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::Room",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::OBSTACLES",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::ROOM_SIZE",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
         "crates/simbiguity-render/src/look.rs::Look::apply",
         "crates/simbiguity-render/src/look.rs::Look::apply_core",
@@ -2320,6 +3264,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2332,25 +3277,35 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs",
+        "crates/simbiguity-render/src/wear/mod.rs::bake_wear_geometry",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
       ],
       "name": "build_flagship_room_inner",
       "namedMethods": [
         "add_ies_profile",
         "apply_to_scene",
+        "bankers_lamp",
         "default",
-        "drum_shade",
+        "from",
         "iter",
         "map",
+        "material_index",
         "new",
+        "profile",
         "progressive",
         "snapshot_base_lighting",
         "sum",
+        "sync_wear_targets",
+        "tapered_linen_pendant",
         "teaching",
         "triangle_count",
+        "unwrap_or_default",
+        "vec",
         "with_render_scale",
         "write_cloth"
       ]
@@ -2372,7 +3327,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_window_sky_nits",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_single_preset_probe",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::gi_box_index_for_node",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/probes.rs::Probes",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
@@ -2406,7 +3360,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/probes.rs::Probes",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
@@ -2423,7 +3376,6 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/probes.rs::Probes",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
@@ -2457,6 +3409,14 @@
         "iter"
       ]
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::ORBS": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections"
+      ],
+      "imports": [],
+      "name": "ORBS"
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
       "importedBy": [
@@ -2465,8 +3425,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/modifiers.rs::Finish",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -2475,15 +3433,16 @@
         "crates/simbiguity-props/src/dimensions.rs::TABLE_HEIGHT",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_refl_probe_spec",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_window_sky_nits",
-        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::ORBS",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::add_placed",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::add_sphere",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes"
       ],
       "name": "build_flagship_reflections",
       "namedMethods": [
-        "add_mesh",
-        "add_node",
         "capture_all_gi",
         "from_scene",
         "from_specs",
@@ -2491,12 +3450,9 @@
         "iter",
         "map",
         "new",
-        "sphere",
         "sum",
-        "translation",
         "triangle_count",
-        "with_multiscatter",
-        "with_roughness"
+        "with_multiscatter"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_seed_showcase": {
@@ -2527,57 +3483,40 @@
         "crates/simbiguity-props/src/room/shell.rs::RoomSpec",
         "crates/simbiguity-props/src/room/shell.rs::room_shell",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_chair_seeds_showcase",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_open_props_showcase",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_studio_seeds_showcase",
-        "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::ev100",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::apply_look",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::scene_with",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/photometry.rs::IesProfile",
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW"
       ],
       "name": "build_showcase",
       "namedMethods": [
         "add_ies_profile",
-        "apply_to_scene",
+        "apply_look",
         "default",
-        "drum_shade",
         "iter",
         "map",
         "new",
+        "profile",
         "progressive",
         "push",
-        "realistic",
         "rect",
         "room_shell",
+        "scene_with",
         "sphere",
         "sum",
+        "tapered_linen_pendant",
         "triangle_count",
         "with_ies",
-        "with_render_scale",
         "wrapping_add"
       ]
     },
@@ -2587,29 +3526,15 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
         "crates/simbiguity-props/src/furniture/seating.rs::chair",
         "crates/simbiguity-props/src/lib.rs::Imperfection",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer"
       ],
       "name": "place_chair_seeds_showcase",
       "namedMethods": [
+        "add",
         "chair",
-        "enumerate",
-        "from_seed",
-        "iter",
-        "zip"
+        "from_seed"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::place_open_props_showcase": {
@@ -2618,31 +3543,21 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
         "crates/simbiguity-props/src/clutter.rs::candlestick",
         "crates/simbiguity-props/src/clutter.rs::pocket_watch",
         "crates/simbiguity-props/src/clutter.rs::writing_box",
         "crates/simbiguity-props/src/dimensions.rs::CHEST_HEIGHT",
         "crates/simbiguity-props/src/furniture/casegoods.rs::chest_of_drawers",
         "crates/simbiguity-props/src/room/fireplace.rs::fireplace",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer"
       ],
       "name": "place_open_props_showcase",
       "namedMethods": [
+        "add_res",
         "candlestick",
         "chest_of_drawers",
         "fireplace",
+        "map",
         "pocket_watch",
         "to_prop",
         "to_prop_lit",
@@ -2657,34 +3572,57 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::bounds",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::closest_point",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::contact",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normal",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::face_normals",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::mesh",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::new",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::ray_cast",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::sweep_capsule",
-        "crates/simbiguity-physics/src/mesh_collider.rs::MeshCollider::triangle_count",
         "crates/simbiguity-props/src/clutter.rs::writing_box",
         "crates/simbiguity-props/src/furniture/easel.rs::easel",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::Placer"
       ],
       "name": "place_studio_seeds_showcase",
       "namedMethods": [
+        "add_res",
         "easel",
-        "enumerate",
-        "iter",
+        "map",
         "to_prop_open",
-        "writing_box",
-        "zip"
+        "writing_box"
       ]
     }
   },
   "files": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-props/src/dimensions.rs",
+        "crates/simbiguity-props/src/dimensions.rs",
+        "crates/simbiguity-props/src/lib.rs",
+        "crates/simbiguity-props/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs": {
       "declaredBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
@@ -2704,6 +3642,32 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/transform.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+        "crates/simbiguity-render/src/material_cache.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs": {
       "declaredBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
@@ -2716,6 +3680,7 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/transform.rs",
         "crates/simbiguity-geometry/src/trimesh.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
@@ -2735,6 +3700,7 @@
         "crates/simbiguity-props/src/dress/types.rs",
         "crates/simbiguity-props/src/lib.rs",
         "crates/simbiguity-props/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/models_material.rs",
         "crates/simbiguity-render/src/material_cache.rs",
@@ -2756,6 +3722,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/transform.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -2767,10 +3734,13 @@
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-props/src/fixtures.rs",
         "crates/simbiguity-props/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
@@ -2784,6 +3754,8 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
@@ -2791,10 +3763,16 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
+        "crates/simbiguity-render-wasm/src/room_kit.rs",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render-wasm/src/world_cottage.rs",
+        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/room.rs",
         "crates/simbiguity-geometry/src/room.rs",
         "crates/simbiguity-geometry/src/transform.rs",
@@ -2804,8 +3782,6 @@
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth.rs",
-        "crates/simbiguity-physics/src/cloth.rs",
-        "crates/simbiguity-physics/src/cloth_collider.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-props/src/clutter.rs",
         "crates/simbiguity-props/src/dimensions.rs",
@@ -2819,6 +3795,7 @@
         "crates/simbiguity-props/src/room/mod.rs",
         "crates/simbiguity-props/src/room/shell.rs",
         "crates/simbiguity-props/src/room/window.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/mesh.rs",
@@ -2848,6 +3825,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
       ],
       "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-props/src/dimensions.rs",
@@ -2856,10 +3834,18 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
         "crates/simbiguity-render/src/ibl.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/photometry.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs",
@@ -2874,7 +3860,9 @@
         "crates/simbiguity-render-wasm/src/lib.rs"
       ],
       "declaresModules": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
@@ -2891,8 +3879,23 @@
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/motion.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship_controls.rs",
         "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
@@ -2904,9 +3907,13 @@
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
         "xtask/src/bake_tests.rs",
+        "xtask/src/caustics_tests.rs",
+        "xtask/src/caustics_tests.rs",
+        "xtask/src/caustics_tests.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",
+        "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -2915,12 +3922,22 @@
         "xtask/src/webgpu_prototype.rs"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
+        "crates/simbiguity-props/src/traffic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/acoustic.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
@@ -2928,6 +3945,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
@@ -2946,10 +3964,11 @@
         "crates/simbiguity-render/src/bake.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/photometry.rs",
-        "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
@@ -2959,7 +3978,13 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-texture/src/lived_in.rs"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs": {
@@ -2978,7 +4003,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-        "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/probes/grid.rs",
@@ -3002,14 +4026,14 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/modifiers.rs",
-        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs"
@@ -3028,7 +4052,6 @@
       "imports": [
         "crates/simbiguity-geometry/src/transform.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-props/src/clutter.rs",
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-props/src/furniture/mod.rs",
@@ -3039,12 +4062,13 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-texture/src/lived_in.rs"
       ]
     }
   }

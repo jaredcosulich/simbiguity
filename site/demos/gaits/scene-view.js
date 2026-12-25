@@ -1,6 +1,6 @@
 // scene-view.js — 3D paddock HUD badge, Froude crossing indicator, and speed slider ticks.
 // (The legacy 2D side-view stick silhouette painter has been retired in favour of the
-// photorealistic WebGL2 3D paddock rendered by simbiguity-locomotion-wasm.)
+// photorealistic WebGL2 GPU-skinned 3D paddock rendered by simbiguity-locomotion-wasm.)
 
 import { GAIT_COLOURS } from "./canvas-utils.js";
 import { formatGaitLabel, gaitMechanismLabel } from "./readouts.js";

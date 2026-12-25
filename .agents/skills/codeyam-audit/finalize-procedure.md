@@ -569,16 +569,60 @@ to it:**
    requires.
 
 **One fleet-split decision, after the edits and before the warm.** Both long
-phases can be split across fleet VMs, and they are decided together, at the
-point where both sizes are known. Skip this block when there is no fleet
-(`scripts/operator/fleet-dashboard/` is absent, as on every client project, or
-no VM has a heartbeat): the audit runs as written above. Otherwise, size both
-phases:
+phases can be split across fleet machines, and they are decided together, at
+the point where both sizes are known. Pick the dispatcher first; take the first
+of these that applies:
 
-```bash
-node scripts/operator/fleet-dashboard/vm-test-shard.js --auto --dry-run      # owed tests: per-shard projected seconds
-node scripts/operator/fleet-dashboard/vm-recapture-shard.js --auto --dry-run # stale frames (refuses below its threshold)
-```
+- **First: codeyam-fleet**, on any project the fleet runs.
+  `codeyam-editor editor fleet-info --format json` prints
+  `{fleet, project, machine}` on a codeyam-fleet machine (`null` off one).
+  Size both phases locally:
+
+  ```bash
+  codeyam-editor editor refresh-tests --owed --shard 1/N --dry-run # owed tests: every shard's projected seconds
+  codeyam-editor editor recapture-stale --dry-run                 # stale frames that need a real capture
+  ```
+
+  To dispatch, push `HEAD` to the sweep base,
+  `git push origin HEAD:refs/codeyam/sweep-base/<branch>` (a side ref, so no PR
+  CI starts), then ask the fleet once per chosen kind:
+
+  ```bash
+  codeyam-fleet audit shards --project <project> --branch <branch> --base-sha <HEAD> --kind tests
+  codeyam-fleet audit shards --project <project> --branch <branch> --base-sha <HEAD> --kind screens
+  ```
+
+  With no `codeyam-fleet` CLI on the machine, call the same op over HTTP at the
+  `fleet` URL `fleet-info` printed. The fleet runs the same
+  `refresh-tests --owed --shard` and `recapture-stale --shard … --publish-shard`
+  on the project's idle machines, so collection is unchanged (below).
+- **Second: this repo's operator VMs**, when `scripts/operator/fleet-dashboard/`
+  exists and a VM has a heartbeat. Size both phases with its dry-runs:
+
+  ```bash
+  node scripts/operator/fleet-dashboard/vm-test-shard.js --auto --dry-run      # owed tests: per-shard projected seconds
+  node scripts/operator/fleet-dashboard/vm-recapture-shard.js --auto --dry-run # stale frames (refuses below its threshold)
+  ```
+
+  **An owed screenshot sweep is sharded the same way.** When `audit` reports
+  `SAMPLED_FRESHNESS_SWEEP_OWED_ADVISORY`, a sampled pass marked frames fresh
+  without capturing them, and `session-finalize` refuses until each gets one
+  real capture. Those frames read fresh, so the plain dry-run above counts none
+  of them. Size and dispatch with `--sweep-sampled` instead:
+
+  ```bash
+  node scripts/operator/fleet-dashboard/vm-recapture-shard.js --auto --sweep-sampled --dry-run # stale + owed, counted apart
+  ```
+
+  Each VM is handed this machine's owed list (the ledger never leaves the
+  machine that recorded it), captures its share of stale plus owed, and names
+  what it captured in its shard. `--collect-shards` then clears those frames
+  from the owed list here, so one dispatch clears the whole gate. Below the
+  threshold it refuses with "run locally", like a stale sweep: run
+  `codeyam-editor editor recapture-stale --sweep-sampled` here.
+- **Last: no fleet.** `fleet-info` prints nothing and the operator scripts are
+  absent (every other client project): skip this block, and the audit runs as
+  written above.
 
 **Order: test split, then local `codeyam-editor` warm, then commit, then
 sweep.** The VMs sync to `HEAD`, not the working tree, and that seems to say
@@ -602,7 +646,9 @@ commits, 14 of 23 partitions stale), both forms refused with `partition
 4. **Dispatch the sweep** on that commit. `vm-recapture-shard.js` stays
    attached until every shard finishes, up to `--timeout-min` (default 120).
    `vm-test-shard.js` returns at once. Launch the recapture dispatcher
-   backgrounded (`run_in_background: true`) and keep working.
+   backgrounded (`run_in_background: true`) and keep working. Through
+   codeyam-fleet, push the sweep base again first, since the commit moved
+   `HEAD`, and pass the new `--base-sha`.
 
 On a branch with no stale partitions, the commit is not refused, and the same
 order still works.
@@ -621,8 +667,9 @@ waits. A sweep split is collected as step 5 describes. The finalize's
 locally` line is what the report quotes.
 
 When no VM is eligible (each skip prints its reason: stale heartbeat, busy, on
-another branch, or an editor version older than this one), report that reason
-with the local cost: the projected seconds the dry-run printed. The same
+another branch, or an editor version older than this one), or the fleet's
+`audit shards` refuses (it names its reason too), report that reason with the
+local cost: the projected seconds the dry-run printed. The same
 push rule as the sweep applies: in **self-host mode**, dispatch without
 asking; in **client mode**, the side-ref push waits for the ship question.
 
@@ -720,7 +767,13 @@ from this file), attribution was
 **5s — 0.4% of the run**. An agent that picks `--findings-only` expecting a
 fast path waits essentially the full time and learns to distrust the docs,
 which costs more than the minutes. Pick it when you want the compact
-projection: the verdict, the missing-\* arrays, and a name+count summary.
+projection: the verdict, the missing-\* arrays, and one row per finding —
+`blockingFindings[]` (`name`, `count`, the first ten `items`,
+`itemsTruncated`, `fixCommand`, `verifyCommand`) and `nonBlockingFindings[]`
+(the same minus the commands). A row carrying `staleCache: true` is one of
+the findings behind `cacheFreshness.cacheDependentFindings`, so you never
+re-run `--format text` just to learn which findings block or which are
+cache-dependent.
 
 **To read ONE finding's detail, use `--only <INVARIANT_ID>`.** It narrows both
 the work and the document. A scope that names no roster-derived finding gets
@@ -896,10 +949,11 @@ the remaining set is only the judgment calls.
 > GOTCHA — **`reconcile-registry --auto-apply` is order-sensitive with your
 > source edits, and getting the order wrong costs the better part of an
 > hour.** Read-only `reconcile-registry` is a ~20-second command here. Under
-> `--auto-apply` *only*, it first runs a stale-partition pre-flight, and in
-> its eviction shape that is **one package-scoped `cargo test` per stale
-> partition, run one at a time** — so its cost is set by how many partitions
-> are stale when it starts, which is set by which files you edited since the
+> `--auto-apply` *only*, it first runs a stale/missing-partition pre-flight:
+> **one `refresh-tests` call covering every stale or missing partition**
+> (their packages run at the runner's normal concurrency, not one at a time,
+> since 2026-12-15) — so its cost is still set by how many partitions are
+> stale when it starts, which is set by which files you edited since the
 > warm.
 >
 > Measured on `editor-improvements-78` (2026-08-31): all 20 partitions green
@@ -1310,6 +1364,28 @@ crashed as it was about to start a sweep of about an hour.
 > said yes to it. Commit the checkpoint first: the VMs sync to `HEAD`, not to
 > the working tree.
 >
+> **While shards are out, wait and collect — never start a full sweep.** The
+> dispatcher records a shard lease on this machine, and an unsharded
+> `recapture-stale` refuses (exit 2) until `--collect-shards` has every leased
+> shard back or the lease expires at the dispatch timeout. A targeted
+> `--target <slug>` retake still runs. Do not pass `--ignore-shard-lease` to get
+> past the refusal: on 2026-12-17 a full sweep restarted mid-way through a
+> 6-way sharded run duplicated hours of helper work.
+>
+> **A frame this machine cannot take goes to a capable machine as a targeted
+> shard, never as a branch push.** When every failure of a sweep is a timeout
+> (a heavy canvas on a machine with no graphics card), `recapture-stale` prints
+> the hand-off: push the sweep base to `refs/codeyam/sweep-base/<branch>`, run
+> ONE command on the capable machine —
+> `codeyam-editor editor recapture-stale --target <slug>[,<slug>…] --prepare --base-sha <HEAD> --digest-peer <fingerprint> --pipeline-peer <pipeline id> --publish-shard`
+> (plus `--ready-timeout-secs <SECS>` for a page that needs a longer ready wait;
+> never hand-edit `capture.readyTimeoutMs`) — then
+> `recapture-stale --collect-shards` here. Relay exactly that block to the user.
+> Never hand out `git fetch` / `merge` / `push` steps for the capable machine:
+> on 2026-12-17 that path took about three hours for one frame, because the
+> capture was taken on the wrong base and the capable machine's branch push was
+> refused by a lint pass it could not run.
+>
 > **Falling back to a local sweep is a decision with a price — report it.**
 > When the sharded path cannot run (no eligible VM, the dispatcher refuses, the
 > side-ref push is refused), say so in the final report with the cost it adds:
@@ -1352,8 +1428,10 @@ crashed as it was about to start a sweep of about an hour.
 > To MEASURE the trade-off instead of guessing, run
 > `codeyam-editor editor recapture-stale --calibrate`. It captures a small sample
 > of already-fresh scenarios at widths 1, 2, 4, … and prints a width /
-> seconds-per-capture / peak-memory table. It writes no screenshots, and it
-> records the best width as this machine's learned start.
+> seconds-per-capture / peak-memory table. On a fresh sample it writes no
+> screenshots; when nothing is fresh it samples stale scenarios instead and
+> keeps those recaptures as sweep progress. Either way it records the best
+> width as this machine's learned start.
 >
 > A wide sweep is safe because the editor server takes its capture gate
 > EXCLUSIVELY for any capture that mutates shared state — one that seeds,
@@ -2411,6 +2489,14 @@ commit, oldest first) with every token GitHub honors stripped (`[skip ci]`,
 case-insensitive), refuses a token in the subject rather than overriding the
 PR title, and reads the merge commit back to assert no token survived.
 
+It squash-merges unless the project sets `"git": {"mergeMethod": "merge"}` in
+`.codeyam/editor.json` (or the run passes `--method merge`), which makes a
+merge commit instead, with the same gate, subject and stripped body, so every
+branch commit keeps its hash on the primary branch. Use it when the project's
+tests or tooling pin commits by hash. Never fall back to a raw
+`gh pr merge --merge`: it skips every check above. `rebase` is refused,
+because it would land a plan commit's `[skip ci]` as the pushed HEAD.
+
 **Do NOT stop `/codeyam-plan` emitting `[skip ci]`.** The token is right on a
 plan-only commit that targets `main`, which is the only case that emits it —
 `/codeyam-plan` and `/review-session` both OMIT it on a branch, where it would
@@ -2466,7 +2552,9 @@ plus "Skip it, ask again next time":
 
 On a pick, run that review's skill (`/codeyam-audit-speed` or
 `/codeyam-audit-security`). It records its own run when it finishes, which
-resets that review's clock.
+resets that review's clock. The review commits nothing to the audited branch:
+because this audit finalized the branch, `editor push` ships the review's
+plans and its record to the primary branch.
 
 ---
 

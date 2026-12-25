@@ -12,8 +12,8 @@ import {
 } from "./worker-protocol.js";
 import {
   WorkerGpuAssetQueue,
-  cloneTransferableWasmBytes,
   reportBenchWorkerSample,
+  resolveWorkerInitPayload,
   unpackWorkerState,
 } from "./worker-gpu-queue.js";
 
@@ -116,6 +116,10 @@ export class SimWorkerClient {
     this.abiVersion = 0;
     this.engine = null;
     this.adapter = "raw";
+    this.threads = 1;
+    this.isThreaded = false;
+    this.mtReason = null;
+    this.crossOriginIsolated = Boolean(globalThis.crossOriginIsolated);
     this.ring = new WorkerStateBuffer({ stepDurationMs, onRecycle: (entries) => this.recycleBuffers(entries) });
     this._onMessage = (ev) => handleWorkerClientMessage(this, ev?.data ?? ev);
     this._onError = (err) => this._rejectAll(new Error(err?.message ?? "simulation worker error"));
@@ -167,17 +171,46 @@ export class SimWorkerClient {
   }
 
   /** Loads a bridge `.wasm` inside the worker and selects its adapter. */
-  async init({ wasmUrl, wasmBytes = null, engine, adapter = "raw", simd, spec = null }) {
-    const resolvedUrl = wasmUrl instanceof URL ? wasmUrl.href : (typeof wasmUrl === "string" ? wasmUrl : null);
-    const transfer = [];
-    const bytesPayload = cloneTransferableWasmBytes(wasmBytes, transfer);
+  async init({
+    wasmUrl,
+    wasmBytes = null,
+    wasmModule = null,
+    engine,
+    adapter = "raw",
+    simd,
+    threads = false,
+    mtDisabled = false,
+    spec = null,
+  }) {
+    const { resolvedUrl, resolvedModule, bytesPayload, transfer } = await resolveWorkerInitPayload({
+      wasmUrl,
+      wasmBytes,
+      wasmModule,
+      threads,
+      mtDisabled,
+    });
     const info = await this._request(
-      { type: "init", wasmUrl: resolvedUrl, wasmBytes: bytesPayload, engine, adapter, simd, spec },
+      {
+        type: "init",
+        wasmUrl: resolvedUrl,
+        wasmBytes: bytesPayload,
+        wasmModule: resolvedModule,
+        engine,
+        adapter,
+        simd,
+        threads,
+        mtDisabled,
+        spec,
+      },
       transfer,
     );
     this.engine = info.engine;
     this.adapter = info.adapter;
     this.abiVersion = info.abiVersion;
+    this.threads = info.threads ?? 1;
+    this.isThreaded = Boolean(info.isThreaded);
+    this.mtReason = info.mtReason ?? null;
+    this.crossOriginIsolated = Boolean(info.crossOriginIsolated ?? globalThis.crossOriginIsolated);
     return info;
   }
 
@@ -223,13 +256,17 @@ export async function createWorkerBridge(source, spec, options = {}) {
   });
   const isUrl = typeof source === "string" || source instanceof URL;
   const wasmUrl = isUrl ? new URL(source, globalThis.location?.href ?? import.meta.url).href : null;
-  const wasmBytes = !isUrl && (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) ? source : null;
+  const wasmModule = source instanceof WebAssembly.Module ? source : null;
+  const wasmBytes = !isUrl && !wasmModule && (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) ? source : null;
   await client.init({
     wasmUrl,
     wasmBytes,
+    wasmModule,
     engine: spec?.engine ?? options.engine ?? null,
     adapter: options.adapter ?? "raw",
     simd: options.simd,
+    threads: options.threads ?? false,
+    mtDisabled: options.mtDisabled ?? false,
     spec: spec ? { engine: spec.engine, abiVersion: spec.abiVersion, exports: [...spec.exports] } : null,
   });
   return client;

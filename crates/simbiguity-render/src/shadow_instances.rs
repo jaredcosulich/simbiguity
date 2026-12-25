@@ -10,7 +10,6 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::commands::{CommandBuffer, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
 use crate::cull::Frustum;
-use crate::frame::mat;
 #[cfg(feature = "shadow-cache")]
 use crate::frame::CachedMeshBounds;
 use crate::pick::Aabb;
@@ -124,8 +123,8 @@ pub(crate) fn draw_instanced_casters(
                     light[3] as f32,
                 ],
             );
-            out.push_mat4(Uniform::ViewProj, mat(view_proj));
-            out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            out.push_mat4_f64(Uniform::ViewProj, &view_proj.m);
+            out.push_vec4_zero(Uniform::Foliage);
             switched = true;
             alpha_active = false;
         }
@@ -135,7 +134,7 @@ pub(crate) fn draw_instanced_casters(
     }
     if switched {
         if alpha_active {
-            out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            out.push_vec4_zero(Uniform::Foliage);
         }
         out.push_op1(3, Program::Depth as u32);
     }

@@ -56,6 +56,16 @@ describe("hashFromState", () => {
       assert.deepEqual(stateFromHash(hashFromState(s)), s);
     }
   });
+
+  // Physical camera lens=<focal35mm>,<ev100> round-trips through stateFromHash and hashFromState.
+  it("lens_hash_round_trips", () => {
+    const parsed = stateFromHash("#paused=1&lens=26,5.9");
+    assert.deepEqual(parsed.lens, { focal35mm: 26, ev100: 5.9 });
+    const hash = hashFromState(parsed);
+    assert.equal(hash, "#paused=1&lens=26,5.9");
+    assert.deepEqual(stateFromHash(hash), parsed);
+    assert.equal(stateFromHash("#lens=-5,5.9").lens, undefined);
+  });
 });
 
 describe("toggled", () => {

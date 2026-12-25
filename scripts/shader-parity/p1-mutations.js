@@ -138,7 +138,7 @@ export const P1_MUTATIONS = Object.freeze({
       ),
   },
   airHgPhase: {
-    shader: "air.frag",
+    shader: "air_inject.frag",
     target: "airLocal",
     mutate: (src) =>
       replaceRequired(
@@ -146,11 +146,11 @@ export const P1_MUTATIONS = Object.freeze({
         "return (1.0 - g * g) / (4.0 * PI * d * sqrt(max(d, 1e-12)));",
         "return 1.0 / (4.0 * PI);",
         "air_hg",
-        "air.frag",
+        "air_inject.frag",
       ),
   },
   airRayleighPhase: {
-    shader: "air.frag",
+    shader: "air_inject.frag",
     target: "airAerial",
     mutate: (src) =>
       replaceRequired(
@@ -158,7 +158,7 @@ export const P1_MUTATIONS = Object.freeze({
         "return (3.0 / (16.0 * PI)) * (1.0 + c * c);",
         "return 3.0 / (16.0 * PI);",
         "air_rayleigh_phase",
-        "air.frag",
+        "air_inject.frag",
       ),
   },
   airKastenMass: {

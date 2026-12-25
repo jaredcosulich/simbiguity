@@ -199,6 +199,7 @@ impl Medium {
     /// ```
     ///
     /// Unused volume slots are all zeros: density 0 adds nothing.
+    #[inline(never)]
     pub fn uniforms(&self, froxels: &Froxels) -> [[f32; 4]; 2 + 2 * MAX_VOLUMES] {
         let mut u = [[0.0f32; 4]; 2 + 2 * MAX_VOLUMES];
         u[0] = [
@@ -278,6 +279,21 @@ pub const FROXEL_SLICES: u32 = 48;
 /// The nearest slice boundary, metres: closer air is too thin to show.
 pub const FROXEL_NEAR: f64 = 0.1;
 
+/// Fixed froxel volume columns across the screen (160 × 90 × 64 = 921,600 cells).
+pub const FROXEL_VOL_COLUMNS: u32 = 160;
+/// Fixed froxel volume rows down the screen.
+pub const FROXEL_VOL_ROWS: u32 = 90;
+/// Fixed froxel volume depth slices.
+pub const FROXEL_VOL_SLICES: u32 = 64;
+/// Horizontal tile count of the 8 × 8 2D froxel slice atlas.
+pub const FROXEL_ATLAS_TILES_X: u32 = 8;
+/// Vertical tile count of the 8 × 8 2D froxel slice atlas.
+pub const FROXEL_ATLAS_TILES_Y: u32 = 8;
+/// Pixel width of the 8 × 8 tiled froxel atlas (`160 × 8 = 1280`).
+pub const FROXEL_ATLAS_WIDTH: u32 = FROXEL_VOL_COLUMNS * FROXEL_ATLAS_TILES_X;
+/// Pixel height of the 8 × 8 tiled froxel atlas (`90 × 8 = 720`).
+pub const FROXEL_ATLAS_HEIGHT: u32 = FROXEL_VOL_ROWS * FROXEL_ATLAS_TILES_Y;
+
 impl Froxels {
     /// The grid for a `width × height` view reaching `far` metres: one
     /// column per [`FROXEL_TILE`] pixels (rounded up, at least one) and
@@ -291,6 +307,87 @@ impl Froxels {
             near: FROXEL_NEAR,
             far: far.max(FROXEL_NEAR * 2.0),
         }
+    }
+
+    /// Fixed 160 × 90 × 64 froxel volume packed into an 8 × 8 tiled RGBA16F
+    /// atlas (`1280 × 720`, 921,600 cells) reaching `far` metres.
+    pub fn volume(far: f64) -> Froxels {
+        Froxels {
+            columns: FROXEL_VOL_COLUMNS,
+            rows: FROXEL_VOL_ROWS,
+            slices: FROXEL_VOL_SLICES,
+            near: FROXEL_NEAR,
+            far: far.max(FROXEL_NEAR * 2.0),
+        }
+    }
+
+    /// The `(tiles_x, tiles_y)` tile layout of the 2D slice atlas (`8 × 8` for
+    /// up to 64 slices).
+    pub fn atlas_tiles(&self) -> (u32, u32) {
+        (FROXEL_ATLAS_TILES_X, FROXEL_ATLAS_TILES_Y)
+    }
+
+    /// Pixel dimensions `(width, height)` of the tiled 2D froxel atlas.
+    pub fn atlas_size(&self) -> (u32, u32) {
+        let (tx, ty) = self.atlas_tiles();
+        (self.columns * tx, self.rows * ty)
+    }
+
+    /// Packs `[columns, rows, tiles_x, tiles_y]` for `Uniform::AirFroxel`.
+    pub fn atlas_uniform(&self) -> [f32; 4] {
+        let (tx, ty) = self.atlas_tiles();
+        [self.columns as f32, self.rows as f32, tx as f32, ty as f32]
+    }
+
+    /// Maps continuous froxel coordinates `(column, row)` in `[0, columns] ×
+    /// [0, rows]` and depth `slice` into normalised atlas UVs `[u, v]`,
+    /// clamping half a texel inside the tile so bilinear taps never bleed
+    /// across adjacent slice tiles.
+    pub fn atlas_uv(&self, column: f64, row: f64, slice: u32) -> [f64; 2] {
+        let (tx, ty) = self.atlas_tiles();
+        let max_slice = self.slices.saturating_sub(1);
+        let s = slice.min(max_slice);
+        let tile_x = s % tx;
+        let tile_y = s / tx;
+        let cols = f64::from(self.columns.max(1));
+        let rows = f64::from(self.rows.max(1));
+        let u_tile = if self.columns > 1 {
+            column.max(0.5).min(cols - 0.5) / cols
+        } else {
+            0.5
+        };
+        let v_tile = if self.rows > 1 {
+            row.max(0.5).min(rows - 0.5) / rows
+        } else {
+            0.5
+        };
+        [
+            (f64::from(tile_x) + u_tile) / f64::from(tx),
+            (f64::from(tile_y) + v_tile) / f64::from(ty),
+        ]
+    }
+
+    /// The `[z0, z1]` depth interval (metres) spanned by `slice` (`0..slices`).
+    /// Slice 0 starts at `0.0` so air closer than `near` is not skipped.
+    pub fn slice_bounds(&self, slice: u32) -> (f64, f64) {
+        let z0 = if slice == 0 {
+            0.0
+        } else {
+            self.slice_depth(f64::from(slice))
+        };
+        let z1 = self.slice_depth(f64::from(slice + 1));
+        (z0, z1)
+    }
+
+    /// Continuous slice boundary coordinate `k` in `[0, slices]` corresponding
+    /// to ray distance `depth` (inverse of [`Self::slice_depth`]).
+    pub fn depth_to_slice(&self, depth: f64) -> f64 {
+        if depth <= self.near {
+            return 0.0;
+        }
+        let ratio = (self.far / self.near).max(1.0001);
+        let k = f64::from(self.slices) * float::ln(depth / self.near) / float::ln(ratio);
+        k.max(0.0).min(f64::from(self.slices))
     }
 
     /// The depth of slice boundary `k` (fractional `k` allowed, for a
@@ -686,6 +783,7 @@ impl Atmosphere {
     /// [4] u_atmosSunColor  sun_color.rgb, sky_nits
     /// [5] u_atmosSkyColor  sky_color.rgb, 0
     /// ```
+    #[inline(never)]
     pub fn uniforms(&self, floating_origin_y: f64) -> [[f32; 4]; ATMOS_UNIFORM_COUNT] {
         if !self.is_active() {
             return [[0.0; 4]; ATMOS_UNIFORM_COUNT];
@@ -837,6 +935,11 @@ pub fn march_atmosphere(
     }
     out
 }
+
+pub use crate::froxel_volume::{
+    froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, FroxelCamera,
+    FroxelIntegrated, FroxelSample, FroxelVolume,
+};
 
 #[cfg(test)]
 mod tests {

@@ -28,6 +28,30 @@ describe("makeChart", () => {
       globalThis.document = real;
     }
   });
+
+  // Secondary chart executors must not overwrite globalThis.__simbiguityLastExecutor
+  // when a primary 3D executor is already active on the page.
+  it("preserves an existing primary executor reference", async () => {
+    const canvas = { getContext: () => "gl" };
+    const plot = { querySelector: (sel) => (sel === "canvas" ? canvas : null) };
+    const realDoc = globalThis.document;
+    const prevExec = globalThis.__simbiguityLastExecutor;
+    const primary = { backend: "webgpu", tag: "primary" };
+    globalThis.document = { getElementById: () => plot };
+    globalThis.__simbiguityLastExecutor = primary;
+    try {
+      await makeChart("condition-plot", async () => {
+        const secondary = { backend: "webgl2", tag: "chart" };
+        globalThis.__simbiguityLastExecutor = secondary;
+        return secondary;
+      });
+      assert.equal(globalThis.__simbiguityLastExecutor, primary);
+    } finally {
+      globalThis.document = realDoc;
+      if (prevExec === undefined) delete globalThis.__simbiguityLastExecutor;
+      else globalThis.__simbiguityLastExecutor = prevExec;
+    }
+  });
 });
 
 describe("fitCanvas", () => {

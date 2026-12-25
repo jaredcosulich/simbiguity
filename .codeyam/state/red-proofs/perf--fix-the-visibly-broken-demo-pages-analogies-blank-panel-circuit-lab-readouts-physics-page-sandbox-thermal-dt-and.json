@@ -1,0 +1,51 @@
+{
+  "provenAt": "2026-12-22T14:40:17Z",
+  "slug": "perf--fix-the-visibly-broken-demo-pages-analogies-blank-panel-circuit-lab-readouts-physics-page-sandbox-thermal-dt-and",
+  "paths": [],
+  "runScope": [
+    "site/js/frame-pacer.js",
+    "site/js/frame-pacer.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/js/frame-pacer.js",
+      "find": "const gpuMs = readGpuTimerMs(gpuTimer);",
+      "replace": "const gpuMs = gpuTimer ? gpuTimer.poll() : null;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 20
+    },
+    "withFix": {
+      "wallSecs": 23
+    }
+  },
+  "tests": {
+    "frame_pacer_tolerates_timer_without_poll": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-22T14:40:17Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/js/frame-pacer.js",
+            "find": "const gpuMs = readGpuTimerMs(gpuTimer);",
+            "replace": "const gpuMs = gpuTimer ? gpuTimer.poll() : null;"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "frame_pacer_tolerates_timer_without_poll"
+    ]
+  }
+}

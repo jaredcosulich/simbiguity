@@ -39,6 +39,9 @@
 //!   EV₁₀₀) and the filmic tone curve that fits bright light onto a screen.
 //! - [`bloom`] — the energy-preserving, threshold-free glow around bright
 //!   light, as a tested CPU reference of the GPU's dual-filter chain.
+//! - [`lens_glare`] — aperture-blade diffraction starbursts, collinear
+//!   internal-reflection ghosts and lens presets (`Modern`, `NightFast`),
+//!   redistributed inside the bloom budget without adding light.
 //! - [`pipeline`] — the HDR frame graph: half-float targets, the bloom
 //!   chain and the tone-map pass, emitted as commands.
 //! - [`camera`] also has a [`FirstPersonCamera`] for walking around.
@@ -106,33 +109,44 @@ pub mod clouds;
 pub mod commands;
 pub mod cull;
 pub mod decode;
+pub mod device_tier;
 pub mod eye;
 pub mod frame;
 #[cfg(feature = "outdoor")]
 mod frame_outdoor;
+mod froxel_volume;
+mod ground_layers;
 pub mod ibl;
 mod ibl_clouds;
 mod ibl_pyramid;
 mod ibl_pyramid_sample;
 mod impostor_bake;
 pub mod interp;
+pub mod lens_glare;
 pub mod look;
 pub mod ltc;
+pub mod luminaire;
 mod material_cache;
+#[cfg(feature = "outdoor")]
+pub mod meadow;
 pub mod media;
+pub mod media_temporal;
 pub mod mesh;
 pub mod motes;
 pub mod ocean;
 mod ocean_foam;
 mod ocean_foam_tex;
 mod ocean_spray;
+mod outdoor_ground;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
+mod photometry_lm63;
 pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
+mod portals_query;
 pub mod probes;
 pub mod projector;
 pub mod rain;
@@ -150,7 +164,10 @@ mod shadow_filter;
 #[cfg(feature = "instanced-shadows")]
 mod shadow_instances;
 pub mod shadow_pass;
+pub mod skinning;
 pub mod spectral;
+#[cfg(feature = "gpu-driven")]
+pub mod static_segments;
 pub mod subsurface;
 #[cfg(feature = "surface-weather")]
 pub mod surface_weather;
@@ -158,16 +175,20 @@ pub mod taa;
 mod terrain_atlas;
 pub mod terrain_material;
 mod texture_recipe;
+pub mod texture_residency;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
+#[cfg(feature = "wear")]
+pub mod wear;
+pub mod wire;
 
 pub use bake::{
     bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo,
     prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION,
     MAX_BAKED_LIGHTS,
 };
-pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
+pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use catalog_material::{
     bevel_radius_for, catalog_material, catalog_specular_aa_roughness,
     format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for,
@@ -191,16 +212,32 @@ pub use cull::{
     DEFAULT_LOD_FADE_BAND,
 };
 pub use decode::DecodeError;
+pub use device_tier::{DeviceTier, TierProbe, TierSettings};
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
+#[cfg(feature = "gpu-driven")]
+pub use frame::encode_frame_with_cells;
 #[cfg(feature = "reflection-probes")]
 pub use frame::gi::ensure_auto_reflection_probes;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
 pub use ibl::{Sh9, SkyIbl};
 pub use ibl_pyramid::box_parallax_direction;
 pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms};
+pub use lens_glare::LensPreset;
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
-pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
+pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade};
+#[cfg(feature = "outdoor")]
+pub use meadow::{
+    build_blade_clump_mesh, build_blade_clump_mesh_shaped, estimate_meadow_cover, scatter_meadow,
+    MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO,
+    DEFAULT_GRASS_THIN_START,
+};
+pub use media::{
+    froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, Atmosphere,
+    DensityVolume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume, Froxels, Medium,
+    ScatterRgb,
+};
+pub use media_temporal::{blend_froxel_sample, FroxelFrame, FroxelHistory};
 pub use mesh::Mesh;
 pub use motes::Motes;
 pub use ocean::{
@@ -231,15 +268,49 @@ pub use shadow::{Shadow, MAX_SHADOWS};
 #[cfg(feature = "shadow-cache")]
 pub use shadow_cache::ShadowCache;
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+pub use simbiguity_colour::Spectrum;
+#[cfg(feature = "wear")]
+pub use simbiguity_texture::{Environment, LivedIn, VertexWearGeometry, WearFamily};
+pub use skinning::{
+    bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement,
+    normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,
+    BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE,
+};
+#[cfg(feature = "gpu-driven")]
+pub use static_segments::StaticSegments;
 #[cfg(feature = "surface-weather")]
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
 pub use terrain_material::{
-    bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer,
-    height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface,
+    apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas,
+    build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer,
+    eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba,
+    terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers,
     TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS,
     TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND,
     TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL,
+    TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE,
+    TERRAIN_OVERLAY_TINT,
+};
+pub use texture_residency::{
+    mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency,
+    DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES,
+    DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER,
 };
 pub use tonemap::GradingPreset;
-pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};
+pub use trace::{
+    caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig,
+    CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase,
+    PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP,
+    PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES,
+};
+#[cfg(feature = "wear")]
+pub use wear::{
+    apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor,
+    min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs,
+    WearStats,
+};
+pub use wire::{
+    wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC,
+    WIRE_VERSION,
+};

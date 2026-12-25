@@ -152,6 +152,8 @@ impl MeshCollider {
     /// disagree ([`PhysicsError::InvalidMesh`]) or that holds a triangle
     /// with less than [`MIN_TRIANGLE_AREA`] of area
     /// ([`PhysicsError::DegenerateTriangle`] naming the first such one).
+    #[cold]
+    #[inline(never)]
     pub fn new(mesh: TriMesh) -> Result<MeshCollider, PhysicsError> {
         mesh.validate().map_err(|_| PhysicsError::InvalidMesh)?;
         let mut face_normals = Vec::with_capacity(mesh.triangle_count());

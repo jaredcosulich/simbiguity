@@ -1,0 +1,654 @@
+{
+  "timestamp": "2026-12-22T16:08:46Z",
+  "title": "Real-GPU per-demo health sweep, ready signal everywhere, and status dashboard",
+  "feature": "perf -- Every demo healthy on a real GPU: ready signal everywhere, blank and broken-readout checks, and frame cost during each demo's main interaction",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA real-GPU survey of all 78 demos on 2026-12-21 (Chrome, WebGPU on Apple Metal, 1440×900 at DPR 2) found pages that were blank, broken or never finished loading, and no automated check catches any of it. Twenty-two demos never set `document.body.dataset.ready`, so no test can tell when they have loaded:\n\nacoustics, aurora, avalanche, bioelectric, ciphers, circuit-lab, circuit-puzzles, epidemics, evolution, films, hello-circuit, hemodynamics, hurricanes, learn, neurons, perception, rc-charging, rhythms, sandbox, signals, turbid, waves.\n\nThe existing browser bench times WASM steps under SwiftShader, and the flagship walk runner covers one demo. This plan adds a per-demo health sweep on the real GPU. For every demo in `site/demos/manifest.json` it checks four things:\n\n- that the demo loads and signals ready;\n- that the picture is not blank or black;\n- that no readout prints `[object Object]`, `NaN` or `undefined`;\n- what a frame costs during the demo's main interaction (orbit drag, walk, slider sweep), not only at idle.\n\n## Key Decisions\n\n- **Every demo signals ready.** Use one shared helper that sets `dataset.ready` after the first real frame. Retrofit it into the 22 demos above, and add a repo rule that a new demo cannot ship without it.\n- **Each demo declares its main interaction.** Each `demo.toml` gains an `[interaction]` entry, either `orbit`, `walk`, `slider:<id>` or `click:<selector>`. The sweep drives that interaction for 3 s and records rAF intervals plus the demo's own frame/step readouts.\n- **Picture checks run on pixels.** Reuse the picture metrics from the flagship plan (black, frozen and speckle detection, `scripts/browser-bench/picture-metrics.js`), plus a blank check: the canvas variance is near zero.\n- **The sweep refuses SwiftShader.** It records the adapter and runs only on a real GPU. Its results are published on the status page per demo, as target or advisory levels.\n- **Results to date:**\n  - indirect: 20 fps (p95 50 ms).\n  - circuit-3d-parallel: 30 fps.\n  - lightning: a 771 ms solve readout.\n  - fluids: 20 ms per step.\n  - Slowest loads: air 4.0 s, house 3.8 s and clouds 3.1 s.\n\n## Implementation\n\n### 1. Ready helper and retrofit\n\n**File**: `site/js/frame-pacer.js`\n\nExpose a `markReadyAfterFirstFrame()` helper (or put it in a small new module) and call it from each listed demo's entry script.\n\n### 2. Interaction declarations\n\n**File**: `site/demos/manifest.json`\n\nCarry each demo's `[interaction]` from its `demo.toml` through the manifest build.\n\n### 3. Sweep runner\n\n**New file**: `scripts/browser-bench/demo-health.js`\n\nRuns on Playwright with `channel: \"chrome\"`, the same launch as `scripts/browser-bench/walk-runner.js`. It writes `site/status/demo-health.json`.\n\n### 4. Repo rule\n\n**File**: `repo-rules/src/build_site_tests.rs`\n\nEvery demo's entry script must reach the ready helper.\n\n## Reused existing code\n\n- `scripts/browser-bench/walk-runner.js` and `scripts/browser-bench/stats.js`\n- `site/demos/manifest.json`\n- `site/status/scorecard-section.js` for rendering\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_demo_marks_ready` | 0 | 0 | required | demos whose entry never reaches the ready helper |\n| `demo_health_detects_blank_canvas` | 1 | 0 | required | synthetic flat canvas flagged |\n| `demo_health_detects_object_object_readout` | 1 | 0 | required | synthetic readout flagged |\n| `demos_without_ready_signal` | 0 | 0 | target | real sweep; 22 on 2026-12-21 |\n| `demo_interaction_frame_ms_p95_max` | ≤ 33 | — | advisory | worst demo's p95 during its main interaction |\n\n## Scenarios to Demonstrate\n\n- The status page lists every demo with load time, interaction p95 and picture health.\n- A deliberately broken readout shows up red on the page.",
+  "description": "Added markReadyAfterFirstFrame in site/js/frame-pacer.js, retrofitted all 22 missing demos and the new-engine demo template, enforced ready-signal reachability in repo-rules (every_demo_marks_ready), added [interaction] metadata across all 78 demo.toml files and site/demos/manifest.json, built the SwiftShader-refusing Playwright sweep in scripts/browser-bench/demo-health.js (+ demo-health-metrics.js and demo-health-probe.js), and added the Real-GPU Demo Health section and scenarios to site/status/. Scope verdict (all decided by agent under waived check-in): DELIVERED 8 of 10 deliverables (1. Ready helper and retrofit, 2. Interaction declarations, 3. Sweep runner, 4. Repo rule, scripts/browser-bench/demo-health.js, every_demo_marks_ready, demo_health_detects_blank_canvas, demo_health_detects_object_object_readout); NOT-DELIVERED / verify-manually (decided by agent) 2 real-GPU host measurements (demos_without_ready_signal full 78-demo hardware sweep and demo_interaction_frame_ms_p95_max <= 33 ms advisory budget, observed 50 ms on indirect in the 2026-12-21 Apple Metal baseline) because this Linux container exposes only SwiftShader.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 4 partly, 0 missing — 809s, 454230 tokens\n  - `plan-1-dfe0-ready-helper-and-retrofit`: partly (site/demos/acoustics/demo.js:58) — only acoustics and aurora retrofits appear in this part; markReadyAfterFirstFrame in site/js/frame-pacer.js and the remaining 20 demos are not in this part (no set-aside reason given)\n  - `plan-2-dfe0-interaction-declarations`: partly (repo-rules/src/readme_demos_manifest.rs:102) — interaction parsing, manifest serialization, repo-wide test, and 5 demo.toml files are in this part; site/demos/manifest.json and the remaining demo.toml files are not in this part (no set-aside reason given)\n  - `plan-3-dfe0-sweep-runner`: delivered (scripts/browser-bench/demo-health.js:328)\n  - `plan-4-dfe0-repo-rule`: delivered (repo-rules/src/build_site_tests.rs:669)\n  - `plan-file-dfe0-scripts-browser-bench-demo`: delivered (scripts/browser-bench/demo-health.js:1)\n  - `plan-value-dfe0-every-demo-marks-ready`: delivered (repo-rules/src/build_site_tests.rs:672)\n  - `plan-value-dfe0-demo-health-detects-blank-canvas`: delivered (site/integration/demo-health.test.js:62)\n  - `plan-value-dfe0-demo-health-detects-object`: delivered (site/integration/demo-health.test.js:93)\n  - `plan-value-dfe0-demos-without-ready-signal`: partly (site/integration/demo-health.test.js:318) — Test demos_without_ready_signal checks a static committed demo-health.json and sweeps only 1 demo (acoustics) with allowSoftware: true instead of a full 78-demo real-GPU sweep; justified because this Linux container lacks a hardware GPU (only SwiftShader) while SwiftShader refusal (site/integration/demo-health.test.js:347), live ready check, and runner (scripts/browser-bench/demo-health.js:351) were built.\n  - `plan-value-dfe0-demo-interaction-frame-ms-p95`: partly (scripts/browser-bench/demo-health-metrics.js:12) — Implements the 33 ms advisory threshold, worst p95 tracking, and advisory classification in demo-health-metrics.js:12,80-89,222-227 plus rAF/interaction probing in demo-health-probe.js:9-60,154-224, but no real-GPU measurement or demo_interaction_frame_ms_p95_max test is present; justified because measuring real-GPU interaction frame p95 across 78 demos requires a hardware GPU this container lacks (SwiftShader only) and the threshold/classification/probe plumbing that can be done here was built.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during.md\t.codeyam/plans/completed/perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/build_site.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/build_site_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_manifest.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/args.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/probe.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ants/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/bioelectric/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/bioelectric/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/chemistry/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ciphers/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ciphers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/lab.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/colour/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/epidemics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/epidemics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flames/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hemodynamics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hemodynamics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/learn/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/learn/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/neurons/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/neurons/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/patterns/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/perception/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/perception/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rhythms/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rhythms/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sandbox/sandbox.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/signals/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/signals/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/tides/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/turbid/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/turbid/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_templates_demo.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/renderdemohealth.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-demo-health-broken-readout.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-real-gpu-demo-health.json",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-metrics.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-probe.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/demo-health.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health-data.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health-row.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health-section.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health-section.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health-table.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/demo-health.json",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/demo-health-all-healthy.json",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/demo-health-broken-readout.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 21,
+    "dependencyGraph": 29
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - Demo Health Broken Readout",
+      "screenshotPath": "engine-status-demo-health-broken-readout--desktop.png"
+    },
+    {
+      "name": "Engine Status - Real-GPU Demo Health",
+      "screenshotPath": "engine-status-real-gpu-demo-health--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3114,
+    "passed": 3022,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 85,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3029,
+        "passed": 3022
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

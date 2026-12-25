@@ -21,10 +21,15 @@
 //! - **Scuffs** wear paths along a polyline (e.g. walking trails across
 //!   floorboards), dulling finish and breaking up anisotropy.
 
-use simbiguity_math::float;
+use simbiguity_math::{clamp_f64, float};
 
 use crate::noise::Noise;
 use crate::{mix3, scale3, smoothstep};
+
+pub use crate::lived_in::{
+    blue_wool_jnf_mlux_h, light_dose_mlux_h, sun_fade, tarnish, traffic_suppression, vertex_wear,
+    LivedIn, VertexWearGeometry, WearFamily,
+};
 
 /// The ambient environment in which an object ages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -127,6 +132,7 @@ pub fn corrosion_depth_um(age_years: f64, env: Environment) -> f64 {
 ///
 /// Downward-facing and vertical surfaces (`normal[1] <= 0.0`) always return
 /// exact `0.0`.
+#[inline(never)]
 pub fn dust(
     normal: [f64; 3],
     ao: f64,
@@ -147,17 +153,18 @@ pub fn dust(
     // Dust settles heavily on horizontal shelves (up ≈ 1) and slips off steep slopes.
     let slope_factor = up * up;
     // Sheltered areas (lower AO) hold dust more readily than exposed wind-swept tops.
-    let shelter = 0.55 + 0.45 * (1.0 - ao.clamp(0.0, 1.0));
+    let shelter = 0.55 + 0.45 * (1.0 - clamp_f64(ao, 0.0, 1.0));
     let thickness = dust_thickness_um(age_years, env);
     // Optically opaque dust coverage saturates around ~180 µm.
     let age_cover = 1.0 - float::exp(-thickness / 120.0);
     let patch = 0.65 + 0.35 * (noise.fbm(u, v, 4, 4, 3, 0.5) * 0.5 + 0.5);
-    (slope_factor * shelter * age_cover * patch).clamp(0.0, 1.0)
+    clamp_f64(slope_factor * shelter * age_cover * patch, 0.0, 1.0)
 }
 
 /// Edge-wear mask (`0..=1`) driven by convex mesh mean curvature
 /// (`curvature > 0`, m⁻¹), `age_years`, `handling` (`0..=1`), and tileable
 /// noise at `(u, v)`. Flat or concave surfaces (`curvature <= 0`) return `0.0`.
+#[inline(never)]
 pub fn edge_wear(
     curvature: f64,
     age_years: f64,
@@ -175,12 +182,12 @@ pub fn edge_wear(
     {
         return 0.0;
     }
-    let h = handling.clamp(0.0, 1.0);
+    let h = clamp_f64(handling, 0.0, 1.0);
     let age_factor = 1.0 - float::exp(-age_years * (0.04 + 0.08 * h));
     // Curvature of 2 m⁻¹ (0.5 m radius) begins wearing; sharp 15+ m⁻¹ edges wear fastest.
     let curv_factor = smoothstep(0.5, 14.0, curvature);
     let breakup = 0.55 + 0.45 * (noise.fbm(u, v, 5, 5, 3, 0.5) * 0.5 + 0.5);
-    (curv_factor * age_factor * h * breakup * 1.35).clamp(0.0, 1.0)
+    clamp_f64(curv_factor * age_factor * h * breakup * 1.35, 0.0, 1.0)
 }
 
 /// Rust-spread mask (`0..=1`) driven by mesh curvature (`< 0` marks concave
@@ -206,31 +213,37 @@ pub fn rust_spread(
     // ~250 µm of iron oxide produces heavy surface coverage; C1 at 50 yr is ~7.7 µm.
     let base_drive = 1.0 - float::exp(-depth_um / 220.0);
     let crevice = smoothstep(0.0, 10.0, (-curvature).max(0.0));
-    let cavity = 1.0 - ao.clamp(0.0, 1.0);
+    let cavity = 1.0 - clamp_f64(ao, 0.0, 1.0);
     let bias = 0.40 * crevice + 0.35 * cavity;
     let front = noise.warped(u, v, 4, 4, 3, 0.55, 0.35) * 0.5 + 0.5;
-    let threshold = (0.88 - 0.82 * base_drive - 0.30 * bias).clamp(0.04, 0.96);
+    let threshold = clamp_f64(0.88 - 0.82 * base_drive - 0.30 * bias, 0.04, 0.96);
     let mask = smoothstep(threshold - 0.14, threshold + 0.14, front);
-    (mask
-        * (0.20 + 0.80 * base_drive).min(1.0)
-        * smoothstep(0.0, 12.0, depth_um + 4.0 * bias * depth_um))
-    .clamp(0.0, 1.0)
+    clamp_f64(
+        mask * (0.20 + 0.80 * base_drive).min(1.0)
+            * smoothstep(0.0, 12.0, depth_um + 4.0 * bias * depth_um),
+        0.0,
+        1.0,
+    )
 }
 
 /// Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)`
 /// proportional to `handling` (`0..=1`).
+#[inline(never)]
 pub fn fingerprints(handling: f64, noise: &Noise, u: f64, v: f64) -> f64 {
     if handling <= 0.0 || !handling.is_finite() {
         return 0.0;
     }
-    let h = handling.clamp(0.0, 1.0);
+    let h = clamp_f64(handling, 0.0, 1.0);
     // Clustered elliptical oil smudges with subtle concentric ridge modulation.
     let blotch = noise.fbm(u, v, 6, 4, 3, 0.5) * 0.5 + 0.5;
     let print_area = smoothstep(0.56 - 0.20 * h, 0.78 - 0.12 * h, blotch);
+    if print_area <= 0.0 {
+        return 0.0;
+    }
     let ridge_field = noise.fbm(u, v, 24, 24, 2, 0.5);
     let ridges =
         0.5 + 0.5 * float::sin((u * 48.0 + v * 36.0 + 4.5 * ridge_field) * core::f64::consts::PI);
-    (print_area * (0.55 + 0.45 * ridges) * h).clamp(0.0, 1.0)
+    clamp_f64(print_area * (0.55 + 0.45 * ridges) * h, 0.0, 1.0)
 }
 
 /// Minimum squared distance from point `(px, py)` to line segment `a..b`.
@@ -244,7 +257,7 @@ fn dist_to_segment(px: f64, py: f64, a: [f64; 2], b: [f64; 2]) -> f64 {
         let dy = py - a[1];
         return float::sqrt(dx * dx + dy * dy);
     }
-    let t = (((px - a[0]) * abx + (py - a[1]) * aby) / len2).clamp(0.0, 1.0);
+    let t = clamp_f64(((px - a[0]) * abx + (py - a[1]) * aby) / len2, 0.0, 1.0);
     let dx = px - (a[0] + t * abx);
     let dy = py - (a[1] + t * aby);
     float::sqrt(dx * dx + dy * dy)
@@ -282,7 +295,7 @@ pub fn scuffs_along(
     let age_factor = 1.0 - float::exp(-age_years / 18.0);
     let scratches = noise.fbm(u, v, 8, 40, 3, 0.5) * 0.5 + 0.5;
     let wear = smoothstep(0.28, 0.78, scratches);
-    (corridor * age_factor * (0.35 + 0.65 * wear)).clamp(0.0, 1.0)
+    clamp_f64(corridor * age_factor * (0.35 + 0.65 * wear), 0.0, 1.0)
 }
 
 /// Full per-texel material state before or after weathering, including the
@@ -326,18 +339,22 @@ pub struct WearMasks {
 /// finish wears through on edges.
 pub fn apply_weathering(base: WearState, masks: WearMasks, bare_albedo: [f64; 3]) -> WearState {
     let mut s = base;
-    let edge = masks.edge_wear.clamp(0.0, 1.0);
-    let scuff = masks.scuffs.clamp(0.0, 1.0);
-    let fp = masks.fingerprints.clamp(0.0, 1.0);
-    let rust = masks.rust.clamp(0.0, 1.0);
-    let dust_m = masks.dust.clamp(0.0, 1.0);
+    let edge = clamp_f64(masks.edge_wear, 0.0, 1.0);
+    let scuff = clamp_f64(masks.scuffs, 0.0, 1.0);
+    let fp = clamp_f64(masks.fingerprints, 0.0, 1.0);
+    let rust = clamp_f64(masks.rust, 0.0, 1.0);
+    let dust_m = clamp_f64(masks.dust, 0.0, 1.0);
 
     // 1. Edge wear: strips clearcoat varnish, exposes paler bare substrate, raises roughness.
     if edge > 0.0 {
         s.albedo = mix3(s.albedo, bare_albedo, 0.72 * edge);
-        s.roughness = (s.roughness + (0.78 - s.roughness).max(0.0) * 0.65 * edge).clamp(0.04, 1.0);
+        s.roughness = clamp_f64(
+            s.roughness + (0.78 - s.roughness).max(0.0) * 0.65 * edge,
+            0.04,
+            1.0,
+        );
         s.clearcoat *= 1.0 - edge;
-        s.clearcoat_roughness = (s.clearcoat_roughness + 0.45 * edge).clamp(0.04, 1.0);
+        s.clearcoat_roughness = clamp_f64(s.clearcoat_roughness + 0.45 * edge, 0.04, 1.0);
         s.anisotropy *= 1.0 - 0.7 * edge;
         s.height -= 0.00018 * edge;
     }
@@ -345,7 +362,11 @@ pub fn apply_weathering(base: WearState, masks: WearMasks, bare_albedo: [f64; 3]
     // 2. Scuffs: dull finish, pale scratches, break up anisotropy and clearcoat.
     if scuff > 0.0 {
         s.albedo = mix3(s.albedo, scale3(bare_albedo, 1.08), 0.45 * scuff);
-        s.roughness = (s.roughness + (0.85 - s.roughness).max(0.0) * 0.55 * scuff).clamp(0.04, 1.0);
+        s.roughness = clamp_f64(
+            s.roughness + (0.85 - s.roughness).max(0.0) * 0.55 * scuff,
+            0.04,
+            1.0,
+        );
         s.clearcoat *= 1.0 - 0.85 * scuff;
         s.anisotropy *= 1.0 - 0.80 * scuff;
         s.height -= 0.00010 * scuff;
@@ -354,9 +375,13 @@ pub fn apply_weathering(base: WearState, masks: WearMasks, bare_albedo: [f64; 3]
     // 3. Fingerprints: skin-oil smudges push smooth surfaces toward semi-matte roughness.
     if fp > 0.0 {
         let target_r = 0.44;
-        s.roughness = (s.roughness + (target_r - s.roughness) * 0.75 * fp).clamp(0.04, 1.0);
+        s.roughness = clamp_f64(
+            s.roughness + (target_r - s.roughness) * 0.75 * fp,
+            0.04,
+            1.0,
+        );
         s.albedo = scale3(s.albedo, 1.0 - 0.14 * fp * s.metallic);
-        s.clearcoat_roughness = (s.clearcoat_roughness + 0.25 * fp).clamp(0.04, 1.0);
+        s.clearcoat_roughness = clamp_f64(s.clearcoat_roughness + 0.25 * fp, 0.04, 1.0);
         s.anisotropy *= 1.0 - 0.50 * fp;
     }
 
@@ -365,7 +390,7 @@ pub fn apply_weathering(base: WearState, masks: WearMasks, bare_albedo: [f64; 3]
         let rust_col = mix3([0.36, 0.105, 0.026], [0.52, 0.19, 0.042], rust * 0.5);
         s.albedo = mix3(s.albedo, rust_col, rust);
         s.metallic *= 1.0 - rust;
-        s.roughness = (s.roughness + (0.91 - s.roughness) * rust).clamp(0.04, 1.0);
+        s.roughness = clamp_f64(s.roughness + (0.91 - s.roughness) * rust, 0.04, 1.0);
         s.clearcoat *= 1.0 - rust;
         s.anisotropy *= 1.0 - rust;
         s.height += 0.00055 * rust;
@@ -375,7 +400,7 @@ pub fn apply_weathering(base: WearState, masks: WearMasks, bare_albedo: [f64; 3]
     if dust_m > 0.0 {
         let dust_col = [0.56, 0.53, 0.47];
         s.albedo = mix3(s.albedo, dust_col, 0.82 * dust_m);
-        s.roughness = (s.roughness + (0.96 - s.roughness) * dust_m).clamp(0.04, 1.0);
+        s.roughness = clamp_f64(s.roughness + (0.96 - s.roughness) * dust_m, 0.04, 1.0);
         s.metallic *= 1.0 - 0.85 * dust_m;
         s.clearcoat *= 1.0 - 0.90 * dust_m;
         s.anisotropy *= 1.0 - 0.90 * dust_m;

@@ -119,6 +119,24 @@ impl Spectrum {
         Spectrum::new(tables::D65)
     }
 
+    /// CIE standard illuminant D50: horizon daylight used for graphic arts
+    /// and ICC profile connection spaces, constructed from the CIE 15:2004
+    /// daylight basis functions `S₀`, `S₁`, `S₂` at correlated colour
+    /// temperature 5003 K (scaled to 100 at 560 nm).
+    pub fn d50() -> Spectrum {
+        let t = 5003.0_f64;
+        let x_d = -4.6070e9 / (t * t * t) + 2.9678e6 / (t * t) + 0.09911e3 / t + 0.244063;
+        let y_d = -3.000 * x_d * x_d + 2.870 * x_d - 0.275;
+        let m = 0.0241 + 0.2562 * x_d - 0.7341 * y_d;
+        let m1 = (-1.3515 - 1.7703 * x_d + 5.9114 * y_d) / m;
+        let m2 = (0.0300 - 31.4424 * x_d + 30.0717 * y_d) / m;
+        let mut values = [0.0; SAMPLES];
+        for (i, v) in values.iter_mut().enumerate() {
+            *v = tables::DAYLIGHT_S0[i] + m1 * tables::DAYLIGHT_S1[i] + m2 * tables::DAYLIGHT_S2[i];
+        }
+        Spectrum { values }
+    }
+
     /// CIE standard illuminant A: a gas-filled tungsten bulb. It is
     /// *defined* as Planck's law at 2848 K with the 1931 constant
     /// [`C2_ILLUMINANT_A`] (equivalent to 2856 K today), scaled to 100 at

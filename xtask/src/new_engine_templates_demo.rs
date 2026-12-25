@@ -67,6 +67,8 @@ const SITE_DEMO_INDEX_HTML: &str = r#"<!doctype html>
         overflow-x: auto;
       }
     </style>
+    <!-- simbiguity:preload:begin -->
+    <!-- simbiguity:preload:end -->
   </head>
   <body>
     <main>
@@ -80,6 +82,7 @@ const SITE_DEMO_INDEX_HTML: &str = r#"<!doctype html>
       <pre id="readout">Loading WebAssembly bridge…</pre>
     </main>
     <script type="module" src="./demo.js"></script>
+    <script type="module" src="../../js/sw-register.js"></script>
   </body>
 </html>
 "#;
@@ -87,6 +90,7 @@ const SITE_DEMO_INDEX_HTML: &str = r#"<!doctype html>
 const SITE_DEMO_JS: &str = r##"// demo.js — minimal 2D readout page for the {{title}} starter engine.
 
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { load{{Name}} } from "../../js/engines/{{name}}.js";
 
 async function main() {
@@ -142,6 +146,7 @@ async function main() {
 
   sim.step(10);
   draw();
+  markReadyAfterFirstFrame();
 }
 
 boot(main);
@@ -159,4 +164,7 @@ manifest_order = {{manifest_order}}
 manifest_title = "{{title}}"
 capabilities = ["{{name}}.starter.particle"]
 description = "{{blurb}}"
+
+[interaction]
+kind = "click:#step-btn"
 "#;

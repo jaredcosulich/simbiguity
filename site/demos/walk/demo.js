@@ -1,19 +1,139 @@
 import { boot } from "../../js/boot.js";
+import {
+  bindRecheckTierButton,
+  effectiveDprForTier,
+  resolveDeviceTier,
+  shouldShowTouchControls,
+} from "../../js/device-tier.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadWalk } from "../../js/engines/walk.js";
+import { glFenceDone } from "../../js/gl-pace.js";
+import { createInputLatencyTracker, publishLatencyProbe } from "../../js/input-latency.js";
+import { bindTouchWalk } from "../../js/touch-walk.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";
-import { bindLook } from "./look.js";
+import { bindLook, LOOK_DEG_PER_PX } from "./look.js";
 import { readoutTexts, writeReadouts } from "./readouts.js";
 import { applyWalkState, createWalkLoop } from "./runner.js";
+import { bindWalkSound } from "./sound.js";
 import { hashFromState, PLACES, stateFromHash } from "./state.js";
+
+function reportWalkGpuDone(exec, latencyTracker, token) {
+  if (!token || token.inputs.length === 0) return;
+  if (typeof exec.device?.queue?.onSubmittedWorkDone === "function") {
+    exec.device.queue.onSubmittedWorkDone().then(
+      () => latencyTracker.gpuDone(token, performance.now()),
+      () => {},
+    );
+    return;
+  }
+  if (exec.gl) {
+    glFenceDone(exec.gl, (tDone) => latencyTracker.gpuDone(token, tDone));
+    return;
+  }
+  latencyTracker.gpuDone(token, performance.now());
+}
+
+function wireWalkControls({
+  canvas,
+  walk,
+  loop,
+  held,
+  touchMove,
+  tierInfo,
+  wetInput,
+  setWet,
+  apply,
+  draw,
+  latencyTracker,
+}) {
+  wetInput.addEventListener("input", () => { setWet(Number(wetInput.value) / 100); loop.markDirty(); });
+  document.getElementById("push").addEventListener("click", () => { walk.push(); loop.markDirty(); canvas.focus(); });
+
+  canvas.tabIndex = 0;
+  canvas.addEventListener("keydown", (e) => {
+    if (e.code === PUSH_KEY) {
+      e.preventDefault();
+      latencyTracker.noteInput(e);
+      if (!e.repeat) { walk.push(); loop.markDirty(); }
+      return;
+    }
+    if (!isWalkKey(e.code)) return;
+    e.preventDefault();
+    latencyTracker.noteInput(e);
+    held.add(e.code);
+    loop.markUserMoved();
+  });
+  canvas.addEventListener("keyup", (e) => { held.delete(e.code); });
+  canvas.addEventListener("blur", () => { held.clear(); });
+
+  bindLook(
+    canvas,
+    (dYaw, dPitch) => { walk.look(dYaw, dPitch); loop.markUserMoved(); },
+    { onInput: (e) => latencyTracker.noteInput(e) },
+  );
+  bindTouchWalk(canvas, {
+    doc: document,
+    lookRadPerPx: LOOK_DEG_PER_PX,
+    visible: shouldShowTouchControls(tierInfo, window),
+    onMove: (forward, strafe) => {
+      touchMove.forward = forward;
+      touchMove.strafe = strafe;
+      if (forward !== 0 || strafe !== 0) loop.markUserMoved();
+    },
+    onLook: (dYaw, dPitch) => {
+      walk.look(dYaw, dPitch);
+      loop.markUserMoved();
+    },
+  });
+  bindRecheckTierButton(document, { win: window });
+
+  fillPlaces(document, document.getElementById("places"), PLACES, (place) => {
+    apply({ at: place.at, walk: 0, steps: 0 });
+    history.replaceState(null, "", placeHash(place));
+    loop.setAuto({ forward: place.walk, steps: place.steps });
+    canvas.focus();
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    loop.resetAuto();
+    apply(stateFromHash(""));
+    history.replaceState(null, "", location.pathname + location.search);
+    canvas.focus();
+  });
+
+  return createDemoTourController({
+    tourUrl: new URL("./tour.json", import.meta.url),
+    button: document.getElementById("tour"),
+    cancelTarget: window,
+    doc: document,
+    search: location.search,
+    applyPose: ([x, y, z, yawDeg, pitchDeg]) => {
+      walk.setPose(x, y, z, yawDeg, pitchDeg);
+      walk.advance(0);
+    },
+    renderFrame: () => { draw(); },
+    onStart: () => {
+      loop.resetAuto();
+      loop.clearDirty();
+    },
+  });
+}
 
 async function main() {
   const canvas = document.getElementById("view");
-  const { Walk } = await loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url));
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  const [{ Walk }, exec] = await Promise.all([
+    loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
+  const tierInfo = await resolveDeviceTier({
+    exec,
+    doc: document,
+    search: location.search,
+    hash: location.hash,
   });
 
   const walk = new Walk();
@@ -30,18 +150,25 @@ async function main() {
   }
 
   const apply = (state) => applyWalkState(walk, state, setWet);
-  const pacer = new FramePacer();
+  const pacer = new FramePacer({
+    minScale: tierInfo.settings.minScale,
+    maxScale: tierInfo.settings.maxScale,
+  });
+  const latencyTracker = createInputLatencyTracker();
+  publishLatencyProbe(latencyTracker);
   const scaleEl = document.getElementById("r-scale");
 
   function draw(intervalMs = null) {
     const t0 = performance.now();
-    const dpr = window.devicePixelRatio * pacer.scale;
+    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
+    const token = latencyTracker.consume();
     exec.execute(walk.frame(w, h));
+    reportWalkGpuDone(exec, latencyTracker, token);
     const costMs = performance.now() - t0;
     pacer.frame(costMs, intervalMs, exec.lastGpuMs());
     writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
@@ -57,49 +184,30 @@ async function main() {
   }
 
   const held = new Set();
-  const loop = createWalkLoop({ walk, draw, remember, held });
-
-  wetInput.addEventListener("input", () => { setWet(Number(wetInput.value) / 100); loop.markDirty(); });
-  document.getElementById("push").addEventListener("click", () => { walk.push(); loop.markDirty(); canvas.focus(); });
-
-  canvas.tabIndex = 0;
-  canvas.addEventListener("keydown", (e) => {
-    if (e.code === PUSH_KEY) {
-      e.preventDefault();
-      if (!e.repeat) { walk.push(); loop.markDirty(); }
-      return;
-    }
-    if (!isWalkKey(e.code)) return;
-    e.preventDefault();
-    held.add(e.code);
-    loop.markUserMoved();
+  const touchMove = { forward: 0, strafe: 0 };
+  const { onSoundFrame } = bindWalkSound({ walk, doc: document, canvas });
+  const loop = createWalkLoop({
+    walk,
+    draw,
+    remember,
+    held,
+    getTouchVector: () => touchMove,
+    onSoundFrame,
+    onVsync: (ts) => latencyTracker.vsync(ts),
   });
-  canvas.addEventListener("keyup", (e) => { held.delete(e.code); });
-  canvas.addEventListener("blur", () => { held.clear(); });
-
-  bindLook(canvas, (dYaw, dPitch) => { walk.look(dYaw, dPitch); loop.markUserMoved(); });
-
-  fillPlaces(document, document.getElementById("places"), PLACES, (place) => {
-    apply({ at: place.at, walk: 0, steps: 0 });
-    history.replaceState(null, "", placeHash(place));
-    loop.setAuto({ forward: place.walk, steps: place.steps });
-    canvas.focus();
-  });
-  document.getElementById("reset").addEventListener("click", () => {
-    loop.resetAuto();
-    apply(stateFromHash(""));
-    history.replaceState(null, "", location.pathname + location.search);
-    canvas.focus();
+  const tourCtrl = wireWalkControls({
+    canvas, walk, loop, held, touchMove, tierInfo, wetInput, setWet, apply, draw, latencyTracker,
   });
 
   apply(stateFromHash(location.hash));
   draw();
   loop.clearDirty();
   document.body.dataset.ready = "true";
+  void tourCtrl.autoStartIfRequested();
   requestAnimationFrame(loop.tick);
 
   new ResizeObserver(() => {
-    const dpr = window.devicePixelRatio * pacer.scale;
+    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) loop.markDirty();
   }).observe(canvas);

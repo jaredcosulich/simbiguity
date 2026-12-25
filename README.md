@@ -150,14 +150,16 @@ double as the reference for how your own project can embed the engines.
   clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
   noon sun in June and December to see the seasons, or Tromsø for the polar night.
   Needs a browser that can render into floating-point images.
-- [Weather through the day](site/demos/weather/) — the same room with weather outside.
-  The new engine [`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of
-  cloud, rain, wind, temperature and humidity from one seed (or a script such as "a storm
-  at 9 pm"), using textbook relations: Kasten–Czeplak cloud dimming, the Magnus dew point,
-  the wind-chill index and Gunn–Kinzer raindrop speeds. The renderer wets the outdoor
-  stone and runs drops down the glass from the rain rate alone
-  ([`crates/simbiguity-render/src/rain.rs`](crates/simbiguity-render/src/rain.rs)), and a
-  cloth curtain from `simbiguity-physics` billows in the gusts. Needs a browser that can
+- [Weather through the day](site/demos/weather/) — the same room with weather outside, now one coupled world where independent engines are
+  coupled by a fixed schedule ([`weather_coupling.rs`](crates/simbiguity-render-wasm/src/weather_coupling.rs)).
+  [`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of cloud, rain, wind,
+  temperature, humidity and nocturnal dew (`NightSurface`) from one seed or a script
+  (including an afternoon shower), using Kasten–Czeplak cloud dimming, the Magnus dew point,
+  the wind-chill index and Gunn–Kinzer raindrop speeds. On the same 5-minute day clock,
+  `simbiguity-moisture` soaks the sandstone sill during rain and dries it over the following
+  hours by the Magnus–Tetens evaporation flux; on the 60 Hz real-time lockstep clock, a
+  travelling `simbiguity-plants` wind field bends the garden grass outside the window moments
+  before the same gust lifts the `simbiguity-physics` linen curtain. Needs a browser that can
   render into floating-point images.
 - [Light in the air](site/demos/air/) — sun through a dusty window, a desk lamp in a
   smoky study and fog down a long hallway. Each pixel's line of sight is marched through
@@ -203,6 +205,12 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)). Walk
   the hills in first person or fly high to inspect the crack-free rings. Needs a browser
   that can render into floating-point images.
+- [One walkable world](site/demos/world/) — step out of a furnished cottage built from the prop kit onto a 4 km geometry-clipmap
+  landscape under one live sun ([`crates/simbiguity-render-wasm/src/world.rs`](crates/simbiguity-render-wasm/src/world.rs)).
+  Exterior portals cull the outdoor terrain and boulders when the front door is shut and
+  hide the cottage interior when you walk away, while a single eye auto-exposure adapts
+  smoothly across the threshold and outer rings, boulders, watershed fields and scanned
+  textures stream in without dropping a frame.
 - [Flocks and schools: emergence of collective motion](site/demos/flocks/) — five thousand
   starlings wheeling at dusk under `simbiguity-weather` wind while a steerable falcon drives
   flash-expansion waves, a school of sardines parting around a predator and reef boulders,

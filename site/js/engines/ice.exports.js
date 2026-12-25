@@ -16,6 +16,8 @@ export const EXPORTS = Object.freeze([
   "ice_mesh_count",
   "ice_mesh_indices_len",
   "ice_mesh_indices_ptr",
+  "ice_mesh_skin_len",
+  "ice_mesh_skin_ptr",
   "ice_mesh_surface_len",
   "ice_mesh_surface_ptr",
   "ice_mesh_version",

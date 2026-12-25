@@ -41,7 +41,9 @@ export function isScorecardData(data) {
     data.axes.usability !== null &&
     typeof data.axes.usability === "object" &&
     data.axes.realism !== null &&
-    typeof data.axes.realism === "object"
+    typeof data.axes.realism === "object" &&
+    (data.axes.picture === undefined ||
+      (data.axes.picture !== null && typeof data.axes.picture === "object"))
   );
 }
 
@@ -117,6 +119,21 @@ export function fmtRung(slug) {
   return RUNG_LABELS[slug] || slug || "—";
 }
 
+/** Formats a dimensionless ratio (e.g. sharpness walking ÷ still) to 2 decimal places or an em-dash. */
+export function fmtRatio(v) {
+  return typeof v === "number" && Number.isFinite(v) ? v.toFixed(2) : "—";
+}
+
+/** Formats a `[0, 1]` fraction as a percentage to 2 decimal places or an em-dash. */
+export function fmtPercent(v) {
+  return typeof v === "number" && Number.isFinite(v) ? `${(v * 100).toFixed(2)}%` : "—";
+}
+
+/** Formats an integer count or an em-dash. */
+export function fmtCount(v) {
+  return typeof v === "number" && Number.isFinite(v) ? String(Math.round(v)) : "—";
+}
+
 /** Builds the metadata summary tokens shown in the scorecard header bar. */
 export function buildScorecardMetaParts(joined) {
   const vp = joined.config?.viewport;
@@ -190,5 +207,46 @@ export function buildRealismCardModel(real) {
       ["Source", real.source === "realism-board" ? "Realism board (same commit)" : "Realism floor"],
     ],
     note: real.note,
+  };
+}
+
+/** Builds the Picture axis card view model. */
+export function buildPictureCardModel(picture) {
+  const black = picture?.blackFrameCount;
+  const frozen = picture?.frozenFrameCount;
+  const errors = picture?.uncapturedErrorCount;
+  const ratio = picture?.sharpnessRatio;
+  const speckle = picture?.maxSpeckleFraction;
+  const issues = [];
+  if (Number.isFinite(black) && black > 0) issues.push(`${Math.round(black)} black`);
+  if (Number.isFinite(frozen) && frozen > 0) issues.push(`${Math.round(frozen)} frozen`);
+  if (Number.isFinite(errors) && errors > 0) issues.push(`${Math.round(errors)} GPU err`);
+  const headline =
+    issues.length > 0
+      ? issues.join(" · ")
+      : Number.isFinite(ratio)
+        ? `Sharpness ${fmtRatio(ratio)} · 0 black`
+        : "Pending GPU walk";
+  return {
+    title: "Picture",
+    status: picture?.status ?? "advisory",
+    headline,
+    rows: [
+      ["Black (<5% lum)", `${fmtCount(black)} (target ${fmtCount(picture?.targetBlackFrames ?? 0)})`],
+      ["Frozen (moving)", `${fmtCount(frozen)} (target ${fmtCount(picture?.targetFrozenFrames ?? 0)})`],
+      [
+        "Sharpness ratio",
+        `${fmtRatio(ratio)} (target ≥ ${fmtRatio(picture?.targetMinSharpnessRatio ?? 0.5)})`,
+      ],
+      [
+        "Speckle (>4× med)",
+        `${fmtPercent(speckle)} (target ≤ ${fmtPercent(picture?.targetMaxSpeckleFraction ?? 0.01)})`,
+      ],
+      [
+        "WebGPU errors",
+        `${fmtCount(errors)} (target ${fmtCount(picture?.targetUncapturedErrors ?? 0)})`,
+      ],
+    ],
+    note: picture?.note ?? null,
   };
 }

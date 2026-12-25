@@ -62,8 +62,11 @@ export function createWalkLoop({
   draw,
   remember,
   held,
+  getTouchVector = null,
+  onSoundFrame = null,
   raf = (fn) => requestAnimationFrame(fn),
   yieldFrame = (fn) => setTimeout(() => requestAnimationFrame(fn), 16),
+  onVsync = null,
 }) {
   let dirty = true;
   let auto = NO_AUTO;
@@ -73,29 +76,37 @@ export function createWalkLoop({
   let lastDrawnEv = NaN;
 
   function tick(now) {
+    onVsync?.(now);
     const intervalMs = last ? now - last : null;
     const dt = last ? Math.min(0.1, intervalMs / 1000) : STEP;
     const exposureDt = last ? Math.min(5.0, Math.max(0, intervalMs / 1000)) : STEP;
     last = now;
     const readouts = walk.readouts();
-    const active = dirty || held.size > 0 || auto.steps > 0 || isWalkMoving(readouts);
+    const touch = getTouchVector ? getTouchVector() : null;
+    const touchMoving = Boolean(touch && (touch.forward !== 0 || touch.strafe !== 0));
+    const active = dirty || held.size > 0 || touchMoving || auto.steps > 0 || isWalkMoving(readouts);
     let costMs = 0;
     if (active) {
-      const intent = frameIntent(held, auto);
+      const intent = frameIntent(held, auto, touch);
       if (intent.turn) walk.look(intent.turn * dt, 0);
       walk.setInput(intent.forward, intent.strafe);
       auto = afterSteps(intent.auto, walk.advance(dt));
       costMs = draw(intervalMs);
-      lastDrawnEv = walk.readouts().ev100;
+      const after = walk.readouts();
+      lastDrawnEv = after.ev100;
+      onSoundFrame?.(after, dt);
       dirty = false;
-    } else if (exposureDt > 0 && typeof walk.stepExposure === "function") {
-      walk.stepExposure(exposureDt);
-      const afterEv = walk.readouts().ev100;
-      if (Number.isFinite(afterEv)) {
-        if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;
-        if (Math.abs(afterEv - lastDrawnEv) >= 0.02) {
-          costMs = draw(intervalMs);
-          lastDrawnEv = afterEv;
+    } else {
+      onSoundFrame?.(readouts, dt);
+      if (exposureDt > 0 && typeof walk.stepExposure === "function") {
+        walk.stepExposure(exposureDt);
+        const afterEv = walk.readouts().ev100;
+        if (Number.isFinite(afterEv)) {
+          if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;
+          if (Math.abs(afterEv - lastDrawnEv) >= 0.02) {
+            costMs = draw(intervalMs);
+            lastDrawnEv = afterEv;
+          }
         }
       }
     }

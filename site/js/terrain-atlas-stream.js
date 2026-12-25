@@ -99,10 +99,30 @@ export async function streamTerrainScannedAtlas(exec, {
     exec.uploadTexture(albedoId, atlas.width, atlas.height, atlas.albedo, true);
     exec.uploadTexture(surfaceId, atlas.width, atlas.height, atlas.surface, false);
     exec.uploadTexture(detailId, atlas.detail.width, atlas.detail.height, atlas.detail.data, false);
+    if (!exec._scannedTerrainAtlasIds) exec._scannedTerrainAtlasIds = new Set();
+    exec._scannedTerrainAtlasIds.add(albedoId);
+    exec._scannedTerrainAtlasIds.add(surfaceId);
+    exec._scannedTerrainAtlasIds.add(detailId);
     if (onUpgrade) onUpgrade(atlas);
     return atlas;
   } catch {
     // Offline or test-stub environment: keep Rust's deterministic procedural atlas.
     return null;
   }
+}
+
+/**
+ * Uploads scene textures owned by a WASM demo while preserving any GPU slots
+ * already upgraded to streamed CC0 scanned terrain materials.
+ * Returns the array of uploaded texture IDs.
+ */
+export function uploadSceneTexturesPreservingAtlas(sim, exec) {
+  const locked = exec?._scannedTerrainAtlasIds;
+  const uploadedIds = [];
+  for (const t of sim.textures()) {
+    if (locked?.has(t.id)) continue;
+    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+    uploadedIds.push(t.id);
+  }
+  return uploadedIds;
 }

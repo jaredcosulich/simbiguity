@@ -1,14 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Sandbox Circuit Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Sandbox — simbiguity</title>
   <style>
-    body { font-family: sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 20%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --accent: #1d6fe2;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 76rem; margin: 1.5rem auto; padding: 0 1.5rem; line-height: 1.5; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; margin: 0 0 0.25rem; }
+    h1 { margin: 0.2rem 0 0.35rem; }
+    .lede { margin: 0 0 1rem; color: var(--muted); max-width: 56rem; }
+    button, input {
+      font: inherit;
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.45rem;
+      border: 1px solid var(--line);
+      background: Canvas;
+      color: CanvasText;
+    }
+    button { cursor: pointer; }
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line) !important;
+      border-radius: 0.75rem !important;
+    }
+    .palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    .palette-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+    .inspector-rows { display: grid; gap: 0.4rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .inspector-rows label { display: grid; gap: 0.2rem; color: var(--muted); }
   </style>
+  <!-- simbiguity:preload:begin -->
+  <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_circuits_view_wasm.wasm"],"executor":"webgl2","shaders":["mesh.vert","unlit.frag","lit.frag","glow.frag","instanced.vert","instanced.frag","pbr.frag","fullscreen.vert","bloom_down.frag","bloom_up.frag","composite.frag","depth.frag","taa.frag","air.frag","air_apply.frag","motes.frag","volume.frag","gtao.frag","ssr.frag","transmission.frag","sss.frag","clouds.frag","cloud_apply.frag","cloud_shadow.frag","terrain.vert","instanced_xform.vert","impostor.vert","impostor.frag","grass.vert","grass.frag","ocean.vert","water.frag","dof.frag","motion_blur.frag","velocity.frag","instanced_depth.vert","mesh_skinned.vert","glare.frag","air_inject.frag","air_integrate.frag"]}</script>
+  <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
+  <link rel=modulepreload href=sandbox.js><link rel=modulepreload href=../../js/boot.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=board-controller.js><link rel=modulepreload href=components/app.js><link rel=modulepreload href=parts.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=components/board-area.js><link rel=modulepreload href=components/sidebar.js><link rel=modulepreload href=components/toolbar.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/circuits-view.js><link rel=modulepreload href=../../js/gl-pace.js><link rel=modulepreload href=../../js/webgl2-executor.js><link rel=modulepreload href=components/canvas.js><link rel=modulepreload href=components/inspector.js><link rel=modulepreload href=components/issues.js><link rel=modulepreload href=components/oscilloscope.js><link rel=modulepreload href=components/palette.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/circuits-view.exports.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/gl-bindings.js><link rel=modulepreload href=../../js/gl-ops.js><link rel=modulepreload href=../../js/gl-setup.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/simbiguity-render.js><link rel=modulepreload href=../../js/webgl2-dispatch.js><link rel=modulepreload href=../../js/webgl2-executor-methods.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-readback.js><link rel=modulepreload href=../../js/gl-streamed-texture.js><link rel=modulepreload href=../../js/gl-uniform-cache.js><link rel=modulepreload href=../../js/simbiguity.js><link rel=modulepreload href=../../js/webgl2-programs.js><link rel=modulepreload href=../../js/webgl2-word-dispatch.js>
+  <!-- simbiguity:preload:end -->
 </head>
 <body>
   <sandbox-app></sandbox-app>
   <script type="module" src="sandbox.js"></script>
+  <script type="module" src="../../js/sw-register.js"></script>
 </body>
 </html>

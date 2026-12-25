@@ -5,6 +5,7 @@ use simbiguity_core::Fingerprint;
 
 use crate::camera::CameraView;
 use crate::materials::MaterialsView;
+use crate::world::WorldView;
 
 #[inline(never)]
 fn mix_words(fp: &mut Fingerprint, words: &[u32]) {
@@ -58,16 +59,34 @@ fn fingerprint_camera(v: &CameraView) -> u64 {
 pub(crate) fn fingerprint(h: u32) -> u64 {
     let fp = crate::materials::fingerprint_with(h, fingerprint_materials);
     if fp != 0 {
-        fp
-    } else {
-        crate::camera::fingerprint_with(h, fingerprint_camera)
+        return fp;
     }
+    let fp = crate::camera::fingerprint_with(h, fingerprint_camera);
+    if fp != 0 {
+        return fp;
+    }
+    crate::world::fingerprint_with(h, WorldView::fingerprint)
 }
 
-/// Encodes a deterministic `64 × 64` materials scene frame after `steps`
-/// camera orbit increments and hashes the readouts, draw commands, and
-/// primary mesh vertices.
+/// Encodes a deterministic `64 × 64` scene frame after `steps` steps and
+/// hashes the readouts and draw commands. `scenario == 2` exercises the
+/// unified walkable world (`WorldView`).
 pub(crate) fn probe(scenario: u32, seed: u32, steps: u32) -> u64 {
+    if scenario == 2 {
+        let hour = 12.0 + f64::from(seed % 5) * 0.5;
+        let mut view = WorldView::new(seed, hour);
+        let _ = view.stream_step(f64::INFINITY);
+        for _ in 0..steps.min(256) {
+            view.step(1.0, 0.0, 1.0 / 60.0);
+        }
+        let _ = view.encode(64, 64);
+        let mut fp = Fingerprint::new();
+        fp.u32(scenario)
+            .u32(seed)
+            .u32(steps)
+            .u64(view.fingerprint());
+        return fp.finish();
+    }
     let lights = if scenario & 1 == 0 { 1 } else { 4 };
     let distance = 1.0 + f64::from(seed % 5) * 0.25;
     let mut view = MaterialsView::new(distance, lights);

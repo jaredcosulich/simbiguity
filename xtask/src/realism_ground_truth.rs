@@ -5,8 +5,9 @@
 use std::fmt::Write as _;
 
 use simbiguity_reference::{
-    evaluate_colorchecker, evaluate_cornell_box, ColorCheckerReport, ColorCheckerRun,
-    CornellBoxReport, Illuminant,
+    evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014, evaluate_cornell_box,
+    evaluate_measured_brdf, measured_brdf_index_by_name, ColorCheckerReport, ColorCheckerRun,
+    CornellBoxReport, Illuminant, MeasuredBrdfReport, MEASURED_BRDF_COUNT,
 };
 
 use crate::realism_demos::{parse_samples_arg, DemoFloor};
@@ -33,13 +34,53 @@ pub fn evaluate_ground_truth_target(slug: &str) -> Option<f64> {
             let report = evaluate_colorchecker(Illuminant::D65, 16, 1);
             Some(report.pathtrace_spectral.mean_delta_e)
         }
-        _ => None,
+        "colorchecker-D50-xrite2014" => {
+            let report = evaluate_colorchecker_vs_xrite_2014(16, 1);
+            Some(report.pathtrace_vs_xrite_2014.mean_delta_e)
+        }
+        other => {
+            let mat_name = other.strip_prefix("measured-brdf-")?;
+            let idx = measured_brdf_index_by_name(mat_name)?;
+            Some(evaluate_measured_brdf(idx).delta_e_45_0)
+        }
     }
+}
+
+/// Evaluates a measured-gloss target slug (`measured-brdf-<name>`) and returns
+/// its full [`MeasuredBrdfReport`], or `None` for other slugs.
+pub fn evaluate_measured_brdf_target(slug: &str) -> Option<MeasuredBrdfReport> {
+    let mat_name = slug.strip_prefix("measured-brdf-")?;
+    let idx = measured_brdf_index_by_name(mat_name)?;
+    Some(evaluate_measured_brdf(idx))
 }
 
 /// Checks one `site/realism-floor.txt` entry if `slug` is a ground-truth
 /// calibration target, returning `None` for regular 3D demos.
 pub fn check_ground_truth_floor(slug: &str, floor: &DemoFloor) -> Option<Result<(), String>> {
+    if let Some(report) = evaluate_measured_brdf_target(slug) {
+        let mut errs = Vec::new();
+        if let Some(limit) = floor.max_log_rmse {
+            if report.log_rmse > limit {
+                errs.push(format!(
+                    "{slug}: log_rmse {:.4} exceeds floor {limit:.4}",
+                    report.log_rmse
+                ));
+            }
+        }
+        if let Some(limit) = floor.max_delta_e {
+            if report.delta_e_45_0 > limit {
+                errs.push(format!(
+                    "{slug}: deltaE {:.4} exceeds floor {limit:.4}",
+                    report.delta_e_45_0
+                ));
+            }
+        }
+        return Some(if errs.is_empty() {
+            Ok(())
+        } else {
+            Err(errs.join("\n"))
+        });
+    }
     let measured_de = evaluate_ground_truth_target(slug)?;
     if let Some(limit) = floor.max_delta_e {
         if measured_de > limit {
@@ -203,6 +244,36 @@ pub fn ground_truth_cmd(args: &[String]) -> Result<(), String> {
         print!("{}", format_colorchecker_report(&cc));
     }
 
+    let xrite = evaluate_colorchecker_vs_xrite_2014(16, 1);
+    println!();
+    println!("=== X-Rite ColorChecker Classic (post-Nov 2014, CIE D50) ===");
+    println!(
+        "  Path tracer (8-band vs X-Rite 2014): mean ΔE00={:.3}, max={:.3} ({}), Ohta-vs-X-Rite spread={:.3}",
+        xrite.pathtrace_vs_xrite_2014.mean_delta_e,
+        xrite.pathtrace_vs_xrite_2014.max_delta_e,
+        xrite.pathtrace_vs_xrite_2014.worst_patch,
+        xrite.ohta_vs_xrite_2014_spread,
+    );
+
+    println!();
+    println!("=== Measured Gloss (EPFL RGL isotropic BRDFs vs GGX) ===");
+    for i in 0..MEASURED_BRDF_COUNT {
+        let r = evaluate_measured_brdf(i);
+        println!(
+            "  {:<22} ({:<6}): log_rmse={:.4}, deltaE_45_0={:.3}, peak_err={:.1} deg, fit=(rgb=[{:.3},{:.3},{:.3}], rough={:.3}, metal={:.3})",
+            r.material_name,
+            r.category,
+            r.log_rmse,
+            r.delta_e_45_0,
+            r.peak_angle_error_deg,
+            r.fitted_base_color[0],
+            r.fitted_base_color[1],
+            r.fitted_base_color[2],
+            r.fitted_roughness,
+            r.fitted_metallic,
+        );
+    }
+
     Ok(())
 }
 
@@ -219,15 +290,28 @@ mod tests {
 
         let de_a = evaluate_ground_truth_target("colorchecker-A").expect("CIE A target");
         let de_d65 = evaluate_ground_truth_target("colorchecker-D65").expect("CIE D65 target");
+        let d50 = evaluate_ground_truth_target("colorchecker-D50-xrite2014").expect("D50");
+        let de_gloss = evaluate_ground_truth_target("measured-brdf-ilm-l3-37-dark-green")
+            .expect("measured gloss target");
         assert!(de_a > 0.0 && de_a <= 1.50, "unexpected CIE A ΔE00: {de_a}");
         assert!(
             de_d65 > 0.0 && de_d65 <= 1.50,
             "unexpected CIE D65 ΔE00: {de_d65}"
         );
+        assert!(
+            d50 > 0.0 && d50 <= 2.00,
+            "unexpected CIE D50 X-Rite ΔE00: {d50}"
+        );
+        assert!(
+            (0.0..=2.50).contains(&de_gloss),
+            "unexpected measured gloss ΔE00: {de_gloss}"
+        );
+        assert!(evaluate_measured_brdf_target("measured-brdf-laika-ceiling-paint").is_some());
+        assert!(evaluate_measured_brdf_target("colorchecker-A").is_none());
     }
 
     /// `check_ground_truth_floor` ignores regular 3D demos, passes when measured
-    /// ΔE₀₀ is within the floor, and reports a clear failure when exceeded.
+    /// ΔE₀₀ / `log_rmse` are within their floors, and reports clear failures when exceeded.
     #[test]
     fn check_ground_truth_floor_enforces_delta_e_ceiling() {
         let floor_ok = DemoFloor {
@@ -249,6 +333,27 @@ mod tests {
             .expect_err("tight floor must fail");
         assert!(err.contains("colorchecker-D65: deltaE"));
         assert!(err.contains("exceeds floor 0.0100"));
+
+        let brdf_ok = DemoFloor {
+            max_log_rmse: Some(0.20),
+            max_delta_e: Some(2.50),
+            ..DemoFloor::default()
+        };
+        assert!(matches!(
+            check_ground_truth_floor("measured-brdf-ilm-l3-37-dark-green", &brdf_ok),
+            Some(Ok(()))
+        ));
+
+        let brdf_tight = DemoFloor {
+            max_log_rmse: Some(0.01),
+            max_delta_e: Some(0.01),
+            ..DemoFloor::default()
+        };
+        let brdf_err = check_ground_truth_floor("measured-brdf-ilm-l3-37-dark-green", &brdf_tight)
+            .expect("brdf target")
+            .expect_err("tight brdf floor must fail");
+        assert!(brdf_err.contains("log_rmse"));
+        assert!(brdf_err.contains("deltaE"));
     }
 
     /// `format_cornell_report` and `format_colorchecker_report` include primary

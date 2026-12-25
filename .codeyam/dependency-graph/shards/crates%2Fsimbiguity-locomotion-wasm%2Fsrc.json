@@ -4,465 +4,186 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::arms",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::chest",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::croup",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_l",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_r",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::bind_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_bone_indices",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::head",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_sole_bind_points",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::inv_bind_transforms",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_count",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_lower_bones",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_upper_bones",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::live_local_transforms",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::mane",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::muzzle",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::neck",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::torso",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::nodes",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::palette_id",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::MeshId",
-        "crates/simbiguity-render/src/scene.rs::NodeId"
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
       ],
       "name": "AnimalRig"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::arms": {
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::bind_transforms": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes"
+        "crates/simbiguity-math/src/mat.rs::Mat4"
       ],
-      "name": "AnimalRig::arms"
+      "name": "AnimalRig::bind_transforms"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::chest": {
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_bone_indices": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::chest"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::croup": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::croup"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_l": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::ear_l"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_r": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::ear_r"
+      "imports": [],
+      "name": "AnimalRig::foot_bone_indices"
     },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_mesh": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
       ],
       "name": "AnimalRig::foot_mesh"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::head": {
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_sole_bind_points": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
-      "name": "AnimalRig::head"
+      "name": "AnimalRig::foot_sole_bind_points"
+    },
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::inv_bind_transforms": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "AnimalRig::inv_bind_transforms"
     },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_count": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [],
       "name": "AnimalRig::leg_count"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs": {
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_lower_bones": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
+      ],
+      "imports": [],
+      "name": "AnimalRig::leg_lower_bones"
+    },
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_upper_bones": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
+      ],
+      "imports": [],
+      "name": "AnimalRig::leg_upper_bones"
+    },
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::live_local_transforms": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes"
+        "crates/simbiguity-math/src/mat.rs::Mat4"
       ],
-      "name": "AnimalRig::legs"
+      "name": "AnimalRig::live_local_transforms"
     },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_len": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [],
       "name": "AnimalRig::lower_leg_len"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_mesh": {
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::nodes": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId"
+      ],
+      "name": "AnimalRig::nodes"
+    },
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::palette_id": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [
-        "crates/simbiguity-render/src/scene.rs::MeshId"
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
       ],
-      "name": "AnimalRig::lower_leg_mesh"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::mane": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::mane"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::muzzle": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::muzzle"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::neck": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::neck"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_lower": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::tail_lower"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_upper": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::tail_upper"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::torso": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "AnimalRig::torso"
+      "name": "AnimalRig::palette_id"
     },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_len": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human"
       ],
       "imports": [],
       "name": "AnimalRig::upper_leg_len"
     },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_mesh": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::MeshId"
-      ],
-      "name": "AnimalRig::upper_leg_mesh"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::arms",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_elbow",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_shoulder",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_elbow",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_shoulder",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_upper",
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_elbow": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::left_elbow"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_lower": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::left_lower"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_shoulder": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::left_shoulder"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_upper": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::left_upper"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_elbow": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::right_elbow"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_lower": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::right_lower"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_shoulder": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::right_shoulder"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_upper": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "ArmNodes::right_upper"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::hip_joint",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::knee_joint",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::foot",
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::foot",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::foot",
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes::foot"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::hip_joint": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes::hip_joint"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::knee_joint": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes::knee_joint"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::lower": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes::lower"
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::upper": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId"
-      ],
-      "name": "LegNodes::upper"
-    },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::accent",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::coat",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::dark",
@@ -475,9 +196,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
       ],
       "imports": [
@@ -489,9 +208,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
       ],
       "imports": [
@@ -503,9 +220,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
       ],
       "imports": [
@@ -516,14 +231,11 @@
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::foot": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
         "crates/simbiguity-render/src/scene.rs::Material"
       ],
       "name": "SpeciesMaterials::foot"
@@ -537,273 +249,90 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::bind_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::inv_bind_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::live_local_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::palette_id",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::invert_affine_mat4"
+      ],
+      "name": "build_animal_rig",
+      "namedMethods": [
+        "add_bone_palette",
+        "bind_pose_transforms",
+        "body_plan",
+        "clone",
+        "collect",
+        "identity",
+        "iter",
+        "len",
+        "map"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::bind_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_bone_indices",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_mesh",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_sole_bind_points",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::inv_bind_transforms",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_count",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::hip_joint",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::knee_joint",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::upper",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_lower_bones",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_upper_bones",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::live_local_transforms",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_len",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::nodes",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::palette_id",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_len",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::accent",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::coat",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::dark",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::foot",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_exact_capsule",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_foot_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
         "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
         "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId"
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
       ],
-      "name": "build_animal_rig",
+      "name": "build_skinned_human",
       "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "iter_mut",
-        "leg_count",
-        "sphere",
-        "take"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_exact_capsule": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_x_capsule"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "build_exact_capsule",
-      "namedMethods": [
-        "capsule",
-        "max",
-        "min"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_foot_mesh": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::shift_mesh",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "build_foot_mesh",
-      "namedMethods": [
-        "abs",
-        "bounds",
-        "new",
-        "rounded_cuboid"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::arms",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::chest",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::croup",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_l",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_r",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::head",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_count",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::mane",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::muzzle",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::neck",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::torso",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_elbow",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_shoulder",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::left_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_elbow",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_shoulder",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::ArmNodes::right_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::accent",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::coat",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::dark",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_exact_capsule",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::scale_mesh",
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::shift_mesh",
-        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::MeshId",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "build_human_upper_body",
-      "namedMethods": [
-        "add_mesh",
-        "add_node",
+        "accent",
+        "add_ellipsoid",
+        "add_loft",
+        "add_skinned_mesh",
+        "add_skinned_node",
+        "blend2",
+        "coat",
+        "dark",
+        "enumerate",
+        "finish",
+        "foot",
+        "iter",
         "leg_count",
         "new",
-        "rounded_cuboid",
-        "sphere"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::arms",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::chest",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::croup",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_l",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::ear_r",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::foot_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::head",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::leg_count",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::legs",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::lower_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::mane",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::muzzle",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::neck",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_lower",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::tail_upper",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::torso",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_len",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig::upper_leg_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::accent",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::coat",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::dark",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_exact_capsule",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_x_capsule",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::scale_mesh",
-        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::MeshId",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "build_quadruped_upper_body",
-      "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "leg_count",
-        "sphere"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_x_capsule": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_exact_capsule",
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "build_x_capsule",
-      "namedMethods": [
-        "chunks_exact_mut",
-        "has_surface"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::quat_from_unit_y": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::segment_transform"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "quat_from_unit_y",
-      "namedMethods": [
-        "cross",
-        "from_axis_angle",
-        "new",
-        "normalize"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::scale_mesh": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "scale_mesh",
-      "namedMethods": [
-        "chunks_exact_mut",
-        "max",
-        "sqrt"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::segment_transform": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_quadruped_upper_body"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::quat_from_unit_y",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "segment_transform",
-      "namedMethods": [
-        "normalize",
-        "rotation",
-        "translation"
+        "rigid",
+        "signum"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials": {
@@ -812,7 +341,6 @@
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::LegNodes::foot",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::accent",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials::coat",
@@ -1109,6 +637,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_count",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_indices_len",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_indices_ptr",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_len",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_ptr",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_surface_len",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_surface_ptr",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_version",
@@ -1607,6 +1137,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::one_dust_puff_per_touchdown",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_leg_segments_sit_on_engine_joints",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_preset_matches_2d_eval",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::trot_diagonal_hooves_land_together"
       ],
       "imports": [],
@@ -1629,12 +1160,12 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_preset_matches_2d_eval",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_segment_lengths_match_body_plan",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_stance_feet_touch_drawn_ground",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::trot_diagonal_hooves_land_together",
-        "xtask/src/realism_builders.rs::build_demo"
+        "xtask/src/realism_builders.rs::build_outdoor_demo"
       ],
       "imports": [
         "crates/simbiguity-anim/src/spring.rs::Spring",
-        "crates/simbiguity-anim/src/track.rs::Track",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
@@ -1645,7 +1176,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::active_puff_count",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::arm_swing_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::buf",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_y",
@@ -1657,7 +1187,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::commands_ptr",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::drawn_terrain_y",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::dust",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::encode",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fingerprint",
@@ -1699,7 +1228,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::mesh_version",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_coat_texture",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::build_arm_tracks",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::camera_focus_point",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::default_camera_for",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
@@ -1723,6 +1251,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::Gait",
         "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
         "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -1742,6 +1271,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -1820,6 +1350,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fingerprint",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::refresh_readouts",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset",
@@ -1834,14 +1366,12 @@
       ],
       "imports": [
         "crates/simbiguity-anim/src/spring.rs::Spring",
-        "crates/simbiguity-anim/src/track.rs::Track",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::CAM_SPRING_OMEGA",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::DEFAULT_GRASS_BLADES",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::arm_swing_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::buf",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_y",
@@ -1849,7 +1379,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::camera",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::dust",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history",
@@ -1873,7 +1402,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::mesh_version",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_coat_texture",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::build_arm_tracks",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::camera_focus_point",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::default_camera_for",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::sample_history_row",
@@ -1897,6 +1425,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -1915,19 +1444,6 @@
       ],
       "inherentMethod": true,
       "name": "PaddockView::animal"
-    },
-    "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::arm_swing_track": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
-      ],
-      "imports": [
-        "crates/simbiguity-anim/src/track.rs::Track"
-      ],
-      "name": "PaddockView::arm_swing_track"
     },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::buf": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
@@ -2097,19 +1613,6 @@
       ],
       "name": "PaddockView::dust"
     },
-    "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
-      ],
-      "imports": [
-        "crates/simbiguity-anim/src/track.rs::Track"
-      ],
-      "name": "PaddockView::elbow_flex_track"
-    },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::encode": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
       "importedBy": [
@@ -2188,22 +1691,20 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::animal",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-math/src/mat.rs::Mat4"
       ],
       "inherentMethod": true,
       "name": "PaddockView::foot_sole_world_y",
       "namedMethods": [
-        "bounds",
         "min",
-        "new",
-        "transform_point"
+        "state",
+        "transform_point",
+        "translation"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history": {
@@ -2251,9 +1752,13 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::animal",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -2265,7 +1770,9 @@
       "namedMethods": [
         "min",
         "new",
-        "transform_point"
+        "state",
+        "transform_point",
+        "translation"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_lengths": {
@@ -2274,13 +1781,20 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView"
       ],
       "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene"
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
       "inherentMethod": true,
       "name": "PaddockView::leg_segment_lengths",
       "namedMethods": [
-        "bounds"
+        "length",
+        "new",
+        "transform_point"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new": {
@@ -2290,8 +1804,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fingerprint",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_lengths",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::step_chase_camera",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
       ],
@@ -2349,13 +1863,10 @@
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::arm_swing_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::dust",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::lateral_on",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::scene",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::species",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::terrain_kind",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig"
@@ -2464,9 +1975,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::drawn_terrain_y",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::encode",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_lengths",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::rebuild_terrain_at",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
@@ -2590,7 +2098,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::refresh_readouts",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
@@ -2792,7 +2299,6 @@
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::CAM_SPRING_OMEGA",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::arm_swing_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::buf",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_x",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::cam_y",
@@ -2800,7 +2306,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::camera",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::dust",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::elbow_flex_track",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fence_set_idx",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::history",
@@ -2823,7 +2328,6 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::mesh_version",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_coat_texture",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::build_arm_tracks",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::camera_focus_point",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::default_camera_for",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::sample_history_row",
@@ -2846,6 +2350,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -2901,6 +2406,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::fingerprint",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::refresh_readouts",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset",
@@ -3011,6 +2518,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_surface_and_error_paths",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_deterministic_replay"
       ],
@@ -3026,6 +2534,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_surface_and_error_paths"
       ],
       "imports": [
@@ -3068,6 +2577,44 @@
         "as_ptr",
         "get",
         "map_or",
+        "null"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_len": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::ptr_ref",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "locomotion_paddock_mesh_skin_len",
+      "namedMethods": [
+        "len",
+        "map_or",
+        "mesh_skin_weights"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_ptr": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::ptr_ref",
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "locomotion_paddock_mesh_skin_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "filter",
+        "is_empty",
+        "map",
+        "map_or",
+        "mesh_skin_weights",
         "null"
       ]
     },
@@ -3160,6 +2707,7 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_surface_and_error_paths",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_deterministic_replay"
       ],
@@ -3435,6 +2983,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_count",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_indices_len",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_indices_ptr",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_len",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_ptr",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_surface_len",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_surface_ptr",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_version",
@@ -3462,6 +3012,14 @@
       ],
       "imports": [],
       "name": "COAT_TEX_SIZE"
+    },
+    "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::SKY_SCALE": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::sky_radiance"
+      ],
+      "imports": [],
+      "name": "SKY_SCALE"
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::TERRAIN_TEX_SIZE": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
@@ -3551,37 +3109,12 @@
         "rounded_cuboid"
       ]
     },
-    "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::build_grass_tuft_mesh": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::Mesh"
-      ],
-      "name": "build_grass_tuft_mesh",
-      "namedMethods": [
-        "extend_from_slice",
-        "len",
-        "new",
-        "normalize",
-        "unwrap_or"
-      ]
-    },
     "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::hash_noise": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_coat_texture",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_paddock_terrain_texture",
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_wood_texture",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances"
+        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::bake_wood_texture"
       ],
       "imports": [],
       "name": "hash_noise",
@@ -3605,8 +3138,6 @@
     "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::shift_mesh": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_foot_mesh",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_human_upper_body",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::build_fence_section_mesh"
       ],
       "imports": [
@@ -3628,6 +3159,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::setup_paddock_lighting"
       ],
       "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::SKY_SCALE",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::powf",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4154,23 +3686,6 @@
       ],
       "name": "total_spawned"
     },
-    "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::build_arm_tracks": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
-      ],
-      "imports": [
-        "crates/simbiguity-anim/src/easing.rs::Ease",
-        "crates/simbiguity-anim/src/track.rs::Track"
-      ],
-      "name": "build_arm_tracks",
-      "namedMethods": [
-        "key",
-        "new"
-      ]
-    },
     "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::camera_focus_point": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
       "importedBy": [
@@ -4225,105 +3740,20 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::pose"
       ],
       "imports": [
-        "crates/simbiguity-anim/src/track.rs::Track",
         "crates/simbiguity-core/src/simulation.rs::Simulation",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::segment_transform",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_human_upper_body",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_quadruped_upper_body",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
         "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette"
       ],
       "name": "pose_animal_rig",
       "namedMethods": [
-        "body_plan",
-        "cpg",
-        "enumerate",
-        "foot_contacts",
-        "from_axis_angle",
-        "iter",
-        "leg_angles",
-        "len",
-        "min",
-        "new",
-        "normalize",
-        "phase_cycle",
-        "rotation",
+        "bone_local_transforms_with_ground",
+        "from_world_and_inv_bind",
+        "set_bone_palette",
         "state",
-        "take",
-        "translation"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_human_upper_body": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-anim/src/track.rs::Track",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::segment_transform",
-        "crates/simbiguity-locomotion/src/animal.rs::Animal",
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "pose_human_upper_body",
-      "namedMethods": [
-        "cpg",
-        "new",
-        "phase_cycle",
-        "rotate",
-        "rotation",
-        "sample",
-        "translation",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_quadruped_upper_body": {
-      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
-      "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig"
-      ],
-      "imports": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::segment_transform",
-        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "pose_quadruped_upper_body",
-      "namedMethods": [
-        "new",
-        "rotate",
-        "rotation",
         "translation"
       ]
     },
@@ -4486,6 +3916,15 @@
       "imports": [],
       "name": "BREEZE_GRID"
     },
+    "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::PADDOCK_BLADES_PER_CLUMP": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer"
+      ],
+      "imports": [],
+      "name": "PADDOCK_BLADES_PER_CLUMP"
+    },
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
       "importedBy": [
@@ -4591,30 +4030,22 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer"
       ],
       "imports": [
-        "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::hash_noise",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::PADDOCK_BLADES_PER_CLUMP",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_HALF_Z",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TRACK_HALF_WIDTH_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::paddock_ground_at",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
+        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
+        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow",
         "crates/simbiguity-render/src/scene.rs::InstanceTransform"
       ],
       "name": "build_grass_instances",
       "namedMethods": [
-        "from_axis_angle",
+        "extend",
         "min",
-        "new",
-        "next_f64",
-        "push",
-        "with_capacity"
+        "new"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh": {
@@ -4657,13 +4088,14 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::build_grass_tuft_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::BREEZE_GRID",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::PADDOCK_BLADES_PER_CLUMP",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_AHEAD_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_BACK_M",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::TERRAIN_HALF_Z",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::pack_breeze_texels",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
         "crates/simbiguity-render/src/scene.rs::GrassLayer",
         "crates/simbiguity-render/src/scene.rs::Maps",
         "crates/simbiguity-render/src/scene.rs::Material",
@@ -4970,6 +4402,25 @@
         "with_options"
       ]
     },
+    "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_exposes_skinned_mesh_buffers": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_free",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_count",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_len",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_mesh_skin_ptr",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs::locomotion_paddock_new",
+        "crates/simbiguity-render/src/skinning.rs::SKIN_STRIDE"
+      ],
+      "name": "paddock_abi_exposes_skinned_mesh_buffers",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "from_raw_parts",
+        "is_null"
+      ]
+    },
     "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::paddock_abi_surface_and_error_paths": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
       "importedBy": [],
@@ -5076,21 +4527,19 @@
         "advance",
         "as_ref",
         "chase_camera_target",
+        "contains",
         "encode",
         "expect",
-        "grass",
         "len",
-        "map",
+        "map_or",
         "mesh_version",
         "new",
         "orbit",
-        "scene",
         "set_camera_preset",
         "set_follow",
         "set_gait_override",
         "set_speed",
         "set_terrain",
-        "transforms",
         "x",
         "zoom"
       ]
@@ -5209,6 +4658,48 @@
         "to_vec"
       ]
     },
+    "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::skinned_horse_froude_unchanged": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::FIXED_DT",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-locomotion/src/animal.rs::Animal",
+        "crates/simbiguity-locomotion/src/cpg.rs::Gait",
+        "crates/simbiguity-render/src/commands.rs::Command",
+        "crates/simbiguity-render/src/commands.rs::Command::SetBonePalette",
+        "crates/simbiguity-render/src/commands.rs::Command::SetProgram",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::Program",
+        "crates/simbiguity-render/src/commands.rs::Program::DepthSkinned",
+        "crates/simbiguity-render/src/commands.rs::Program::PbrSkinned"
+      ],
+      "name": "skinned_horse_froude_unchanged",
+      "namedMethods": [
+        "abs",
+        "animal",
+        "any",
+        "commands_len",
+        "commands_ptr",
+        "decode",
+        "encode",
+        "expect",
+        "from_raw_parts",
+        "gait",
+        "horse",
+        "iter",
+        "round",
+        "set_speed",
+        "set_target_speed",
+        "state",
+        "step",
+        "step_fixed",
+        "to_bits",
+        "with_options"
+      ]
+    },
     "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::trot_diagonal_hooves_land_together": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
       "importedBy": [],
@@ -5234,6 +4725,554 @@
         "step_fixed",
         "with_options"
       ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_bone_indices",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_sole_bind_points",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_lower_bones",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_upper_bones",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "QuadrupedLegMeta"
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_bone_indices": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [],
+      "name": "QuadrupedLegMeta::foot_bone_indices"
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_sole_bind_points": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "QuadrupedLegMeta::foot_sole_bind_points"
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_lower_bones": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [],
+      "name": "QuadrupedLegMeta::leg_lower_bones"
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_upper_bones": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [],
+      "name": "QuadrupedLegMeta::leg_upper_bones"
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_ears_mane_tail": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_quadruped_ears_mane_tail",
+      "namedMethods": [
+        "add_ellipsoid",
+        "add_loft",
+        "blend2",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_foot": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_quadruped_foot",
+      "namedMethods": [
+        "add_loft",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_bone_indices",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_sole_bind_points",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_lower_bones",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_upper_bones",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_foot",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_quadruped_legs",
+      "namedMethods": [
+        "add_loft",
+        "blend2",
+        "enumerate",
+        "iter",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_spine": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "add_quadruped_spine",
+      "namedMethods": [
+        "add_loft",
+        "blend2",
+        "new",
+        "rigid"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::AnimalRig",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::SpeciesMaterials",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_bone_indices",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::foot_sole_bind_points",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_lower_bones",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::QuadrupedLegMeta::leg_upper_bones",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_ears_mane_tail",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_spine",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion/src/allometry.rs::BodyPlan",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "name": "build_skinned_quadruped",
+      "namedMethods": [
+        "add_skinned_mesh",
+        "add_skinned_node",
+        "finish",
+        "is_empty",
+        "leg_count",
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_ears_mane_tail",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_foot",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_spine",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::center",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::rx",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_bot",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_top",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::skin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "LoftRing"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::center": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LoftRing::center"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::rx": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [],
+      "name": "LoftRing::rx"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_bot": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [],
+      "name": "LoftRing::ry_bot"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_top": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [],
+      "name": "LoftRing::ry_top"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::skin": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "LoftRing::skin"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_skinned_human",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_ears_mane_tail",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_foot",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_legs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::add_quadruped_spine",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::center",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::rx",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_bot",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_top",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::skin",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::indices",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::positions",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::seam_pairs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::skins",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::tangents",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::uvs",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex",
+        "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer"
+      ],
+      "name": "SkinnedMeshBuilder",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::center",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::rx",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_bot",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_top",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::skin",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedMeshBuilder::add_ellipsoid",
+      "namedMethods": [
+        "add_loft",
+        "max",
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::center",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::rx",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_bot",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::ry_top",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::LoftRing::skin",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::indices",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::positions",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::seam_pairs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::skins",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::tangents",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::uvs",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedMeshBuilder::add_loft",
+      "namedMethods": [
+        "abs",
+        "cross",
+        "dot",
+        "extend_from_slice",
+        "len",
+        "length",
+        "normalize",
+        "push",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::indices",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::positions",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::seam_pairs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::skins",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::tangents",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::uvs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedMeshBuilder::finish",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "cross",
+        "dot",
+        "enumerate",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "normalize",
+        "unwrap_or",
+        "unwrap_or_else",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::indices": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedMeshBuilder::indices"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_ellipsoid"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::indices",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::positions",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::seam_pairs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::skins",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::tangents",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::uvs"
+      ],
+      "inherentMethod": true,
+      "name": "SkinnedMeshBuilder::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::positions": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SkinnedMeshBuilder::positions"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::seam_pairs": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedMeshBuilder::seam_pairs"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::skins": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/skinning.rs::SkinVertex"
+      ],
+      "name": "SkinnedMeshBuilder::skins"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::tangents": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SkinnedMeshBuilder::tangents"
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::uvs": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::add_loft",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::new"
+      ],
+      "imports": [],
+      "name": "SkinnedMeshBuilder::uvs"
     },
     "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_FLYER": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
@@ -5712,23 +5751,31 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs"
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs"
       ],
       "imports": [
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
-        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-math/src/mat.rs",
-        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/determinism.rs": {
@@ -5762,6 +5809,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs"
       ],
       "importedBy": [
@@ -5828,6 +5877,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
@@ -5835,6 +5886,8 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
@@ -5877,14 +5930,12 @@
       ],
       "imports": [
         "crates/simbiguity-anim/src/spring.rs",
-        "crates/simbiguity-anim/src/track.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
@@ -5908,6 +5959,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs",
         "crates/simbiguity-locomotion/src/error.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
@@ -5956,6 +6008,10 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
@@ -5992,7 +6048,9 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs"
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs": {
@@ -6000,19 +6058,15 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -6052,31 +6106,20 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs"
       ],
       "imports": [
-        "crates/simbiguity-anim/src/easing.rs",
-        "crates/simbiguity-anim/src/track.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
-        "crates/simbiguity-locomotion/src/cpg.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
-        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs"
-      ],
-      "namedMethods": [
-        "too_many_arguments"
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs": {
@@ -6122,14 +6165,11 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
       ],
       "imports": [
-        "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
@@ -6143,6 +6183,10 @@
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/ibl.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow.rs",
+        "crates/simbiguity-render/src/meadow/mesh.rs",
+        "crates/simbiguity-render/src/meadow/scatter.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -6164,6 +6208,7 @@
       ],
       "imports": [
         "crates/simbiguity-anim/src/spring.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
@@ -6204,12 +6249,22 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
         "crates/simbiguity-locomotion/src/cpg.rs",
-        "crates/simbiguity-locomotion/src/pendulum.rs"
+        "crates/simbiguity-locomotion/src/pendulum.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ],
       "namedMethods": [
         "exists",
@@ -6229,6 +6284,51 @@
         "starts_with",
         "then",
         "trim"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+        "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-locomotion/src/allometry.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/skin_builder.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+        "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+        "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/skinning.rs",
+        "crates/simbiguity-render/src/skinning.rs"
       ]
     },
     "crates/simbiguity-locomotion-wasm/src/swim_fly.rs": {

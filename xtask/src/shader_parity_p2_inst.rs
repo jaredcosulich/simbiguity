@@ -170,9 +170,23 @@ pub(crate) fn write_grass_section(out: &mut String) {
         let r_b = (word & 0xFF) as f64;
         let g_b = ((word >> 8) & 0xFF) as f64;
         let b_b = ((word >> 16) & 0xFF) as f64;
-        let bx = ((r_b - 128.0) / 127.0) * max_bend;
-        let bz = ((g_b - 128.0) / 127.0) * max_bend;
+        let tile_bx = ((r_b - 128.0) / 127.0) * max_bend;
+        let tile_bz = ((g_b - 128.0) / 127.0) * max_bend;
         let gust = b_b / 255.0;
+        // Mirror per-clump stiffness and phase jitter from `site/js/shaders/grass.vert`.
+        let ign = |x: f64, z: f64| -> f64 {
+            let d = x * 0.067_110_56 + z * 0.005_837_15;
+            let f = 52.982_918_9 * (d - d.floor());
+            f - f.floor()
+        };
+        let h1 = ign(root.x, root.z);
+        let h2 = ign(root.x + 17.0, root.z + 31.0);
+        let stiffness = 0.78 + 0.44 * h1;
+        let phase_angle = (h2 - 0.5) * 0.28;
+        let cp = phase_angle.cos();
+        let sp = phase_angle.sin();
+        let bx = (tile_bx * cp - tile_bz * sp) * stiffness;
+        let bz = (tile_bx * sp + tile_bz * cp) * stiffness;
         let t = apos.y.clamp(0.0, 1.0);
         let bend_mag = float::sqrt(bx * bx + bz * bz);
         let droop = (0.42 * bend_mag * bend_mag).min(0.55);

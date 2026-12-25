@@ -53,12 +53,13 @@ export async function createPhotoRendererSession({
   fetchImpl = globalThis.fetch,
   gpu = globalThis.navigator?.gpu,
   allowFallback = false,
+  cpuless = false,
   onFallback = null,
 } = {}) {
   const w = Math.max(1, width | 0);
   const h = Math.max(1, height | 0);
 
-  let backend = "cpu";
+  let backend = cpuless ? "unavailable" : "cpu";
   let fallbackReason = null;
   let executor = null;
   let cpuStartMs = 0;
@@ -66,13 +67,18 @@ export async function createPhotoRendererSession({
 
   const initCpuFallback = (reason) => {
     if (destroyed) return;
-    backend = "cpu";
     fallbackReason = reason;
     if (executor) {
       const old = executor;
       executor = null;
       old.destroy();
     }
+    if (cpuless) {
+      backend = "unavailable";
+      onFallback?.(reason);
+      return;
+    }
+    backend = "cpu";
     cpuStartMs = performance.now();
     wasmView.photoBegin(w, h);
     onFallback?.(reason);
@@ -123,6 +129,23 @@ export async function createPhotoRendererSession({
           initCpuFallback(`WebGPU pass failed: ${err?.message || String(err)}`);
         }
       }
+      if (cpuless || backend === "unavailable") {
+        return {
+          backend: "unavailable",
+          fallbackReason,
+          adapter: null,
+          width: w,
+          height: h,
+          passesCompleted: 0,
+          hasTimestampQuery: false,
+          lastPassGpuMs: null,
+          lastPassWallMs: 0,
+          gpuTimeMsTotal: 0,
+          wallTimeMsTotal: 0,
+          samplesPerSec: 0,
+          lost: true,
+        };
+      }
       const t0 = performance.now();
       await wasmView.photoStep(cpuBudgetMs);
       const now = performance.now();
@@ -136,16 +159,24 @@ export async function createPhotoRendererSession({
         nowMs: now,
       });
     },
+    async readFloatImage() {
+      if (backend === "webgpu" && executor) {
+        return executor.readFloatImage();
+      }
+      return null;
+    },
     async readPixels() {
       if (backend === "webgpu" && executor) {
         return executor.readPixels();
       }
+      if (cpuless || backend === "unavailable") return null;
       return wasmView.photoPixels();
     },
     async presentToCanvas(canvasOrCtx) {
       if (backend === "webgpu" && executor) {
         return executor.presentToCanvas(canvasOrCtx);
       }
+      if (cpuless || backend === "unavailable") return null;
       return presentRgbaToCanvas(canvasOrCtx, await wasmView.photoPixels(), w, h);
     },
     destroy() {

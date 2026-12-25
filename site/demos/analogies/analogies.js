@@ -5,10 +5,10 @@ import { Integrator, loadPhysics } from "../../js/engines/physics.js";
 import { createMeshUploader } from "../physics/mesh-upload.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { flushAndAwaitFence } from "../../js/gl-pace.js";
-import { MAGIC, VERSION } from "../../js/command-decode.js";
+import { renderLabels } from "../../js/plot-labels.js";
 import { parseState, formatState, DEFAULT_STATE } from "./state.js";
 import { PARAM_LIMITS, getPhysicsParams, getCircuitParams, getDerived } from "./mapping.js";
-import { createAnalogiesLoop, stepAnalogiesOscillators } from "./loop.js";
+import { createAnalogiesLoop, stepAnalogiesOscillators, warmupAnalogies } from "./loop.js";
 import { buildLayout } from "../circuit-lab/experiments.js";
 
 const $ = id => document.getElementById(id);
@@ -94,10 +94,17 @@ async function drawAnalogiesPlot(circuit, circWasmCore, plotExecutor, width, hei
     plotExecutor.uploadMesh(i, new Float32Array(circWasmCore.memory.buffer, vPtr, vLen), new Uint32Array(circWasmCore.memory.buffer, iPtr, iLen));
   }
   const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
-  if (!plotExecutor.current) {
-    await plotExecutor.executePaced(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
-  }
   await plotExecutor.executePaced(plotCmds);
+  const labelsLen = circWasmCore.circuits_plot_labels_len(circuit.handle);
+  if (labelsLen > 0) {
+    const labelsPtr = circWasmCore.circuits_plot_labels_ptr(circuit.handle);
+    const labelsStr = new TextDecoder().decode(new Uint8Array(circWasmCore.memory.buffer, labelsPtr, labelsLen));
+    try {
+      renderLabels($("plot-box"), JSON.parse(labelsStr));
+    } catch {
+      // Ignore malformed label JSON on transient frames.
+    }
+  }
 }
 
 async function main() {
@@ -176,6 +183,7 @@ async function main() {
     chargeProbe = circuit.addProbe(2, cId, 1000);
 
     circuit3D = createAnalogiesRlcBoard(Circuit3D, circWasm, circExecutor, cp);
+    warmupAnalogies({ physics, circuit, circuit3D, cp });
   }
 
   // Loop

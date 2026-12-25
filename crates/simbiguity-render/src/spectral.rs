@@ -62,19 +62,24 @@ fn rgb(xyz: simbiguity_colour::Xyz) -> [f64; 3] {
     out
 }
 
+/// Precomputed linear sRGB of CIE daylight (D65) cut to 8 bands, at luminance 1.
+const DAYLIGHT_RGB: [f64; 3] = [
+    1.004_881_011_098_201_8,
+    1.001_468_609_675_286_7,
+    0.971_676_443_375_681_6,
+];
+
 /// Linear sRGB of CIE daylight (D65) cut to 8 bands, at luminance 1:
 /// close to `[1, 1, 1]`, and the white every spectral colour here is
 /// balanced to.
 pub fn daylight_rgb() -> [f64; 3] {
-    Bands::from_spectrum(&Spectrum::d65())
-        .xyz()
-        .normalised()
-        .to_linear_srgb()
+    DAYLIGHT_RGB
 }
 
 /// The RGB tint of a light with spectrum `light`, scaled so its
 /// luminance (Y) is 1: brightness stays with the light's lux or lumens.
 /// A light with no visible light gives black.
+#[inline(never)]
 pub fn light_tint(light: &Bands) -> [f64; 3] {
     rgb(light.xyz().normalised())
 }
@@ -82,6 +87,7 @@ pub fn light_tint(light: &Bands) -> [f64; 3] {
 /// The linear sRGB of a surface with reflectance `surface` lit by
 /// `light`, relative to the light's own luminance: the full band-by-band
 /// product. A perfect white surface gives [`light_tint`].
+#[inline(never)]
 pub fn lit_surface_rgb(surface: &Bands, light: &Bands) -> [f64; 3] {
     match surface.surface_xyz(light) {
         Ok(xyz) => rgb(xyz),
@@ -130,6 +136,7 @@ impl Scene {
     /// stores its 8 bands and sets its RGB tint to match
     /// ([`light_tint`]), so plain-RGB surfaces see the same colour of
     /// light. Does nothing for an index with no light.
+    #[inline(never)]
     pub fn set_light_spectrum(&mut self, index: usize, light: &Spectrum) {
         let Some(source) = self.lights.get_mut(index) else {
             return;
@@ -305,7 +312,12 @@ mod tests {
     /// against it rather than trusting it to be exactly white.
     #[test]
     fn banded_daylight_is_nearly_neutral() {
-        for c in daylight_rgb() {
+        let computed = Bands::from_spectrum(&Spectrum::d65())
+            .xyz()
+            .normalised()
+            .to_linear_srgb();
+        for (c, want) in daylight_rgb().into_iter().zip(computed) {
+            assert!((c - want).abs() < 1e-12, "{c} vs {want}");
             assert!((c - 1.0).abs() < 0.05, "{c}");
         }
     }

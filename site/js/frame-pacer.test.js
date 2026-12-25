@@ -8,7 +8,9 @@ import {
   GpuTimer,
   UPSCALER_QUALITY_SCALE,
   isValidDuration,
+  markReadyAfterFirstFrame,
   publishPacerProbe,
+  readGpuTimerMs,
   resolveViewportDimensions,
   startFrameLoop,
   summarizeHistogram,
@@ -59,6 +61,16 @@ describe("FramePacer", () => {
   it("keeps full resolution while frames are cheap", () => {
     const p = new FramePacer({ budgetMs: 16 });
     for (let i = 0; i < 50; i++) assert.equal(p.frame(4, 16), 1);
+  });
+
+  // A tier maxScale starts the pacer at that ceiling and prevents recovery from climbing above it.
+  it("respects maxScale ceiling on startup and calm recovery", () => {
+    const p = new FramePacer({ budgetMs: 16, minScale: 0.5, maxScale: 0.75, calmFrames: 2, recover: 0.25 });
+    assert.equal(p.scale, 0.75);
+    p.frame(500, 16);
+    assert.equal(p.scale, 0.5);
+    for (let i = 0; i < 10; i++) p.frame(1, 16);
+    assert.equal(p.scale, 0.75);
   });
 
   // A frame costing 32 ms on a 16 ms budget is twice over. Pixel work
@@ -209,6 +221,14 @@ describe("frame-pacer timing helpers", () => {
     assert.equal(target.__pacer, pacer);
     assert.doesNotThrow(() => publishPacerProbe(pacer, null));
     assert.doesNotThrow(() => publishPacerProbe(pacer, undefined));
+  });
+
+  // readGpuTimerMs uses poll when present, falls back to lastMs, and returns null when neither exists.
+  it("reads GPU timer via poll or lastMs fallback without throwing", () => {
+    assert.equal(readGpuTimerMs(null), null);
+    assert.equal(readGpuTimerMs({ busy: () => false }), null);
+    assert.equal(readGpuTimerMs({ poll: () => 6.25, lastMs: () => 99 }), 6.25);
+    assert.equal(readGpuTimerMs({ lastMs: () => 4.5 }), 4.5);
   });
 });
 
@@ -406,6 +426,29 @@ describe("startFrameLoop", () => {
     assert.equal(drawn, 1);
   });
 
+  // A GPU timer without poll such as the WebGPU executor timer must not crash the pacer.
+  it("frame_pacer_tolerates_timer_without_poll", () => {
+    const runOnePacedFrame = ({ gpuTimer }) => {
+      const clock = fakeLoop();
+      const pacer = new FramePacer();
+      const loop = startFrameLoop(() => {}, pacer, { ...clock, gpuTimer });
+      clock.step(16);
+      loop.stop();
+      return pacer.stats();
+    };
+    const timer = { busy: () => false };
+    let throws = 0;
+    let stats = null;
+    try {
+      stats = runOnePacedFrame({ gpuTimer: timer });
+    } catch {
+      throws += 1;
+    }
+    assert.equal(throws, 0);
+    assert.equal(stats.frames, 1);
+    assert.equal(stats.gpuMs, null);
+  });
+
   // Forwards stepMs and encodeMs recorded on the timing argument into both pacer stats and onTiming callback.
   it("forwards per-frame step and encode timings to pacer and onTiming", () => {
     const clock = fakeLoop();
@@ -440,5 +483,30 @@ describe("startFrameLoop", () => {
     pacer.setScaleLock("auto");
     assert.equal(pacer.stats().scaleLock, null);
     assert.equal(pacer.setScaleLock(0.1), 0.5);
+  });
+});
+
+describe("markReadyAfterFirstFrame", () => {
+  // Defers setting document.body.dataset.ready until the injected requestAnimationFrame callback runs.
+  it("sets dataset ready after the first animation frame callback", () => {
+    const doc = { body: { dataset: {} } };
+    let scheduled = null;
+    markReadyAfterFirstFrame({
+      doc,
+      raf: (cb) => { scheduled = cb; },
+    });
+    assert.equal(doc.body.dataset.ready, undefined);
+    assert.equal(typeof scheduled, "function");
+    scheduled();
+    assert.equal(doc.body.dataset.ready, "true");
+  });
+
+  // Sets dataset ready synchronously when requestAnimationFrame is unavailable and ignores missing document.
+  it("falls back synchronously without raf and tolerates missing document", () => {
+    const doc = { body: { dataset: {} } };
+    markReadyAfterFirstFrame({ doc, raf: null });
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: null, raf: null }));
+    assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: {}, raf: null }));
   });
 });

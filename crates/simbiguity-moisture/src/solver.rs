@@ -219,22 +219,9 @@ pub(crate) fn step_diffusion(
         }
     }
 
-    // Compute exact antisymmetric interior fluxes from the converged Kirchhoff potential.
-    for y in 0..height {
-        let row = y * width;
-        for x in 0..width {
-            let i = row + x;
-            if x + 1 < width {
-                flux_x[i] = cx * (u[i] - u[i + 1]);
-            }
-            if y + 1 < height {
-                flux_y[i] = cy * (u[i] - u[i + width]);
-            }
-        }
-    }
-
-    // Conservative update: exact mass conservation under Sealed boundaries,
-    // plus exact reservoir inflow on the x = 0 face under SaturatedLeft.
+    // Compute exact antisymmetric interior fluxes from the converged Kirchhoff
+    // potential and apply the conservative update (including exact reservoir
+    // inflow on the x = 0 face under SaturatedLeft).
     for y in 0..height {
         let row = y * width;
         if let Some(u_bc) = u_left {
@@ -243,12 +230,14 @@ pub(crate) fn step_diffusion(
         for x in 0..width {
             let i = row + x;
             if x + 1 < width {
-                let f = flux_x[i];
+                let f = cx * (u[i] - u[i + 1]);
+                flux_x[i] = f;
                 theta[i] -= f;
                 theta[i + 1] += f;
             }
             if y + 1 < height {
-                let f = flux_y[i];
+                let f = cy * (u[i] - u[i + width]);
+                flux_y[i] = f;
                 theta[i] -= f;
                 theta[i + width] += f;
             }

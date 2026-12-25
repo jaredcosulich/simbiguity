@@ -7,8 +7,8 @@ use simbiguity_math::{Quat, Vec3};
 
 use crate::dimensions::{CHAIR_BACK_HEIGHT, CHAIR_SEAT_DEPTH, CHAIR_SEAT_HEIGHT, CHAIR_SEAT_WIDTH};
 use crate::{
-    append_bevel_box, append_bevel_boxes, bevel_box, check_positive, ConvexPart, Imperfection,
-    Prop, PropError, PropPart,
+    append_at, append_bevel_box, append_bevel_boxes_f32, append_transformed, bevel_box,
+    check_positive, ConvexPart, Imperfection, Prop, PropError,
 };
 
 use super::turned_leg_mesh;
@@ -53,18 +53,19 @@ pub fn chair(seed: u64) -> Prop {
         (Vec3::new(lx, 0.0, -lz - leg_splay * 0.6), 0.015, 0.022),
     ];
     for (i, (pos, r0, r1)) in legs.into_iter().enumerate() {
-        let leg = turned_leg_mesh(leg_h, r0, r1, seed.wrapping_add(i as u64 * 19 + 3))
-            .transformed(&Transform::from_position(pos));
-        wood.append(&leg);
+        let leg = turned_leg_mesh(leg_h, r0, r1, seed.wrapping_add(i as u64 * 19 + 3));
+        append_at(&mut wood, &leg, pos);
     }
 
-    let stretch_y = leg_h * 0.34;
+    let stretch_y = (leg_h * 0.34) as f32;
+    let lxf = lx as f32;
+    let lzf = (lz * 2.0 + leg_splay) as f32;
     let stretchers = [
-        ([-lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
-        ([lx, stretch_y, 0.0], [0.020, 0.022, lz * 2.0 + leg_splay]),
-        ([0.0, stretch_y + 0.02, 0.0], [lx * 2.0, 0.020, 0.020]),
+        ([-lxf, stretch_y, 0.0], [0.020, 0.022, lzf]),
+        ([lxf, stretch_y, 0.0], [0.020, 0.022, lzf]),
+        ([0.0, stretch_y + 0.02, 0.0], [lxf * 2.0, 0.020, 0.020]),
     ];
-    append_bevel_boxes(&mut wood, &stretchers, 0.003, 2);
+    append_bevel_boxes_f32(&mut wood, &stretchers, 0.003, 2);
 
     let back_len = back_h - seat_top + 0.02;
     let back_rot = Quat::from_axis_angle(Vec3::X, -rake_rad);
@@ -73,7 +74,7 @@ pub fn chair(seed: u64) -> Prop {
         rotation: back_rot,
         ..Transform::IDENTITY
     };
-    wood.append(&chair_backrest(seat_w, lx, back_len).transformed(&back_xf));
+    append_transformed(&mut wood, &chair_backrest(seat_w, lx, back_len), &back_xf);
 
     let cushion = bevel_box(
         Vec3::new(0.0, CHAIR_SEAT_HEIGHT - pad_thick * 0.5, 0.01),
@@ -88,15 +89,13 @@ pub fn chair(seed: u64) -> Prop {
     ];
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        wood,
-        wood_choice,
-        Finish::Varnished,
-        wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(cushion, "linen", Finish::Raw, wear_seed.wrapping_add(7))
-            .with_tint(cushion_tint),
+    prop.push_mesh(wood, wood_choice, Finish::Varnished, wear_seed);
+    prop.push_mesh_tinted(
+        cushion,
+        "linen",
+        Finish::Raw,
+        wear_seed.wrapping_add(7),
+        cushion_tint,
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, CHAIR_SEAT_HEIGHT * 0.5, 0.0),
@@ -112,12 +111,14 @@ pub fn chair(seed: u64) -> Prop {
 #[inline(never)]
 fn chair_backrest(seat_w: f64, lx: f64, back_len: f64) -> TriMesh {
     let mut back_mesh = TriMesh::default();
+    let lxf = lx as f32;
+    let blf = back_len as f32;
     let uprights = [
-        ([-lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
-        ([lx, back_len * 0.5, 0.0], [0.032, back_len, 0.030]),
-        ([0.0, 0.11, 0.0], [lx * 2.0, 0.032, 0.022]),
+        ([-lxf, blf * 0.5, 0.0], [0.032, blf, 0.030]),
+        ([lxf, blf * 0.5, 0.0], [0.032, blf, 0.030]),
+        ([0.0, 0.11, 0.0], [lxf * 2.0, 0.032, 0.022]),
     ];
-    append_bevel_boxes(&mut back_mesh, &uprights, 0.004, 2);
+    append_bevel_boxes_f32(&mut back_mesh, &uprights, 0.004, 2);
     append_bevel_box(
         &mut back_mesh,
         Vec3::new(0.0, back_len - 0.038, 0.0),
@@ -169,40 +170,42 @@ pub fn sofa_frame(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError> 
     .into_iter()
     .enumerate()
     {
-        wood.append(
-            &turned_leg_mesh(leg_h + 0.02, 0.018, 0.028, seed.wrapping_add(i as u64 * 11))
-                .transformed(&Transform::from_position(pos)),
-        );
+        let leg = turned_leg_mesh(leg_h + 0.02, 0.018, 0.028, seed.wrapping_add(i as u64 * 11));
+        append_at(&mut wood, &leg, pos);
     }
-    wood.append(&bevel_box(
+    append_bevel_box(
+        &mut wood,
         Vec3::new(0.0, leg_h + 0.03, 0.0),
         Vec3::new(width - 0.02, 0.06, depth - 0.02),
         0.005,
         2,
-    ));
+    );
 
     let mut fabric = TriMesh::default();
     let deck_y = leg_h + base_h * 0.5 + 0.02;
-    fabric.append(&bevel_box(
+    append_bevel_box(
+        &mut fabric,
         Vec3::new(0.0, deck_y, 0.0),
         Vec3::new(width, base_h, depth),
         0.018,
         3,
-    ));
+    );
     for sx in [-(width * 0.5 - arm_w * 0.5), width * 0.5 - arm_w * 0.5] {
-        fabric.append(&bevel_box(
+        append_bevel_box(
+            &mut fabric,
             Vec3::new(sx, leg_h + (arm_h - leg_h) * 0.5, 0.0),
             Vec3::new(arm_w, arm_h - leg_h, depth),
             0.026,
             3,
-        ));
+        );
     }
-    fabric.append(&bevel_box(
+    append_bevel_box(
+        &mut fabric,
         Vec3::new(0.0, leg_h + (back_h - leg_h) * 0.5, -(depth * 0.5 - 0.09)),
         Vec3::new(width - 0.04, back_h - leg_h, 0.18),
         0.028,
         3,
-    ));
+    );
 
     let inner_w = (width - 2.0 * arm_w).max(0.35);
     let cushions = if inner_w > 1.35 {
@@ -217,30 +220,30 @@ pub fn sofa_frame(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError> 
     let seat_d = depth - 0.20;
     for i in 0..cushions {
         let cx = -inner_w * 0.5 + cw * (i as f64 + 0.5);
-        fabric.append(&bevel_box(
+        append_bevel_box(
+            &mut fabric,
             Vec3::new(cx, seat_y, 0.08),
             Vec3::new(cw - 0.012, seat_cush_h, seat_d),
             0.028,
             3,
-        ));
-        fabric.append(&bevel_box(
+        );
+        append_bevel_box(
+            &mut fabric,
             Vec3::new(cx, seat_y + 0.24, -(depth * 0.5 - 0.24)),
             Vec3::new(cw - 0.016, 0.36, 0.14),
             0.030,
             3,
-        ));
+        );
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        wood,
-        "walnut",
-        Finish::Varnished,
-        imp.wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(fabric, "linen", Finish::Raw, imp.wear_seed.wrapping_add(5))
-            .with_tint([0.36, 0.44, 0.40]),
+    prop.push_mesh(wood, "walnut", Finish::Varnished, imp.wear_seed);
+    prop.push_mesh_tinted(
+        fabric,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(5),
+        [0.36, 0.44, 0.40],
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, (leg_h + base_h + seat_cush_h) * 0.5, 0.0),

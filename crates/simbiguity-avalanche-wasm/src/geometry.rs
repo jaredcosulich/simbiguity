@@ -16,6 +16,7 @@ use crate::presets::{
 /// Builds the displaced `64 × 64` alpine terrain + undisturbed snowpack +
 /// flowing granular debris lobe mesh with ruffled clump normal perturbation
 /// and solid rock diorama skirt walls.
+#[allow(dead_code)]
 pub(crate) fn build_terrain_mesh(field: &AvalancheField, kind: PresetKind) -> Mesh {
     let st = field.state();
     let n = GRID_N;
@@ -293,5 +294,23 @@ pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
         vertices,
         surface,
         indices,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::build_preset_field;
+
+    /// Verifies `build_terrain_mesh` emits a finite displaced terrain heightfield
+    /// with solid rock skirt walls for each preset flow exaggeration factor.
+    #[test]
+    fn build_terrain_mesh_emits_displaced_surface_and_skirts() {
+        let (field, _) = build_preset_field(PresetKind::Dry, 1.8, 0.0).expect("dry preset");
+        let mesh = build_terrain_mesh(&field, PresetKind::Dry);
+        assert!(mesh.vertices.len() > GRID_N * GRID_N * 6);
+        assert_eq!(mesh.vertices.len(), mesh.surface.len());
+        assert!(!mesh.indices.is_empty());
+        assert!(mesh.vertices.iter().all(|v| v.is_finite()));
     }
 }

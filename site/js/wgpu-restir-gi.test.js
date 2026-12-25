@@ -10,12 +10,14 @@ import {
   DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
+  FIREFLY_CLAMP_MULT,
   GI_PARAMS_BYTES,
   MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
   WGRF_FLAG_SPARSE,
+  clampFireflySample,
   clampGiScale,
   compileValidatedModule,
   computeBytesHash,
@@ -29,25 +31,31 @@ import {
 import {
   dispatchExecutorRtGi,
   dispatchExecutorRtGiForSss,
+  flushExecutorGiPendingDestroy,
   readBankSlice,
 } from "./wgpu-restir-gi-dispatch.js";
 import {
   ATROUS_STEPS,
   PROBE_STILL_STRIDE,
+  PROBE_WALK_STRIDE,
   STILL_HALF_RATE_FRAMES,
   STILL_QUARTER_RATE_FRAMES,
   isCameraAndSceneStill,
   selectStillAmortisation,
+  shouldTraceProbesThisFrame,
   writeDenoiseUniforms,
   writeGiFrameUniforms,
 } from "./wgpu-restir-gi-uniforms.js";
 import {
   MAX_TS_PASSES,
+  aggregateGiPassTimings,
   createGiEngineState,
   destroyGiEngineState,
   destroyGiTargets,
   ensureGiTargets,
   ensureProbeTargets,
+  flushPendingDestroy,
+  inferGiPassLabels,
   resetGiHistory,
   startGiTimestampReadback,
 } from "./wgpu-restir-gi-state.js";
@@ -194,15 +202,16 @@ function makeMockComputeDevice({ withTimestamps = true, compileError = null, tsN
 }
 
 function makeFakeWgptPacket({ lightByte = 7 } = {}) {
-  const bvhOff = 80;
-  const triOff = 112;
-  const matOff = 224;
-  const lightOff = 352;
-  const areaOff = 432;
-  const fresnelOff = 496;
-  const essOff = 496;
-  const iesOff = 496 + 4096;
-  const totalBytes = iesOff + 16;
+  const bvhOff = 96;
+  const triOff = 128;
+  const matOff = 240;
+  const lightOff = 368;
+  const areaOff = 448;
+  const fresnelOff = 512;
+  const essOff = 512;
+  const iesOff = 512 + 4096;
+  const spectralOff = iesOff + 16;
+  const totalBytes = spectralOff + 16;
   const buf = new Uint8Array(totalBytes);
   const dv = new DataView(buf.buffer);
   dv.setUint32(0, SCENE_BIN_MAGIC, true);
@@ -224,6 +233,7 @@ function makeFakeWgptPacket({ lightByte = 7 } = {}) {
   dv.setUint32(64, essOff, true);
   dv.setUint32(68, iesOff, true);
   dv.setUint32(72, totalBytes, true);
+  dv.setUint32(76, spectralOff, true);
   buf[lightOff] = lightByte;
   return buf;
 }
@@ -862,16 +872,24 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     assert.equal(eng.giH, 32);
     assert.equal(res0.probesActive, true);
     assert.equal((eng._state.giU32[3] & 64) !== 0, true);
+    assert.equal((eng._state.giU32[3] & 2048) !== 0, true);
     assert.equal(eng._state.giF32[34], 32.0);
 
-    // Odd frame with reduced giSamples amortises probe tracing and runs only 2 atrous passes.
+    // Odd frame with reduced giSamples amortises probe tracing while keeping all 4 atrous passes to prevent speckle.
     log.length = 0;
     const enc1 = device.createCommandEncoder();
     const res1 = eng.dispatch(enc1, baseParams);
     assert.equal(res1.probesActive, false);
     const oddPasses = log.filter((e) => e.op === "beginComputePass").map((e) => e.label);
     assert.equal(oddPasses.includes("gi-probe-trace"), false);
-    assert.deepEqual(oddPasses.filter((l) => l.startsWith("dn-atrous")), ["dn-atrous-0", "dn-atrous-1"]);
+    assert.deepEqual(oddPasses.filter((l) => l.startsWith("dn-atrous")), [
+      "dn-atrous-0",
+      "dn-atrous-1",
+      "dn-atrous-2",
+      "dn-atrous-3",
+    ]);
+    assert.ok(Array.isArray(res1.passLabels));
+    assert.equal(res1.passLabels.includes("gi-restir-initial"), true);
     eng.destroy();
   });
 
@@ -880,7 +898,7 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     const { device } = makeMockComputeDevice({ withTimestamps: false });
     const eng = await WebGpuGiEngine.create(device, { restirCode: "// r", denoiseCode: "// d" });
     const pkt = makeFakeWgptPacket();
-    const dv = new DataView(pkt.buffer, 80, 32);
+    const dv = new DataView(pkt.buffer, 96, 32);
     dv.setFloat32(0, -2.4, true);
     dv.setFloat32(4, 0.0, true);
     dv.setFloat32(8, -2.2, true);
@@ -912,5 +930,387 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     assert.ok(eng.activeProbeEntry);
     assert.ok(eng.activeProbeEntry.width >= 8 && eng.activeProbeEntry.height >= 16);
     eng.destroy();
+  });
+});
+
+function makeGiStateWithFakeDevice(fullW, fullH, giScale, { withSubmittedWorkDone = true, rejectWorkDone = false } = {}) {
+  const { device } = makeMockComputeDevice({ withTimestamps: false });
+  const destroyed = [];
+  const origCreateTex = device.createTexture.bind(device);
+  device.createTexture = (desc) => {
+    const tex = origCreateTex(desc);
+    const origDestroy = tex.destroy.bind(tex);
+    tex.destroy = () => {
+      destroyed.push(tex);
+      origDestroy();
+    };
+    return tex;
+  };
+  const origCreateBuf = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buf = origCreateBuf(desc);
+    const origDestroy = buf.destroy.bind(buf);
+    buf.destroy = () => {
+      destroyed.push(buf);
+      origDestroy();
+    };
+    return buf;
+  };
+  let resolveSubmitted = null;
+  if (withSubmittedWorkDone) {
+    device.queue.onSubmittedWorkDone = () =>
+      new Promise((resolve, reject) => {
+        resolveSubmitted = () => (rejectWorkDone ? reject(new Error("queue lost")) : resolve());
+      });
+  }
+  const mod = device.createShaderModule({ label: "fake-gi", code: "// ok" });
+  const built = createGiLayoutsAndPipelines(device, mod, mod);
+  const state = createGiEngineState(device, built, { giScale });
+  ensureGiTargets(state, fullW, fullH, giScale);
+  return {
+    state,
+    device,
+    destroyed,
+    resolveSubmitted: () => resolveSubmitted?.(),
+  };
+}
+
+describe("Deferred GI target destruction and sub-rect scaling", () => {
+  // A quality-rung change happens while a frame is being recorded; no texture that frame already bound may be destroyed before the frame is submitted.
+  it("gi_scale_change_defers_destroy_past_submit", async () => {
+    const { state, destroyed, resolveSubmitted } = makeGiStateWithFakeDevice(1680, 1050, 0.5);
+    const usedThisFrame = state.denoisedDiffuseTexture;
+    const initialResInit = state.resInit;
+    const initialUpsampled = state.upsampledDiff.texture;
+    state.frameIndex = 5;
+    state.stillFrames = 20;
+
+    // Governor climbs back to full GI at the same canvas size: must reuse targets without destroying or resetting history.
+    ensureGiTargets(state, 1680, 1050, 1.0);
+    assert.equal(destroyed.includes(usedThisFrame), false);
+    assert.equal(destroyed.length, 0);
+    assert.equal(state.resInit, initialResInit);
+    assert.equal(state.upsampledDiff.texture, initialUpsampled);
+    assert.equal(state.frameIndex, 5);
+    assert.equal(state.stillFrames, 0);
+    assert.equal(state.pendingDestroy.length, 0);
+
+    // Canvas resize must still defer destruction of old textures until after queue.submit and onSubmittedWorkDone.
+    ensureGiTargets(state, 1920, 1080, 1.0);
+    assert.equal(destroyed.includes(usedThisFrame), false);
+    assert.equal(destroyed.length, 0);
+    assert.ok(state.pendingDestroy.includes(usedThisFrame));
+
+    const pendingCount = state.pendingDestroy.length;
+    const flushPromise = flushPendingDestroy(state);
+    assert.equal(state.pendingDestroy.length, 0);
+    assert.equal(destroyed.length, 0);
+
+    resolveSubmitted();
+    const freed = await flushPromise;
+    assert.equal(freed, pendingCount);
+    assert.equal(destroyed.includes(usedThisFrame), true);
+  });
+
+  // Verifies flushPendingDestroy handles empty queues, missing onSubmittedWorkDone, and rejected work-done promises.
+  it("flushes pending GI resources safely across queue states", async () => {
+    const envNoHook = makeGiStateWithFakeDevice(320, 200, 0.5, { withSubmittedWorkDone: false });
+    assert.equal(await flushPendingDestroy(envNoHook.state), 0);
+    assert.equal(await flushPendingDestroy(null), 0);
+
+    destroyGiTargets(envNoHook.state);
+    assert.equal(envNoHook.destroyed.length, 0);
+    const freedFallback = await flushPendingDestroy(envNoHook.state);
+    assert.ok(freedFallback > 0);
+    assert.equal(envNoHook.destroyed.length, freedFallback);
+
+    const envReject = makeGiStateWithFakeDevice(320, 200, 0.5, {
+      withSubmittedWorkDone: true,
+      rejectWorkDone: true,
+    });
+    destroyGiTargets(envReject.state);
+    const p = flushPendingDestroy(envReject.state);
+    envReject.resolveSubmitted();
+    const freedReject = await p;
+    assert.ok(freedReject > 0);
+    assert.equal(envReject.destroyed.length, freedReject);
+  });
+
+  // Verifies ensureProbeTargets defers destruction of old probe atlas textures onto pendingDestroy on resize.
+  it("defers probe atlas destruction when probe dimensions change", async () => {
+    const { state, destroyed, resolveSubmitted } = makeGiStateWithFakeDevice(320, 200, 0.5);
+    assert.equal(ensureProbeTargets(state, { width: 16, height: 32 }), true);
+    const oldProbe0 = state.probeTex[0].texture;
+    const oldProbe1 = state.probeTex[1].texture;
+
+    assert.equal(ensureProbeTargets(state, { width: 32, height: 32 }), true);
+    assert.equal(destroyed.length, 0);
+    assert.ok(state.pendingDestroy.includes(oldProbe0));
+    assert.ok(state.pendingDestroy.includes(oldProbe1));
+
+    const flushPromise = flushPendingDestroy(state);
+    resolveSubmitted();
+    assert.equal(await flushPromise, 2);
+    assert.equal(destroyed.includes(oldProbe0), true);
+    assert.equal(destroyed.includes(oldProbe1), true);
+  });
+
+  // Packs previous active GI dimensions into GiParams and DenoiseParams across sub-rect scale changes and forces full-rate reprojection.
+  it("packs prevGiW and prevGiH into uniforms on sub-rect scale transitions", () => {
+    const { state } = makeGiStateWithFakeDevice(640, 400, 0.5);
+    state.sceneHeader = { triCount: 1, bvhNodeCount: 1, lightCount: 1, areaLightCount: 0 };
+    const halfW = state.giW;
+    const halfH = state.giH;
+    state.frameIndex = 1;
+    state.hasPrevVp = true;
+    state.prevVp.set(identityMat4());
+    state.prevEye.set([0, 1, 2]);
+    state.prevGiW = halfW;
+    state.prevGiH = halfH;
+
+    // Step to full GI scale without reallocating targets.
+    ensureGiTargets(state, 640, 400, 1.0);
+    assert.equal(state.giW, 640);
+    assert.equal(state.giH, 400);
+    assert.equal(state.prevGiW, halfW);
+    assert.equal(state.prevGiH, halfH);
+
+    const params = {
+      width: 640,
+      height: 400,
+      viewProj: identityMat4(),
+      invViewProj: identityMat4(),
+      eye: [0, 1, 2],
+      exposure: 1e-3,
+      ambientLux: 5,
+    };
+    assert.equal(isCameraAndSceneStill(state, params, false, false), false);
+    const amort = writeGiFrameUniforms(state, params, false, false, false);
+    assert.equal(amort.mode, 0);
+    const expectedPacked = ((halfW & 0xffff) | ((halfH & 0xffff) << 16)) >>> 0;
+    assert.equal(state.giU32[37], expectedPacked);
+    assert.equal(state.dnU32[15], expectedPacked);
+    assert.equal(state.dnF32[4], state.giW);
+    assert.equal(state.dnF32[5], state.giH);
+  });
+
+  // Verifies flushExecutorGiPendingDestroy delegates to exec.giEngine.flushPendingDestroy and returns 0 when absent.
+  it("flushes executor GI pending destructions safely when engine is present or absent", async () => {
+    assert.equal(await flushExecutorGiPendingDestroy(null), 0);
+    assert.equal(await flushExecutorGiPendingDestroy({}), 0);
+    let calls = 0;
+    const fakeExec = {
+      giEngine: {
+        flushPendingDestroy() {
+          calls += 1;
+          return Promise.resolve(14);
+        },
+      },
+    };
+    assert.equal(await flushExecutorGiPendingDestroy(fakeExec), 14);
+    assert.equal(calls, 1);
+  });
+
+  // Verifies invalidateLightingHistory shortens GI temporal history without clearing frameIndex or prevVp.
+  it("shortens lighting history without performing a full history reset", () => {
+    const { state } = makeGiStateWithFakeDevice(320, 200, 0.5);
+    state.frameIndex = 42;
+    state.hasPrevVp = true;
+    state.stillFrames = 18;
+    state.lightsChangedCountdown = 0;
+
+    const engine = Object.create(WebGpuGiEngine.prototype);
+    engine._state = state;
+    engine.invalidateLightingHistory(4);
+
+    assert.equal(state.lightsChangedCountdown, 4);
+    assert.equal(state.stillFrames, 0);
+    assert.equal(state.frameIndex, 42);
+    assert.equal(state.hasPrevVp, true);
+
+    engine.invalidateLightingHistory(99);
+    assert.equal(state.lightsChangedCountdown, 8);
+    engine.invalidateLightingHistory(1);
+    assert.equal(state.lightsChangedCountdown, 8);
+  });
+});
+
+describe("clampFireflySample", () => {
+  // Required acceptance test gi_firefly_clamp_bounds_outlier: clamps a 1000x outlier sample to the reservoir luminance bound with zero violations while preserving hue.
+  it("gi_firefly_clamp_bounds_outlier", () => {
+    const runningMean = 1.0;
+    const bound = runningMean * FIREFLY_CLAMP_MULT;
+    const outlier = [1000.0, 500.0, 250.0];
+    const clamped = clampFireflySample(outlier, runningMean);
+    const clampedLuma = 0.2126 * clamped[0] + 0.7152 * clamped[1] + 0.0722 * clamped[2];
+    const violations = clampedLuma > bound + 1e-6 ? 1 : 0;
+    assert.equal(violations, 0);
+    assert.ok(Math.abs(clampedLuma - bound) < 1e-5);
+    assert.ok(Math.abs(clamped[0] / clamped[1] - 2.0) < 1e-5);
+    assert.ok(Math.abs(clamped[1] / clamped[2] - 2.0) < 1e-5);
+  });
+
+  // Passes through sub-bound radiance unchanged and applies floorBound, cap, and non-finite input sanitization.
+  it("preserves sub-bound samples and handles zero floor cap and invalid inputs", () => {
+    assert.deepEqual(clampFireflySample([0.5, 0.4, 0.3], 1.0), [0.5, 0.4, 0.3]);
+    const floored = clampFireflySample([10, 10, 10], 0, { floorBound: 0.05 });
+    const floorLuma = 0.2126 * floored[0] + 0.7152 * floored[1] + 0.0722 * floored[2];
+    assert.ok(Math.abs(floorLuma - 0.05) < 1e-6);
+    const capped = clampFireflySample([20, 20, 20], 10, { cap: 5.0 });
+    const capLuma = 0.2126 * capped[0] + 0.7152 * capped[1] + 0.0722 * capped[2];
+    assert.ok(capLuma <= 5.0 + 1e-6);
+    assert.deepEqual(clampFireflySample([-5, NaN, undefined], -2), [0, 0, 0]);
+    assert.deepEqual(clampFireflySample(null, NaN), [0, 0, 0]);
+  });
+});
+
+describe("selectGiResolution DPR scaling", () => {
+  // Scales half-res GI relative to CSS pixels on Retina DPR 2 displays while keeping native giScale 1 at full backing pixels.
+  it("scales relative to CSS pixels when dpr exceeds 1 and scale is below 1", () => {
+    assert.deepEqual(selectGiResolution(1680, 1050, 0.5, MAX_NATIVE_GI_PIXELS, 2), {
+      width: 420,
+      height: 263,
+    });
+    assert.deepEqual(selectGiResolution(1680, 1050, 1.0, MAX_NATIVE_GI_PIXELS, 2), {
+      width: 1214,
+      height: 758,
+    });
+    assert.deepEqual(selectGiResolution(640, 400, 0.5, MAX_NATIVE_GI_PIXELS, 1), {
+      width: 320,
+      height: 200,
+    });
+    assert.deepEqual(selectGiResolution(640, 400, 0.5, MAX_NATIVE_GI_PIXELS, NaN), {
+      width: 320,
+      height: 200,
+    });
+    assert.deepEqual(selectGiResolution(1600, 1000, 0.5, MAX_NATIVE_GI_PIXELS, 8), {
+      width: 200,
+      height: 125,
+    });
+  });
+});
+
+describe("inferGiPassLabels and aggregateGiPassTimings", () => {
+  // Infers canonical compute-pass labels across probe, upsample, and truncated pass counts.
+  it("infers ordered compute pass labels with and without probes and upsample", () => {
+    assert.deepEqual(inferGiPassLabels(10, true, true), [
+      "gi-probe-trace",
+      "gi-restir-initial",
+      "gi-restir-temporal",
+      "gi-restir-spatial",
+      "dn-temporal",
+      "dn-atrous-0",
+      "dn-atrous-1",
+      "dn-atrous-2",
+      "dn-atrous-3",
+      "dn-upsample",
+    ]);
+    assert.deepEqual(inferGiPassLabels(8, false, false), [
+      "gi-restir-initial",
+      "gi-restir-temporal",
+      "gi-restir-spatial",
+      "dn-temporal",
+      "dn-atrous-0",
+      "dn-atrous-1",
+      "dn-atrous-2",
+      "dn-atrous-3",
+    ]);
+    assert.deepEqual(inferGiPassLabels(0, false, false), []);
+    assert.deepEqual(inferGiPassLabels(2, true, false), ["gi-probe-trace", "gi-restir-initial"]);
+  });
+
+  // Aggregates per-pass durations into named perPassMs maps and stage totals using explicit or inferred labels.
+  it("aggregates per pass timings into named maps and stage summaries", () => {
+    assert.equal(aggregateGiPassTimings([]), null);
+    assert.equal(aggregateGiPassTimings([0, 0, 0]), null);
+    const agg = aggregateGiPassTimings([0.5, 2.0, 0.3, 0.7, 0.4, 0.1, 0.1, 0.1, 0.1, 0.2], {
+      probesActive: true,
+      upsampleActive: true,
+      refitMs: 0.6,
+    });
+    assert.ok(agg);
+    assert.ok(Math.abs(agg.totalMs - 4.5) < 1e-6);
+    assert.equal(agg.perPassMs["gi-probe-trace"], 0.5);
+    assert.equal(agg.perPassMs["gi-restir-initial"], 2.0);
+    assert.equal(agg.perPassMs["dn-upsample"], 0.2);
+    assert.equal(agg.stageMs.probesMs, 0.5);
+    assert.ok(Math.abs(agg.stageMs.restirMs - 3.0) < 1e-6);
+    assert.ok(Math.abs(agg.stageMs.denoiseMs - 0.8) < 1e-6);
+    assert.equal(agg.stageMs.upsampleMs, 0.2);
+    assert.equal(agg.stageMs.refitMs, 0.6);
+
+    const custom = aggregateGiPassTimings([1.0, 2.0], {
+      passLabels: ["custom-a", "custom-b"],
+    });
+    assert.deepEqual(custom.perPassMs, { "custom-a": 1.0, "custom-b": 2.0 });
+  });
+});
+
+describe("shouldTraceProbesThisFrame", () => {
+  // Amortises probe tracing to 1-in-3 while walking and 1-in-4 when still-frame amortisation activates.
+  it("schedules probe traces for walking stride warmup and still stride", () => {
+    assert.equal(PROBE_WALK_STRIDE, 3);
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: true, stillFrames: 0, probeFrame: 0, frameIndex: 1, hasActiveProbeView: true }),
+      true,
+    );
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: true, stillFrames: 0, probeFrame: 1, frameIndex: 1, hasActiveProbeView: true }),
+      false,
+    );
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: true, stillFrames: 0, probeFrame: 1, frameIndex: 3, hasActiveProbeView: true }),
+      true,
+    );
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: false, stillFrames: 0, probeFrame: 2, frameIndex: 2, hasActiveProbeView: false }),
+      true,
+    );
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: false, stillFrames: 20, probeFrame: 10, frameIndex: 21, hasActiveProbeView: true, amortMode: 1 }),
+      false,
+    );
+    assert.equal(
+      shouldTraceProbesThisFrame({ reducedSamples: false, stillFrames: 20, probeFrame: 10, frameIndex: 20, hasActiveProbeView: true, amortMode: 1 }),
+      true,
+    );
+  });
+
+  // Defers destroying replaced GI targets until queue.onSubmittedWorkDone resolves so earlier passes in the same encoder never read a destroyed texture.
+  it("defers destroying replaced GI targets until submitted GPU work completes", async () => {
+    const { device } = makeMockComputeDevice({ withTimestamps: false });
+    let resolveWork = null;
+    device.queue.onSubmittedWorkDone = () => new Promise((resolve) => { resolveWork = resolve; });
+    const mod = await compileValidatedModule(device, "m.wgsl", "// ok");
+    const built = createGiLayoutsAndPipelines(device, mod, mod);
+    const state = createGiEngineState(device, built, { giScale: 0.5 });
+
+    ensureGiTargets(state, 320, 200, 0.5, 1);
+    const firstUpsampleTex = state.upsampledDiff.texture;
+    let destroyed = false;
+    const origDestroy = firstUpsampleTex.destroy;
+    firstUpsampleTex.destroy = () => {
+      destroyed = true;
+      origDestroy?.call(firstUpsampleTex);
+    };
+
+    // Changing DPR at the same canvas size keeps allocations live and updates the active sub-rect.
+    ensureGiTargets(state, 320, 200, 0.5, 2);
+    assert.equal(state.giW, 80);
+    assert.equal(state.giH, 50);
+    assert.equal(destroyed, false);
+
+    // Resizing the canvas queues the old upsample texture for deferred destruction until submitted work completes.
+    ensureGiTargets(state, 400, 240, 0.5, 1);
+    assert.equal(destroyed, false, "old upsample texture must remain live until submitted work completes");
+    assert.ok(state.pendingDestroy.includes(firstUpsampleTex));
+
+    const flushP = flushPendingDestroy(state);
+    assert.equal(destroyed, false);
+    resolveWork();
+    await flushP;
+    assert.equal(destroyed, true, "old upsample texture must be destroyed once submitted work completes");
+    assert.equal(state.pendingDestroy.length, 0);
+    destroyGiEngineState(state);
   });
 });

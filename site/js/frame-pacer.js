@@ -45,6 +45,17 @@ export function isValidDuration(ms) {
 }
 
 /**
+ * Safely reads the latest GPU frame time in milliseconds from `gpuTimer`,
+ * tolerating executors whose timer omits `poll()` or `lastMs()`.
+ */
+export function readGpuTimerMs(gpuTimer) {
+  if (!gpuTimer) return null;
+  if (typeof gpuTimer.poll === "function") return gpuTimer.poll();
+  if (typeof gpuTimer.lastMs === "function") return gpuTimer.lastMs();
+  return null;
+}
+
+/**
  * Counts frame times in fixed 0.25 ms buckets (the last bucket holds
  * everything slower), so percentiles cost nothing to keep.
  */
@@ -108,6 +119,29 @@ export function publishPacerProbe(pacer, target = globalThis.window) {
 }
 
 /**
+ * Signals that a demo has painted its first real frame by setting
+ * `document.body.dataset.ready = "true"` after the next animation frame.
+ * Safe in headless or test environments where `document` or `requestAnimationFrame`
+ * may be absent or injected.
+ */
+export function markReadyAfterFirstFrame({
+  doc = globalThis.document,
+  raf = globalThis.requestAnimationFrame,
+} = {}) {
+  const mark = () => {
+    if (doc?.body?.dataset) {
+      doc.body.dataset.ready = "true";
+    }
+  };
+  mark.__simbiguityReadyMarker = true;
+  if (typeof raf === "function") {
+    raf(mark);
+  } else {
+    mark();
+  }
+}
+
+/**
  * Measures frames and steers the render scale.
  *
  * - `budgetMs`: the time a frame may take (default 1000/60).
@@ -127,16 +161,20 @@ export class FramePacer {
   constructor({
     budgetMs = 1000 / 60,
     minScale = UPSCALER_MIN_SCALE,
+    maxScale = NATIVE_SCALE,
     calmFrames = 30,
     recover = 0.02,
     scaleLock = null,
   } = {}) {
     this.budgetMs = budgetMs;
     this.minScale = minScale;
+    this.maxScale = typeof maxScale === "number" && Number.isFinite(maxScale)
+      ? Math.max(minScale, Math.min(NATIVE_SCALE, maxScale))
+      : NATIVE_SCALE;
     this.calmFrames = calmFrames;
     this.recover = recover;
     this.scaleLock = null;
-    this.scale = 1;
+    this.scale = this.maxScale;
     this.calm = 0;
     this.dropped = 0;
     this.refreshMs = Infinity;
@@ -194,6 +232,7 @@ export class FramePacer {
       scaleLock: this.scaleLock,
       calm: this.calm,
       minScale: this.minScale,
+      maxScale: this.maxScale,
       budgetMs: this.budgetMs,
       calmFrames: this.calmFrames,
       recover: this.recover,
@@ -310,7 +349,7 @@ export function startFrameLoop(
     if (drew) {
       costMs = now() - start;
       intervalMs = drewLast ? interval : null;
-      const gpuMs = gpuTimer ? gpuTimer.poll() : null;
+      const gpuMs = readGpuTimerMs(gpuTimer);
       pacer.frame(costMs, intervalMs, gpuMs, timing.stepMs, timing.encodeMs);
       if (onTiming) onTiming({ costMs, intervalMs, gpuMs, stepMs: timing.stepMs, encodeMs: timing.encodeMs, scale: pacer.scale });
     }

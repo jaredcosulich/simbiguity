@@ -17,6 +17,8 @@ mod paddock_readouts;
 mod paddock_terrain;
 #[cfg(test)]
 mod paddock_tests;
+mod quadruped_mesh;
+mod skin_builder;
 mod swim_fly;
 
 pub use paddock::{
@@ -26,7 +28,8 @@ pub use paddock_abi::{
     locomotion_paddock_advance, locomotion_paddock_commands_len, locomotion_paddock_commands_ptr,
     locomotion_paddock_encode, locomotion_paddock_fingerprint, locomotion_paddock_free,
     locomotion_paddock_mesh_count, locomotion_paddock_mesh_indices_len,
-    locomotion_paddock_mesh_indices_ptr, locomotion_paddock_mesh_surface_len,
+    locomotion_paddock_mesh_indices_ptr, locomotion_paddock_mesh_skin_len,
+    locomotion_paddock_mesh_skin_ptr, locomotion_paddock_mesh_surface_len,
     locomotion_paddock_mesh_surface_ptr, locomotion_paddock_mesh_version,
     locomotion_paddock_mesh_vertices_len, locomotion_paddock_mesh_vertices_ptr,
     locomotion_paddock_new, locomotion_paddock_orbit, locomotion_paddock_readouts,

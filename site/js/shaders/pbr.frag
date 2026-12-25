@@ -30,6 +30,9 @@ uniform vec4 u_snow;        // x coverage (0=off), y snow_albedo, z glint_streng
 uniform vec4 u_weatherSurface; // x wetness, y porosity, z puddle_level, w dust
 uniform vec4 u_weatherSnow;    // x snow_coverage (up-facing only), y snow_albedo, z snow_glint, w exposure
 uniform vec4 u_weatherAnim;    // x rain_strength (ripples), y time_s, z wind_slant, w flags (bit0=heightMap, bit1=packedH, bit2=fullPuddle)
+// Lived-in per-vertex wear targets (crates/simbiguity-render/src/wear.rs):
+uniform vec4 u_wearBare;       // rgb bare-substrate colour, w active
+uniform vec4 u_wearTint;       // rgb tint-shift target (sun fade / brass oxide), w 1=metal tarnish
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -48,6 +51,7 @@ uniform int u_lightCount;
 // sharing unit 12. crates/simbiguity-render/src/projector.rs is the CPU reference.
 uniform sampler2D u_projMap;
 uniform vec4 u_cloudShadow; // xy anchor xz, z inv_span, w active (>0.5)
+uniform mat4 u_causticMap;  // col 0/1 light-space uv, col 2 sun+w_emit, col 3.x mode (0/1/2)
 // Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
 // generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut), or when
 // u_lightLutParams.w > 0.5 the combined RGBA16F LTC + IES lighting LUT
@@ -184,6 +188,7 @@ in vec2 v_uv;
 in vec4 v_tangent;
 in vec4 v_tint;
 in vec2 v_uv2;
+in vec4 v_wear;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
@@ -2044,8 +2049,45 @@ void main() {
       surfN = normalize(mix(surfN, vec3(0.0, 1.0, 0.0), puddle * 0.65));
     }
 
-    // Eroded river/lake water overlay from Band 0 when terrain erosion encodes water.
-    if (band0.a < 0.98 && band0.b > 0.004) {
+    // GroundLayers simulation-field overlays encoded in Band 0 (layer_code 251..=254)
+    // while leaving standard landscape (255) and eroded bedrock (0..=5) untouched.
+    float overlayCode = floor(band0.a * 255.0 + 0.5);
+    if (overlayCode >= 250.5 && overlayCode <= 254.5) {
+      vec4 ovBand = terrain_bilerp_band(0, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      float ovW = clamp(ovBand.b, 0.0, 1.0);
+      if (overlayCode > 253.5) {
+        // 254: Wildfire char and mottled ash preserving triplanar rock/soil relief.
+        float ashN = sd_value_noise2(terrainWorld.xz * 0.55 + vec2(4.3, 1.9));
+        float sootN = sd_value_noise2(terrainWorld.xz * 1.85 + vec2(9.1, 6.4));
+        vec3 charcoal = mix(vec3(0.016, 0.015, 0.014), vec3(0.055, 0.052, 0.048), ashN * 0.65 + sootN * 0.35);
+        float ashPatch = smoothstep(0.58, 0.88, ashN) * ovW;
+        vec3 charCol = mix(charcoal, vec3(0.145, 0.140, 0.134), ashPatch * 0.62);
+        surfAlb = mix(surfAlb, charCol, ovW);
+        surfRough = mix(surfRough, 0.94, ovW * 0.85);
+      } else if (overlayCode > 252.5) {
+        // 253: Ablation blue glacial ice with subtle crevasse ogive banding.
+        float crevN = sd_value_noise2(terrainWorld.xz * 0.42 + vec2(2.7, 7.3));
+        float ogive = 0.5 + 0.5 * sin(terrainWorld.x * 1.15 + crevN * 3.5);
+        vec3 blueIce = mix(vec3(0.085, 0.28, 0.52), vec3(0.24, 0.50, 0.72), 0.55 * crevN + 0.45 * ogive);
+        surfAlb = mix(surfAlb, blueIce, ovW);
+        surfRough = mix(surfRough, mix(0.20, 0.36, crevN), ovW * 0.85);
+        surfN = normalize(surfN + vec3((ogive - 0.5) * 0.14 * ovW, 0.0, (crevN - 0.5) * 0.14 * ovW));
+      } else if (overlayCode > 251.5) {
+        // 252: Cooled dark volcanic basalt & vesicular scoria.
+        float poreN = sd_value_noise2(terrainWorld.xz * 0.95 + vec2(6.2, 3.1));
+        vec3 basalt = mix(vec3(0.022, 0.022, 0.025), vec3(0.058, 0.055, 0.052), poreN);
+        surfAlb = mix(surfAlb, basalt, ovW);
+        surfRough = mix(surfRough, mix(0.72, 0.92, poreN), ovW * 0.80);
+      } else {
+        // 251: General far-band albedo & roughness tint keeping full triplanar normal/detail relief.
+        vec4 tintRaw = terrain_bilerp_band(3, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+        vec3 tintAlb = terrain_srgb_to_linear(tintRaw.rgb);
+        float tintRough = clamp(tintRaw.a, 0.14, 0.96);
+        surfAlb = mix(surfAlb, tintAlb, ovW);
+        surfRough = mix(surfRough, tintRough, ovW * 0.75);
+      }
+    } else if (band0.a < 0.98 && band0.b > 0.004) {
+      // Eroded river/lake water overlay from Band 0 when terrain erosion encodes water.
       float wCode = band0.b * 255.0;
       if (wCode >= 127.5) {
         float depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);
@@ -2175,6 +2217,40 @@ void main() {
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
+
+  // Lived-in per-vertex wear (crates/simbiguity-render/src/wear.rs):
+  // R = dust cover, G = worn through (edges/scuffs), B = handling smudge, A = tint shift.
+  if (u_wearBare.w > 0.5 && v_wear.r + v_wear.g + v_wear.b + v_wear.a > 0.001) {
+    float hSample = clamp(surfHeight, 0.0, 1.0);
+    float wDust = clamp(v_wear.r * mix(0.92, 1.08, 1.0 - hSample), 0.0, 1.0);
+    float wWorn = clamp(v_wear.g * mix(0.85, 1.15, hSample), 0.0, 1.0);
+    float wSmudge = clamp(v_wear.b, 0.0, 1.0);
+    float wTint = clamp(v_wear.a, 0.0, 1.0);
+
+    if (wTint > 0.0) {
+      color = mix(color, u_wearTint.rgb, 0.72 * wTint);
+      if (u_wearTint.w > 0.5) {
+        r = mix(r, 0.78, 0.65 * wTint);
+        metallic *= (1.0 - 0.70 * wTint);
+      }
+    }
+    if (wWorn > 0.0) {
+      color = mix(color, u_wearBare.rgb, 0.65 * wWorn);
+      r = mix(r, max(r, 0.82), 0.60 * wWorn);
+      coatStr *= (1.0 - 0.90 * wWorn);
+    }
+    if (wSmudge > 0.0) {
+      r = mix(r, 0.44, 0.70 * wSmudge);
+      coatRough = clamp(coatRough + 0.25 * wSmudge, MIN_ROUGHNESS, 1.0);
+    }
+    if (wDust > 0.0) {
+      color = mix(color, vec3(0.56, 0.53, 0.47), 0.78 * wDust);
+      r = mix(r, 0.96, 0.85 * wDust);
+      metallic *= (1.0 - 0.85 * wDust);
+      coatStr *= (1.0 - 0.90 * wDust);
+    }
+    a = r * r;
+  }
 
   // Unified surface weather layer (surface_weather.rs): dust/grime by exposure
   // & AO, porosity-dependent wetness, standing puddles in height-map hollows
@@ -2447,9 +2523,6 @@ void main() {
     if (lightKind == 5 || lightKind == 6) {
       float atten = range_window(d, s.w) * shadowVis;
       if (atten <= 0.0) continue;
-      if (k.w > 0.5) {
-        atten *= sample_ies_profile(k.w, -lCenter, vec3(0.0, -1.0, 0.0));
-      }
       vec3 halfR;
       vec3 halfU;
       bool twoSided = (lightKind == 5);
@@ -2469,6 +2542,10 @@ void main() {
         vec3 uDir = b1 * cos(k.x) + b2 * sin(k.x);
         halfR = rDir * halfW;
         halfU = uDir * max(k.y, 1e-4);
+      }
+      if (k.w > 0.5) {
+        vec3 iesAxis = lightKind == 6 ? normalize(cross(halfR, halfU)) : normalize(s.xyz);
+        atten *= sample_ies_profile(k.w, -lCenter, iesAxis);
       }
       vec3 dLobe;
       vec3 sLobe;
@@ -2511,6 +2588,16 @@ void main() {
           vec2 cuv = (v_world.xz - u_cloudShadow.xy) * u_cloudShadow.z + 0.5;
           if (all(greaterThanEqual(cuv, vec2(0.0))) && all(lessThanEqual(cuv, vec2(1.0)))) {
             eBack *= textureLod(u_projMap, cuv, 0.0).r;
+          }
+        }
+        if (u_causticMap[3].x > 0.5) {
+          float cu = dot(v_world, u_causticMap[0].xyz) + u_causticMap[0].w;
+          float cv = dot(v_world, u_causticMap[1].xyz) + u_causticMap[1].w;
+          if (cu >= 0.0 && cu <= 1.0 && cv >= 0.0 && cv <= 1.0) {
+            vec3 cRatio = u_causticMap[3].x > 1.5
+              ? textureLod(u_reflProbes, vec2(cu, cv), 0.0).rgb
+              : textureLod(u_projMap, vec2(cu, cv), 0.0).rgb;
+            tint *= cRatio;
           }
         }
       } else {

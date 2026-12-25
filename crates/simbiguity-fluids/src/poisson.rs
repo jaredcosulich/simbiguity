@@ -43,11 +43,12 @@ mod apply;
 pub mod cg;
 mod mic0;
 mod project;
+mod project_ops;
 
 pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats};
 pub use project::{
-    cell_divergence, project, project_with_preconditioner, project_with_sources,
-    project_with_sources_scalar,
+    cell_divergence, project, project_on, project_with_preconditioner,
+    project_with_preconditioner_on, project_with_sources, project_with_sources_scalar,
 };
 
 /// Which preconditioner conjugate gradient uses for the pressure solve.
@@ -96,6 +97,10 @@ pub struct PressureSystem {
     /// `true` when every cell is fluid, no axis is periodic, and every interior
     /// face is free (`plus == -1.0`), enabling the compact 7-point SIMD stencil.
     uniform_interior: bool,
+    /// Per `(j, k)` row (`len = ny * nz`): `true` when every interior cell
+    /// `i in 1..nx-1` on an interior 3D row has `diag == 6.0` and all 6
+    /// neighbor couplings equal to `-1.0`.
+    row_uniform: Vec<bool>,
     /// Grid dimensions `[nx, ny, nz]`, used to compute regular neighbour
     /// strides in the SIMD Laplacian apply.
     dims: [usize; 3],
@@ -129,6 +134,7 @@ impl Clone for PressureSystem {
             l_coeff: self.l_coeff.clone(),
             singular: self.singular,
             uniform_interior: self.uniform_interior,
+            row_uniform: self.row_uniform.clone(),
             dims: self.dims,
             periodic: self.periodic,
             scale: self.scale.clone(),
@@ -151,6 +157,7 @@ impl PartialEq for PressureSystem {
             && self.l_coeff == other.l_coeff
             && self.singular == other.singular
             && self.uniform_interior == other.uniform_interior
+            && self.row_uniform == other.row_uniform
             && self.dims == other.dims
             && self.periodic == other.periodic
             && self.scale == other.scale
@@ -268,6 +275,7 @@ impl PressureSystem {
             l_coeff: [Vec::new(), Vec::new(), Vec::new()],
             singular: true,
             uniform_interior,
+            row_uniform: Vec::new(),
             dims: n,
             periodic,
             scale,
@@ -279,6 +287,7 @@ impl PressureSystem {
         let level_opt = (level.len() == cells).then_some(level);
         let open = system.populate_stencil(grid, liquid, level_opt);
         system.populate_neighbors(grid);
+        system.refresh_row_uniform();
         system.singular = !open;
         match preconditioner {
             Preconditioner::Mic0 => {
@@ -402,6 +411,39 @@ impl PressureSystem {
         self.singular
     }
 
+    /// Computes per-row 7-point uniformity flags for fast 3D `apply`.
+    fn refresh_row_uniform(&mut self) {
+        let [nx, ny, nz] = self.dims;
+        self.row_uniform.resize(ny * nz, false);
+        self.row_uniform.fill(false);
+        if self.periodic[0] || self.periodic[1] || self.periodic[2] || nx < 4 || ny < 3 || nz < 3 {
+            return;
+        }
+        let s1 = nx;
+        let s2 = nx * ny;
+        for k in 1..nz - 1 {
+            for j in 1..ny - 1 {
+                let row = nx * (j + ny * k);
+                let mut ok = true;
+                for i in 1..nx - 1 {
+                    let c = row + i;
+                    if self.diag[c] != 6.0
+                        || self.plus[0][c - 1] != -1.0
+                        || self.plus[0][c] != -1.0
+                        || self.plus[1][c - s1] != -1.0
+                        || self.plus[1][c] != -1.0
+                        || self.plus[2][c - s2] != -1.0
+                        || self.plus[2][c] != -1.0
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+                self.row_uniform[j + ny * k] = ok;
+            }
+        }
+    }
+
     /// Re-assembles matrix coefficients and preconditioners for a liquid with
     /// free surface in place without allocating memory.
     pub fn rebuild_liquid(&mut self, grid: &Grid, liquid: &[bool], level: Option<&[f64]>) {
@@ -429,6 +471,7 @@ impl PressureSystem {
             self.above[a].fill(NONE);
         }
         self.populate_neighbors(grid);
+        self.refresh_row_uniform();
         self.singular = !open;
         self.uniform_interior = false;
         match self.preconditioner {

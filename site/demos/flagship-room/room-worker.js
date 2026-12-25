@@ -23,16 +23,23 @@ export function collectRoomTransfers(result) {
       addBuf(m.indices);
       addBuf(m.surface);
       addBuf(m.lightmapUvs);
+      addBuf(m.wear);
     }
+  }
+  if (Array.isArray(result.wears)) {
+    for (const w of result.wears) addBuf(w.wear);
   }
   if (Array.isArray(result.textures)) {
     for (const t of result.textures) addBuf(t.pixels);
   }
   addBuf(result.tracePack);
   addBuf(result.commands);
+  addBuf(result.textureNeeds);
+  addBuf(result.acousticLayout);
   addBuf(result.bytes);
   addBuf(result.floats);
   addBuf(result.pixels);
+  addBuf(result.causticCpu?.floats);
   return [...seen];
 }
 
@@ -71,7 +78,7 @@ function applyBakeAndMixing(view, state, bakeBytes) {
 
 async function handleWorkerInit(ctx, msg) {
   const tBuild0 = ctx.nowMs();
-  const mod = await ctx.ensureRender(msg.wasmUrl, msg.simd);
+  const mod = await ctx.ensureRender(msg.wasmUrl, msg.simd, msg.wasmModule);
   if (ctx.view) {
     ctx.view.free();
     ctx.view = null;
@@ -83,6 +90,9 @@ async function handleWorkerInit(ctx, msg) {
   const view = new mod.Flagship({ ...nextState, probes: msg.probes ?? "eager" });
   ctx.view = view;
   installModelsIntoView(view, nextState, ctx.scannedModels);
+  if (msg.tier !== null && msg.tier !== undefined) {
+    view.setTier(msg.tier);
+  }
   if (msg.lockedScale !== null && msg.lockedScale !== undefined) {
     view.setRenderScale(msg.lockedScale);
   }
@@ -90,7 +100,16 @@ async function handleWorkerInit(ctx, msg) {
   if (msg.pose) applyInitialCameraPose(view, nextState, msg.pose);
   advanceInitialAdaptation(view, nextState);
   applyBakeAndMixing(view, nextState, msg.bakeBytes);
+  if (
+    nextState.age != null &&
+    nextState.use != null &&
+    (Math.abs(nextState.age - 40) >= 0.5 || Math.abs(nextState.use - 0.5) > 1e-3)
+  ) {
+    view.setLivedIn?.(nextState.age, nextState.use);
+  }
   view.setSurfaceDetail(msg.surfaceDetail !== false);
+  ctx.gpuDriven = Boolean(msg.gpuDriven);
+  view.setGpuDriven?.(ctx.gpuDriven);
   return {
     meshes: view.meshes(),
     textures: view.textures(),
@@ -103,7 +122,7 @@ async function handleWorkerInit(ctx, msg) {
 }
 
 async function handleWorkerRebuild(ctx, msg) {
-  const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd);
+  const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd, msg.wasmModule);
   const state = { ...msg.state };
   const presetOnly = Boolean(msg.presetOnly && ctx.view);
   if (presetOnly) {
@@ -112,10 +131,22 @@ async function handleWorkerRebuild(ctx, msg) {
     ctx.view?.free();
     ctx.view = new mod.Flagship({ ...state, probes: msg.probes ?? "eager" });
     installModelsIntoView(ctx.view, state, ctx.scannedModels);
+    if (msg.tier !== null && msg.tier !== undefined) {
+      ctx.view.setTier(msg.tier);
+    }
     ctx.view.setSurfaceDetail(msg.surfaceDetail !== false);
   }
   const v = ctx.view;
+  if (msg.gpuDriven !== undefined) ctx.gpuDriven = Boolean(msg.gpuDriven);
+  v.setGpuDriven?.(Boolean(ctx.gpuDriven));
   applyBakeAndMixing(v, state, msg.bakeBytes);
+  if (
+    state.age != null &&
+    state.use != null &&
+    (Math.abs(state.age - 40) >= 0.5 || Math.abs(state.use - 0.5) > 1e-3)
+  ) {
+    v.setLivedIn?.(state.age, state.use);
+  }
   const tracePack = msg.wantTracePack
     ? (msg.traceMode === "refit" ? v.refitTraceScene() : v.packTraceScene())
     : null;
@@ -145,8 +176,14 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "frame": {
       const t0 = nowMs();
       const commands = v.frame(msg.width, msg.height);
-      return { commands, readouts: v.readouts(), encodeMs: nowMs() - t0 };
+      const textureNeeds = typeof v.textureNeeds === "function" ? v.textureNeeds() : null;
+      return { commands, readouts: v.readouts(), textureNeeds, encodeMs: nowMs() - t0 };
     }
+    case "setTextureBudget":
+      if (typeof v.setTextureBudget === "function") {
+        v.setTextureBudget(msg.bytes, msg.bytesPerTexelX4);
+      }
+      return null;
     case "step": {
       const t0 = nowMs();
       v.step(msg.forward, msg.strafe, msg.dt);
@@ -158,18 +195,38 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "look":
       v.look(msg.dYaw, msg.dPitch);
       return null;
+    case "setPose":
+      v.setPose(msg.x, msg.y, msg.z, msg.yawRad, msg.pitchRad);
+      return null;
     case "reportFrameMs":
       v.reportFrameMs(msg.ms);
       return null;
     case "setSurfaceDetail":
       v.setSurfaceDetail(Boolean(msg.enabled));
       return null;
+    case "setGpuDriven":
+      v.setGpuDriven?.(Boolean(msg.enabled));
+      return null;
+    case "setAirEnabled":
+      v.setAirEnabled?.(Boolean(msg.enabled));
+      return null;
+    case "invalidateSegments":
+      v.invalidateSegments?.();
+      return null;
+    case "setTier":
+      v.setTier(msg.tier);
+      return { readouts: v.readouts() };
     case "setLightScales":
       v.setLightScales(...msg.args);
       return null;
     case "setCarriedBox":
       v.setCarriedBox(msg.t);
       return null;
+    case "setLivedIn":
+      v.setLivedIn?.(msg.age, msg.use);
+      return { wears: v.meshWears?.() ?? [] };
+    case "meshWears":
+      return { wears: v.meshWears?.() ?? [] };
     case "setEv100":
       v.setEv100(msg.ev100);
       return null;
@@ -185,6 +242,8 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       return { meshes: v.meshes() };
     case "textures":
       return { textures: v.textures() };
+    case "acousticLayout":
+      return { acousticLayout: v.acousticLayout() };
     case "packTraceScene":
       return { bytes: v.packTraceScene() };
     case "refitTraceScene":
@@ -200,6 +259,21 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       return { progress: v.photoProgress() };
     case "photoPixels":
       return { pixels: v.photoPixels() };
+    case "photoStill":
+      return { phase: v.photoStill() };
+    case "photoNoise":
+      return {
+        noise: v.photoNoise(
+          msg.half instanceof Float32Array ? msg.half : new Float32Array(msg.half),
+          msg.full instanceof Float32Array ? msg.full : new Float32Array(msg.full),
+          msg.width,
+          msg.height,
+        ),
+      };
+    case "photoConfig":
+      return { noiseTarget: v.photoNoiseTarget(), maxSpp: v.photoMaxSpp() };
+    case "causticMapCpu":
+      return { causticCpu: v.causticMapCpu(msg.resolution ?? 256) };
     default:
       throw new Error(`Unknown flagship room worker op: ${String(msg.op)}`);
   }
@@ -217,13 +291,14 @@ export function createRoomWorkerHandler({ loadRenderImpl = loadRender, nowMs = (
     scannedModels: [],
     view: null,
     nowMs,
-    ensureRender(wasmUrl, simd) {
+    ensureRender(wasmUrl, simd, wasmModule = null) {
       if (ctx.modPromise && ctx.wasmUrl === wasmUrl && ctx.simd === simd) {
         return ctx.modPromise;
       }
       ctx.wasmUrl = wasmUrl;
       ctx.simd = simd;
-      ctx.modPromise = loadRenderImpl(wasmUrl, simd === undefined ? {} : { simd });
+      const source = wasmModule instanceof WebAssembly.Module ? wasmModule : wasmUrl;
+      ctx.modPromise = loadRenderImpl(source, simd === undefined ? {} : { simd });
       return ctx.modPromise;
     },
   };
@@ -231,8 +306,19 @@ export function createRoomWorkerHandler({ loadRenderImpl = loadRender, nowMs = (
   return async function handleMessage(msg) {
     const op = msg?.op;
     if (op === "preload") {
-      await ctx.ensureRender(msg.wasmUrl, msg.simd);
+      await ctx.ensureRender(msg.wasmUrl, msg.simd, msg.wasmModule);
       return { ready: true };
+    }
+    if (op === "classifyTier") {
+      const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd);
+      const code = mod.tierClassify(
+        msg.probeMs,
+        msg.software,
+        msg.maxTextureDim,
+        msg.coarsePointer,
+        msg.physicalPixels,
+      );
+      return { code };
     }
     if (op === "init") return handleWorkerInit(ctx, msg);
     if (op === "rebuild") return handleWorkerRebuild(ctx, msg);

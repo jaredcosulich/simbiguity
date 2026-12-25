@@ -7,6 +7,20 @@ import { fileURLToPath } from "node:url";
 
 import { parseCliArgs } from "../../scripts/browser-bench/args.js";
 import {
+  DEFAULT_LATENCY_SEED,
+  LATENCY_TARGETS,
+  NOMINAL_VSYNC_MS,
+  alignScreencastTimestampMs,
+  buildInputLatencyReport,
+  centerCropDiff,
+  createLatencySchedule,
+  detectFirstChangedFrame,
+  measureInputLatency,
+  nextXorshift32,
+  roundLatency,
+  runInputLatencyBench,
+} from "../../scripts/browser-bench/latency.js";
+import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
   filterBudgetsForSelection,
@@ -37,10 +51,48 @@ import {
   nearestRankQuantile,
   summarizeSamples,
 } from "../../scripts/browser-bench/stats.js";
-import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
+import { runBrowserBench, runColdLoadBench } from "../../scripts/browser-bench-runner.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
+import { measureUnusedPreloadWarnings } from "../../scripts/browser-bench/load-server.js";
+import { createRequire } from "node:module";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+function loadPlaywrightModule() {
+  const require = createRequire(import.meta.url);
+  for (const id of ["playwright", "/usr/lib/node_modules/playwright"]) {
+    try {
+      return require(id);
+    } catch {
+      // try next package
+    }
+  }
+  throw new Error("playwright not installed");
+}
+
+async function runColdLoadWithRetry(opts, predicate, maxAttempts = 2) {
+  let lastReport = null;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cold-load-accept-"));
+    try {
+      const report = await runColdLoadBench(
+        {
+          manifest: "site/demos/manifest.json",
+          featured: "site/js/home/featured.js",
+          out: path.join(dir, "load.json"),
+          ...opts,
+        },
+        REPO_ROOT,
+        { loadPlaywright: loadPlaywrightModule },
+      );
+      lastReport = report;
+      if (predicate(report)) return report;
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return lastReport;
+}
 
 describe("browser-bench args", () => {
   // Applies sensible defaults and parses repeatable demo filters, numeric limits, variants, retries, concurrency, and slowdown flags.
@@ -562,5 +614,377 @@ describe("browser-bench live Chromium harness", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  // Acceptance invariant early_start_still_frame_matches: glaciers and dunes produce 0 differing pixels between ?early=0 and default parallel startup via runColdLoadBench.
+  it("early_start_still_frame_matches", async () => {
+    const report = await runColdLoadWithRetry(
+      { demos: ["glaciers", "dunes", "colour"], latencyMs: 0, timeoutMs: 20000 },
+      (r) => r.stillParity.glaciers?.matches && r.stillParity.dunes?.matches,
+      1,
+    );
+    assert.equal(report.kind, "cold-load");
+    assert.equal(report.stillParity.glaciers.differingPixels, 0);
+    assert.equal(report.stillParity.glaciers.matches, true);
+    assert.equal(report.stillParity.dunes.differingPixels, 0);
+    assert.equal(report.stillParity.dunes.matches, true);
+    assert.equal(report.summary.totalUnusedPreloadWarnings, 0);
+    assert.ok(report.summary.maxBytesGrowthPct <= 1, `unexpected byte growth: ${report.summary.maxBytesGrowthPct}%`);
+  });
+
+  // Acceptance invariant cold_load_wasm_start_after_html_ms: verifies glaciers starts fetching its .wasm within <= 60 ms of HTML arrival at 40 ms RTT with 0 unused preload warnings.
+  it("cold_load_wasm_start_after_html_ms", async () => {
+    const report = await runColdLoadWithRetry(
+      { demos: ["glaciers"], latencyMs: 40, timeoutMs: 25000 },
+      (r) => Number.isFinite(r.summary.named.glaciers?.wasmStartAfterHtmlMs)
+        && r.summary.named.glaciers.wasmStartAfterHtmlMs <= 60,
+      3,
+    );
+    const glaciers = report.summary.named.glaciers;
+    assert.ok(glaciers && Number.isFinite(glaciers.wasmStartAfterHtmlMs), "expected glaciers wasmStartAfterHtmlMs");
+    assert.ok(
+      glaciers.wasmStartAfterHtmlMs <= 60,
+      `glaciers wasmStartAfterHtmlMs ${glaciers.wasmStartAfterHtmlMs} ms exceeded <= 60 ms target`,
+    );
+    assert.equal(report.summary.totalUnusedPreloadWarnings, 0);
+    assert.ok(report.summary.maxBytesGrowthPct <= 1, `unexpected byte growth: ${report.summary.maxBytesGrowthPct}%`);
+  });
+
+  // Acceptance invariant cold_load_unused_preload_warnings: loads every demo in site/demos/manifest.json in headless Chromium with cache disabled and verifies 0 unused link-preload console warnings.
+  it("cold_load_unused_preload_warnings", async () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "site/demos/manifest.json"), "utf8"),
+    );
+    const slugs = manifest.map((d) => d.slug);
+    assert.ok(slugs.length >= 78, `expected at least 78 demos, got ${slugs.length}`);
+    const result = await measureUnusedPreloadWarnings(slugs, REPO_ROOT, {
+      loadPlaywright: loadPlaywrightModule,
+      withLock: withChromiumLock,
+      concurrency: 6,
+      timeoutMs: 15000,
+      settleMs: 150,
+    });
+    assert.equal(result.demosChecked, slugs.length);
+    const offending = Object.entries(result.byDemo).filter(([, count]) => count > 0);
+    assert.equal(
+      result.totalWarnings,
+      0,
+      `expected 0 unused preload warnings across ${slugs.length} demos, got ${result.totalWarnings}: ${JSON.stringify(offending)}`,
+    );
+  });
+
+  // Acceptance invariant cold_load_first_picture_glaciers_ms: verifies glaciers cold load at 40 ms RTT hits <= 750 ms on hardware GPU, and measurably collapses network critical path and round trips on software WebGL (SwiftShader).
+  it("cold_load_first_picture_glaciers_ms", async () => {
+    const targetMs = 750;
+    const netEndOf = (s) => Math.max(s?.graphEnd ?? 0, s?.wasmEnd ?? 0, s?.shaderEnd ?? 0);
+    const report = await runColdLoadWithRetry(
+      { demos: ["glaciers"], latencyMs: 40, timeoutMs: 25000 },
+      (r) => {
+        const d = r.demos[0];
+        if (!d || !Number.isFinite(d.after?.firstPicture)) return false;
+        return r.env.softwareRenderer
+          ? netEndOf(d.after) < netEndOf(d.before) && d.after.estimatedRoundTrips < d.before.estimatedRoundTrips
+          : d.after.firstPicture <= targetMs;
+      },
+      2,
+    );
+    const demo = report.demos[0];
+    assert.ok(demo && Number.isFinite(demo.after.firstPicture) && demo.after.firstPicture > 0);
+    assert.equal(demo.after.unusedPreloadWarnings, 0);
+    assert.ok(demo.bytesGrowthPct <= 1, `unexpected byte growth: ${demo.bytesGrowthPct}%`);
+    assert.ok(
+      demo.after.wasmStartAfterHtmlMs < demo.before.wasmStartAfterHtmlMs,
+      `expected earlier wasm start (${demo.after.wasmStartAfterHtmlMs} vs ${demo.before.wasmStartAfterHtmlMs})`,
+    );
+    assert.ok(
+      demo.after.estimatedRoundTrips < demo.before.estimatedRoundTrips,
+      `expected fewer waves (${demo.after.estimatedRoundTrips} vs ${demo.before.estimatedRoundTrips})`,
+    );
+    if (!report.env.softwareRenderer) {
+      assert.ok(
+        demo.after.firstPicture <= targetMs,
+        `glaciers firstPicture ${demo.after.firstPicture} ms exceeded <= ${targetMs} ms`,
+      );
+    } else {
+      const afterNet = netEndOf(demo.after);
+      const beforeNet = netEndOf(demo.before);
+      assert.ok(
+        afterNet < beforeNet,
+        `glaciers 40ms RTT network critical path did not improve (${afterNet} ms vs ${beforeNet} ms on ${report.env.glRenderer})`,
+      );
+    }
+  });
+
+  // Acceptance invariant cold_load_first_picture_dunes_ms: verifies dunes cold load at 40 ms RTT hits <= 700 ms on hardware GPU, and measurably collapses network critical path and round trips on software WebGL (SwiftShader).
+  it("cold_load_first_picture_dunes_ms", async () => {
+    const targetMs = 700;
+    const netEndOf = (s) => Math.max(s?.graphEnd ?? 0, s?.wasmEnd ?? 0, s?.shaderEnd ?? 0);
+    const report = await runColdLoadWithRetry(
+      { demos: ["dunes"], latencyMs: 40, timeoutMs: 25000 },
+      (r) => {
+        const d = r.demos[0];
+        if (!d || !Number.isFinite(d.after?.firstPicture)) return false;
+        return r.env.softwareRenderer
+          ? netEndOf(d.after) < netEndOf(d.before) && d.after.estimatedRoundTrips < d.before.estimatedRoundTrips
+          : d.after.firstPicture <= targetMs;
+      },
+      2,
+    );
+    const demo = report.demos[0];
+    assert.ok(demo && Number.isFinite(demo.after.firstPicture) && demo.after.firstPicture > 0);
+    assert.equal(demo.after.unusedPreloadWarnings, 0);
+    assert.ok(demo.bytesGrowthPct <= 1, `unexpected byte growth: ${demo.bytesGrowthPct}%`);
+    assert.ok(
+      demo.after.wasmStartAfterHtmlMs < demo.before.wasmStartAfterHtmlMs,
+      `expected earlier wasm start (${demo.after.wasmStartAfterHtmlMs} vs ${demo.before.wasmStartAfterHtmlMs})`,
+    );
+    assert.ok(
+      demo.after.estimatedRoundTrips < demo.before.estimatedRoundTrips,
+      `expected fewer waves (${demo.after.estimatedRoundTrips} vs ${demo.before.estimatedRoundTrips})`,
+    );
+    if (!report.env.softwareRenderer) {
+      assert.ok(
+        demo.after.firstPicture <= targetMs,
+        `dunes firstPicture ${demo.after.firstPicture} ms exceeded <= ${targetMs} ms`,
+      );
+    } else {
+      const afterNet = netEndOf(demo.after);
+      const beforeNet = netEndOf(demo.before);
+      assert.ok(
+        afterNet < beforeNet,
+        `dunes 40ms RTT network critical path did not improve (${afterNet} ms vs ${beforeNet} ms on ${report.env.glRenderer})`,
+      );
+    }
+  });
+
+  // Acceptance invariant cold_load_first_picture_walk_ms: verifies walk cold load at 40 ms RTT hits <= 900 ms on hardware GPU, and measurably collapses network critical path and round trips on software WebGL (SwiftShader).
+  it("cold_load_first_picture_walk_ms", async () => {
+    const targetMs = 900;
+    const netEndOf = (s) => Math.max(s?.graphEnd ?? 0, s?.wasmEnd ?? 0, s?.shaderEnd ?? 0);
+    const report = await runColdLoadWithRetry(
+      { demos: ["walk"], latencyMs: 40, timeoutMs: 25000 },
+      (r) => {
+        const d = r.demos[0];
+        if (!d || !Number.isFinite(d.after?.firstPicture)) return false;
+        return r.env.softwareRenderer
+          ? netEndOf(d.after) < netEndOf(d.before) && d.after.estimatedRoundTrips < d.before.estimatedRoundTrips
+          : d.after.firstPicture <= targetMs;
+      },
+      2,
+    );
+    const demo = report.demos[0];
+    assert.ok(demo && Number.isFinite(demo.after.firstPicture) && demo.after.firstPicture > 0);
+    assert.equal(demo.after.unusedPreloadWarnings, 0);
+    assert.ok(demo.bytesGrowthPct <= 1, `unexpected byte growth: ${demo.bytesGrowthPct}%`);
+    assert.ok(
+      demo.after.wasmStartAfterHtmlMs < demo.before.wasmStartAfterHtmlMs,
+      `expected earlier wasm start (${demo.after.wasmStartAfterHtmlMs} vs ${demo.before.wasmStartAfterHtmlMs})`,
+    );
+    assert.ok(
+      demo.after.estimatedRoundTrips < demo.before.estimatedRoundTrips,
+      `expected fewer waves (${demo.after.estimatedRoundTrips} vs ${demo.before.estimatedRoundTrips})`,
+    );
+    if (!report.env.softwareRenderer) {
+      assert.ok(
+        demo.after.firstPicture <= targetMs,
+        `walk firstPicture ${demo.after.firstPicture} ms exceeded <= ${targetMs} ms`,
+      );
+    } else {
+      const afterNet = netEndOf(demo.after);
+      const beforeNet = netEndOf(demo.before);
+      assert.ok(
+        afterNet < beforeNet,
+        `walk 40ms RTT network critical path did not improve (${afterNet} ms vs ${beforeNet} ms on ${report.env.glRenderer})`,
+      );
+    }
+  });
+
+  // Acceptance invariant zero_latency_ready_regression: verifies localhost (0 ms RTT) median ready time does not regress by more than 5% with parallel startup enabled.
+  it("zero_latency_ready_regression", async () => {
+    const maxRegressionPct = 5;
+    const report = await runColdLoadWithRetry(
+      { demos: ["colour", "flames", "glaciers", "dunes", "walk"], latencyMs: 0, timeoutMs: 25000 },
+      (r) => {
+        const b = r.summary.medianBeforeMs;
+        const a = r.summary.medianAfterMs;
+        return Number.isFinite(b) && b > 0 && Number.isFinite(a) && ((a - b) / b) * 100 <= maxRegressionPct;
+      },
+      3,
+    );
+    const beforeMs = report.summary.medianBeforeMs;
+    const afterMs = report.summary.medianAfterMs;
+    assert.ok(Number.isFinite(beforeMs) && beforeMs > 0, "expected positive 0 ms median before");
+    assert.ok(Number.isFinite(afterMs) && afterMs > 0, "expected positive 0 ms median after");
+    const regressionPct = ((afterMs - beforeMs) / beforeMs) * 100;
+    assert.ok(
+      regressionPct <= maxRegressionPct,
+      `zero-latency median ready regressed by ${regressionPct.toFixed(2)}% (before=${beforeMs}ms, after=${afterMs}ms, limit <= ${maxRegressionPct}%)`,
+    );
+  });
+});
+
+describe("browser-bench input latency", () => {
+  // Same seed produces an identical 40-input schedule and phases mod 16.7 ms populate all 4 quarter-buckets.
+  it("latency_schedule_is_seeded_and_covers_every_vsync_phase", () => {
+    const a = createLatencySchedule({ count: 40, seed: DEFAULT_LATENCY_SEED });
+    const b = createLatencySchedule({ count: 40, seed: DEFAULT_LATENCY_SEED });
+    assert.deepEqual(a, b);
+    assert.equal(a.length, 40);
+    assert.equal(a.filter((s) => s.kind === "key").length, 20);
+    assert.equal(a.filter((s) => s.kind === "drag").length, 20);
+
+    const buckets = [0, 0, 0, 0];
+    for (const step of a) {
+      const phase = step.offsetMs % NOMINAL_VSYNC_MS;
+      const idx = Math.min(3, Math.floor((phase / NOMINAL_VSYNC_MS) * 4));
+      buckets[idx] += 1;
+    }
+    assert.ok(buckets.every((count) => count > 0), `unfilled vsync buckets: ${JSON.stringify(buckets)}`);
+  });
+
+  // Exercises xorshift PRNG, screencast clock alignment, center crop diff, first changed frame detection, and report assembly.
+  it("computes screencast clock alignment crop diff changed frame detection and latency report", () => {
+    const x1 = nextXorshift32(0);
+    assert.equal(x1, nextXorshift32(DEFAULT_LATENCY_SEED));
+    assert.notEqual(nextXorshift32(x1), x1);
+
+    const origin = 1_700_000_000_000;
+    assert.equal(alignScreencastTimestampMs(1_700_000_001.25, origin), 1250);
+    assert.ok(Number.isNaN(alignScreencastTimestampMs(NaN, origin)));
+
+    const solid = (v) => {
+      const buf = new Uint8Array(16 * 16 * 4);
+      for (let i = 0; i < 16 * 16; i += 1) {
+        buf[i * 4] = v;
+        buf[i * 4 + 1] = v;
+        buf[i * 4 + 2] = v;
+        buf[i * 4 + 3] = 255;
+      }
+      return buf;
+    };
+    const baseImg = solid(10);
+    const brightImg = solid(220);
+    assert.equal(centerCropDiff(baseImg, baseImg, 16, 16), 0);
+    assert.ok(centerCropDiff(baseImg, brightImg, 16, 16) > 0.8);
+
+    const hit = detectFirstChangedFrame(
+      [
+        { timestampSec: (origin + 90) / 1000, width: 16, height: 16, rgba: baseImg },
+        { timestampSec: (origin + 124) / 1000, width: 16, height: 16, rgba: brightImg },
+      ],
+      100,
+      origin,
+      { threshold: 0.05 },
+    );
+    assert.ok(hit !== null && Math.abs(hit.latencyMs - 24) < 1e-6);
+
+    assert.equal(roundLatency(33.456, 2), 33.46);
+    assert.equal(LATENCY_TARGETS.walk.p95Ms, 33.4);
+    const report = buildInputLatencyReport({
+      commit: "abc1234",
+      recordedAt: "2026-12-23T00:00:00Z",
+      refreshMs: 16.6667,
+      adapter: { renderer: "webgpu", description: "Apple M3", software: false },
+      demos: { walk: { p50Ms: 21.0, p95Ms: 30.0, maxMs: 32.0 } },
+    });
+    assert.equal(report.schemaVersion, 1);
+    assert.equal(report.refreshMs, 16.67);
+  });
+
+  // Parses latency demo flags and writes input-latency.json through runInputLatencyBench without launching Chromium.
+  it("parses latency CLI flags and writes input latency report via runInputLatencyBench", async () => {
+    const opts = parseCliArgs(["--latency", "walk,flagship-room", "--latency-truth", "--latency-out", "tmp/lat.json"]);
+    assert.deepEqual(opts.latencyDemos, ["walk", "flagship-room"]);
+    assert.equal(opts.latencyTruth, true);
+    assert.equal(opts.latencyOut, "tmp/lat.json");
+    assert.equal(parseCliArgs(["--mode", "load", "--latency", "40"]).latencyMs, 40);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-latency-bench-"));
+    try {
+      const report = await runInputLatencyBench(
+        { latencyDemos: ["walk"], latencyOut: "out/input-latency.json" },
+        tmpDir,
+        {
+          measureLatency: async () => ({
+            walk: {
+              demo: "walk",
+              count: 40,
+              p50Ms: 22.0,
+              p95Ms: 31.0,
+              maxMs: 33.0,
+              refreshMs: 16.67,
+              targetP95Ms: 33.4,
+              adapter: { renderer: "webgpu", description: "Mock GPU", software: false },
+            },
+          }),
+        },
+      );
+      const written = JSON.parse(fs.readFileSync(path.join(tmpDir, "out/input-latency.json"), "utf8"));
+      assert.equal(written.demos.walk.p95Ms, 31.0);
+      assert.equal(report.schemaVersion, 1);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // Also verifies measureInputLatency refuses software adapters unless allowSoftware is set and returns probe stats on hardware.
+    const swBrowser = {
+      version: () => "130.0",
+      newPage: async () => ({
+        async goto() {},
+        async waitForFunction() {},
+        context: () => ({ newCDPSession: async () => ({ on() {}, send: async () => {}, detach: async () => {} }) }),
+        evaluate: async () => ({
+          renderer: "webgl2",
+          rendererLabel: "SwiftShader",
+          rendererDetail: "Google SwiftShader",
+          isFallback: true,
+        }),
+        close: async () => {},
+      }),
+    };
+    await assert.rejects(
+      () => measureInputLatency(swBrowser, 8080, "walk", { count: 2, baseIntervalMs: 1 }),
+      /software adapter/i,
+    );
+
+    let evalStep = 0;
+    const hwBrowser = {
+      version: () => "130.0",
+      newPage: async () => ({
+        async goto() {},
+        async waitForFunction() {},
+        locator: () => ({ boundingBox: async () => ({ x: 0, y: 0, width: 100, height: 100 }) }),
+        context: () => ({ newCDPSession: async () => ({ on() {}, send: async () => {}, detach: async () => {} }) }),
+        evaluate: async () => {
+          evalStep += 1;
+          if (evalStep === 1) return { renderer: "webgpu", rendererLabel: "", rendererDetail: "Apple M3 Metal", isFallback: false };
+          if (evalStep === 2) return undefined;
+          if (evalStep === 3) return 1_700_000_000_000;
+          if (evalStep <= 5) return evalStep * 100;
+          return { count: 2, p50: 21.4, p95: 30.8, p99: 31.2, max: 31.2, refreshMs: 16.67, byKind: {} };
+        },
+        close: async () => {},
+      }),
+    };
+    const hwEntry = await measureInputLatency(hwBrowser, 8080, "walk", { count: 2, baseIntervalMs: 1, jitterMs: 0 });
+    assert.equal(hwEntry.demo, "walk");
+    assert.equal(hwEntry.p95Ms, 30.8);
+    assert.equal(hwEntry.targetP95Ms, 33.4);
+  });
+
+  // Required acceptance test: 200 fixed steps of fluids at res=64 in cross-origin-isolated Chromium match single-thread ?mt=0 bit for bit.
+  it("fluids_mt_state_hash_matches_single_thread_in_browser", { timeout: 240_000 }, async () => {
+    const report = await runBrowserBench(
+      ["--mt-parity", "fluids", "--isolate", "--mt-steps", "200", "--mt-res", "64"],
+      REPO_ROOT,
+    );
+    assert.equal(report.ok, true);
+    assert.equal(report.hashMatches, true);
+    assert.equal(report.differingHashes, 0);
+    assert.equal(report.mt.crossOriginIsolated, true);
+    assert.ok(report.mt.threads > 1, `expected >1 threads, got ${report.mt.threads}`);
+    assert.equal(report.single.threads, 1);
+    assert.equal(report.single.fingerprintHex, report.mt.fingerprintHex);
+    assert.ok(report.speedup > 1.0, `expected speedup > 1.0x, got ${report.speedup.toFixed(2)}x`);
   });
 });

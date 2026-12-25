@@ -1,4 +1,5 @@
 import { loadTurbid } from "../../js/engines/turbid.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { PRESETS, applyPreset, parseHash, serializeHash } from "./state.js";
 import {
   formatControlLabels,
@@ -172,6 +173,7 @@ async function boot() {
   try {
     engine = await loadTurbid();
     evaluateAndRender();
+    markReadyAfterFirstFrame();
   } catch (err) {
     setStatus(`Failed to load WASM bridge: ${err.message}`, true);
   }

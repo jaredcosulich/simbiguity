@@ -26,8 +26,8 @@ describe("avalanche_wasm_determinism", () => {
     assert.equal(dro.preset, "dry");
     assert.ok(dro.powderPeakHeightM > 15, `expected tall dry powder cloud, got ${dro.powderPeakHeightM}`);
     assert.equal(dro.profile.length, 32);
-    assert.equal(a.meshes().length, 3);
-    assert.equal(a.textures().length, 3);
+    assert.equal(a.meshes().length, 4);
+    assert.equal(a.textures().length, 6);
     assert.ok(a.frame(320, 240).length > 0);
 
     a.triggerSlab(96, 256);

@@ -182,6 +182,7 @@ pub(crate) fn build_forest_grass_layer(
         origin_xz: [0.0, 0.0],
         span_xz: extent,
         max_bend: 0.72,
+        thin_start: 28.0,
         grid_width: grass_grid.0,
         grid_height: grass_grid.1,
         bend_texels: bend_texels.to_vec(),

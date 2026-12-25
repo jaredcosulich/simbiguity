@@ -91,6 +91,21 @@ impl TraceScene {
     /// `true` if any shadow-casting triangle blocks the segment from `origin`
     /// along unit `dir` up to `max_t`.
     pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool {
+        self.occluded_inner(origin, dir, max_t, false)
+    }
+
+    /// `true` if any shadow-casting *opaque* (non-transmissive) triangle blocks
+    /// the segment from `origin` along unit `dir` up to `max_t`.
+    ///
+    /// Used by the sun's next-event estimation when a [`crate::trace::CausticMap`]
+    /// is attached: glass triangles are skipped so the caustic map supplies
+    /// their exact Fresnel, absorption, and focusing transmittance instead of
+    /// throwing a solid black shadow.
+    pub fn occluded_opaque(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool {
+        self.occluded_inner(origin, dir, max_t, true)
+    }
+
+    fn occluded_inner(&self, origin: Vec3, dir: Vec3, max_t: f64, skip_transmissive: bool) -> bool {
         if max_t <= EPSILON {
             return false;
         }
@@ -103,6 +118,14 @@ impl TraceScene {
                 }
                 let tri = &self.triangles[i];
                 if !self.casts_shadow.get(tri.material).copied().unwrap_or(true) {
+                    return None;
+                }
+                if skip_transmissive
+                    && matches!(
+                        self.materials.get(tri.material).map(|m| &m.bsdf),
+                        Some(crate::trace::bsdf::Bsdf::Dielectric { .. })
+                    )
+                {
                     return None;
                 }
                 let h = ray.intersect_triangle(tri.p[0], tri.p[1], tri.p[2])?;

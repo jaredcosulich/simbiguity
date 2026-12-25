@@ -6,15 +6,20 @@ use std::vec;
 
 use simbiguity_avalanche::AvalancheField;
 use simbiguity_core::Simulation;
-use simbiguity_math::float::{clamp_f64, sqrt};
+use simbiguity_math::float::{clamp_f64, sin_cos, sqrt};
 use simbiguity_math::Vec3;
-use simbiguity_render::{DensityVolume, LightSource, Medium, Scene, SkyIbl};
-use simbiguity_sky::PreethamSky;
+use simbiguity_render::{
+    apply_outdoor_atmosphere, DensityVolume, LightSource, Medium, Scene, SkyIbl,
+};
+use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
+use simbiguity_sky::sun::solar_position;
+use simbiguity_sky::{Place, PreethamSky, UtcDateTime};
 
 use crate::presets::{world_to_render, CELL_SIZE_M, GRID_N, HORIZ_SCALE, VERT_SCALE};
 
 /// Builds a physical outdoor [`SkyIbl`] from [`PreethamSky`] for crisp sunlit
 /// alpine snow and cool azure sky-lit shadow faces.
+#[allow(dead_code)]
 pub(crate) fn build_alpine_ibl(sun_elev_deg: f64, sun_azim_deg: f64) -> SkyIbl {
     let sky = PreethamSky::new(sun_elev_deg, sun_azim_deg, 2.0).ok();
     SkyIbl::from_radiance(
@@ -42,35 +47,53 @@ pub(crate) fn build_alpine_ibl(sun_elev_deg: f64, sun_azim_deg: f64) -> SkyIbl {
     )
 }
 
-/// Applies crisp raking alpine sunlight shining across the `+X` mountain face,
-/// cool zenith sky fill, physical `PreethamSky` IBL, and exposure calibration.
+/// Applies crisp raking alpine sunlight (`simbiguity-sky`), physical Rayleigh +
+/// aerosol sky dome and mountain distance haze (`Atmosphere`), `PreethamSky` IBL,
+/// and exposure calibration.
 pub(crate) fn apply_alpine_lighting(scene: &mut Scene) {
-    scene.lights.clear();
-    scene.ev100 = 13.45;
-    scene.ambient_lux = 6_800.0;
-    // Crisp winter alpine sky blue.
-    scene.clear = [0.54, 0.74, 0.95, 1.0];
+    let turb = 1.9;
+    let (elev, azim) = match (Place::new(46.0, 0.0), UtcDateTime::new(2025, 2, 15, 10.4)) {
+        (Ok(place), Ok(dt)) => match solar_position(&dt, &place) {
+            Ok(p) => (p.elevation.max(24.0), p.azimuth),
+            Err(_) => (28.0, 145.0),
+        },
+        _ => (28.0, 145.0),
+    };
+    let (se, ce) = sin_cos(elev.to_radians());
+    let (sa, ca) = sin_cos((azim - 95.0).to_radians());
+    let sun_dir = Vec3::new(ce * sa, se, ce * ca)
+        .normalize()
+        .unwrap_or(Vec3::Y);
 
-    // Raking sunlit alpine key light in (+X, +Y, +Z) so the 38° face glows bright
-    // alpine snow white while casting crisp directional shadows into the recessed
-    // fracture crown wall, couloir ribs, deflection berm, and chalets.
-    let sun_dir = Vec3::new(0.54, 0.48, 0.69).normalize().unwrap_or(Vec3::Y);
-
-    scene.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        color: [1.0, 0.96, 0.89],
-        lux: 78_000.0,
+    let sun = sunlight(elev, turb).ok();
+    let sun_color = sun.map_or([1.0, 0.96, 0.89], |s| {
+        [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32]
     });
+    let sun_lux = sun.map_or(78_000.0, |s| s.lux.clamp(55_000.0, 95_000.0));
+    let sky_lux = 9_200.0;
+    let sky_color = [0.28f32, 0.56, 0.96];
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
+
+    apply_outdoor_atmosphere(
+        scene, sun_dir, sun_lux, sun_color, sky_lux, sky_color, tau_r, tau_a, turb, 13.55, 1,
+    );
 
     // Cool opposite alpine sky bounce so shadowed couloir walls glow ice-blue.
     let fill_dir = Vec3::new(-0.35, 0.62, -0.70).normalize().unwrap_or(Vec3::Y);
     scene.lights.push(LightSource::Sun {
         direction: fill_dir,
         color: [0.66, 0.82, 1.0],
-        lux: 15_500.0,
+        lux: 14_000.0,
     });
-
-    scene.sky_ibl = Some(build_alpine_ibl(28.0, 52.0));
 }
 
 /// Updates `scene.medium` with a Henyey-Greenstein forward-scattering alpine
@@ -132,4 +155,21 @@ pub(crate) fn update_powder_medium(scene: &mut Scene, field: &AvalancheField) {
         density: vol_density,
     }];
     scene.medium = med;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `build_alpine_ibl` constructs a finite `SkyIbl` for both valid
+    /// sunlit elevations and fallback twilight angles.
+    #[test]
+    fn build_alpine_ibl_produces_valid_environment() {
+        let day = build_alpine_ibl(28.0, 145.0);
+        let fallback = build_alpine_ibl(-10.0, 145.0);
+        assert!(day.tile_inner >= 16);
+        assert_eq!(day.tile_inner, fallback.tile_inner);
+        assert!(!day.texels.is_empty());
+        assert!(!fallback.texels.is_empty());
+    }
 }

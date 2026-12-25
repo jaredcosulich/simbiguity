@@ -5,10 +5,8 @@
 export const EXPORTS = Object.freeze([
   "glaciers_abi_version",
   "glaciers_advance",
-  "glaciers_commands_ptr",
   "glaciers_det_probe",
   "glaciers_det_replay",
-  "glaciers_encode",
   "glaciers_fingerprint",
   "glaciers_free",
   "glaciers_last_error_len",
@@ -24,6 +22,7 @@ export const EXPORTS = Object.freeze([
   "glaciers_new",
   "glaciers_orbit",
   "glaciers_readouts",
+  "glaciers_scene_wire",
   "glaciers_set_climate",
   "glaciers_set_hide_ice",
   "glaciers_text_ptr",
@@ -33,5 +32,6 @@ export const EXPORTS = Object.freeze([
   "glaciers_texture_pixels_ptr",
   "glaciers_texture_srgb",
   "glaciers_texture_width",
+  "glaciers_wire_ptr",
   "glaciers_zoom",
 ]);

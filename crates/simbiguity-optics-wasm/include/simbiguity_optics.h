@@ -87,6 +87,12 @@ int32_t optics_caustics_set_camera(uint32_t handle, double yaw, double pitch, do
  */
 int32_t optics_caustics_set_dispersion(uint32_t handle, double scale);
 
+/*
+ * Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀` on
+ * the 3D caustics scene, disabling auto-exposure.
+ */
+int32_t optics_caustics_set_lens(uint32_t handle, double focal_35mm, double ev100);
+
 /* Number of 2D RGBA8 textures in the 3D caustics scene. */
 uint32_t optics_caustics_texture_count(uint32_t handle);
 

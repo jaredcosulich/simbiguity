@@ -2,6 +2,7 @@
 // animation loop. Each panel lives in ./components/; this file only wires them.
 
 import { loadWaves, play } from "../../js/engines/waves.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { stateFromHash, hashFromState } from "./state.js";
 import { StringPanel } from "./components/string-panel.js";
 import { PipePanel } from "./components/pipe-panel.js";
@@ -39,6 +40,7 @@ async function main() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  markReadyAfterFirstFrame();
 }
 
 main().catch(showStartError);

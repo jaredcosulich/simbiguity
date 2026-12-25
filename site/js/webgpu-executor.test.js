@@ -15,6 +15,7 @@ import {
   VERSION,
 } from "./command-decode.js";
 import { PROGRAMS } from "./webgl2-executor.js";
+import { drawOrExplainPaced } from "../demos/camera/unsupported.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
   WGPU_PASS_PROGRAMS,
@@ -36,6 +37,7 @@ import {
   deleteWgpuTarget,
   destroyWgpuMesh,
   updateWgpuMesh,
+  updateWgpuMeshWear,
   uploadWgpuFloat2d,
   uploadWgpuFloat2dArray,
   uploadWgpuGradingLut3d,
@@ -44,6 +46,16 @@ import {
   uploadWgpuVolume,
   wgpuCompressedFormat,
 } from "./wgpu-resources.js";
+import {
+  attachExecutorExternalTexture,
+  attachExecutorExternalVolume,
+  detachExecutorExternalTexture,
+  detachExecutorExternalVolume,
+  ensureExecutorScreenDepth,
+  ensureExecutorTarget,
+  installWgpuExecutorMethods,
+  startExecutorTimestampReadback,
+} from "./wgpu-executor-methods.js";
 import { buildGroup1BindGroup } from "./wgpu-bindgroups.js";
 import { recordWgpuDraw } from "./wgpu-draw.js";
 import { SLOT_LAYOUT, writeUniformVec4 } from "./wgpu-uniforms.js";
@@ -62,6 +74,13 @@ import {
 } from "./wgpu-dispatch-resources.js";
 import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
 import { createWgpuFramePacer } from "./wgpu-pace.js";
+import {
+  allocateWgpuStreamedSlot,
+  allocateWgpuStreamedTexture,
+  releaseWgpuStreamedSlot,
+  writeWgpuStreamedLevel,
+  writeWgpuStreamedSlot,
+} from "./wgpu-streamed-texture.js";
 import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
 
 function installMockGpuGlobals() {
@@ -124,7 +143,12 @@ function makeMockWebGpuEnv() {
     createCommandEncoder() {
       return {
         beginRenderPass(desc) {
-          log.push({ op: "beginPass", loadOp: desc.colorAttachments[0].loadOp, attachments: desc.colorAttachments.length });
+          log.push({
+            op: "beginPass",
+            loadOp: desc.colorAttachments[0].loadOp,
+            depthLoadOp: desc.depthStencilAttachment?.depthLoadOp ?? null,
+            attachments: desc.colorAttachments.length,
+          });
           return {
             setPipeline(p) { log.push({ op: "setPipeline", label: p.desc.label }); },
             setViewport(x, y, w, h) { log.push({ op: "setViewport", x, y, w, h }); },
@@ -177,7 +201,7 @@ describe("WebGPU program registry and pipeline helpers", () => {
     assert.equal(WGPU_PASS_PROGRAMS.has(7), true);
     assert.equal(WGPU_PASS_PROGRAMS.has(4), false);
     assert.equal(vertexBuffersForKind("fullscreen").length, 0);
-    assert.equal(vertexBuffersForKind("mesh").length, 3);
+    assert.equal(vertexBuffersForKind("mesh").length, 4);
     assert.equal(vertexBuffersForKind("instanced_xform").length, 3);
     assert.notEqual(
       buildPipelineKey(4, "rgba16float", 4, true, 0, true, true, 0),
@@ -285,7 +309,7 @@ describe("WebGPUExecutor command replay", () => {
       shaderBaseUrl: "http://127.0.0.1/js/webgpu-executor.js",
       fetchImpl: async () => ({ ok: true, text: async () => "// wgsl" }),
     });
-    assert.equal(Object.keys(fetched).length, new Set(WGSL_PROGRAMS.flat()).size);
+    assert.equal(Object.keys(fetched).length, new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"]).size);
 
     const samplers = createSharedSamplers(env.device);
     const layouts = createPipelineLayouts(env.device);
@@ -368,8 +392,22 @@ describe("WebGPUExecutor command replay", () => {
       "pass",
       { op: "pass", id: 7 },
     );
+    let submitFlushOrder = [];
+    const origSubmit = env.device.queue.submit.bind(env.device.queue);
+    env.device.queue.submit = (cmds) => {
+      submitFlushOrder = submitFlushOrder.concat(["submit"]);
+      return origSubmit(cmds);
+    };
+    exec.giEngine = {
+      flushPendingDestroy() {
+        submitFlushOrder = submitFlushOrder.concat(["flushPendingDestroy"]);
+        return Promise.resolve(0);
+      },
+    };
     flushFrameEncoder(exec, frame, false);
     assert.ok(env.log.some((e) => e.op === "submit"));
+    assert.deepEqual(submitFlushOrder, ["submit", "flushPendingDestroy"]);
+    exec.giEngine = null;
 
     // Explicit RGBA8 mip chain and BC3/ETC2/ASTC compressed texture helpers + executor wrappers.
     assert.equal(wgpuCompressedFormat("bc3", true), "bc3-rgba-unorm-srgb");
@@ -863,6 +901,388 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(exec.state.shadowCubeViews[1], cubeTarget.sampleView);
     assert.equal(env.log.filter((e) => e.op === "destroyTexture").length, 0);
     assert.equal(env.log.filter((e) => e.op === "beginPass").length, 1);
+    exec.destroy();
+  });
+
+  // Verifies WebGPUExecutor uploads 4-buffer skinned meshes, updates bone palette uniform data via opcode 42, and draws with PbrSkinned and DepthSkinned programs.
+  it("uploads skinned meshes dispatches SetBonePalette and draws skinned PBR and depth passes", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const verts = new Float32Array(18);
+    const indices = new Uint32Array([0, 1, 2]);
+    const surf = new Float32Array(18);
+    const skin = new Float32Array([
+      0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0,
+    ]);
+    exec.uploadMesh(5, verts, indices, surf, null, skin);
+    assert.ok(exec.meshes.get(5).skbo);
+
+    const idMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1].map((v) => ({ f: v }));
+    const words = encodeCommands([
+      [15, [1, 128, 128, TARGET_SHADOW]],
+      [37, [1, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [2, [128, 128]],
+      [3, [31]],
+      [42, idMat],
+      [7, [5]],
+      [8, [3, 0]],
+      [16, [SCREEN]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [2, [320, 200]],
+      [3, [30]],
+      [42, idMat],
+      [7, [5]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(words);
+    assert.equal(exec.state.bonePalette.length, 16);
+    assert.equal(exec.state.bonePalette[0], 1);
+    assert.equal(exec.state.bonePalette[15], 1);
+    assert.equal(env.log.filter((e) => e.op === "drawIndexed" && e.c === 3).length, 2);
+    exec.destroy();
+  });
+
+  // Verifies external 3D volume attachment skips redundant cache invalidation, preserves external ownership on destroy, and clears fresh screen depth on first non-clear screen pass.
+  it("attaches detaches external 3D volumes and clears fresh screen depth on first screen pass", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+
+    let extDestroyed = 0;
+    const extTex = { width: 8, height: 12, depthOrArrayLayers: 8, destroy() { extDestroyed += 1; } };
+    const extView = { kind: "ext3dView" };
+    assert.equal(exec.hasExternalVolume(0), false);
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    assert.equal(exec.hasExternalVolume(0), true);
+    exec.group1Cache.set("sentinel", {});
+    // Re-attaching the identical external volume must not flush the group1 bind-group cache.
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    assert.equal(exec.group1Cache.has("sentinel"), true);
+
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    env.log.length = 0;
+    const words = encodeCommands([
+      [16, [SCREEN]],
+      [3, [7]],
+      [18, [7]],
+      [3, [14]],
+      [22, [0]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(words);
+    const passes = env.log.filter((e) => e.op === "beginPass");
+    assert.ok(passes.length >= 1);
+    assert.equal(passes[0].depthLoadOp, "clear");
+
+    exec.detachExternalVolume(0);
+    assert.equal(exec.hasExternalVolume(0), false);
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    exec.destroy();
+    assert.equal(extDestroyed, 0);
+  });
+
+  // Exposes whenSlotFree and submitPaced on WebGPUExecutor and awaits slot release before sampling in drawOrExplainPaced.
+  it("exposes whenSlotFree and submitPaced on WebGPUExecutor and drawOrExplainPaced", async () => {
+    const env = makeMockWebGpuEnv();
+    const pendingDone = [];
+    env.device.queue.onSubmittedWorkDone = () =>
+      new Promise((resolve) => {
+        pendingDone.push(resolve);
+      });
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([[1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]]]);
+    const overlay = { hidden: true, querySelector: () => ({ textContent: "" }) };
+    let order = [];
+
+    assert.equal(await exec.whenSlotFree(), true);
+    assert.equal(
+      exec.submitPaced(words, () => {
+        order = order.concat(["frame0-done"]);
+      }),
+      true,
+    );
+    assert.equal(pendingDone.length, 1);
+
+    const p2 = drawOrExplainPaced(exec, null, overlay, {
+      sample: () => {
+        order = order.concat(["frame1-sample"]);
+        return words;
+      },
+      onDone: () => {
+        order = order.concat(["frame1-done"]);
+      },
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(order, []);
+
+    pendingDone.shift()();
+    assert.equal(await p2, true);
+    assert.deepEqual(order, ["frame0-done", "frame1-sample"]);
+
+    pendingDone.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(order, ["frame0-done", "frame1-sample", "frame1-done"]);
+    exec.destroy();
+  });
+
+  // Required acceptance test streamed_fill_allocates_once_per_channel: a 64 to 2048 fill allocates one GPUTexture per channel, zero destroyTexture calls, advances view baseMipLevel monotonically, and supports shrink and full release.
+  it("streamed_fill_allocates_once_per_channel", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    env.log.length = 0;
+    let createCount = 0;
+    const origCreate = env.device.createTexture.bind(env.device);
+    env.device.createTexture = (desc) => {
+      createCount += 1;
+      return origCreate(desc);
+    };
+
+    exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+    exec.allocateStreamedTexture(1, "bc3", false, 2048, 10);
+    // Matching re-allocation is a no-op.
+    exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+
+    const dims = [64, 128, 256, 512, 1024, 2048];
+    for (const dim of dims) {
+      const lvl = Math.round(Math.log2(2048 / dim));
+      const bytes = Math.max(1, (dim / 4) * (dim / 4)) * 16;
+      exec.writeStreamedLevel(0, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+      exec.writeStreamedLevel(1, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+    }
+
+    const destroyed = env.log.filter((e) => e.op === "destroyTexture");
+    assert.equal(createCount, 2);
+    assert.equal(destroyed.length, 0);
+    assert.equal(exec.textures.get(0).viewBaseMipLevel, 0);
+    assert.equal(exec.textures.get(1).viewBaseMipLevel, 0);
+
+    // RGBA8 fallback + shrink release + full release.
+    exec.allocateStreamedTexture(2, "rgba8", false, 256, 7);
+    exec.writeStreamedLevel(2, 6, { width: 4, height: 4, data: new Uint8Array(64) });
+    assert.equal(exec.textures.get(2).viewBaseMipLevel, 6);
+
+    exec.releaseStreamedTexture(0, 512);
+    assert.equal(exec.textures.get(0).width, 512);
+    assert.equal(env.log.filter((e) => e.op === "destroyTexture").length, 1);
+
+    exec.releaseStreamedTexture(2, 0);
+    assert.equal(exec.textures.has(2), false);
+    assert.throws(() => exec.writeStreamedLevel(99, 0, { width: 4, height: 4, data: new Uint8Array(16) }));
+
+    // Direct coverage of wgpu-streamed-texture.js primitives and slot helpers.
+    const directEntry = allocateWgpuStreamedTexture(env.device, "bc3", true, 512, 8);
+    assert.equal(directEntry.width, 512);
+    assert.equal(directEntry.levels, 8);
+    assert.equal(writeWgpuStreamedLevel(env.device, directEntry, 7, { width: 4, height: 4, data: new Uint8Array(16) }), true);
+    assert.equal(directEntry.viewBaseMipLevel, 7);
+
+    let invalidations = 0;
+    const miniExec = { device: env.device, textures: new Map() };
+    const replace = (e, id, entry) => e.textures.set(id, entry);
+    const inv = () => { invalidations += 1; };
+    allocateWgpuStreamedSlot(miniExec, 10, "bc3", false, 512, 8, replace);
+    writeWgpuStreamedSlot(miniExec, 10, 7, { width: 4, height: 4, data: new Uint8Array(16) }, inv);
+    assert.equal(invalidations, 1);
+    releaseWgpuStreamedSlot(miniExec, 10, 256, replace, inv);
+    assert.equal(miniExec.textures.get(10).width, 256);
+    releaseWgpuStreamedSlot(miniExec, 10, 0, replace, inv);
+    assert.equal(miniExec.textures.has(10), false);
+
+    // Exercise updateMeshWear in-place writeBuffer and missing-mesh guard.
+    const verts = new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]);
+    const idx = new Uint32Array([0, 1, 2]);
+    exec.uploadMesh(7, verts, idx, null, null, null, new Uint8Array(12));
+    assert.equal(exec.updateMeshWear(999, new Uint8Array(12)), false);
+    assert.equal(exec.updateMeshWear(7, new Uint8Array(12).fill(64)), true);
+    assert.equal(exec.updateMeshWear(7, new Uint8Array(4)), false);
+
+    exec.destroy();
+  });
+});
+
+describe("createWgpuFramePacer", () => {
+  // Fake queue: sample callback runs strictly after frame N-1 onSubmittedWorkDone resolves.
+  it("wgpu_pacer_samples_input_after_previous_frame_completes", async () => {
+    const events = [];
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () =>
+          new Promise((resolve) => {
+            resolvers.push(() => {
+              events.push("gpu-done-resolved");
+              resolve();
+            });
+          }),
+      },
+    };
+    const pacer = createWgpuFramePacer(
+      device,
+      (frameId) => events.push(`run-${frameId}`),
+      { now: () => 42 },
+    );
+
+    assert.equal(await pacer.whenSlotFree(), true);
+    assert.equal(pacer.submit(1, (ts) => events.push(`onDone-1-${ts}`)), true);
+
+    const frame2 = (async () => {
+      const ready = await pacer.whenSlotFree();
+      assert.equal(ready, true);
+      events.push("sample-2");
+      return pacer.submit(2, (ts) => events.push(`onDone-2-${ts}`));
+    })();
+
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(events.indexOf("sample-2"), -1);
+
+    resolvers.shift()();
+    assert.equal(await frame2, true);
+    const doneIdx = events.indexOf("gpu-done-resolved");
+    const sampleIdx = events.indexOf("sample-2");
+    assert.ok(doneIdx >= 0 && sampleIdx > doneIdx, `expected sample after gpu-done, got ${JSON.stringify(events)}`);
+
+    resolvers.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(events.includes("onDone-1-42"));
+    assert.ok(events.includes("onDone-2-42"));
+  });
+
+  // Keeps at most 1 GPU frame in flight after splitting whenSlotFree and submit, superseding stale waiters cleanly.
+  it("wgpu_pacer_keeps_at_most_one_frame_in_flight", async () => {
+    let inFlight = 0;
+    let peakInFlight = 0;
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => {
+          inFlight += 1;
+          peakInFlight = Math.max(peakInFlight, inFlight);
+          return new Promise((resolve) => {
+            resolvers.push(() => {
+              inFlight -= 1;
+              resolve();
+            });
+          });
+        },
+      },
+    };
+    let ran = [];
+    const pacer = createWgpuFramePacer(device, (w) => {
+      ran = ran.concat([w]);
+    });
+
+    const p1 = pacer.executePaced(1);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(await p1, true);
+    assert.equal(peakInFlight, 1);
+
+    // Queue frames 2 and 3 while frame 1 is still on the GPU: frame 2 must be superseded (returns false).
+    const p2 = pacer.executePaced(2);
+    const p3 = pacer.executePaced(3);
+    assert.equal(peakInFlight, 1);
+
+    resolvers.shift()();
+    const [r2, r3] = await Promise.all([p2, p3]);
+    assert.equal(r2, false);
+    assert.equal(r3, true);
+    assert.deepEqual(ran, [1, 3]);
+    assert.ok(peakInFlight <= 1, `peak in-flight exceeded 1: ${peakInFlight}`);
+
+    resolvers.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(inFlight, 0);
+  });
+
+  // Exercises extracted wgpu-executor-methods helpers and updateWgpuMeshWear directly.
+  it("exercises wgpu-executor-methods helpers and updateWgpuMeshWear directly", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+
+    // updateWgpuMeshWear writes RGBA8 wear bytes when sizes match and returns false on mismatch.
+    const mesh = createWgpuMesh(
+      env.device,
+      new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]),
+      new Uint32Array([0, 1, 2]),
+      null,
+      null,
+      null,
+      new Uint8Array(12),
+    );
+    assert.equal(updateWgpuMeshWear(env.device, mesh, new Uint8Array(12).fill(64)), true);
+    assert.equal(updateWgpuMeshWear(env.device, mesh, new Uint8Array(4)), false);
+
+    // ensureExecutorScreenDepth & ensureExecutorTarget allocate and resize resources.
+    ensureExecutorScreenDepth(exec, 160, 100);
+    assert.equal(exec.screenDepthW, 160);
+    assert.equal(exec.screenDepthH, 100);
+    ensureExecutorTarget(exec, 7, 64, 64, TARGET_COLOR);
+    assert.equal(exec.targets.get(7).width, 64);
+
+    // External 2D texture and 3D volume attach/detach helpers.
+    const extTex = { width: 8, height: 8, createView: () => ({ tag: "ext2d" }) };
+    attachExecutorExternalTexture(exec, 21, extTex, null, 8, 8, true);
+    assert.equal(exec.textures.get(21).external, true);
+    detachExecutorExternalTexture(exec, 21);
+    assert.equal(exec.textures.has(21), false);
+
+    const extVol = { width: 4, height: 4, depthOrArrayLayers: 4, createView: () => ({ tag: "ext3d" }) };
+    attachExecutorExternalVolume(exec, 22, extVol, null, 4, 4, 4);
+    assert.equal(exec.volumes.get(22).external, true);
+    detachExecutorExternalVolume(exec, 22);
+    assert.equal(exec.volumes.has(22), false);
+
+    // Timestamp readback helper measures elapsed GPU nanoseconds into milliseconds.
+    const tsBytes = new BigUint64Array([1_000_000n, 3_500_000n]).buffer;
+    const prevMapMode = globalThis.GPUMapMode;
+    globalThis.GPUMapMode = { READ: 1 };
+    try {
+      exec.timestampPending = false;
+      exec.lastMeasuredGpuMs = 0;
+      exec.timestampReadBuf = {
+        mapAsync: async () => {},
+        getMappedRange: () => tsBytes,
+        unmap: () => {},
+      };
+      startExecutorTimestampReadback(exec);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(exec.lastMeasuredGpuMs, 2.5);
+    } finally {
+      globalThis.GPUMapMode = prevMapMode;
+    }
+
+    // Prototype installer attaches expected methods.
+    const proto = {};
+    installWgpuExecutorMethods(proto);
+    assert.equal(typeof proto.attachExternalTexture, "function");
+    assert.equal(typeof proto.ensureTarget, "function");
     exec.destroy();
   });
 });

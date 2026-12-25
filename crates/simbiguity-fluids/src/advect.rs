@@ -9,6 +9,10 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
+use core::ops::Range;
+use simbiguity_core::parallel::{
+    parallel_for_chunks_mut, parallel_for_chunks_pair_mut, Chunks, Executor,
+};
 use simbiguity_math::F64x2;
 
 use crate::grid::Grid;
@@ -57,6 +61,10 @@ fn backtrace(grid: &Grid, u: &[Vec<f64>; 3], p: [f64; 3], dt: f64) -> [f64; 3] {
 #[inline]
 fn backtrace_x2(grid: &Grid, u: &[Vec<f64>; 3], p: [F64x2; 3], dt: f64) -> [F64x2; 3] {
     let v0 = grid.velocity_at_x2(u, p);
+    let zero = F64x2::splat(0.0);
+    if (v0[0].eq(zero) & v0[1].eq(zero) & v0[2].eq(zero)).all() {
+        return p;
+    }
     let half_dt = F64x2::splat(0.5 * dt);
     let mid = [
         p[0] - half_dt * v0[0],
@@ -180,44 +188,96 @@ pub fn advect_pair_into(
     out0: &mut [f64],
     out1: &mut [f64],
 ) {
+    let nz = grid.dims()[2];
+    advect_pair_into_range(grid, u, q, dt, 0..nz, out0, out1);
+}
+
+/// Executor-driven twin of [`advect_pair_into`], splitting 3D grids into
+/// disjoint z-slabs that match [`advect_pair_into`] bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub fn advect_pair_into_on(
+    exec: &dyn Executor,
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    q: [&[f64]; 2],
+    dt: f64,
+    out0: &mut [f64],
+    out1: &mut [f64],
+) {
     let [nx, ny, nz] = grid.dims();
+    if exec.threads() <= 1 || nz <= 1 {
+        advect_pair_into(grid, u, q, dt, out0, out1);
+        return;
+    }
+    let s2 = nx * ny;
+    let chunks = Chunks::for_len(nz, 4);
+    parallel_for_chunks_pair_mut(
+        exec,
+        out0,
+        out1,
+        &chunks,
+        s2,
+        grid.cell_count(),
+        |_, kr, d0, d1| {
+            advect_pair_into_range(grid, u, q, dt, kr, d0, d1);
+        },
+    );
+}
+
+/// Evaluates [`advect_pair_into`] over z-planes `k_range`, writing into the
+/// slab-local slices `out0` and `out1`.
+fn advect_pair_into_range(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    q: [&[f64]; 2],
+    dt: f64,
+    k_range: Range<usize>,
+    out0: &mut [f64],
+    out1: &mut [f64],
+) {
+    let [nx, ny, _nz] = grid.dims();
     let h = grid.spacing();
     let solids = grid.solids();
-    for k in 0..nz {
+    let base_cell = k_range.start * nx * ny;
+    for k in k_range {
         let pz = F64x2::splat((k as f64 + 0.5) * h);
         for j in 0..ny {
             let py = F64x2::splat((j as f64 + 0.5) * h);
             let row = nx * (j + ny * k);
+            let local_row = row - base_cell;
             let mut i = 0;
             while i + 2 <= nx {
                 let c = row + i;
+                let lc = local_row + i;
                 let s0 = solids[c];
                 let s1 = solids[c + 1];
                 if s0 && s1 {
-                    out0[c] = q[0][c];
-                    out0[c + 1] = q[0][c + 1];
-                    out1[c] = q[1][c];
-                    out1[c + 1] = q[1][c + 1];
+                    out0[lc] = q[0][c];
+                    out0[lc + 1] = q[0][c + 1];
+                    out1[lc] = q[1][c];
+                    out1[lc + 1] = q[1][c + 1];
                 } else if !s0 && !s1 {
                     let px = F64x2::new((i as f64 + 0.5) * h, ((i + 1) as f64 + 0.5) * h);
                     let from = backtrace_x2(grid, u, [px, py, pz], dt);
-                    grid.sample_cell_x2(q[0], from).store(&mut out0[c..c + 2]);
-                    grid.sample_cell_x2(q[1], from).store(&mut out1[c..c + 2]);
+                    let [v0, v1] = grid.sample_cell_pair_x2(q[0], q[1], from);
+                    v0.store(&mut out0[lc..lc + 2]);
+                    v1.store(&mut out1[lc..lc + 2]);
                 } else {
                     for off in 0..2 {
                         let [v0, v1] =
                             advect_pair_cell(grid, u, q, solids, [i + off, j, k], c + off, dt);
-                        out0[c + off] = v0;
-                        out1[c + off] = v1;
+                        out0[lc + off] = v0;
+                        out1[lc + off] = v1;
                     }
                 }
                 i += 2;
             }
             while i < nx {
                 let c = row + i;
+                let lc = local_row + i;
                 let [v0, v1] = advect_pair_cell(grid, u, q, solids, [i, j, k], c, dt);
-                out0[c] = v0;
-                out1[c] = v1;
+                out0[lc] = v0;
+                out1[lc] = v1;
                 i += 1;
             }
         }
@@ -261,29 +321,74 @@ pub fn advect_pair_scalar(
 /// Semi-Lagrangian advection of velocity component `a` by flow `u`, populating `out` in place without allocating.
 pub fn advect_faces_into(grid: &Grid, u: &[Vec<f64>; 3], a: usize, dt: f64, out: &mut [f64]) {
     let d = grid.face_dims(a);
+    advect_faces_into_range(grid, u, a, dt, 0..d[2], out);
+}
+
+/// Executor-driven twin of [`advect_faces_into`], splitting 3D face grids into
+/// disjoint z-slabs that match [`advect_faces_into`] bit for bit.
+pub fn advect_faces_into_on(
+    exec: &dyn Executor,
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    a: usize,
+    dt: f64,
+    out: &mut [f64],
+) {
+    let d = grid.face_dims(a);
+    if exec.threads() <= 1 || d[2] <= 1 {
+        advect_faces_into(grid, u, a, dt, out);
+        return;
+    }
+    let plane = d[0] * d[1];
+    let total = plane * d[2];
+    let chunks = Chunks::for_len(d[2], 4);
+    parallel_for_chunks_mut(
+        exec,
+        &mut out[..total],
+        &chunks,
+        plane,
+        total,
+        |_, kr, dst| {
+            advect_faces_into_range(grid, u, a, dt, kr, dst);
+        },
+    );
+}
+
+/// Evaluates [`advect_faces_into`] over z-planes `k_range`, writing into `out`.
+fn advect_faces_into_range(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    a: usize,
+    dt: f64,
+    k_range: Range<usize>,
+    out: &mut [f64],
+) {
+    let d = grid.face_dims(a);
     let h = grid.spacing();
     let ox = if a == 0 { 0.0 } else { 0.5 };
     let oy = if a == 1 { 0.0 } else { 0.5 };
     let oz = if a == 2 { 0.0 } else { 0.5 };
-    for k in 0..d[2] {
+    let base_face = k_range.start * d[0] * d[1];
+    for k in k_range {
         let pz = F64x2::splat((k as f64 + oz) * h);
         for j in 0..d[1] {
             let py = F64x2::splat((j as f64 + oy) * h);
             let row = d[0] * (j + d[1] * k);
+            let local_row = row - base_face;
             let mut i = 0;
             while i + 2 <= d[0] {
-                let f = row + i;
+                let lf = local_row + i;
                 let px = F64x2::new((i as f64 + ox) * h, ((i + 1) as f64 + ox) * h);
                 let from = backtrace_x2(grid, u, [px, py, pz], dt);
                 grid.sample_face_x2(a, &u[a], from)
-                    .store(&mut out[f..f + 2]);
+                    .store(&mut out[lf..lf + 2]);
                 i += 2;
             }
             while i < d[0] {
-                let f = row + i;
+                let lf = local_row + i;
                 let p = face_position(grid, a, [i, j, k]);
                 let from = backtrace(grid, u, p, dt);
-                out[f] = grid.sample_face(a, &u[a], from);
+                out[lf] = grid.sample_face(a, &u[a], from);
                 i += 1;
             }
         }

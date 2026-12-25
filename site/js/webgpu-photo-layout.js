@@ -2,12 +2,16 @@
 // Params uniform packing, hardware WebGPU adapter probing, and 2D canvas
 // presentation helpers for Photo Mode.
 
+export { fitCausticFrameFromWgpt } from "./webgpu-photo-caustics.js";
+
 /** Expected magic word in packed `WGPT` scene buffers ("WGPT" little-endian). */
 export const SCENE_BIN_MAGIC = 0x57475054;
 /** Supported binary format version for `WGPT` scene buffers. */
-export const SCENE_BIN_VERSION = 1;
-/** Byte length of the WGSL `Params` uniform buffer (6 vec4 + mat4x4 = 160 bytes). */
-export const PARAMS_BYTE_LENGTH = 160;
+export const SCENE_BIN_VERSION = 2;
+/** Byte length of the `WGPT` v2 scene header (`24 × u32 = 96` bytes). */
+export const WGPT_HEADER_BYTES = 96;
+/** Byte length of the WGSL `Params` uniform buffer (7 vec4 + 2 mat4x4 = 240 bytes). */
+export const PARAMS_BYTE_LENGTH = 240;
 /** `f32` count produced by `render_*_trace_camera`. */
 export const CAMERA_UNIFORM_FLOATS = 28;
 
@@ -29,15 +33,15 @@ export function align4(n) {
 }
 
 /**
- * Parses and validates the 20-word (80-byte) `WGPT` scene header, returning
- * section counts and byte offsets.
+ * Parses and validates the 24-word (96-byte) `WGPT` v2 scene header, returning
+ * section counts, byte offsets, and spectral transport flags.
  */
 export function parseSceneBinHeader(bufferOrView) {
   const bytes = toUint8Array(bufferOrView);
-  if (!bytes || bytes.byteLength < 80) {
-    throw new Error(`WGPT scene too short: expected >= 80 bytes, got ${bytes?.byteLength ?? 0}`);
+  if (!bytes || bytes.byteLength < WGPT_HEADER_BYTES) {
+    throw new Error(`WGPT scene too short: expected >= ${WGPT_HEADER_BYTES} bytes, got ${bytes?.byteLength ?? 0}`);
   }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, 80);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, WGPT_HEADER_BYTES);
   const magic = view.getUint32(0, true);
   const version = view.getUint32(4, true);
   if (magic !== SCENE_BIN_MAGIC) {
@@ -68,28 +72,41 @@ export function parseSceneBinHeader(bufferOrView) {
     essOff: view.getUint32(64, true),
     iesOff: view.getUint32(68, true),
     totalBytes,
+    spectralOff: view.getUint32(76, true),
+    spectralMode: view.getUint32(80, true),
+    fixedLambdaBits: view.getUint32(84, true),
   };
 }
 
 /**
- * Combines the `E_ss`, spectral Fresnel, and IES sections of a `WGPT` buffer
- * into one contiguous `Uint8Array` (keeping total WGSL storage bindings at 8)
- * and returns their `f32` element offsets.
+ * Combines the `E_ss`, spectral Fresnel, IES, and spectral LUT sections of a
+ * `WGPT` buffer into one contiguous `Uint8Array` (keeping total WGSL storage
+ * bindings at 8) and returns their `f32` element offsets.
  */
 export function combineLutSections(bufferOrView, header) {
   const bytes = toUint8Array(bufferOrView);
   const essBytes = bytes.subarray(header.essOff, header.iesOff);
   const fresnelBytes = bytes.subarray(header.fresnelOff, header.essOff);
-  const iesBytes = bytes.subarray(header.iesOff, header.totalBytes);
+  const hasSpectral = header.spectralOff >= header.iesOff && header.spectralOff <= header.totalBytes;
+  const iesEnd = hasSpectral ? header.spectralOff : header.totalBytes;
+  const iesBytes = bytes.subarray(header.iesOff, iesEnd);
+  const spectralBytes = hasSpectral
+    ? bytes.subarray(header.spectralOff, header.totalBytes)
+    : new Uint8Array(0);
   const essOffF32 = 0;
   const fresnelOffF32 = essBytes.byteLength / 4;
   const iesOffF32 = fresnelOffF32 + fresnelBytes.byteLength / 4;
-  const total = essBytes.byteLength + fresnelBytes.byteLength + iesBytes.byteLength;
+  const spectralOffF32 = iesOffF32 + iesBytes.byteLength / 4;
+  const total =
+    essBytes.byteLength + fresnelBytes.byteLength + iesBytes.byteLength + spectralBytes.byteLength;
   const combined = new Uint8Array(Math.max(16, total));
   combined.set(essBytes, 0);
   combined.set(fresnelBytes, essBytes.byteLength);
   combined.set(iesBytes, essBytes.byteLength + fresnelBytes.byteLength);
-  return { bytes: combined, essOffF32, fresnelOffF32, iesOffF32 };
+  if (spectralBytes.byteLength > 0) {
+    combined.set(spectralBytes, essBytes.byteLength + fresnelBytes.byteLength + iesBytes.byteLength);
+  }
+  return { bytes: combined, essOffF32, fresnelOffF32, iesOffF32, spectralOffF32 };
 }
 
 /**
@@ -110,7 +127,7 @@ export function cameraMetaFromArray(arr) {
   };
 }
 
-/** Packs the 160-byte WGSL `Params` uniform buffer for a progressive pass. */
+/** Packs the 224-byte WGSL `Params` uniform buffer for a progressive pass. */
 export function buildParamsUniformBuffer({
   width,
   height,
@@ -119,6 +136,7 @@ export function buildParamsUniformBuffer({
   header,
   meta,
   lutOffsets,
+  causticMat = null,
 }) {
   const raw = new ArrayBuffer(PARAMS_BYTE_LENGTH);
   const u32 = new Uint32Array(raw);
@@ -153,6 +171,15 @@ export function buildParamsUniformBuffer({
   f32[23] = indirectCap;
   for (let i = 0; i < 16; i++) {
     f32[24 + i] = meta.invVp[i];
+  }
+  u32[40] = (lutOffsets.spectralOffF32 ?? 0) >>> 0;
+  u32[41] = (header.spectralMode ?? 0) >>> 0;
+  u32[42] = (header.fixedLambdaBits ?? 0) >>> 0;
+  u32[43] = 0;
+  if (causticMat && causticMat.length >= 16) {
+    for (let i = 0; i < 16; i++) {
+      f32[44 + i] = causticMat[i];
+    }
   }
   return { raw, u32, f32 };
 }

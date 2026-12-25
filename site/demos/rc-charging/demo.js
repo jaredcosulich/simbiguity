@@ -1,10 +1,51 @@
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadCircuits } from "../../js/engines/circuits.js";
 import { renderLabels } from "../../js/plot-labels.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { stateFromHash } from "./state.js";
 import { presetStepSeconds, presetPlotRange } from "./torch.js";
 import { buildTorches, updateTorches, showPresetReadouts } from "./torch-preset.js";
+
+function drawCircuitPlot(plotContainer, canvas, executor, c, w, preset) {
+    const width = plotContainer.clientWidth;
+    const height = plotContainer.clientHeight;
+    if (!executor || width <= 0 || height <= 0) return;
+
+    canvas.width = width * window.devicePixelRatio;
+    canvas.height = height * window.devicePixelRatio;
+
+    c.plotDraw(width, height, ...presetPlotRange(preset));
+
+    const meshCount = w.circuits_plot_mesh_count(c.handle);
+    for (let i = 0; i < meshCount; i++) {
+        const vptr = w.circuits_plot_mesh_vertices_ptr(c.handle, i);
+        const vlen = w.circuits_plot_mesh_vertices_len(c.handle, i);
+        const iptr = w.circuits_plot_mesh_indices_ptr(c.handle, i);
+        const ilen = w.circuits_plot_mesh_indices_len(c.handle, i);
+
+        const vertices = new Float32Array(w.memory.buffer, vptr, vlen);
+        const indices = new Uint32Array(w.memory.buffer, iptr, ilen);
+        executor.uploadMesh(i, vertices, indices);
+    }
+
+    const cptr = w.circuits_plot_commands_ptr(c.handle);
+    const clen = w.circuits_plot_commands_len(c.handle);
+    const commands = new Uint32Array(w.memory.buffer, cptr, clen);
+    try {
+        executor.execute(commands);
+    } catch (e) {
+        // Ignore transient errors on the first frame before lines exist
+    }
+
+    const lptr = w.circuits_plot_labels_ptr(c.handle);
+    const llen = w.circuits_plot_labels_len(c.handle);
+    const utf8 = new TextDecoder();
+    const labelsStr = utf8.decode(new Uint8Array(w.memory.buffer, lptr, llen));
+    let labels = [];
+    try { labels = JSON.parse(labelsStr); } catch (e) {}
+    renderLabels(plotContainer, labels);
+}
 
 async function main() {
     const { Circuit, bridge: { exports: w } } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
@@ -91,44 +132,7 @@ async function main() {
         if (preset === "torch") updateTorches(c, torches, parts, issues, document);
         else updateRc(parts);
 
-        // Draw Plot
-        const width = plotContainer.clientWidth;
-        const height = plotContainer.clientHeight;
-        if (executor && width > 0 && height > 0) {
-            canvas.width = width * window.devicePixelRatio;
-            canvas.height = height * window.devicePixelRatio;
-            
-            c.plotDraw(width, height, ...presetPlotRange(preset));
-            
-            const meshCount = w.circuits_plot_mesh_count(c.handle);
-            for (let i = 0; i < meshCount; i++) {
-                const vptr = w.circuits_plot_mesh_vertices_ptr(c.handle, i);
-                const vlen = w.circuits_plot_mesh_vertices_len(c.handle, i);
-                const iptr = w.circuits_plot_mesh_indices_ptr(c.handle, i);
-                const ilen = w.circuits_plot_mesh_indices_len(c.handle, i);
-                
-                const vertices = new Float32Array(w.memory.buffer, vptr, vlen);
-                const indices = new Uint32Array(w.memory.buffer, iptr, ilen);
-                executor.uploadMesh(i, vertices, indices);
-            }
-            
-            const cptr = w.circuits_plot_commands_ptr(c.handle);
-            const clen = w.circuits_plot_commands_len(c.handle);
-            const commands = new Uint32Array(w.memory.buffer, cptr, clen);
-            try {
-                executor.execute(commands);
-            } catch (e) {
-                // Ignore transient errors on the first frame before lines exist
-            }
-            
-            const lptr = w.circuits_plot_labels_ptr(c.handle);
-            const llen = w.circuits_plot_labels_len(c.handle);
-            const utf8 = new TextDecoder();
-            const labelsStr = utf8.decode(new Uint8Array(w.memory.buffer, lptr, llen));
-            let labels = [];
-            try { labels = JSON.parse(labelsStr); } catch (e) {}
-            renderLabels(plotContainer, labels);
-        }
+        drawCircuitPlot(plotContainer, canvas, executor, c, w, preset);
     };
 
     document.getElementById('preset').onchange = e => {
@@ -153,6 +157,8 @@ async function main() {
         setupPreset(document.getElementById('preset').value);
     };
 
+    updateReadouts();
+    markReadyAfterFirstFrame();
     setInterval(updateReadouts, 16);
 }
 

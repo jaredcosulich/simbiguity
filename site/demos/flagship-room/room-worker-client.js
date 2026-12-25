@@ -2,6 +2,7 @@
 // heavy flagship room construction, lazy probe baking, BVH packing, and frame
 // encoding stay off the browser main thread.
 
+import { takeEarlyModule } from "../../js/early-start.js";
 import { preferSimd } from "../../js/engines/bridge.js";
 import { reportBenchWorkerSample } from "../../js/engines/worker-gpu-queue.js";
 
@@ -108,32 +109,38 @@ function createWorkerRpc(worker) {
   return { call, post, terminate };
 }
 
-function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
+function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModule) {
   return {
     async init({
       state,
       probes = "eager",
       scannedModels = null,
       bakeBytes = null,
+      tier = null,
       lockedScale = null,
       pose = null,
       surfaceDetail = true,
       wantTracePack = false,
+      gpuDriven = false,
     }) {
+      const wasmModule = await getEarlyModule();
       const { entries, transfer } = packScannedModelsForTransfer(scannedModels);
       const res = await rpc.call(
         "init",
         {
           wasmUrl: resolvedWasmUrl,
+          wasmModule,
           simd,
           state,
           probes,
           scannedModels: entries,
           bakeBytes,
+          tier,
           lockedScale,
           pose,
           surfaceDetail,
           wantTracePack,
+          gpuDriven,
         },
         transfer,
       );
@@ -141,22 +148,43 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
       cache.textureBindings = res.textureBindings ?? [];
       return res;
     },
+    async classifyTier(probeMs, software, maxTextureDim, coarsePointer, physicalPixels) {
+      const res = await rpc.call("classifyTier", {
+        wasmUrl: resolvedWasmUrl,
+        simd,
+        probeMs,
+        software,
+        maxTextureDim,
+        coarsePointer,
+        physicalPixels,
+      });
+      return res.code;
+    },
+    async setTier(tier) {
+      const res = await rpc.call("setTier", { tier });
+      if (res?.readouts) cache.readouts = res.readouts;
+      return res;
+    },
     async rebuild({
       state,
       probes = "eager",
       presetOnly = false,
       bakeBytes = null,
+      tier = null,
       surfaceDetail = true,
       wantTracePack = false,
       traceMode = "full",
     }) {
+      const wasmModule = await getEarlyModule();
       const res = await rpc.call("rebuild", {
         wasmUrl: resolvedWasmUrl,
+        wasmModule,
         simd,
         state,
         probes,
         presetOnly,
         bakeBytes,
+        tier,
         surfaceDetail,
         wantTracePack,
         traceMode,
@@ -188,13 +216,18 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
     async frame(width, height) {
       const res = await rpc.call("frame", { width, height });
       cache.readouts = res.readouts;
+      if (res.textureNeeds) cache.textureNeeds = res.textureNeeds;
       if (res.encodeMs > 0) reportBenchWorkerSample(0, res.encodeMs);
       return res.commands;
     },
     readouts() { return cache.readouts; },
     textureBindings() { return cache.textureBindings; },
+    textureNeeds() { return cache.textureNeeds; },
     async meshes() { return (await rpc.call("meshes")).meshes; },
+    async meshWears() { return (await rpc.call("meshWears")).wears; },
+    async setLivedIn(age, use) { return rpc.call("setLivedIn", { age, use }); },
     async textures() { return (await rpc.call("textures")).textures; },
+    async acousticLayout() { return (await rpc.call("acousticLayout")).acousticLayout; },
     async stepExposure(dt) {
       const res = await rpc.call("stepExposure", { dt });
       if (res?.readouts) cache.readouts = res.readouts;
@@ -207,8 +240,15 @@ function buildWorkerControlMethods(rpc) {
   return {
     step(forward, strafe, dt) { rpc.post("step", { forward, strafe, dt }); },
     look(dYaw, dPitch) { rpc.post("look", { dYaw, dPitch }); },
+    setPose(x, y, z, yawRad, pitchRad) { rpc.post("setPose", { x, y, z, yawRad, pitchRad }); },
     reportFrameMs(ms) { rpc.post("reportFrameMs", { ms }); },
     setSurfaceDetail(enabled) { rpc.post("setSurfaceDetail", { enabled }); },
+    setGpuDriven(enabled) { rpc.post("setGpuDriven", { enabled: Boolean(enabled) }); },
+    setAirEnabled(enabled) { rpc.post("setAirEnabled", { enabled: Boolean(enabled) }); },
+    invalidateSegments() { return rpc.call("invalidateSegments"); },
+    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
+      rpc.post("setTextureBudget", { bytes, bytesPerTexelX4 });
+    },
     setLightScales(s0, s1, s2, s3, sky) { rpc.post("setLightScales", { args: [s0, s1, s2, s3, sky] }); },
     setCarriedBox(t) { rpc.post("setCarriedBox", { t }); },
     setEv100(ev100) { rpc.post("setEv100", { ev100 }); },
@@ -221,6 +261,17 @@ function buildWorkerControlMethods(rpc) {
     async photoStep(budgetMs) { return (await rpc.call("photoStep", { budgetMs })).tiles; },
     async photoProgress() { return (await rpc.call("photoProgress")).progress; },
     async photoPixels() { return (await rpc.call("photoPixels")).pixels; },
+    async photoStill() { return (await rpc.call("photoStill")).phase; },
+    async causticMapCpu(resolution = 256) {
+      return (await rpc.call("causticMapCpu", { resolution })).causticCpu ?? null;
+    },
+    async photoNoise(halfF32, fullF32, width, height) {
+      const half = halfF32 instanceof Float32Array ? halfF32.slice() : new Float32Array(halfF32);
+      const full = fullF32 instanceof Float32Array ? fullF32.slice() : new Float32Array(fullF32);
+      return (await rpc.call("photoNoise", { half, full, width, height }, [half.buffer, full.buffer])).noise;
+    },
+    async photoNoiseTarget() { return (await rpc.call("photoConfig")).noiseTarget; },
+    async photoMaxSpp() { return (await rpc.call("photoConfig")).maxSpp; },
   };
 }
 
@@ -239,14 +290,24 @@ export function createWorkerFlagshipClient({
   const resolvedWasmUrl = String(wasmUrl);
   const w = worker ?? new Worker(workerUrl, { type: "module" });
   const rpc = createWorkerRpc(w);
-  const cache = { readouts: null, textureBindings: [] };
+  const cache = { readouts: null, textureBindings: [], textureNeeds: new Uint32Array(0) };
 
-  // Kick off WASM fetch & compilation in the worker immediately.
-  rpc.post("preload", { wasmUrl: resolvedWasmUrl, simd });
+  // Forward an early-compiled WebAssembly.Module when available so the worker
+  // never issues a second `.wasm` fetch; otherwise start preloading right away.
+  const earlyPending = takeEarlyModule(resolvedWasmUrl);
+  const earlyPromise = earlyPending ? earlyPending.catch(() => null) : null;
+  if (earlyPromise) {
+    void earlyPromise.then((wasmModule) => {
+      rpc.post("preload", { wasmUrl: resolvedWasmUrl, wasmModule, simd });
+    });
+  } else {
+    rpc.post("preload", { wasmUrl: resolvedWasmUrl, simd });
+  }
+  const getEarlyModule = () => (earlyPromise ? earlyPromise : Promise.resolve(null));
 
   return {
     isWorker: true,
-    ...buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache),
+    ...buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModule),
     ...buildWorkerControlMethods(rpc),
     free() { rpc.terminate(); },
   };

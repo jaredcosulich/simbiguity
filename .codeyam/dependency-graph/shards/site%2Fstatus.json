@@ -24,7 +24,9 @@
       "importedBy": [
         "site/status/bench-section.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/status/cold-load-table.js::isColdLoadEntry"
+      ],
       "name": "__file_root__"
     },
     "site/status/bench-section.js::demoIdentity": {
@@ -89,7 +91,8 @@
       ],
       "imports": [
         "site/status/bench-section.js::isBrowserDemoEntry",
-        "site/status/bench-section.js::isNativeBenchEntry"
+        "site/status/bench-section.js::isNativeBenchEntry",
+        "site/status/cold-load-table.js::isColdLoadEntry"
       ],
       "name": "isBenchEntry"
     },
@@ -126,7 +129,8 @@
         "site/status/bench-section.js::renderBenchTable"
       ],
       "imports": [
-        "site/status/bench-section.js::isBrowserDemoEntry"
+        "site/status/bench-section.js::isBrowserDemoEntry",
+        "site/status/cold-load-table.js::isColdLoadEntry"
       ],
       "name": "partitionBenchEntries"
     },
@@ -161,6 +165,7 @@
         "site/status/bench-section.js::partitionBenchEntries",
         "site/status/bench-section.js::renderDemoTable",
         "site/status/bench-section.js::renderNativeTable",
+        "site/status/cold-load-table.js::renderColdLoadTable",
         "site/status/dom.js::el"
       ],
       "name": "renderBenchTable"
@@ -215,11 +220,20 @@
       ],
       "name": "renderNativeTable"
     },
+    "site/status/bench-section.js::shouldFocusBenchmarks": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "shouldFocusBenchmarks"
+    },
     "site/status/bench-section.test.js::__file_root__": {
       "filePath": "site/status/bench-section.test.js",
       "importedBy": [],
       "imports": [
-        "site/status/bench-section.js::__file_root__"
+        "site/status/bench-section.js::__file_root__",
+        "site/status/cold-load-table.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -307,6 +321,52 @@
       ],
       "name": "renderCardSection"
     },
+    "site/status/cold-load-table.js::__file_root__": {
+      "filePath": "site/status/cold-load-table.js",
+      "importedBy": [
+        "site/status/bench-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/cold-load-table.js::formatColdLoadDeltaPct": {
+      "filePath": "site/status/cold-load-table.js",
+      "importedBy": [
+        "site/status/cold-load-table.js::renderColdLoadTable"
+      ],
+      "imports": [],
+      "name": "formatColdLoadDeltaPct"
+    },
+    "site/status/cold-load-table.js::formatColdMs": {
+      "filePath": "site/status/cold-load-table.js",
+      "importedBy": [
+        "site/status/cold-load-table.js::renderColdLoadTable"
+      ],
+      "imports": [],
+      "name": "formatColdMs"
+    },
+    "site/status/cold-load-table.js::isColdLoadEntry": {
+      "filePath": "site/status/cold-load-table.js",
+      "importedBy": [
+        "site/status/bench-section.js::__file_root__",
+        "site/status/bench-section.js::isBenchEntry",
+        "site/status/bench-section.js::partitionBenchEntries"
+      ],
+      "imports": [],
+      "name": "isColdLoadEntry"
+    },
+    "site/status/cold-load-table.js::renderColdLoadTable": {
+      "filePath": "site/status/cold-load-table.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/cold-load-table.js::formatColdLoadDeltaPct",
+        "site/status/cold-load-table.js::formatColdMs",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderColdLoadTable"
+    },
     "site/status/crate-row.js::renderCrateRow": {
       "filePath": "site/status/crate-row.js",
       "importedBy": [
@@ -343,6 +403,192 @@
       ],
       "name": "renderDemo"
     },
+    "site/status/demo-health-data.js::__file_root__": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/demo-health-data.js::buildDemoHealthCards": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth"
+      ],
+      "imports": [
+        "site/status/scorecard-data.js::fmtMs",
+        "site/status/scorecard-data.js::fmtSeconds"
+      ],
+      "name": "buildDemoHealthCards"
+    },
+    "site/status/demo-health-data.js::buildDemoHealthMetaParts": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth"
+      ],
+      "imports": [],
+      "name": "buildDemoHealthMetaParts"
+    },
+    "site/status/demo-health-data.js::demoHealthStatusMeta": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth"
+      ],
+      "imports": [],
+      "name": "demoHealthStatusMeta"
+    },
+    "site/status/demo-health-data.js::demoHealthUrl": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "demoHealthUrl"
+    },
+    "site/status/demo-health-data.js::formatPictureHealth": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-row.js::renderDemoHealthRow"
+      ],
+      "imports": [],
+      "name": "formatPictureHealth"
+    },
+    "site/status/demo-health-data.js::formatReadoutHealth": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-row.js::renderDemoHealthRow"
+      ],
+      "imports": [],
+      "name": "formatReadoutHealth"
+    },
+    "site/status/demo-health-data.js::isDemoHealthData": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-data.js::loadDemoHealth",
+        "site/status/demo-health-section.js::__file_root__",
+        "site/status/demo-health-section.js::renderDemoHealth"
+      ],
+      "imports": [],
+      "name": "isDemoHealthData"
+    },
+    "site/status/demo-health-data.js::loadDemoHealth": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js::isDemoHealthData"
+      ],
+      "name": "loadDemoHealth"
+    },
+    "site/status/demo-health-data.js::shouldFocusDemoHealth": {
+      "filePath": "site/status/demo-health-data.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "shouldFocusDemoHealth"
+    },
+    "site/status/demo-health-row.js::__file_root__": {
+      "filePath": "site/status/demo-health-row.js",
+      "importedBy": [
+        "site/status/demo-health-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/demo-health-row.js::renderDemoHealthRow": {
+      "filePath": "site/status/demo-health-row.js",
+      "importedBy": [
+        "site/status/demo-health-table.js::__file_root__",
+        "site/status/demo-health-table.js::renderDemoHealthTable"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js::formatPictureHealth",
+        "site/status/demo-health-data.js::formatReadoutHealth",
+        "site/status/dom.js::el",
+        "site/status/pill.js::renderPill",
+        "site/status/scorecard-data.js::fmtFps",
+        "site/status/scorecard-data.js::fmtMs",
+        "site/status/scorecard-data.js::fmtSeconds"
+      ],
+      "name": "renderDemoHealthRow"
+    },
+    "site/status/demo-health-section.js::__file_root__": {
+      "filePath": "site/status/demo-health-section.js",
+      "importedBy": [
+        "site/status/demo-health-section.test.js::__file_root__",
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js::demoHealthUrl",
+        "site/status/demo-health-data.js::isDemoHealthData",
+        "site/status/demo-health-data.js::loadDemoHealth",
+        "site/status/demo-health-data.js::shouldFocusDemoHealth"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/demo-health-section.js::renderDemoHealth": {
+      "filePath": "site/status/demo-health-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js::buildDemoHealthCards",
+        "site/status/demo-health-data.js::buildDemoHealthMetaParts",
+        "site/status/demo-health-data.js::demoHealthStatusMeta",
+        "site/status/demo-health-data.js::isDemoHealthData",
+        "site/status/demo-health-table.js::renderDemoHealthTable",
+        "site/status/dom.js::el",
+        "site/status/pill.js::renderPill",
+        "site/status/scorecard-alert.js::renderScorecardAlert",
+        "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
+        "site/status/section-intro.js::renderSectionIntro"
+      ],
+      "name": "renderDemoHealth"
+    },
+    "site/status/demo-health-section.test.js::__file_root__": {
+      "filePath": "site/status/demo-health-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/demo-health-data.js::__file_root__",
+        "site/status/demo-health-row.js::__file_root__",
+        "site/status/demo-health-section.js::__file_root__",
+        "site/status/demo-health-table.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/demo-health-table.js::STATUS_RANK": {
+      "filePath": "site/status/demo-health-table.js",
+      "importedBy": [
+        "site/status/demo-health-table.js::renderDemoHealthTable"
+      ],
+      "imports": [],
+      "name": "STATUS_RANK"
+    },
+    "site/status/demo-health-table.js::__file_root__": {
+      "filePath": "site/status/demo-health-table.js",
+      "importedBy": [
+        "site/status/demo-health-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/demo-health-row.js::renderDemoHealthRow"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/demo-health-table.js::renderDemoHealthTable": {
+      "filePath": "site/status/demo-health-table.js",
+      "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth"
+      ],
+      "imports": [
+        "site/status/demo-health-row.js::renderDemoHealthRow",
+        "site/status/demo-health-table.js::STATUS_RANK",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderDemoHealthTable"
+    },
     "site/status/dom.js::__file_root__": {
       "filePath": "site/status/dom.js",
       "importedBy": [
@@ -377,10 +623,16 @@
         "site/status/capability-group.js::renderCapabilityGroup",
         "site/status/card-header.js::renderCardHeader",
         "site/status/card-section.js::renderCardSection",
+        "site/status/cold-load-table.js::renderColdLoadTable",
         "site/status/crate-row.js::renderCrateRow",
         "site/status/crates-section.js::renderCrates",
         "site/status/demo-embed.js::renderDemo",
+        "site/status/demo-health-row.js::renderDemoHealthRow",
+        "site/status/demo-health-section.js::renderDemoHealth",
+        "site/status/demo-health-table.js::renderDemoHealthTable",
         "site/status/dom.js::link",
+        "site/status/latency-section.js::renderInputLatency",
+        "site/status/latency-section.js::renderLatencyRow",
         "site/status/load-error.js::renderLoadError",
         "site/status/model-card.js::renderModelCard",
         "site/status/model-line.js::renderModelLine",
@@ -396,6 +648,10 @@
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
         "site/status/section-intro.js::renderSectionIntro",
+        "site/status/speed-realism-section.js::buildFootnote",
+        "site/status/speed-realism-section.js::renderDemoRow",
+        "site/status/speed-realism-section.js::renderMetricCell",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/stat.js::renderStat",
         "site/status/stats.js::renderStats",
         "site/status/test-description.js::renderTestDescription",
@@ -407,8 +663,13 @@
         "site/status/valid-range.js::renderValidRange",
         "site/status/validation-section.js::renderCurveDetails",
         "site/status/validation-section.js::renderSource",
+        "site/status/validation-section.js::renderValidation",
         "site/status/validation-section.js::renderValidationRow",
-        "site/status/validation-section.js::renderValidationTable"
+        "site/status/validation-section.js::renderValidationTable",
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [],
       "name": "el"
@@ -450,6 +711,139 @@
       "importedBy": [],
       "imports": [
         "site/status/status.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/latency-section.js::DEMO_LABELS": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderLatencyRow"
+      ],
+      "imports": [],
+      "name": "DEMO_LABELS"
+    },
+    "site/status/latency-section.js::__file_root__": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/latency-section.js::buildLatencyMetaParts": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderInputLatency"
+      ],
+      "imports": [],
+      "name": "buildLatencyMetaParts"
+    },
+    "site/status/latency-section.js::formatLatencyFrames": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderLatencyRow"
+      ],
+      "imports": [],
+      "name": "formatLatencyFrames"
+    },
+    "site/status/latency-section.js::formatTruthOffset": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderLatencyRow"
+      ],
+      "imports": [],
+      "name": "formatTruthOffset"
+    },
+    "site/status/latency-section.js::isInputLatencyData": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::loadInputLatency",
+        "site/status/latency-section.js::renderInputLatency"
+      ],
+      "imports": [
+        "site/status/latency-section.js::isLatencyDemoEntry"
+      ],
+      "name": "isInputLatencyData"
+    },
+    "site/status/latency-section.js::isLatencyDemoEntry": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::isInputLatencyData",
+        "site/status/latency-section.js::renderInputLatency"
+      ],
+      "imports": [],
+      "name": "isLatencyDemoEntry"
+    },
+    "site/status/latency-section.js::latencyRowStatus": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderLatencyRow"
+      ],
+      "imports": [],
+      "name": "latencyRowStatus"
+    },
+    "site/status/latency-section.js::latencyUrl": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "latencyUrl"
+    },
+    "site/status/latency-section.js::loadInputLatency": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/latency-section.js::isInputLatencyData"
+      ],
+      "name": "loadInputLatency"
+    },
+    "site/status/latency-section.js::renderInputLatency": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/latency-section.js::buildLatencyMetaParts",
+        "site/status/latency-section.js::isInputLatencyData",
+        "site/status/latency-section.js::isLatencyDemoEntry",
+        "site/status/latency-section.js::renderLatencyRow",
+        "site/status/section-intro.js::renderSectionIntro"
+      ],
+      "name": "renderInputLatency"
+    },
+    "site/status/latency-section.js::renderLatencyRow": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/latency-section.js::renderInputLatency"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/latency-section.js::DEMO_LABELS",
+        "site/status/latency-section.js::formatLatencyFrames",
+        "site/status/latency-section.js::formatTruthOffset",
+        "site/status/latency-section.js::latencyRowStatus",
+        "site/status/pill.js::renderPill",
+        "site/status/scorecard-data.js::fmtMs"
+      ],
+      "name": "renderLatencyRow"
+    },
+    "site/status/latency-section.js::shouldFocusLatency": {
+      "filePath": "site/status/latency-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "shouldFocusLatency"
+    },
+    "site/status/latency-section.test.js::__file_root__": {
+      "filePath": "site/status/latency-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/latency-section.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -544,14 +938,138 @@
       ],
       "name": "renderModelLine"
     },
+    "site/status/perf-history.js::__file_root__": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/perf-history.js::formatDelta": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [
+        "site/status/perf-history.js::formatMetricValue"
+      ],
+      "name": "formatDelta"
+    },
+    "site/status/perf-history.js::formatMetricValue": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::formatDelta",
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [],
+      "name": "formatMetricValue"
+    },
+    "site/status/perf-history.js::headersComparable": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::seriesByDemo",
+        "site/status/speed-realism-section.js::buildFootnote"
+      ],
+      "imports": [],
+      "name": "headersComparable"
+    },
+    "site/status/perf-history.js::historyUrl": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "historyUrl"
+    },
+    "site/status/perf-history.js::isNullableFinite": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::isValidLine"
+      ],
+      "imports": [],
+      "name": "isNullableFinite"
+    },
+    "site/status/perf-history.js::isValidHeader": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::parseJsonl"
+      ],
+      "imports": [],
+      "name": "isValidHeader"
+    },
+    "site/status/perf-history.js::isValidLine": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::parseJsonl"
+      ],
+      "imports": [
+        "site/status/perf-history.js::isNullableFinite"
+      ],
+      "name": "isValidLine"
+    },
+    "site/status/perf-history.js::loadHistory": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/perf-history.js::parseJsonl"
+      ],
+      "name": "loadHistory"
+    },
+    "site/status/perf-history.js::parseJsonl": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/perf-history.js::loadHistory"
+      ],
+      "imports": [
+        "site/status/perf-history.js::isValidHeader",
+        "site/status/perf-history.js::isValidLine"
+      ],
+      "name": "parseJsonl"
+    },
+    "site/status/perf-history.js::seriesByDemo": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderSpeedRealism"
+      ],
+      "imports": [
+        "site/status/perf-history.js::headersComparable"
+      ],
+      "name": "seriesByDemo"
+    },
+    "site/status/perf-history.js::shouldFocusSpeedRealism": {
+      "filePath": "site/status/perf-history.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "shouldFocusSpeedRealism"
+    },
+    "site/status/perf-history.test.js::__file_root__": {
+      "filePath": "site/status/perf-history.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/perf-history.js::__file_root__",
+        "site/status/realism-section.js::__file_root__",
+        "site/status/sparkline.js::__file_root__",
+        "site/status/speed-realism-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
     "site/status/pill.js::renderPill": {
       "filePath": "site/status/pill.js",
       "importedBy": [
         "site/status/card-header.js::renderCardHeader",
         "site/status/crate-row.js::renderCrateRow",
+        "site/status/demo-health-row.js::renderDemoHealthRow",
+        "site/status/demo-health-section.js::renderDemoHealth",
+        "site/status/latency-section.js::renderLatencyRow",
         "site/status/realism-section.js::renderRealismRow",
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/test-row.js::renderTestRow",
         "site/status/validation-section.js::renderValidationRow"
       ],
@@ -589,7 +1107,9 @@
     "site/status/realism-section.js::__file_root__": {
       "filePath": "site/status/realism-section.js",
       "importedBy": [
-        "site/status/realism-section.test.js::__file_root__"
+        "site/status/perf-history.test.js::__file_root__",
+        "site/status/realism-section.test.js::__file_root__",
+        "site/status/validation-section.test.js::__file_root__"
       ],
       "imports": [
         "site/status/section-intro.js::renderSectionIntro"
@@ -610,9 +1130,9 @@
         "site/status/realism-section.js::formatFlip",
         "site/status/realism-section.js::renderComparison",
         "site/status/realism-section.js::renderRealismRow",
-        "site/status/validation-section.js::formatError",
-        "site/status/validation-section.js::formatMeasured",
-        "site/status/validation-section.js::formatPublished",
+        "site/status/validation-format.js::formatError",
+        "site/status/validation-format.js::formatMeasured",
+        "site/status/validation-format.js::formatPublished",
         "site/status/validation-section.js::renderCurveDetails"
       ],
       "imports": [],
@@ -714,6 +1234,22 @@
         "site/status/realism-section.js::renderRealismRow"
       ],
       "name": "renderRealismTable"
+    },
+    "site/status/realism-section.js::selectStatusSections": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "selectStatusSections"
+    },
+    "site/status/realism-section.js::shouldFocusRealism": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "shouldFocusRealism"
     },
     "site/status/realism-section.test.js::__file_root__": {
       "filePath": "site/status/realism-section.test.js",
@@ -959,6 +1495,7 @@
     "site/status/scorecard-alert.js::renderScorecardAlert": {
       "filePath": "site/status/scorecard-alert.js",
       "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth",
         "site/status/scorecard-section.js::renderFlagshipScorecard"
       ],
       "imports": [
@@ -977,6 +1514,7 @@
     "site/status/scorecard-axis-card.js::renderScorecardAxisCard": {
       "filePath": "site/status/scorecard-axis-card.js",
       "importedBy": [
+        "site/status/demo-health-section.js::renderDemoHealth",
         "site/status/scorecard-section.js::renderFlagshipScorecard"
       ],
       "imports": [
@@ -1012,6 +1550,18 @@
       ],
       "name": "buildLoadCardModel"
     },
+    "site/status/scorecard-data.js::buildPictureCardModel": {
+      "filePath": "site/status/scorecard-data.js",
+      "importedBy": [
+        "site/status/scorecard-section.js::renderFlagshipScorecard"
+      ],
+      "imports": [
+        "site/status/scorecard-data.js::fmtCount",
+        "site/status/scorecard-data.js::fmtPercent",
+        "site/status/scorecard-data.js::fmtRatio"
+      ],
+      "name": "buildPictureCardModel"
+    },
     "site/status/scorecard-data.js::buildRealismCardModel": {
       "filePath": "site/status/scorecard-data.js",
       "importedBy": [
@@ -1042,6 +1592,14 @@
       ],
       "name": "buildUsabilityCardModel"
     },
+    "site/status/scorecard-data.js::fmtCount": {
+      "filePath": "site/status/scorecard-data.js",
+      "importedBy": [
+        "site/status/scorecard-data.js::buildPictureCardModel"
+      ],
+      "imports": [],
+      "name": "fmtCount"
+    },
     "site/status/scorecard-data.js::fmtFlip": {
       "filePath": "site/status/scorecard-data.js",
       "importedBy": [
@@ -1053,6 +1611,7 @@
     "site/status/scorecard-data.js::fmtFps": {
       "filePath": "site/status/scorecard-data.js",
       "importedBy": [
+        "site/status/demo-health-row.js::renderDemoHealthRow",
         "site/status/scorecard-data.js::buildUsabilityCardModel"
       ],
       "imports": [],
@@ -1061,10 +1620,29 @@
     "site/status/scorecard-data.js::fmtMs": {
       "filePath": "site/status/scorecard-data.js",
       "importedBy": [
+        "site/status/demo-health-data.js::buildDemoHealthCards",
+        "site/status/demo-health-row.js::renderDemoHealthRow",
+        "site/status/latency-section.js::renderLatencyRow",
         "site/status/scorecard-data.js::buildUsabilityCardModel"
       ],
       "imports": [],
       "name": "fmtMs"
+    },
+    "site/status/scorecard-data.js::fmtPercent": {
+      "filePath": "site/status/scorecard-data.js",
+      "importedBy": [
+        "site/status/scorecard-data.js::buildPictureCardModel"
+      ],
+      "imports": [],
+      "name": "fmtPercent"
+    },
+    "site/status/scorecard-data.js::fmtRatio": {
+      "filePath": "site/status/scorecard-data.js",
+      "importedBy": [
+        "site/status/scorecard-data.js::buildPictureCardModel"
+      ],
+      "imports": [],
+      "name": "fmtRatio"
     },
     "site/status/scorecard-data.js::fmtRung": {
       "filePath": "site/status/scorecard-data.js",
@@ -1079,6 +1657,8 @@
     "site/status/scorecard-data.js::fmtSeconds": {
       "filePath": "site/status/scorecard-data.js",
       "importedBy": [
+        "site/status/demo-health-data.js::buildDemoHealthCards",
+        "site/status/demo-health-row.js::renderDemoHealthRow",
         "site/status/scorecard-data.js::buildLoadCardModel"
       ],
       "imports": [],
@@ -1166,6 +1746,7 @@
         "site/status/scorecard-alert.js::renderScorecardAlert",
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-data.js::buildLoadCardModel",
+        "site/status/scorecard-data.js::buildPictureCardModel",
         "site/status/scorecard-data.js::buildRealismCardModel",
         "site/status/scorecard-data.js::buildScorecardMetaParts",
         "site/status/scorecard-data.js::buildUsabilityCardModel",
@@ -1192,15 +1773,191 @@
         "site/status/bench-section.js::renderBench",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
+        "site/status/demo-health-section.js::renderDemoHealth",
+        "site/status/latency-section.js::renderInputLatency",
         "site/status/realism-section.js::__file_root__",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/tests-section.js::renderTests",
-        "site/status/validation-section.js::renderValidation"
+        "site/status/validation-section.js::renderValidation",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [
         "site/status/dom.js::el"
       ],
       "name": "renderSectionIntro"
+    },
+    "site/status/sparkline.js::__file_root__": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/perf-history.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/sparkline.js::appendPlotDots": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/sparkline.js::sparkline"
+      ],
+      "imports": [
+        "site/status/sparkline.js::svgEl"
+      ],
+      "name": "appendPlotDots"
+    },
+    "site/status/sparkline.js::appendSeriesPaths": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/sparkline.js::sparkline"
+      ],
+      "imports": [
+        "site/status/sparkline.js::svgEl"
+      ],
+      "name": "appendSeriesPaths"
+    },
+    "site/status/sparkline.js::buildScale": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/sparkline.js::sparkline"
+      ],
+      "imports": [],
+      "name": "buildScale"
+    },
+    "site/status/sparkline.js::collectSegmentsAndGaps": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/sparkline.js::sparkline"
+      ],
+      "imports": [
+        "site/status/sparkline.js::svgEl"
+      ],
+      "name": "collectSegmentsAndGaps"
+    },
+    "site/status/sparkline.js::sparkline": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [
+        "site/status/sparkline.js::appendPlotDots",
+        "site/status/sparkline.js::appendSeriesPaths",
+        "site/status/sparkline.js::buildScale",
+        "site/status/sparkline.js::collectSegmentsAndGaps",
+        "site/status/sparkline.js::svgEl"
+      ],
+      "name": "sparkline"
+    },
+    "site/status/sparkline.js::svgEl": {
+      "filePath": "site/status/sparkline.js",
+      "importedBy": [
+        "site/status/sparkline.js::appendPlotDots",
+        "site/status/sparkline.js::appendSeriesPaths",
+        "site/status/sparkline.js::collectSegmentsAndGaps",
+        "site/status/sparkline.js::sparkline"
+      ],
+      "imports": [],
+      "name": "svgEl"
+    },
+    "site/status/speed-realism-section.js::__file_root__": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/perf-history.test.js::__file_root__",
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/perf-history.js::historyUrl",
+        "site/status/perf-history.js::loadHistory",
+        "site/status/perf-history.js::shouldFocusSpeedRealism"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/speed-realism-section.js::buildFootnote": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderSpeedRealism"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/perf-history.js::headersComparable",
+        "site/status/speed-realism-section.js::releaseDisplayLabel"
+      ],
+      "name": "buildFootnote"
+    },
+    "site/status/speed-realism-section.js::latestFlaggedIndex": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [],
+      "name": "latestFlaggedIndex"
+    },
+    "site/status/speed-realism-section.js::latestIndex": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [],
+      "name": "latestIndex"
+    },
+    "site/status/speed-realism-section.js::previousFiniteBefore": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "imports": [],
+      "name": "previousFiniteBefore"
+    },
+    "site/status/speed-realism-section.js::releaseDisplayLabel": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::buildFootnote",
+        "site/status/speed-realism-section.js::renderSpeedRealism"
+      ],
+      "imports": [],
+      "name": "releaseDisplayLabel"
+    },
+    "site/status/speed-realism-section.js::renderDemoRow": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderSpeedRealism"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/speed-realism-section.js::renderMetricCell"
+      ],
+      "name": "renderDemoRow"
+    },
+    "site/status/speed-realism-section.js::renderMetricCell": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/speed-realism-section.js::renderDemoRow"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/perf-history.js::formatDelta",
+        "site/status/perf-history.js::formatMetricValue",
+        "site/status/sparkline.js::sparkline",
+        "site/status/speed-realism-section.js::latestFlaggedIndex",
+        "site/status/speed-realism-section.js::latestIndex",
+        "site/status/speed-realism-section.js::previousFiniteBefore"
+      ],
+      "name": "renderMetricCell"
+    },
+    "site/status/speed-realism-section.js::renderSpeedRealism": {
+      "filePath": "site/status/speed-realism-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/perf-history.js::seriesByDemo",
+        "site/status/pill.js::renderPill",
+        "site/status/section-intro.js::renderSectionIntro",
+        "site/status/speed-realism-section.js::buildFootnote",
+        "site/status/speed-realism-section.js::releaseDisplayLabel",
+        "site/status/speed-realism-section.js::renderDemoRow"
+      ],
+      "name": "renderSpeedRealism"
     },
     "site/status/stat.js::renderStat": {
       "filePath": "site/status/stat.js",
@@ -1237,19 +1994,35 @@
       "imports": [
         "site/status/bench-section.js::loadBench",
         "site/status/bench-section.js::renderBench",
+        "site/status/bench-section.js::shouldFocusBenchmarks",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
+        "site/status/demo-health-section.js::__file_root__",
+        "site/status/demo-health-section.js::renderDemoHealth",
         "site/status/header.js::renderHeader",
+        "site/status/latency-section.js::latencyUrl",
+        "site/status/latency-section.js::loadInputLatency",
+        "site/status/latency-section.js::renderInputLatency",
+        "site/status/latency-section.js::shouldFocusLatency",
         "site/status/load-error.js::renderLoadError",
         "site/status/load-report.js::loadReport",
         "site/status/realism-section.js::renderRealism",
+        "site/status/realism-section.js::selectStatusSections",
+        "site/status/realism-section.js::shouldFocusRealism",
         "site/status/report-view.js::parseFilters",
         "site/status/report-view.js::reportUrl",
         "site/status/scorecard-section.js::__file_root__",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::__file_root__",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/status.js::root",
         "site/status/tests-section.js::renderTests",
-        "site/status/validation-section.js::renderValidation"
+        "site/status/validation-section.js::renderValidation",
+        "site/status/validation-section.js::shouldFocusValidation",
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.js::shouldFocusWasmTour",
+        "site/status/wasm-tour-section.js::wasmTourUrl"
       ],
       "name": "main"
     },
@@ -1355,25 +2128,26 @@
       ],
       "name": "renderValidRange"
     },
-    "site/status/validation-section.js::__file_root__": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::__file_root__": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
         "site/status/validation-section.test.js::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
     },
-    "site/status/validation-section.js::datasetHref": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::datasetHref": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
         "site/status/validation-section.js::renderValidationRow"
       ],
       "imports": [],
       "name": "datasetHref"
     },
-    "site/status/validation-section.js::formatError": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::formatError": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
+        "site/status/validation-section.js::__file_root__",
         "site/status/validation-section.js::renderValidationRow"
       ],
       "imports": [
@@ -1381,51 +2155,92 @@
       ],
       "name": "formatError"
     },
-    "site/status/validation-section.js::formatMeasured": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::formatMeasured": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
+        "site/status/validation-section.js::__file_root__",
         "site/status/validation-section.js::renderValidationRow"
       ],
       "imports": [
         "site/status/realism-section.js::formatFixed",
-        "site/status/validation-section.js::unitSuffix"
+        "site/status/validation-format.js::unitSuffix"
       ],
       "name": "formatMeasured"
     },
-    "site/status/validation-section.js::formatPublished": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::formatPublished": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
+        "site/status/validation-section.js::__file_root__",
         "site/status/validation-section.js::renderSource"
       ],
       "imports": [
         "site/status/realism-section.js::formatFixed",
-        "site/status/validation-section.js::unitSuffix"
+        "site/status/validation-format.js::unitSuffix"
       ],
       "name": "formatPublished"
     },
-    "site/status/validation-section.js::isValidationEntry": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::isValidationEntry": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
         "site/status/validation-section.js::loadValidation"
       ],
       "imports": [],
       "name": "isValidationEntry"
     },
-    "site/status/validation-section.js::loadValidation": {
-      "filePath": "site/status/validation-section.js",
-      "importedBy": [],
-      "imports": [
-        "site/status/validation-section.js::isValidationEntry"
-      ],
-      "name": "loadValidation"
-    },
-    "site/status/validation-section.js::pillForValidation": {
-      "filePath": "site/status/validation-section.js",
+    "site/status/validation-format.js::pillForValidation": {
+      "filePath": "site/status/validation-format.js",
       "importedBy": [
+        "site/status/validation-section.js::__file_root__",
         "site/status/validation-section.js::renderValidationRow"
       ],
       "imports": [],
       "name": "pillForValidation"
+    },
+    "site/status/validation-format.js::provesTestHref": {
+      "filePath": "site/status/validation-format.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationRow"
+      ],
+      "imports": [],
+      "name": "provesTestHref"
+    },
+    "site/status/validation-format.js::unitSuffix": {
+      "filePath": "site/status/validation-format.js",
+      "importedBy": [
+        "site/status/validation-format.js::formatMeasured",
+        "site/status/validation-format.js::formatPublished"
+      ],
+      "imports": [],
+      "name": "unitSuffix"
+    },
+    "site/status/validation-format.js::validationGroupKey": {
+      "filePath": "site/status/validation-format.js",
+      "importedBy": [
+        "site/status/validation-section.js::renderValidationTable"
+      ],
+      "imports": [],
+      "name": "validationGroupKey"
+    },
+    "site/status/validation-section.js::__file_root__": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [
+        "site/status/validation-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/validation-format.js::formatError",
+        "site/status/validation-format.js::formatMeasured",
+        "site/status/validation-format.js::formatPublished",
+        "site/status/validation-format.js::pillForValidation"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/validation-section.js::loadValidation": {
+      "filePath": "site/status/validation-section.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/validation-format.js::isValidationEntry"
+      ],
+      "name": "loadValidation"
     },
     "site/status/validation-section.js::renderCurveDetails": {
       "filePath": "site/status/validation-section.js",
@@ -1445,7 +2260,7 @@
       ],
       "imports": [
         "site/status/dom.js::el",
-        "site/status/validation-section.js::formatPublished"
+        "site/status/validation-format.js::formatPublished"
       ],
       "name": "renderSource"
     },
@@ -1455,6 +2270,7 @@
         "site/status/status.js::main"
       ],
       "imports": [
+        "site/status/dom.js::el",
         "site/status/section-intro.js::renderSectionIntro",
         "site/status/validation-section.js::renderValidationTable"
       ],
@@ -1468,10 +2284,11 @@
       "imports": [
         "site/status/dom.js::el",
         "site/status/pill.js::renderPill",
-        "site/status/validation-section.js::datasetHref",
-        "site/status/validation-section.js::formatError",
-        "site/status/validation-section.js::formatMeasured",
-        "site/status/validation-section.js::pillForValidation",
+        "site/status/validation-format.js::datasetHref",
+        "site/status/validation-format.js::formatError",
+        "site/status/validation-format.js::formatMeasured",
+        "site/status/validation-format.js::pillForValidation",
+        "site/status/validation-format.js::provesTestHref",
         "site/status/validation-section.js::renderCurveDetails",
         "site/status/validation-section.js::renderSource"
       ],
@@ -1484,24 +2301,138 @@
       ],
       "imports": [
         "site/status/dom.js::el",
+        "site/status/validation-format.js::validationGroupKey",
         "site/status/validation-section.js::renderValidationRow"
       ],
       "name": "renderValidationTable"
     },
-    "site/status/validation-section.js::unitSuffix": {
+    "site/status/validation-section.js::shouldFocusValidation": {
       "filePath": "site/status/validation-section.js",
       "importedBy": [
-        "site/status/validation-section.js::formatMeasured",
-        "site/status/validation-section.js::formatPublished"
+        "site/status/status.js::main"
       ],
       "imports": [],
-      "name": "unitSuffix"
+      "name": "shouldFocusValidation"
     },
     "site/status/validation-section.test.js::__file_root__": {
       "filePath": "site/status/validation-section.test.js",
       "importedBy": [],
       "imports": [
+        "site/status/realism-section.js::__file_root__",
+        "site/status/validation-format.js::__file_root__",
         "site/status/validation-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/wasm-tour-section.js::formatKb": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatKb"
+    },
+    "site/status/wasm-tour-section.js::isWasmTourData": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isWasmTourData"
+    },
+    "site/status/wasm-tour-section.js::loadWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/wasm-tour-section.js::isWasmTourData"
+      ],
+      "name": "loadWasmTour"
+    },
+    "site/status/wasm-tour-section.js::renderPerDemoTable": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderPerDemoTable"
+    },
+    "site/status/wasm-tour-section.js::renderSummaryStrip": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderSummaryStrip"
+    },
+    "site/status/wasm-tour-section.js::renderTourStepsTable": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderTourStepsTable"
+    },
+    "site/status/wasm-tour-section.js::renderWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/section-intro.js::renderSectionIntro",
+        "site/status/wasm-tour-section.js::isWasmTourData",
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable"
+      ],
+      "name": "renderWasmTour"
+    },
+    "site/status/wasm-tour-section.js::shouldFocusWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "shouldFocusWasmTour"
+    },
+    "site/status/wasm-tour-section.js::wasmTourUrl": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "wasmTourUrl"
+    },
+    "site/status/wasm-tour-section.test.js::__file_root__": {
+      "filePath": "site/status/wasm-tour-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/wasm-tour-section.js::formatKb",
+        "site/status/wasm-tour-section.js::isWasmTourData",
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.js::shouldFocusWasmTour",
+        "site/status/wasm-tour-section.js::wasmTourUrl"
       ],
       "name": "__file_root__"
     }
@@ -1523,6 +2454,7 @@
         "site/status/status.js"
       ],
       "imports": [
+        "site/status/cold-load-table.js",
         "site/status/dom.js",
         "site/status/section-intro.js"
       ]
@@ -1530,7 +2462,8 @@
     "site/status/bench-section.test.js": {
       "importedBy": [],
       "imports": [
-        "site/status/bench-section.js"
+        "site/status/bench-section.js",
+        "site/status/cold-load-table.js"
       ]
     },
     "site/status/build-line.js": {
@@ -1596,6 +2529,15 @@
         "site/status/dom.js"
       ]
     },
+    "site/status/cold-load-table.js": {
+      "importedBy": [
+        "site/status/bench-section.js",
+        "site/status/bench-section.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js"
+      ]
+    },
     "site/status/crate-row.js": {
       "importedBy": [
         "site/status/crates-section.js"
@@ -1625,6 +2567,62 @@
         "site/status/report-view.js"
       ]
     },
+    "site/status/demo-health-data.js": {
+      "importedBy": [
+        "site/status/demo-health-row.js",
+        "site/status/demo-health-section.js",
+        "site/status/demo-health-section.test.js"
+      ],
+      "imports": [
+        "site/status/scorecard-data.js"
+      ]
+    },
+    "site/status/demo-health-row.js": {
+      "importedBy": [
+        "site/status/demo-health-section.test.js",
+        "site/status/demo-health-table.js"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js",
+        "site/status/dom.js",
+        "site/status/pill.js",
+        "site/status/scorecard-data.js"
+      ]
+    },
+    "site/status/demo-health-section.js": {
+      "importedBy": [
+        "site/status/demo-health-section.test.js",
+        "site/status/status.js"
+      ],
+      "imports": [
+        "site/status/demo-health-data.js",
+        "site/status/demo-health-table.js",
+        "site/status/dom.js",
+        "site/status/pill.js",
+        "site/status/scorecard-alert.js",
+        "site/status/scorecard-axis-card.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/demo-health-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/demo-health-data.js",
+        "site/status/demo-health-row.js",
+        "site/status/demo-health-section.js",
+        "site/status/demo-health-table.js"
+      ]
+    },
+    "site/status/demo-health-table.js": {
+      "importedBy": [
+        "site/status/demo-health-section.js",
+        "site/status/demo-health-section.test.js"
+      ],
+      "imports": [
+        "site/status/demo-health-row.js",
+        "site/status/dom.js"
+      ]
+    },
     "site/status/dom.js": {
       "importedBy": [
         "site/js/home/gallery.js",
@@ -1637,10 +2635,15 @@
         "site/status/capability-group.js",
         "site/status/card-header.js",
         "site/status/card-section.js",
+        "site/status/cold-load-table.js",
         "site/status/crate-row.js",
         "site/status/crates-section.js",
         "site/status/demo-embed.js",
+        "site/status/demo-health-row.js",
+        "site/status/demo-health-section.js",
+        "site/status/demo-health-table.js",
         "site/status/dom.test.js",
+        "site/status/latency-section.js",
         "site/status/load-error.js",
         "site/status/model-card.js",
         "site/status/model-line.js",
@@ -1653,6 +2656,7 @@
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
         "site/status/section-intro.js",
+        "site/status/speed-realism-section.js",
         "site/status/stat.js",
         "site/status/stats.js",
         "site/status/test-description.js",
@@ -1662,7 +2666,8 @@
         "site/status/tests-table.js",
         "site/status/unproven-note.js",
         "site/status/valid-range.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": []
     },
@@ -1686,6 +2691,24 @@
       "importedBy": [],
       "imports": [
         "site/status/status.js"
+      ]
+    },
+    "site/status/latency-section.js": {
+      "importedBy": [
+        "site/status/latency-section.test.js",
+        "site/status/status.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/pill.js",
+        "site/status/scorecard-data.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/latency-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/latency-section.js"
       ]
     },
     "site/status/lazy-demos.js": {
@@ -1743,13 +2766,33 @@
         "site/status/dom.js"
       ]
     },
+    "site/status/perf-history.js": {
+      "importedBy": [
+        "site/status/perf-history.test.js",
+        "site/status/speed-realism-section.js"
+      ],
+      "imports": []
+    },
+    "site/status/perf-history.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/perf-history.js",
+        "site/status/realism-section.js",
+        "site/status/sparkline.js",
+        "site/status/speed-realism-section.js"
+      ]
+    },
     "site/status/pill.js": {
       "importedBy": [
         "site/status/card-header.js",
         "site/status/crate-row.js",
+        "site/status/demo-health-row.js",
+        "site/status/demo-health-section.js",
+        "site/status/latency-section.js",
         "site/status/realism-section.js",
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/test-row.js",
         "site/status/validation-section.js"
       ],
@@ -1780,9 +2823,12 @@
     "site/status/realism-section.js": {
       "importedBy": [
         "site/js/home/home.js",
+        "site/status/perf-history.test.js",
         "site/status/realism-section.test.js",
         "site/status/status.js",
-        "site/status/validation-section.js"
+        "site/status/validation-format.js",
+        "site/status/validation-section.js",
+        "site/status/validation-section.test.js"
       ],
       "imports": [
         "site/status/dom.js",
@@ -1834,6 +2880,7 @@
     },
     "site/status/scorecard-alert.js": {
       "importedBy": [
+        "site/status/demo-health-section.js",
         "site/status/scorecard-section.js",
         "site/status/scorecard-section.test.js"
       ],
@@ -1843,6 +2890,7 @@
     },
     "site/status/scorecard-axis-card.js": {
       "importedBy": [
+        "site/status/demo-health-section.js",
         "site/status/scorecard-section.js",
         "site/status/scorecard-section.test.js"
       ],
@@ -1854,6 +2902,9 @@
     },
     "site/status/scorecard-data.js": {
       "importedBy": [
+        "site/status/demo-health-data.js",
+        "site/status/demo-health-row.js",
+        "site/status/latency-section.js",
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
         "site/status/scorecard-section.test.js"
@@ -1888,13 +2939,39 @@
         "site/status/bench-section.js",
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
+        "site/status/demo-health-section.js",
+        "site/status/latency-section.js",
         "site/status/realism-section.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": [
         "site/status/dom.js"
+      ]
+    },
+    "site/status/sparkline.js": {
+      "importedBy": [
+        "site/status/perf-history.test.js",
+        "site/status/speed-realism-section.js"
+      ],
+      "imports": []
+    },
+    "site/status/speed-realism-section.js": {
+      "importedBy": [
+        "site/status/perf-history.test.js",
+        "site/status/status.js",
+        "site/status/status.js",
+        "site/status/status.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/perf-history.js",
+        "site/status/pill.js",
+        "site/status/section-intro.js",
+        "site/status/sparkline.js"
       ]
     },
     "site/status/stat.js": {
@@ -1922,14 +2999,18 @@
         "site/status/bench-section.js",
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
+        "site/status/demo-health-section.js",
         "site/status/header.js",
+        "site/status/latency-section.js",
         "site/status/load-error.js",
         "site/status/load-report.js",
         "site/status/realism-section.js",
         "site/status/report-view.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ]
     },
     "site/status/test-description.js": {
@@ -2000,22 +3081,54 @@
         "site/status/dom.js"
       ]
     },
+    "site/status/validation-format.js": {
+      "importedBy": [
+        "site/status/validation-section.js",
+        "site/status/validation-section.js",
+        "site/status/validation-section.test.js",
+        "site/status/validation-section.test.js"
+      ],
+      "imports": [
+        "site/status/realism-section.js"
+      ]
+    },
     "site/status/validation-section.js": {
       "importedBy": [
         "site/status/status.js",
+        "site/status/validation-section.test.js",
         "site/status/validation-section.test.js"
       ],
       "imports": [
         "site/status/dom.js",
         "site/status/pill.js",
         "site/status/realism-section.js",
-        "site/status/section-intro.js"
+        "site/status/section-intro.js",
+        "site/status/validation-format.js"
       ]
     },
     "site/status/validation-section.test.js": {
       "importedBy": [],
       "imports": [
+        "site/status/realism-section.js",
+        "site/status/validation-format.js",
+        "site/status/validation-section.js",
         "site/status/validation-section.js"
+      ]
+    },
+    "site/status/wasm-tour-section.js": {
+      "importedBy": [
+        "site/status/status.js",
+        "site/status/wasm-tour-section.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/wasm-tour-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/wasm-tour-section.js"
       ]
     }
   }

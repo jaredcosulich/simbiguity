@@ -7,8 +7,10 @@ import { describe, it } from "node:test";
 import {
   advanceInitialCurtain,
   applyInitialCameraPose,
+  replayMotionFrames,
   uploadAssetsTimeSliced,
   uploadSceneAssets,
+  uploadSceneMeshWears,
   uploadSceneMeshes,
   warmUpscalerHistory,
 } from "./scene-assets.js";
@@ -34,12 +36,31 @@ describe("flagship-room scene-assets helpers", () => {
     };
 
     uploadSceneMeshes(exec, view);
-    assert.deepEqual(exec.meshes, [[0, "v", "i", "s", "lm"]]);
+    assert.deepEqual(exec.meshes, [[0, "v", "i", "s", "lm", null, null]]);
     assert.equal(exec.textures.length, 0);
 
     uploadSceneAssets(exec, view);
     assert.equal(exec.meshes.length, 2);
     assert.deepEqual(exec.textures, [[1, 4, 4, "px", true]]);
+
+    let wearCount = 0;
+    let lastWearId = -1;
+    let lastWearLen = 0;
+    const wearExec = {
+      updateMeshWear: (id, wear) => {
+        wearCount += 1;
+        lastWearId = id;
+        lastWearLen = wear.length;
+        return true;
+      },
+    };
+    const wearView = { meshWears: () => [{ id: 0, wear: new Uint8Array([1, 2, 3, 4]) }] };
+    uploadSceneMeshWears(wearExec, wearView);
+    assert.equal(wearCount, 1);
+    assert.equal(lastWearId, 0);
+    assert.equal(lastWearLen, 4);
+    uploadSceneMeshWears({}, wearView);
+    assert.equal(wearCount, 1);
   });
 
   // Steps the curtain in 0.05s increments only in room/reflections modes when state.t > 0.
@@ -142,5 +163,98 @@ describe("flagship-room scene-assets helpers", () => {
     await warmUpscalerHistory(exec, asyncView, { width: 64, height: 40 }, 0.67, () => { done += 1; });
     assert.equal(paced, 16);
     assert.equal(done, 1);
+  });
+});
+
+function makeMotionHarness() {
+  const log = [];
+  let done = 0;
+  return {
+    exec: { execute: (tag) => log.push(["exec", tag]) },
+    view: {
+      step: (f, s, dt) => log.push(["step", f, s, dt]),
+      look: (y, p) => log.push(["look", Math.round((y * 180) / Math.PI), p]),
+      frame: (w, h) => `${w}x${h}`,
+    },
+    onDone: () => { done += 1; },
+    doneCount: () => done,
+    events: () => [...log],
+    clear: () => { log.length = 0; },
+  };
+}
+
+describe("replayMotionFrames", () => {
+  // No-ops safely when motion config is null or requests zero frames.
+  it("skips execution when motion config is absent or empty", () => {
+    const h = makeMotionHarness();
+    const canvas = { width: 64, height: 40 };
+    replayMotionFrames(h.exec, h.view, canvas, null, false, h.onDone);
+    replayMotionFrames(h.exec, h.view, canvas, { frames: 0, fwd: 1, str: 0, yawDeg: 0, dt: 0.02 }, false, h.onDone);
+    assert.equal(h.events().length, 0);
+    assert.equal(h.doneCount(), 0);
+  });
+
+  // Renders one warmup still frame when history was not pre-warmed, then steps and turns per motion frame.
+  it("replays sync walk and yaw frames with optional warmup", () => {
+    const h = makeMotionHarness();
+    const canvas = { width: 160, height: 100 };
+
+    replayMotionFrames(h.exec, h.view, canvas, { frames: 2, fwd: 0.5, str: 0.8, yawDeg: 10, dt: 0.025 }, false, h.onDone);
+    assert.equal(h.doneCount(), 1);
+    assert.deepEqual(h.events(), [
+      ["exec", "160x100"],
+      ["step", 0.5, 0.8, 0.025],
+      ["look", 10, 0],
+      ["exec", "160x100"],
+      ["step", 0.5, 0.8, 0.025],
+      ["look", 10, 0],
+      ["exec", "160x100"],
+    ]);
+
+    h.clear();
+    replayMotionFrames(h.exec, h.view, canvas, { frames: 1, fwd: 0, str: 0, yawDeg: 8, dt: 0.02 }, true, h.onDone);
+    assert.equal(h.doneCount(), 2);
+    assert.deepEqual(h.events(), [
+      ["look", 8, 0],
+      ["exec", "160x100"],
+    ]);
+  });
+
+  // Awaits async worker frames using executePaced when available and execute fallback otherwise.
+  it("supports async worker views with executePaced and execute fallback", async () => {
+    let paced = 0;
+    let plain = 0;
+    let done = 0;
+    const steps = [];
+    const asyncView = {
+      isWorker: true,
+      step: (f, s, dt) => steps.push([f, s, dt]),
+      look: () => {},
+      frame: async (w, h) => [w, h],
+    };
+    const canvas = { width: 80, height: 50 };
+
+    await replayMotionFrames(
+      { executePaced: async () => { paced += 1; } },
+      asyncView,
+      canvas,
+      { frames: 2, fwd: 1, str: 0, yawDeg: 0, dt: 0.02 },
+      false,
+      () => { done += 1; },
+    );
+    assert.equal(paced, 3);
+    assert.equal(steps.length, 2);
+    assert.equal(done, 1);
+
+    await replayMotionFrames(
+      { execute: () => { plain += 1; } },
+      asyncView,
+      canvas,
+      { frames: 2, fwd: 0, str: 0, yawDeg: 5, dt: 0.02 },
+      true,
+      () => { done += 1; },
+    );
+    assert.equal(plain, 2);
+    assert.equal(done, 2);
   });
 });

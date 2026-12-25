@@ -14,6 +14,7 @@ use crate::{
     locomotion_paddock_commands_len, locomotion_paddock_commands_ptr, locomotion_paddock_encode,
     locomotion_paddock_fingerprint, locomotion_paddock_free, locomotion_paddock_mesh_count,
     locomotion_paddock_mesh_indices_len, locomotion_paddock_mesh_indices_ptr,
+    locomotion_paddock_mesh_skin_len, locomotion_paddock_mesh_skin_ptr,
     locomotion_paddock_mesh_surface_len, locomotion_paddock_mesh_surface_ptr,
     locomotion_paddock_mesh_version, locomotion_paddock_mesh_vertices_len,
     locomotion_paddock_mesh_vertices_ptr, locomotion_paddock_new, locomotion_paddock_orbit,
@@ -461,9 +462,10 @@ fn paddock_ground_and_scene_helpers() {
     );
 
     let mut view = PaddockView::new(Species::Horse, 0, 42).expect("default horse view");
-    assert_eq!(
-        view.scene.grass.as_ref().map(|g| g.transforms.len()),
-        Some(DEFAULT_GRASS_BLADES)
+    let grass_len = view.scene.grass.as_ref().map_or(0, |g| g.transforms.len());
+    assert!(
+        (10_000..=DEFAULT_GRASS_BLADES).contains(&grass_len),
+        "paddock grass count {grass_len} should be cover-driven within 10000..={DEFAULT_GRASS_BLADES}"
     );
     view.set_speed(8.8).expect("gallop");
     view.set_gait_override(Some(Gait::Pace)).expect("pace");
@@ -516,4 +518,87 @@ fn paddock_grass_relocation_stays_grounded() {
         max_err <= 0.005,
         "relocated grass max vertical error {max_err:.6} m > 0.005 m"
     );
+}
+
+/// Required acceptance test: GPU skinning never alters locomotion physics —
+/// a trotting skinned horse at 3.8 m/s settles at Fr = 1.09 ± 0.01, matching
+/// an unskinned `Animal::horse` bit-identically while emitting `SetBonePalette`
+/// and `PbrSkinned` / `DepthSkinned` draw commands.
+#[test]
+fn skinned_horse_froude_unchanged() {
+    let mut view =
+        PaddockView::with_options(Species::Horse, 0, 42, false, 0).expect("skinned horse");
+    view.set_speed(3.8).expect("set trot speed");
+
+    let mut bare = Animal::horse(42);
+    bare.set_target_speed(3.8);
+
+    let steps = (3.0 / FIXED_DT).round() as usize;
+    for _ in 0..steps {
+        view.step_fixed(FIXED_DT);
+        bare.step(simbiguity_core::Seconds(FIXED_DT), |_, _| 0.0);
+    }
+
+    let skinned_fr = view.animal().state().froude_number;
+    let bare_fr = bare.state().froude_number;
+    assert_eq!(
+        skinned_fr.to_bits(),
+        bare_fr.to_bits(),
+        "skinned horse Froude ({skinned_fr}) diverged from unskinned Animal ({bare_fr})"
+    );
+    assert!(
+        (skinned_fr - 1.09).abs() <= 0.01,
+        "skinned horse trot Froude {skinned_fr:.4} outside 1.09 ± 0.01"
+    );
+    assert_eq!(view.animal().gait(), Gait::Trot);
+
+    // Verify the skinned paddock actually encodes GPU skinning commands.
+    let words = view.encode(320, 180);
+    assert!(words > 0);
+    let cmd_slice =
+        unsafe { core::slice::from_raw_parts(view.commands_ptr(), view.commands_len()) };
+    let cmds = simbiguity_render::CommandBuffer::decode(cmd_slice).expect("decode paddock frame");
+    assert!(cmds
+        .iter()
+        .any(|c| matches!(c, simbiguity_render::Command::SetBonePalette(_))));
+    assert!(cmds.iter().any(|c| matches!(
+        c,
+        simbiguity_render::Command::SetProgram(simbiguity_render::Program::PbrSkinned)
+    )));
+    assert!(cmds.iter().any(|c| matches!(
+        c,
+        simbiguity_render::Command::SetProgram(simbiguity_render::Program::DepthSkinned)
+    )));
+}
+
+/// Verifies the paddock WASM ABI exposes non-empty normalised GPU skin buffers
+/// via `locomotion_paddock_mesh_skin_ptr` and `locomotion_paddock_mesh_skin_len`.
+#[test]
+fn paddock_abi_exposes_skinned_mesh_buffers() {
+    let h = locomotion_paddock_new(2, 0, 42);
+    assert_ne!(h, 0);
+    let count = locomotion_paddock_mesh_count(h);
+    assert!(count > 0);
+    let mut skinned_meshes = 0usize;
+    for id in 0..(count as u32) {
+        let len = locomotion_paddock_mesh_skin_len(h, id);
+        let ptr = locomotion_paddock_mesh_skin_ptr(h, id);
+        if len > 0 {
+            assert!(!ptr.is_null());
+            assert_eq!(len % simbiguity_render::SKIN_STRIDE, 0);
+            let slice = unsafe { core::slice::from_raw_parts(ptr, len) };
+            for chunk in slice.chunks_exact(simbiguity_render::SKIN_STRIDE) {
+                let sum = chunk[4] + chunk[5] + chunk[6] + chunk[7];
+                assert!((sum - 1.0).abs() <= 1e-5);
+            }
+            skinned_meshes += 1;
+        }
+    }
+    assert!(
+        skinned_meshes >= 2,
+        "expected skinned horse coat & foot meshes"
+    );
+    assert_eq!(locomotion_paddock_mesh_skin_len(0, 0), 0);
+    assert!(locomotion_paddock_mesh_skin_ptr(0, 0).is_null());
+    locomotion_paddock_free(h);
 }

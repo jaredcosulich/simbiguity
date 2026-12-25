@@ -11,3 +11,5 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 # Every worked example builds and runs to completion.
 cargo run -q -p simbiguity --all-features --example room_with_a_falling_book
 sh scripts/check-examples.sh
+# Photo-versus-render licence, metadata-free PNG, demo-isolation, and byte-budget audit.
+cargo run -q -p xtask -- photo-pairs --check

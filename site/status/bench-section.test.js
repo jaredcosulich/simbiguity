@@ -52,9 +52,13 @@ let formatSpeedup;
 let groupDemoVariants;
 let isBenchEntry;
 let isBrowserDemoEntry;
+let isColdLoadEntry;
 let loadBench;
 let partitionBenchEntries;
 let renderBench;
+let shouldFocusBenchmarks;
+let formatColdLoadDeltaPct;
+let renderColdLoadTable;
 
 before(async () => {
   globalThis.Node = FakeNode;
@@ -70,10 +74,13 @@ before(async () => {
     groupDemoVariants,
     isBenchEntry,
     isBrowserDemoEntry,
+    isColdLoadEntry,
     loadBench,
     partitionBenchEntries,
     renderBench,
+    shouldFocusBenchmarks,
   } = await import("./bench-section.js"));
+  ({ formatColdLoadDeltaPct, renderColdLoadTable } = await import("./cold-load-table.js"));
 });
 
 describe("loadBench", () => {
@@ -306,5 +313,58 @@ describe("bench-section helpers", () => {
     assert.equal(formatHistorySummary([]), "—");
     assert.equal(formatHistorySummary([{ ratio: 1.25 }]), "1 run (1.25×)");
     assert.equal(formatHistorySummary([{ ratio: 1.5 }, { ratio: 1.1 }]), "2 runs (1.50× → 1.10×)");
+  });
+
+  // Cold-load rows partition separately, render the before/after Time to first picture table, and focus Benchmarks via ?view=benchmarks or #benchmarks.
+  it("renders cold-load first picture rows and detects benchmarks focus URL", () => {
+    const coldRows = [
+      {
+        kind: "cold-load",
+        name: "All demos (median)",
+        slug: "all-demos-median",
+        latencyMs: 40,
+        beforeMs: 1100,
+        afterMs: 740,
+      },
+      {
+        kind: "cold-load",
+        name: "Glaciers",
+        slug: "glaciers",
+        latencyMs: 40,
+        beforeMs: 1109,
+        afterMs: 750,
+      },
+    ];
+    assert.equal(isColdLoadEntry(coldRows[0]), true);
+    assert.equal(isColdLoadEntry({ name: "native", medianUs: 1, p95Us: 2 }), false);
+    assert.equal(isBenchEntry(coldRows[0]), true);
+    assert.equal(isBrowserDemoEntry(coldRows[0]), false);
+
+    assert.equal(formatColdLoadDeltaPct(1000, 750), "−25.0%");
+    assert.equal(formatColdLoadDeltaPct(1000, 1050), "+5.0%");
+    assert.equal(formatColdLoadDeltaPct(0, 100), "—");
+
+    const partitioned = partitionBenchEntries([...SAMPLE_BENCH, ...coldRows]);
+    assert.equal(partitioned.coldLoad.length, 2);
+    assert.equal(partitioned.native.length, 2);
+    assert.equal(partitioned.demos.length, 0);
+
+    const nodes = renderBench([...SAMPLE_BENCH, ...coldRows]);
+    const tables = findAll(nodes, "table");
+    assert.equal(tables.length, 2);
+    assert.equal(tables[0].className, "bench bench-load");
+    const trs = findAll(findAll(tables[0], "tbody"), "tr");
+    assert.equal(trs.length, 2);
+    assert.deepEqual(
+      findAll(trs[0], "td").map(text),
+      ["All demos (median)", "1100.00", "740.00", "360.00", "−32.7%"],
+    );
+
+    const spaced = renderColdLoadTable(coldRows, true);
+    assert.equal(findAll(spaced, "table")[0].attributes.style, "margin-top: 1rem");
+
+    assert.equal(shouldFocusBenchmarks("?view=benchmarks", ""), true);
+    assert.equal(shouldFocusBenchmarks("", "#benchmarks"), true);
+    assert.equal(shouldFocusBenchmarks("?view=scorecard", ""), false);
   });
 });

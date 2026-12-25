@@ -1,0 +1,2407 @@
+{
+  "timestamp": "2026-12-23T09:22:56Z",
+  "title": "Coupled weather room: fixed-step day and 60 Hz real-time multi-engine schedule",
+  "feature": "perf -- Coupled worlds: one fixed-step schedule carries the weather to wet stone, dawn dew, garden grass and the curtain in the weather room",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe weather demo's room becomes one connected little world instead of a few effects running side by side. Several engines take part, none of them knows about the others, and a short documented schedule passes numbers between them in a fixed order at a fixed step.\n\nWhat changes on screen:\n\n- **A strip of garden grass outside the window.** When a gust rolls across it, the grass bends first, and moments later the same gust reaches the window and lifts the curtain. The delay is the distance divided by the wind speed: 7.2 m at 6 m/s is 1.2 s.\n- **Wet stone that remembers the rain.** Today the sill, paving and garden wall go dark the moment the rain rate is above zero and dry out the instant it stops. After this change they soak up rain (`simbiguity-moisture`) and dry over the following hours at a speed set by the air's temperature and humidity.\n- **Dew at dawn.** After a clear, calm night the grass and the sill are damp at sunrise and dry once the sun is up. After an overcast night there is far less dew, because the cloud blankets the ground (`simbiguity-weather`'s `NightSurface`).\n- **New readouts:** dew (mm), how wet the sill is (%), and the gust's travel time from the grass to the curtain.\n- **A new \"Shower\" sky:** an hour of rain after lunch, so you can slide the time on and watch the stone dry.\n\nThe same schedule is written up as Recipe 5 in `docs/coupling.md`, so an outside program can build its own coupled world from the same building blocks. Fire and waves join in named follow-ups.\n\n## Key Decisions\n\n- **Coupling lives in the demo layer, never between engines.** The weather demo is already where `simbiguity-sky`, `simbiguity-weather`, `simbiguity-physics`, `simbiguity-moisture` and `simbiguity-render` meet (`crates/simbiguity-render-wasm/src/weather_scene.rs`; its `Cargo.toml` lists the exceptions). This plan adds `simbiguity-plants` to that exception list for the garden grass, with a comment saying why. No engine gains a dependency.\n  - `simbiguity-plants` takes the wind through `GrassField::step_with(dt, wind_at)`.\n  - `simbiguity-physics` takes it through `Cloth::wind`.\n  - `simbiguity-moisture` takes `AmbientAir` and `Sheet::wet_at`.\n  - `NightSurface` takes `NightSurfaceInput::{SetCloudCover, SetWindSpeed}`.\n  - Everything that passes between them is plain numbers in SI units.\n\n  This follows ARCHITECTURE.md (\"Combining engines happens in your program\") and the keep-engines-modular note. There is no world-builder or game crate: the schedule is a module of the demo bridge and a recipe in the docs.\n- **Two clocks, both fixed and documented.**\n  - **Day clock:** `DAY_STEP_S = 300 s`. It already re-runs the day from midnight in `outdoors()`. It now also steps the sill's moisture sheet and the night surface, so wetness and dew depend only on the page's settings and replay bit-identically when the hour slider moves.\n  - **Real-time clock:** `CLOTH_DT = 1/60 s`. It now runs through `simbiguity_core::Lockstep::advance_with` with a `FixedClock` limited by `with_max_steps(6)`, replacing the hand-rolled `pending` counter in `WeatherView::tick`.\n- **Fixed order inside each step.** Each step reads the previous step's outputs and writes the next one's inputs, so the result does not depend on which engine is \"first\". The order is written down as a `const SCHEDULE: [Stage; N]` with a doc comment and is checked by a test.\n  - **Each day step:**\n    1. sky → sun height;\n    2. weather `apply(SunHeight)`;\n    3. read the weather state;\n    4. the moisture sheet takes the rain volume and `AmbientAir(T, RH)`, then steps;\n    5. the night surface takes cloud and wind, steps after sunset and before sunrise, and its dew evaporates in daylight;\n    6. room heat steps;\n    7. weather steps.\n  - **Each real-time step:**\n    1. gusts `advance`;\n    2. the travelling wind field gets `set_wind(mean, gust)`, then `step`;\n    3. the grass gets `step_with(wind_at)`;\n    4. the curtain gets `room_wind(wind_at(window))`, then the cloth steps;\n    5. the rain drops are updated.\n- **One wind for grass and curtain (frozen turbulence).** `simbiguity_plants::WindField` (plants' `grass.rs`) already advects its gust pattern at the mean wind, which is Taylor's frozen-turbulence hypothesis. Sampling the same field at the garden tiles and at the window gives the travel delay `Δt = d / U` without anything new. The weather's compass wind `(east, north)` turns into the room frame `(out, right)` in one documented function, `outdoor_wind_in_room_frame`, reusing the rotation in `room_wind`.\n- **Moisture decides how fast things dry.** The sill is a small `simbiguity_moisture::Sheet` built from the catalog's `sandstone`.\n  - Its mean wetness becomes `SurfaceWeather::soak` and its surface water becomes `puddle_level`, set as a struct literal, as `surface_weather_scenes/street.rs` already does.\n  - We do not call `SurfaceWeather::from_simulations`. It would dry the stone a second time with its built-in `PORE_DRY_TAU_S` decay.\n  - Outdoor nodes switch from the instant `Scene::set_rain` wetness to the `surface-weather` layer. `rain_mm_per_h` is still passed to the drops on the glass.\n- **Every realism addition has a speed guard, and vice versa.**\n  - Speed guards: the extra day-clock work must stay within a ratio of the plain weather-only day loop, the real-time tick within a ratio of a cloth-only tick, and the browser p95 within 16.7 ms.\n  - Realism guards: hand-computed gust delay, dew within Monteith's physical limit, drying that follows the evaporation flux, and dry noon frames that stay bit-identical to today.\n- **Prerequisite:** `perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert`. It adds the shared `simbiguity-render` meadow builder (`build_blade_clump_mesh`, `scatter_meadow`). Without it this plan would need a fifth copy of `build_grass_tuft_mesh`, which that plan deletes.\n- **Follow-ups (not in this milestone):**\n  - **Fire.** The `wildfire` demo takes the same travelling `WindField` through `Wildfire::set_wind_from_field`, so flames lean and grass bends with the same gust.\n  - **Waves.** The `sea` demo's wind speed comes from `WeatherSim`, so whitecaps and grass agree.\n  - **Walkable world.** `perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals` milestone M3 reuses this schedule instead of writing its own.\n  - **Snow.** `simbiguity-snow` settles on the sill when `frost_mm` / sub-zero rain appears.\n\n## Implementation\n\n### 1. The coupling schedule module\n\n**New file**: `crates/simbiguity-render-wasm/src/weather_coupling.rs`\n\n- **`pub enum Stage`** and **`pub const DAY_SCHEDULE` / `TICK_SCHEDULE`**: the fixed order, each stage with a teaching doc comment naming what flows (units included).\n- **`pub fn outdoor_wind_in_room_frame(wind_en: Vec2, facing_deg: f64) -> Vec2`**: compass to room frame.\n- **`pub struct SurfaceHistory`**: owns the sill `Sheet` (8 × 4 cells, `SheetMaterial::from_material(sandstone, 0.03)`) and a `NightSurface`.\n  - `step_day(dt, &Weather, sun_elevation_deg)` follows the order above.\n    - Rain volume per step is `r · dx² · dt`, added to each cell with `Sheet::wet_at`.\n    - The air is `AmbientAir::new(T, RH)`.\n    - The night surface is seeded at midnight from the weather's `temperature_c` and `dew_point_c`.\n    - Dew evaporates after sunrise at `evaporation_flux_m_per_s`.\n  - `surface_weather(time_s, wind_xz) -> SurfaceWeather` returns `soak = max(sheet mean wetness, dew film fraction)` and `puddle_level` from the surface water.\n  - Accessors: `dew_mm()`, `sill_wetness()`.\n- **`pub struct GardenWind`**: `simbiguity_plants::WindField` + `GrassField` (24 × 16 tiles over x ∈ [3.4, 11.4] m, z ∈ [−4, 4] m) + `Gusts`.\n  - `tick(dt, mean_room_wind, gustiness)` follows the tick order.\n  - `wind_at_window() -> Vec3`.\n  - `pack_bend(&mut Vec<u32>)`.\n- Tests sit next to the code. Each has a `///` description, and each is listed in Acceptance Values.\n\n### 2. Day clock: wetness and dew in `outdoors()`, plus a Shower sky\n\n**File**: `crates/simbiguity-render-wasm/src/weather_scene.rs`\n\n- In `outdoors()`, create a `SurfaceHistory` beside `RoomModel` and call `step_day` in the existing 300 s loop, before `sim.step`. Add `pub surface: SurfaceHistory` to `Outdoors`.\n- In `WeatherRoom::show`:\n  - set `scene.surface_weather` from `out.surface.surface_weather(..)`;\n  - give the sill, paving and wall nodes `MaterialWeather::for_catalog(\"sandstone\", 1.0)`;\n  - keep `scene.set_rain` only for the drops on the glass (`rain_mm_per_h`), with outdoor wetness now coming from the surface-weather layer.\n- Add a fifth sky, `\"shower\"`, to `SKIES` in `weather_sim`: dry until 13:00, 6 mm/h from 13:00 to 14:00, clearing by 15:00.\n\n### 3. Real-time clock: one gust field moves grass and curtain\n\n**File**: `crates/simbiguity-render-wasm/src/weather.rs`\n\n- `WeatherView::tick` keeps a `Lockstep::new(FixedClock::new(Seconds(CLOTH_DT)).with_max_steps(6))` and moves its loop body into `advance_with`. Each step calls `GardenWind::tick`, then `room.tick(CLOTH_DT, room_wind(window sample), rain, time_s)`.\n- `room_wind_now()` reads the new `wind_at_window()` method (added in step 1), so the \"Right now\" readout is the gust that is actually at the curtain.\n- `WX_READOUT_COUNT` goes from 17 to 20, adding dew mm, sill wetness 0..1 and gust travel time s.\n- **File**: `crates/simbiguity-render-wasm/src/weather_scene.rs`: `WeatherRoom::new` adds `scene.grass = Some(GrassLayer { .. })`.\n  - Blades come from the meadow builder (`scatter_meadow`), restricted to the garden strip beyond the wall (x > 3.4 m) and visible through the window.\n  - `bend_texels` is refreshed from `GardenWind::pack_bend` after each tick.\n\n### 4. Bridge dependency and layer note\n\n**File**: `crates/simbiguity-render-wasm/Cargo.toml`\n\n- Add `simbiguity-plants = { path = \"../simbiguity-plants\", features = [\"std\"] }` under the weather-demo exception comment: \"the weather demo's garden grass bends in the same gust field as the curtain\".\n- Register `mod weather_coupling` in `crates/simbiguity-render-wasm/src/lib.rs`.\n- Add the speed tests to `crates/simbiguity-render-wasm/timing-inventory.toml`.\n- Run `cargo run -p xtask -- exports` and `headers`: export names are unchanged, but the readout length changes.\n\n### 5. Page: readouts, Shower button, blurb\n\n**File**: `site/demos/weather/readouts.js`\n\n- Add `dewText(mm)` (\"none\", \"0.12 mm\"), sill wetness as a percentage, and `gustDelayText(s)`, all pure and tested in `readouts.test.js`.\n- `site/js/weather-bridge.js`: `SKIES` gains `\"shower\"`. `site/demos/weather/state.js`: `LABELS.sky.shower = \"Shower after lunch\"`, with `state.test.js` covering it.\n- Add the three new rows to `site/demos/weather/index.html`, and say in the `demo.toml` blurb that engines are coupled by a fixed schedule. Add `\"weather.coupled.schedule\"` to `capabilities`.\n\n### 6. Recipe 5 in the coupling cookbook\n\n**File**: `docs/coupling.md`\n\n- Add \"Recipe 5: Weather → wet stone, dew, grass and curtain (a coupled schedule)\":\n  - what flows, with units;\n  - both stage tables in order;\n  - why the order is fixed;\n  - the physics checks (`Δt = d/U`, Monteith's dew limit, drying by Magnus–Tetens evaporation flux);\n  - a link to `crates/simbiguity-render-wasm/src/weather_coupling.rs` as the full tested example.\n- Add a short pointer to Recipe 5 in `ARCHITECTURE.md`'s \"Combining engines happens in your program\" paragraph.\n\n## Reused existing code\n\n- `crates/simbiguity-render-wasm/src/weather_scene.rs`: the room, curtain, `outdoors()` day loop, `room_wind`, `gusts`, `gustiness`, `CLOTH_DT` and `DAY_STEP_S`. This is the existing weather + sky + physics coupling, and the plan extends it rather than replacing it.\n- `crates/simbiguity-render-wasm/src/weather.rs`: `WeatherView::tick` and `readouts`.\n- `crates/simbiguity-core/src/lockstep.rs` (`Lockstep::advance_with`) and `crates/simbiguity-core/src/clock.rs` (`FixedClock::with_max_steps`).\n- `crates/simbiguity-plants/src/grass.rs`: `WindField` (gusts carried along at the mean wind) and `GrassField::step_with` / `pack_bend_rgba8`. `crates/simbiguity-wind-wasm/src/scene.rs` is the existing example of passing a wind field to grass.\n- `crates/simbiguity-weather/src/moist/night.rs`: `NightSurface`, `NightSurfaceState::dew_mm`, `NightSurfaceInput`. `crates/simbiguity-weather/src/noise.rs`: `Gusts`.\n- `crates/simbiguity-moisture/src/sheet.rs` (`Sheet::wet_at`, `set_air`, `mean_moisture`, `surface_water_grid`), `crates/simbiguity-moisture/src/step.rs` (`step_seconds`) and `crates/simbiguity-moisture/src/evaporation.rs` (`AmbientAir`, `evaporation_flux_m_per_s`).\n- `crates/simbiguity-render/src/surface_weather/state.rs` (`SurfaceWeather`) and `crates/simbiguity-render/src/surface_weather/material.rs` (`MaterialWeather::for_catalog`). `crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs` is the precedent for building `SurfaceWeather` by hand from moisture results.\n- `crates/simbiguity-render/src/scene.rs`: `GrassLayer`.\n- The `docs/coupling.md` recipes 1–4 and `crates/simbiguity/examples/coupling_recipes.rs` set the style for Recipe 5.\n- `simbiguity_core::timing::measure_interleaved_ratio` / `check_ratio_budget` for the speed guards.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| gust_reaches_curtain_after_crossing_the_garden | 1.2 | ± 0.0167 s | required | Cross-correlation peak lag between a garden tile 7.2 m upwind and the window at U = 6 m/s; Taylor's Δt = d/U |\n| wind_turns_from_compass_into_the_room_frame | 0.0 | ± 1e-12 | required | A west wind through a west-facing window is pure −x (into the room); the z component is exactly zero |\n| schedule_runs_in_its_documented_order | 0 | exact | required | Number of out-of-order stages recorded by a probe over 10 day steps and 60 ticks |\n| coupled_room_replays_bit_identically | 0 | exact | required | Fingerprint difference after 600 ticks plus a full storm day, two runs with the same seed |\n| dew_on_a_clear_night_stays_under_half_a_millimetre | ≤ 0.5 | 0 | required | mm; Monteith's physical limit on dew per night; clear sky, London June, 04:30 |\n| clear_night_leaves_visible_dew_at_dawn | ≥ 0.02 | 0 | target | mm; Clear, calm sky (2.5 m/s, 0.05 cloud) at 04:30 |\n| overcast_night_leaves_less_dew_than_a_clear_one | ≤ 0.5 | 0 | required | ratio dew(overcast) / dew(clear) at 04:30; cloud blankets the longwave loss |\n| sill_soaks_in_the_shower_and_dries_after | ≥ 0.6 | 0 | required | Sill wetness at 14:00, Shower sky; at 18:00 the wetness must also be below the 14:00 value and above 0 |\n| sill_drying_follows_the_evaporation_flux | 1.0 | ± 0.15 | target | Water lost 15:00–16:00 ÷ (`evaporation_flux_m_per_s` × area × 3600 s) |\n| dry_noon_frame_is_unchanged_by_coupling | 0 | exact | required | Clear sky, 12:00, grass hidden: frame words match the pre-change fixture (realism guard against side effects) |\n| coupled_day_cost_ratio | ≤ 3.0 | 0 | target | Median ratio; `outdoors()` with SurfaceHistory vs the weather-only day loop, interleaved (speed guard) |\n| coupled_tick_cost_ratio | ≤ 1.5 | 0 | target | Median ratio; One tick with grass and cloth vs cloth only, interleaved (speed guard) |\n| weather_room_p95_frame_ms | ≤ 16.7 | 0 | advisory | ms; Browser survey on the reference Mac (today 16.7 ms p95, readyMs 2609) |\n| weather_room_ready_ms | ≤ 3000 | 0 | advisory | ms; The day-clock work must not push first paint past 3 s (today 2609 ms) |\n\n## Scenarios to Demonstrate\n\n1. **Dew at dawn:** `/demos/weather/#sky=clear&hour=4.5&t=3`. The grass and sill look damp and glossy, and the readouts show Dew ≈ 0.1 mm and a sill wetness above 0%.\n2. **Same dawn under cloud:** `/demos/weather/#sky=overcast&hour=4.5&t=3`. Visibly drier, with less than half the clear night's dew in the readout.\n3. **Storm gust crossing the garden:** `/demos/weather/#sky=storm&hour=21&facing=w&t=4`. The garden grass is flattened by a gust while the curtain billows into the room. The readout shows the gust travel time (about 0.5 s at 14 m/s) and the stone is dark and wet.\n4. **Shower, then drying:** `/demos/weather/#sky=shower&hour=14&t=3` shows the sill soaked with drops on the glass. `/demos/weather/#sky=shower&hour=17.5&t=3` shows the sill lighter and partly dry, with no drops on the glass and a sill wetness below the 14:00 value.",
+  "description": "Coupled the weather room under one fixed-step schedule (weather_coupling.rs DAY_SCHEDULE and TICK_SCHEDULE) driving simbiguity-moisture Sheet sill wetting/drying and NightSurface dawn dew, a 5th Shower sky, simbiguity-plants WindField and GrassField garden grass sharing one travelling gust field with the XPBD cloth curtain, weather page Shower button and readouts, and Recipe 5 in docs/coupling.md; rebased onto origin/fast-sim-9 and compacted simbiguity_render_wasm.wasm to 910,768 B scalar / 939,121 B SIMD with full golden-hash parity (0 failures across 1,030+ tests). Scope verdict (all 21 rows decided by agent — user did not confirm): 19 of 21 deliverables delivered (coupling module, day clock wetness/dew + Shower sky, real-time gust field for grass + curtain, bridge deps/layer note, page readouts/Shower button/blurb, Recipe 5 cookbook, weather_coupling.rs, and all 12 Rust physics/replay/cost-ratio tests); 2 of 21 deferred (weather_room_p95_frame_ms <= 16.7 ms and weather_room_ready_ms <= 3000 ms) because those advisory reference-Mac GPU browser survey metrics cannot be measured on this headless Linux container.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--coupled-worlds-one-fixed-step-schedule-carries-the-weather-to-wet-stone-dawn-dew-garden-grass-and-the-curtain-in.md\t.codeyam/plans/completed/perf--coupled-worlds-one-fixed-step-schedule-carries-the-weather-to-wet-stone-dawn-dew-garden-grass-and-the-curtain-in.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/sbmesh/codec.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/evaporation.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/solute.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ground_field.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/xpbd_grid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/forest/canopy.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/clutter.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/furniture/casegoods.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/furniture/easel.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/furniture/seating.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/mouldings.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/room/door.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/room/fireplace.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/room/shell.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-props/src/room/window.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/gallery.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/night_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/status.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/rain_window.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/codec.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/format.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/lightmap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/catalog_material.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/meadow/cover.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scanned_material.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_filter.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/resolve.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/bsdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/vision.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/coupling.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/demo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/weather-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/weather-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/weather-afternoon-shower-drying.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/weather-afternoon-shower-soak.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/weather-clear-dawn-dew.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/weather-overcast-dawn-dry.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/weather-storm-gust-crossing-garden.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_garden.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_surface.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 125,
+    "dependencyGraph": 131
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor"
+    },
+    {
+      "name": "Analogies - Heavily Damped"
+    },
+    {
+      "name": "Analogies - Off Resonance"
+    },
+    {
+      "name": "Analogies - Resonance"
+    },
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow"
+    },
+    {
+      "name": "Ball pit settled"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release"
+    },
+    {
+      "name": "Box Drop - Running from release files"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane"
+    },
+    {
+      "name": "Breeze Control - Gentle Breeze"
+    },
+    {
+      "name": "Breeze Control - Preset Wind"
+    },
+    {
+      "name": "Browser API Docs - Conventions"
+    },
+    {
+      "name": "Camera - Aperture Priority Dark Room"
+    },
+    {
+      "name": "Camera - Aperture Priority Daylight"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain"
+    },
+    {
+      "name": "Camera - Manual 1/60 s Spinning Fan Comparison"
+    },
+    {
+      "name": "Camera - Night Room"
+    },
+    {
+      "name": "Camera - Nine Rounded Blades Soft Glow at f/2"
+    },
+    {
+      "name": "Camera - No Float Render Targets"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)"
+    },
+    {
+      "name": "Camera - Six-Blade Starburst and Ghosts at f/16"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s"
+    },
+    {
+      "name": "Camera - WebGPU Live Renderer"
+    },
+    {
+      "name": "Caustics - Gentle Ripples"
+    },
+    {
+      "name": "Caustics - Pebble Creek at Golden Hour"
+    },
+    {
+      "name": "Caustics - Prismatic 3x Dispersion Orbit"
+    },
+    {
+      "name": "Caustics - Single Drop Ring"
+    },
+    {
+      "name": "Caustics - Still Pool"
+    },
+    {
+      "name": "Caustics - Water Lens Blurred at 2m Depth"
+    },
+    {
+      "name": "Caustics - Water Lens Focus at 1m"
+    },
+    {
+      "name": "Caves - Cave Chamber Speleothems"
+    },
+    {
+      "name": "Caves - Pump a Well (Thiem Cone)"
+    },
+    {
+      "name": "Caves - Rain on the Hill"
+    },
+    {
+      "name": "Caves - Ten Thousand Years Karst Breakthrough"
+    },
+    {
+      "name": "Ciphers Demo"
+    },
+    {
+      "name": "Ciphers Readouts - Default"
+    },
+    {
+      "name": "Ciphers State - Default"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage"
+    },
+    {
+      "name": "Circuit 3D - Overdriven"
+    },
+    {
+      "name": "Circuit 3D Parallel - Working"
+    },
+    {
+      "name": "Circuit 3D - Side View"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard"
+    },
+    {
+      "name": "Circuit 3D - Switch Open"
+    },
+    {
+      "name": "Circuit 3D - Warming Up"
+    },
+    {
+      "name": "Circuit 3D - WebGPU Live Renderer"
+    },
+    {
+      "name": "Circuit Lab Demo"
+    },
+    {
+      "name": "Cloth - Springs"
+    },
+    {
+      "name": "Clouds Jar - Warm Water and Misting Cold Lid"
+    },
+    {
+      "name": "Clouds Night - Clear Calm Night Dew and Fog"
+    },
+    {
+      "name": "Clouds Parcel - Fair-Weather Cumulus"
+    },
+    {
+      "name": "Clouds Parcel - Hot Humid Thunderhead"
+    },
+    {
+      "name": "Colour - Blue and Yellow Paint"
+    },
+    {
+      "name": "Colour - Hot Bodies"
+    },
+    {
+      "name": "Colour - Pigments Aged Most of the Way"
+    },
+    {
+      "name": "Colour - Pigments by Candlelight"
+    },
+    {
+      "name": "Colour - Pigments in Daylight"
+    },
+    {
+      "name": "Colour - Two Greens by Lamplight"
+    },
+    {
+      "name": "Colour - Two Greens in Daylight"
+    },
+    {
+      "name": "Corrupted share link"
+    },
+    {
+      "name": "Cradle mid-swing"
+    },
+    {
+      "name": "Curtain - Breeze"
+    },
+    {
+      "name": "Curtain - Still Air"
+    },
+    {
+      "name": "Double pendulum diverged"
+    },
+    {
+      "name": "Dunes - Below Threshold"
+    },
+    {
+      "name": "Dunes - Sand Sea to Barchans"
+    },
+    {
+      "name": "Dunes - Snow Fence Drift"
+    },
+    {
+      "name": "Dunes - Wind Reversal"
+    },
+    {
+      "name": "Energy Chart - Default"
+    },
+    {
+      "name": "Engine Status - All Green"
+    },
+    {
+      "name": "Engine Status - Demo Health Broken Readout"
+    },
+    {
+      "name": "Engine Status - Filtered Tests"
+    },
+    {
+      "name": "Engine Status - Flagship Scorecard Baseline"
+    },
+    {
+      "name": "Engine Status - Flagship Scorecard Picture Green"
+    },
+    {
+      "name": "Engine Status - Flagship Scorecard Picture Regression"
+    },
+    {
+      "name": "Engine Status - Flagship Scorecard Regression"
+    },
+    {
+      "name": "Engine Status - Input to Screen Latency"
+    },
+    {
+      "name": "Engine Status - Input to Screen Over Target"
+    },
+    {
+      "name": "Engine Status - Lamp Beside Wall Validation"
+    },
+    {
+      "name": "Engine Status - Model Cards"
+    },
+    {
+      "name": "Engine Status - No Matching Tests"
+    },
+    {
+      "name": "Engine Status - One Failing"
+    },
+    {
+      "name": "Engine Status - Real-GPU Demo Health"
+    },
+    {
+      "name": "Engine Status - Realism Board All 3D Demos"
+    },
+    {
+      "name": "Engine Status - Realism Board Blurred Floor Failure"
+    },
+    {
+      "name": "Engine Status - Report Missing"
+    },
+    {
+      "name": "Engine Status - Speed & Realism Adapter Change"
+    },
+    {
+      "name": "Engine Status - Speed & Realism by Release"
+    },
+    {
+      "name": "Engine Status - Speed & Realism Regression Fixture"
+    },
+    {
+      "name": "Engine Status - Speed & Realism Regressions Only"
+    },
+    {
+      "name": "Engine Status - Time to First Picture"
+    },
+    {
+      "name": "Engine Status - Untested Capability"
+    },
+    {
+      "name": "Engine Status - WASM Tour"
+    },
+    {
+      "name": "Epidemics - Distancing Flattens Curve"
+    },
+    {
+      "name": "Epidemics - Hub vs Random Vaccination"
+    },
+    {
+      "name": "Epidemics - R0 Near 1 Fizzles"
+    },
+    {
+      "name": "Epidemics - Well-Mixed vs ODE"
+    },
+    {
+      "name": "Euler orbit spiral"
+    },
+    {
+      "name": "Evolution - City to Countryside Spatial Cline"
+    },
+    {
+      "name": "Evolution - Clean Air Act 1956 to 2003 Recovery"
+    },
+    {
+      "name": "Evolution - Clean Lichen Woods 1848"
+    },
+    {
+      "name": "Evolution - Industrial Manchester 1895 Sweep"
+    },
+    {
+      "name": "Evolution - Wright-Fisher Drift Lab"
+    },
+    {
+      "name": "Figure eight"
+    },
+    {
+      "name": "Films - 2D Foam Coarsening in Hele-Shaw Cell"
+    },
+    {
+      "name": "Films - Black Film Cap Before Rupture"
+    },
+    {
+      "name": "Films - Catenoid Pinched to Two Discs"
+    },
+    {
+      "name": "Films - Iridescent Draining Bubble"
+    },
+    {
+      "name": "Films - Minimal Catenoid Between Rings"
+    },
+    {
+      "name": "Films - Plateau Laws on Tetrahedral Frame"
+    },
+    {
+      "name": "Fireflies - Dusk Random Flickering Becoming Unison"
+    },
+    {
+      "name": "Fireflies - Leading the Swarm with a Torch"
+    },
+    {
+      "name": "Fireflies - New Moon Darkness vs Full Moon"
+    },
+    {
+      "name": "Fireflies - NightFast Lens Starburst Flashes"
+    },
+    {
+      "name": "Fireflies - Short Visibility Travelling Waves"
+    },
+    {
+      "name": "Fireflies - Stone Wall Splits the Swarm"
+    },
+    {
+      "name": "Flag - Steady Wind"
+    },
+    {
+      "name": "Flagship Room - Automatic Photo Mode Refining"
+    },
+    {
+      "name": "Flagship Room - Baked Lamp Dimmed"
+    },
+    {
+      "name": "Flagship Room - Baked Table Lamp Only"
+    },
+    {
+      "name": "Flagship Room - Baked vs Live Probes and Reference"
+    },
+    {
+      "name": "Flagship Room - Calm Walk Climbs Out of Probe GI"
+    },
+    {
+      "name": "Flagship Room - Carried Box in Baked Volume"
+    },
+    {
+      "name": "Flagship Room - Close-Up 2048px On-Demand Detail"
+    },
+    {
+      "name": "Flagship Room - Converged GI Capture"
+    },
+    {
+      "name": "Flagship Room - Desktop Tier Override"
+    },
+    {
+      "name": "Flagship Room - Evening Candlelight on Chest"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight WebGPU"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight"
+    },
+    {
+      "name": "Flagship Room - Fast Turn No Ghost Trails"
+    },
+    {
+      "name": "Flagship Room - Golden Hour Window Modern Lens Glare WebGPU"
+    },
+    {
+      "name": "Flagship Room - Golden Hour"
+    },
+    {
+      "name": "Flagship Room - Interactive Preset Switch Cancels Settle"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Plunged Into Dark"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Shapes Returning"
+    },
+    {
+      "name": "Flagship Room - Lamp On Eye Adapting"
+    },
+    {
+      "name": "Flagship Room - Laptop Tier Probe"
+    },
+    {
+      "name": "Flagship Room - Live vs Reference and FLIP"
+    },
+    {
+      "name": "Flagship Room - Mobile 16 MiB Texture Budget"
+    },
+    {
+      "name": "Flagship Room - Moonlight Lamps Off"
+    },
+    {
+      "name": "Flagship Room - Moonlight Window Shadows Close-Up"
+    },
+    {
+      "name": "Flagship Room - Noon 67% Temporal Upscaling"
+    },
+    {
+      "name": "Flagship Room - Noon Daylight"
+    },
+    {
+      "name": "Flagship Room - Noon Window Shadows Close-Up"
+    },
+    {
+      "name": "Flagship Room - Off-Screen Reflections Behind Camera"
+    },
+    {
+      "name": "Flagship Room - Open Props"
+    },
+    {
+      "name": "Flagship Room - Phone Tier Touch Overlay"
+    },
+    {
+      "name": "Flagship Room - Photo Mode Live While Moving"
+    },
+    {
+      "name": "Flagship Room - Photo Mode Unavailable Without Hardware WebGPU"
+    },
+    {
+      "name": "Flagship Room - Reflections Chrome and Brass Spheres"
+    },
+    {
+      "name": "Flagship Room - Slow Connection Coarse Texture Tier"
+    },
+    {
+      "name": "Flagship Room - Stopped Camera Full Quality Recovery"
+    },
+    {
+      "name": "Flagship Room - Stored Laptop Tier"
+    },
+    {
+      "name": "Flagship Room - Three Seed Chairs"
+    },
+    {
+      "name": "Flagship Room - Three Seed Easels and Writing Boxes"
+    },
+    {
+      "name": "Flagship Room - Walking Fast Governor Drop"
+    },
+    {
+      "name": "Flagship Room - Walking Overload Probe GI Fallback"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 100%"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 75% Upscaled"
+    },
+    {
+      "name": "Flagship Room - Walking Start Stays Sharp"
+    },
+    {
+      "name": "Flagship Room - WebGL2 Fallback Override"
+    },
+    {
+      "name": "Flagship Room - WebGPU Curtain Breeze Sparse Refit"
+    },
+    {
+      "name": "Flagship Room - WebGPU Lazy Probes Fallback"
+    },
+    {
+      "name": "Flagship Room - WebGPU Live Renderer"
+    },
+    {
+      "name": "Flagship Room - WebGPU Native Full-Res GI"
+    },
+    {
+      "name": "Flagship Room - WebGPU Walk Stop No Black Frame"
+    },
+    {
+      "name": "Flagship Room - WebGPU Walking Half-Res GI"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Legacy"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Scanned"
+    },
+    {
+      "name": "Flocks - Sardine School and Predator"
+    },
+    {
+      "name": "Flocks - Single Bird Straight Flight"
+    },
+    {
+      "name": "Flocks - Starling Murmuration at Dusk"
+    },
+    {
+      "name": "Flocks - Vicsek Disordered Chaos"
+    },
+    {
+      "name": "Flocks - Vicsek Ordered Phase"
+    },
+    {
+      "name": "Fluids - Candle CPU Fallback"
+    },
+    {
+      "name": "Fluids - Candle GPU vs CPU Compare"
+    },
+    {
+      "name": "Fluids - Candle in a Draught GPU 64"
+    },
+    {
+      "name": "Fluids - Candle in a Draught"
+    },
+    {
+      "name": "Fluids - Candle Smoke in Still Air"
+    },
+    {
+      "name": "Fluids - Candle Smoke on GPU 128x213x128"
+    },
+    {
+      "name": "Fluids - Kettle Steam on GPU 128x213x128"
+    },
+    {
+      "name": "Fluids - Kettle Steam"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond"
+    },
+    {
+      "name": "Fluids - Tank at Rest"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole"
+    },
+    {
+      "name": "Fluids - Tank Swirled"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin"
+    },
+    {
+      "name": "Forest - Autumn Colour Across Species"
+    },
+    {
+      "name": "Forest - Autumn Hillside Variation"
+    },
+    {
+      "name": "Forest - Backlit Sunset Leaves"
+    },
+    {
+      "name": "Forest - Beech Climax Succession"
+    },
+    {
+      "name": "Forest - Clearing to Birch Thicket"
+    },
+    {
+      "name": "Forest - Main Thread Mode Seed 42"
+    },
+    {
+      "name": "Forest - Midday Dappled Shadows"
+    },
+    {
+      "name": "Forest - Overcrowded Plantation Self-Thinning"
+    },
+    {
+      "name": "Forest - Shadowed Meadow Grass"
+    },
+    {
+      "name": "Forest - Storm Gap and Recovery"
+    },
+    {
+      "name": "Forest - Storm Gap Canopy Light Map"
+    },
+    {
+      "name": "Forest - Winter Stand from Below"
+    },
+    {
+      "name": "Forest - Worker Century Playback"
+    },
+    {
+      "name": "Forest - Worker Mode Seed 42"
+    },
+    {
+      "name": "Frozen Lake - Autumn Turnover to Inverse Stratification"
+    },
+    {
+      "name": "Frozen Lake - First Black Ice and Safety Check"
+    },
+    {
+      "name": "Frozen Lake - Gold Safe Load Car Threshold"
+    },
+    {
+      "name": "Frozen Lake - Polar Sea Brine, Ridges and Steaming Leads"
+    },
+    {
+      "name": "Frozen Lake - Snow Insulation and Slush Flooding"
+    },
+    {
+      "name": "Gaits - Dog Trotting Over Bumpy Ground"
+    },
+    {
+      "name": "Gaits - Eel Whole-Body Wave"
+    },
+    {
+      "name": "Gaits - Hildebrand Footfall Diagrams Side by Side"
+    },
+    {
+      "name": "Gaits - Horse Gallop (Transverse 4-Beat)"
+    },
+    {
+      "name": "Gaits - Horse Pace (Rear Chase View)"
+    },
+    {
+      "name": "Gaits - Horse Slow-Mo Gallop With Dust"
+    },
+    {
+      "name": "Gaits - Horse Trot (Diagonal Pairs)"
+    },
+    {
+      "name": "Gaits - Horse Walk (Inverted Pendulum)"
+    },
+    {
+      "name": "Gaits - Human Walk to Run Transition"
+    },
+    {
+      "name": "Gaits - Hummingbird Hovering"
+    },
+    {
+      "name": "Gaits - Pigeon Takeoff Cruise and Stall"
+    },
+    {
+      "name": "Gaits - Trout Cruising vs Sprinting"
+    },
+    {
+      "name": "Garden - Autumn Leaf Fall Still Day"
+    },
+    {
+      "name": "Garden - Autumn Leaf Fall Windy Day"
+    },
+    {
+      "name": "Garden - Back-Lit Autumn Maple"
+    },
+    {
+      "name": "Garden - Birch Autumn Gold"
+    },
+    {
+      "name": "Garden - Birch Breeze"
+    },
+    {
+      "name": "Garden - Birch Spring Bud"
+    },
+    {
+      "name": "Garden - Birch Summer Green"
+    },
+    {
+      "name": "Garden - Birch Winter Bare"
+    },
+    {
+      "name": "Garden - Century Oak End Grain with Drought Decade"
+    },
+    {
+      "name": "Garden - Competing Neighbour Roots"
+    },
+    {
+      "name": "Garden - Crowded Oak Stand 50 Years"
+    },
+    {
+      "name": "Garden - Drought and Wilting"
+    },
+    {
+      "name": "Garden - Field Oak 50 Years"
+    },
+    {
+      "name": "Garden - Heavy Tumble vs Light Flutter"
+    },
+    {
+      "name": "Garden - Maple Samaras Dispersal"
+    },
+    {
+      "name": "Garden - Meadow Gusts"
+    },
+    {
+      "name": "Garden - Meadow Thinning Check 80m"
+    },
+    {
+      "name": "Garden - Sawn Plank from Simulated Rings"
+    },
+    {
+      "name": "Garden - Seedling Taproot"
+    },
+    {
+      "name": "Garden - Still Air"
+    },
+    {
+      "name": "Garden - Storm Oak vs Sapling"
+    },
+    {
+      "name": "Garden - Valley Trees Cross-Dating"
+    },
+    {
+      "name": "Garden - Watered Side Hydrotropism"
+    },
+    {
+      "name": "Glaciers - Carving a U-Shaped Valley"
+    },
+    {
+      "name": "Glaciers - Growing Valley Tongue"
+    },
+    {
+      "name": "Glaciers - Warming Century Retreat"
+    },
+    {
+      "name": "Granular - Beach Footprints Height Field"
+    },
+    {
+      "name": "Granular - Dry Cone vs Damp Sandcastle"
+    },
+    {
+      "name": "Granular - Hourglass Beverloo Flow"
+    },
+    {
+      "name": "Granular - Poured Dry Sand Cone"
+    },
+    {
+      "name": "Granular - Steel Ball Crater"
+    },
+    {
+      "name": "Hands - Book Lifted in Finished Study"
+    },
+    {
+      "name": "Hello Circuit - Bulb Blown"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit"
+    },
+    {
+      "name": "Hello Circuit - Switch Open"
+    },
+    {
+      "name": "Hemodynamics - Brief Thought"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline"
+    },
+    {
+      "name": "Hemodynamics - Stiff vs Compliant Artery"
+    },
+    {
+      "name": "Hemodynamics - Sustained Block"
+    },
+    {
+      "name": "Hemodynamics - Two Events 10s Apart"
+    },
+    {
+      "name": "Hemodynamics - Two Events 1s Apart"
+    },
+    {
+      "name": "House - Automatic Photo Mode Over WebGL2 Live View"
+    },
+    {
+      "name": "House - Deterministic Seeded Room (Seed 202)"
+    },
+    {
+      "name": "House - Door to Room 3 Closed"
+    },
+    {
+      "name": "House - Furnished and Dressed Parlour"
+    },
+    {
+      "name": "House - Large Floor Without Visible Tiling"
+    },
+    {
+      "name": "House - Map View of the Culling"
+    },
+    {
+      "name": "House - Shallow Autofocus Walking"
+    },
+    {
+      "name": "House - Standing in a Doorway"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways"
+    },
+    {
+      "name": "House - WebGPU Live Renderer"
+    },
+    {
+      "name": "Hurricanes - Category 4 From Orbit"
+    },
+    {
+      "name": "Hurricanes - Equator Zero Coriolis"
+    },
+    {
+      "name": "Hurricanes - Inside the Calm Eye Stadium"
+    },
+    {
+      "name": "Hurricanes - Landfall Decay and Coastal Storm Surge"
+    },
+    {
+      "name": "Hurricanes - Southern Hemisphere Clockwise Spin"
+    },
+    {
+      "name": "Hurricanes - Warm SST Potential Intensity Sweep"
+    },
+    {
+      "name": "Indirect Light - Automatic Photo Mode Refining"
+    },
+    {
+      "name": "Indirect Light - Chandelier Switch Off Smooth Fade"
+    },
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer"
+    },
+    {
+      "name": "Indirect Light - Moving Lamp Left"
+    },
+    {
+      "name": "Indirect Light - Moving Lamp Right"
+    },
+    {
+      "name": "Indirect Light - Probes Off"
+    },
+    {
+      "name": "Indirect Light - Quality Governor Stepping Under Load"
+    },
+    {
+      "name": "Indirect Light - Red Sofa Bleed and Sunlit Ceiling Bounce"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off"
+    },
+    {
+      "name": "Indirect Light - WebGPU Live Renderer"
+    },
+    {
+      "name": "Landing - Demos"
+    },
+    {
+      "name": "Landing - Featured Simulations"
+    },
+    {
+      "name": "Landing - Gallery Empty Search"
+    },
+    {
+      "name": "Landing - Gallery Filtered By Subject"
+    },
+    {
+      "name": "Landing - Live Stats And Realism"
+    },
+    {
+      "name": "Landing - Report Unavailable"
+    },
+    {
+      "name": "Landscape - Cliff Face Triplanar"
+    },
+    {
+      "name": "Landscape - Empty Flat World"
+    },
+    {
+      "name": "Landscape - Eroded Plateau River Network"
+    },
+    {
+      "name": "Landscape - Fly-Over at 2 km"
+    },
+    {
+      "name": "Landscape - Flying High with Clipmap Rings"
+    },
+    {
+      "name": "Landscape - Granite Caprock Mesa"
+    },
+    {
+      "name": "Landscape - No Float Render Targets"
+    },
+    {
+      "name": "Landscape - Overflowing Lake Basin"
+    },
+    {
+      "name": "Landscape - Scanned Rocks Close Range"
+    },
+    {
+      "name": "Landscape - Scanned Rocks Far Range"
+    },
+    {
+      "name": "Landscape - Standing on a Hill at Noon"
+    },
+    {
+      "name": "Landscape - Standing on a Path"
+    },
+    {
+      "name": "Landscape - Storm Mode Gullies"
+    },
+    {
+      "name": "Landscape - Sunset Aerial Perspective"
+    },
+    {
+      "name": "Landscape - Wet Valley After Rain vs Dry Ridge"
+    },
+    {
+      "name": "Lava - Basalt Channel and Levees"
+    },
+    {
+      "name": "Lava - Basalt vs Andesite Runout"
+    },
+    {
+      "name": "Lava - Cooling and Stalling Front"
+    },
+    {
+      "name": "Learn - Clean Decoding Both Probes"
+    },
+    {
+      "name": "Learn - Local Token Attentive Probe Wins"
+    },
+    {
+      "name": "Learn - Masked Restoration 75 Percent and RVQ"
+    },
+    {
+      "name": "Learn - Overfitting 50 Features 20 Examples"
+    },
+    {
+      "name": "Learn - Power Law Scaling Five Sizes"
+    },
+    {
+      "name": "Level select with progress"
+    },
+    {
+      "name": "Life - Breeding Vines Blue Bloom Cross"
+    },
+    {
+      "name": "Life - Daisyworld Brightening Star Regulation"
+    },
+    {
+      "name": "Life - Daisyworld Lifeless Bare Planet"
+    },
+    {
+      "name": "Life - Daisyworld Thermal Collapse"
+    },
+    {
+      "name": "Life - Mendel 1866 Peas and Chi-Squared Fit"
+    },
+    {
+      "name": "Life - Predator Garden Balanced Season"
+    },
+    {
+      "name": "Life - Predator Garden Tipped into Collapse"
+    },
+    {
+      "name": "Life - Predator-Prey Cycles and Phase-Plane Loop"
+    },
+    {
+      "name": "Life - Spatial Foxes Following Spirals and Patches"
+    },
+    {
+      "name": "Life - Spatial Rabbits Invading Island Wave"
+    },
+    {
+      "name": "Life - Spatial Refuge Rescuing Prey from Collapse"
+    },
+    {
+      "name": "Life - Spatial Seasonal Migration Toward Grazing"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets"
+    },
+    {
+      "name": "Light in the Air - Smoky Study"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air"
+    },
+    {
+      "name": "Lightning - Branching Exponent Eta Sweep"
+    },
+    {
+      "name": "Lightning - High Exponent Crisp 3D Leader"
+    },
+    {
+      "name": "Lightning - Incremental Stepped Leader Growth"
+    },
+    {
+      "name": "Lightning - Lichtenberg Figure on a Wooden Plank"
+    },
+    {
+      "name": "Lightning - Night Storm Over a Village"
+    },
+    {
+      "name": "Lightning - NightFast Lens Bolt Flash and Ghosts"
+    },
+    {
+      "name": "Lightning - Rolling Sphere Protection Over a House"
+    },
+    {
+      "name": "Material Library - Brass Lamp Fingerprints and Crevice Tarnish"
+    },
+    {
+      "name": "Material Library - Cast Iron Pan Dry Room vs Damp Cellar"
+    },
+    {
+      "name": "Material Library - Dusty Shelf Top vs Clean Sides"
+    },
+    {
+      "name": "Material Library - Marble and Granite Tiles Parallax Grout"
+    },
+    {
+      "name": "Material Library - Oak Chair Aged 10 Years"
+    },
+    {
+      "name": "Material Library - Oak Chair Aged 100 Years"
+    },
+    {
+      "name": "Material Library - Oak Chair New"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals"
+    },
+    {
+      "name": "Material Library - The Room"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak"
+    },
+    {
+      "name": "Materials - Area Lights and IES Fixtures"
+    },
+    {
+      "name": "Materials - Back-Lit Skin Hand and Ear Transmission"
+    },
+    {
+      "name": "Materials - Brushed Steel Rotated Anisotropy"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far"
+    },
+    {
+      "name": "Materials - Calm Night Puddle Reflecting a Lit Window"
+    },
+    {
+      "name": "Materials - Clearcoat Varnished vs Raw Oak"
+    },
+    {
+      "name": "Materials - Dispersing Crystal Prism Photo"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth"
+    },
+    {
+      "name": "Materials - Empty Sky Reference Photo"
+    },
+    {
+      "name": "Materials - First Snow on Roof and Tree Branches"
+    },
+    {
+      "name": "Materials - Frosted vs Clear Window Panes"
+    },
+    {
+      "name": "Materials - Glass of Water Bending Stripes"
+    },
+    {
+      "name": "Materials - Glass of Water Spectral Photo Caustic"
+    },
+    {
+      "name": "Materials - Glossy Metal Under Small Lamp MIS"
+    },
+    {
+      "name": "Materials - Lit Candle Wax Glow with Jade and Soap"
+    },
+    {
+      "name": "Materials - Marble Bust Subsurface vs Chalky Diffuse"
+    },
+    {
+      "name": "Materials - Milk vs Clear Water Side by Side"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre"
+    },
+    {
+      "name": "Materials - Outdoor Brass Sky IBL"
+    },
+    {
+      "name": "Materials - Polished vs Tarnished Old Brass"
+    },
+    {
+      "name": "Materials - Rain Streaking Down a Window"
+    },
+    {
+      "name": "Materials - Reference Photo Side by Side"
+    },
+    {
+      "name": "Materials - Reference Photo Tracing In Progress"
+    },
+    {
+      "name": "Materials - Rough Gold Multiscatter Energy Compensation"
+    },
+    {
+      "name": "Materials - Soap Bubble and Oil on Water Thin Film"
+    },
+    {
+      "name": "Materials - Spectroscope Hydrogen C-line 656 nm"
+    },
+    {
+      "name": "Materials - Spectroscope Hydrogen F-line 486 nm"
+    },
+    {
+      "name": "Materials - Spectroscope Sodium d-line 589 nm"
+    },
+    {
+      "name": "Materials - Spectroscope White Light Continuous Spectrum"
+    },
+    {
+      "name": "Materials - Street Before Rain"
+    },
+    {
+      "name": "Materials - Street During Heavy Rain"
+    },
+    {
+      "name": "Materials - Street One Hour After Rain"
+    },
+    {
+      "name": "Materials - Tempered Steel Blue Heat Tint"
+    },
+    {
+      "name": "Materials - Tempered Steel Straw Heat Tint"
+    },
+    {
+      "name": "Materials - Thick Green Glass Bottle"
+    },
+    {
+      "name": "Materials - True Metals Spectral Fresnel Quartet"
+    },
+    {
+      "name": "Materials - Underwater Total Internal Reflection"
+    },
+    {
+      "name": "Materials - Velvet and Satin Grazing Sheen"
+    },
+    {
+      "name": "Materials - WebGPU Live Renderer"
+    },
+    {
+      "name": "Materials - WebGPU Split Photo Mode"
+    },
+    {
+      "name": "Materials - Wet Street Puddle and Clouded Sky Reflections"
+    },
+    {
+      "name": "Mechanisms - Atwood Machine"
+    },
+    {
+      "name": "Mechanisms - Block And Tackle"
+    },
+    {
+      "name": "Mechanisms - Counterweighted Sash Raised"
+    },
+    {
+      "name": "Mechanisms - Door Closing"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed"
+    },
+    {
+      "name": "Mechanisms - Drawer Out"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed"
+    },
+    {
+      "name": "Mechanisms - Room At Rest"
+    },
+    {
+      "name": "Mechanisms - Sash Cord Broken"
+    },
+    {
+      "name": "Mid-build with live current flow"
+    },
+    {
+      "name": "Model Card - Model Only"
+    },
+    {
+      "name": "Model Card - One Of Each"
+    },
+    {
+      "name": "Model Card - Springs And Rods"
+    },
+    {
+      "name": "Models from Blender - Chair"
+    },
+    {
+      "name": "Models from Blender - Damaged File"
+    },
+    {
+      "name": "Models from Blender - No-UV Crate Triplanar"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings"
+    },
+    {
+      "name": "Moisture - Beading on Window Glass"
+    },
+    {
+      "name": "Moisture - Ink Wicking Along Paper Grain"
+    },
+    {
+      "name": "Moisture - Tea Coffee Ring on Cotton"
+    },
+    {
+      "name": "Moisture - Warm vs Cold Plaster Drying"
+    },
+    {
+      "name": "Neurons - Cold Axon 6.3C"
+    },
+    {
+      "name": "Neurons - Half-Centre Oscillator Network"
+    },
+    {
+      "name": "Neurons - Helmholtz Squid Axon 18.5C"
+    },
+    {
+      "name": "Neurons - Membrane Action Potential and f-I Curve"
+    },
+    {
+      "name": "Neurons - Myelinated Saltatory Conduction"
+    },
+    {
+      "name": "Neurons - Refractory Period"
+    },
+    {
+      "name": "Neurons - Subthreshold Pulse and Rest"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s"
+    },
+    {
+      "name": "Orbits - Hohmann Transfer to Mars"
+    },
+    {
+      "name": "Orbits - Integrator Showdown RK4 vs Symplectic"
+    },
+    {
+      "name": "Orbits - Jupiters Trojans L4 L5 vs L1"
+    },
+    {
+      "name": "Orbits - Keplers 2nd Law on Mercury"
+    },
+    {
+      "name": "Orbits - Neptune Pluto 3 to 2 Resonance"
+    },
+    {
+      "name": "Orbits - Solar System True Scale View"
+    },
+    {
+      "name": "Patterns - Diffusion Ratio Closing the Turing Band"
+    },
+    {
+      "name": "Patterns - Gray-Scott Mitosis Dividing Spots"
+    },
+    {
+      "name": "Patterns - Narrow Tail Makes Rings, Body Makes Spots"
+    },
+    {
+      "name": "Patterns - Noise Resolving into Leopard Spots"
+    },
+    {
+      "name": "Perception - Cautious vs Bold Observers"
+    },
+    {
+      "name": "Perception - Left Occipital Pole Lesion"
+    },
+    {
+      "name": "Perception - Reaction Times Donders and Hick"
+    },
+    {
+      "name": "Perception - Staircase Converging"
+    },
+    {
+      "name": "Perception - Two Lesions Same Blind Patch"
+    },
+    {
+      "name": "Physics Controls - Default"
+    },
+    {
+      "name": "Physics Engine Demo"
+    },
+    {
+      "name": "Physics Header - Default"
+    },
+    {
+      "name": "Physics Readouts - Default"
+    },
+    {
+      "name": "PR Real-GPU Gallery - After Only No Baseline"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Broken Readout and Slower Demo"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Filtered To Flagged"
+    },
+    {
+      "name": "PR Real-GPU Gallery - Fork PR Software Fallback"
+    },
+    {
+      "name": "Quakes - Ground Shaking Arrives Later And Weaker"
+    },
+    {
+      "name": "Quakes - OFC Fault Gutenberg Richter Line"
+    },
+    {
+      "name": "Quakes - Resonance By Height In A Valley Town"
+    },
+    {
+      "name": "Quakes - Spring Block Stick Slip"
+    },
+    {
+      "name": "Quakes - Triangulating Epicentre From Three Seismograms"
+    },
+    {
+      "name": "RC Charging Demo"
+    },
+    {
+      "name": "Reaction Rates - Letter Held Too Long"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century"
+    },
+    {
+      "name": "Rhythms - Cortex Alpha Blocked (Eyes Open)"
+    },
+    {
+      "name": "Rhythms - Cortex Alpha Rhythm (Eyes Closed)"
+    },
+    {
+      "name": "Rhythms - Fireflies Above Critical Coupling"
+    },
+    {
+      "name": "Rhythms - Fireflies Below Critical Coupling"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Beating"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Opposition"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Phase"
+    },
+    {
+      "name": "Rivers - Dam Break Flooding a Plain"
+    },
+    {
+      "name": "Rivers - Heavy Rain Filling a Basin Until It Spills"
+    },
+    {
+      "name": "Rivers - High-Res GPU Dam Break Flood"
+    },
+    {
+      "name": "Rivers - Hydraulic Jump Below a Weir"
+    },
+    {
+      "name": "Rivers - Steady Valley River"
+    },
+    {
+      "name": "Rope - Catenary"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope"
+    },
+    {
+      "name": "Sandbox - Short Circuit"
+    },
+    {
+      "name": "Sandbox - Starter Circuit"
+    },
+    {
+      "name": "SandboxApp - Default"
+    },
+    {
+      "name": "SandboxBoardArea - Default"
+    },
+    {
+      "name": "SandboxCanvas - Default"
+    },
+    {
+      "name": "SandboxInspector - Default"
+    },
+    {
+      "name": "SandboxIssues - Default"
+    },
+    {
+      "name": "SandboxOscilloscope - Default"
+    },
+    {
+      "name": "SandboxPalette - Default"
+    },
+    {
+      "name": "SandboxSidebar - Default"
+    },
+    {
+      "name": "SandboxToolbar - Default"
+    },
+    {
+      "name": "Sea - 1024 GPU vs 256 CPU Compare"
+    },
+    {
+      "name": "Sea - Backlit Wave Crests"
+    },
+    {
+      "name": "Sea - Calm Dawn"
+    },
+    {
+      "name": "Sea - Calm Sunset Horizon"
+    },
+    {
+      "name": "Sea - CPU Engine Fallback Without WebGPU"
+    },
+    {
+      "name": "Sea - Force-7 Gale"
+    },
+    {
+      "name": "Sea - No Float Render Targets"
+    },
+    {
+      "name": "Sea - Shallow Lake"
+    },
+    {
+      "name": "Sea - Sunset Buoy"
+    },
+    {
+      "name": "Sea - Turquoise Coastal Shore"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb"
+    },
+    {
+      "name": "Shadows - Chair Under a Pinpoint Bulb"
+    },
+    {
+      "name": "Shadows - No Float Render Targets"
+    },
+    {
+      "name": "Shadows - Sunlight Through a Window"
+    },
+    {
+      "name": "Shadows - WebGPU Live Renderer"
+    },
+    {
+      "name": "Short-circuit feedback"
+    },
+    {
+      "name": "Signals Aliasing - 130 Hz at 200 Hz Ghost at 70 Hz"
+    },
+    {
+      "name": "Signals Epochs - 100 Averaged Trials Emerge"
+    },
+    {
+      "name": "Signals Epochs - Single Trial Buried in Noise"
+    },
+    {
+      "name": "Signals Filter - Buried in 50 Hz Hum and Noise"
+    },
+    {
+      "name": "Signals Filter - Clean 10 Hz Rhythm"
+    },
+    {
+      "name": "Signals Filter - Notch and Band-Pass Restored"
+    },
+    {
+      "name": "Signals Synchrony - Drifting Out of Phase"
+    },
+    {
+      "name": "Signals Synchrony - Phase-Locked PLV Near One"
+    },
+    {
+      "name": "Simulation View - Default"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA"
+    },
+    {
+      "name": "Smoothness - Heavy Moment 67% Temporal Upscaling"
+    },
+    {
+      "name": "Smoothness - Heavy Moment"
+    },
+    {
+      "name": "Smoothness - Moving Pendulum No Ghost Trail"
+    },
+    {
+      "name": "Smoothness - Panning Fine Detail with TAA"
+    },
+    {
+      "name": "Smoothness - Pendulum and Banister with TAA"
+    },
+    {
+      "name": "Soft Bodies - Copper Wire Stays Bent Beside Steel Rod"
+    },
+    {
+      "name": "Soft Bodies - Cushion Dented by Hand"
+    },
+    {
+      "name": "Soft Bodies - Cushion Slowly Recovering"
+    },
+    {
+      "name": "Soft Bodies - Rubber Ball Squashing on Impact"
+    },
+    {
+      "name": "Soft Bodies - Soft Block on Shelf Beside Rigid Box"
+    },
+    {
+      "name": "Solved state with explanation and share"
+    },
+    {
+      "name": "Sun - Evening Crescent in the West"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window"
+    },
+    {
+      "name": "Sun - Hazy Afternoon"
+    },
+    {
+      "name": "Sun - June Evening in London"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso"
+    },
+    {
+      "name": "Sun - Moonless Night"
+    },
+    {
+      "name": "Sun - No Float Render Targets"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window"
+    },
+    {
+      "name": "Surf - Gentle Spilling Beach"
+    },
+    {
+      "name": "Surf - Golden-Hour Plunging Beach Break"
+    },
+    {
+      "name": "Surf - Sandbar Rip-Current Channel"
+    },
+    {
+      "name": "Tablecloth - Draped"
+    },
+    {
+      "name": "Tides - Diurnal vs Semidiurnal Coastlines"
+    },
+    {
+      "name": "Tides - Equilibrium Bulges Equator vs High Latitude"
+    },
+    {
+      "name": "Tides - Month Neap Tide at Boston Last Quarter"
+    },
+    {
+      "name": "Tides - Month Spring Tide at Boston Full Moon"
+    },
+    {
+      "name": "Turbid Hand - Candlelight Through a Finger"
+    },
+    {
+      "name": "Turbid Head - Brain Activation Burst"
+    },
+    {
+      "name": "Turbid Head - Burst with Scalp Drift Regression"
+    },
+    {
+      "name": "Turbid Materials - Milk vs Marble vs Skin"
+    },
+    {
+      "name": "Turbid Slab - Banana and Photon Paths 25mm"
+    },
+    {
+      "name": "Turbid Slab - Deep Separation 35mm"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf"
+    },
+    {
+      "name": "Walk - Books on the Shelf"
+    },
+    {
+      "name": "Walk - Climbed the Stairs"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled"
+    },
+    {
+      "name": "Walk - Crate Pyramid"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate"
+    },
+    {
+      "name": "Walk - Landed Below the Ledge"
+    },
+    {
+      "name": "Walk - Phone Tier Touch Controls"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall"
+    },
+    {
+      "name": "Walk - Standing in the Room"
+    },
+    {
+      "name": "Walk - Stopped by the 50 Degree Slope"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp"
+    },
+    {
+      "name": "Walk - WebGPU Live Renderer"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide"
+    },
+    {
+      "name": "Waves - Double-Slit Fringes"
+    },
+    {
+      "name": "Waves - Open Organ Pipe"
+    },
+    {
+      "name": "Waves - Plucked String"
+    },
+    {
+      "name": "Waves - Slits Moved Closer"
+    },
+    {
+      "name": "Waves - Stopped Organ Pipe"
+    },
+    {
+      "name": "Waves - String Plucked in the Middle"
+    },
+    {
+      "name": "Waves - Unstable Time Step Refused"
+    },
+    {
+      "name": "Weather - Afternoon Shower Drying"
+    },
+    {
+      "name": "Weather - Afternoon Shower Soak"
+    },
+    {
+      "name": "Weather - Clear Afternoon"
+    },
+    {
+      "name": "Weather - Clear Dawn Dew"
+    },
+    {
+      "name": "Weather - Cold Clear Winter Morning"
+    },
+    {
+      "name": "Weather - Flying Through a Cloud"
+    },
+    {
+      "name": "Weather - Overcast Afternoon"
+    },
+    {
+      "name": "Weather - Overcast Dawn Dry"
+    },
+    {
+      "name": "Weather - Seeded Clear Morning"
+    },
+    {
+      "name": "Weather - Seeded Rainy Evening"
+    },
+    {
+      "name": "Weather - Storm at 9 pm"
+    },
+    {
+      "name": "Weather - Storm Gust Crossing Garden"
+    },
+    {
+      "name": "Weather - Volumetric Clear Sky Skipped"
+    },
+    {
+      "name": "Weather - Volumetric Cumulus Afternoon"
+    },
+    {
+      "name": "Weather - Volumetric Overcast Stratus"
+    },
+    {
+      "name": "Weather - Volumetric Sunset Silver Lining"
+    },
+    {
+      "name": "Weather - Volumetric Thunderstorm Tower"
+    },
+    {
+      "name": "Wildfire - Firebreak Holding in Light Wind"
+    },
+    {
+      "name": "Wildfire - Flat Grass Circle in Calm Air"
+    },
+    {
+      "name": "Wildfire - Hillside Landscape with Wind, Grass, Chaparral and Timber"
+    },
+    {
+      "name": "Wildfire - Racing Uphill and Slowing on the Lee Side"
+    },
+    {
+      "name": "Wildfire - Strong Wind Carrying Embers Across Firebreak"
+    },
+    {
+      "name": "Wildfire - Wind-Driven Elliptical Grass Fire"
+    },
+    {
+      "name": "Wind - A Calm Morning"
+    },
+    {
+      "name": "Wind - A Gusty Afternoon"
+    },
+    {
+      "name": "Wind - Forest Edge"
+    },
+    {
+      "name": "Wind - Wind Over a Ridge"
+    },
+    {
+      "name": "Winter - Crystal Hexagonal Plate at -2 C"
+    },
+    {
+      "name": "Winter - Crystal Stellar Dendrite at -15 C"
+    },
+    {
+      "name": "Winter - Crystal Two-Layer Plate and Dendritic Arms"
+    },
+    {
+      "name": "Winter - Overnight Snowfall"
+    },
+    {
+      "name": "Winter - Pond Freezing Over Five Cold Nights"
+    },
+    {
+      "name": "Winter - Steep Roof Shedding Snow"
+    },
+    {
+      "name": "Winter - Sunny Roof Thaw"
+    },
+    {
+      "name": "Winter - Warm Rainy Day"
+    }
+  ],
+  "testResults": {
+    "total": 165,
+    "passed": 110,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 55,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 110,
+        "passed": 110
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

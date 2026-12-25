@@ -17,7 +17,12 @@ This module keeps `.codeyam/state/harness-background-tasks.json`:
 
 An entry opens on a backgrounded `run_command` result and closes on a
 `manage_task` result whose `Status:` is not RUNNING, or on a transcript row
-saying `Task id "<id>" finished` (scanned at PreInvocation and Stop). The file
+saying `Task id "<id>" finished` (scanned at PreInvocation and Stop) whose task
+log is quiet. agy can report a task finished while its command is still running
+(task-383 on simbiguity-4, 2026-12-19: "finished" at 7m22s, again at 11m11s
+when it really ended), so a finished row whose `Log: file://…` was written in
+the last LOG_QUIET_SECS leaves the entry open; a later turn closes it once the
+log goes quiet. A row with no log, or a log that is gone, closes as before. The file
 and its fields name no harness, so another harness's adapter can feed the same
 record; `crates/codeyam-editor/src/commands/editor/harness_background_tasks.rs`
 reads it.
@@ -28,6 +33,7 @@ import os
 import re
 import sys
 import time
+from urllib.parse import unquote
 
 RECORD_REL = os.path.join(".codeyam", "state", "harness-background-tasks.json")
 # An entry stops counting, and is pruned, this long after it started: a
@@ -42,6 +48,10 @@ _STARTED = re.compile(r"running as a background task with task id:\s*([^\s\"'`,;
 _FINISHED = re.compile(r'Task id "([^"]+)" finished')
 _STATUS = re.compile(r"Status:\s*([A-Za-z_]+)")
 _TASK_ID = re.compile(r"[0-9A-Za-z-]+/task-\d+")
+_LOG = re.compile(r"Log:\s*file://(\S+?\.log)")
+# A task log written this recently means the command is still running, whatever
+# a finished row says. codeyam commands heartbeat about every 10 s.
+LOG_QUIET_SECS = 30
 # Where a PostToolUse payload may carry the tool's output (same keys the
 # ask_question translation reads).
 RESULT_KEYS = ("toolResult", "toolOutput", "result", "output", "response")
@@ -72,9 +82,36 @@ def started_ids(texts):
     return [m.rstrip(".") for t in texts for m in _STARTED.findall(t)]
 
 
-def finished_ids(texts):
-    """The task ids a `Task id "<id>" finished` message in `texts` names."""
-    return [m for t in texts for m in _FINISHED.findall(t)]
+def finished_with_logs(texts):
+    """`[(task_id, log_path_or_None)]` for each finished message in `texts`,
+    paired with the nearest `Log: file://…` after it in the same string and
+    before the next finished message."""
+    out = []
+    for t in texts:
+        found = list(_FINISHED.finditer(t))
+        for i, m in enumerate(found):
+            end = found[i + 1].start() if i + 1 < len(found) else len(t)
+            log = _LOG.search(t, m.end(), end)
+            out.append((m.group(1), unquote(log.group(1)) if log else None))
+    return out
+
+
+def still_writing(log_path, now):
+    """True when `log_path` exists and changed in the last LOG_QUIET_SECS."""
+    if not log_path:
+        return False
+    try:
+        return now - os.path.getmtime(log_path) < LOG_QUIET_SECS
+    except OSError:
+        return False
+
+
+def quiet_finished_ids(texts, now):
+    """The finished task ids in `texts` that may close: none of their finished
+    rows points at a log that is still being written."""
+    pairs = finished_with_logs(texts)
+    held = {task_id for task_id, log in pairs if still_writing(log, now)}
+    return [task_id for task_id, _ in pairs if task_id not in held]
 
 
 def _result_texts(payload):
@@ -165,7 +202,7 @@ def _command_of(payload):
     return ""
 
 
-def post_tool_changes(payload, doc, conversation_id):
+def post_tool_changes(payload, doc, conversation_id, now):
     """`(opened, closed, description)` a PostToolUse of `run_command` or
     `manage_task` implies."""
     call = payload.get("toolCall") or {}
@@ -175,12 +212,12 @@ def post_tool_changes(payload, doc, conversation_id):
         opened = started_ids(texts) or started_ids(
             _transcript_after_newest(payload.get("transcriptPath"), "run_command")
         )
-        return opened, finished_ids(texts), _command_of(payload)
+        return opened, quiet_finished_ids(texts, now), _command_of(payload)
     if name == "manage_task":
         if not texts:
             texts = _transcript_after_newest(payload.get("transcriptPath"), "manage_task")
         statuses = [s.upper() for t in texts for s in _STATUS.findall(t)]
-        closed = finished_ids(texts)
+        closed = quiet_finished_ids(texts, now)
         if statuses and statuses[-1] != "RUNNING":
             named = set(_TASK_ID.findall(" ".join(_strings_in(call.get("args")) + texts)))
             closed += [
@@ -204,11 +241,12 @@ def note_event(project_dir, event, payload, write_json):
     now = int(time.time())
     opened, closed, description = [], [], ""
     if event == "PostToolUse":
-        opened, closed, description = post_tool_changes(payload, doc, conversation_id)
+        opened, closed, description = post_tool_changes(payload, doc, conversation_id, now)
     elif event in ("PreInvocation", "Stop") and has_open(doc, conversation_id):
-        closed = finished_ids(
-            s for line in _transcript_lines(payload.get("transcriptPath"))
-            for s in _line_strings(line)
+        closed = quiet_finished_ids(
+            [s for line in _transcript_lines(payload.get("transcriptPath"))
+             for s in _line_strings(line)],
+            now,
         )
     if not exists and not opened:
         return None

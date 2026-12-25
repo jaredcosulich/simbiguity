@@ -16,30 +16,41 @@ fn all_four_presets_build_encode_and_report_readouts() {
     for code in 0..=3 {
         let h = aeolian_new(code);
         assert_ne!(h, 0, "scene code {code} should construct");
+        // Meshes 0..=1 are layered clipmap rings, mesh 2 is saltation ribbons, mesh 3 is optional snow fence.
         let mesh_count = aeolian_mesh_count(h);
         if code == 2 {
-            assert_eq!(mesh_count, 3, "snowfence scene should include fence mesh");
-            assert_eq!(aeolian_texture_count(h), 2);
+            assert_eq!(
+                mesh_count, 4,
+                "snowfence scene should include clipmap (2), ribbon, and fence meshes"
+            );
+            assert_eq!(aeolian_texture_count(h), 5);
         } else {
-            assert_eq!(mesh_count, 2);
-            assert_eq!(aeolian_texture_count(h), 1);
+            assert_eq!(mesh_count, 3);
+            assert_eq!(aeolian_texture_count(h), 4);
         }
-        assert_eq!(aeolian_texture_width(h, 0), DUNE_TEX_SIZE);
-        assert_eq!(aeolian_texture_height(h, 0), DUNE_TEX_SIZE);
-        assert_eq!(aeolian_texture_srgb(h, 0), 1);
-        assert!(!aeolian_texture_pixels_ptr(h, 0).is_null());
+        // Textures 0..=2 are the 4x2 layered terrain atlas; index 3 is the dune shadow texture.
+        assert_eq!(aeolian_texture_width(h, 3), DUNE_TEX_SIZE);
+        assert_eq!(aeolian_texture_height(h, 3), DUNE_TEX_SIZE);
+        assert_eq!(aeolian_texture_srgb(h, 3), 1);
+        assert!(!aeolian_texture_pixels_ptr(h, 3).is_null());
         assert_eq!(
-            aeolian_texture_pixels_len(h, 0) as u32,
+            aeolian_texture_pixels_len(h, 3) as u32,
             DUNE_TEX_SIZE * DUNE_TEX_SIZE * 4
         );
 
-        // Dune heightfield mesh (id 0) has vertices, indices, and UV/tangent surface.
+        // Clipmap center mesh (id 0) has vertices and indices; SnowFence fence mesh (id 3) has surface too.
         assert!(!aeolian_mesh_vertices_ptr(h, 0).is_null());
         assert!(aeolian_mesh_vertices_len(h, 0) > 0);
         assert!(!aeolian_mesh_indices_ptr(h, 0).is_null());
         assert!(aeolian_mesh_indices_len(h, 0) > 0);
-        assert!(!aeolian_mesh_surface_ptr(h, 0).is_null());
-        assert!(aeolian_mesh_surface_len(h, 0) > 0);
+        if code == 2 {
+            assert!(!aeolian_mesh_vertices_ptr(h, 3).is_null());
+            assert!(aeolian_mesh_vertices_len(h, 3) > 0);
+            assert!(!aeolian_mesh_indices_ptr(h, 3).is_null());
+            assert!(aeolian_mesh_indices_len(h, 3) > 0);
+            assert!(!aeolian_mesh_surface_ptr(h, 3).is_null());
+            assert!(aeolian_mesh_surface_len(h, 3) > 0);
+        }
 
         let words = aeolian_encode(h, 640, 480);
         assert!(words > 10, "scene {code} encoded {words} words");
@@ -66,8 +77,9 @@ fn all_four_presets_build_encode_and_report_readouts() {
 fn below_threshold_is_static_and_snow_fence_accumulates_lee_drift() {
     let mut below = AeolianView::new(SceneKind::BelowThreshold).expect("below threshold");
     let fp0 = below.fingerprint();
-    // Ribbon mesh (id 1) is empty below threshold.
-    assert!(below.scene.meshes[1].indices.is_empty());
+    // Ribbon mesh (id 2, after 2 clipmap meshes) is empty below threshold.
+    assert!(below.scene.terrain.is_some());
+    assert!(below.scene.meshes[2].indices.is_empty());
     let before_depths = below.field.sand_depths().to_vec();
     below.advance_hours(12.0);
     assert_eq!(below.field.sand_depths(), before_depths.as_slice());
@@ -76,7 +88,7 @@ fn below_threshold_is_static_and_snow_fence_accumulates_lee_drift() {
 
     let snow = AeolianView::new(SceneKind::SnowFence).expect("snow fence");
     assert_eq!(snow.material_kind, MaterialKind::FreshSnow);
-    assert_eq!(snow.scene.meshes.len(), 3);
+    assert_eq!(snow.scene.meshes.len(), 4);
     let lee_peak = (23..32)
         .map(|ix| snow.field.sand_depth_at(ix as f64 + 0.5, 32.5))
         .fold(0.0_f64, f64::max);

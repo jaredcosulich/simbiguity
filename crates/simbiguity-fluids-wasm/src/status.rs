@@ -5,8 +5,11 @@
 //! violation, the full explanation) waits at
 //! `fluids_last_error_ptr()/fluids_last_error_len()` as UTF-8.
 
+#[cfg(not(target_os = "wasi"))]
 use std::cell::RefCell;
 use std::string::String;
+#[cfg(target_os = "wasi")]
+use std::sync::Mutex;
 
 /// Success.
 pub const OK: i32 = 0;
@@ -15,13 +18,26 @@ pub const ERR_HANDLE: i32 = -1;
 /// The engine refused a parameter; the message says which and why.
 pub const ERR_PARAM: i32 = -2;
 
+#[cfg(not(target_os = "wasi"))]
 thread_local! {
     static LAST_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
+#[cfg(target_os = "wasi")]
+static LAST_ERROR: Mutex<String> = Mutex::new(String::new());
+
 /// Records `message` as the last error and returns `code`.
 pub(crate) fn fail(code: i32, message: String) -> i32 {
+    #[cfg(not(target_os = "wasi"))]
     LAST_ERROR.with(|e| *e.borrow_mut() = message);
+    #[cfg(target_os = "wasi")]
+    {
+        let mut guard = match LAST_ERROR.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        *guard = message;
+    }
     code
 }
 
@@ -40,18 +56,51 @@ pub extern "C" fn fluids_abi_version() -> u32 {
 /// The last error message's address in linear memory.
 #[no_mangle]
 pub extern "C" fn fluids_last_error_ptr() -> *const u8 {
-    LAST_ERROR.with(|e| e.borrow().as_ptr())
+    #[cfg(not(target_os = "wasi"))]
+    {
+        LAST_ERROR.with(|e| e.borrow().as_ptr())
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let guard = match LAST_ERROR.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        guard.as_ptr()
+    }
 }
 
 /// The last error message's length in bytes.
 #[no_mangle]
 pub extern "C" fn fluids_last_error_len() -> u32 {
-    LAST_ERROR.with(|e| e.borrow().len() as u32)
+    #[cfg(not(target_os = "wasi"))]
+    {
+        LAST_ERROR.with(|e| e.borrow().len() as u32)
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let guard = match LAST_ERROR.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        guard.len() as u32
+    }
 }
 
 /// The last error message as a Rust string (for native tests).
 pub fn last_error() -> String {
-    LAST_ERROR.with(|e| e.borrow().clone())
+    #[cfg(not(target_os = "wasi"))]
+    {
+        LAST_ERROR.with(|e| e.borrow().clone())
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let guard = match LAST_ERROR.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        guard.clone()
+    }
 }
 
 #[cfg(test)]

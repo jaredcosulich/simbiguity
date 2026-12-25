@@ -1,6 +1,8 @@
 // worker-gpu-queue.js — worker snapshot unpacking, GPU mesh/texture upload
 // staging queue, and ping-pong texture buffer recycling for `SimWorkerClient`.
 
+import { takeEarlyModule } from "../early-start.js";
+import { canUseThreads } from "./wasm-threads.js";
 import { unpackBufferMap, unpackTypedArray } from "./worker-protocol.js";
 
 /** Unpacks a worker state payload into live TypedArray views + owned buffer list. */
@@ -14,6 +16,7 @@ export function unpackWorkerState(raw) {
       vertices: unpackTypedArray(m.vertices),
       indices: unpackTypedArray(m.indices),
       surface: m.surface ? unpackTypedArray(m.surface) : null,
+      skin: m.skin ? unpackTypedArray(m.skin) : null,
     }));
   }
   let textures = null;
@@ -57,6 +60,36 @@ export function cloneTransferableWasmBytes(wasmBytes, transfer) {
     return copy;
   }
   return null;
+}
+
+/**
+ * Resolves the `wasmUrl`, optional early-compiled `WebAssembly.Module` (skipped
+ * when multithreaded `.mt.wasm` is expected), and transferable `wasmBytes` for
+ * `SimWorkerClient.init`.
+ */
+export async function resolveWorkerInitPayload({
+  wasmUrl,
+  wasmBytes = null,
+  wasmModule = null,
+  threads = false,
+  mtDisabled = false,
+}) {
+  const resolvedUrl = wasmUrl instanceof URL ? wasmUrl.href : (typeof wasmUrl === "string" ? wasmUrl : null);
+  const expectThreaded = Boolean(threads) && canUseThreads({ mtDisabled, isMainThread: false });
+  let resolvedModule = wasmModule;
+  if (!expectThreaded && !resolvedModule && !wasmBytes && resolvedUrl) {
+    const early = takeEarlyModule(resolvedUrl);
+    if (early) {
+      try {
+        resolvedModule = await early;
+      } catch {
+        resolvedModule = null;
+      }
+    }
+  }
+  const transfer = [];
+  const bytesPayload = cloneTransferableWasmBytes(wasmBytes, transfer);
+  return { resolvedUrl, resolvedModule, bytesPayload, transfer };
 }
 
 /**
@@ -107,7 +140,7 @@ export class WorkerGpuAssetQueue {
     if (this.pendingMeshes.size > 0) {
       for (const m of this.pendingMeshes.values()) {
         if (m.vertices && m.vertices.length > 0 && m.indices && m.indices.length > 0) {
-          exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null);
+          exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, null, m.skin ?? null);
           uploaded = true;
         }
       }

@@ -6,7 +6,7 @@ import { boot } from "../../js/boot.js";
 import { makeChart } from "../../js/chart-canvas.js";
 import { loadPlants } from "../../js/engines/plants.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor, prewarmProgram } from "../../js/renderer-select.js";
 import { bindControls, syncControls } from "./controls.js";
 import { createGardenHandlers } from "./handlers.js";
 import { createGardenRenderer } from "./renderer.js";
@@ -17,17 +17,18 @@ import { createWindLoop } from "./wind-loop.js";
 async function main() {
   const canvas = document.getElementById("view");
   const soilCanvas = document.getElementById("soil-view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const plants = await loadPlants(
     new URL("../../pkg/simbiguity_plants_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
-  exec.getProgram(22);
+  prewarmProgram(exec, 22);
   await new Promise((r) => setTimeout(r, 0));
-  exec.getProgram(24);
+  prewarmProgram(exec, 24);
   await new Promise((r) => setTimeout(r, 0));
-  const chart = await makeChart("spectrum-plot");
+  const chart = await makeChart("spectrum-plot", null, { usePickExecutor: true });
   await new Promise((r) => setTimeout(r, 0));
 
   let state = stateFromHash(location.hash);

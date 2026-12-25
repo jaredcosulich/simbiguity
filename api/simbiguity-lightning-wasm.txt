@@ -40,6 +40,7 @@ bolt.rs: struct BoltGeometry :: pub branches: Mesh
 bolt.rs: struct BoltGeometry :: pub halo: Mesh
 bolt.rs: struct BoltGeometry :: pub light_anchors: Vec<Vec3>
 bolt.rs: struct BoltGeometry :: pub segment_count: usize
+bolt.rs: pub fn build_3d_discharge_initial(kind: SceneKind, eta: f64, seed: u64, rod_height: f64) -> Result<(Discharge, usize), LightningError>
 bolt.rs: pub fn build_3d_discharge(kind: SceneKind, eta: f64, seed: u64, rod_height: f64) -> Result<Discharge, LightningError>
 bolt.rs: pub fn build_3d_bolt_geometry(discharge: &Discharge, kind: SceneKind, seed: u64) -> BoltGeometry
 geometry.rs: pub fn valley_elevation(x: f64, z: f64) -> f64
@@ -53,6 +54,10 @@ lib.rs: pub extern "C" fn lightning_abi_version() -> u32
 lib.rs: pub unsafe extern "C" fn lightning_last_error_ptr() -> *const u8
 lib.rs: pub unsafe extern "C" fn lightning_last_error_len() -> usize
 lib.rs: pub unsafe extern "C" fn lightning_new(scene_code: u32, eta: f64, seed: u32, rod_height: f64, sphere_radius: f64, listener_dist: f64) -> u32
+lib.rs: pub unsafe extern "C" fn lightning_new_incremental(scene_code: u32, eta: f64, seed: u32, rod_height: f64, sphere_radius: f64, listener_dist: f64) -> u32
+lib.rs: pub unsafe extern "C" fn lightning_begin_strike(seed: u32) -> u32
+lib.rs: pub unsafe extern "C" fn lightning_step_growth(steps: u32) -> u32
+lib.rs: pub unsafe extern "C" fn lightning_growth_done() -> u32
 lib.rs: pub unsafe extern "C" fn lightning_strike(seed: u32) -> u32
 lib.rs: pub unsafe extern "C" fn lightning_run_batch(count: u32) -> u32
 lib.rs: pub unsafe extern "C" fn lightning_step(steps: u32) -> u32
@@ -75,7 +80,7 @@ lib.rs: pub extern "C" fn lightning_det_replay(scenario: u32, seed: u32, steps: 
 lighting.rs: pub const STORM_CLOUD_BASE_M: f64 = 210.0
 lighting.rs: pub fn plasma_core_color() -> [f32; 3]
 lighting.rs: pub fn flash_envelope(t_s: f64) -> f64
-scene.rs: pub use crate::bolt::{build_3d_bolt_geometry, build_3d_discharge, BoltGeometry, GRID3D_D, GRID3D_H, GRID3D_W}
+scene.rs: pub use crate::bolt::{build_3d_bolt_geometry, build_3d_discharge, build_3d_discharge_initial, BoltGeometry, GRID3D_D, GRID3D_H, GRID3D_W}
 scene.rs: pub use crate::geometry::valley_elevation
 scene.rs: pub use crate::lighting::{flash_envelope, plasma_core_color, STORM_CLOUD_BASE_M}
 scene.rs: pub struct LightningRender
@@ -87,6 +92,7 @@ scene.rs: struct LightningRender :: pub fractal_dim_3d: f64
 scene.rs: struct LightningRender :: pub fractal_r2_3d: f64
 scene.rs: struct LightningRender :: pub cloud_volume: CloudNoiseVolume
 scene.rs: struct LightningRender :: pub cloud_layer: CloudLayer
+scene.rs: struct LightningRender :: pub growth_3d_done: bool
 scene.rs: struct LightningRender :: pub bolt_segment_count: usize
 scene.rs: struct LightningRender :: pub active_flash_lights: usize
 scene.rs: struct LightningRender :: pub flash_time_s: f64
@@ -104,6 +110,8 @@ scene.rs: impl LightningRender :: pub fn set_view_flags(&mut self, ls: &Lightnin
 scene.rs: impl LightningRender :: pub const fn mesh_version(&self) -> u32
 scene.rs: impl LightningRender :: pub const fn texture_version(&self) -> u32
 scene.rs: impl LightningRender :: pub fn encode(&mut self, width: u32, height: u32) -> usize
+scene_growth.rs: impl LightningRender :: pub fn begin_incremental_strike(&mut self, ls: &LightningScene) -> Result<(), LightningError>
+scene_growth.rs: impl LightningRender :: pub fn step_growth_render(&mut self, ls: &LightningScene, steps: u32) -> Result<bool, LightningError>
 scenes.rs: pub enum SceneKind
 scenes.rs: SceneKind :: Storm = 0
 scenes.rs: SceneKind :: Rod = 1
@@ -123,11 +131,16 @@ scenes.rs: struct LightningScene :: pub listener_dist: f64
 scenes.rs: struct LightningScene :: pub total_strikes: u32
 scenes.rs: struct LightningScene :: pub primary_target_hits: u32
 scenes.rs: struct LightningScene :: pub struck_structure_id: f64
+scenes.rs: struct LightningScene :: pub growth_max_steps: usize
+scenes.rs: struct LightningScene :: pub growth_done: bool
 scenes.rs: struct LightningScene :: pub segments_buf: Vec<f64>
 scenes.rs: struct LightningScene :: pub envelope_buf: Vec<f64>
 scenes.rs: struct LightningScene :: pub structures_buf: Vec<f64>
 scenes.rs: struct LightningScene :: pub readouts: [f64; 16]
 scenes.rs: impl LightningScene :: pub fn build(kind: SceneKind, eta: f64, seed: u64, rod_height: f64, sphere_radius: f64, listener_dist: f64) -> Result<Self, LightningError>
+scenes.rs: impl LightningScene :: pub fn build_incremental(kind: SceneKind, eta: f64, seed: u64, rod_height: f64, sphere_radius: f64, listener_dist: f64) -> Result<Self, LightningError>
+scenes.rs: impl LightningScene :: pub fn begin_strike(&mut self, seed: u64) -> Result<(), LightningError>
+scenes.rs: impl LightningScene :: pub fn step_growth(&mut self, steps: u32) -> Result<bool, LightningError>
 scenes.rs: impl LightningScene :: pub fn strike(&mut self, seed: u64) -> Result<(), LightningError>
 scenes.rs: impl LightningScene :: pub fn run_batch(&mut self, count: u32) -> Result<(), LightningError>
 scenes.rs: impl LightningScene :: pub fn grow_steps(&mut self, steps: u32) -> Result<(), LightningError>

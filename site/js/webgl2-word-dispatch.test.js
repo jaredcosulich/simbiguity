@@ -156,6 +156,6 @@ describe("WebGL2 word-stream dispatch and state elision", () => {
     const ok = await runPacedStream(exec, PASS_PROGRAMS, buf, f32, () => true);
     assert.equal(ok, true);
     assert.equal(counts.drawElements, 1);
-    assert.equal(PROGRAMS.length, 30);
+    assert.equal(PROGRAMS.length, 35);
   }));
 });

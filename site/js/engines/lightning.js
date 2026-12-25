@@ -126,6 +126,42 @@ function wrapBridge(bridge) {
       check(wasm.lightning_new(code, eta, seed >>> 0, rodHeight, sphereRadius, listenerDist));
       return snapshot();
     },
+    createSceneIncremental({
+      scene = "storm",
+      eta = 2.0,
+      seed = 42,
+      rodHeight = 18.0,
+      sphereRadius = 45.0,
+      listenerDist = 1029.0,
+    } = {}) {
+      const code = sceneCodeFor(scene);
+      check(
+        wasm.lightning_new_incremental(
+          code,
+          eta,
+          seed >>> 0,
+          rodHeight,
+          sphereRadius,
+          listenerDist,
+        ),
+      );
+      return snapshot();
+    },
+    beginStrike(seed) {
+      check(wasm.lightning_begin_strike(seed >>> 0));
+      return snapshot();
+    },
+    /** Advances warm-started incremental growth by `steps` cells; returns `true` when complete. */
+    stepGrowth(steps = 24) {
+      const rc = wasm.lightning_step_growth(steps >>> 0);
+      check(rc);
+      return rc === 2;
+    },
+    growthDone() {
+      return typeof wasm.lightning_growth_done === "function"
+        ? wasm.lightning_growth_done() !== 0
+        : true;
+    },
     strike(seed) {
       check(wasm.lightning_strike(seed >>> 0));
       return snapshot();
@@ -214,11 +250,26 @@ export function lightningFromExports(exports) {
 
 export async function loadLightning(
   url = new URL("../../pkg/simbiguity_lightning_wasm.wasm", import.meta.url),
+  options = {},
 ) {
-  const bridge = await loadBridge(url, {
-    engine: ENGINE,
-    abiVersion: ABI_VERSION,
-    exports: EXPORTS,
-  });
-  return wrapBridge(bridge);
+  const bridge = await loadBridge(
+    url,
+    {
+      engine: ENGINE,
+      abiVersion: ABI_VERSION,
+      exports: EXPORTS,
+    },
+    {
+      ...options,
+      adapter: options?.worker ? "lightning" : undefined,
+    },
+  );
+  if (bridge.isWorker) {
+    return {
+      isWorker: true,
+      bridge,
+      worker: bridge.client,
+    };
+  }
+  return { ...wrapBridge(bridge), isWorker: false, worker: null };
 }

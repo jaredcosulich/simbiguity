@@ -95,7 +95,7 @@ pub fn scotopic_efficiency(nm: f64) -> f64 {
     let i = (float::floor(x) as usize).min(V_PRIME_5NM.len() - 2);
     let t = x - i as f64;
     let at = |k: isize| {
-        let k = (i as isize + k).clamp(0, last as isize) as usize;
+        let k = (i as isize + k).max(0).min(last as isize) as usize;
         V_PRIME_5NM[k]
     };
     let (p0, p1, p2, p3) = (at(-1), at(0), at(1), at(2));

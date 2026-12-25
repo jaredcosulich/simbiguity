@@ -1,0 +1,17 @@
+[[entry]]
+file = "src/soundscape/tests.rs"
+test = "world_step_cost"
+kind = "RealtimeBudget"
+guards = "single 1/60 s flagship Soundscape::step <= 0.1 ms advisory budget"
+
+[[entry]]
+file = "src/soundscape/tests.rs"
+test = "world_step_ratio_guard"
+kind = "SameRunRatio"
+guards = "600 flagship Soundscape::step ticks interleaved ratio <= 1.25 vs reference_work_loop"
+
+[[entry]]
+file = "src/soundscape/tests.rs"
+test = "bank_build_cost"
+kind = "RealtimeBudget"
+guards = "one-time flagship footstep/clock/rustle bank and IR build <= 40 ms advisory budget"

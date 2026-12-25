@@ -27,16 +27,12 @@ fn hash(x: i64, y: i64) -> f64 {
     (h & 0xFFFF) as f64 / 65_535.0
 }
 
-/// The garden as seen from inside the room looking out through the hole:
-/// linear colour (relative luminance, white paint = 1) at `gx` (0 left to
-/// 1 right) and `gy` (0 bottom to 1 top). A blue sky, hills, a striped
-/// lawn, a tree, a red-roofed shed, a white picket fence and a flower bed:
-/// plenty of fine edges for blur to soften.
-pub fn garden(gx: f64, gy: f64) -> [f64; 3] {
+fn garden_f32(gx: f64, gy: f64) -> [f32; 3] {
     let horizon = 0.45;
+    let in_range = |v: f64, lo: f32, hi: f32| v >= f64::from(lo) && v <= f64::from(hi);
     // The shed: cream walls, a red roof, a window with glazing bars, a door.
-    if (0.6..=0.82).contains(&gx) && (0.32..=0.52).contains(&gy) {
-        if (0.66..=0.72).contains(&gx) && (0.4..=0.47).contains(&gy) {
+    if in_range(gx, 0.6, 0.82) && in_range(gy, 0.32, 0.52) {
+        if in_range(gx, 0.66, 0.72) && in_range(gy, 0.4, 0.47) {
             let bar = float::abs(gx - 0.69) < 0.003 || float::abs(gy - 0.435) < 0.004;
             return if bar {
                 [0.8, 0.8, 0.78]
@@ -44,38 +40,34 @@ pub fn garden(gx: f64, gy: f64) -> [f64; 3] {
                 [0.05, 0.08, 0.14]
             };
         }
-        if (0.75..=0.79).contains(&gx) && gy <= 0.46 {
+        if in_range(gx, 0.75, 0.79) && gy <= 0.46 {
             return [0.05, 0.2, 0.08];
         }
         return [0.75, 0.68, 0.5];
     }
     let roof_half = 0.13 * (0.64 - gy) / 0.12;
-    if (0.52..=0.64).contains(&gy) && float::abs(gx - 0.71) <= roof_half {
+    if in_range(gy, 0.52, 0.64) && float::abs(gx - 0.71) <= roof_half {
         return [0.55, 0.08, 0.05];
     }
     // The tree: a trunk and a round, speckled crown.
     let (dx, dy) = ((gx - 0.25) * 1.5, gy - 0.66);
     if dx * dx + dy * dy < 0.15 * 0.15 {
-        let leaf = hash((gx * 160.0) as i64, (gy * 160.0) as i64);
-        let g = 0.12 + 0.18 * leaf;
-        return [0.04 + 0.05 * leaf, g, 0.03];
+        let leaf = hash((gx * 160.0) as i64, (gy * 160.0) as i64) as f32;
+        return [0.04 + 0.05 * leaf, 0.12 + 0.18 * leaf, 0.03];
     }
-    if float::abs(gx - 0.25) < 0.018 && (0.3..=0.56).contains(&gy) {
+    if float::abs(gx - 0.25) < 0.018 && in_range(gy, 0.3, 0.56) {
         return [0.18, 0.1, 0.05];
     }
     // The picket fence.
-    if (0.22..=0.3).contains(&gy) {
+    if in_range(gy, 0.22, 0.3) {
         let x = gx / 0.025;
-        let picket = x - float::floor(x) < 0.45;
-        let rail = float::abs(gy - 0.25) < 0.006;
-        if picket || rail {
+        if x - float::floor(x) < 0.45 || float::abs(gy - 0.25) < 0.006 {
             return [0.85, 0.85, 0.82];
         }
     }
     // The flower bed: red and yellow flowers on dark earth.
-    if (0.06..=0.18).contains(&gy) {
-        let (cx, cy) = ((gx * 90.0) as i64, (gy * 90.0) as i64);
-        let h = hash(cx, cy);
+    if in_range(gy, 0.06, 0.18) {
+        let h = hash((gx * 90.0) as i64, (gy * 90.0) as i64);
         if h > 0.72 {
             return [0.8, 0.05, 0.04];
         }
@@ -87,7 +79,7 @@ pub fn garden(gx: f64, gy: f64) -> [f64; 3] {
     // Sky and hills.
     let hills = horizon + 0.05 * float::sin(gx * 7.0) + 0.025 * float::sin(gx * 19.0 + 1.0) + 0.02;
     if gy > hills {
-        let t = ((gy - horizon) / (1.0 - horizon)).clamp(0.0, 1.0);
+        let t = ((gy - horizon) / (1.0 - horizon)).clamp(0.0, 1.0) as f32;
         return [0.75 - 0.35 * t, 0.85 - 0.25 * t, 1.0 - 0.05 * t];
     }
     if gy > horizon - 0.06 {
@@ -95,9 +87,21 @@ pub fn garden(gx: f64, gy: f64) -> [f64; 3] {
     }
     // The lawn, with mowing stripes that run away from the eye.
     let s = (gx - 0.5) / (horizon - gy + 0.05);
-    let stripe = float::floor(s * 2.5) as i64 % 2 == 0;
-    let k = if stripe { 1.15 } else { 0.9 };
+    let k: f32 = if float::floor(s * 2.5) as i64 % 2 == 0 {
+        1.15
+    } else {
+        0.9
+    };
     [0.12 * k, 0.32 * k, 0.07 * k]
+}
+
+/// The garden as seen from inside the room looking out through the hole:
+/// linear colour (relative luminance, white paint = 1) at `gx` (0 left to
+/// 1 right) and `gy` (0 bottom to 1 top). A blue sky, hills, a striped
+/// lawn, a tree, a red-roofed shed, a white picket fence and a flower bed:
+/// plenty of fine edges for blur to soften.
+pub fn garden(gx: f64, gy: f64) -> [f64; 3] {
+    garden_f32(gx, gy).map(f64::from)
 }
 
 /// The picture the hole throws, as an sRGB texture. A pinhole sends each
@@ -115,8 +119,13 @@ pub fn picture() -> Texture {
             let u = (f64::from(i) + 0.5) / f64::from(w);
             let (tx, ty) = ((2.0 * u - 1.0) * HALF_WIDTH, (2.0 * v - 1.0) * HALF_HEIGHT);
             let cos = 1.0 / float::sqrt(1.0 + tx * tx + ty * ty);
-            let c = garden(u, 1.0 - v);
-            pixels.extend([srgb8(c[0] * cos), srgb8(c[1] * cos), srgb8(c[2] * cos), 255]);
+            let c = garden_f32(u, 1.0 - v);
+            pixels.extend([
+                srgb8(f64::from(c[0]) * cos),
+                srgb8(f64::from(c[1]) * cos),
+                srgb8(f64::from(c[2]) * cos),
+                255,
+            ]);
         }
     }
     Texture {

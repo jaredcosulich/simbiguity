@@ -32,7 +32,14 @@ import {
   deriveIntervalSamples,
   summarizeSamples,
 } from "./browser-bench/stats.js";
+import { runColdLoadBench } from "./browser-bench/load.js";
 import { runFlagshipWalkBench } from "./browser-bench/walk-runner.js";
+import { runDemoHealthSweep } from "./browser-bench/demo-health.js";
+import { runHealthGallerySweep } from "./browser-bench/health-gallery-runner.js";
+import { runRepeatVisitBench } from "./browser-bench/repeat-visit.js";
+import { runInputLatencyBench } from "./browser-bench/latency.js";
+import { runMtParityBench } from "./browser-bench/mt-parity.js";
+import { runWorldWalkBench } from "./browser-bench/world-walk.js";
 
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -171,10 +178,52 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
   }
 }
 
-export { runFlagshipWalkBench };
+export {
+  runColdLoadBench,
+  runDemoHealthSweep,
+  runFlagshipWalkBench,
+  runHealthGallerySweep,
+  runInputLatencyBench,
+  runMtParityBench,
+  runRepeatVisitBench,
+  runWorldWalkBench,
+};
 
 export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const opts = parseCliArgs(argv);
+  if (opts.mtParity) {
+    return runMtParityBench(opts, rootDir, { loadPlaywright });
+  }
+  if (opts.worldWalk) {
+    return runWorldWalkBench(opts, rootDir, { loadPlaywright });
+  }
+  if (opts.healthGallery) {
+    return runHealthGallerySweep(opts, rootDir, { loadPlaywrightFn: loadPlaywright });
+  }
+  if (opts.latencyDemos.length > 0) {
+    return runInputLatencyBench(opts, rootDir, { loadPlaywright });
+  }
+  if (opts.repeatVisitDemos.length > 0) {
+    return runRepeatVisitBench(opts, rootDir, { loadPlaywright });
+  }
+  if (opts.demoHealth) {
+    return runDemoHealthSweep(
+      {
+        manifest: opts.manifest,
+        out: opts.demoHealthOut,
+        demos: opts.demos,
+        interactionSeconds: opts.interactionSeconds,
+        timeoutMs: opts.timeoutMs,
+        headed: opts.headed,
+        allowSoftware: opts.allowSoftwareWalk,
+      },
+      rootDir,
+      { loadPlaywrightFn: loadPlaywright },
+    );
+  }
+  if (opts.mode === "load") {
+    return runColdLoadBench(opts, rootDir, { loadPlaywright });
+  }
   if (opts.walkSeconds > 0) {
     return runFlagshipWalkBench(opts, rootDir, { loadPlaywright });
   }

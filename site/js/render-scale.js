@@ -78,23 +78,27 @@ export function stepRenderScale({
   scaleLock,
   calm,
   minScale,
+  maxScale = NATIVE_SCALE,
   budgetMs,
   calmFrames,
   recover,
   load,
 }) {
+  const cap = typeof maxScale === "number" && Number.isFinite(maxScale)
+    ? Math.max(minScale, Math.min(NATIVE_SCALE, maxScale))
+    : NATIVE_SCALE;
   if (scaleLock !== null) {
     return { scale: scaleLock, calm: 0 };
   }
   if (load > 0.85 * budgetMs) {
     // Pixel work scales with area: aim the next frame at 70 % of budget.
     const shrink = Math.sqrt((0.7 * budgetMs) / load);
-    return { scale: Math.max(minScale, scale * shrink), calm: 0 };
+    return { scale: Math.min(cap, Math.max(minScale, scale * shrink)), calm: 0 };
   }
   if (load < 0.5 * budgetMs) {
     const nextCalm = calm + 1;
-    const nextScale = nextCalm >= calmFrames ? Math.min(1, scale + recover) : scale;
+    const nextScale = nextCalm >= calmFrames ? Math.min(cap, scale + recover) : Math.min(cap, scale);
     return { scale: nextScale, calm: nextCalm };
   }
-  return { scale, calm: 0 };
+  return { scale: Math.min(cap, scale), calm: 0 };
 }

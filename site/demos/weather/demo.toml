@@ -1,17 +1,29 @@
 title = "Weather through the day"
 order = 140
-crates = ["simbiguity-weather", "simbiguity-physics", "simbiguity-render", "simbiguity-render-wasm"]
+crates = ["simbiguity-weather", "simbiguity-moisture", "simbiguity-plants", "simbiguity-physics", "simbiguity-render", "simbiguity-render-wasm"]
 blurb = """
-the same room with weather outside.
-The new engine [`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of
-cloud, rain, wind, temperature and humidity from one seed (or a script such as \"a storm
-at 9 pm\"), using textbook relations: Kasten–Czeplak cloud dimming, the Magnus dew point,
-the wind-chill index and Gunn–Kinzer raindrop speeds. The renderer wets the outdoor
-stone and runs drops down the glass from the rain rate alone
-([`crates/simbiguity-render/src/rain.rs`](crates/simbiguity-render/src/rain.rs)), and a
-cloth curtain from `simbiguity-physics` billows in the gusts. Needs a browser that can
+the same room with weather outside, now one coupled world where independent engines are
+coupled by a fixed schedule ([`weather_coupling.rs`](crates/simbiguity-render-wasm/src/weather_coupling.rs)).
+[`crates/simbiguity-weather`](crates/simbiguity-weather) runs a day of cloud, rain, wind,
+temperature, humidity and nocturnal dew (`NightSurface`) from one seed or a script
+(including an afternoon shower), using Kasten–Czeplak cloud dimming, the Magnus dew point,
+the wind-chill index and Gunn–Kinzer raindrop speeds. On the same 5-minute day clock,
+`simbiguity-moisture` soaks the sandstone sill during rain and dries it over the following
+hours by the Magnus–Tetens evaporation flux; on the 60 Hz real-time lockstep clock, a
+travelling `simbiguity-plants` wind field bends the garden grass outside the window moments
+before the same gust lifts the `simbiguity-physics` linen curtain. Needs a browser that can
 render into floating-point images.
 """
 manifest_order = 260
-capabilities = ["weather.day.evolution", "weather.derived.formulas", "render.rain.wet", "physics.cloth.wind"]
+capabilities = ["weather.day.evolution", "weather.derived.formulas", "weather.coupled.schedule", "render.rain.wet", "physics.cloth.wind"]
 description = "Cloud, rain, wind and temperature from a seed: the light dims, rain streaks the glass and the curtain billows."
+
+[interaction]
+kind = "orbit"
+
+[realism]
+view_3d = true
+pose = "room"
+hash = ""
+seed = 1
+time = 0.0

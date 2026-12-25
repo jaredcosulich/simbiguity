@@ -31,3 +31,11 @@ simbiguity-core = { path = "../simbiguity-core", version = "0.5.0" }
 simbiguity-colour = { path = "../simbiguity-colour", version = "0.5.0" }
 simbiguity-geometry = { path = "../simbiguity-geometry", version = "0.5.0" }
 simbiguity-render = { path = "../simbiguity-render", version = "0.5.0" }
+
+[dev-dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.5.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out timing budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

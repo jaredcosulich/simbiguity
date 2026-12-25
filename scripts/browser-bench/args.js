@@ -5,6 +5,11 @@ const DEFAULT_OPTIONS = Object.freeze({
   featured: "site/js/home/featured.js",
   out: "site/status/bench.json",
   budget: "site/bench-budget.txt",
+  mode: "bench",
+  latencyMs: 40,
+  latencyDemos: [],
+  latencyTruth: false,
+  latencyOut: "site/status/input-latency.json",
   demos: [],
   frames: 30,
   rounds: 5,
@@ -19,12 +24,63 @@ const DEFAULT_OPTIONS = Object.freeze({
   refIters: 500000,
   walkSeconds: 0,
   walkQuery: "",
+  tour: false,
   report: "site/status/report.json",
   realismFloor: "site/realism-floor.txt",
   scorecardOut: "site/status/flagship-scorecard.json",
   baseline: null,
   headed: false,
   allowSoftwareWalk: false,
+  demoHealth: false,
+  demoHealthOut: "site/status/demo-health.json",
+  worldWalk: false,
+  worldWalkOut: "site/status/world-walk.json",
+  healthGallery: null,
+  gpuMode: "hardware",
+  interactionSeconds: 3,
+  repeatVisitDemos: [],
+  mtParity: null,
+  isolate: false,
+  mtSteps: 200,
+  mtRes: 64,
+});
+
+const PATH_FLAGS = Object.freeze({
+  "--latency-out": "latencyOut",
+  "--manifest": "manifest",
+  "--featured": "featured",
+  "--out": "out",
+  "--budget": "budget",
+  "--report": "report",
+  "--realism-floor": "realismFloor",
+  "--scorecard-out": "scorecardOut",
+  "--baseline": "baseline",
+  "--demo-health-out": "demoHealthOut",
+  "--world-walk-out": "worldWalkOut",
+  "--health-gallery": "healthGallery",
+});
+
+const POSITIVE_INT_FLAGS = Object.freeze({
+  "--frames": "frames",
+  "--rounds": "rounds",
+  "--timeout-ms": "timeoutMs",
+  "--retries": "retries",
+  "--concurrency": "concurrency",
+  "--history-limit": "historyLimit",
+  "--ref-iters": "refIters",
+  "--mt-steps": "mtSteps",
+  "--mt-res": "mtRes",
+});
+
+const BOOLEAN_FLAGS = Object.freeze({
+  "--latency-truth": "latencyTruth",
+  "--no-gate": "noGate",
+  "--headed": "headed",
+  "--allow-software-walk": "allowSoftwareWalk",
+  "--demo-health": "demoHealth",
+  "--isolate": "isolate",
+  "--tour": "tour",
+  "--world-walk": "worldWalk",
 });
 
 function parsePositiveNumber(flag, raw) {
@@ -66,31 +122,62 @@ function parseVariants(raw) {
   return [...new Set(list)];
 }
 
+function parseSlugList(flag, raw, emptyMessage) {
+  if (!raw || !raw.trim()) throw new Error(emptyMessage);
+  const slugs = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  if (slugs.length === 0) throw new Error(emptyMessage);
+  return slugs;
+}
+
+function parseLatencyOption(raw, opts) {
+  if (raw === undefined || !raw.trim()) {
+    throw new Error("--latency requires a non-negative number (ms) or comma-separated demo list");
+  }
+  if (/^-?\d+(?:\.\d+)?$/.test(raw.trim())) {
+    opts.latencyMs = parseNonNegativeNumber("--latency", raw.trim());
+    return;
+  }
+  opts.latencyDemos.push(...parseSlugList("--latency", raw, "--latency needs at least one demo slug"));
+}
+
 /** Parses CLI flags for the browser benchmark runner. */
 export function parseCliArgs(argv) {
   const opts = {
     ...DEFAULT_OPTIONS,
     demos: [],
     variants: [...DEFAULT_OPTIONS.variants],
+    repeatVisitDemos: [],
+    latencyDemos: [],
   };
+  let explicitOut = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (Object.hasOwn(BOOLEAN_FLAGS, arg)) {
+      opts[BOOLEAN_FLAGS[arg]] = true;
+      continue;
+    }
+    if (Object.hasOwn(PATH_FLAGS, arg)) {
+      const value = argv[++i];
+      if (!value) throw new Error(`${arg} needs a path`);
+      opts[PATH_FLAGS[arg]] = value;
+      if (arg === "--out") explicitOut = true;
+      continue;
+    }
+    if (Object.hasOwn(POSITIVE_INT_FLAGS, arg)) {
+      opts[POSITIVE_INT_FLAGS[arg]] = parsePositiveInt(arg, argv[++i]);
+      continue;
+    }
     switch (arg) {
-      case "--manifest":
-        opts.manifest = argv[++i];
-        if (!opts.manifest) throw new Error("--manifest needs a path");
+      case "--mode": {
+        const mode = argv[++i];
+        if (mode !== "bench" && mode !== "load") {
+          throw new Error(`--mode must be bench or load, got ${mode}`);
+        }
+        opts.mode = mode;
         break;
-      case "--featured":
-        opts.featured = argv[++i];
-        if (!opts.featured) throw new Error("--featured needs a path");
-        break;
-      case "--out":
-        opts.out = argv[++i];
-        if (!opts.out) throw new Error("--out needs a path");
-        break;
-      case "--budget":
-        opts.budget = argv[++i];
-        if (!opts.budget) throw new Error("--budget needs a path");
+      }
+      case "--latency":
+        parseLatencyOption(argv[++i], opts);
         break;
       case "--demo": {
         const slug = argv[++i];
@@ -98,26 +185,11 @@ export function parseCliArgs(argv) {
         opts.demos.push(slug.trim());
         break;
       }
-      case "--frames":
-        opts.frames = parsePositiveInt("--frames", argv[++i]);
-        break;
-      case "--rounds":
-        opts.rounds = parsePositiveInt("--rounds", argv[++i]);
+      case "--demos":
+        opts.demos.push(...parseSlugList("--demos", argv[++i], "--demos needs a comma-separated list"));
         break;
       case "--variants":
         opts.variants = parseVariants(argv[++i]);
-        break;
-      case "--timeout-ms":
-        opts.timeoutMs = parsePositiveInt("--timeout-ms", argv[++i]);
-        break;
-      case "--retries":
-        opts.retries = parsePositiveInt("--retries", argv[++i]);
-        break;
-      case "--concurrency":
-        opts.concurrency = parsePositiveInt("--concurrency", argv[++i]);
-        break;
-      case "--no-gate":
-        opts.noGate = true;
         break;
       case "--slow-demo":
         opts.slowDemo = argv[++i];
@@ -126,43 +198,47 @@ export function parseCliArgs(argv) {
       case "--slow-ms":
         opts.slowMs = parseNonNegativeNumber("--slow-ms", argv[++i]);
         break;
-      case "--history-limit":
-        opts.historyLimit = parsePositiveInt("--history-limit", argv[++i]);
-        break;
-      case "--ref-iters":
-        opts.refIters = parsePositiveInt("--ref-iters", argv[++i]);
-        break;
       case "--walk":
         opts.walkSeconds = parsePositiveNumber("--walk", argv[++i]);
         break;
       case "--walk-query":
         opts.walkQuery = argv[++i] ?? "";
         break;
-      case "--report":
-        opts.report = argv[++i];
-        if (!opts.report) throw new Error("--report needs a path");
+      case "--gpu-mode": {
+        const mode = argv[++i];
+        if (mode !== "hardware" && mode !== "webgl-only" && mode !== "software") {
+          throw new Error(`--gpu-mode must be hardware, webgl-only, or software, got ${mode}`);
+        }
+        opts.gpuMode = mode;
         break;
-      case "--realism-floor":
-        opts.realismFloor = argv[++i];
-        if (!opts.realismFloor) throw new Error("--realism-floor needs a path");
+      }
+      case "--interaction-seconds":
+        opts.interactionSeconds = parsePositiveNumber("--interaction-seconds", argv[++i]);
         break;
-      case "--scorecard-out":
-        opts.scorecardOut = argv[++i];
-        if (!opts.scorecardOut) throw new Error("--scorecard-out needs a path");
+      case "--mt-parity": {
+        const slug = argv[++i];
+        if (!slug || !slug.trim()) throw new Error("--mt-parity needs a demo slug");
+        opts.mtParity = slug.trim();
         break;
-      case "--baseline":
-        opts.baseline = argv[++i];
-        if (!opts.baseline) throw new Error("--baseline needs a path");
-        break;
-      case "--headed":
-        opts.headed = true;
-        break;
-      case "--allow-software-walk":
-        opts.allowSoftwareWalk = true;
+      }
+      case "--repeat-visit":
+        opts.repeatVisitDemos.push(
+          ...parseSlugList(
+            "--repeat-visit",
+            argv[++i],
+            "--repeat-visit needs a comma-separated list of demo slugs",
+          ),
+        );
         break;
       default:
         throw new Error(`unknown argument "${arg}"`);
     }
+  }
+  if (opts.mode === "load" && !explicitOut) {
+    opts.out = "target/browser-bench/load.json";
+  }
+  if (opts.mtParity && !explicitOut) {
+    opts.out = null;
   }
   return opts;
 }

@@ -111,10 +111,11 @@
     "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig": {
       "filePath": "crates/simbiguity-lightning/src/dbm/config.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_structured_discharge",
         "crates/simbiguity-lightning/examples/lightning_quickstart.rs::run",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::config",
@@ -700,6 +701,7 @@
         "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::pick_parent_discharge_cell",
         "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::recompute_current_weights",
         "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::relax_after_growth",
+        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::step_growth",
         "crates/simbiguity-lightning/src/dbm/helpers.rs::CELL_DISCHARGE",
         "crates/simbiguity-lightning/src/dbm/helpers.rs::CELL_TARGET",
         "crates/simbiguity-lightning/src/dbm/helpers.rs::cell_to_world",
@@ -769,7 +771,8 @@
     "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::grow_steps": {
       "filePath": "crates/simbiguity-lightning/src/dbm/growth.rs",
       "importedBy": [
-        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge"
+        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge",
+        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::step_growth"
       ],
       "imports": [
         "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::grow_step",
@@ -896,6 +899,20 @@
         "red_black_sor_box",
         "red_black_sor_sweep",
         "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::step_growth": {
+      "filePath": "crates/simbiguity-lightning/src/dbm/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/dbm/growth.rs::Discharge::grow_steps"
+      ],
+      "inherentMethod": true,
+      "name": "Discharge::step_growth",
+      "namedMethods": [
+        "grow_steps"
       ]
     },
     "crates/simbiguity-lightning/src/dbm/helpers.rs::CELL_CLOUD": {
@@ -1040,13 +1057,17 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-lightning-wasm/src/determinism.rs::fingerprint_sim",
         "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_structured_discharge",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::discharge_3d",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",

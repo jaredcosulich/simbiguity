@@ -203,16 +203,71 @@ export function renderRealismComparisons(realism, { imageBase = "" } = {}) {
   return el("div", { class: "realism-comparisons" }, comparisons);
 }
 
+/** Reports whether the URL query/hash explicitly focuses the Realism Board section. */
+export function shouldFocusRealism(search = "", hash = "") {
+  const params = new URLSearchParams(String(search || ""));
+  return params.get("view") === "realism" || hash === "#realism";
+}
+
+export function summarizeRealismBoard(realism) {
+  const total = realism.length;
+  const passing = realism.filter((e) => e.passed).length;
+  const failing = total - passing;
+  const worstFlip = realism.reduce(
+    (max, e) => (Number.isFinite(e.flip) && e.flip > max ? e.flip : max),
+    0,
+  );
+  return { total, passing, failing, worstFlip };
+}
+
+export function renderRealismSummary(realism, { compareHref = "../compare/" } = {}) {
+  const { total, passing, failing, worstFlip } = summarizeRealismBoard(realism);
+  const pillStatus = failing === 0 ? "passing" : "failing";
+  const pillLabel =
+    failing === 0 ? `${passing} / ${total} floors passing` : `${failing} of ${total} floors failing`;
+  return el(
+    "p",
+    { class: "realism-summary count" },
+    renderPill(pillStatus, pillLabel),
+    ` · ${total} 3D demos scored · worst FLIP ${formatFixed(worstFlip, 3)} · `,
+    el("a", { href: compareHref }, "Photo versus render →"),
+  );
+}
+
+const FOCUS_SECTION_ORDERS = [
+  ["focusSpeedRealism", ["header", "speedRealism", "scorecard", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusWasmTour", ["header", "wasmTour", "bench", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "crates", "tests"]],
+  ["focusBenchmarks", ["header", "bench", "wasmTour", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "crates", "tests"]],
+  ["focusValidation", ["header", "validation", "realism", "scorecard", "speedRealism", "inputLatency", "demoHealth", "capabilities", "bench", "wasmTour", "crates", "tests"]],
+  ["focusRealism", ["header", "realism", "scorecard", "speedRealism", "inputLatency", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusDemoHealth", ["header", "demoHealth", "scorecard", "speedRealism", "inputLatency", "realism", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusLatency", ["header", "inputLatency", "scorecard", "speedRealism", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusScorecard", ["header", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+];
+
+const DEFAULT_SECTION_ORDER = [
+  "header", "capabilities", "scorecard", "speedRealism", "inputLatency",
+  "realism", "demoHealth", "validation", "bench", "wasmTour", "crates", "tests",
+];
+
+/** Orders rendered status-page section blocks according to URL focus mode. */
+export function selectStatusSections(sections, focus = {}) {
+  const matched = FOCUS_SECTION_ORDERS.find(([key]) => Boolean(focus[key]));
+  const order = matched ? matched[1] : DEFAULT_SECTION_ORDER;
+  return order.map((key) => sections[key]).filter((section) => section !== undefined);
+}
+
 export function renderRealism(realism, options = {}) {
   if (!Array.isArray(realism) || !realism.length) return [];
 
   const intro = renderSectionIntro(
     "realism",
     "Realism",
-    "Every flagship 3D demo scored against the path-traced reference using FLIP (Andersson et al. 2020), high-frequency detail energy, temporal stability, and automated CG plausibility checks.",
+    "Every 3D demo derived from demo.toml scored against the path-traced reference using FLIP (Andersson et al. 2020), high-frequency detail energy, temporal stability, and automated CG plausibility checks.",
   );
+  const summary = renderRealismSummary(realism);
   const table = renderRealismTable(realism, options);
   const comparisons = renderRealismComparisons(realism, options);
 
-  return comparisons ? [intro, table, comparisons] : [intro, table];
+  return comparisons ? [intro, summary, table, comparisons] : [intro, summary, table];
 }

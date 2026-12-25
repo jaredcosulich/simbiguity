@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { withChromiumLock } from "../browser-bench/chromium-lock.js";
+import { computeSpeckleFraction } from "../browser-bench/walk-metrics.js";
 import { computeFlipRgba, srgbToLinear } from "../shader-parity/flip-metric.js";
 import { loadPlaywright } from "../shader-parity/webgl2-harness.js";
 import { startSiteServer } from "../shader-parity/wgsl-runner.js";
@@ -147,6 +148,45 @@ async function runGiBatchInPage(cfg) {
 async function runFourScenariosInPage(cfg) {
   const { runFourScenariosInBrowser } = await import(`${cfg.origin}/js/wgpu-gi-verify-page.js`);
   return runFourScenariosInBrowser(cfg);
+}
+
+async function runFireflyAndWalkInPage(cfg) {
+  const { runFireflyClampAndWalkCheckInBrowser } = await import(`${cfg.origin}/js/wgpu-gi-verify-walk.js`);
+  return runFireflyClampAndWalkCheckInBrowser(cfg);
+}
+
+/** Runs real GPU firefly clamp, Flagship walking/still per-pass timings, and speckle verification. */
+export async function verifyGiFireflyAndWalk({ repoRoot, width = 320, height = 200 } = {}) {
+  const srv = await startSiteServer(path.join(repoRoot, "site"));
+  try {
+    const run = await runInWebGPUBrowser(
+      runFireflyAndWalkInPage,
+      { origin: srv.origin, width, height },
+      { repoRoot, timeoutMs: 240_000 },
+    );
+    if (!run.available) return { available: false, reason: run.reason };
+    if (!run.value?.ok) {
+      throw new Error(`GI firefly/walk check failed: ${run.value?.error || run.value?.gpuErrors?.join("; ")}`);
+    }
+    const walkRgba = Buffer.from(run.value.walk.rgbaBase64, "base64");
+    const walkSpeckleFraction = computeSpeckleFraction(walkRgba, run.value.walk.width, run.value.walk.height);
+    return {
+      available: true,
+      hasTimestampQuery: run.value.hasTimestampQuery,
+      adapter: run.value.adapter,
+      firefly: run.value.firefly,
+      walk: {
+        width: run.value.walk.width,
+        height: run.value.walk.height,
+        giGpuMs: run.value.walk.giGpuMs,
+        perPassMs: run.value.walk.perPassMs,
+        speckleFraction: walkSpeckleFraction,
+      },
+      still: run.value.still,
+    };
+  } finally {
+    await srv.close();
+  }
 }
 
 /**

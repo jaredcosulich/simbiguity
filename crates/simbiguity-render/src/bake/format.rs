@@ -157,6 +157,26 @@ pub(super) fn encode_baked(baked: &BakedLight) -> Vec<u8> {
     out
 }
 
+#[inline(never)]
+fn decode_rgb9e5_plane(
+    r: &mut Reader<'_>,
+    light_count: usize,
+    width: u32,
+    height: u32,
+) -> Result<Vec<f32>, BakeError> {
+    let count = light_count
+        .checked_mul(width as usize)
+        .and_then(|v| v.checked_mul(height as usize))
+        .ok_or(BakeError::InvalidDimensions)?;
+    let words = read_rle_u32(r, count)?;
+    let mut texels = Vec::with_capacity(count * 4);
+    for w in words {
+        let rgb = decode_rgb9e5(w);
+        texels.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 1.0]);
+    }
+    Ok(texels)
+}
+
 /// Decodes a `.sbbake` byte slice back into a [`BakedLight`].
 pub(super) fn decode_baked(bytes: &[u8]) -> Result<BakedLight, BakeError> {
     let mut r = Reader::new(bytes);
@@ -212,27 +232,8 @@ pub(super) fn decode_baked(bytes: &[u8]) -> Result<BakedLight, BakeError> {
         is_sky_channel.push(sky);
     }
 
-    let lm_count = light_count
-        .checked_mul(lm_width as usize)
-        .and_then(|v| v.checked_mul(lm_height as usize))
-        .ok_or(BakeError::InvalidDimensions)?;
-    let lm_words = read_rle_u32(&mut r, lm_count)?;
-    let mut lightmap_texels = Vec::with_capacity(lm_count * 4);
-    for w in lm_words {
-        let rgb = decode_rgb9e5(w);
-        lightmap_texels.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 1.0]);
-    }
-
-    let refl_count = light_count
-        .checked_mul(refl_width as usize)
-        .and_then(|v| v.checked_mul(refl_height as usize))
-        .ok_or(BakeError::InvalidDimensions)?;
-    let refl_words = read_rle_u32(&mut r, refl_count)?;
-    let mut refl_texels = Vec::with_capacity(refl_count * 4);
-    for w in refl_words {
-        let rgb = decode_rgb9e5(w);
-        refl_texels.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 1.0]);
-    }
+    let lightmap_texels = decode_rgb9e5_plane(&mut r, light_count, lm_width, lm_height)?;
+    let refl_texels = decode_rgb9e5_plane(&mut r, light_count, refl_width, refl_height)?;
 
     let half_h = (vol_height / 2) as usize;
     let vol_w = vol_width as usize;

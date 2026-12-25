@@ -87,10 +87,7 @@ pub(crate) struct PackedStepScratch {
     contig: Vec<ContigPair>,
     scatter: Vec<ScatterPair>,
     tail: Vec<TailLink>,
-    lam_runs: Vec<f64>,
-    lam_contig: Vec<f64>,
-    lam_scatter: Vec<f64>,
-    lam_tail: Vec<f64>,
+    lams: [Vec<f64>; 4],
     cached_key: (usize, u64, u64),
 }
 
@@ -126,10 +123,10 @@ impl PackedStepScratch {
             self.pack_batch(&constraints[start..end], inv_mass, h2, &mut run_lam_len);
         }
 
-        self.lam_runs.resize(run_lam_len, 0.0);
-        self.lam_contig.resize(self.contig.len() * 2, 0.0);
-        self.lam_scatter.resize(self.scatter.len() * 2, 0.0);
-        self.lam_tail.resize(self.tail.len(), 0.0);
+        self.lams[0].resize(run_lam_len, 0.0);
+        self.lams[1].resize(self.contig.len() * 2, 0.0);
+        self.lams[2].resize(self.scatter.len() * 2, 0.0);
+        self.lams[3].resize(self.tail.len(), 0.0);
     }
 
     fn pack_batch(
@@ -269,23 +266,23 @@ impl PackedStepScratch {
     /// Zeros all accumulated XPBD multipliers at the start of a substep.
     #[inline]
     pub(crate) fn reset_lambdas(&mut self) {
-        self.lam_runs.fill(0.0);
-        self.lam_contig.fill(0.0);
-        self.lam_scatter.fill(0.0);
-        self.lam_tail.fill(0.0);
+        for v in &mut self.lams {
+            v.fill(0.0);
+        }
     }
 
     /// Runs one full pass over all packed batches against SoA `(px, py, pz)`.
     pub(crate) fn project_all(&mut self, px: &mut [f64], py: &mut [f64], pz: &mut [f64]) {
+        let [l_runs, l_contig, l_scatter, l_tail] = &mut self.lams;
         for b in &self.batches {
             let rs = &self.runs[b.run_start..b.run_end];
             let cs = &self.contig[b.contig_start..b.contig_end];
-            let lc = &mut self.lam_contig[b.contig_start * 2..b.contig_end * 2];
+            let lc = &mut l_contig[b.contig_start * 2..b.contig_end * 2];
             let ss = &self.scatter[b.scatter_start..b.scatter_end];
-            let ls = &mut self.lam_scatter[b.scatter_start * 2..b.scatter_end * 2];
+            let ls = &mut l_scatter[b.scatter_start * 2..b.scatter_end * 2];
             let ts = &self.tail[b.tail_start..b.tail_end];
-            let lt = &mut self.lam_tail[b.tail_start..b.tail_end];
-            project_runs(b.tension_only, rs, &mut self.lam_runs, px, py, pz);
+            let lt = &mut l_tail[b.tail_start..b.tail_end];
+            project_runs(b.tension_only, rs, l_runs, px, py, pz);
             project_contig(b.tension_only, cs, lc, px, py, pz);
             project_scatter(b.tension_only, ss, ls, px, py, pz);
             project_tail(b.tension_only, ts, lt, px, py, pz);

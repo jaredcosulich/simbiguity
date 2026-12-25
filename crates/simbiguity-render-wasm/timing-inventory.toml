@@ -51,3 +51,27 @@ file = "src/flagship/photo.rs"
 test = "breeze_refit_ms"
 kind = "RealtimeBudget"
 guards = "Flagship curtain-only incremental BVH refit + sparse WGRF pack raw p99 <= 5.0 ms"
+
+[[entry]]
+file = "src/weather_coupling.rs"
+test = "coupled_day_cost_ratio"
+kind = "SameRunRatio"
+guards = "Coupled day-clock outdoors() with SurfaceHistory <= 3.0x plain weather-only day loop"
+
+[[entry]]
+file = "src/weather_coupling.rs"
+test = "coupled_tick_cost_ratio"
+kind = "SameRunRatio"
+guards = "Coupled real-time tick with GardenWind + cloth <= 1.5x cloth-only tick"
+
+[[entry]]
+file = "src/world.rs"
+test = "world_frame_p99"
+kind = "RealtimeBudget"
+guards = "Unified walkable world 1440p raw p99 16.7 ms (60 fps) CPU step+encode budget"
+
+[[entry]]
+file = "src/flagship_scene/mod.rs"
+test = "flagship_wear_bake_cost"
+kind = "RealtimeBudget"
+guards = "Flagship room one-time bake_wear_geometry native release budget <= 60 ms"

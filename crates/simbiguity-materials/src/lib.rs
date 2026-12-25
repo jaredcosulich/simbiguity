@@ -85,12 +85,17 @@ mod catalog_granular;
 mod catalog_layers;
 mod catalog_strength;
 mod catalog_subsurface;
+mod compact;
 pub mod derived;
 mod error;
 mod geology;
 pub mod modifiers;
 
 pub use catalog::{all, find, source, ESTIMATE, SOURCES};
+pub use compact::{
+    catalog_id, catalog_index, catalog_len, find_elastic_mechanics, find_geology, find_optical,
+    OpticalLayers, OpticalMaterial, OpticalPorous, OpticalSubsurface, OpticalTransmission,
+};
 pub use derived::{
     absorption_area, attenuation_coefficients, beverloo_mass_flow_rate, effective_modulus,
     fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force,

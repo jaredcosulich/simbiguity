@@ -21,10 +21,10 @@ use std::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::float::{ln, sin_cos};
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_physics::{Cloth, ClothMaterial, Collider};
-use simbiguity_render::rain::{Pane, RainOnGlass};
-use simbiguity_render::{catalog_material, Finish, Mesh, MeshId, NodeId, Scene};
+use simbiguity_render::rain::RainOnGlass;
+use simbiguity_render::{MeshId, NodeId, Probes, Scene};
 use simbiguity_sky::sun::solar_position_jd;
 use simbiguity_sky::{sunlight, Place, UtcDateTime};
 use simbiguity_weather::{
@@ -35,13 +35,16 @@ use simbiguity_weather::{
 pub use crate::room_heat::RoomModel;
 
 use crate::sun_scene::{
-    apply, sun_room, sun_sky, SunSettings, SunSky, DATES, DAYLIGHT_FACTOR, FACINGS, PLACES,
-    SUNNY_EV100, TURBIDITIES, YEAR,
+    apply, sun_sky, SunSettings, SunSky, DATES, DAYLIGHT_FACTOR, FACINGS, PLACES, SUNNY_EV100,
+    TURBIDITIES, YEAR,
+};
+use crate::weather_coupling::{
+    curtain_wind_from_room_wind, outdoor_wind_in_room_frame, Stage, SurfaceHistory,
 };
 
 /// The skies the page offers: weather wandering from a seed, or one of
-/// three scripts.
-pub const SKIES: [&str; 4] = ["seeded", "clear", "overcast", "storm"];
+/// four scripts (including an afternoon shower that wets the stone and dries).
+pub const SKIES: [&str; 5] = ["seeded", "clear", "overcast", "storm", "shower"];
 
 /// The seed the page starts with. Chosen because its day (London, 21
 /// June) shows the whole range: a bright morning, cloud building through
@@ -113,36 +116,49 @@ impl WeatherSettings {
     }
 }
 
-fn key(hour: f64, cloud: f64, rain: f64, wind: f64, from: f64) -> Keyframe {
-    Keyframe {
-        hour,
-        cloud_cover: cloud,
-        rain_mm_per_h: rain,
-        wind_speed: wind,
-        wind_from_degrees: from,
-    }
-}
-
 /// The weather for `settings`' sky, starting at midnight.
 pub fn weather_sim(settings: WeatherSettings) -> Result<WeatherSim, String> {
+    const CLEAR: &[[f32; 5]] = &[[0.0, 0.05, 0.0, 2.5, 240.0]];
+    const OVERCAST: &[[f32; 5]] = &[[0.0, 1.0, 0.0, 4.0, 240.0]];
+    const STORM: &[[f32; 5]] = &[
+        [0.0, 0.15, 0.0, 2.0, 230.0],
+        [14.0, 0.3, 0.0, 3.0, 240.0],
+        [19.0, 0.7, 0.0, 7.0, 250.0],
+        [21.0, 1.0, 12.0, 14.0, 270.0],
+        [24.0, 1.0, 5.0, 9.0, 280.0],
+    ];
+    const SHOWER: &[[f32; 5]] = &[
+        [0.0, 0.15, 0.0, 2.5, 240.0],
+        [12.5, 0.30, 0.0, 3.0, 240.0],
+        [12.95, 0.72, 0.0, 3.5, 245.0],
+        [13.0, 0.90, 6.0, 4.5, 250.0],
+        [14.0, 0.90, 6.0, 4.5, 250.0],
+        [14.05, 0.72, 0.0, 3.5, 245.0],
+        [15.0, 0.15, 0.0, 2.5, 240.0],
+    ];
+    const SCRIPTS: [&[[f32; 5]]; 4] = [CLEAR, OVERCAST, STORM, SHOWER];
     let c = Climate::TEMPERATE_SPRING;
     let seed = u64::from(settings.seed);
-    let script = match settings.sky {
-        1 => std::vec![key(0.0, 0.05, 0.0, 2.5, 240.0)],
-        2 => std::vec![key(0.0, 1.0, 0.0, 4.0, 240.0)],
-        3 => std::vec![
-            key(0.0, 0.15, 0.0, 2.0, 230.0),
-            key(14.0, 0.3, 0.0, 3.0, 240.0),
-            key(19.0, 0.7, 0.0, 7.0, 250.0),
-            key(21.0, 1.0, 12.0, 14.0, 270.0),
-            key(24.0, 1.0, 5.0, 9.0, 280.0),
-        ],
-        _ => {
-            return WeatherSim::new(seed, c, 0.0)
-                .map_err(|_| String::from("invalid weather settings"))
-        }
-    };
-    WeatherSim::scripted(seed, c, 0.0, script).map_err(|_| String::from("invalid weather settings"))
+    let err = |_: simbiguity_weather::WeatherError| String::from("invalid weather settings");
+    if let Some(rows) = settings
+        .sky
+        .checked_sub(1)
+        .and_then(|i| SCRIPTS.get(i).copied())
+    {
+        let script = rows
+            .iter()
+            .map(|r| Keyframe {
+                hour: f64::from(r[0]),
+                cloud_cover: f64::from(r[1]),
+                rain_mm_per_h: f64::from(r[2]),
+                wind_speed: f64::from(r[3]),
+                wind_from_degrees: f64::from(r[4]),
+            })
+            .collect();
+        WeatherSim::scripted(seed, c, 0.0, script).map_err(err)
+    } else {
+        WeatherSim::new(seed, c, 0.0).map_err(err)
+    }
 }
 
 /// The weather and room at the page's hour, and the light to draw.
@@ -152,6 +168,8 @@ pub struct Outdoors {
     pub weather: Weather,
     /// The room.
     pub room: RoomModel,
+    /// The sill moisture sheet and nocturnal dawn dew history.
+    pub surface: SurfaceHistory,
     /// The sun and sky, with the cloud already applied.
     pub sky: SunSky,
     /// Daylight on level ground outdoors, under the cloud, lux.
@@ -160,11 +178,27 @@ pub struct Outdoors {
     pub clear_lux: f64,
 }
 
-/// Works out the weather and the room for `settings` by running the day
-/// from midnight to the chosen hour, five minutes at a time. The sun's
-/// height from the sky model drives the weather's temperature, and the
-/// weather's cloud dims the sun on the room.
+/// Works out the weather, outdoor surface moisture/dew, and room heat for
+/// `settings` by running the day from midnight to the chosen hour in
+/// [`DAY_STEP_S`] (300 s) steps following [`crate::weather_coupling::DAY_SCHEDULE`].
 pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String> {
+    outdoors_dyn(settings, &mut |_| {})
+}
+
+/// Like [`outdoors`], invoking `on_stage` for every stage in
+/// [`crate::weather_coupling::DAY_SCHEDULE`] on each full day step.
+pub fn outdoors_with_probe(
+    settings: WeatherSettings,
+    mut on_stage: impl FnMut(Stage),
+) -> Result<Outdoors, String> {
+    outdoors_dyn(settings, &mut on_stage)
+}
+
+#[inline(never)]
+fn outdoors_dyn(
+    settings: WeatherSettings,
+    on_stage: &mut dyn FnMut(Stage),
+) -> Result<Outdoors, String> {
     let s = settings.clamped();
     let err = |_: simbiguity_sky::SkyError| String::from("invalid sky settings");
     let (_, lat, lon) = PLACES[s.place];
@@ -177,23 +211,44 @@ pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String> {
         .map_err(err)?;
     let mut sim = weather_sim(s)?;
     let mut room = RoomModel::new();
+    let mut surface = SurfaceHistory::new(sim.state(), s.seed)?;
     let mut t = 0.0;
     loop {
+        let left = (s.hour - t) * 3600.0;
+        let has_step = left > 1e-9;
+
+        if has_step {
+            on_stage(Stage::SkySunHeight);
+        }
         let pos = solar_position_jd(midnight + (t - offset) / 24.0, &place);
         let (sin_el, _) = sin_cos(pos.elevation.to_radians());
+
+        if has_step {
+            on_stage(Stage::WeatherApplySun);
+        }
         sim.apply(WeatherInput::SunHeight(Some(sin_el)));
+
+        if has_step {
+            on_stage(Stage::WeatherReadState);
+        }
         let w = *sim.state();
+        if !has_step {
+            break;
+        }
+
         let beam = sunlight(pos.elevation, TURBIDITIES[1]).map_err(err)?;
         let toward = crate::sun_scene::room_toward(&pos, facing);
         let clear_h = beam.lux * sin_el.max(0.0);
         let (_, diffuse) = split_daylight(clear_h, 0.15 * clear_h, w.cloud_cover);
         let on_glass = beam.lux * (1.0 - w.cloud_cover) * toward.x.max(0.0) + 0.5 * diffuse;
-        let left = (s.hour - t) * 3600.0;
-        if left <= 1e-9 {
-            break;
-        }
         let dt = left.min(DAY_STEP_S);
+
+        surface.step_day_dyn(dt, &w, pos.elevation, on_stage);
+
+        on_stage(Stage::RoomHeatStep);
         room.step(dt, w.temperature_c, on_glass);
+
+        on_stage(Stage::WeatherStep);
         sim.step(Seconds(dt));
         t = sim.hours_since_start_of_day_zero();
     }
@@ -203,6 +258,7 @@ pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String> {
     Ok(Outdoors {
         weather,
         room,
+        surface,
         sky,
         outdoor_lux,
         clear_lux,
@@ -285,33 +341,28 @@ pub fn curtain() -> Result<Cloth, String> {
 /// opening (the room is closed, so little air can flow through it); wind
 /// from behind the house pulls the curtain out a little.
 pub fn room_wind(wind: simbiguity_math::Vec2, facing: f64) -> Vec3 {
-    let (s, c) = sin_cos(facing.to_radians());
-    // Out through the window is (sin f, cos f) in (east, north); the
-    // room's +z, to the right looking out, is (cos f, −sin f).
-    let out = wind.x * s + wind.y * c;
-    let right = wind.x * c - wind.y * s;
-    let x = if out < 0.0 { 0.35 * out } else { 0.1 * out };
-    Vec3::new(x, 0.0, 0.2 * right)
+    let room_outdoor = outdoor_wind_in_room_frame(wind, facing);
+    curtain_wind_from_room_wind(Vec3::new(room_outdoor.x, 0.0, room_outdoor.y))
 }
 
-/// Fabric, sill, stone and outdoor meadow colours.
-const COTTON_TINT: [f32; 3] = [0.25, 0.45, 0.52];
-const MEADOW_TINT: [f32; 3] = [0.20, 0.34, 0.14];
-// Drops on a bright window read as darker lines: each one bends the sky
-// behind it and shows a dimmer, distorted patch of the ground instead.
-
 /// The room and what it adds to the sun demo's: the curtain, the
-/// outdoor stone that rain darkens, the rain on the glass, and an outdoor
-/// meadow/ridge backdrop shown when stepping outside to watch the clouds.
+/// outdoor stone darkened by the surface-weather layer, the garden grass strip,
+/// the rain on the glass, and an outdoor meadow/ridge backdrop shown when
+/// stepping outside to watch the clouds.
 #[derive(Debug, Clone)]
 pub struct WeatherRoom {
     /// The scene.
     pub scene: Scene,
     /// The sky slab outside the window.
     pub sky_node: Option<NodeId>,
+    /// Outdoor stone nodes (sill, paving, garden wall) carrying `MaterialWeather`.
+    pub outdoor_nodes: Vec<NodeId>,
     /// Outdoor terrain nodes (meadow and distant ridges) toggled on for open
     /// sky and cloud-flight views so indoor shadow maps stay room-sized.
     pub landscape_nodes: Vec<NodeId>,
+    /// Daytime irradiance probes parked during night views so midday-baked
+    /// bounce never overexposes a night-adapted camera.
+    pub(crate) day_probes: Option<Probes>,
     /// The curtain cloth.
     pub cloth: Cloth,
     /// The curtain's mesh (both sides).
@@ -320,134 +371,37 @@ pub struct WeatherRoom {
     pub rain: RainOnGlass,
     /// Their mesh.
     pub rain_mesh: MeshId,
-    vertex_buf: Vec<f32>,
-}
-
-fn meadow_grid(cx: f64, y: f64, cz: f64, span: f64, cells: u32) -> Mesh {
-    let verts_per_side = cells + 1;
-    let step = span / f64::from(cells);
-    let half = 0.5 * span;
-    let mut mesh = Mesh::default();
-    for iz in 0..verts_per_side {
-        let z = (cz - half + f64::from(iz) * step) as f32;
-        for ix in 0..verts_per_side {
-            let x = (cx - half + f64::from(ix) * step) as f32;
-            mesh.vertices
-                .extend_from_slice(&[x, y as f32, z, 0.0, 1.0, 0.0]);
-        }
-    }
-    for iz in 0..cells {
-        for ix in 0..cells {
-            let i00 = iz * verts_per_side + ix;
-            let i10 = i00 + 1;
-            let i01 = i00 + verts_per_side;
-            let i11 = i01 + 1;
-            mesh.indices
-                .extend_from_slice(&[i00, i01, i11, i00, i11, i10]);
-        }
-    }
-    mesh
+    pub(crate) vertex_buf: Vec<f32>,
 }
 
 impl WeatherRoom {
-    /// The window room with a curtain, an outdoor sill, paving and a
-    /// garden wall, and room for drops on the glass.
+    /// The furnished sitting room with a framed window, cloth curtain, an
+    /// outdoor sill, paving and garden wall, garden grass strip, and drops on the glass.
     pub fn new(seed: u32) -> Result<WeatherRoom, String> {
-        let (mut scene, sky_node) = sun_room();
-        let slab = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-        let stone = catalog_material("sandstone", Finish::Raw, 0.0, 1).with_roughness(0.85);
-        // The sill outside the window, the paving below it and a low
-        // garden wall, all out in the rain.
-        const OUTDOOR: &[([f32; 3], [f32; 3])] = &[
-            ([2.2, 0.77, 0.0], [0.3, 0.06, 1.6]),
-            ([2.75, -0.03, 0.0], [1.4, 0.06, 4.0]),
-            ([3.2, 0.45, 0.0], [0.25, 0.9, 4.0]),
-        ];
-        for &(c, sz) in OUTDOOR {
-            let id = crate::surface_weather_scenes::add_block(
-                &mut scene,
-                slab,
-                Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
-                Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
-                stone,
-            );
-            scene.mark_outdoor(id);
-        }
-
-        let cloth = curtain()?;
-        let n = cloth.positions.len() as u32;
-        let mut mesh = Mesh::default();
-        for t in &cloth.triangles {
-            mesh.indices.extend_from_slice(t);
-        }
-        for t in &cloth.triangles {
-            mesh.indices
-                .extend_from_slice(&[t[0] + n, t[2] + n, t[1] + n]);
-        }
-        let cloth_mesh = scene.add_mesh(mesh);
-        scene.dynamic_meshes.push(cloth_mesh);
-        scene.add_node(
-            cloth_mesh,
-            Mat4::IDENTITY,
-            catalog_material("cotton", Finish::Raw, 0.0, 2)
-                .with_tint(COTTON_TINT)
-                .with_roughness(0.95),
-        );
-
-        let rain = RainOnGlass::new(
-            Pane {
-                origin: Vec3::new(2.0, 0.8, -0.7),
-                right: Vec3::Z,
-                up: Vec3::Y,
-                width: 1.4,
-                height: 1.2,
-                lift: 0.035,
-            },
-            120,
-            seed,
-        );
-        let rain_mesh = scene.add_mesh(rain.mesh());
-        scene.dynamic_meshes.push(rain_mesh);
-        scene.add_node(
-            rain_mesh,
-            Mat4::IDENTITY,
-            catalog_material("water", Finish::Raw, 0.0, 3)
-                .with_transmission(0.0)
-                .with_tint([0.3, 0.34, 0.38])
-                .with_roughness(0.05)
-                .with_alpha(0.7),
-        );
-
-        // Broad outdoor meadow shown in sky/cloud views so volumetric cloud
-        // shadows sweep visibly across the land. Subdivided into a 32×32 grid
-        // so individual triangles stay well inside GPU/software guard bands
-        // instead of overflowing fixed-point interpolation across a single
-        // 28 km slab. Hidden in room view to keep the room's shadow map tight.
-        let meadow = catalog_material("linen", Finish::Raw, 0.0, 4)
-            .with_tint(MEADOW_TINT)
-            .with_roughness(0.96);
-        let meadow_mesh = scene.add_mesh(meadow_grid(1500.0, -0.1, 0.0, 28_000.0, 32));
-        let meadow_node = scene.add_node(meadow_mesh, Mat4::IDENTITY, meadow);
-        scene.node_mut(meadow_node).visible = false;
-        let landscape_nodes = std::vec![meadow_node];
-
-        let mut room = WeatherRoom {
-            scene,
-            sky_node,
-            landscape_nodes,
-            cloth,
-            cloth_mesh,
-            rain,
-            rain_mesh,
-            vertex_buf: Vec::new(),
-        };
-        room.write_cloth();
-        Ok(room)
+        crate::weather_room_build::build_weather_room(seed)
     }
 
-    /// Lights and wets the room for `out`.
+    /// Lights and wets the room for `out`: outdoor stone wetness and dew come
+    /// from `out.surface.surface_weather`, while `set_rain` carries only the
+    /// live rain rate for glass drops.
     pub fn show(&mut self, out: &Outdoors) {
         apply(&mut self.scene, self.sky_node, &out.sky);
+        if out.outdoor_lux < 200.0 {
+            if self.scene.probes.is_some() {
+                self.day_probes = self.scene.probes.take();
+            }
+        } else if self.scene.probes.is_none() {
+            self.scene.probes = self.day_probes.take();
+        }
+        self.scene.surface_weather = out
+            .surface
+            .surface_weather(0.0, [out.weather.wind.x, out.weather.wind.y]);
+        if let Some(grass) = self.scene.grass.as_mut() {
+            let damp = out.surface.sill_wetness() as f32;
+            grass.material.roughness = 0.58 - 0.36 * damp;
+            grass.material.sheen_color = [0.22 * damp, 0.28 * damp, 0.22 * damp];
+            grass.material.sheen_roughness = 0.35;
+        }
         self.scene.set_rain(out.weather.rain_mm_per_h);
     }
 
@@ -455,6 +409,32 @@ impl WeatherRoom {
     /// `wind` blowing in the room and the rain at `rain_mm_per_h`. `time_s`
     /// is the total real time, which places the drops.
     pub fn tick(&mut self, dt: f64, wind: Vec3, rain_mm_per_h: f64, time_s: f64) {
+        self.tick_dyn(dt, wind, rain_mm_per_h, time_s, &mut |_| {});
+    }
+
+    /// Like [`Self::tick`], notifying `on_stage` for [`Stage::CurtainClothStep`]
+    /// and [`Stage::RainDropsUpdate`].
+    pub fn tick_with_probe(
+        &mut self,
+        dt: f64,
+        wind: Vec3,
+        rain_mm_per_h: f64,
+        time_s: f64,
+        mut on_stage: impl FnMut(Stage),
+    ) {
+        self.tick_dyn(dt, wind, rain_mm_per_h, time_s, &mut on_stage);
+    }
+
+    #[inline(never)]
+    pub(crate) fn tick_dyn(
+        &mut self,
+        dt: f64,
+        wind: Vec3,
+        rain_mm_per_h: f64,
+        time_s: f64,
+        on_stage: &mut dyn FnMut(Stage),
+    ) {
+        on_stage(Stage::CurtainClothStep);
         self.cloth.wind = wind;
         if dt > 0.0 {
             // A failed step (it cannot, for a positive dt) leaves the
@@ -462,13 +442,14 @@ impl WeatherRoom {
             let _ = self.cloth.step(dt, Vec3::new(0.0, -9.81, 0.0));
         }
         self.write_cloth();
+        on_stage(Stage::RainDropsUpdate);
         let drift = (wind.z / 10.0).clamp(-1.0, 1.0);
         if let Some(m) = self.scene.meshes.get_mut(self.rain_mesh.0 as usize) {
             self.rain.update(m, rain_mm_per_h, time_s, drift);
         }
     }
 
-    fn write_cloth(&mut self) {
+    pub(crate) fn write_cloth(&mut self) {
         self.cloth.write_vertices(&mut self.vertex_buf);
         if let Some(m) = self.scene.meshes.get_mut(self.cloth_mesh.0 as usize) {
             m.vertices.clear();
@@ -597,16 +578,17 @@ mod tests {
         assert!(max <= 1.93 + 1e-6);
     }
 
-    /// Rain wets the outdoor stone and leaves the room alone; drops show on
-    /// the glass only while it rains.
+    /// Rain wets the outdoor stone via the surface-weather layer while leaving
+    /// indoor surfaces untouched; drops show on the glass only while it rains.
     #[test]
     fn rain_wets_the_stone_and_streaks_the_glass() {
         let mut room = WeatherRoom::new(1).unwrap();
-        let dry = room.scene.outdoor[0].1;
         let storm = at(3, 21.0);
         room.show(&storm);
-        let (id, _) = room.scene.outdoor[0];
-        assert!(room.scene.node(id).material.color[0] < dry.color[0]);
+        assert!(room.scene.surface_weather.soak > 0.5);
+        for &id in &room.outdoor_nodes {
+            assert!(room.scene.node(id).material.weather.exposure > 0.0);
+        }
         assert!(room.rain.active_drops(storm.weather.rain_mm_per_h) > 10);
         assert_eq!(room.rain.active_drops(0.0), 0);
     }
@@ -657,5 +639,14 @@ mod tests {
         assert_eq!(daylight_through(0.0), 1.0);
         assert!((daylight_through(0.5) - 0.928_95).abs() < 1e-4);
         assert!((daylight_through(1.0) - 0.25).abs() < 1e-9);
+        // Also verify `gusts` produces deterministic finite wind samples for a seed.
+        let mut g1 = gusts(42);
+        let mut g2 = gusts(42);
+        g1.advance(0.1);
+        g2.advance(0.1);
+        let a = g1.factor(0.5);
+        let b = g2.factor(0.5);
+        assert_eq!(a, b);
+        assert!(a.is_finite());
     }
 }

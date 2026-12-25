@@ -55,6 +55,7 @@ struct FsIn {
   @location(3) v_tangent: vec4<f32>,
   @location(4) v_tint: vec4<f32>,
   @location(5) v_uv2: vec2<f32>,
+  @location(6) v_wear: vec4<f32>,
 };
 
 struct FragOut {
@@ -760,24 +761,24 @@ fn sample_fresnel_lut(cosTheta: f32, filmV: f32) -> vec3<f32> {
 }
 
 fn effective_film_v(uv: vec2<f32>, n: vec3<f32>) -> f32 {
-  if (ud.u_film.w < -0.5) {
+  if (u.u_film.w < -0.5) {
     let sz = vec2<f32>(textureDimensions(t_heightMap));
     let ty = (clamp(uv.y, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y;
     return clamp(textureSampleLevel(t_heightMap, s_linear_repeat, vec2<f32>(uv.x, ty), 0.0).r, 0.0, 1.0);
   }
-  var d = ud.u_film.y;
-  if (ud.u_film.w > 0.0) {
+  var d = u.u_film.y;
+  if (u.u_film.w > 0.0) {
     let wave = 0.55 * sin(uv.x * 12.56637 + uv.y * 6.28318)
              + 0.45 * cos(uv.y * 9.42478 - uv.x * 6.28318);
     let drain = 0.5 * (1.0 - clamp(n.y, -1.0, 1.0));
-    d = max(0.0, d + ud.u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
+    d = max(0.0, d + u.u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
   }
-  let maxD = max(ud.u_film.z, 1.0);
+  let maxD = max(u.u_film.z, 1.0);
   return clamp(d / maxD, 0.0, 1.0);
 }
 
 fn eval_fresnel(f0: vec3<f32>, cosTheta: f32, filmV: f32) -> vec3<f32> {
-  if (ud.u_film.x > 0.5) {
+  if (u.u_film.x > 0.5) {
     return sample_fresnel_lut(cosTheta, filmV);
   }
   return schlick_f(f0, cosTheta);
@@ -1628,7 +1629,7 @@ fn fs_main(in: FsIn) -> FragOut {
 
   var n = normalize(in.v_normal);
   let v = normalize(u.u_eye.xyz - in.v_world);
-  if (ud.u_foliage.z > 0.5) {
+  if (u.u_foliage.z > 0.5) {
     if (!in.front_facing) { n = -n; }
   } else if (dot(n, v) < 0.0) {
     n = -n;
@@ -1815,7 +1816,38 @@ fn fs_main(in: FsIn) -> FragOut {
       surfN = normalize(mix(surfN, vec3<f32>(0.0, 1.0, 0.0), puddle * 0.65));
     }
 
-    if (band0.a < 0.98 && band0.b > 0.004) {
+    let overlayCode = floor(band0.a * 255.0 + 0.5);
+    if (overlayCode >= 250.5 && overlayCode <= 254.5) {
+      let ovBand = terrain_bilerp_band(0, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      let ovW = clamp(ovBand.b, 0.0, 1.0);
+      if (overlayCode > 253.5) {
+        let ashN = sd_value_noise2(terrainWorld.xz * 0.55 + vec2<f32>(4.3, 1.9));
+        let sootN = sd_value_noise2(terrainWorld.xz * 1.85 + vec2<f32>(9.1, 6.4));
+        let charcoal = mix(vec3<f32>(0.016, 0.015, 0.014), vec3<f32>(0.055, 0.052, 0.048), ashN * 0.65 + sootN * 0.35);
+        let ashPatch = smoothstep(0.58, 0.88, ashN) * ovW;
+        let charCol = mix(charcoal, vec3<f32>(0.145, 0.140, 0.134), ashPatch * 0.62);
+        surfAlb = mix(surfAlb, charCol, ovW);
+        surfRough = mix(surfRough, 0.94, ovW * 0.85);
+      } else if (overlayCode > 252.5) {
+        let crevN = sd_value_noise2(terrainWorld.xz * 0.42 + vec2<f32>(2.7, 7.3));
+        let ogive = 0.5 + 0.5 * sin(terrainWorld.x * 1.15 + crevN * 3.5);
+        let blueIce = mix(vec3<f32>(0.085, 0.28, 0.52), vec3<f32>(0.24, 0.50, 0.72), 0.55 * crevN + 0.45 * ogive);
+        surfAlb = mix(surfAlb, blueIce, ovW);
+        surfRough = mix(surfRough, mix(0.20, 0.36, crevN), ovW * 0.85);
+        surfN = normalize(surfN + vec3<f32>((ogive - 0.5) * 0.14 * ovW, 0.0, (crevN - 0.5) * 0.14 * ovW));
+      } else if (overlayCode > 251.5) {
+        let poreN = sd_value_noise2(terrainWorld.xz * 0.95 + vec2<f32>(6.2, 3.1));
+        let basalt = mix(vec3<f32>(0.022, 0.022, 0.025), vec3<f32>(0.058, 0.055, 0.052), poreN);
+        surfAlb = mix(surfAlb, basalt, ovW);
+        surfRough = mix(surfRough, mix(0.72, 0.92, poreN), ovW * 0.80);
+      } else {
+        let tintRaw = terrain_bilerp_band(3, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+        let tintAlb = terrain_srgb_to_linear(tintRaw.rgb);
+        let tintRough = clamp(tintRaw.a, 0.14, 0.96);
+        surfAlb = mix(surfAlb, tintAlb, ovW);
+        surfRough = mix(surfRough, tintRough, ovW * 0.75);
+      }
+    } else if (band0.a < 0.98 && band0.b > 0.004) {
       let wCode = band0.b * 255.0;
       if (wCode >= 127.5) {
         let depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);
@@ -1889,7 +1921,7 @@ fn fs_main(in: FsIn) -> FragOut {
     mr = sp.mr;
     surfHeight = sp.height;
   }
-  if (ud.u_foliage.x > 0.0 && texAlpha < ud.u_foliage.x) { discard; }
+  if (u.u_foliage.x > 0.0 && texAlpha < u.u_foliage.x) { discard; }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
   // 4x4 Bayer ordered-dither LOD cross-fade (placed after derivative ops).
@@ -1944,6 +1976,40 @@ fn fs_main(in: FsIn) -> FragOut {
   var metallic = clamp(ud.u_surface.y * mr.b, 0.0, 1.0);
   var transmission = clamp(ud.u_surface.z, 0.0, 1.0);
   var ior = select(1.5, ud.u_surface.w, ud.u_surface.w > 0.0);
+
+  // Lived-in per-vertex wear (crates/simbiguity-render/src/wear.rs):
+  // R = dust cover, G = worn through (edges/scuffs), B = handling smudge, A = tint shift.
+  if (ud.u_wearBare.w > 0.5 && in.v_wear.r + in.v_wear.g + in.v_wear.b + in.v_wear.a > 0.001) {
+    let hSample = clamp(surfHeight, 0.0, 1.0);
+    let wDust = clamp(in.v_wear.r * mix(0.92, 1.08, 1.0 - hSample), 0.0, 1.0);
+    let wWorn = clamp(in.v_wear.g * mix(0.85, 1.15, hSample), 0.0, 1.0);
+    let wSmudge = clamp(in.v_wear.b, 0.0, 1.0);
+    let wTint = clamp(in.v_wear.a, 0.0, 1.0);
+
+    if (wTint > 0.0) {
+      color = mix(color, ud.u_wearTint.rgb, 0.72 * wTint);
+      if (ud.u_wearTint.w > 0.5) {
+        r = mix(r, 0.78, 0.65 * wTint);
+        metallic *= (1.0 - 0.70 * wTint);
+      }
+    }
+    if (wWorn > 0.0) {
+      color = mix(color, ud.u_wearBare.rgb, 0.65 * wWorn);
+      r = mix(r, max(r, 0.82), 0.60 * wWorn);
+      coatStr *= (1.0 - 0.90 * wWorn);
+    }
+    if (wSmudge > 0.0) {
+      r = mix(r, 0.44, 0.70 * wSmudge);
+      coatRough = clamp(coatRough + 0.25 * wSmudge, MIN_ROUGHNESS, 1.0);
+    }
+    if (wDust > 0.0) {
+      color = mix(color, vec3<f32>(0.56, 0.53, 0.47), 0.78 * wDust);
+      r = mix(r, 0.96, 0.85 * wDust);
+      metallic *= (1.0 - 0.85 * wDust);
+      coatStr *= (1.0 - 0.90 * wDust);
+    }
+    a = r * r;
+  }
 
   var snowCov = 0.0;
   var snowGlintStr = u.u_snow.z;
@@ -2092,7 +2158,7 @@ fn fs_main(in: FsIn) -> FragOut {
   var diffF = fv;
   if (baked || probed || useSkyIbl || hasLiveRefl || rtGi) {
     var baseSpec: vec3<f32>;
-    if (ud.u_film.x > 0.5) {
+    if (u.u_film.x > 0.5) {
       baseSpec = select(
         clamp(fv * env_brdf(vec3<f32>(1.0), r, nv), vec3<f32>(0.0), vec3<f32>(1.0)),
         env_brdf_multiscatter(fv, r, nv),
@@ -2131,7 +2197,7 @@ fn fs_main(in: FsIn) -> FragOut {
     } else {
       backIrradiance = vec3<f32>(ambVal);
     }
-    let transTintInd = select(vec3<f32>(1.0), vec3<f32>(1.10, 1.04, 0.78), ud.u_foliage.y > 0.0);
+    let transTintInd = select(vec3<f32>(1.0), vec3<f32>(1.10, 1.04, 0.78), u.u_foliage.y > 0.0);
     diffuseIndirect += clamp(color * transTintInd, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * (1.0 - transmission) * tdInd * backIrradiance * ao / PI;
   }
 
@@ -2179,7 +2245,7 @@ fn fs_main(in: FsIn) -> FragOut {
   }
   let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split || rtSplit);
   let specOcc = specular_occlusion(nv, ao, r);
-  let foliageSpec = select(spec, spec * (0.08 + 0.18 * nv), ud.u_foliage.x > 0.0 || ud.u_foliage.y > 0.0);
+  let foliageSpec = select(spec, spec * (0.08 + 0.18 * nv), u.u_foliage.x > 0.0 || u.u_foliage.y > 0.0);
   let specIndirect = foliageSpec * specOcc * specHoriz * specEnv;
   var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split || rtSplit);
   var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
@@ -2221,9 +2287,6 @@ fn fs_main(in: FsIn) -> FragOut {
     if (lightKind == 5 || lightKind == 6) {
       var atten = range_window(d, s.w) * shadowVis;
       if (atten <= 0.0) { continue; }
-      if (k.w > 0.5) {
-        atten *= sample_ies_profile(k.w, -lCenter, vec3<f32>(0.0, -1.0, 0.0));
-      }
       var halfR: vec3<f32>;
       var halfU: vec3<f32>;
       let twoSided = (lightKind == 5);
@@ -2245,6 +2308,10 @@ fn fs_main(in: FsIn) -> FragOut {
         let uDir = b1 * cos(k.x) + b2 * sin(k.x);
         halfR = rDir * halfW;
         halfU = uDir * max(k.y, 1e-4);
+      }
+      if (k.w > 0.5) {
+        let iesAxis = select(normalize(s.xyz), normalize(cross(halfR, halfU)), lightKind == 6);
+        atten *= sample_ies_profile(k.w, -lCenter, iesAxis);
       }
       let ltc = eval_ltc_quad(in.v_world, n, v, p.xyz, halfR, halfU, c.w * atten, color, f0, r, metallic, transmission, twoSided);
       if (isSss) {
@@ -2285,6 +2352,18 @@ fn fs_main(in: FsIn) -> FragOut {
             eBack *= textureSampleLevel(t_projMap, s_linear_clamp, cuv, 0.0).r;
           }
         }
+        if (u.u_causticMap[3].x > 0.5) {
+          let cu = dot(in.v_world, u.u_causticMap[0].xyz) + u.u_causticMap[0].w;
+          let cv = dot(in.v_world, u.u_causticMap[1].xyz) + u.u_causticMap[1].w;
+          if (cu >= 0.0 && cu <= 1.0 && cv >= 0.0 && cv <= 1.0) {
+            let cRatio = select(
+              textureSampleLevel(t_projMap, s_linear_clamp, vec2<f32>(cu, cv), 0.0).rgb,
+              textureSampleLevel(t_reflProbes, s_linear_clamp, vec2<f32>(cu, cv), 0.0).rgb,
+              u.u_causticMap[3].x > 1.5,
+            );
+            tint *= cRatio;
+          }
+        }
       } else {
         eBack = c.w / d2 * range_window(d, s.w);
         if (lightKind == 3) { tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, in.v_world); }
@@ -2316,14 +2395,14 @@ fn fs_main(in: FsIn) -> FragOut {
       nits += (dLobe * eDiff + sLobe * eSpec) * tint;
       if (transDiffVal > 0.0) {
         let td = clamp(transDiffVal, 0.0, 1.0);
-        let transTint = select(vec3<f32>(1.0), vec3<f32>(1.22, 1.08, 0.42), ud.u_foliage.y > 0.0);
+        let transTint = select(vec3<f32>(1.0), vec3<f32>(1.22, 1.08, 0.42), u.u_foliage.y > 0.0);
         let albedoT = clamp(color * transTint, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * td;
         var backDiff = diffuse_transmission(albedoT, dot(n, l));
-        if (ud.u_foliage.y > 0.0) {
+        if (u.u_foliage.y > 0.0) {
           let backH = normalize(l + n * 0.28);
           let fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
           let backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
-          backDiff += albedoT * (ud.u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+          backDiff += albedoT * (u.u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
         }
         nits += backDiff * eBack * shadowVis * tint;
       }
@@ -2340,7 +2419,10 @@ fn fs_main(in: FsIn) -> FragOut {
   }
 
   let expVal = u_exposure();
-  let glow = color * u_emissive();
+  let emRaw = u_emissive();
+  // Negative u_emissive encodes unexposed luminance (cd/m²) from GPU-driven static segments
+  // so auto-exposure updates via pass-level u_exposure never invalidate recorded bundles.
+  let glow = color * select(emRaw, -emRaw * expVal, emRaw < 0.0);
   let light = nits * expVal + glow;
   var out: FragOut;
   if (isSss) {

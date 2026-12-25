@@ -94,6 +94,7 @@ export function createGardenRenderer({
 
   const rebuild = async () => {
     rebuilding = true;
+    if (doc.body?.dataset) delete doc.body.dataset.ready;
     stopGrow();
     windLoop.stop();
     getSim()?.free();

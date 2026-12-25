@@ -81,6 +81,11 @@ If it fails, tell the user to run `/codeyam-onboard` and stop.
 
 ## Run
 
+**Resuming an audit already under way** (this conversation was resumed
+after an editor restart, or it already ran part of the procedure): run
+`codeyam-editor editor audit-hold acquire` before anything else, so the
+branch reads as held again, then continue from the step you stopped at.
+
 Work through `.claude/skills/codeyam-audit/finalize-procedure.md` top to
 bottom. Then run its final **Reflect & self-improve** step: route durable
 lessons to a `memory/` file and structural gaps to a queued plan against

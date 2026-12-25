@@ -8,25 +8,33 @@ import {
   FLAGSHIP_QUALITY_RUNGS,
   FLAGSHIP_READOUT_COUNT,
   FLAGSHIP_SCANNED_MODELS,
+  FLAGSHIP_TIERS,
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
 import {
   bakeFlagshipProbes,
+  computeRenderPhotoNoise,
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
+  readFlagshipAcousticLayout,
   readFlagshipCommands,
+  readFlagshipMeshWears,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
   readFlagshipTextureBindings,
+  readFlagshipTextureNeeds,
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
   readFlagshipTraceSceneRefit,
   readFlagshipTraceSceneRefitView,
   readFlagshipTraceSceneView,
+  readRenderPhotoMaxSpp,
+  readRenderPhotoNoiseTarget,
+  setFlagshipTextureBudget,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -89,9 +97,36 @@ describe("flagshipReadoutsFromArray", () => {
   // Decodes the 18-slot readout buffer including quality-ladder rung, GI scale/samples, shadow resolution, and probe fallback flag.
   it("decodes extended 18 slot quality ladder telemetry and clamps rung codes", () => {
     assert.equal(FLAGSHIP_QUALITY_READOUT_COUNT, 18);
-    assert.equal(FLAGSHIP_QUALITY_RUNGS.length, 6);
+    assert.deepEqual(FLAGSHIP_QUALITY_RUNGS, [
+      "full",
+      "gi-scale",
+      "gi-samples",
+      "render-scale",
+      "shadows",
+      "probe-gi",
+    ]);
+    const giScale = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 1.0, 35, 42000, 0, 0, 101, 4.25,
+      1, 0.5, 1.0, 2048, 0.0,
+    ]);
+    assert.equal(giScale.qualityRungCode, 1);
+    assert.equal(giScale.qualityRung, "gi-scale");
+
+    const renderScale = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.8, 35, 42000, 0, 0, 101, 4.25,
+      3, 0.5, 0.5, 2048, 0.0,
+    ]);
+    assert.equal(renderScale.qualityRungCode, 3);
+    assert.equal(renderScale.qualityRung, "render-scale");
+
+    const withCurtain = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.8, 35, 42000, 0, 0, 101, 4.25,
+      0, 1.0, 1.0, 2048, 0.0, 0.42,
+    ]);
+    assert.equal(withCurtain.curtainSpeed, 0.42);
+
     const full = flagshipReadoutsFromArray([
-      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.5, 35, 42000, 0, 0, 101, 4.25,
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.75, 35, 42000, 0, 0, 101, 4.25,
       5, 0.5, 0.5, 1024, 1.0,
     ]);
     assert.equal(full.qualityRungCode, 5);
@@ -124,11 +159,14 @@ describe("flagshipClass", () => {
     const f64 = new Float64Array(memory.buffer, 512, FLAGSHIP_READOUT_COUNT);
     f64.set([0, 1.6, 0, 0, 0, 3.8, 0.85, 22, 36000, 2, 0, 202, 2.5]);
 
-    const calls = [];
+    let calls = [];
+    const recordCall = (entry) => {
+      calls = calls.concat([entry]);
+    };
     const exports = {
       memory,
       render_flagship_new: (p, m, s) => {
-        calls.push(["new", p, m, s]);
+        recordCall(["new", p, m, s]);
         return 7;
       },
       render_flagship_mesh_count: () => 1,
@@ -145,35 +183,39 @@ describe("flagshipClass", () => {
       render_flagship_texture_pixels_len: () => 4,
       render_flagship_texture_pixels_ptr: () => 256,
       render_flagship_set_preset: (h, p) => {
-        calls.push(["preset", h, p]);
+        recordCall(["preset", h, p]);
         return 0;
       },
       render_flagship_set_mode: (h, m) => {
-        calls.push(["mode", h, m]);
+        recordCall(["mode", h, m]);
         return 0;
       },
       render_flagship_set_seed: (h, s) => {
-        calls.push(["seed", h, s]);
+        recordCall(["seed", h, s]);
         return 0;
       },
       render_flagship_look: (h, dy, dp) => {
-        calls.push(["look", h, dy, dp]);
+        recordCall(["look", h, dy, dp]);
         return 0;
       },
       render_flagship_step: (h, f, s, dt) => {
-        calls.push(["step", h, f, s, dt]);
+        recordCall(["step", h, f, s, dt]);
         return 0;
       },
       render_flagship_step_exposure: (h, dt) => {
-        calls.push(["stepExposure", h, dt]);
+        recordCall(["stepExposure", h, dt]);
         return 0;
       },
       render_flagship_report_frame_ms: (h, ms) => {
-        calls.push(["ms", h, ms]);
+        recordCall(["ms", h, ms]);
+        return 0;
+      },
+      render_flagship_set_tier: (h, tier) => {
+        recordCall(["tier", h, tier]);
         return 0;
       },
       render_flagship_reset: (h) => {
-        calls.push(["reset", h]);
+        recordCall(["reset", h]);
         return 0;
       },
       render_flagship_encode: () => 2,
@@ -181,7 +223,7 @@ describe("flagshipClass", () => {
       render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
       render_flagship_readouts_ptr: () => 512,
       render_flagship_free: (h) => {
-        calls.push(["free", h]);
+        recordCall(["free", h]);
         return 0;
       },
     };
@@ -200,10 +242,14 @@ describe("flagshipClass", () => {
     v.step(1, 0, 0.016);
     v.stepExposure(0.05);
     v.reportFrameMs(8.5);
+    v.setTier("laptop");
+    v.setTier(FLAGSHIP_TIERS.phone);
     v.reset();
     v.free();
     assert.equal(calls[0][0], "new");
     assert.ok(calls.some(([op, h, dt]) => op === "stepExposure" && h === 7 && dt === 0.05));
+    assert.ok(calls.some(([op, h, t]) => op === "tier" && h === 7 && t === 1));
+    assert.ok(calls.some(([op, h, t]) => op === "tier" && h === 7 && t === 0));
     assert.equal(calls[calls.length - 1][0], "free");
   });
 
@@ -300,6 +346,15 @@ describe("flagshipClass", () => {
     );
     assert.equal(hDirect, 11);
     assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
+    const wearExports = {
+      ...texExports,
+      render_flagship_mesh_wear_len: () => 4,
+      render_flagship_mesh_wear_ptr: () => 0,
+    };
+    const directWears = readFlagshipMeshWears(wearExports, (n) => n, hDirect);
+    assert.equal(directWears.length, 1);
+    assert.equal(directWears[0].id, 0);
+    assert.equal(directWears[0].wear.length, 4);
     assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
     loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
 
@@ -487,5 +542,128 @@ describe("flagshipClass", () => {
       ["bakeProbes", 2],
       ["new", FLAGSHIP_PRESETS.noon, FLAGSHIP_MODES.seeds, 101],
     ]);
+  });
+
+  // Exercises computeRenderPhotoNoise, readRenderPhotoNoiseTarget, and readRenderPhotoMaxSpp directly including fallbacks and invalid buffers.
+  it("computes render photo noise and reads noise target and max spp constants", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    let nextPtr = 512;
+    const freed = [];
+    const exports = {
+      memory,
+      render_mem_alloc: (bytes) => {
+        const ptr = nextPtr;
+        nextPtr += bytes;
+        return ptr;
+      },
+      render_mem_free: (ptr, bytes) => freed.push([ptr, bytes]),
+      render_photo_noise_estimate: (halfPtr, fullPtr, width, height) => {
+        const len = width * height * 3;
+        const half = new Float32Array(memory.buffer, halfPtr, len);
+        const full = new Float32Array(memory.buffer, fullPtr, len);
+        return Math.abs(full[0] - half[0]);
+      },
+      render_photo_noise_target: () => 0.02,
+      render_photo_max_spp: () => 256,
+    };
+
+    const half = new Float32Array(2 * 2 * 3).fill(1.0);
+    const full = new Float32Array(2 * 2 * 3).fill(1.02);
+    const est = computeRenderPhotoNoise(exports, half, full, 2, 2);
+    assert.ok(Math.abs(est - 0.02) < 1e-5);
+    assert.equal(freed.length, 2);
+    assert.equal(computeRenderPhotoNoise({}, half, full, 2, 2), -1);
+    assert.equal(computeRenderPhotoNoise(exports, half, full, 0, 2), -1);
+    assert.equal(readRenderPhotoNoiseTarget(exports), 0.02);
+    assert.equal(readRenderPhotoNoiseTarget({}), 0.02);
+    assert.equal(readRenderPhotoMaxSpp(exports), 256);
+    assert.equal(readRenderPhotoMaxSpp({}), 256);
+  });
+
+  // Exercises readFlagshipTextureNeeds and setFlagshipTextureBudget directly including missing exports and 64-bit byte split.
+  it("reads flagship texture needs and sets 64-bit texture budget", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint32Array(memory.buffer, 256, 3).set([2048, 1024, 512]);
+    let budgetArgs = null;
+    const exports = {
+      memory,
+      render_flagship_texture_needs_len: () => 3,
+      render_flagship_texture_needs_ptr: () => 256,
+      render_flagship_set_texture_budget: (h, lo, hi, mult) => {
+        budgetArgs = [h, lo, hi, mult];
+        return 0;
+      },
+    };
+    const check = (n) => n;
+    assert.deepEqual([...readFlagshipTextureNeeds(exports, check, 7)], [2048, 1024, 512]);
+    assert.deepEqual([...readFlagshipTextureNeeds({}, check, 7)], []);
+    setFlagshipTextureBudget(exports, check, 7, 48 * 1024 * 1024, 4);
+    assert.deepEqual(budgetArgs, [7, 48 * 1024 * 1024, 0, 4]);
+    setFlagshipTextureBudget({}, check, 7, 16 * 1024 * 1024, 16);
+  });
+
+  // Forwards absolute tour camera pose coordinates through render_flagship_set_pose and tolerates missing export.
+  it("forwards absolute pose via Flagship setPose to render_flagship_set_pose", () => {
+    const log = (() => {
+      const rows = [];
+      return { record: (row) => rows.push(row), list: () => rows };
+    })();
+    const Flagship = flagshipClass(
+      {
+        render_flagship_new: () => 5,
+        render_flagship_set_pose: (h, x, y, z, yaw, pitch) => {
+          log.record([h, x, y, z, yaw, pitch]);
+          return 0;
+        },
+      },
+      (n) => {
+        if (n < 0) throw new Error(`status ${n}`);
+        return n;
+      },
+    );
+    const view = new Flagship({ preset: "noon", mode: "room", seed: 101 });
+    view.setPose(-1.35, 1.65, 1.55, -0.68, -0.14);
+    assert.deepEqual(log.list(), [[5, -1.35, 1.65, 1.55, -0.68, -0.14]]);
+
+    const LegacyFlagship = flagshipClass({ render_flagship_new: () => 6 }, (n) => n);
+    const legacy = new LegacyFlagship();
+    assert.doesNotThrow(() => legacy.setPose(0, 1.6, 0, 0, 0));
+  });
+
+  // Exercises readFlagshipAcousticLayout directly, copying f64 words out of WASM memory.
+  it("reads flagship acoustic layout and returns empty when export is absent", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Float64Array(memory.buffer, 512, 6).set([1, 1, 1, 2, 0, 2]);
+    const exports = {
+      memory,
+      render_flagship_acoustic_layout_len: () => 6,
+      render_flagship_acoustic_layout_ptr: () => 512,
+    };
+    const check = (n) => n;
+    assert.deepEqual([...readFlagshipAcousticLayout(exports, check, 7)], [1, 1, 1, 2, 0, 2]);
+    assert.deepEqual([...readFlagshipAcousticLayout({}, check, 7)], []);
+  });
+
+  // Exercises meshWears and setLivedIn across Flagship bridge methods and fallback exports.
+  it("reads per-mesh wear streams and updates lived-in age and use", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint8Array(memory.buffer, 512, 8).set([10, 20, 30, 40, 50, 60, 70, 80]);
+    let livedInCall = null;
+    const exports = {
+      memory,
+      render_flagship_new: () => 5,
+      render_flagship_mesh_count: () => 1,
+      render_flagship_mesh_wear_len: () => 8,
+      render_flagship_mesh_wear_ptr: () => 512,
+      render_flagship_set_lived_in: (h, age, use) => { livedInCall = [h, age, use]; },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const view = new Flagship();
+    const wears = view.meshWears();
+    assert.equal(wears.length, 1);
+    assert.equal(wears[0].id, 0);
+    assert.deepEqual([...wears[0].wear], [10, 20, 30, 40, 50, 60, 70, 80]);
+    view.setLivedIn(85, 0.75);
+    assert.deepEqual(livedInCall, [5, 85, 0.75]);
   });
 });

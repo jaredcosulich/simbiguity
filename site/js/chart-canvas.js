@@ -3,6 +3,7 @@
 // this only sizes the canvas and replays what it is given.
 
 import { renderLabels } from "./plot-labels.js";
+import { pickExecutor } from "./renderer-select.js";
 import { WebGL2Executor } from "./webgl2-executor.js";
 
 // Matches the canvas's pixel size to its plot area. Returns false when the
@@ -18,12 +19,32 @@ export function fitCanvas(canvas, width, height) {
 
 // The plot area with id `id`, its canvas and an executor for it. `create`
 // builds the executor from a WebGL2 context (a stand-in can be passed in tests).
-export async function makeChart(id, create = (gl) => WebGL2Executor.create(gl)) {
+// Preserves `globalThis.__simbiguityLastExecutor` when a primary 3D executor
+// is already active on the page.
+export async function makeChart(id, create = null, options = {}) {
   const plot = document.getElementById(id);
   const canvas = plot.querySelector("canvas");
-  // A held moment is drawn once, so keep the picture after it is shown.
-  const exec = await create(canvas.getContext("webgl2", { preserveDrawingBuffer: true }));
-  return { plot, canvas, exec };
+  const prevLast = typeof globalThis !== "undefined" ? globalThis.__simbiguityLastExecutor : undefined;
+  try {
+    let exec;
+    if (create) {
+      // A held moment is drawn once, so keep the picture after it is shown.
+      exec = await create(canvas.getContext("webgl2", { preserveDrawingBuffer: true }));
+    } else if (options.usePickExecutor) {
+      exec = await pickExecutor(canvas, {
+        expose: false,
+        record: false,
+        webglAttributes: { preserveDrawingBuffer: true },
+      });
+    } else {
+      exec = await WebGL2Executor.create(canvas.getContext("webgl2", { preserveDrawingBuffer: true }));
+    }
+    return { plot, canvas, exec };
+  } finally {
+    if (prevLast && typeof globalThis !== "undefined") {
+      globalThis.__simbiguityLastExecutor = prevLast;
+    }
+  }
 }
 
 // Draws what `build(width, height)` returns ({ meshes, commands, labels })

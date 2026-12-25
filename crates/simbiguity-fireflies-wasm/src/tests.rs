@@ -14,8 +14,8 @@ use simbiguity_rhythms::{FireflyParams, LineOccluder, Swarm};
 
 use crate::foliage::{
     build_conifer_canopy_hi, build_conifer_canopy_lo, build_conifer_trunk, build_grass_instances,
-    build_grass_tuft_mesh, build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H,
-    BREEZE_GRID_W, MEADOW_GRASS_TUFTS,
+    build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H, BREEZE_GRID_W,
+    FIREFLY_BLADES_PER_CLUMP, MEADOW_GRASS_TUFTS,
 };
 use crate::geometry::{build_orb_mesh, build_torch_stake_mesh};
 use crate::glow::{
@@ -467,9 +467,15 @@ fn terrain_and_wall_geometry_helpers() {
 /// conifer LOD meshes, treeline instances, orb sphere, and torch stake geometry.
 #[test]
 fn foliage_and_geometry_primitives() {
-    let tuft = build_grass_tuft_mesh();
-    assert_eq!(tuft.indices.len(), 9);
-    assert_eq!(tuft.vertices.len(), 9 * 6);
+    let clump = simbiguity_render::meadow::build_blade_clump_mesh(FIREFLY_BLADES_PER_CLUMP, 3);
+    assert_eq!(
+        clump.indices.len(),
+        (FIREFLY_BLADES_PER_CLUMP as usize) * 15
+    );
+    assert_eq!(
+        clump.vertices.len(),
+        (FIREFLY_BLADES_PER_CLUMP as usize) * 7 * 6
+    );
 
     let grass = build_grass_instances(500, FIELD_SIZE, 42);
     assert!(!grass.is_empty() && grass.len() <= 500);

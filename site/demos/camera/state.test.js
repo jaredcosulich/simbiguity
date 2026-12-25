@@ -1,34 +1,39 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { gradingCode, PRESETS, hashFromState, presetOf, stateFromHash } from "./state.js";
+import { gradingCode, modeCode, PRESETS, hashFromState, presetOf, stateFromHash } from "./state.js";
 
 describe("stateFromHash", () => {
   // An empty hash is the page's opening view: the room preset at night,
-  // focus 3.1 m, autofocus off, neutral grading, bloom on, float targets assumed.
+  // focus 3.1 m, autofocus off, neutral grading, manual mode, 9 blades,
+  // bloom on, float targets assumed.
   it("defaults to the room at night", () => {
     assert.deepEqual(stateFromHash(""), {
       aperture: 2, shutter: 30, iso: 800, focus: 3.1, autofocus: false,
-      grading: "neutral", daylight: false, bloom: true, noFloat: false,
+      grading: "neutral", mode: "manual", blades: 9, daylight: false, bloom: true, noFloat: false,
     });
   });
 
-  // Every key is read: the dials, focus, autofocus, grading LUT, daylight, no bloom and nofloat.
+  // Every key is read: the dials, focus, autofocus, grading LUT, mode, blades, daylight, no bloom and nofloat.
   it("reads every key of a full hash", () => {
-    assert.deepEqual(stateFromHash("#f=8&t=250&iso=100&focus=1.65&af&grade=daylight&day&nobloom&nofloat"), {
+    assert.deepEqual(stateFromHash("#f=8&t=250&iso=100&focus=1.65&af&grade=daylight&mode=ap&blades=6&day&nobloom&nofloat"), {
       aperture: 8, shutter: 250, iso: 100, focus: 1.65, autofocus: true,
-      grading: "daylight", daylight: true, bloom: false, noFloat: true,
+      grading: "daylight", mode: "aperture-priority", blades: 6, daylight: true, bloom: false, noFloat: true,
     });
   });
 
-  // A dial, focus or grading value the page does not offer falls back or clamps safely.
+  // A dial, focus, grading, mode or blade value the page does not offer falls back or clamps safely.
   it("ignores dial values the page does not offer", () => {
-    const s = stateFromHash("#f=3&t=abc&iso=-5&focus=99&grade=unknown");
+    const s = stateFromHash("#f=3&t=abc&iso=-5&focus=99&grade=unknown&mode=auto&blades=12");
     assert.equal(s.aperture, 2);
     assert.equal(s.shutter, 30);
     assert.equal(s.iso, 800);
     assert.equal(s.focus, 8);
     assert.equal(s.grading, "neutral");
+    assert.equal(s.mode, "manual");
+    assert.equal(s.blades, 9);
+    assert.equal(stateFromHash("#blades=0&mode=aperture-priority").blades, 0);
+    assert.equal(stateFromHash("#blades=0&mode=aperture-priority").mode, "aperture-priority");
   });
 });
 
@@ -41,13 +46,22 @@ describe("hashFromState", () => {
   // Writing a state and reading it back gives the same state: every view
   // is a shareable link.
   it("round trips through the hash", () => {
-    const hash = "#f=8&t=250&iso=100&focus=1.65&af&grade=overcast&day&nobloom&nofloat";
+    const hash = "#f=8&t=250&iso=100&focus=1.65&af&grade=overcast&mode=ap&blades=6&day&nobloom&nofloat";
     assert.equal(hashFromState(stateFromHash(hash)), hash);
   });
 
   // A partial state is filled from the defaults before writing.
   it("fills a partial state from the defaults", () => {
     assert.equal(hashFromState({ daylight: true }), "#day");
+  });
+});
+
+describe("modeCode", () => {
+  // Maps manual and aperture-priority exposure modes to their WASM numeric codes, defaulting to 0.
+  it("maps exposure mode names to numeric codes", () => {
+    assert.equal(modeCode("manual"), 0);
+    assert.equal(modeCode("aperture-priority"), 1);
+    assert.equal(modeCode("unknown"), 0);
   });
 });
 

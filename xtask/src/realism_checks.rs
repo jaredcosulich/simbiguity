@@ -9,6 +9,7 @@ use simbiguity_render::camera::Camera;
 use simbiguity_render::commands::{Command, CommandBuffer};
 use simbiguity_render::scene::{LightSource, Scene, Shading, MAX_LIGHTS};
 use simbiguity_render::shadow::{ARRAY_TARGET, MAX_SHADOWS};
+use simbiguity_render::shadow_pass::casts_shadow;
 use simbiguity_render::{encode_frame, FrameBuf};
 
 use crate::realism_image::RgbImage;
@@ -195,11 +196,30 @@ pub fn lights_without_shadow(
         .filter(|&&idx| !scene.shadows.iter().any(|s| s.light == idx))
         .count();
 
-    let expected_bound = active_indices
-        .len()
-        .min(encoded_lights.max(active_indices.len().min(MAX_LIGHTS)))
-        .min(MAX_SHADOWS);
-    let missing_bound = expected_bound.saturating_sub(bound_shadow_slots.len());
+    // `shadow_pass` intentionally skips allocating shadow maps when a scene has
+    // no shadow-casting meshes or instance sets (e.g. pure clipmap terrain +
+    // emissive overlays). In that case every active light still needs a
+    // `scene.shadows` entry (`missing_config`), without requiring empty passes.
+    let has_shadow_casters = scene.nodes.iter().any(|n| {
+        casts_shadow(n)
+            && scene
+                .meshes
+                .get(n.mesh.0 as usize)
+                .is_some_and(|m| !m.indices.is_empty())
+    }) || scene
+        .instance_sets
+        .iter()
+        .any(|s| s.casts_shadow && !s.transforms.is_empty());
+
+    let missing_bound = if has_shadow_casters {
+        let expected_bound = active_indices
+            .len()
+            .min(encoded_lights.max(active_indices.len().min(MAX_LIGHTS)))
+            .min(MAX_SHADOWS);
+        expected_bound.saturating_sub(bound_shadow_slots.len())
+    } else {
+        0
+    };
 
     missing_config.max(missing_bound)
 }

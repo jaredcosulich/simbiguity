@@ -8,6 +8,47 @@ catalog.rs: pub fn source(key: &str) -> Option<&'static Source>
 catalog.rs: pub fn all() -> &'static [Material]
 catalog.rs: pub fn find(id: &str) -> Result<&'static Material, MaterialError>
 catalog.rs: pub const MATERIALS: &[Material] = &[
+compact.rs: pub struct OpticalTransmission
+compact.rs: struct OpticalTransmission :: pub factor: f64
+compact.rs: struct OpticalTransmission :: pub attenuation_color: [f64; 3]
+compact.rs: struct OpticalTransmission :: pub attenuation_distance: f64
+compact.rs: struct OpticalTransmission :: pub dispersion: Option<f64>
+compact.rs: pub struct OpticalLayers
+compact.rs: struct OpticalLayers :: pub clearcoat: f64
+compact.rs: struct OpticalLayers :: pub clearcoat_roughness: f64
+compact.rs: struct OpticalLayers :: pub sheen_color: [f64; 3]
+compact.rs: struct OpticalLayers :: pub sheen_roughness: f64
+compact.rs: struct OpticalLayers :: pub anisotropy: f64
+compact.rs: struct OpticalLayers :: pub anisotropy_rotation: f64
+compact.rs: pub struct OpticalSubsurface
+compact.rs: struct OpticalSubsurface :: pub mean_free_path: [f64; 3]
+compact.rs: struct OpticalSubsurface :: pub single_scatter_albedo: [f64; 3]
+compact.rs: struct OpticalSubsurface :: pub g: f64
+compact.rs: pub struct OpticalPorous
+compact.rs: struct OpticalPorous :: pub porosity: f64
+compact.rs: struct OpticalPorous :: pub sorptivity: f64
+compact.rs: struct OpticalPorous :: pub saturated_moisture: f64
+compact.rs: pub struct OpticalMaterial
+compact.rs: struct OpticalMaterial :: pub id: &'static str
+compact.rs: struct OpticalMaterial :: pub phase: Phase
+compact.rs: struct OpticalMaterial :: pub metal: bool
+compact.rs: struct OpticalMaterial :: pub has_look: bool
+compact.rs: struct OpticalMaterial :: pub albedo: [f64; 3]
+compact.rs: struct OpticalMaterial :: pub roughness: f64
+compact.rs: struct OpticalMaterial :: pub ior: f64
+compact.rs: struct OpticalMaterial :: pub texture: Option<&'static str>
+compact.rs: struct OpticalMaterial :: pub optical_constants: Option<&'static str>
+compact.rs: struct OpticalMaterial :: pub transmission: Option<OpticalTransmission>
+compact.rs: struct OpticalMaterial :: pub layers: Option<OpticalLayers>
+compact.rs: struct OpticalMaterial :: pub subsurface: Option<OpticalSubsurface>
+compact.rs: struct OpticalMaterial :: pub porous: Option<OpticalPorous>
+compact.rs: impl OpticalMaterial :: pub fn surface(&self, finish: Finish, wetness: f64) -> Result<Surface, MaterialError>
+compact.rs: pub fn find_optical(id: &str) -> Result<OpticalMaterial, MaterialError>
+compact.rs: pub fn find_geology(id: &str) -> Result<(f64, f64), MaterialError>
+compact.rs: pub fn find_elastic_mechanics(id: &str) -> Result<(f64, f64, f64), MaterialError>
+compact.rs: pub const fn catalog_len() -> usize
+compact.rs: pub fn catalog_id(index: usize) -> Option<&'static str>
+compact.rs: pub fn catalog_index(id: &str) -> Option<usize>
 derived.rs: pub fn effective_modulus(e1: f64, nu1: f64, e2: f64, nu2: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn hertz_max_indentation(mass: f64, radius: f64, speed: f64, e_star: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn hertz_contact_time(mass: f64, radius: f64, speed: f64, e_star: f64) -> Result<f64, MaterialError>
@@ -36,6 +77,7 @@ lib.rs: pub mod catalog
 lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
+lib.rs: pub use compact::{catalog_id, catalog_index, catalog_len, find_elastic_mechanics, find_geology, find_optical, OpticalLayers, OpticalMaterial, OpticalPorous, OpticalSubsurface, OpticalTransmission}
 lib.rs: pub use derived::{absorption_area, attenuation_coefficients, beverloo_mass_flow_rate, effective_modulus, fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure, hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time, thermal_diffusivity, transmission_loss_db}
 lib.rs: pub use error::MaterialError
 lib.rs: pub use geology::Geology

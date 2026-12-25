@@ -33,13 +33,14 @@ pub struct BoltGeometry {
     pub segment_count: usize,
 }
 
-/// Builds a 3D `Discharge` driven by `LaplaceGrid3d` for `kind` (`Storm`, `Rod`, or `Eta`).
-pub fn build_3d_discharge(
+/// Builds a step-0 warm-started 3D `Discharge` driven by `LaplaceGrid3d` for
+/// `kind` (`Storm`, `Rod`, or `Eta`) along with its growth step cap.
+pub fn build_3d_discharge_initial(
     kind: SceneKind,
     eta: f64,
     seed: u64,
     rod_height: f64,
-) -> Result<Discharge, LightningError> {
+) -> Result<(Discharge, usize), LightningError> {
     let w = GRID3D_W;
     let h = GRID3D_H;
     let d = GRID3D_D;
@@ -117,9 +118,20 @@ pub fn build_3d_discharge(
     }
     cfg.seed_cells = seeds;
 
-    let mut discharge = Discharge::new(cfg, eta, seed)?;
+    let discharge = Discharge::new(cfg, eta, seed)?;
     let max_steps = if eta < 0.8 { 900 } else { 1500 };
-    discharge.grow_steps(max_steps);
+    Ok((discharge, max_steps))
+}
+
+/// Builds a fully grown 3D `Discharge` driven by `LaplaceGrid3d` for `kind` (`Storm`, `Rod`, or `Eta`).
+pub fn build_3d_discharge(
+    kind: SceneKind,
+    eta: f64,
+    seed: u64,
+    rod_height: f64,
+) -> Result<Discharge, LightningError> {
+    let (mut discharge, max_steps) = build_3d_discharge_initial(kind, eta, seed, rod_height)?;
+    discharge.step_growth(max_steps);
     Ok(discharge)
 }
 
@@ -365,5 +377,31 @@ pub(crate) fn build_lichtenberg_bolt_geometry(
         halo,
         light_anchors,
         segment_count: segments.len(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use simbiguity_core::Simulation;
+
+    use super::{build_3d_discharge, build_3d_discharge_initial};
+    use crate::scenes::SceneKind;
+
+    /// Verifies `build_3d_discharge_initial` starts at step 0 and converges to
+    /// the exact same 3D discharge cells as `build_3d_discharge` when stepped.
+    #[test]
+    fn build_3d_discharge_initial_grows_to_match_full_discharge() {
+        let full = build_3d_discharge(SceneKind::Storm, 2.0, 42, 18.0).expect("full 3d");
+        let (mut inc, max_steps) =
+            build_3d_discharge_initial(SceneKind::Storm, 2.0, 42, 18.0).expect("initial 3d");
+        assert_eq!(inc.state().steps_grown, 0);
+        assert!(max_steps > 0);
+        while !inc.is_contacted() && inc.state().steps_grown < max_steps {
+            let rem = max_steps - inc.state().steps_grown;
+            if inc.step_growth(16.min(rem)) == 0 {
+                break;
+            }
+        }
+        assert_eq!(inc.discharge_cells_3d(), full.discharge_cells_3d());
     }
 }

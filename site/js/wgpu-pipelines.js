@@ -7,6 +7,9 @@ import {
   PASS_UNIFORM_STRIDE_BYTES,
   WGSL_UNIFORMS_PREAMBLE,
 } from "./wgpu-uniforms.js";
+import { VERTEX_LAYOUT_KIND, vertexBuffersForKind } from "./wgpu-vertex-layouts.js";
+
+export { VERTEX_LAYOUT_KIND, vertexBuffersForKind };
 
 /**
  * WGSL vertex/fragment shader file pairs per Rust `Program` id (0..29),
@@ -43,6 +46,11 @@ export const WGSL_PROGRAMS = Object.freeze([
   ["fullscreen_vert.wgsl", "motion_blur.wgsl"],// 27: MotionBlur
   ["mesh_vert.wgsl", "velocity.wgsl"],        // 28: Velocity
   ["instanced_depth_vert.wgsl", "depth.wgsl"],// 29: InstancedDepth
+  ["mesh_skinned_vert.wgsl", "pbr.wgsl"],     // 30: PbrSkinned
+  ["mesh_skinned_vert.wgsl", "depth.wgsl"],   // 31: DepthSkinned
+  ["fullscreen_vert.wgsl", "glare.wgsl"],     // 32: Glare
+  ["fullscreen_vert.wgsl", "air_inject.wgsl"],// 33: AirInject
+  ["fullscreen_vert.wgsl", "air_integrate.wgsl"],// 34: AirIntegrate
 ]);
 
 /** Full-screen program ids drawn via `FullscreenPass`. */
@@ -62,7 +70,7 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "pass",          // 7 composite
   "depth",         // 8 depth
   "pass",          // 9 taa
-  "air",           // 10 air
+  "pass",          // 10 air
   "pass",          // 11 air_apply
   "air",           // 12 motes
   "volume_clouds", // 13 volume
@@ -82,150 +90,12 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "pass",          // 27 motion_blur
   "pass",          // 28 velocity
   "depth",         // 29 instanced_depth
+  "pbr",           // 30 pbr_skinned
+  "depth",         // 31 depth_skinned
+  "pass",          // 32 glare
+  "air",           // 33 air_inject
+  "pass",          // 34 air_integrate
 ]);
-
-/** Vertex buffer layout kind per vertex shader file name. */
-export const VERTEX_LAYOUT_KIND = Object.freeze({
-  "fullscreen_vert.wgsl": "fullscreen",
-  "mesh_vert.wgsl": "mesh",
-  "terrain_vert.wgsl": "pos_norm",
-  "ocean_vert.wgsl": "pos_norm",
-  "instanced_vert.wgsl": "instanced",
-  "instanced_xform_vert.wgsl": "instanced_xform",
-  "grass_vert.wgsl": "instanced_xform",
-  "impostor_vert.wgsl": "impostor",
-  "instanced_depth_vert.wgsl": "instanced_depth",
-});
-
-/** Returns GPUVertexBufferLayout[] for a vertex shader kind. */
-export function vertexBuffersForKind(kind) {
-  switch (kind) {
-    case "fullscreen":
-      return [];
-    case "pos_norm":
-      return [{
-        arrayStride: 24,
-        stepMode: "vertex",
-        attributes: [
-          { shaderLocation: 0, offset: 0, format: "float32x3" },
-          { shaderLocation: 1, offset: 12, format: "float32x3" },
-        ],
-      }];
-    case "mesh":
-      return [
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: "float32x3" },
-            { shaderLocation: 1, offset: 12, format: "float32x3" },
-          ],
-        },
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [
-            { shaderLocation: 3, offset: 0, format: "float32x2" },
-            { shaderLocation: 4, offset: 8, format: "float32x4" },
-          ],
-        },
-        {
-          arrayStride: 8,
-          stepMode: "vertex",
-          attributes: [{ shaderLocation: 8, offset: 0, format: "float32x2" }],
-        },
-      ];
-    case "instanced":
-      return [
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: "float32x3" },
-            { shaderLocation: 1, offset: 12, format: "float32x3" },
-          ],
-        },
-        {
-          arrayStride: 12,
-          stepMode: "instance",
-          attributes: [{ shaderLocation: 2, offset: 0, format: "float32x3" }],
-        },
-      ];
-    case "instanced_xform":
-      return [
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: "float32x3" },
-            { shaderLocation: 1, offset: 12, format: "float32x3" },
-          ],
-        },
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [
-            { shaderLocation: 3, offset: 0, format: "float32x2" },
-            { shaderLocation: 4, offset: 8, format: "float32x4" },
-          ],
-        },
-        {
-          arrayStride: 48,
-          stepMode: "instance",
-          attributes: [
-            { shaderLocation: 5, offset: 0, format: "float32x4" },
-            { shaderLocation: 6, offset: 16, format: "float32x4" },
-            { shaderLocation: 7, offset: 32, format: "float32x4" },
-          ],
-        },
-      ];
-    case "impostor":
-      return [
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }],
-        },
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [{ shaderLocation: 3, offset: 0, format: "float32x2" }],
-        },
-        {
-          arrayStride: 48,
-          stepMode: "instance",
-          attributes: [
-            { shaderLocation: 5, offset: 0, format: "float32x4" },
-            { shaderLocation: 6, offset: 16, format: "float32x4" },
-            { shaderLocation: 7, offset: 32, format: "float32x4" },
-          ],
-        },
-      ];
-    case "instanced_depth":
-      return [
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }],
-        },
-        {
-          arrayStride: 24,
-          stepMode: "vertex",
-          attributes: [{ shaderLocation: 3, offset: 0, format: "float32x2" }],
-        },
-        {
-          arrayStride: 48,
-          stepMode: "instance",
-          attributes: [
-            { shaderLocation: 5, offset: 0, format: "float32x4" },
-            { shaderLocation: 6, offset: 16, format: "float32x4" },
-          ],
-        },
-      ];
-    default:
-      throw new Error(`Unknown vertex layout kind: ${kind}`);
-  }
-}
 
 /** Creates Group 0 and all 7 Group 1 bind-group layouts + matching pipeline layouts. */
 export function createPipelineLayouts(device) {
@@ -292,6 +162,7 @@ export function createPipelineLayouts(device) {
       tex(3, F, "unfilterable-float", "cube"), // t_shadowCube1
       tex(4, F, "unfilterable-float", "cube"), // t_shadowCube2
       tex(5, F, "unfilterable-float", "cube"), // t_shadowCube3
+      tex(6, F, "float", "2d"),                // t_src0 (previous froxel history)
     ],
     volume_clouds: [
       tex(0, F, "float", "3d"),                // t_volume
@@ -414,7 +285,7 @@ export function getOrCreatePipeline(exec, programId, targetSpec, state) {
     throw new CommandBufferError(`unknown program ${programId}`);
   }
   const isShadowPass =
-    (programId === 8 || programId === 29) &&
+    (programId === 8 || programId === 29 || programId === 31) &&
     Boolean(state.boundTarget?.array || state.boundTarget?.cube);
   const effectiveCull = isShadowPass ? 2 : state.cullMode;
   const key = buildPipelineKey(

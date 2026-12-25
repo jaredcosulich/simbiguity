@@ -119,6 +119,12 @@ uintptr_t locomotion_paddock_mesh_indices_len(uintptr_t handle, uint32_t id);
 /* Pointer to mesh `id`'s `u32` triangle indices. */
 const uint32_t* locomotion_paddock_mesh_indices_ptr(uintptr_t handle, uint32_t id);
 
+/* Length in `f32`s of mesh `id`'s GPU skinning buffer (`0` for unskinned meshes). */
+uintptr_t locomotion_paddock_mesh_skin_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s packed GPU skinning buffer (`8` floats per vertex: 4 joints + 4 weights). */
+const float* locomotion_paddock_mesh_skin_ptr(uintptr_t handle, uint32_t id);
+
 /* Length in `f32`s of mesh `id`'s surface buffer. */
 uintptr_t locomotion_paddock_mesh_surface_len(uintptr_t handle, uint32_t id);
 

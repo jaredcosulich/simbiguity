@@ -379,7 +379,7 @@ pub(super) fn shade_indirect_ambient(
         && scene.screen_gi.ao_radius > 0.0
         && (scene.probes.is_none() || scene.sky_ibl.as_ref().is_some_and(|i| i.outdoor))
         && scene.baked_light.is_none();
-    let ao = if ao_enabled {
+    let raw_ao = if ao_enabled {
         sample_screen_ao(
             trace_scene,
             hit.point + hit.geo_normal * (EPSILON * 2.0),
@@ -388,6 +388,22 @@ pub(super) fn shade_indirect_ambient(
         )
     } else {
         1.0
+    };
+    // Grass blades (`Program::Grass` — non-shadow-casting, no alpha cutout,
+    // `td > 0`) use `bladeAo = mix(0.45, 1.0, bladeT)` in `grass.frag` rather
+    // than opaque-hemisphere GTAO, whereas alpha-cutout tree crowns keep full AO.
+    let is_grass_blade = td > 0.0
+        && material.alpha_cutoff <= 0.0
+        && scene.grass.is_some()
+        && !trace_scene
+            .casts_shadow()
+            .get(hit.material)
+            .copied()
+            .unwrap_or(true);
+    let ao = if is_grass_blade {
+        0.45 + 0.55 * raw_ao
+    } else {
+        raw_ao
     };
     let mut diff = [0.0; 3];
     for c in 0..3 {
@@ -401,8 +417,13 @@ pub(super) fn shade_indirect_ambient(
             / PI;
     }
     if td > 0.0 {
-        let (back_irrad, back_ao) =
-            sample_back_irradiance(scene, trace_scene, hit, irrad, ao_enabled, ao);
+        let (back_irrad, raw_back_ao) =
+            sample_back_irradiance(scene, trace_scene, hit, irrad, ao_enabled, raw_ao);
+        let back_ao = if is_grass_blade {
+            0.45 + 0.55 * raw_back_ao
+        } else {
+            raw_back_ao
+        };
         for c in 0..3 {
             diff[c] +=
                 color[c] * (1.0 - metallic) * (1.0 - transmission) * td * back_irrad[c] * back_ao

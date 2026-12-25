@@ -8,6 +8,7 @@ export const DEFAULTS = Object.freeze({
   world: "hills",
   rings: false,
   noFloat: false,
+  air: true,
 });
 
 export const CHOICES = Object.freeze({
@@ -47,6 +48,10 @@ export function stateFromHash(hash) {
     const nf = params.get("nofloat");
     s.noFloat = nf === "1" || nf === "true";
   }
+  if (params.has("air")) {
+    const a = params.get("air");
+    s.air = a !== "0" && a !== "false" && a !== "off";
+  }
   return s;
 }
 
@@ -61,6 +66,7 @@ export function hashFromState(state) {
   if (state.world !== DEFAULTS.world) params.set("world", state.world);
   if (state.rings) params.set("rings", "1");
   if (state.noFloat) params.set("nofloat", "1");
+  if (state.air === false) params.set("air", "0");
   const str = params.toString();
   return str ? `#${str}` : "";
 }

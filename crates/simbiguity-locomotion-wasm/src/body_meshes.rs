@@ -1,454 +1,468 @@
-//! Per-species rigid-segment meshes, sheen-PBR coat/fabric materials, and
-//! scene-graph rig builders for the 3D paddock view.
+//! Procedurally sculpted, anatomically proportioned GPU-skinned organic meshes
+//! and PBR coat/fabric materials for horse, human, dog, and cat rigs in the 3D
+//! paddock view.
+//!
+//! Every creature is built in its canonical COM-local bind pose matching
+//! [`simbiguity_locomotion::Animal::bind_pose_transforms`], with smooth
+//! cross-section lofting and four-bone linear blend skinning weights across
+//! shoulders, hips, knees/hocks, neck, head, and tail.
 
-use simbiguity_locomotion::{BodyPlan, Species};
-use simbiguity_math::float::clamp_f64;
-use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Maps, Material, Mesh, MeshId, NodeId, Scene, TextureId};
+use std::vec;
+use std::vec::Vec;
 
-use crate::paddock_assets::shift_mesh;
+use simbiguity_locomotion::{Animal, BodyPlan, Species};
+use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::{
+    invert_affine_mat4, BonePalette, BonePaletteId, Maps, Material, MeshId, NodeId, Scene,
+    SkinVertex, TextureId,
+};
 
-/// Handles for one leg's rigid-segment scene nodes.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct LegNodes {
-    pub(crate) hip_joint: NodeId,
-    pub(crate) upper: NodeId,
-    pub(crate) knee_joint: NodeId,
-    pub(crate) lower: NodeId,
-    pub(crate) foot: NodeId,
-}
+use crate::quadruped_mesh::build_skinned_quadruped;
+use crate::skin_builder::{LoftRing, SkinnedMeshBuilder};
 
-/// Handles for a human's counter-phase swinging arms.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct ArmNodes {
-    pub(crate) left_shoulder: NodeId,
-    pub(crate) left_upper: NodeId,
-    pub(crate) left_elbow: NodeId,
-    pub(crate) left_lower: NodeId,
-    pub(crate) right_shoulder: NodeId,
-    pub(crate) right_upper: NodeId,
-    pub(crate) right_elbow: NodeId,
-    pub(crate) right_lower: NodeId,
-}
-
-/// Handles for all rigid-segment body nodes and meshes of one animal.
+/// Handles for all GPU-skinned body nodes, bind pose inverses, and bone
+/// palette metadata of one animated animal in the paddock scene.
 pub(crate) struct AnimalRig {
     pub(crate) leg_count: usize,
-    pub(crate) upper_leg_mesh: MeshId,
-    pub(crate) lower_leg_mesh: MeshId,
-    pub(crate) foot_mesh: MeshId,
     pub(crate) upper_leg_len: f64,
     pub(crate) lower_leg_len: f64,
-    pub(crate) legs: [LegNodes; 4],
-    pub(crate) torso: NodeId,
-    pub(crate) chest: Option<NodeId>,
-    pub(crate) croup: Option<NodeId>,
-    pub(crate) neck: NodeId,
-    pub(crate) head: NodeId,
-    pub(crate) muzzle: Option<NodeId>,
-    pub(crate) ear_l: Option<NodeId>,
-    pub(crate) ear_r: Option<NodeId>,
-    pub(crate) mane: Option<NodeId>,
-    pub(crate) tail_upper: Option<NodeId>,
-    pub(crate) tail_lower: Option<NodeId>,
-    pub(crate) arms: Option<ArmNodes>,
-}
-
-/// Builds a `+Y`-aligned capsule whose total pole-to-pole height is **exact**
-/// `total_length` (`y ∈ [-0.5 * total_length, +0.5 * total_length]`), matching
-/// `BodyPlan::upper_leg_m` and `lower_leg_m` to `< 1e-6 m`.
-pub(crate) fn build_exact_capsule(radius: f64, total_length: f64, rings: u32, segs: u32) -> Mesh {
-    let safe_len = total_length.max(1e-3);
-    let r = radius.min(0.45 * safe_len).max(1e-4);
-    let shaft = (safe_len - 2.0 * r).max(0.0);
-    Mesh::capsule(r, shaft, rings, segs)
-}
-
-/// Builds a `+X`-aligned capsule of `total_length` and `radius` (rotated from `+Y`
-/// into `+X` in local mesh coordinates).
-pub(crate) fn build_x_capsule(radius: f64, total_length: f64, rings: u32, segs: u32) -> Mesh {
-    let mut m = build_exact_capsule(radius, total_length, rings, segs);
-    // Rotate +Y -> +X: (x, y, z) -> (y, -x, z).
-    for v in m.vertices.chunks_exact_mut(6) {
-        let (px, py, nx, ny) = (v[0], v[1], v[3], v[4]);
-        v[0] = py;
-        v[1] = -px;
-        v[3] = ny;
-        v[4] = -nx;
-    }
-    if m.has_surface() {
-        for s in m.surface.chunks_exact_mut(6) {
-            let (tx, ty) = (s[2], s[3]);
-            s[2] = ty;
-            s[3] = -tx;
-        }
-    }
-    m
-}
-
-/// Scales every vertex position of `mesh` by `(sx, sy, sz)` and renormalizes normals.
-fn scale_mesh(mesh: &mut Mesh, sx: f64, sy: f64, sz: f64) {
-    let (fx, fy, fz) = (sx as f32, sy as f32, sz as f32);
-    let (ix, iy, iz) = (1.0 / fx, 1.0 / fy, 1.0 / fz);
-    for v in mesh.vertices.chunks_exact_mut(6) {
-        v[0] *= fx;
-        v[1] *= fy;
-        v[2] *= fz;
-        let nx = v[3] * ix;
-        let ny = v[4] * iy;
-        let nz = v[5] * iz;
-        let len = (nx * nx + ny * ny + nz * nz).sqrt().max(1e-6);
-        v[3] = nx / len;
-        v[4] = ny / len;
-        v[5] = nz / len;
-    }
-}
-
-/// Builds a foot/hoof/paw/shoe mesh whose bottom sole sits at **exact** `y = 0.0`
-/// and extends upward into `+Y` to wrap the lower limb cleanly.
-fn build_foot_mesh(species: Species, l0: f64) -> Mesh {
-    let mut m = match species {
-        Species::Horse => {
-            let size = Vec3::new(0.125, 0.095, 0.115);
-            let mut hoof = Mesh::rounded_cuboid(size, 0.024, 3);
-            shift_mesh(&mut hoof, Vec3::new(0.015, 0.5 * size.y, 0.0));
-            hoof
-        }
-        Species::Human => {
-            let size = Vec3::new(0.24, 0.085, 0.10);
-            let mut shoe = Mesh::rounded_cuboid(size, 0.025, 3);
-            shift_mesh(&mut shoe, Vec3::new(0.055, 0.5 * size.y, 0.0));
-            shoe
-        }
-        Species::Dog => {
-            let size = Vec3::new(0.088, 0.048, 0.068);
-            let mut paw = Mesh::rounded_cuboid(size, 0.018, 3);
-            shift_mesh(&mut paw, Vec3::new(0.018, 0.5 * size.y, 0.0));
-            paw
-        }
-        Species::Cat => {
-            let s = l0 / 0.45;
-            let size = Vec3::new(0.075 * s, 0.040 * s, 0.058 * s);
-            let mut paw = Mesh::rounded_cuboid(size, 0.014 * s, 3);
-            shift_mesh(&mut paw, Vec3::new(0.012 * s, 0.5 * size.y, 0.0));
-            paw
-        }
-    };
-    // Snap exact minimum Y vertex to 0.0 so sole height equals node translation.y.
-    let min_y = m.bounds().min.y;
-    if min_y.abs() > 1e-9 {
-        shift_mesh(&mut m, Vec3::new(0.0, -min_y, 0.0));
-    }
-    m
+    pub(crate) palette_id: BonePaletteId,
+    pub(crate) bind_transforms: Vec<Mat4>,
+    pub(crate) inv_bind_transforms: Vec<Mat4>,
+    pub(crate) live_local_transforms: Vec<Mat4>,
+    pub(crate) nodes: Vec<NodeId>,
+    pub(crate) foot_mesh: MeshId,
+    pub(crate) foot_sole_bind_points: [Vec3; 4],
+    pub(crate) foot_bone_indices: [usize; 4],
+    pub(crate) leg_upper_bones: [usize; 4],
+    pub(crate) leg_lower_bones: [usize; 4],
 }
 
 /// Palette of PBR coat, dark-point, hoof/shoe, and accent materials for one species.
-struct SpeciesMaterials {
-    coat: Material,
-    dark: Material,
-    foot: Material,
-    accent: Material,
+pub(crate) struct SpeciesMaterials {
+    pub(crate) coat: Material,
+    pub(crate) dark: Material,
+    pub(crate) foot: Material,
+    pub(crate) accent: Material,
 }
 
 fn species_materials(species: Species, coat_tex: TextureId) -> SpeciesMaterials {
     let maps = Maps {
         albedo: Some(coat_tex),
-        uv_scale: [2.0, 2.0],
+        uv_scale: [2.5, 2.5],
         ..Maps::NONE
     };
     match species {
         Species::Horse => SpeciesMaterials {
-            coat: Material::textured(maps, 0.52, 0.0)
-                .with_tint([0.175, 0.052, 0.018])
-                .with_sheen([0.45, 0.22, 0.11], 0.38),
-            dark: Material::textured(maps, 0.60, 0.0)
-                .with_tint([0.032, 0.022, 0.016])
-                .with_sheen([0.12, 0.09, 0.07], 0.45),
-            foot: Material::textured(maps, 0.30, 0.0).with_tint([0.048, 0.042, 0.038]),
-            accent: Material::textured(maps, 0.62, 0.0)
-                .with_tint([0.105, 0.038, 0.018])
-                .with_sheen([0.28, 0.16, 0.10], 0.46),
+            coat: Material::textured(maps, 0.46, 0.0)
+                .with_tint([0.195, 0.058, 0.020])
+                .with_sheen([0.52, 0.26, 0.13], 0.34),
+            dark: Material::textured(maps, 0.56, 0.0)
+                .with_tint([0.028, 0.020, 0.015])
+                .with_sheen([0.14, 0.10, 0.08], 0.44),
+            foot: Material::textured(maps, 0.28, 0.0).with_tint([0.045, 0.040, 0.036]),
+            accent: Material::textured(maps, 0.58, 0.0)
+                .with_tint([0.115, 0.040, 0.018])
+                .with_sheen([0.30, 0.17, 0.10], 0.44),
         },
         Species::Dog => SpeciesMaterials {
-            coat: Material::textured(maps, 0.64, 0.0)
-                .with_tint([0.38, 0.20, 0.068])
-                .with_sheen([0.66, 0.45, 0.22], 0.48),
-            dark: Material::textured(maps, 0.64, 0.0)
-                .with_tint([0.09, 0.052, 0.028])
-                .with_sheen([0.22, 0.14, 0.09], 0.54),
-            foot: Material::textured(maps, 0.56, 0.0).with_tint([0.10, 0.062, 0.036]),
-            accent: Material::textured(maps, 0.62, 0.0)
-                .with_tint([0.48, 0.30, 0.12])
-                .with_sheen([0.70, 0.52, 0.30], 0.48),
+            coat: Material::textured(maps, 0.62, 0.0)
+                .with_tint([0.40, 0.215, 0.074])
+                .with_sheen([0.68, 0.46, 0.23], 0.46),
+            dark: Material::textured(maps, 0.60, 0.0)
+                .with_tint([0.085, 0.048, 0.026])
+                .with_sheen([0.22, 0.14, 0.09], 0.52),
+            foot: Material::textured(maps, 0.54, 0.0).with_tint([0.11, 0.068, 0.038]),
+            accent: Material::textured(maps, 0.60, 0.0)
+                .with_tint([0.50, 0.32, 0.13])
+                .with_sheen([0.72, 0.54, 0.32], 0.46),
         },
         Species::Cat => SpeciesMaterials {
-            coat: Material::textured(maps, 0.62, 0.0)
-                .with_tint([0.44, 0.19, 0.06])
-                .with_sheen([0.68, 0.42, 0.20], 0.46),
-            dark: Material::textured(maps, 0.64, 0.0)
-                .with_tint([0.16, 0.07, 0.03])
-                .with_sheen([0.32, 0.18, 0.10], 0.50),
-            foot: Material::textured(maps, 0.56, 0.0).with_tint([0.52, 0.38, 0.25]),
-            accent: Material::textured(maps, 0.60, 0.0).with_tint([0.54, 0.36, 0.20]),
+            coat: Material::textured(maps, 0.60, 0.0)
+                .with_tint([0.45, 0.20, 0.065])
+                .with_sheen([0.70, 0.44, 0.21], 0.44),
+            dark: Material::textured(maps, 0.62, 0.0)
+                .with_tint([0.15, 0.065, 0.028])
+                .with_sheen([0.32, 0.18, 0.10], 0.48),
+            foot: Material::textured(maps, 0.54, 0.0).with_tint([0.54, 0.40, 0.26]),
+            accent: Material::textured(maps, 0.58, 0.0).with_tint([0.56, 0.38, 0.22]),
         },
         Species::Human => SpeciesMaterials {
-            coat: Material::textured(maps, 0.70, 0.0)
-                .with_tint([0.055, 0.14, 0.36])
-                .with_sheen([0.26, 0.42, 0.66], 0.52),
-            dark: Material::textured(maps, 0.74, 0.0)
-                .with_tint([0.068, 0.075, 0.095])
-                .with_sheen([0.18, 0.20, 0.26], 0.56),
-            foot: Material::textured(maps, 0.44, 0.0).with_tint([0.48, 0.068, 0.048]),
-            accent: Material::textured(maps, 0.54, 0.0).with_tint([0.48, 0.28, 0.18]),
+            coat: Material::textured(maps, 0.68, 0.0)
+                .with_tint([0.055, 0.15, 0.38])
+                .with_sheen([0.28, 0.44, 0.68], 0.50),
+            dark: Material::textured(maps, 0.72, 0.0)
+                .with_tint([0.068, 0.076, 0.098])
+                .with_sheen([0.18, 0.20, 0.26], 0.54),
+            foot: Material::textured(maps, 0.42, 0.0).with_tint([0.50, 0.072, 0.050]),
+            accent: Material::textured(maps, 0.52, 0.0).with_tint([0.52, 0.31, 0.20]),
         },
     }
 }
 
-/// Builds a unit quaternion rotating `+Y` onto unit direction `dir`.
-pub(crate) fn quat_from_unit_y(dir: Vec3) -> Quat {
-    let d = clamp_f64(dir.y, -1.0, 1.0);
-    if d > 0.999_999_999 {
-        return Quat::IDENTITY;
-    }
-    if d < -0.999_999_999 {
-        return Quat::from_axis_angle(Vec3::Z, core::f64::consts::PI);
-    }
-    let axis = Vec3::Y.cross(dir);
-    Quat::new(1.0 + d, axis.x, axis.y, axis.z).normalize()
-}
-
-/// Computes a rigid transform placing a `+Y`-aligned segment from endpoint `a`
-/// (top, `+0.5 * seg_len`) to endpoint `b` (bottom, `-0.5 * seg_len`).
-pub(crate) fn segment_transform(a: Vec3, b: Vec3) -> Mat4 {
-    let mid = (a + b) * 0.5;
-    let axis = a - b;
-    let rot = match axis.normalize() {
-        Some(dir) => quat_from_unit_y(dir),
-        None => Quat::IDENTITY,
-    };
-    Mat4::translation(mid) * Mat4::rotation(rot)
-}
-
-/// Builds every mesh and scene node for `plan` and adds them to `scene`.
+/// Builds every GPU-skinned mesh, bone palette, and scene node for `animal`
+/// and registers them on `scene`.
 pub(crate) fn build_animal_rig(
     scene: &mut Scene,
-    plan: &BodyPlan,
+    animal: &Animal,
     coat_tex: TextureId,
 ) -> AnimalRig {
-    let l0 = plan.leg_length_m;
+    let plan = *animal.body_plan();
+    let bind_transforms = animal.bind_pose_transforms();
+    let inv_bind_transforms: Vec<Mat4> = bind_transforms.iter().map(invert_affine_mat4).collect();
+    let live_local_transforms = bind_transforms.clone();
+    let palette_id = scene.add_bone_palette(BonePalette::identity(bind_transforms.len()));
     let mats = species_materials(plan.species, coat_tex);
 
-    let (r_upper, r_lower) = match plan.species {
-        Species::Horse => (0.095, 0.052),
-        Species::Human => (0.078, 0.056),
-        Species::Dog => (0.044, 0.028),
-        Species::Cat => (0.026, 0.018),
-    };
-
-    let upper_leg_mesh = scene.add_mesh(build_exact_capsule(r_upper, plan.upper_leg_m, 6, 12));
-    let lower_leg_mesh = scene.add_mesh(build_exact_capsule(r_lower, plan.lower_leg_m, 6, 12));
-    let knee_mesh = scene.add_mesh(Mesh::sphere(r_upper * 0.88, 7, 12));
-    let hip_mesh = scene.add_mesh(Mesh::sphere(r_upper * 1.18, 7, 12));
-    let foot_mesh = scene.add_mesh(build_foot_mesh(plan.species, l0));
-
-    let upper_mat = match plan.species {
-        Species::Human => mats.dark,
-        _ => mats.coat,
-    };
-    let lower_mat = match plan.species {
-        Species::Horse => mats.dark,
-        Species::Human => mats.accent,
-        _ => mats.coat,
-    };
-
-    let mut legs = [LegNodes {
-        hip_joint: NodeId(0),
-        upper: NodeId(0),
-        knee_joint: NodeId(0),
-        lower: NodeId(0),
-        foot: NodeId(0),
-    }; 4];
-    let leg_count = plan.leg_count();
-    for slot in legs.iter_mut().take(leg_count) {
-        let hip_joint = scene.add_node(hip_mesh, Mat4::IDENTITY, upper_mat);
-        let upper = scene.add_node(upper_leg_mesh, Mat4::IDENTITY, upper_mat);
-        let knee_joint = scene.add_node(knee_mesh, Mat4::IDENTITY, lower_mat);
-        let lower = scene.add_node(lower_leg_mesh, Mat4::IDENTITY, lower_mat);
-        let foot = scene.add_node(foot_mesh, Mat4::IDENTITY, mats.foot);
-        *slot = LegNodes {
-            hip_joint,
-            upper,
-            knee_joint,
-            lower,
-            foot,
-        };
-    }
-
-    let leg_meshes = (upper_leg_mesh, lower_leg_mesh, foot_mesh);
     if plan.species == Species::Human {
-        build_human_upper_body(scene, plan, &mats, leg_meshes, legs)
+        build_skinned_human(
+            scene,
+            &plan,
+            &mats,
+            palette_id,
+            bind_transforms,
+            inv_bind_transforms,
+            live_local_transforms,
+        )
     } else {
-        build_quadruped_upper_body(scene, plan, &mats, leg_meshes, legs)
+        build_skinned_quadruped(
+            scene,
+            &plan,
+            &mats,
+            palette_id,
+            bind_transforms,
+            inv_bind_transforms,
+            live_local_transforms,
+        )
     }
 }
 
-fn build_human_upper_body(
+#[allow(clippy::too_many_arguments)]
+fn build_skinned_human(
     scene: &mut Scene,
     plan: &BodyPlan,
     mats: &SpeciesMaterials,
-    leg_meshes: (MeshId, MeshId, MeshId),
-    legs: [LegNodes; 4],
+    palette_id: BonePaletteId,
+    bind_transforms: Vec<Mat4>,
+    inv_bind_transforms: Vec<Mat4>,
+    live_local_transforms: Vec<Mat4>,
 ) -> AnimalRig {
-    let (upper_leg_mesh, lower_leg_mesh, foot_mesh) = leg_meshes;
-    let mut torso_m = Mesh::rounded_cuboid(Vec3::new(0.22, 0.54, 0.34), 0.08, 4);
-    shift_mesh(&mut torso_m, Vec3::new(0.0, 0.28, 0.0));
-    let torso_mesh = scene.add_mesh(torso_m);
-    let torso = scene.add_node(torso_mesh, Mat4::IDENTITY, mats.coat);
+    let half_w = plan.hip_half_width_m;
+    let mut jersey = SkinnedMeshBuilder::new();
+    let mut trousers = SkinnedMeshBuilder::new();
+    let mut skin_b = SkinnedMeshBuilder::new();
+    let mut shoes = SkinnedMeshBuilder::new();
 
-    let pelvis_m = Mesh::rounded_cuboid(Vec3::new(0.20, 0.16, 0.32), 0.06, 3);
-    let pelvis_mesh = scene.add_mesh(pelvis_m);
-    let chest = Some(scene.add_node(pelvis_mesh, Mat4::IDENTITY, mats.dark));
+    // 1. Athletic torso / jersey (waist -> chest -> broad shoulders -> collar).
+    let torso_rings = [
+        LoftRing {
+            center: Vec3::new(0.0, 0.04, 0.0),
+            rx: 0.145,
+            ry_top: 0.105,
+            ry_bot: 0.105,
+            skin: SkinVertex::blend2(0, 1, 0.40),
+        },
+        LoftRing {
+            center: Vec3::new(0.0, 0.16, 0.0),
+            rx: 0.140,
+            ry_top: 0.108,
+            ry_bot: 0.105,
+            skin: SkinVertex::blend2(0, 1, 0.80),
+        },
+        LoftRing {
+            center: Vec3::new(0.005, 0.32, 0.0),
+            rx: 0.165,
+            ry_top: 0.125,
+            ry_bot: 0.115,
+            skin: SkinVertex::rigid(1),
+        },
+        LoftRing {
+            center: Vec3::new(0.008, 0.46, 0.0),
+            rx: 0.195,
+            ry_top: 0.115,
+            ry_bot: 0.110,
+            skin: SkinVertex::rigid(1),
+        },
+        LoftRing {
+            center: Vec3::new(0.010, 0.53, 0.0),
+            rx: 0.110,
+            ry_top: 0.075,
+            ry_bot: 0.075,
+            skin: SkinVertex::blend2(1, 2, 0.45),
+        },
+    ];
+    jersey.add_loft(&torso_rings, 18, Vec3::X, 2.2);
 
-    let neck_mesh = scene.add_mesh(build_exact_capsule(0.055, 0.14, 5, 10));
-    let neck = scene.add_node(neck_mesh, Mat4::IDENTITY, mats.accent);
+    // 2. Pelvis + sculpted athletic legs (left: 4,5,6; right: 7,8,9).
+    let pelvis_rings = [
+        LoftRing {
+            center: Vec3::new(0.0, -0.07, 0.0),
+            rx: 0.155,
+            ry_top: 0.105,
+            ry_bot: 0.105,
+            skin: SkinVertex::rigid(0),
+        },
+        LoftRing {
+            center: Vec3::new(0.0, 0.00, 0.0),
+            rx: 0.165,
+            ry_top: 0.115,
+            ry_bot: 0.115,
+            skin: SkinVertex::rigid(0),
+        },
+        LoftRing {
+            center: Vec3::new(0.0, 0.07, 0.0),
+            rx: 0.150,
+            ry_top: 0.105,
+            ry_bot: 0.105,
+            skin: SkinVertex::blend2(0, 1, 0.35),
+        },
+    ];
+    trousers.add_loft(&pelvis_rings, 16, Vec3::X, 2.4);
 
-    let mut head_m = Mesh::sphere(0.115, 9, 14);
-    scale_mesh(&mut head_m, 1.04, 1.12, 0.94);
-    let head_mesh = scene.add_mesh(head_m);
-    let head = scene.add_node(head_mesh, Mat4::IDENTITY, mats.accent);
+    let mut foot_sole_bind_points = [Vec3::ZERO; 4];
+    let mut foot_bone_indices = [0usize; 4];
+    let mut leg_upper_bones = [0usize; 4];
+    let mut leg_lower_bones = [0usize; 4];
 
-    let hair_m = Mesh::sphere(0.118, 7, 12);
-    let hair_mesh = scene.add_mesh(hair_m);
-    let mane = Some(scene.add_node(hair_mesh, Mat4::IDENTITY, mats.dark));
+    for (idx, &(z_side, up_b, lo_b, ft_b)) in
+        [(-half_w, 4u16, 5u16, 6u16), (half_w, 7u16, 8u16, 9u16)]
+            .iter()
+            .enumerate()
+    {
+        let hip = Vec3::new(0.0, 0.0, z_side);
+        let knee = Vec3::new(0.0, -plan.upper_leg_m, z_side);
+        let foot = Vec3::new(0.0, -(plan.upper_leg_m + plan.lower_leg_m), z_side);
+        foot_sole_bind_points[idx] = foot;
+        foot_bone_indices[idx] = ft_b as usize;
+        leg_upper_bones[idx] = up_b as usize;
+        leg_lower_bones[idx] = lo_b as usize;
 
-    let upper_arm_mesh = scene.add_mesh(build_exact_capsule(0.046, 0.30, 5, 10));
-    let lower_arm_mesh = scene.add_mesh(build_exact_capsule(0.038, 0.27, 5, 10));
-    let shoulder_mesh = scene.add_mesh(Mesh::sphere(0.056, 6, 10));
-    let elbow_mesh = scene.add_mesh(Mesh::sphere(0.044, 6, 10));
+        let leg_rings = [
+            LoftRing {
+                center: hip + Vec3::new(0.0, 0.04, 0.0),
+                rx: 0.088,
+                ry_top: 0.095,
+                ry_bot: 0.095,
+                skin: SkinVertex::blend2(0, up_b, 0.50),
+            },
+            LoftRing {
+                center: hip + Vec3::new(0.0, -0.18, 0.0),
+                rx: 0.078,
+                ry_top: 0.085,
+                ry_bot: 0.085,
+                skin: SkinVertex::rigid(up_b),
+            },
+            LoftRing {
+                center: knee + Vec3::new(0.0, 0.05, 0.0),
+                rx: 0.062,
+                ry_top: 0.066,
+                ry_bot: 0.064,
+                skin: SkinVertex::blend2(up_b, lo_b, 0.30),
+            },
+            LoftRing {
+                center: knee,
+                rx: 0.058,
+                ry_top: 0.062,
+                ry_bot: 0.060,
+                skin: SkinVertex::blend2(up_b, lo_b, 0.50),
+            },
+            LoftRing {
+                center: knee + Vec3::new(0.0, -0.15, 0.0),
+                rx: 0.058,
+                ry_top: 0.064,
+                ry_bot: 0.060,
+                skin: SkinVertex::rigid(lo_b),
+            },
+            LoftRing {
+                center: foot + Vec3::new(0.0, 0.075, 0.0),
+                rx: 0.042,
+                ry_top: 0.046,
+                ry_bot: 0.044,
+                skin: SkinVertex::blend2(lo_b, ft_b, 0.55),
+            },
+        ];
+        trousers.add_loft(&leg_rings, 14, Vec3::X, 2.5);
 
-    let arms = Some(ArmNodes {
-        left_shoulder: scene.add_node(shoulder_mesh, Mat4::IDENTITY, mats.coat),
-        left_upper: scene.add_node(upper_arm_mesh, Mat4::IDENTITY, mats.coat),
-        left_elbow: scene.add_node(elbow_mesh, Mat4::IDENTITY, mats.accent),
-        left_lower: scene.add_node(lower_arm_mesh, Mat4::IDENTITY, mats.accent),
-        right_shoulder: scene.add_node(shoulder_mesh, Mat4::IDENTITY, mats.coat),
-        right_upper: scene.add_node(upper_arm_mesh, Mat4::IDENTITY, mats.coat),
-        right_elbow: scene.add_node(elbow_mesh, Mat4::IDENTITY, mats.accent),
-        right_lower: scene.add_node(lower_arm_mesh, Mat4::IDENTITY, mats.accent),
-    });
-
-    AnimalRig {
-        leg_count: plan.leg_count(),
-        upper_leg_mesh,
-        lower_leg_mesh,
-        foot_mesh,
-        upper_leg_len: plan.upper_leg_m,
-        lower_leg_len: plan.lower_leg_m,
-        legs,
-        torso,
-        chest,
-        croup: None,
-        neck,
-        head,
-        muzzle: None,
-        ear_l: None,
-        ear_r: None,
-        mane,
-        tail_upper: None,
-        tail_lower: None,
-        arms,
+        // Contoured running shoe with flat sole at exact y = foot.y.
+        let shoe_skin = SkinVertex::rigid(ft_b);
+        let shoe_rings = [
+            LoftRing {
+                center: foot + Vec3::new(-0.065, 0.040, 0.0),
+                rx: 0.046,
+                ry_top: 0.044,
+                ry_bot: 0.040,
+                skin: shoe_skin,
+            },
+            LoftRing {
+                center: foot + Vec3::new(0.015, 0.042, 0.0),
+                rx: 0.050,
+                ry_top: 0.045,
+                ry_bot: 0.042,
+                skin: shoe_skin,
+            },
+            LoftRing {
+                center: foot + Vec3::new(0.115, 0.032, 0.0),
+                rx: 0.048,
+                ry_top: 0.030,
+                ry_bot: 0.032,
+                skin: shoe_skin,
+            },
+            LoftRing {
+                center: foot + Vec3::new(0.165, 0.022, 0.0),
+                rx: 0.032,
+                ry_top: 0.020,
+                ry_bot: 0.022,
+                skin: shoe_skin,
+            },
+        ];
+        shoes.add_loft(&shoe_rings, 12, Vec3::Y, 4.0);
     }
-}
 
-fn build_quadruped_upper_body(
-    scene: &mut Scene,
-    plan: &BodyPlan,
-    mats: &SpeciesMaterials,
-    leg_meshes: (MeshId, MeshId, MeshId),
-    legs: [LegNodes; 4],
-) -> AnimalRig {
-    let (upper_leg_mesh, lower_leg_mesh, foot_mesh) = leg_meshes;
-    let l0 = plan.leg_length_m;
-    let torso_len = plan.torso_length_m;
-    let is_horse = plan.species == Species::Horse;
+    // 3. Neck, sculpted head, and hair crown (bones 2 & 3).
+    let neck_rings = [
+        LoftRing {
+            center: Vec3::new(0.010, 0.49, 0.0),
+            rx: 0.060,
+            ry_top: 0.060,
+            ry_bot: 0.060,
+            skin: SkinVertex::blend2(1, 2, 0.50),
+        },
+        LoftRing {
+            center: Vec3::new(0.015, 0.57, 0.0),
+            rx: 0.054,
+            ry_top: 0.056,
+            ry_bot: 0.056,
+            skin: SkinVertex::rigid(2),
+        },
+        LoftRing {
+            center: Vec3::new(0.022, 0.64, 0.0),
+            rx: 0.062,
+            ry_top: 0.068,
+            ry_bot: 0.065,
+            skin: SkinVertex::blend2(2, 3, 0.65),
+        },
+    ];
+    skin_b.add_loft(&neck_rings, 12, Vec3::X, 3.0);
+    skin_b.add_ellipsoid(
+        Vec3::new(0.026, 0.73, 0.0),
+        0.112,
+        0.125,
+        0.098,
+        10,
+        16,
+        SkinVertex::rigid(3),
+    );
+    trousers.add_ellipsoid(
+        Vec3::new(0.005, 0.768, 0.0),
+        0.114,
+        0.105,
+        0.102,
+        8,
+        14,
+        SkinVertex::rigid(3),
+    );
 
-    let barrel_r = 0.24 * l0;
-    let mut torso_m = build_x_capsule(barrel_r, torso_len + 0.30 * l0, 8, 16);
-    scale_mesh(&mut torso_m, 1.0, 1.08, 0.84);
-    let torso_mesh = scene.add_mesh(torso_m);
-    let torso = scene.add_node(torso_mesh, Mat4::IDENTITY, mats.coat);
+    // 4. Smoothly skinned arms (upper sleeves in jersey, forearms & hands in skin).
+    for &(z_side, up_b, lo_b) in &[(-0.20, 10u16, 11u16), (0.20, 12u16, 13u16)] {
+        let sh = Vec3::new(0.01, 0.48, z_side);
+        let el = sh + Vec3::new(0.0, -0.30, 0.0);
+        let hand = el + Vec3::new(0.0, -0.27, 0.0);
 
-    let mut chest_m = Mesh::sphere(barrel_r * 1.02, 8, 14);
-    scale_mesh(&mut chest_m, 1.15, 1.10, 0.88);
-    let chest_mesh = scene.add_mesh(chest_m);
-    let chest = Some(scene.add_node(chest_mesh, Mat4::IDENTITY, mats.coat));
+        let sleeve_rings = [
+            LoftRing {
+                center: sh + Vec3::new(0.0, 0.02, -z_side.signum() * 0.03),
+                rx: 0.062,
+                ry_top: 0.066,
+                ry_bot: 0.066,
+                skin: SkinVertex::blend2(1, up_b, 0.45),
+            },
+            LoftRing {
+                center: sh + Vec3::new(0.0, -0.06, 0.0),
+                rx: 0.054,
+                ry_top: 0.056,
+                ry_bot: 0.056,
+                skin: SkinVertex::rigid(up_b),
+            },
+            LoftRing {
+                center: sh + Vec3::new(0.0, -0.22, 0.0),
+                rx: 0.046,
+                ry_top: 0.048,
+                ry_bot: 0.048,
+                skin: SkinVertex::rigid(up_b),
+            },
+        ];
+        jersey.add_loft(&sleeve_rings, 12, Vec3::X, 3.0);
 
-    let mut croup_m = Mesh::sphere(barrel_r * 1.04, 8, 14);
-    scale_mesh(&mut croup_m, 1.18, 1.08, 0.90);
-    let croup_mesh = scene.add_mesh(croup_m);
-    let croup = Some(scene.add_node(croup_mesh, Mat4::IDENTITY, mats.coat));
+        let arm_rings = [
+            LoftRing {
+                center: sh + Vec3::new(0.0, -0.20, 0.0),
+                rx: 0.044,
+                ry_top: 0.046,
+                ry_bot: 0.046,
+                skin: SkinVertex::rigid(up_b),
+            },
+            LoftRing {
+                center: el,
+                rx: 0.042,
+                ry_top: 0.044,
+                ry_bot: 0.044,
+                skin: SkinVertex::blend2(up_b, lo_b, 0.50),
+            },
+            LoftRing {
+                center: el + Vec3::new(0.0, -0.14, 0.0),
+                rx: 0.038,
+                ry_top: 0.040,
+                ry_bot: 0.040,
+                skin: SkinVertex::rigid(lo_b),
+            },
+            LoftRing {
+                center: hand + Vec3::new(0.0, 0.04, 0.0),
+                rx: 0.030,
+                ry_top: 0.032,
+                ry_bot: 0.032,
+                skin: SkinVertex::rigid(lo_b),
+            },
+            LoftRing {
+                center: hand - Vec3::new(0.0, 0.03, 0.0),
+                rx: 0.034,
+                ry_top: 0.024,
+                ry_bot: 0.024,
+                skin: SkinVertex::rigid(lo_b),
+            },
+        ];
+        skin_b.add_loft(&arm_rings, 12, Vec3::X, 3.0);
+    }
 
-    let neck_r = if is_horse { 0.135 * l0 } else { 0.145 * l0 };
-    let neck_len = if is_horse { 0.68 * l0 } else { 0.44 * l0 };
-    let mut neck_m = build_exact_capsule(neck_r, neck_len, 7, 12);
-    scale_mesh(&mut neck_m, 1.05, 1.0, 0.78);
-    let neck_mesh = scene.add_mesh(neck_m);
-    let neck = scene.add_node(neck_mesh, Mat4::IDENTITY, mats.coat);
+    let (j_m, j_s) = jersey.finish();
+    let (t_m, t_s) = trousers.finish();
+    let (s_m, s_s) = skin_b.finish();
+    let (f_m, f_s) = shoes.finish();
 
-    let head_r = if is_horse { 0.115 * l0 } else { 0.155 * l0 };
-    let mut head_m = Mesh::sphere(head_r, 8, 12);
-    scale_mesh(&mut head_m, 1.25, 1.05, 0.86);
-    let head_mesh = scene.add_mesh(head_m);
-    let head = scene.add_node(head_mesh, Mat4::IDENTITY, mats.coat);
+    let j_mesh = scene.add_skinned_mesh(j_m, j_s);
+    let t_mesh = scene.add_skinned_mesh(t_m, t_s);
+    let s_mesh = scene.add_skinned_mesh(s_m, s_s);
+    let foot_mesh = scene.add_skinned_mesh(f_m, f_s);
 
-    let muzzle_r = if is_horse { 0.072 * l0 } else { 0.088 * l0 };
-    let muzzle_len = if is_horse { 0.36 * l0 } else { 0.30 * l0 };
-    let mut muzzle_m = build_exact_capsule(muzzle_r, muzzle_len, 6, 10);
-    scale_mesh(&mut muzzle_m, 1.0, 1.0, 0.88);
-    let muzzle_mesh = scene.add_mesh(muzzle_m);
-    let muzzle = Some(scene.add_node(muzzle_mesh, Mat4::IDENTITY, mats.accent));
-
-    let ear_mesh = scene.add_mesh(build_exact_capsule(0.030 * l0, 0.155 * l0, 5, 8));
-    let ear_l = Some(scene.add_node(ear_mesh, Mat4::IDENTITY, mats.dark));
-    let ear_r = Some(scene.add_node(ear_mesh, Mat4::IDENTITY, mats.dark));
-
-    let mane = if is_horse {
-        let mut mane_m = build_exact_capsule(0.048 * l0, 0.58 * l0, 5, 10);
-        scale_mesh(&mut mane_m, 1.15, 1.0, 0.45);
-        let mane_mesh = scene.add_mesh(mane_m);
-        Some(scene.add_node(mane_mesh, Mat4::IDENTITY, mats.dark))
-    } else {
-        None
-    };
-
-    let tail_r = if is_horse { 0.055 * l0 } else { 0.046 * l0 };
-    let tail_len_1 = if is_horse { 0.42 * l0 } else { 0.34 * l0 };
-    let tail_len_2 = if is_horse { 0.46 * l0 } else { 0.28 * l0 };
-    let tail_m1 = scene.add_mesh(build_exact_capsule(tail_r, tail_len_1, 5, 10));
-    let tail_m2 = scene.add_mesh(build_exact_capsule(tail_r * 0.82, tail_len_2, 5, 10));
-    let tail_mat = if is_horse { mats.dark } else { mats.coat };
-    let tail_upper = Some(scene.add_node(tail_m1, Mat4::IDENTITY, tail_mat));
-    let tail_lower = Some(scene.add_node(tail_m2, Mat4::IDENTITY, tail_mat));
+    let nodes = vec![
+        scene.add_skinned_node(j_mesh, Mat4::IDENTITY, mats.coat, palette_id),
+        scene.add_skinned_node(t_mesh, Mat4::IDENTITY, mats.dark, palette_id),
+        scene.add_skinned_node(s_mesh, Mat4::IDENTITY, mats.accent, palette_id),
+        scene.add_skinned_node(foot_mesh, Mat4::IDENTITY, mats.foot, palette_id),
+    ];
 
     AnimalRig {
         leg_count: plan.leg_count(),
-        upper_leg_mesh,
-        lower_leg_mesh,
-        foot_mesh,
         upper_leg_len: plan.upper_leg_m,
         lower_leg_len: plan.lower_leg_m,
-        legs,
-        torso,
-        chest,
-        croup,
-        neck,
-        head,
-        muzzle,
-        ear_l,
-        ear_r,
-        mane,
-        tail_upper,
-        tail_lower,
-        arms: None,
+        palette_id,
+        bind_transforms,
+        inv_bind_transforms,
+        live_local_transforms,
+        nodes,
+        foot_mesh,
+        foot_sole_bind_points,
+        foot_bone_indices,
+        leg_upper_bones,
+        leg_lower_bones,
     }
 }

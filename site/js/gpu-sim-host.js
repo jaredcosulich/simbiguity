@@ -59,6 +59,27 @@ function submitHostEncoderWithTimestamps(host, encoder, timed) {
   }
 }
 
+function createStorageTextureEntry(device, { size, dimension, label, format }) {
+  const U = gpuTextureUsage();
+  const desc = { label, size, format, usage: U.STORAGE_BINDING | U.TEXTURE_BINDING | U.COPY_SRC | U.COPY_DST };
+  if (dimension) desc.dimension = dimension;
+  const texture = device.createTexture(desc);
+  const view = dimension ? texture.createView({ dimension }) : texture.createView();
+  return dimension === "3d"
+    ? { texture, view, width: size[0], height: size[1], depth: size[2], format }
+    : { texture, view, width: size[0], height: size[1], format };
+}
+
+function detachHostSlots(slots, exec, methodName, keyName) {
+  if (!exec || typeof exec[methodName] !== "function") return;
+  for (const slot of slots) {
+    if (slot.exec === exec) {
+      exec[methodName](slot[keyName]);
+      slots.delete(slot);
+    }
+  }
+}
+
 /**
  * Shared WebGPU compute host owning cached shader modules, compute pipelines,
  * optional timestamp-query instrumentation, renderer texture hand-off, and
@@ -76,6 +97,7 @@ export class GpuSimHost {
     this.modules = new Map();
     this.pipelines = new Map();
     this.attachedSlots = new Set();
+    this.attachedVolumes = new Set();
     Object.assign(this, createTimestampResources(device));
     this.tsPending = false;
     this.lastGpuStepMs = null;
@@ -117,29 +139,23 @@ export class GpuSimHost {
     return pipeline;
   }
 
-  /** Creates a uniform buffer aligned to 16 bytes. */
   createUniformBuffer(byteLength, label = "sim-uniforms") {
     const size = Math.max(16, Math.ceil(byteLength / 16) * 16);
     const U = gpuBufferUsage();
     return this.device.createBuffer({ label, size, usage: U.UNIFORM | U.COPY_DST });
   }
 
-  /** Creates a read/write GPU storage buffer. */
   createStorageBuffer(byteLength, label = "sim-storage") {
     const U = gpuBufferUsage();
     return this.device.createBuffer({ label, size: align4(byteLength), usage: U.STORAGE | U.COPY_DST | U.COPY_SRC });
   }
 
-  /** Creates a renderable + compute-writable storage texture (`rgba8unorm` or `rgba16float`) for zero-readback hand-off. */
   createRenderStorageTexture(width, height, label = "sim-render-tex", format = "rgba8unorm") {
-    const U = gpuTextureUsage();
-    const texture = this.device.createTexture({
-      label,
-      size: [width, height, 1],
-      format,
-      usage: U.STORAGE_BINDING | U.TEXTURE_BINDING | U.COPY_SRC | U.COPY_DST,
-    });
-    return { texture, view: texture.createView(), width, height, format };
+    return createStorageTextureEntry(this.device, { size: [width, height, 1], label, format });
+  }
+
+  createRenderStorageVolume(width, height, depth, label = "sim-render-vol", format = "rgba16float") {
+    return createStorageTextureEntry(this.device, { size: [width, height, depth], dimension: "3d", label, format });
   }
 
   createPingPongTexture(width, height, format = "rgba32float", label = "sim-state") {
@@ -150,7 +166,6 @@ export class GpuSimHost {
     return new DoubleBufferedBuffer(this.device, { byteLength, label });
   }
 
-  /** Hands off a GPU-computed texture directly to `WebGPUExecutor` texture slot `texId`. */
   handOffTexture(exec, texId, texEntry, srgb = false) {
     if (!exec || exec.backend !== "webgpu" || typeof exec.attachExternalTexture !== "function") return false;
     exec.attachExternalTexture(texId, texEntry.texture, texEntry.view, texEntry.width, texEntry.height, srgb);
@@ -158,18 +173,21 @@ export class GpuSimHost {
     return true;
   }
 
-  /** Detaches every external texture previously attached to `exec`. */
-  detachAllFrom(exec) {
-    if (!exec || typeof exec.detachExternalTexture !== "function") return;
-    for (const slot of this.attachedSlots) {
-      if (slot.exec === exec) {
-        exec.detachExternalTexture(slot.texId);
-        this.attachedSlots.delete(slot);
-      }
+  handOffVolume(exec, volId, volEntry) {
+    if (!exec || exec.backend !== "webgpu" || typeof exec.attachExternalVolume !== "function") return false;
+    exec.attachExternalVolume(volId, volEntry.texture, volEntry.view, volEntry.width, volEntry.height, volEntry.depth);
+    for (const slot of this.attachedVolumes) {
+      if (slot.exec === exec && slot.volId === volId) return true;
     }
+    this.attachedVolumes.add({ exec, volId });
+    return true;
   }
 
-  /** Begins a timestamp-instrumented compute pass when `timestamp-query` is available. */
+  detachAllFrom(exec) {
+    detachHostSlots(this.attachedSlots, exec, "detachExternalTexture", "texId");
+    detachHostSlots(this.attachedVolumes, exec, "detachExternalVolume", "volId");
+  }
+
   beginTimedComputePass(encoder, enableTiming = true) {
     if (enableTiming && this.tsQuerySet && !this.tsPending) {
       return {
@@ -182,11 +200,7 @@ export class GpuSimHost {
     return { pass: encoder.beginComputePass(), timed: false };
   }
 
-  /** Submits `encoder`, resolving optional GPU timestamps into `lastGpuStepMs`. */
-  submitEncoder(encoder, timed = false) {
-    submitHostEncoderWithTimestamps(this, encoder, timed);
-  }
-
+  submitEncoder(encoder, timed = false) { submitHostEncoderWithTimestamps(this, encoder, timed); }
   readFloat32Buffer(srcBuffer, floatCount) { return readFloat32Buffer(this.device, srcBuffer, floatCount); }
   readRgba32fTexture(texture, width, height) { return readRgba32fTexture(this.device, texture, width, height); }
   readRgba8Texture(texture, width, height) { return readRgba8Texture(this.device, texture, width, height); }
@@ -194,6 +208,8 @@ export class GpuSimHost {
   destroy() {
     for (const slot of this.attachedSlots) slot.exec?.detachExternalTexture?.(slot.texId);
     this.attachedSlots.clear();
+    for (const slot of this.attachedVolumes) slot.exec?.detachExternalVolume?.(slot.volId);
+    this.attachedVolumes.clear();
     this.tsQuerySet?.destroy?.();
     this.tsResolveBuf?.destroy?.();
     this.tsReadBuf?.destroy?.();

@@ -1,7 +1,7 @@
 //! Per-material surface weather participation (`MaterialWeather`) and
 //! `simbiguity-materials` open-porosity mapping.
 
-use simbiguity_materials::find as find_material;
+use simbiguity_materials::find_optical as find_material;
 use simbiguity_math::float::{clamp_f32, clamp_f64, exp};
 
 /// Per-material response to [`super::SurfaceWeather`]. Defaults to
@@ -129,9 +129,7 @@ pub fn catalog_porosity(material_id: &str) -> f64 {
         return 0.0;
     }
     match entry.porous {
-        Some(p) if p.porosity.value > 0.0 => {
-            clamp_f64(1.0 - exp(-p.porosity.value / 0.25), 0.0, 1.0)
-        }
+        Some(p) if p.porosity > 0.0 => clamp_f64(1.0 - exp(-p.porosity / 0.25), 0.0, 1.0),
         _ => 0.0,
     }
 }

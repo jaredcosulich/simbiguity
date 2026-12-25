@@ -22,17 +22,31 @@
 //!    quantifying the improvement on saturated patches.
 
 mod colorchecker;
+mod colorchecker_xrite;
 mod cornell;
+mod lamp_wall;
+mod measured_brdf;
+mod measured_brdf_fit;
 
 use simbiguity_colour::{cie::surface_xyz, Lab, Spectrum, Xyz};
 
 pub use colorchecker::{
-    build_colorchecker_scene, evaluate_colorchecker, ColorCheckerPatchResult, ColorCheckerReport,
-    ColorCheckerRun, Illuminant,
+    build_colorchecker_scene, evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014,
+    ohta_vs_xrite_2014_spread, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun,
+    Illuminant, XriteColorCheckerReport,
 };
 pub use cornell::{
     build_cornell_scene, cornell_camera_ray, evaluate_cornell_box, CornellBoxReport,
     CornellColorBleed, CornellRegionResult,
+};
+pub use lamp_wall::{
+    build_lamp_wall_scene, evaluate_lamp_wall, lamp_wall_camera, LampWallReport,
+    LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M,
+};
+pub use measured_brdf::{
+    delta_e_at_45_0, evaluate_measured_brdf, evaluate_model_grid, fit_ggx_material, grid_log_rmse,
+    in_plane_dir, measured_brdf_index_by_name, peak_outgoing_angle_deg,
+    score_material_against_measured, MeasuredBrdfReport, LOG_RMSE_EPS,
 };
 
 /// Converts a CIE XYZ tristimulus to CIELAB relative to `ref_white`, dividing
@@ -109,19 +123,27 @@ mod tests {
 
         let required_datasets: &[(&str, &str)] = &[
             (
-                "Cornell Box data.html",
-                "https://www.graphics.cornell.edu/online/box/data.html",
+                "Cornell Box data.html (archived 20240128054929)",
+                "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/data.html",
             ),
             (
-                "Cornell Box box.rgbe",
-                "https://www.graphics.cornell.edu/online/box/box.rgbe",
+                "Cornell Box box.rgbe (archived 20240128054929)",
+                "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/box.rgbe",
             ),
             (
                 "ColorChecker Classic Ohta 1997 / ISO 17321-1 (colour-science/colour)",
                 "https://github.com/colour-science/colour/blob/develop/colour/characterisation/datasets/colour_checkers/sds.py",
             ),
             (
-                "CIE 15:2004 Colorimetry (CIE 1931 2° CMFs and Illuminants A / D65)",
+                "X-Rite ColorChecker Classic post-Nov 2014 CIELAB D50",
+                "https://www.xrite.com/service-support/new_color_specifications_for_colorchecker_sg_and_classic_charts",
+            ),
+            (
+                "EPFL RGL Material Database (CC0-1.0)",
+                "https://rgl.epfl.ch/materials",
+            ),
+            (
+                "CIE 15:2004 Colorimetry (CIE 1931 2° CMFs and Illuminants A / D50 / D65)",
                 "https://cie.co.at/publications/colorimetry-3rd-edition",
             ),
             (
@@ -177,6 +199,15 @@ mod tests {
             "cornell-box-rgbe deltaE",
             "colorchecker-A deltaE",
             "colorchecker-D65 deltaE",
+            "colorchecker-D50-xrite2014 deltaE",
+            "measured-brdf-ilm-l3-37-dark-green log_rmse",
+            "measured-brdf-ilm-l3-37-dark-green deltaE",
+            "measured-brdf-laika-ceiling-paint log_rmse",
+            "measured-brdf-laika-ceiling-paint deltaE",
+            "measured-brdf-cc-ibiza-sunset log_rmse",
+            "measured-brdf-cc-ibiza-sunset deltaE",
+            "measured-brdf-satin-white log_rmse",
+            "measured-brdf-satin-white deltaE",
         ] {
             assert!(
                 floors.contains(target),

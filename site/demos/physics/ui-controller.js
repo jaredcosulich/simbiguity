@@ -18,10 +18,15 @@ export async function setupUI() {
 
     document.body.appendChild(PhysicsHeader());
     const mainEl = document.createElement('main');
+    mainEl.className = 'stage';
     document.body.appendChild(mainEl);
 
     const { container: canvasContainer, canvas } = SimulationView();
     mainEl.appendChild(canvasContainer);
+
+    const panel = document.createElement('aside');
+    panel.className = 'panel';
+    mainEl.appendChild(panel);
 
     let state = parseState(window.location.hash);
     const { container: controlsContainer, sync: syncControls } = PhysicsControls(
@@ -37,12 +42,13 @@ export async function setupUI() {
             alert('URL copied to clipboard');
         }
     );
-    mainEl.appendChild(controlsContainer);
+    panel.appendChild(controlsContainer);
 
     const readouts = PhysicsReadouts();
-    controlsContainer.appendChild(readouts.container);
+    panel.appendChild(readouts.container);
 
-    mainEl.appendChild(EnergyChart());
+    const energyChart = EnergyChart();
+    panel.appendChild(energyChart);
 
     const { World } = await loadPhysics(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
     const executor = await WebGL2Executor.create(canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }));
@@ -82,6 +88,7 @@ export async function setupUI() {
         () => {
             loadingBadge.remove();
             if (document.body?.dataset) document.body.dataset.ready = 'true';
-        }
+        },
+        energyChart
     );
 }

@@ -162,33 +162,24 @@ pub(crate) fn perimeter_exposure(
     }
     let mut dry_sum = 0.0;
     let mut count = 0.0;
-    if x > 0 {
-        let sn = theta[idx - 1] / theta_sat;
+    let mut visit = |ni: usize| {
+        let sn = theta[ni] / theta_sat;
         if sn < s {
             dry_sum += (s - sn) / s;
         }
         count += 1.0;
+    };
+    if x > 0 {
+        visit(idx - 1);
     }
     if x + 1 < width {
-        let sn = theta[idx + 1] / theta_sat;
-        if sn < s {
-            dry_sum += (s - sn) / s;
-        }
-        count += 1.0;
+        visit(idx + 1);
     }
     if y > 0 {
-        let sn = theta[idx - width] / theta_sat;
-        if sn < s {
-            dry_sum += (s - sn) / s;
-        }
-        count += 1.0;
+        visit(idx - width);
     }
     if y + 1 < height {
-        let sn = theta[idx + width] / theta_sat;
-        if sn < s {
-            dry_sum += (s - sn) / s;
-        }
-        count += 1.0;
+        visit(idx + width);
     }
     if count > 0.0 {
         dry_sum / count

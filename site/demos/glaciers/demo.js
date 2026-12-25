@@ -2,9 +2,11 @@
 // Delegates scene lifecycle and UI controls to `./controller.js`.
 
 import { boot } from "../../js/boot.js";
+import { loadFrameHost } from "../../js/engines/frame.js";
 import { loadGlaciers } from "../../js/engines/glaciers.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createGlacierController } from "./controller.js";
 
@@ -13,14 +15,16 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const glaciers = await loadGlaciers(
-    new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url),
-  );
-  const exec = await WebGL2Executor.create(gl);
+  const [glaciers, frameHost, exec] = await Promise.all([
+    loadGlaciers(new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url)),
+    loadFrameHost(new URL("../../pkg/simbiguity_frame_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
   await new Promise((r) => setTimeout(r, 0));
 
-  const controller = createGlacierController({ canvas, chartCanvas, glaciers, exec });
+  const controller = createGlacierController({ canvas, chartCanvas, glaciers, frameHost, exec });
 
   bindOrbitZoom(
     canvas,
@@ -40,6 +44,12 @@ async function main() {
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
   controller.rebuild();
+  void streamTerrainScannedAtlas(exec, {
+    albedoId: 0,
+    surfaceId: 1,
+    detailId: 2,
+    onUpgrade: () => controller.draw(),
+  });
 }
 
 boot(main);

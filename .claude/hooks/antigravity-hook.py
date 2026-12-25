@@ -181,7 +181,7 @@ def track_conversation(project_dir, event, payload, command=None, first_invocati
     path = os.path.join(project_dir, conversations.CONVERSATIONS_REL)
     doc, refusal = conversations.track(
         conversations.read_doc(path), event, conversation_id, int(time.time()),
-        command, first_invocation,
+        command, first_invocation, payload.get("transcriptPath"),
     )
     _write_json_atomic(path, doc)
     return refusal

@@ -9,10 +9,10 @@
 //! sinks into black. That is not a flaw of the renderer, it is what any
 //! camera (and, less so, an eye) does.
 
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, CameraPost, Finish, GradingPreset, LightSource, Look, LookFlags, Material,
-    Mesh, NodeId, PhysicalCamera, Scene,
+    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, NodeId, PhysicalCamera,
+    Scene,
 };
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
@@ -23,6 +23,9 @@ pub const BULB_RADIUS: f64 = 0.04;
 pub const BULB_AT: Vec3 = Vec3::new(0.3, 2.1, -0.5);
 /// Luminance of the sky seen through the window, cd/m² (a bright, hazy day).
 pub const SKY_NITS: f64 = 6000.0;
+/// Luminance of the solar disc framed in the window by day, cd/m² — bright
+/// enough to trigger clear lens starbursts and internal coating ghosts.
+pub const SUN_DISC_NITS: f64 = 3_500_000.0;
 /// Luminance of the window at night, cd/m².
 pub const NIGHT_NITS: f64 = 0.02;
 /// Illuminance of the sunbeam on the floor, where it lands, lux.
@@ -77,9 +80,10 @@ pub struct CameraRig {
 pub fn fan_blade_transform(angle: f64, blade_index: usize, radius: f64, size: Vec3) -> Mat4 {
     let theta = angle + (blade_index as f64) * (core::f64::consts::TAU / FAN_BLADE_COUNT as f64);
     let hub_yaw = 38f64.to_radians();
-    let base = Mat4::translation(FAN_HUB) * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw));
-    let spin = Mat4::rotation(Quat::from_axis_angle(Vec3::Z, theta));
-    let pitch = Mat4::rotation(Quat::from_axis_angle(Vec3::Y, 18f64.to_radians()));
+    let base =
+        Mat4::translation(FAN_HUB) * crate::surface_weather_scenes::rot_axis(Vec3::Y, hub_yaw);
+    let spin = crate::surface_weather_scenes::rot_axis(Vec3::Z, theta);
+    let pitch = crate::surface_weather_scenes::rot_axis(Vec3::Y, 18f64.to_radians());
     base * spin * Mat4::translation(Vec3::new(0.0, radius, 0.0)) * pitch * Mat4::scale(size)
 }
 
@@ -127,11 +131,15 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     scene
 }
 
-use crate::surface_weather_scenes::{add_block, add_boxes};
+use crate::surface_weather_scenes::{
+    add_at, add_block, add_boxes, add_placed, add_point_light, add_sphere, add_unit_cube, cat_mat,
+    cat_raw,
+};
 
+#[inline(never)]
 fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let oak = cat_raw("oak", 0.55);
+    let plaster = cat_raw("lime-plaster", 0.9);
     let pane = Material::emissive(
         if daylight { SKY } else { [0.02, 0.025, 0.04] },
         1.0,
@@ -152,116 +160,80 @@ fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool
     add_boxes(s, slab, &[oak, plaster, pane], SHELL);
 }
 
+#[inline(never)]
 fn add_depth_props(
     s: &mut Scene,
     slab: simbiguity_render::MeshId,
     ball: simbiguity_render::MeshId,
 ) {
-    // Foreground subject (~1.65 m): pedestal + glazed red ceramic sphere.
-    add_block(
+    let mats = [
+        cat_mat("oak", false, 1, 0.42),
+        cat_raw("oak", 0.45),
+        cat_mat("oak", false, 3, 0.5),
+        cat_mat("linen", false, 4, 0.65).with_tint([0.18, 0.46, 0.32]),
+        cat_mat("linen", false, 5, 0.65).with_tint([0.78, 0.55, 0.16]),
+        cat_mat("linen", false, 6, 0.65).with_tint([0.22, 0.32, 0.62]),
+    ];
+    const PROPS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.32, 0.44, 0.85], [0.32, 0.88, 0.32], 0),
+        ([0.2, 0.4, -1.4], [1.1, 0.8, 0.5], 1),
+        ([-0.85, 1.48, -1.84], [0.85, 0.04, 0.24], 2),
+        ([-1.12, 1.63, -1.84], [0.085, 0.26, 0.18], 3),
+        ([-0.98, 1.61, -1.84], [0.085, 0.22, 0.18], 4),
+        ([-0.84, 1.64, -1.84], [0.085, 0.28, 0.18], 5),
+    ];
+    add_boxes(s, slab, &mats, PROPS);
+    const BALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.32, 1.02, 0.85], [1.0; 3], 0, 0),
+        ([-0.05, 0.94, -1.4], [1.0; 3], 0, 1),
+        ([0.45, 0.94, -1.4], [1.0; 3], 0, 2),
+    ];
+    add_placed(
         s,
-        slab,
-        Vec3::new(0.32, 0.44, 0.85),
-        Vec3::new(0.32, 0.88, 0.32),
-        catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.42),
+        &[ball],
+        &[
+            cat_mat("porcelain", true, 2, 0.18).with_tint(CERAMIC_RED),
+            cat_raw("brass", 0.25),
+            cat_raw("lime-plaster", 0.8),
+        ],
+        Vec3::ZERO,
+        BALLS,
     );
-    s.add_node(
-        ball,
-        Mat4::translation(Vec3::new(0.32, 1.02, 0.85)),
-        catalog_material("porcelain", Finish::Polished, 0.0, 2)
-            .with_tint(CERAMIC_RED)
-            .with_roughness(0.18),
-    );
-    // Midground oak cabinet (~3.7 m) with brass and plaster spheres.
-    add_block(
-        s,
-        slab,
-        Vec3::new(0.2, 0.4, -1.4),
-        Vec3::new(1.1, 0.8, 0.5),
-        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.45),
-    );
-    s.add_node(
-        ball,
-        Mat4::translation(Vec3::new(-0.05, 0.94, -1.4)),
-        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25),
-    );
-    s.add_node(
-        ball,
-        Mat4::translation(Vec3::new(0.45, 0.94, -1.4)),
-        catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.8),
-    );
-    // Background shelf on the back wall (~4.3 m) with high-contrast books.
-    add_block(
-        s,
-        slab,
-        Vec3::new(-0.85, 1.48, -ROOM + 0.16),
-        Vec3::new(0.85, 0.04, 0.24),
-        catalog_material("oak", Finish::Raw, 0.0, 3).with_roughness(0.5),
-    );
-    for (idx, (x, h, color)) in [
-        (-1.12, 0.26, [0.18, 0.46, 0.32]),
-        (-0.98, 0.22, [0.78, 0.55, 0.16]),
-        (-0.84, 0.28, [0.22, 0.32, 0.62]),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        add_block(
-            s,
-            slab,
-            Vec3::new(x, 1.50 + h * 0.5, -ROOM + 0.16),
-            Vec3::new(0.085, h, 0.18),
-            catalog_material("linen", Finish::Raw, 0.0, 4 + idx as u64)
-                .with_tint(color)
-                .with_roughness(0.65),
-        );
-    }
 }
 
+#[inline(never)]
 fn add_spinning_fan(
     s: &mut Scene,
     slab: simbiguity_render::MeshId,
     ball: simbiguity_render::MeshId,
     fan_angle: f64,
 ) -> CameraRig {
-    let iron = catalog_material("cast-iron", Finish::Raw, 0.0, 7)
-        .with_roughness(0.32)
-        .with_metallic(0.85);
-    add_block(
+    let iron = cat_mat("cast-iron", false, 7, 0.32).with_metallic(0.85);
+    const FAN_STATIC: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, 0.025, 0.0], [0.36, 0.05, 0.36], 0, 0),
+        ([0.0, 0.575, 0.0], [0.05, 1.15, 0.05], 0, 0),
+        ([0.0, 1.15, 0.0], [0.42, 0.42, 0.42], 1, 1),
+    ];
+    add_placed(
         s,
-        slab,
-        Vec3::new(FAN_HUB.x, 0.025, FAN_HUB.z),
-        Vec3::new(0.36, 0.05, 0.36),
-        iron,
-    );
-    add_block(
-        s,
-        slab,
-        Vec3::new(FAN_HUB.x, FAN_HUB.y * 0.5, FAN_HUB.z),
-        Vec3::new(0.05, FAN_HUB.y, 0.05),
-        iron,
+        &[slab, ball],
+        &[iron, cat_mat("brass", true, 8, 0.22)],
+        Vec3::new(FAN_HUB.x, 0.0, FAN_HUB.z),
+        FAN_STATIC,
     );
     let hub_yaw = 38f64.to_radians();
     s.add_node(
         slab,
         Mat4::translation(FAN_HUB - Vec3::new(0.07 * hub_yaw.sin(), 0.0, 0.07 * hub_yaw.cos()))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw))
+            * crate::surface_weather_scenes::rot_axis(Vec3::Y, hub_yaw)
             * Mat4::scale(Vec3::new(0.14, 0.14, 0.16)),
         iron,
     );
-    s.add_node(
-        ball,
-        Mat4::translation(FAN_HUB) * Mat4::scale(Vec3::new(0.42, 0.42, 0.42)),
-        catalog_material("brass", Finish::Polished, 0.0, 8).with_roughness(0.22),
-    );
     let mut rig = CameraRig::default();
-    let blade_mat = catalog_material("lacquer", Finish::Raw, 0.0, 9)
+    let blade_mat = cat_mat("lacquer", false, 9, 0.35)
         .with_tint(FAN_BLADE)
-        .with_roughness(0.35)
         .with_metallic(0.15);
-    let tip_mat = catalog_material("lacquer", Finish::Raw, 0.0, 10)
-        .with_tint(FAN_TIP)
-        .with_roughness(0.4);
+    let tip_mat = cat_mat("lacquer", false, 10, 0.4).with_tint(FAN_TIP);
     for idx in 0..FAN_BLADE_COUNT {
         let inner = s.add_node(slab, Mat4::IDENTITY, blade_mat);
         let tip = s.add_node(slab, Mat4::IDENTITY, tip_mat);
@@ -275,6 +247,7 @@ fn add_spinning_fan(
 /// Builds the full physical-camera room (foreground subject, spinning midground
 /// fan, oak cabinet with brass/plaster balls, background wall shelf, hanging
 /// bulb, and day/night window) together with its [`CameraRig`].
+#[inline(never)]
 pub fn camera_scene_with_rig(
     ev100: f64,
     daylight: bool,
@@ -283,18 +256,19 @@ pub fn camera_scene_with_rig(
     grading: GradingPreset,
     fan_angle: f64,
 ) -> (Scene, CameraRig) {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    s.ambient_lux = if daylight {
-        DAY_AMBIENT_LUX
-    } else {
-        BULB_AMBIENT_LUX
-    };
+    let mut s = crate::surface_weather_scenes::scene_with(
+        ev100,
+        if daylight {
+            DAY_AMBIENT_LUX
+        } else {
+            BULB_AMBIENT_LUX
+        },
+        [0.0, 0.0, 0.0, 1.0],
+    );
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let ball = s.add_mesh(Mesh::sphere(0.14, 16, 24));
-    let bulb = s.add_mesh(Mesh::sphere(BULB_RADIUS, 12, 18));
+    let slab = add_unit_cube(&mut s);
+    let ball = add_sphere(&mut s, 0.14, 16, 24);
+    let bulb = add_sphere(&mut s, BULB_RADIUS, 12, 18);
 
     add_room_shell(&mut s, slab, daylight);
     add_depth_props(&mut s, slab, ball);
@@ -306,35 +280,43 @@ pub fn camera_scene_with_rig(
         slab,
         Vec3::new(BULB_AT.x, (HEIGHT + BULB_AT.y) / 2.0, BULB_AT.z),
         Vec3::new(0.008, HEIGHT - BULB_AT.y, 0.008),
-        catalog_material("rubber", Finish::Raw, 0.0, 0)
-            .with_tint([0.5, 0.5, 0.5])
-            .with_roughness(0.6),
+        cat_raw("rubber", 0.6).with_tint([0.5, 0.5, 0.5]),
     );
     let glass = Material::emissive(TUNGSTEN, 0.3, bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32);
-    s.add_node(bulb, Mat4::translation(BULB_AT), glass);
-    s.lights.push(LightSource::Point {
-        position: BULB_AT,
-        lumens: BULB_LUMENS,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_at(&mut s, bulb, BULB_AT, glass);
+    add_point_light(&mut s, BULB_AT, BULB_LUMENS, f64::INFINITY, TUNGSTEN);
 
     if daylight {
         s.lights.push(sunbeam());
     }
     Look::teaching(LookFlags::ALL.with_bloom(bloom).without_auto_exposure()).apply_to_scene(&mut s);
-    s.post.camera = CameraPost {
-        enabled: true,
-        lens,
-        dof: true,
-        motion_blur: true,
-        vignette: true,
-        grain: true,
-        chromatic_aberration: 0.001,
-        grading,
-        frame_dt_s: CAMERA_FRAME_DT,
-        frame_index: 0,
+    // Add the solar disc after automatic irradiance probes are baked so its
+    // multi-million-nit surface drives lens glare without flooding room bounce.
+    if daylight {
+        let sun_disc = Material::emissive(SUN, 1.0, SUN_DISC_NITS as f32);
+        add_block(
+            &mut s,
+            ball,
+            Vec3::new(-1.97, 1.82, -0.68),
+            Vec3::new(0.45, 0.45, 0.45),
+            sun_disc,
+        );
+    }
+    let mut cam = CameraPost::realistic();
+    cam.lens = lens;
+    cam.glare_share = if bloom && lens.blades > 0 {
+        if lens.blades >= 9 {
+            0.20
+        } else {
+            0.50
+        }
+    } else {
+        0.0
     };
+    cam.chromatic_aberration = 0.001;
+    cam.grading = grading;
+    cam.frame_dt_s = CAMERA_FRAME_DT;
+    s.post.camera = cam;
     (s, rig)
 }
 

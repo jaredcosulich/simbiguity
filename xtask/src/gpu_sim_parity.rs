@@ -29,7 +29,22 @@ pub const WILDFIRE_PARITY_MAX_REL_RMS: f64 = 1e-2;
 /// Energy conservation ceiling for GPU atomic caustic accumulation.
 pub const CAUSTICS_MAX_REL_ENERGY_ERR: f64 = 1e-3;
 
-/// Summary metrics returned by headless Chromium Dawn for all 5 GPU compute kernels.
+/// Acceptance ceiling for `gpu_smoke3d_matches_cpu_laminar` (24x40x24 candle, 15 steps).
+pub const SMOKE3D_PARITY_MAX_REL_RMS: f64 = 2e-2;
+
+/// Acceptance ceiling for `gpu_smoke3d_divergence_after_projection` (max |∇·u|, 1/s).
+pub const SMOKE3D_MAX_DIVERGENCE: f64 = 1e-3;
+
+/// Acceptance ceiling for `gpu_smoke3d_closed_box_conserves_smoke` (relative smoke drift).
+pub const SMOKE3D_MAX_REL_SMOKE_DRIFT: f64 = 1e-3;
+
+/// Acceptance ceiling for `gpu_smoke3d_plume_rise_matches_cpu_64` (relative centroid error).
+pub const SMOKE3D_PLUME_RISE_MAX_REL_ERR: f64 = 0.10;
+
+/// Advisory target for `gpu_smoke3d_128_step_ms` on a reference hardware GPU (milliseconds).
+pub const SMOKE3D_128_TARGET_MS: f64 = 6.0;
+
+/// Summary metrics returned by headless Chromium Dawn for all GPU compute kernels.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GpuSimParitySummary {
     pub ocean_rel_rms: f64,
@@ -42,6 +57,14 @@ pub struct GpuSimParitySummary {
     pub wildfire_rel_rms: f64,
     pub caustics_rel_energy_err: f64,
     pub caustics_rel_rms: f64,
+    pub smoke3d_rel_rms: f64,
+    pub smoke3d_replay_diff_bytes: u64,
+    pub smoke3d_max_divergence: f64,
+    pub smoke3d_rel_smoke_drift: f64,
+    pub smoke3d_plume_rise_rel_err: f64,
+    pub smoke3d_128_wall_ms: Option<f64>,
+    pub smoke3d_128_gpu_ms: Option<f64>,
+    pub smoke3d_128_software: bool,
 }
 
 /// Computes `rms(actual - expected) / rms(expected)` over equal-length slices.
@@ -118,6 +141,41 @@ pub fn check_parity_acceptance(s: &GpuSimParitySummary) -> Result<(), String> {
             s.caustics_rel_energy_err, CAUSTICS_MAX_REL_ENERGY_ERR
         ));
     }
+    if !(s.smoke3d_rel_rms.is_finite() && s.smoke3d_rel_rms <= SMOKE3D_PARITY_MAX_REL_RMS) {
+        return Err(format!(
+            "gpu_smoke3d_matches_cpu_laminar failed: rel_rms={:.6e} > {:.6e}",
+            s.smoke3d_rel_rms, SMOKE3D_PARITY_MAX_REL_RMS
+        ));
+    }
+    if s.smoke3d_replay_diff_bytes != 0 {
+        return Err(format!(
+            "gpu_smoke3d_replay_bit_identical failed: diff_bytes={} != 0",
+            s.smoke3d_replay_diff_bytes
+        ));
+    }
+    if !(s.smoke3d_max_divergence.is_finite() && s.smoke3d_max_divergence <= SMOKE3D_MAX_DIVERGENCE)
+    {
+        return Err(format!(
+            "gpu_smoke3d_divergence_after_projection failed: max_div={:.6e} > {:.6e}",
+            s.smoke3d_max_divergence, SMOKE3D_MAX_DIVERGENCE
+        ));
+    }
+    if !(s.smoke3d_rel_smoke_drift.is_finite()
+        && s.smoke3d_rel_smoke_drift <= SMOKE3D_MAX_REL_SMOKE_DRIFT)
+    {
+        return Err(format!(
+            "gpu_smoke3d_closed_box_conserves_smoke failed: rel_drift={:.6e} > {:.6e}",
+            s.smoke3d_rel_smoke_drift, SMOKE3D_MAX_REL_SMOKE_DRIFT
+        ));
+    }
+    if !(s.smoke3d_plume_rise_rel_err.is_finite()
+        && s.smoke3d_plume_rise_rel_err <= SMOKE3D_PLUME_RISE_MAX_REL_ERR)
+    {
+        return Err(format!(
+            "gpu_smoke3d_plume_rise_matches_cpu_64 failed: rel_err={:.6e} > {:.6e}",
+            s.smoke3d_plume_rise_rel_err, SMOKE3D_PLUME_RISE_MAX_REL_ERR
+        ));
+    }
     Ok(())
 }
 
@@ -149,21 +207,30 @@ fn extract_section_f64(json: &str, section: &str, key: &str) -> Result<f64, Stri
 pub fn parse_runner_summary(json: &str) -> Result<GpuSimParitySummary, String> {
     let sw_init = extract_section_f64(json, "shallowWater", "initialMass")?;
     let sw_final = extract_section_f64(json, "shallowWater", "finalMass")?;
+    let software = json.contains("\"software\": true");
     Ok(GpuSimParitySummary {
         ocean_rel_rms: extract_section_f64(json, "ocean", "relRms")?,
         ocean_1024_wall_ms: extract_section_f64(json, "ocean1024", "wallMsPerStep").ok(),
         ocean_1024_gpu_ms: extract_section_f64(json, "ocean1024", "gpuTimestampMs").ok(),
-        ocean_1024_software: json.contains("\"software\": true"),
+        ocean_1024_software: software,
         sw_rel_mass_change: relative_mass_change(sw_init, sw_final)?,
         sw_rel_rms: extract_section_f64(json, "shallowWater", "relRms")?,
         rd_rel_rms: extract_section_f64(json, "reactionDiffusion", "relRms")?,
         wildfire_rel_rms: extract_section_f64(json, "wildfire", "relRms")?,
         caustics_rel_energy_err: extract_section_f64(json, "caustics", "relEnergyErr")?,
         caustics_rel_rms: extract_section_f64(json, "caustics", "relRms")?,
+        smoke3d_rel_rms: extract_section_f64(json, "smoke3d", "laminarRelRms")?,
+        smoke3d_replay_diff_bytes: extract_section_f64(json, "smoke3d", "replayDiffBytes")? as u64,
+        smoke3d_max_divergence: extract_section_f64(json, "smoke3d", "maxDivergence")?,
+        smoke3d_rel_smoke_drift: extract_section_f64(json, "smoke3d", "closedBoxRelDrift")?,
+        smoke3d_plume_rise_rel_err: extract_section_f64(json, "smoke3d", "plumeRiseRelErr")?,
+        smoke3d_128_wall_ms: extract_section_f64(json, "smoke3d128", "wallMsPerStep").ok(),
+        smoke3d_128_gpu_ms: extract_section_f64(json, "smoke3d128", "gpuTimestampMs").ok(),
+        smoke3d_128_software: software,
     })
 }
 
-/// Formats a concise diagnostic table including the advisory `gpu_ocean_1024_step_cost` target.
+/// Formats a concise diagnostic table including advisory GPU timing targets.
 pub fn format_parity_report(s: &GpuSimParitySummary) -> String {
     let bench = match (s.ocean_1024_gpu_ms, s.ocean_1024_wall_ms) {
         (Some(g), Some(w)) => format!(
@@ -176,13 +243,30 @@ pub fn format_parity_report(s: &GpuSimParitySummary) -> String {
         ),
         _ => "skipped".into(),
     };
+    let smoke_bench = match (s.smoke3d_128_gpu_ms, s.smoke3d_128_wall_ms) {
+        (Some(g), Some(w)) => format!(
+            "{g:.3} ms GPU timestamp / {w:.2} ms wall (target <= {SMOKE3D_128_TARGET_MS:.1} ms on ref hardware; software={})",
+            s.smoke3d_128_software
+        ),
+        (None, Some(w)) => format!(
+            "{w:.2} ms wall (target <= {SMOKE3D_128_TARGET_MS:.1} ms on ref hardware; software={})",
+            s.smoke3d_128_software
+        ),
+        _ => "skipped".into(),
+    };
     format!(
         "gpu_ocean_matches_cpu: rel_rms={:.3e} (limit <= {:.0e})\n\
          gpu_shallow_water_conserves_mass: rel_mass_change={:.3e} (limit <= {:.0e}), depth_rel_rms={:.3e}\n\
          gpu_ocean_1024_step_cost: {bench}\n\
          gpu_reaction_diffusion_matches_cpu: rel_rms={:.3e}\n\
          gpu_wildfire_matches_cpu: rel_rms={:.3e}\n\
-         gpu_caustics_matches_cpu: energy_err={:.3e}, irrad_rel_rms={:.3e}",
+         gpu_caustics_matches_cpu: energy_err={:.3e}, irrad_rel_rms={:.3e}\n\
+         gpu_smoke3d_matches_cpu_laminar: rel_rms={:.3e} (limit <= {:.0e})\n\
+         gpu_smoke3d_replay_bit_identical: diff_bytes={}\n\
+         gpu_smoke3d_divergence_after_projection: max_div={:.3e} (limit <= {:.0e})\n\
+         gpu_smoke3d_closed_box_conserves_smoke: rel_drift={:.3e} (limit <= {:.0e})\n\
+         gpu_smoke3d_plume_rise_matches_cpu_64: rel_err={:.3e} (limit <= {:.2})\n\
+         gpu_smoke3d_128_step_ms: {smoke_bench}",
         s.ocean_rel_rms,
         OCEAN_PARITY_MAX_REL_RMS,
         s.sw_rel_mass_change,
@@ -192,6 +276,15 @@ pub fn format_parity_report(s: &GpuSimParitySummary) -> String {
         s.wildfire_rel_rms,
         s.caustics_rel_energy_err,
         s.caustics_rel_rms,
+        s.smoke3d_rel_rms,
+        SMOKE3D_PARITY_MAX_REL_RMS,
+        s.smoke3d_replay_diff_bytes,
+        s.smoke3d_max_divergence,
+        SMOKE3D_MAX_DIVERGENCE,
+        s.smoke3d_rel_smoke_drift,
+        SMOKE3D_MAX_REL_SMOKE_DRIFT,
+        s.smoke3d_plume_rise_rel_err,
+        SMOKE3D_PLUME_RISE_MAX_REL_ERR,
     )
 }
 

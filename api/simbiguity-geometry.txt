@@ -19,6 +19,52 @@ aabb.rs: impl Aabb :: pub fn overlaps(&self, other: &Aabb) -> bool
 aabb.rs: impl Aabb :: pub fn contains(&self, p: Vec3) -> bool
 aabb.rs: impl Aabb :: pub fn transformed(&self, transform: &Mat4) -> Aabb
 aabb.rs: impl Aabb :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
+acoustic_layout/codec.rs: impl AcousticLayout :: pub fn encode_parts(rooms: &[LayoutRoom], patches: &[FloorPatch], portals: &[LayoutPortal], absorbers: &[Absorber], emitters: &[Emitter]) -> Vec<f64>
+acoustic_layout/codec.rs: impl AcousticLayout :: pub fn encode(&self) -> Vec<f64>
+acoustic_layout/codec.rs: impl AcousticLayout :: pub fn decode(buf: &[f64]) -> Result<AcousticLayout, GeometryError>
+acoustic_layout/mod.rs: pub const ACOUSTIC_LAYOUT_VERSION: f64 = 1.0
+acoustic_layout/mod.rs: pub const OUTSIDE_ROOM: u16 = u16::MAX
+acoustic_layout/mod.rs: pub fn material_index(id: &str) -> Option<u16>
+acoustic_layout/mod.rs: pub fn material_id(index: u16) -> Option<&'static str>
+acoustic_layout/mod.rs: pub struct LayoutRoom
+acoustic_layout/mod.rs: struct LayoutRoom :: pub min: [f64; 3]
+acoustic_layout/mod.rs: struct LayoutRoom :: pub max: [f64; 3]
+acoustic_layout/mod.rs: struct LayoutRoom :: pub floor: u16
+acoustic_layout/mod.rs: struct LayoutRoom :: pub walls: u16
+acoustic_layout/mod.rs: struct LayoutRoom :: pub ceiling: u16
+acoustic_layout/mod.rs: impl LayoutRoom :: pub fn size(&self) -> [f64; 3]
+acoustic_layout/mod.rs: pub struct FloorPatch
+acoustic_layout/mod.rs: struct FloorPatch :: pub room: u16
+acoustic_layout/mod.rs: struct FloorPatch :: pub min: [f64; 2]
+acoustic_layout/mod.rs: struct FloorPatch :: pub max: [f64; 2]
+acoustic_layout/mod.rs: struct FloorPatch :: pub material: u16
+acoustic_layout/mod.rs: impl FloorPatch :: pub fn area(&self) -> f64
+acoustic_layout/mod.rs: impl FloorPatch :: pub fn contains_xz(&self, x: f64, z: f64) -> bool
+acoustic_layout/mod.rs: pub struct LayoutPortal
+acoustic_layout/mod.rs: struct LayoutPortal :: pub rooms: [u16; 2]
+acoustic_layout/mod.rs: struct LayoutPortal :: pub centre: [f64; 3]
+acoustic_layout/mod.rs: struct LayoutPortal :: pub width: f64
+acoustic_layout/mod.rs: struct LayoutPortal :: pub height: f64
+acoustic_layout/mod.rs: struct LayoutPortal :: pub leaf: u16
+acoustic_layout/mod.rs: struct LayoutPortal :: pub open: f64
+acoustic_layout/mod.rs: pub struct Absorber
+acoustic_layout/mod.rs: struct Absorber :: pub room: u16
+acoustic_layout/mod.rs: struct Absorber :: pub material: u16
+acoustic_layout/mod.rs: struct Absorber :: pub area: f64
+acoustic_layout/mod.rs: pub enum EmitterKind
+acoustic_layout/mod.rs: EmitterKind :: Clock = 0
+acoustic_layout/mod.rs: EmitterKind :: Curtain = 1
+acoustic_layout/mod.rs: pub struct Emitter
+acoustic_layout/mod.rs: struct Emitter :: pub kind: EmitterKind
+acoustic_layout/mod.rs: struct Emitter :: pub room: u16
+acoustic_layout/mod.rs: struct Emitter :: pub position: [f64; 3]
+acoustic_layout/mod.rs: pub struct AcousticLayout
+acoustic_layout/mod.rs: struct AcousticLayout :: pub rooms: Vec<LayoutRoom>
+acoustic_layout/mod.rs: struct AcousticLayout :: pub patches: Vec<FloorPatch>
+acoustic_layout/mod.rs: struct AcousticLayout :: pub portals: Vec<LayoutPortal>
+acoustic_layout/mod.rs: struct AcousticLayout :: pub absorbers: Vec<Absorber>
+acoustic_layout/mod.rs: struct AcousticLayout :: pub emitters: Vec<Emitter>
+acoustic_layout/mod.rs: impl AcousticLayout :: pub fn validate(&self) -> Result<(), GeometryError>
 bevel.rs: impl TriMesh :: pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> TriMesh
 bevel.rs: impl TriMesh :: pub fn bevelled_cylinder(radius: f64, height: f64, bevel: f64, segments: u32, bevel_segments: u32) -> TriMesh
 bvh/mesh.rs: pub struct MeshHit
@@ -61,9 +107,11 @@ error.rs: GeometryError :: WrongLength
 error.rs: GeometryError :: InvalidSize(&'static str)
 error.rs: GeometryError :: BadOpening
 error.rs: GeometryError :: Sbmesh(SbmeshError)
+error.rs: GeometryError :: InvalidAcousticLayout(&'static str)
 extrude.rs: impl TriMesh :: pub fn lathe(profile: &[[f64; 2]], segments: u32) -> TriMesh
 extrude.rs: impl TriMesh :: pub fn sweep(profile: &[[f64; 2]], path: &[Vec3]) -> TriMesh
 lib.rs: pub mod aabb
+lib.rs: pub mod acoustic_layout
 lib.rs: pub mod bevel
 lib.rs: pub mod bvh
 lib.rs: pub mod error
@@ -78,6 +126,7 @@ lib.rs: pub mod tetmesh
 lib.rs: pub mod transform
 lib.rs: pub mod trimesh
 lib.rs: pub use aabb::Aabb
+lib.rs: pub use acoustic_layout::{material_id, material_index, Absorber, AcousticLayout, Emitter, EmitterKind, FloorPatch, LayoutPortal, LayoutRoom, ACOUSTIC_LAYOUT_VERSION, OUTSIDE_ROOM}
 lib.rs: pub use bvh::{Bvh, BvhNode, MeshBvh, MeshHit}
 lib.rs: pub use error::GeometryError
 lib.rs: pub use lightmap_uv::{count_overlapping_texels, pack_scene_lightmap_uvs, texel_density_bounds, unwrap_lightmap_uvs, LightmapAtlasConfig, LightmapAtlasStats}
@@ -112,6 +161,7 @@ measure.rs: impl TriMesh :: pub fn centroid(&self) -> Option<Vec3>
 measure.rs: impl TriMesh :: pub fn surface_centroid(&self) -> Option<Vec3>
 measure.rs: impl TriMesh :: pub fn area_per_material(&self) -> Vec<(u16, f64)>
 measure.rs: impl TriMesh :: pub fn vertex_curvature(&self) -> Vec<f64>
+measure.rs: impl TriMesh :: pub fn vertex_curvature_from_parts(positions: &[Vec3], indices: &[u32]) -> Vec<f64>
 ray.rs: pub struct Ray
 ray.rs: struct Ray :: pub origin: Vec3
 ray.rs: struct Ray :: pub dir: Vec3
@@ -137,6 +187,7 @@ room.rs: pub struct RoomMaterials<'a>
 room.rs: struct RoomMaterials :: pub floor: &'a str
 room.rs: struct RoomMaterials :: pub walls: &'a str
 room.rs: struct RoomMaterials :: pub ceiling: &'a str
+room.rs: impl TriMesh :: pub fn room_shell_unpacked(size: Vec3, openings: &[Opening], materials: RoomMaterials<'_>) -> Result<TriMesh, GeometryError>
 room.rs: impl TriMesh :: pub fn room_shell(size: Vec3, openings: &[Opening], materials: RoomMaterials<'_>) -> Result<TriMesh, GeometryError>
 sbmesh/codec.rs: pub fn part_flags(mesh: &TriMesh) -> u32
 sbmesh/codec.rs: pub fn part_body_bytes(n: usize, k: usize, flags: u32) -> Option<usize>

@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 
 use super::*;
+use crate::browser_bench_load::{
+    merge_cold_load_rows_into_bench, merge_load_json_into_bench_file, parse_load_report_rows,
+};
 
 fn s(v: &str) -> String {
     v.to_string()
@@ -471,5 +474,78 @@ fn repeatability_and_mock_runner_cover_spread_and_retries() {
     let cfg = parse_args(&[]).expect("default cfg");
     assert!(remeasure_demo_ratio(&dir, &cfg, "demo").is_none());
 
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// `parse_load_report_rows`, `merge_cold_load_rows_into_bench`, and
+/// `run --load-json` extract median and named cold-load first-picture rows,
+/// replace prior cold-load entries cleanly, and reject empty reports.
+#[test]
+fn cold_load_report_rows_parse_and_merge_into_bench_json() {
+    let load_json = r#"{
+      "kind": "cold-load",
+      "config": { "latencyMs": 40 },
+      "summary": {
+        "latencyMs": 40,
+        "medianBeforeMs": 1200.0,
+        "medianAfterMs": 800.0,
+        "named": {
+          "glaciers": { "beforeMs": 1109.0, "afterMs": 740.0 },
+          "dunes": { "beforeMs": 994.0, "afterMs": 680.0 }
+        }
+      },
+      "demos": [
+        { "slug": "walk", "before": { "firstPicture": 1325.0 }, "after": { "firstPicture": 880.0 } }
+      ]
+    }"#;
+
+    let rows = parse_load_report_rows(load_json).expect("cold-load rows parse");
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].slug, "all-demos-median");
+    assert_eq!(rows[0].latency_ms, 40.0);
+    assert!((rows[0].reduction_pct - 33.333333333333336).abs() < 1e-6);
+    assert_eq!(rows[1].slug, "glaciers");
+    assert_eq!(rows[2].slug, "dunes");
+    assert_eq!(rows[3].slug, "walk");
+
+    assert!(parse_load_report_rows(r#"{"kind":"cold-load","summary":{},"demos":[]}"#).is_err());
+
+    let existing = r#"[
+  { "name": "hello circuit solve", "medianUs": 1.39, "p95Us": 2.1 },
+  { "kind": "cold-load", "name": "Stale", "slug": "stale", "latencyMs": 40, "beforeMs": 100, "afterMs": 90 }
+]"#;
+    let merged = merge_cold_load_rows_into_bench(existing, &rows);
+    assert!(merged.contains("hello circuit solve"));
+    assert!(!merged.contains("Stale"));
+    assert!(merged.contains("\"slug\": \"all-demos-median\""));
+    assert!(merged.contains("\"slug\": \"glaciers\""));
+
+    let dir = std::env::temp_dir().join(format!(
+        "simbiguity-browser-bench-load-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let load_path = dir.join("load.json");
+    let bench_path = dir.join("bench.json");
+    fs::write(&load_path, load_json).unwrap();
+    fs::write(&bench_path, existing).unwrap();
+    let count = merge_load_json_into_bench_file(&load_path, &bench_path).expect("direct merge");
+    assert_eq!(count, 4);
+    assert_eq!(
+        run(
+            &dir,
+            &[
+                s("--load-json"),
+                load_path.to_string_lossy().into_owned(),
+                s("--out"),
+                bench_path.to_string_lossy().into_owned(),
+            ]
+        ),
+        Ok(())
+    );
+    let written = fs::read_to_string(&bench_path).unwrap();
+    assert!(written.contains("All demos (median)"));
+    assert!(!written.contains("Stale"));
     let _ = fs::remove_dir_all(&dir);
 }

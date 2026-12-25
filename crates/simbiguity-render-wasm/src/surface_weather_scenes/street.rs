@@ -2,11 +2,10 @@
 //! `simbiguity-weather` and `simbiguity-moisture`.
 
 use simbiguity_math::float::clamp_f64;
-use simbiguity_math::Vec3;
 use simbiguity_moisture::{evaporation_flux_m_per_s, AmbientAir, SheetMaterial};
-use simbiguity_render::{Look, Mesh, MeshId, Scene, SurfaceWeather};
+use simbiguity_render::{MeshId, Scene, SurfaceWeather};
 
-use super::{add_boxes, capture_street_probe, MatSpec};
+use super::{add_boxes, add_unit_cube, capture_street_probe, MatSpec};
 
 /// Stage of the street-rain progression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,13 +23,12 @@ pub enum StreetRainPhase {
 /// directly from the physical engines.
 #[inline(never)]
 pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
-    const BEFORE: &[(f64, f64, f64, f64, f64)] = &[(0.0, 0.20, 0.0, 2.2, 230.0)];
-    const DURING: &[(f64, f64, f64, f64, f64)] =
-        &[(0.0, 0.85, 10.0, 5.5, 240.0), (1.0, 0.94, 15.0, 7.0, 250.0)];
-    const AFTER: &[(f64, f64, f64, f64, f64)] = &[
-        (0.0, 0.92, 14.0, 6.0, 250.0),
-        (0.5, 0.70, 0.0, 4.0, 245.0),
-        (1.5, 0.35, 0.0, 3.2, 240.0),
+    const BEFORE: &[[f32; 5]] = &[[0.0, 0.20, 0.0, 2.2, 230.0]];
+    const DURING: &[[f32; 5]] = &[[0.0, 0.85, 10.0, 5.5, 240.0], [1.0, 0.94, 15.0, 7.0, 250.0]];
+    const AFTER: &[[f32; 5]] = &[
+        [0.0, 0.92, 14.0, 6.0, 250.0],
+        [0.5, 0.70, 0.0, 4.0, 245.0],
+        [1.5, 0.35, 0.0, 3.2, 240.0],
     ];
     let (keys, steps) = match phase {
         StreetRainPhase::Before => (BEFORE, 12),
@@ -42,9 +40,12 @@ pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
 
     // Derive capillary soak and 1-hour post-rain drying directly from
     // `simbiguity-moisture`'s Magnus–Tetens evaporation flux and sandstone pore capacity.
-    let sandstone_cap_m = simbiguity_materials::find("sandstone")
+    let sandstone_cap_m = simbiguity_materials::find_optical("sandstone")
         .ok()
-        .and_then(|m| SheetMaterial::from_material(m, 0.008).ok())
+        .and_then(|m| m.porous)
+        .and_then(|p| {
+            SheetMaterial::porous(p.porosity, p.sorptivity, p.saturated_moisture, 0.008).ok()
+        })
         .map_or(0.0012, |sm| {
             (sm.saturated_moisture * sm.thickness).max(1e-6)
         });
@@ -132,30 +133,56 @@ fn place_street_corridor(s: &mut Scene, slab: MeshId, shop_nits: f32) {
         ([-3.2, 4.5, -1.8], [1.4, 0.25, 11.8], 5),
         ([3.2, 2.1, -1.8], [1.2, 4.2, 11.5], 4),
         ([3.2, 4.3, -1.8], [1.4, 0.25, 11.8], 5),
-        ([-2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, -4.4], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, -4.4], [0.06, 1.05, 0.95], 7),
-        ([-2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, -1.8], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, -1.8], [0.06, 1.05, 0.95], 7),
-        ([-2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, 0.8], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, 0.8], [0.06, 1.05, 0.95], 7),
         ([-2.45, 1.55, -7.4], [2.3, 3.1, 0.9], 3),
         ([2.45, 1.45, -7.4], [2.3, 2.9, 0.9], 4),
         ([-2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
         ([2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
     ];
     add_boxes(s, slab, &mats, BOXES);
+    super::add_street_windows(s, slab, mats[6], mats[7]);
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const fn wasm_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
+    match phase {
+        StreetRainPhase::Before => SurfaceWeather {
+            rain_rate_mm_h: 0.0,
+            time_since_rain_s: 86_400.0,
+            soak: 0.0,
+            puddle_level: 0.0,
+            dust: 0.52,
+            wind_xz: [1.685_297_811_389_597_3, 1.414_132_771_960_888],
+            time_s: 0.0,
+            ..SurfaceWeather::NONE
+        },
+        StreetRainPhase::During => SurfaceWeather {
+            rain_rate_mm_h: 15.0,
+            time_since_rain_s: 0.0,
+            soak: 0.96,
+            puddle_level: 0.68,
+            dust: 0.14,
+            wind_xz: [6.577_848_345_501_359, 2.394_141_003_279_677_7],
+            time_s: 1.45,
+            lens_rain: 0.40,
+            ..SurfaceWeather::NONE
+        },
+        StreetRainPhase::AfterOneHour => SurfaceWeather {
+            rain_rate_mm_h: 0.0,
+            time_since_rain_s: 3_600.0,
+            soak: 0.646_098_123_718_500_8,
+            puddle_level: 0.58,
+            dust: 0.16,
+            wind_xz: [2.771_281_333_405_511_7, 1.600_000_023_841_859_7],
+            time_s: 1.45,
+            lens_rain: 0.0,
+            ..SurfaceWeather::NONE
+        },
+    }
 }
 
 /// Builds the street scene for [`StreetRainPhase::Before`],
 /// [`StreetRainPhase::During`], or [`StreetRainPhase::AfterOneHour`].
 pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
-    let mut s = Scene::new();
     let (el, az, cloud, ev100, amb, shop_nits, clear) = match phase {
         StreetRainPhase::Before => (
             28.0,
@@ -185,18 +212,21 @@ pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
             [0.42, 0.60, 0.84, 1.0],
         ),
     };
-    s.ev100 = ev100;
-    s.ambient_lux = amb;
-    s.clear = clear;
-    s.surface_weather = simulate_street_weather(phase);
+    let mut s = super::scene_with(ev100, amb, clear);
+    #[cfg(target_arch = "wasm32")]
+    {
+        s.surface_weather = wasm_street_weather(phase);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        s.surface_weather = simulate_street_weather(phase);
+    }
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     place_street_corridor(&mut s, slab, shop_nits);
 
     MatSpec::finish_outdoor_sun(&mut s, el, az, cloud, 0x57E7_2300 + phase as u64, 6_500.0);
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
 
     capture_street_probe(
         &mut s,

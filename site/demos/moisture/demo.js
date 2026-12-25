@@ -4,7 +4,7 @@
 
 import { boot } from "../../js/boot.js";
 import { loadMoisture } from "../../js/engines/moisture.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncAirSliders, syncControls } from "./controls.js";
 import { bindCanvasPointer } from "./pointer.js";
@@ -13,11 +13,12 @@ import { hashFromState, SCENE_INFO, stateFromHash, warmUpSimulation } from "./st
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const moisture = await loadMoisture(
     new URL("../../pkg/simbiguity_moisture_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
 
   let state = stateFromHash(location.hash);
   let sim = null;

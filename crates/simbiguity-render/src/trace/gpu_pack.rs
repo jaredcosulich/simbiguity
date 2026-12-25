@@ -20,9 +20,9 @@ use crate::scene::Scene;
 use crate::trace::gpu_pack_refit::write_wgpt_header;
 use crate::trace::gpu_pack_shading::{
     append_area_lights, append_ess_lut, append_ies_profiles, append_lights,
-    append_materials_and_fresnel,
+    append_materials_and_fresnel, append_spectral_table,
 };
-use crate::trace::scene::{TraceScene, TraceTriangle};
+use crate::trace::scene::{SpectralMode, TraceScene, TraceTriangle};
 
 pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit, pack_trace_scene_refit_dirty};
 
@@ -33,9 +33,12 @@ pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246;
 /// Header word-19 flag marking a sparse run-encoded `WGRF` dirty-node refit packet.
 pub const WGRF_FLAG_SPARSE: u32 = 1;
 /// Binary format version for `WGPT` scene buffers.
-pub const WGPT_VERSION: u32 = 1;
-/// Header byte size (`20 × u32 = 80` bytes, 16-byte aligned).
-pub const WGPT_HEADER_BYTES: usize = 80;
+pub const WGPT_VERSION: u32 = 2;
+/// Header byte size (`24 × u32 = 96` bytes, 16-byte aligned).
+pub const WGPT_HEADER_BYTES: usize = 96;
+/// Number of `f32` values per wavelength sample in the packed spectral LUT
+/// (`[observer_srgb_weight.rgb, basis.rgb, D65/k]`).
+pub const SPECTRAL_TABLE_STRIDE: usize = 7;
 /// Angular samples per packed spectral Fresnel LUT (`cos_theta` in `0..=1`).
 pub const FRESNEL_LUT_SAMPLES: usize = 64;
 /// Polar samples per packed 1D IES profile (`0..=180` deg, padded to 192 floats).
@@ -232,7 +235,7 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
     let alpha_cutoffs = trace.alpha_cutoffs();
 
     let mut out = Vec::new();
-    push_zeros(&mut out, 20);
+    push_zeros(&mut out, 24);
 
     let bvh_off = out.len();
     append_bvh_nodes(&mut out, bvh_nodes);
@@ -272,7 +275,18 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
     let ies_off = out.len();
     append_ies_profiles(&mut out, trace);
 
+    let spectral_off = out.len();
+    append_spectral_table(&mut out);
+
     let total_bytes = out.len();
+    let spectral_mode = match trace.spectral {
+        SpectralMode::Rgb => 0u32,
+        SpectralMode::Hero => 1u32,
+    };
+    let fixed_lambda_bits = trace
+        .fixed_wavelength_nm
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .map_or(0u32, |v| f32_bits(v as f32));
     write_wgpt_header(
         &mut out,
         &[
@@ -295,6 +309,10 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
             ess_off as u32,
             ies_off as u32,
             total_bytes as u32,
+            spectral_off as u32,
+            spectral_mode,
+            fixed_lambda_bits,
+            0,
             0,
         ],
     );

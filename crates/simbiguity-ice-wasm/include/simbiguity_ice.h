@@ -65,6 +65,12 @@ uintptr_t ice_mesh_indices_len(uintptr_t handle, uint32_t id);
 /* Pointer to mesh `id` triangle index buffer. */
 const uint32_t* ice_mesh_indices_ptr(uintptr_t handle, uint32_t id);
 
+/* Length (in `f32` elements) of mesh `id` GPU skinning buffer (`0` for unskinned meshes). */
+uintptr_t ice_mesh_skin_len(uintptr_t handle, uint32_t id);
+
+/* Pointer to mesh `id` GPU skinning buffer (`8` floats per vertex: 4 joints + 4 weights). */
+const float* ice_mesh_skin_ptr(uintptr_t handle, uint32_t id);
+
 /* Length (in `f32` elements) of mesh `id` surface attribute buffer. */
 uintptr_t ice_mesh_surface_len(uintptr_t handle, uint32_t id);
 

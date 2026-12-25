@@ -7,7 +7,9 @@ import {
   initializeFlagshipSession,
   installFlagshipModels,
   syncFlagshipBakedState,
+  syncFlagshipCaustics,
   wantBakeForState,
+  wantCausticsForState,
   yieldTask,
 } from "./room-lifecycle.js";
 
@@ -358,5 +360,44 @@ describe("createFlagshipRebuilder", () => {
     assert.ok(blockEvents.includes("cancelSettle"));
     assert.ok(blockEvents.includes("blockingSettle"));
     assert.ok(!blockEvents.includes("progressiveSettle"));
+  });
+
+  // Enables caustics for room sun/moon presets and syncs both WebGPU and WebGL2 executors.
+  it("checks wantCausticsForState and syncs WebGPU and WebGL2 caustic paths", async () => {
+    assert.equal(wantCausticsForState({ mode: "room", preset: "noon" }), true);
+    assert.equal(wantCausticsForState({ mode: "room", preset: "golden" }), true);
+    assert.equal(wantCausticsForState({ mode: "room", preset: "moonlight" }), true);
+    assert.equal(wantCausticsForState({ mode: "room", preset: "lamplight" }), false);
+    assert.equal(wantCausticsForState({ mode: "seeds", preset: "noon" }), false);
+
+    let uploadedTrace = null;
+    const wgpuExec = {
+      backend: "webgpu",
+      ensureCausticEngine: async () => ({
+        hasScene: false,
+        uploadTraceScene: (bytes) => { uploadedTrace = bytes; },
+      }),
+    };
+    const traceBytes = new Uint8Array([1, 2, 3]);
+    await syncFlagshipCaustics(wgpuExec, { packTraceScene: () => traceBytes }, { mode: "room", preset: "noon" }, { doc: null });
+    assert.equal(uploadedTrace, traceBytes);
+    assert.equal(wgpuExec._causticBound, true);
+
+    await syncFlagshipCaustics(wgpuExec, {}, { mode: "room", preset: "lamplight" }, { doc: null });
+    assert.equal(wgpuExec._causticBound, false);
+
+    let uploadedCpu = null;
+    const glExec = {
+      backend: "webgl2",
+      uploadCausticMap: (w, h, floats) => { uploadedCpu = { w, h, len: floats.length }; },
+    };
+    await syncFlagshipCaustics(
+      glExec,
+      { causticMapCpu: async (res) => ({ width: res, height: res, floats: new Float32Array(res * res * 4) }) },
+      { mode: "room", preset: "golden" },
+      { doc: null },
+    );
+    assert.deepEqual(uploadedCpu, { w: 256, h: 256, len: 256 * 256 * 4 });
+    assert.equal(glExec._causticRebuildCount, 1);
   });
 });

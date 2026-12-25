@@ -49,8 +49,10 @@ mod velocity;
 pub use governor::{RenderScaleConfig, RenderScaleGovernor};
 pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams};
 pub use sampling::{
-    clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth,
-    rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb,
+    clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend,
+    karis_luma_blend_motion, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb,
+    sample_catmull_rom, upscale_proximity_weight, velocity_feedback_blend, velocity_history_weight,
+    ycocg_to_rgb,
 };
 pub use velocity::node_screen_velocity;
 
@@ -108,6 +110,14 @@ pub const MIN_BLEND: f32 = 1.0 / 16.0;
 /// The smallest blend while the camera moves: history is trusted less,
 /// so detail that reprojection cannot recover does not smear.
 pub const MOVING_BLEND: f32 = 0.1;
+
+/// Display-pixel speed (pixels / frame) where velocity-weighted TAA feedback
+/// reaches halfway between the base blend and [`VELOCITY_FEEDBACK_MAX_BLEND`].
+pub const VELOCITY_FEEDBACK_HALF_PX: f32 = 1.5;
+
+/// Upper bound on current-frame blend driven by screen-space pixel velocity
+/// (`1.0 - VELOCITY_FEEDBACK_MAX_BLEND` is the minimum moving history weight).
+pub const VELOCITY_FEEDBACK_MAX_BLEND: f32 = 0.85;
 
 /// The two history targets TAA ping-pongs between (after the bloom chain's).
 pub const HISTORY_TARGETS: [u32; 2] = [10, 11];
@@ -215,6 +225,12 @@ impl TaaFrame {
     pub const fn with_depth_proj(mut self, depth_proj: [f32; 2]) -> TaaFrame {
         self.depth_proj = depth_proj;
         self
+    }
+
+    /// Scale-aware post-TAA RCAS sharpening strength for this frame's
+    /// internal-to-display `render_scale`.
+    pub fn sharpen_strength(&self) -> f32 {
+        sharpen_strength_for_scale(f64::from(self.render_scale))
     }
 }
 
@@ -715,5 +731,25 @@ mod tests {
         assert_eq!(with_proj.jitter, base.jitter);
         assert_eq!(with_proj.blend, base.blend);
         assert!((with_proj.render_scale - 858.0 / 1280.0).abs() < 1e-3);
+    }
+
+    /// `TaaFrame::sharpen_strength` delegates to `sharpen_strength_for_scale`
+    /// across native, quality, and half-scale render ratios.
+    #[test]
+    fn taa_frame_sharpen_strength_tracks_render_scale() {
+        let mut hist = TaaHistory::new();
+        let vp = Mat4::perspective(1.0, 16.0 / 9.0, 0.1, 100.0);
+        let native = hist.begin_scaled(&vp, 1280, 720, 1280, 720);
+        let scale75 = hist.begin_scaled(&vp, 960, 540, 1280, 720);
+        let half = hist.begin_scaled(&vp, 640, 360, 1280, 720);
+        assert!((native.sharpen_strength() - DEFAULT_SHARPEN_NATIVE).abs() < 1e-6);
+        assert!(
+            (scale75.sharpen_strength() - sharpen_strength_for_scale(0.75)).abs() < 1e-5,
+            "scale75 sharpen={}",
+            scale75.sharpen_strength()
+        );
+        assert!((half.sharpen_strength() - DEFAULT_SHARPEN_UPSCALED).abs() < 1e-6);
+        assert!(scale75.sharpen_strength() > native.sharpen_strength());
+        assert!(half.sharpen_strength() > scale75.sharpen_strength());
     }
 }

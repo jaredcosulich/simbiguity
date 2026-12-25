@@ -2,7 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  applyPaceAction, flushAndAwaitFence, isPaceFlushTarget, paceCommandAction, paceWordAction,
+  applyPaceAction,
+  flushAndAwaitFence,
+  glFenceDone,
+  isPaceFlushTarget,
+  paceCommandAction,
+  paceWordAction,
 } from "./gl-pace.js";
 
 describe("isPaceFlushTarget", () => {
@@ -160,5 +165,81 @@ describe("paceWordAction", () => {
     assert.equal(paceWordAction(19, 0, 1199, true), "none");
     assert.equal(paceWordAction(19, 0, 1200, true), "fence");
     assert.equal(paceWordAction(37, 0, 1200, true), "fence");
+  });
+});
+
+describe("glFenceDone", () => {
+  // Polls clientWaitSync once per rAF until signaled, invokes onDone with clock timestamp, and deletes the sync object.
+  it("polls fenceSync per rAF until signaled and invokes onDone", () => {
+    const rafs = [];
+    const syncObj = { id: 42 };
+    let polls = 0;
+    let deleted = 0;
+    let flushed = 0;
+    let doneAt = null;
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 1,
+      ALREADY_SIGNALED: 10,
+      CONDITION_SATISFIED: 11,
+      WAIT_FAILED: 12,
+      TIMEOUT_EXPIRED: 13,
+      fenceSync: () => syncObj,
+      flush: () => { flushed += 1; },
+      clientWaitSync: (s) => {
+        assert.equal(s, syncObj);
+        polls += 1;
+        return polls < 2 ? 13 : 11;
+      },
+      deleteSync: (s) => {
+        assert.equal(s, syncObj);
+        deleted += 1;
+      },
+    };
+    let clock = 25;
+    glFenceDone(gl, (ts) => { doneAt = ts; }, {
+      raf: (fn) => rafs.push(fn),
+      now: () => clock,
+    });
+    assert.equal(flushed, 1);
+    assert.equal(rafs.length, 1);
+    rafs.shift()();
+    assert.equal(doneAt, null);
+    assert.equal(rafs.length, 1);
+    clock = 41.5;
+    rafs.shift()();
+    assert.equal(doneAt, 41.5);
+    assert.equal(deleted, 1);
+  });
+
+  // Falls back cleanly without fenceSync and supports cancellation and lost contexts.
+  it("handles missing fenceSync cancellation and lost context safely", () => {
+    const rafs = [];
+    let called = 0;
+    glFenceDone({ flush: () => {} }, () => { called += 1; }, {
+      raf: (fn) => rafs.push(fn),
+      now: () => 10,
+    });
+    rafs.shift()();
+    assert.equal(called, 1);
+
+    let deleted = 0;
+    let doneAfterCancel = false;
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 1,
+      ALREADY_SIGNALED: 10,
+      CONDITION_SATISFIED: 11,
+      WAIT_FAILED: 12,
+      fenceSync: () => ({ id: 2 }),
+      clientWaitSync: () => 10,
+      deleteSync: () => { deleted += 1; },
+    };
+    const cancel = glFenceDone(gl, () => { doneAfterCancel = true; }, {
+      raf: (fn) => rafs.push(fn),
+      now: () => 20,
+    });
+    cancel();
+    rafs.shift()();
+    assert.equal(deleted, 1);
+    assert.equal(doneAfterCancel, false);
   });
 });

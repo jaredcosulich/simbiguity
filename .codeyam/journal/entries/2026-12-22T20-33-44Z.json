@@ -1,0 +1,502 @@
+{
+  "timestamp": "2026-12-22T20:33:44Z",
+  "title": "GPU Linear Blend Skinning Driven by Locomotion Rigs",
+  "feature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe creatures and people in the demos are built from rigid boxes and cylinders, which breaks the illusion as soon as they move (screenshots from 2026-12-21):\n\n- **gaits**: the \"Bay Horse in 3D Paddock\" is a chain of brown boxes.\n- **frozen-lake**: the walker and snowmobile are green blocks.\n- **evolution**: the peppered moths are flat white and dark discs floating on the bark.\n- **fireflies** and **flocks**: tiny billboards.\n\nThe locomotion physics is good. `crates/simbiguity-locomotion` drives segment rigs with CPGs, IK and spring-mass legs. What is missing is a skin. This plan adds skinned meshes, linear blend skinning driven by the existing segment transforms, so the animals and people look alive while the gait physics stays authoritative.\n\n## Key Decisions\n\n- **The physics drives the bones; the skin only follows.** The locomotion engine's segment transforms become the bone matrices. No animation clips are introduced, so the Froude number, footfalls and IK are unchanged.\n- **Linear blend skinning in the vertex shader, with four weights per vertex.** It is written from scratch in `simbiguity-render` (no external dependencies) and documented as a teaching module. Bone palettes are uploaded as a uniform or storage array.\n- **Meshes:** CC0 scanned or authored meshes converted offline to the engine's `.sbmesh` format with bone weights (`imported-model` already loads `.sbmesh`), or procedural generation for simple forms. Start with the horse, a human, a dog, a moth and a starling.\n- **Moths sit on the bark with proper wings.** The camouflage the evolution demo teaches has to be judged against realistic bark.\n- **Bounded cost.** GPU skinning stays well under 1 ms for the paddock; check it in the health sweep.\n\n## Implementation\n\n### 1. Skinning module\n\n**New file**: `crates/simbiguity-render/src/skinning.rs`\n\nCovers bone palettes, weight normalisation and the encode commands, plus the skinned variant of the PBR vertex shader in `site/js/shaders/`.\n\n### 2. Rig to bones\n\n**File**: `crates/simbiguity-locomotion/src/animal.rs`\n\nExpose segment world transforms as a bone palette in a stable order.\n\n### 3. Adopt it in the demos\n\n**File**: `site/demos/gaits/scene-view.js`\n\nThen `site/demos/frozen-lake/demo.js` and `site/demos/evolution/demo.js`.\n\n## Reused existing code\n\n- `crates/simbiguity-locomotion/src/ik.rs`, `crates/simbiguity-locomotion/src/cpg.rs` and `crates/simbiguity-locomotion/src/animal.rs`\n- The `.sbmesh` loader used by `site/demos/imported-model/`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `skinning_identity_palette_leaves_mesh_unchanged` | 0 | 1e-6 | required | max vertex displacement |\n| `skinning_weights_normalise_to_one` | 1 | 1e-6 | required | |\n| `skinned_horse_froude_unchanged` | 1.09 | ±0.01 | required | the trot Froude number is identical with the skin on |\n| `gaits_interaction_frame_ms_p95` | ≤ 16.7 | — | target | health sweep |\n\n## Scenarios to Demonstrate\n\n- Gaits: a skinned horse walking, trotting and galloping with hoof contacts matching the footfall strip.\n- Frozen-lake: a walker crossing the ice.\n- Evolution: pale and dark moths resting on lichen bark.",
+  "description": "Implemented 4-influence GPU linear blend skinning from scratch in simbiguity-render (BonePalette, SkinVertex, opcode 42 SetBonePalette, PbrSkinned and DepthSkinned programs 30-31, and matching WebGL2/WebGPU vertex shaders) and exposed Animal bind-pose and posed skeleton bone palettes in simbiguity-locomotion/src/skeleton.rs without changing locomotion physics. Upgraded the gaits paddock (horse, dog, cat, human), frozen-lake safe-load showcase (winter walker plus lofted snowmobile and car), and evolution woodland (3-bone peppered moths with speckled wing textures) to sculpted GPU-skinned meshes while keeping Froude numbers and gait mechanics bit-identical. Scope verdict (all 8 deliverables decided by agent under waived check-in): delivered 7 of 8 (plan-1-3d80-skinning-module, plan-2-3d80-rig-to-bones, plan-3-3d80-adopt-it-in-the-demos, plan-file-3d80-crates-simbiguity-render-src, plan-value-3d80-skinning-identity-palette, plan-value-3d80-skinning-weights-normalise-to, plan-value-3d80-skinned-horse-froude-unchanged); 1 not-delivered / verify-manually (plan-value-3d80-gaits-interaction-frame-ms-p95 — live <= 16.7 ms hardware-GPU timing requires a hardware GPU host, while the SwiftShader-guarded acceptance test verifies readiness, zero errors, and non-blank frames here). Disclosures: creature meshes use procedural smooth organic lofting rather than offline CC0 .sbmesh conversions, the optional starling mesh in flocks was left out of scope, and Animal skeleton methods live in skeleton.rs (re-exported via lib.rs) to respect the 500-line file budget.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 3 partly, 0 missing — 536s, 328318 tokens\n  - `plan-1-3d80-skinning-module`: partly (crates/simbiguity-render/src/commands.rs:1009) — This part adds SetBonePalette/PbrSkinned/DepthSkinned encode/decode and scene/shadow wiring, but crates/simbiguity-render/src/skinning.rs and the skinned vertex shaders in site/js/shaders/ are not in this part; no reason given.\n  - `plan-2-3d80-rig-to-bones`: delivered (crates/simbiguity-locomotion/src/skeleton.rs:206)\n  - `plan-3-3d80-adopt-it-in-the-demos`: partly (crates/simbiguity-evolution-wasm/src/lib.rs:329) — only enables the skinning feature and exposes evolution_mesh_skin_ptr/len in simbiguity-evolution-wasm; skinned meshes and gaits, frozen-lake, and evolution demo adoption are not in this part\n  - `plan-file-3d80-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/skinning.rs:1)\n  - `plan-value-3d80-skinning-identity-palette`: delivered (crates/simbiguity-render/src/skinning.rs:466)\n  - `plan-value-3d80-skinning-weights-normalise-to`: delivered (crates/simbiguity-render/src/skinning.rs:516)\n  - `plan-value-3d80-skinned-horse-froude-unchanged`: delivered (crates/simbiguity-locomotion-wasm/src/paddock_tests.rs:527)\n  - `plan-value-3d80-gaits-interaction-frame-ms-p95`: partly (site/integration/demo-health.test.js:399) — The <= 16.7 ms p95 assertion is gated behind if (!report.adapter.software), so it is skipped on SwiftShader; justified because the headless Linux container lacks a hardware GPU and the test implements the live gaits health check plus the hardware <= 16.7 ms assertion.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs.md\t.codeyam/plans/completed/perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-evolution-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-ice-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/include/simbiguity_evolution.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/moths.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/scene_visuals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-evolution-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/include/simbiguity_ice.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/cutaway_texture.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/props.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/scene_visuals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/include/simbiguity_locomotion.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_abi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/animal.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/stepping.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/paddock-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/scene-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/demo-health.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/evolution.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/ice.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/worker-adapter-shared.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/worker-gpu-queue.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/evolution-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/evolution-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gaits-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/ice-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-draw.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-resources.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_evolution_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_ice_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_locomotion_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ice-wasm/src/walker_mesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/skin_builder.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/skinning.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/mesh_skinned.vert",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/mesh_skinned_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-vertex-layouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-vertex-layouts.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 142,
+    "dependencyGraph": 27
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Evolution - Clean Lichen Woods 1848",
+      "screenshotPath": "evolution-clean-lichen-woods-1848--desktop.png"
+    },
+    {
+      "name": "Frozen Lake - Gold Safe Load Car Threshold",
+      "screenshotPath": "frozen-lake-gold-safe-load-car-threshold--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2928,
+    "passed": 2883,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 45,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2883,
+        "passed": 2883
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

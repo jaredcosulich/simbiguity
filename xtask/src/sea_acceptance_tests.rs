@@ -60,9 +60,13 @@ fn ocean_horizon_temporal_stability() {
     let _heavy = crate::test_support::shared_heavy_cpu();
     let root = crate::paths::repo_root();
     let spec = DemoCaptureSpec {
-        slug: "sea",
-        route: "demos/sea/",
-        hash: "#preset=sunset-calm&t=4.5",
+        slug: "sea".into(),
+        title: "Open Sea and Lakes".into(),
+        route: "demos/sea/".into(),
+        pose: "sunset-calm".into(),
+        hash: "#preset=sunset-calm&t=4.5".into(),
+        seed: 42,
+        time: 4.5,
         settle_frames: 12,
         stability_frames: 4,
     };

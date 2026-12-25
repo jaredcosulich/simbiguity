@@ -11,17 +11,17 @@
  * defaults `setSurfaceDefaults` sets.
  * @returns {WebGLVertexArrayObject}
  */
-export function createMeshVao(gl, vertices, indices, surface = null, lightmapUvs = null) {
-  return createMesh(gl, vertices, indices, surface, lightmapUvs).vao;
+export function createMeshVao(gl, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
+  return createMesh(gl, vertices, indices, surface, lightmapUvs, skin, wear).vao;
 }
 
 /**
  * Like `createMeshVao`, but also hands back the vertex buffer and its
  * length in floats, so `updateMeshVertices` can rewrite a deforming mesh
- * in place.
- * @returns {{vao: WebGLVertexArrayObject, vbo: WebGLBuffer, floats: number}}
+ * in place, plus the optional per-vertex wear buffer for `updateMeshWear`.
+ * @returns {{vao: WebGLVertexArrayObject, vbo: WebGLBuffer, wearbo: WebGLBuffer | null, floats: number, wearBytes: number}}
  */
-export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = null) {
+export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -47,11 +47,54 @@ export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = 
     gl.enableVertexAttribArray(8);
     gl.vertexAttribPointer(8, 2, gl.FLOAT, false, 8, 0);
   }
+  let wearbo = null;
+  let wearBytes = 0;
+  if (skin && skin.length > 0) {
+    const skbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skbo);
+    gl.bufferData(gl.ARRAY_BUFFER, skin, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(9);
+    gl.vertexAttribPointer(9, 4, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(10);
+    gl.vertexAttribPointer(10, 4, gl.FLOAT, false, 32, 16);
+  } else if (wear && wear.length > 0) {
+    wearbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, wearbo);
+    gl.bufferData(gl.ARRAY_BUFFER, wear, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(9);
+    gl.vertexAttribPointer(9, 4, gl.UNSIGNED_BYTE, true, 4, 0);
+    wearBytes = wear.length;
+  }
   const ibo = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, vbo, floats: vertices.length };
+  return { vao, vbo, wearbo, floats: vertices.length, wearBytes };
+}
+
+/**
+ * Overwrites a mesh's normalized RGBA8 wear attribute buffer in place when
+ * `wear` matches the allocated byte length; returns `false` if reallocation
+ * via `createMesh` is needed.
+ */
+export function updateMeshWear(gl, mesh, wear) {
+  if (!mesh || !wear || wear.length <= 0) return false;
+  if (!mesh.wearbo) {
+    const wearbo = gl.createBuffer();
+    gl.bindVertexArray(mesh.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, wearbo);
+    gl.bufferData(gl.ARRAY_BUFFER, wear, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(9);
+    gl.vertexAttribPointer(9, 4, gl.UNSIGNED_BYTE, true, 4, 0);
+    gl.bindVertexArray(null);
+    mesh.wearbo = wearbo;
+    mesh.wearBytes = wear.length;
+    return true;
+  }
+  if (wear.length !== mesh.wearBytes) return false;
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.wearbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, wear);
+  return true;
 }
 
 /**
@@ -76,6 +119,8 @@ export function setSurfaceDefaults(gl) {
   gl.vertexAttrib2f(3, 0, 0);
   gl.vertexAttrib4f(4, 1, 0, 0, 1);
   gl.vertexAttrib2f(8, -1, -1);
+  gl.vertexAttrib4f(9, 0, 0, 0, 0);
+  gl.vertexAttrib4f(10, 1, 0, 0, 0);
 }
 
 /**
@@ -217,6 +262,12 @@ export function createCompressedTexture(gl, mips, formatTag, srgb) {
   gl.bindTexture(gl.TEXTURE_2D, null);
   return tex;
 }
+
+export {
+  allocateStreamedCompressedTexture,
+  getStreamedTextureMeta,
+  writeStreamedLevel,
+} from "./gl-streamed-texture.js";
 
 /**
  * Uploads a single-channel 3D texture (a density grid) as R8: `data` holds

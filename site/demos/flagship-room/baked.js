@@ -11,11 +11,16 @@ export function clearBakeCache() {
   bakeCache.clear();
 }
 
-/** Caps backing-store DPR to 1 on software rasterisers (SwiftShader/llvmpipe or WebGPU fallback). */
-export function effectiveDpr(execOrGl, rawDpr = 1) {
-  const dpr = rawDpr || 1;
-  if (!execOrGl || dpr <= 1) return dpr;
-  return isSoftwareExecutor(execOrGl) ? 1 : dpr;
+/** Caps backing-store DPR to 1 on software rasterisers and to any active device-tier DPR cap. */
+export function effectiveDpr(execOrGl, rawDpr = 1, dprCap = null) {
+  let dpr = rawDpr || 1;
+  if (execOrGl && dpr > 1 && isSoftwareExecutor(execOrGl)) {
+    dpr = 1;
+  }
+  if (typeof dprCap === "number" && Number.isFinite(dprCap) && dprCap > 0) {
+    dpr = Math.min(dpr, dprCap);
+  }
+  return dpr;
 }
 
 /** Fetches and caches the `.sbbake` binary for `noon` or `lamplight`. */
@@ -53,6 +58,7 @@ export function applyLightMixing(view, state) {
     view.setLightScales(1, 1, 1, 1, 1);
   }
   view.setCarriedBox(state.carry ?? 0);
+  view.setAirEnabled?.(state.air !== false);
 }
 
 /** Loads and enables the preset's `.sbbake` when baked mode is active, then mixes lights. */
@@ -87,7 +93,8 @@ export function stateChangedForRebuild(prev, next) {
     next.baked !== prev.baked ||
     next.lampOnly !== prev.lampOnly ||
     next.lamp !== prev.lamp ||
-    next.carry !== prev.carry
+    next.carry !== prev.carry ||
+    (next.air !== false) !== (prev.air !== false)
   );
 }
 
@@ -99,6 +106,7 @@ export function createFlagshipHandlers({
   rebuild,
   syncBaked,
   uploadAssets,
+  uploadWears = null,
   onSceneRefit,
   onAfterBakeToggle = null,
   syncUi,
@@ -165,10 +173,34 @@ export function createFlagshipHandlers({
       syncUi();
       triggerRefitAndRedraw();
     },
+    onLivedIn: async (age, use) => {
+      const next = { ...getState(), age, use };
+      pushHash(next);
+      const view = getView();
+      const res = await view.setLivedIn?.(age, use);
+      if (uploadWears) {
+        await uploadWears(res?.wears ?? null);
+      } else {
+        await uploadAssets();
+      }
+      syncUi();
+      triggerRefitAndRedraw();
+    },
     onToggleBreeze: () => loop.toggleBreeze(),
+    onToggleAir: () => {
+      const prev = getState();
+      const air = prev.air === false;
+      const next = { ...prev, air };
+      pushHash(next);
+      getView().setAirEnabled?.(air);
+      syncUi();
+      if (requestRedraw) requestRedraw();
+      else drawSync?.();
+      return air;
+    },
     onReset: () => {
       getView().reset();
-      setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false });
+      setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false, age: 40, use: 0.5 });
       void syncBaked()
         .then(() => uploadAssets())
         .then(() => {

@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use crate::scene::Scene;
 use crate::trace::gpu_pack::{pack_trace_scene_only, pack_trace_scene_refit_dirty};
-use crate::trace::scene::TraceScene;
+use crate::trace::scene::{SpectralMode, TraceScene};
 
 /// Persistent GPU ray-tracing scene backing live WebGPU ReSTIR GI: builds the
 /// initial `WGPT` triangle BVH once, then performs `O(N)` in-place BVH refits
@@ -26,8 +26,16 @@ impl LiveGpuScene {
     /// Builds the initial triangle BVH from `scene`.
     #[inline(never)]
     pub fn from_scene(scene: &Scene) -> Self {
+        Self::from_scene_spectral(scene, SpectralMode::Rgb)
+    }
+
+    /// Builds the initial triangle BVH from `scene` with an explicit [`SpectralMode`].
+    #[inline(never)]
+    pub fn from_scene_spectral(scene: &Scene, spectral: SpectralMode) -> Self {
+        let mut trace = TraceScene::from_scene(scene);
+        trace.spectral = spectral;
         Self {
-            trace: TraceScene::from_scene(scene),
+            trace,
             refit_count: 0,
             rebuild_count: 1,
         }

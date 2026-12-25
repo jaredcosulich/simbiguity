@@ -8,12 +8,25 @@ use simbiguity_physics_view::PhysicsView;
 use crate::session::{insert, insert_or_fail, with_session, Session};
 use crate::status::OK;
 
+fn framed_view(target_y: f64, pitch: f64, distance: f64) -> PhysicsView {
+    let mut view = PhysicsView::new();
+    view.camera.target = Vec3::new(0.0, target_y, 0.0);
+    view.camera.yaw = 0.0;
+    view.camera.pitch = pitch;
+    view.camera.distance = distance;
+    view
+}
+
 fn create_pendulum() -> Result<Session, PhysicsError> {
     let mut world = World::new();
     world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
     world.add_particle(1.0, Vec3::new(4.0, 5.0, 0.0), false)?;
     world.add_rod(0, 1, 4.0)?;
-    Ok(Session::from_world(world))
+    // Frame the full 4 m swing arc (x in [-4, 4], y in [1, 5]) in the view.
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(3.0, 0.12, 11.5),
+    ))
 }
 
 /// Demo: a simple pendulum, a 1 kg bob on a 4 m rod hung from a pinned pivot,
@@ -28,7 +41,10 @@ fn create_spring_mass() -> Result<Session, PhysicsError> {
     world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
     world.add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), false)?;
     world.add_spring(0, 1, 2.0, 10.0, 0.5)?;
-    Ok(Session::from_world(world))
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(3.0, 0.15, 8.0),
+    ))
 }
 
 /// Demo: a 1 kg mass hanging from a pinned anchor on a spring (rest length
@@ -66,7 +82,10 @@ fn create_chain() -> Result<Session, PhysicsError> {
         world.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)?;
         world.add_rod(i - 1, i, 1.0)?;
     }
-    Ok(Session::from_world(world))
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(3.0, 0.15, 11.5),
+    ))
 }
 
 /// Demo: a hanging chain of four 1 kg links joined by 1 m rods to a pinned
@@ -248,7 +267,11 @@ fn create_driven_oscillator(
         },
     )?;
 
-    Ok(Session::from_world(world))
+    // Frame the horizontal oscillator centered on the anchor at y = 5.
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(5.0, 0.18, 3.2),
+    ))
 }
 
 /// Demo: a driven, damped harmonic oscillator in zero gravity. A mass `m`
@@ -328,4 +351,29 @@ fn create_box_drop() -> Result<Session, PhysicsError> {
 #[no_mangle]
 pub extern "C" fn physics_new_box_drop() -> u32 {
     insert_or_fail(create_box_drop())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies elevated physics presets frame their cameras on the scene rather than the origin.
+    #[test]
+    fn preset_cameras_frame_elevated_scenes() {
+        let osc = create_driven_oscillator(1.0, 100.0, 0.2, 1.0, 10.0).unwrap();
+        assert_eq!(osc.view.camera.target, Vec3::new(0.0, 5.0, 0.0));
+        assert!((osc.view.camera.distance - 3.2).abs() < 1e-9);
+
+        let pend = create_pendulum().unwrap();
+        assert_eq!(pend.view.camera.target, Vec3::new(0.0, 3.0, 0.0));
+        assert!((pend.view.camera.distance - 11.5).abs() < 1e-9);
+
+        let spring = create_spring_mass().unwrap();
+        assert_eq!(spring.view.camera.target, Vec3::new(0.0, 3.0, 0.0));
+        assert!((spring.view.camera.distance - 8.0).abs() < 1e-9);
+
+        let chain = create_chain().unwrap();
+        assert_eq!(chain.view.camera.target, Vec3::new(0.0, 3.0, 0.0));
+        assert!((chain.view.camera.distance - 11.5).abs() < 1e-9);
+    }
 }

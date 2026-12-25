@@ -10,9 +10,11 @@ use simbiguity_evolution::{
     PredatorModel,
 };
 use simbiguity_plants::SpeciesKind;
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene, TextureId};
+use simbiguity_render::{
+    encode_frame, BonePaletteId, CommandBuffer, FrameBuf, OrbitCamera, Scene, TextureId,
+};
 
-use crate::moths::MothSlot;
+use crate::moths::{moth_wing_palette, MothSlot};
 use crate::presets::{preset_camera, PresetKind};
 use crate::readouts::{format_readouts, HistoryPoint, ReadoutData};
 use crate::scene_presets::{
@@ -63,6 +65,7 @@ pub struct EvolutionView {
     floor_tex: TextureId,
     moth_set_idx: usize,
     eaten_set_idx: usize,
+    hero_moth_palette: BonePaletteId,
     slots: Vec<MothSlot>,
     placements: Vec<TrunkPlacement>,
     history: Vec<HistoryPoint>,
@@ -113,6 +116,7 @@ impl EvolutionView {
             floor_tex: assets.floor_tex,
             moth_set_idx: assets.moth_set_idx,
             eaten_set_idx: assets.eaten_set_idx,
+            hero_moth_palette: assets.hero_moth_palette,
             slots: assets.slots,
             placements: assets.placements,
             history: Vec::with_capacity(200),
@@ -329,6 +333,15 @@ impl EvolutionView {
             DRIFT_VISIBLE_LINES,
             CLINE_DEMES,
         );
+
+        let gen = match self.kind {
+            PresetKind::DriftLab => self.drift_pop.generation(),
+            PresetKind::Cline => self.cline.generation(),
+            _ => self.moth.state().generation,
+        };
+        let wing_angle = 0.06 + 0.04 * simbiguity_math::float::sin(gen as f64 * 0.7);
+        self.scene
+            .set_bone_palette(self.hero_moth_palette, moth_wing_palette(wing_angle));
 
         self.refresh_series();
         self.refresh_readouts();

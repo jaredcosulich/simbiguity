@@ -1,4 +1,7 @@
 import { readState, writeState } from "../state.js";
+import { formatReadouts } from "../readouts.js";
+
+export { formatReadouts };
 
 export class ExperimentControls {
   constructor(selectId, errorId, readoutsId, onExperimentChange) {
@@ -16,6 +19,12 @@ export class ExperimentControls {
     const state = readState();
     this.select.value = state.experiment;
   }
+
+  setExperiment(exp) {
+    if (this.select && exp) {
+      this.select.value = exp;
+    }
+  }
   
   showError(msg) {
     this.errorText.innerText = msg;
@@ -25,8 +34,24 @@ export class ExperimentControls {
     this.errorText.innerText = "";
   }
   
-  updateReadouts(readoutsText) {
-    this.readouts.innerText = readoutsText || "";
+  updateReadouts(readouts) {
+    const text = formatReadouts(readouts);
+    if (!text) {
+      this.readouts.textContent = "—";
+      return;
+    }
+    const lines = text.split("\n");
+    if (typeof document !== "undefined" && typeof document.createElement === "function" && typeof this.readouts.replaceChildren === "function") {
+      const rows = lines.map((line) => {
+        const div = document.createElement("div");
+        div.className = "readout";
+        div.textContent = line;
+        return div;
+      });
+      this.readouts.replaceChildren(...rows);
+    } else {
+      this.readouts.innerText = text;
+    }
   }
   
   getInitialState() {

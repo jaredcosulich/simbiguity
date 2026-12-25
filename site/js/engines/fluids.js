@@ -23,12 +23,36 @@ export const ABI_VERSION = 1;
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 
 /**
- * Fetches, instantiates and checks the fluids bridge.
+ * Fetches, instantiates and checks the fluids bridge. When `options.worker` is
+ * true and Web Workers are supported, spawns a dedicated `fluids` simulation
+ * worker off the main thread while preserving the main-thread fallback.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
- * @param {{ simd?: boolean }} [options]
+ * @param {{ simd?: boolean, worker?: boolean, workerInstance?: object }} [options]
  */
-export async function loadFluids(source, options) {
-  return fluidsApi(await loadBridge(source, SPEC, options));
+export async function loadFluids(source, options = {}) {
+  const bridge = await loadBridge(source, SPEC, {
+    ...options,
+    adapter: options?.worker ? "fluids" : undefined,
+  });
+  if (bridge.isWorker) {
+    return {
+      bridge,
+      fluids: null,
+      isWorker: true,
+      worker: bridge.client,
+      threads: bridge.threads ?? 1,
+      isThreaded: Boolean(bridge.isThreaded),
+      mtReason: bridge.mtReason ?? null,
+    };
+  }
+  return {
+    ...fluidsApi(bridge),
+    isWorker: false,
+    worker: null,
+    threads: 1,
+    isThreaded: false,
+    mtReason: null,
+  };
 }
 
 /** The same API over exports you instantiated yourself. */

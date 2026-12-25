@@ -158,7 +158,7 @@ function bindMeshVertexBuffers(frame, pass, mesh, vsKind) {
     pass.setVertexBuffer(0, mesh.vbo);
     frame.lastVbo0 = mesh.vbo;
   }
-  if (vsKind === "mesh") {
+  if (vsKind === "mesh" || vsKind === "mesh_skinned") {
     if (frame.lastVbo1 !== mesh.sbo || frame.lastVbo1Off !== 0) {
       pass.setVertexBuffer(1, mesh.sbo);
       frame.lastVbo1 = mesh.sbo;
@@ -168,6 +168,17 @@ function bindMeshVertexBuffers(frame, pass, mesh, vsKind) {
       pass.setVertexBuffer(2, mesh.lmbo);
       frame.lastVbo2 = mesh.lmbo;
       frame.lastVbo2Off = 0;
+    }
+    if (vsKind === "mesh_skinned" && mesh.skbo) {
+      if (frame.lastVbo3 !== mesh.skbo) {
+        pass.setVertexBuffer(3, mesh.skbo);
+        frame.lastVbo3 = mesh.skbo;
+      }
+    } else if (vsKind === "mesh" && mesh.wearbo) {
+      if (frame.lastVbo3 !== mesh.wearbo) {
+        pass.setVertexBuffer(3, mesh.wearbo);
+        frame.lastVbo3 = mesh.wearbo;
+      }
     }
   } else if (vsKind === "instanced_xform" || vsKind === "impostor" || vsKind === "instanced_depth") {
     if (frame.lastVbo1 !== mesh.sbo || frame.lastVbo1Off !== 0) {

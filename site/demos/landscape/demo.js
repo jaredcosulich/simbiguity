@@ -1,9 +1,8 @@
 import { boot } from "../../js/boot.js";
 import { loadTerrain } from "../../js/engines/terrain.js";
-import { isSoftwareExecutor } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { loadRender } from "../../js/engines/render.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplainPaced } from "../camera/unsupported.js";
 import { bindControls } from "./controls.js";
@@ -15,7 +14,6 @@ import { stateFromHash } from "./state.js";
 async function main() {
   const canvas = document.getElementById("view");
   const unsupported = document.getElementById("unsupported");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
   const initialState = stateFromHash(location.hash);
   const initialErosion = erosionStateFromHash(location.hash);
@@ -47,6 +45,7 @@ async function main() {
   const loadTerrainApi = async () => {
     if (!cachedTerrainApi) {
       cachedTerrainApi = await loadTerrain(
+        // preload:lazy — only loaded when an #erosion= preset is active
         new URL("../../pkg/simbiguity_terrain_wasm.wasm", import.meta.url),
       );
     }
@@ -60,7 +59,10 @@ async function main() {
     await Promise.all([loadRenderApi(), loadRockModels()]);
   }
 
-  const exec = await WebGL2Executor.create(gl, initialState.noFloat ? { floatTargets: false } : {});
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+    ...(initialState.noFloat ? { floatTargets: false } : {}),
+  });
   await yieldTask();
 
   const measureCanvas = () => {

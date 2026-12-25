@@ -9,14 +9,20 @@
 use simbiguity_math::Mat4;
 
 use crate::commands::{Blend, CommandBuffer, Program, TargetFormat, Uniform};
-use crate::frame::{hash_f32_slice, mat, CachedMeshBounds};
+use crate::frame::{hash_f32_slice, CachedMeshBounds};
 use crate::pick::Aabb;
 use crate::scene::{LightSource, Node, NodeId, Scene};
 use crate::shadow::{self, MapKind, ShadowMap, MAX_SHADOWS};
 #[cfg(feature = "instanced-shadows")]
 use crate::shadow_instances::{draw_instanced_casters, fingerprint_instanced_casters};
 use crate::shadow_pass::{
-    bind_alpha_cutout_shadow, casts_shadow, clear_shadow_view, f32x4, Shadows,
+    bind_alpha_cutout_shadow, casts_shadow_for, clear_shadow_view, exclude_transmissive_for_sun,
+    f32x4, Shadows,
+};
+#[cfg(feature = "gpu-driven")]
+use crate::static_segments::{
+    is_dynamic_for_segments, normalize_planes_f32, StaticSegments, FLAT_SHADOW_SEGMENT_BASE,
+    POINT_SHADOW_SEGMENT_BASE,
 };
 
 /// Conservative world-space plane margin (metres) used when frustum-culling
@@ -143,8 +149,7 @@ fn fnv_f32s(hash: &mut u64, vals: &[f32]) {
 #[inline(never)]
 fn ensure_depth_started(started: &mut bool, out: &mut CommandBuffer) {
     if !*started {
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(1, 1, Blend::Off);
         out.push_op1(3, Program::Depth as u32);
         *started = true;
     }
@@ -152,23 +157,8 @@ fn ensure_depth_started(started: &mut bool, out: &mut CommandBuffer) {
 
 /// Extracts six unnormalized inward-facing Gribb–Hartmann clip planes
 /// `[a, b, c, w]` from `m` (`a·x + b·y + c·z + w >= 0` is inside).
-#[inline(never)]
 pub(crate) fn extract_shadow_planes(m: &Mat4) -> [[f64; 4]; 6] {
-    let mut out = [[0.0; 4]; 6];
-    let r3 = [m.get(3, 0), m.get(3, 1), m.get(3, 2), m.get(3, 3)];
-    for axis in 0..3 {
-        let r = [
-            m.get(axis, 0),
-            m.get(axis, 1),
-            m.get(axis, 2),
-            m.get(axis, 3),
-        ];
-        for i in 0..4 {
-            out[axis * 2][i] = r3[i] + r[i];
-            out[axis * 2 + 1][i] = r3[i] - r[i];
-        }
-    }
-    out
+    crate::frame::gribb_hartmann_planes(m)
 }
 
 /// Conservative AABB-vs-frustum test using unnormalized clip planes and an L1
@@ -248,9 +238,10 @@ fn view_fingerprint(
     fnv_f64s(&mut h, &vp.m);
     let mut static_count = 0u64;
     let mut dynamic_count = 0u64;
+    let exclude_transmissive = exclude_transmissive_for_sun(ctx.scene, map.light[3]);
     for &i in ctx.opaque {
         let n = &ctx.scene.nodes[i];
-        if !casts_shadow(n) {
+        if !casts_shadow_for(n, exclude_transmissive) {
             continue;
         }
         // Static casters only feed topology and mesh-version identity so
@@ -277,6 +268,13 @@ fn view_fingerprint(
         fnv_u64(&mut h, ((i as u64) << 32) | u64::from(n.mesh.0));
         fnv_u64(&mut h, (mesh.indices.len() as u64) ^ ver);
         fnv_f64s(&mut h, &n.transform.m);
+        #[cfg(feature = "skinning")]
+        if let Some(pal) = n.bone_palette.and_then(|pid| ctx.scene.bone_palette(pid)) {
+            fnv_u64(&mut h, pal.matrices.len() as u64);
+            for m in &pal.matrices {
+                fnv_f32s(&mut h, m);
+            }
+        }
         let cutoff = n.material.alpha_cutoff;
         if cutoff > 0.0 {
             let t = &n.material.maps;
@@ -309,47 +307,168 @@ fn view_fingerprint(
     h
 }
 
+#[inline(never)]
+fn emit_shadow_caster(
+    ctx: &ShadowViewCtx<'_>,
+    node_idx: usize,
+    planes: Option<&[[f64; 4]; 6]>,
+    emit_bounds: bool,
+    alpha_active: &mut bool,
+    out: &mut CommandBuffer,
+) {
+    let n = &ctx.scene.nodes[node_idx];
+    if planes.is_some() || emit_bounds {
+        let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
+        if let Some(p) = planes {
+            if !planes_intersect_aabb(p, &aabb) {
+                return;
+            }
+        }
+        #[cfg(feature = "gpu-driven")]
+        if emit_bounds {
+            out.push_draw_bounds(
+                [aabb.min.x as f32, aabb.min.y as f32, aabb.min.z as f32],
+                [aabb.max.x as f32, aabb.max.y as f32, aabb.max.z as f32],
+            );
+        }
+        #[cfg(not(feature = "gpu-driven"))]
+        let _ = emit_bounds;
+    }
+    bind_alpha_cutout_shadow(&n.material, alpha_active, out);
+    let count = ctx.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+    out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+}
+
+#[cfg(feature = "gpu-driven")]
+#[inline(never)]
+fn emit_cull_planes(seg_id: u32, planes: &[[f64; 4]; 6], out: &mut CommandBuffer) {
+    out.push_cull_segment(seg_id, &normalize_planes_f32(planes));
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn emit_shadow_casters(
+    ctx: &ShadowViewCtx<'_>,
+    planes: Option<&[[f64; 4]; 6]>,
+    vp: &Mat4,
+    shadow_light: [f64; 4],
+    mode: u8,
+    out: &mut CommandBuffer,
+) {
+    // mode: 0 = all casters, 1 = static casters with DrawBounds (no CPU cull), 2 = dynamic casters only.
+    let mut alpha_active = false;
+    #[cfg(feature = "skinning")]
+    let mut has_skinned = false;
+    let exclude_transmissive = exclude_transmissive_for_sun(ctx.scene, shadow_light[3]);
+    for &i in ctx.opaque {
+        let n = &ctx.scene.nodes[i];
+        if !casts_shadow_for(n, exclude_transmissive) {
+            continue;
+        }
+        #[cfg(feature = "skinning")]
+        if n.bone_palette.is_some() {
+            if mode != 1 {
+                has_skinned = true;
+            }
+            continue;
+        }
+        #[cfg(feature = "gpu-driven")]
+        if mode != 0 {
+            let is_dyn = is_dynamic_for_segments(ctx.scene, NodeId(i));
+            if (mode == 1) == is_dyn {
+                continue;
+            }
+        }
+        emit_shadow_caster(
+            ctx,
+            i,
+            if mode == 1 { None } else { planes },
+            mode == 1,
+            &mut alpha_active,
+            out,
+        );
+    }
+    if alpha_active {
+        out.push_vec4_zero(Uniform::Foliage);
+    }
+    #[cfg(not(feature = "skinning"))]
+    let _ = (vp, shadow_light);
+    #[cfg(feature = "skinning")]
+    if has_skinned {
+        out.push_op1(3, Program::DepthSkinned as u32);
+        out.push_mat4_f64(Uniform::ViewProj, &vp.m);
+        out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
+        out.push_vec4_zero(Uniform::Foliage);
+        for &i in ctx.opaque {
+            let n = &ctx.scene.nodes[i];
+            if !casts_shadow_for(n, exclude_transmissive) {
+                continue;
+            }
+            let Some(pal) = n
+                .bone_palette
+                .and_then(|pid| ctx.scene.bone_palette(pid))
+                .filter(|p| !p.is_empty())
+            else {
+                continue;
+            };
+            if let Some(p) = planes {
+                let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
+                if !planes_intersect_aabb(p, &aabb) {
+                    continue;
+                }
+            }
+            pal.encode(out);
+            let count = ctx.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+            out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+        }
+        out.push_op1(3, Program::Depth as u32);
+        out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
+    }
+}
+
 /// Binds a shadow camera matrix and draws every opaque shadow caster (culling
 /// against `planes` when `Some`), enabling alpha-cutout discard in
-/// `depth.frag` for foliage casters.
+/// `depth.frag` for foliage casters. When `seg` is `Some((segs, seg_id))`,
+/// static casters are encoded into a reusable segment with per-draw bounds
+/// (GPU-culled via an earlier `CullSegment`) and dynamic casters follow
+/// CPU-culled against `planes`.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn draw_shadow_view_culled(
     ctx: &ShadowViewCtx<'_>,
     planes: Option<&[[f64; 4]; 6]>,
     vp: &Mat4,
+    shadow_light: [f64; 4],
+    #[cfg(feature = "gpu-driven")] seg: Option<(&mut StaticSegments, u32)>,
     out: &mut CommandBuffer,
 ) {
-    out.push_mat4(Uniform::ViewProj, mat(vp));
-    let mut alpha_active = false;
-    for &i in ctx.opaque {
-        let n = &ctx.scene.nodes[i];
-        if !casts_shadow(n) {
-            continue;
+    out.push_mat4_f64(Uniform::ViewProj, &vp.m);
+    #[cfg(feature = "gpu-driven")]
+    if let Some((segs, seg_id)) = seg {
+        let scratch = segs.begin_scratch();
+        scratch.push_op1(3, Program::Depth as u32);
+        let before = scratch.words().len();
+        emit_shadow_casters(ctx, None, vp, shadow_light, 1, scratch);
+        if scratch.words().len() > before {
+            segs.finish_scratch(seg_id, out);
         }
-        if let Some(p) = planes {
-            let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
-            if !planes_intersect_aabb(p, &aabb) {
-                continue;
-            }
-        }
-        bind_alpha_cutout_shadow(&n.material, &mut alpha_active, out);
-        let count = ctx.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
-        out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+        emit_shadow_casters(ctx, planes, vp, shadow_light, 2, out);
+        return;
     }
-    if alpha_active {
-        out.push_vec4(Uniform::Foliage, [0.0; 4]);
-    }
+    emit_shadow_casters(ctx, planes, vp, shadow_light, 0, out);
 }
 
 /// Encodes one point-light cube shadow slot, creating its cube target on first
 /// use or resize and redrawing only cube faces whose fingerprint changed when
 /// `cache` is `Some` (or every face unculled when `cache` is `None`).
+#[allow(clippy::too_many_arguments)]
 fn encode_cached_point_slot(
     ctx: &ShadowViewCtx<'_>,
     slot: usize,
     light_idx: usize,
     map: &ShadowMap,
     mut cache: Option<&mut ShadowCache>,
+    #[cfg(feature = "gpu-driven")] mut static_segments: Option<&mut StaticSegments>,
     depth_started: &mut bool,
     out: &mut CommandBuffer,
 ) {
@@ -373,34 +492,57 @@ fn encode_cached_point_slot(
             TargetFormat::ShadowCube as u32,
         );
     }
+    let gpu_driven = cfg!(feature = "gpu-driven") && {
+        #[cfg(feature = "gpu-driven")]
+        {
+            static_segments.is_some()
+        }
+        #[cfg(not(feature = "gpu-driven"))]
+        {
+            false
+        }
+    };
     let mut shadow_light_sent = false;
     for face in 0..map.faces() {
-        let cull_fp = cache.as_deref().map(|_| {
+        let mut fp = 0u64;
+        let has_planes = cache.is_some() || gpu_driven;
+        let face_planes = if has_planes {
             let planes = extract_shadow_planes(&map.view_proj[face]);
-            let fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[face], 0, &planes);
-            (planes, fp)
-        });
-        if let (Some(c), Some((_, fp))) = (cache.as_deref(), cull_fp) {
-            if c.face_matches(slot, face, fp) {
-                continue;
+            if let Some(c) = cache.as_deref() {
+                fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[face], 0, &planes);
+                if c.face_matches(slot, face, fp) {
+                    continue;
+                }
             }
-        }
+            Some(planes)
+        } else {
+            None
+        };
         ensure_depth_started(depth_started, out);
         if !shadow_light_sent {
             out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
             shadow_light_sent = true;
         }
+        #[cfg(feature = "gpu-driven")]
+        let seg_id = POINT_SHADOW_SEGMENT_BASE + (slot as u32) * 6 + face as u32;
+        #[cfg(feature = "gpu-driven")]
+        if let (true, Some(planes)) = (gpu_driven, face_planes.as_ref()) {
+            emit_cull_planes(seg_id, planes, out);
+        }
         out.push_op2(19, target, face as u32);
         clear_shadow_view(map.size, out);
         draw_shadow_view_culled(
             ctx,
-            cull_fp.as_ref().map(|(p, _)| p),
+            face_planes.as_ref(),
             &map.view_proj[face],
+            map.light,
+            #[cfg(feature = "gpu-driven")]
+            static_segments.as_deref_mut().map(|s| (s, seg_id)),
             out,
         );
         #[cfg(feature = "instanced-shadows")]
         draw_instanced_casters(ctx.scene, &map.view_proj[face], map.light, 0, out);
-        if let (Some(c), Some((_, fp))) = (cache.as_deref_mut(), cull_fp) {
+        if let Some(c) = cache.as_deref_mut() {
             c.set_face(slot, face, fp);
         }
     }
@@ -409,12 +551,14 @@ fn encode_cached_point_slot(
 /// Encodes one flat (sun, spot, projector, or rect-area) shadow array layer,
 /// skipping clearing and drawing when the combined cascade/layer fingerprint
 /// matches `cache` (or drawing every caster unculled when `cache` is `None`).
+#[allow(clippy::too_many_arguments)]
 fn encode_cached_flat_slot(
     ctx: &ShadowViewCtx<'_>,
     slot: usize,
     light_idx: usize,
     map: &ShadowMap,
     cache: Option<&mut ShadowCache>,
+    #[cfg(feature = "gpu-driven")] mut static_segments: Option<&mut StaticSegments>,
     depth_started: &mut bool,
     out: &mut CommandBuffer,
 ) {
@@ -424,31 +568,56 @@ fn encode_cached_flat_slot(
     } else {
         1
     };
+    #[cfg(feature = "gpu-driven")]
+    let gpu_driven = static_segments.is_some();
+    #[cfg(not(feature = "gpu-driven"))]
+    let gpu_driven = false;
     let mut planes_arr = [[[0.0; 4]; 6]; 3];
     let mut layer_fp = FNV_OFFSET;
-    if let Some(c) = cache.as_deref() {
+    let culling = cache.is_some() || gpu_driven;
+    if culling {
         for (ci, slot_p) in planes_arr.iter_mut().enumerate().take(count) {
             *slot_p = extract_shadow_planes(&map.view_proj[ci]);
-            let c_fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[ci], ci, slot_p);
-            fnv_u64(&mut layer_fp, c_fp);
+            if cache.is_some() {
+                let c_fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[ci], ci, slot_p);
+                fnv_u64(&mut layer_fp, c_fp);
+            }
         }
-        if c.flat_matches(slot, layer_fp) {
-            return;
+        if let Some(c) = cache.as_deref() {
+            if c.flat_matches(slot, layer_fp) {
+                return;
+            }
         }
     }
     ensure_depth_started(depth_started, out);
     out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
+    #[cfg(feature = "gpu-driven")]
+    if gpu_driven {
+        for (ci, slot_p) in planes_arr.iter().enumerate().take(count) {
+            let seg_id = FLAT_SHADOW_SEGMENT_BASE + (slot as u32) * 4 + ci as u32;
+            emit_cull_planes(seg_id, slot_p, out);
+        }
+    }
     out.push_op2(37, shadow::ARRAY_TARGET, slot as u32);
     clear_shadow_view(map.size, out);
     let q = map.quadrant_size();
     let quadrants = [(0, 0), (q, 0), (0, q)];
-    let culling = cache.is_some();
     for (ci, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
         if is_cascaded {
             out.push_op4(36, qx, qy, q, q);
         }
         let planes = culling.then_some(&planes_arr[ci]);
-        draw_shadow_view_culled(ctx, planes, &map.view_proj[ci], out);
+        #[cfg(feature = "gpu-driven")]
+        let seg_id = FLAT_SHADOW_SEGMENT_BASE + (slot as u32) * 4 + ci as u32;
+        draw_shadow_view_culled(
+            ctx,
+            planes,
+            &map.view_proj[ci],
+            map.light,
+            #[cfg(feature = "gpu-driven")]
+            static_segments.as_deref_mut().map(|s| (s, seg_id)),
+            out,
+        );
         #[cfg(feature = "instanced-shadows")]
         draw_instanced_casters(ctx.scene, &map.view_proj[ci], map.light, ci, out);
     }
@@ -457,12 +626,14 @@ fn encode_cached_flat_slot(
     }
 }
 
-/// Encodes shadow passes using precomputed per-mesh local AABBs and an
-/// optional persistent [`ShadowCache`]. When `cache` is `Some`, unchanged flat
-/// layers and cube faces are skipped and casters are frustum-culled per view;
-/// when `cache` is `None`, every view and caster is emitted uncached to match
-/// builds with the `shadow-cache` feature disabled bit-for-bit.
+/// Encodes shadow passes using precomputed per-mesh local AABBs, an
+/// optional persistent [`ShadowCache`], and optional GPU-driven
+/// static segments. When `cache` is `Some`, unchanged flat layers and cube
+/// faces are skipped and casters are frustum-culled per view; when `cache` is
+/// `None` and `static_segments` is `None`, every view and caster is emitted
+/// uncached to match builds with the `shadow-cache` feature disabled bit-for-bit.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn encode_shadows_cached(
     shadows: &Shadows,
     scene: &Scene,
@@ -470,11 +641,14 @@ pub(crate) fn encode_shadows_cached(
     mesh_bounds: &[CachedMeshBounds],
     viewport: (u32, u32),
     mut cache: Option<&mut ShadowCache>,
+    #[cfg(feature = "gpu-driven")] static_segments: Option<&mut StaticSegments>,
     out: &mut CommandBuffer,
 ) {
     if shadows.count == 0 {
         return;
     }
+    #[cfg(feature = "gpu-driven")]
+    let mut static_segments = static_segments.filter(|s| s.is_enabled());
     if let Some(c) = cache.as_deref_mut() {
         if viewport != (0, 0) && c.viewport != viewport {
             c.invalidate();
@@ -533,6 +707,8 @@ pub(crate) fn encode_shadows_cached(
                 light_idx,
                 map,
                 cache.as_deref_mut(),
+                #[cfg(feature = "gpu-driven")]
+                static_segments.as_deref_mut(),
                 &mut depth_started,
                 out,
             );
@@ -543,6 +719,8 @@ pub(crate) fn encode_shadows_cached(
                 light_idx,
                 map,
                 cache.as_deref_mut(),
+                #[cfg(feature = "gpu-driven")]
+                static_segments.as_deref_mut(),
                 &mut depth_started,
                 out,
             );

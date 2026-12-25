@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 45d97b6d5d2e74d5f238b6547e91864440d1a620b888111c5276e3f589b4bc76
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: 5c435d79669e7da269f242fb12056e0404703ead348f9d2f12513f094eb2cd29
 // npm/scenario-page-state.js — the read-only page-state snapshot a capture
 // takes of its settled frame: localStorage, a bounded sample of visible text,
 // head metadata, and an optional selector's text. Read by `capture-state` and
@@ -117,8 +117,24 @@ async function dumpPageState(frame, selector) {
   }, [selector || null, PAGE_STATE_TEXT_NODE_CAP]);
 }
 
+// `capture-state` mode: attach the read-only page-state snapshot so the
+// backend can report localStorage + rendered text. Off by default, so a
+// normal error-check capture is byte-for-byte unchanged. Mutates `result`.
+async function attachCapturedState(result, frame, config, settleAdvisory) {
+  if (!config.captureState) return;
+  result.state = await dumpPageState(frame, config.stateSelector);
+  // A populated state that renders blank is exactly when an agent reaches
+  // for capture-state, so bundle the client-fetch advisory with the dump it
+  // explains. Only when the page didn't settle cleanly — the SSR /
+  // props-driven happy path stays advisory-free.
+  if (settleAdvisory) {
+    result.state.advisories = [settleAdvisory];
+  }
+}
+
 module.exports = {
   PAGE_STATE_TEXT_NODE_CAP,
+  attachCapturedState,
   dumpPageState,
 };
 

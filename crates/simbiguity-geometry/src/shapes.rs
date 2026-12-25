@@ -42,6 +42,7 @@ impl TriMesh {
     /// An axis-aligned box of `size`, centred on the origin. Each face has
     /// its own four vertices so its normal is flat, and its own `0..1` UV
     /// square (one texture repeat per face).
+    #[inline(never)]
     pub fn cuboid(size: Vec3) -> TriMesh {
         let h = size * 0.5;
         let mut m = TriMesh::default();
@@ -86,6 +87,7 @@ impl TriMesh {
     /// A closed cylinder along +Y, centred on the origin. The side's `u`
     /// runs once around, `v` from bottom to top; each cap is mapped flat
     /// from above (top) or below (bottom).
+    #[inline(never)]
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> TriMesh {
         let segments = segments.max(3);
         let mut m = TriMesh::default();
@@ -141,6 +143,7 @@ impl TriMesh {
     }
 
     /// A UV sphere centred on the origin.
+    #[inline(never)]
     pub fn sphere(radius: f64, rings: u32, segments: u32) -> TriMesh {
         let mut m = TriMesh::default();
         let (rings, segments) = (rings.max(2), segments.max(3));

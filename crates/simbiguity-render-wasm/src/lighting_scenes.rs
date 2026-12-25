@@ -13,13 +13,15 @@
 //!   glowing shop windows via live box-parallax reflection probes + SSR.
 
 use simbiguity_math::float::{asin, atan2, sin_cos};
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, IesProfile, LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl,
+    Bulb, BulbSpectrum, Fabric, LightSource, Luminaire, Material, Mesh, Scene, Shade, SkyIbl,
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{
+    add_cyl, add_placed, add_shadow, add_sphere, add_sun_light, add_unit_cube, cat_mat, scene_with,
+};
 pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET};
 
 /// Preset `20`: polished brass sphere reflecting the sky outdoors (Sky IBL +
@@ -94,21 +96,17 @@ fn outdoor_preetham_ibl(elevation_deg: f64, azimuth_deg: f64, turbidity: f64) ->
 /// blue-sky SH shadow fill and grounded contact shadows).
 #[inline(never)]
 pub fn sky_brass_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 13.5;
-    s.ambient_lux = 12_000.0;
-    // Clear afternoon sky horizon backdrop behind the terrace.
-    s.clear = [0.36, 0.58, 0.86, 1.0];
+    let mut s = scene_with(13.5, 12_000.0, [0.36, 0.58, 0.86, 1.0]);
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let main_ball = s.add_mesh(Mesh::sphere(0.36, 48, 72));
-    let side_ball = s.add_mesh(Mesh::sphere(0.22, 36, 48));
+    let slab = add_unit_cube(&mut s);
+    let main_ball = add_sphere(&mut s, 0.36, 48, 72);
+    let side_ball = add_sphere(&mut s, 0.22, 36, 48);
 
-    let stone = catalog_material("limestone", Finish::Raw, 0.0, 1).with_roughness(0.86);
-    let plinth = catalog_material("granite", Finish::Raw, 0.0, 2).with_roughness(0.72);
-    let polished_brass = catalog_material("brass", Finish::Polished, 0.0, 3).with_roughness(0.06);
-    let brushed_brass = catalog_material("brass", Finish::Raw, 0.0, 4).with_roughness(0.30);
-    let matte_plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 5).with_roughness(0.88);
+    let stone = cat_mat("limestone", false, 1, 0.86);
+    let plinth = cat_mat("granite", false, 2, 0.72);
+    let polished_brass = cat_mat("brass", true, 3, 0.06);
+    let brushed_brass = cat_mat("brass", false, 4, 0.30);
+    let matte_plaster = cat_mat("lime-plaster", false, 5, 0.88);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.05, 0.0], [22.0, 0.10, 22.0], 0, 0),
@@ -134,20 +132,11 @@ pub fn sky_brass_scene() -> Scene {
         ),
         Err(_) => (68_000.0, [1.0, 0.95, 0.86]),
     };
-    s.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        lux: sun_lux,
-        color: sun_color,
-    });
-    s.shadows.push(Shadow {
-        light: 0,
-        size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-    });
+    add_sun_light(&mut s, sun_dir, sun_lux, sun_color);
+    add_shadow(&mut s, 0, simbiguity_render::shadow::SUN_ANGULAR_RADIUS);
     s.sky_ibl = Some(ibl);
 
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     s
 }
 
@@ -156,27 +145,36 @@ pub fn sky_brass_scene() -> Scene {
 /// centre, and a glowing linear tube on the right over a semi-glossy floor.
 #[inline(never)]
 pub fn area_lights_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 4.2;
-    s.ambient_lux = 8.0;
-    s.clear = [0.015, 0.018, 0.024, 1.0];
+    let mut s = scene_with(4.2, 8.0, [0.015, 0.018, 0.024, 1.0]);
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let ball = s.add_mesh(Mesh::sphere(0.28, 36, 56));
-    let cyl = s.add_mesh(Mesh::cylinder(0.18, 0.50, 40));
-    let bulb = s.add_mesh(Mesh::sphere(0.045, 10, 14));
+    let slab = add_unit_cube(&mut s);
+    let ball = add_sphere(&mut s, 0.28, 36, 56);
+    let cyl = add_cyl(&mut s, 0.18, 0.50, 40);
+    let bulb = add_sphere(&mut s, 0.045, 10, 14);
     let shade = s.add_mesh(Mesh::drum_shade(0.17, 0.18, 24));
-    let tube_mesh = s.add_mesh(Mesh::cylinder(0.025, 0.85, 20));
-    let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
+    let tube_mesh = add_cyl(&mut s, 0.025, 0.85, 20);
+    let pendant_lum = Luminaire {
+        bulb: Bulb {
+            lumens: 1_100.0,
+            spectrum: BulbSpectrum::Incandescent(2700.0),
+        },
+        shade: Shade::Drum {
+            r_top: 0.17,
+            r_bottom: 0.17,
+            height: 0.18,
+            bulb_y: 0.0,
+            fabric: Fabric::linen(),
+        },
+    };
+    let shade_ies = s.add_ies_profile(pendant_lum.profile());
 
-    let floor_mat = catalog_material("slate", Finish::Polished, 0.0, 6).with_roughness(0.28);
-    let wall_mat = catalog_material("lime-plaster", Finish::Raw, 0.0, 7).with_roughness(0.90);
-    let brass = catalog_material("brass", Finish::Polished, 0.0, 8).with_roughness(0.22);
-    let steel = catalog_material("steel", Finish::Polished, 0.0, 9).with_roughness(0.18);
-    let matte = catalog_material("lime-plaster", Finish::Raw, 0.0, 10).with_roughness(0.88);
+    let floor_mat = cat_mat("slate", true, 6, 0.28);
+    let wall_mat = cat_mat("lime-plaster", false, 7, 0.90);
+    let brass = cat_mat("brass", true, 8, 0.22);
+    let steel = cat_mat("steel", true, 9, 0.18);
+    let matte = cat_mat("lime-plaster", false, 10, 0.88);
 
     let softbox_color = [0.80, 0.90, 1.0];
-    let warm = [1.0, 0.84, 0.62];
     const AREA_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.02, 0.5], [8.0, 0.04, 6.0], 0, 0),
         ([0.0, 1.4, -1.2], [8.0, 3.0, 0.05], 0, 1),
@@ -188,6 +186,8 @@ pub fn area_lights_scene() -> Scene {
         ([0.0, 1.42, 0.0], [1.0, 1.0, 1.0], 3, 6),
         ([0.0, 1.42, 0.0], [1.0, 1.0, 1.0], 4, 7),
     ];
+    let (bulb_tint, bulb_em) = pendant_lum.bulb_emissive_pair(0.045, s.ev100);
+    let (shade_tint, shade_em) = pendant_lum.shade_emissive_pair(s.ev100);
     let mats = [
         floor_mat,
         wall_mat,
@@ -195,8 +195,8 @@ pub fn area_lights_scene() -> Scene {
         steel,
         matte,
         Material::emissive(softbox_color, 1.0, 38.0),
-        Material::unlit(warm).with_emissive(1.0),
-        Material::emissive([0.96, 0.89, 0.75], 0.92, 20.0),
+        Material::emissive(bulb_tint, 0.35, bulb_em),
+        Material::emissive(shade_tint, 0.92, shade_em),
     ];
     add_placed(
         &mut s,
@@ -221,11 +221,20 @@ pub fn area_lights_scene() -> Scene {
         softbox_color,
     ));
 
-    // 2. Centre: shaded pendant lamp with IES drum-shade distribution.
+    // 2. Centre: shaded pendant lamp with derived IES drum-shade distribution.
     let pendant_pos = Vec3::new(0.0, 1.42, 0.0);
+    let pendant_idx = s.lights.len();
     s.lights.push(
-        LightSource::sphere(pendant_pos, 0.05, 1_100.0, 6.0, warm).with_ies(shade_ies, -Vec3::Y),
+        LightSource::sphere(
+            pendant_pos,
+            0.05,
+            pendant_lum.output_lumens(),
+            6.0,
+            [1.0; 3],
+        )
+        .with_ies(shade_ies, -Vec3::Y),
     );
+    s.set_light_spectrum(pendant_idx, &pendant_lum.light_spectrum());
 
     // 3. Right: horizontal glowing tube emitter.
     let tube_pos = Vec3::new(1.18, 0.95, 0.10);
@@ -242,13 +251,11 @@ pub fn area_lights_scene() -> Scene {
     s.add_node(
         tube_mesh,
         Mat4::translation(tube_pos)
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::X, core::f64::consts::FRAC_PI_2),
         Material::emissive(tube_color, 1.0, 42.0),
     );
 
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     s
 }
 

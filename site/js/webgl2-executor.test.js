@@ -4,11 +4,20 @@ import assert from "node:assert/strict";
 import {
   BAKED_ATLAS_UNIT, CLOUD_DETAIL_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
-  UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
+  UNIFORMS, VERSION, decodeCommands, ensureGlTarget, startFrameLoop, uploadGlHalfFloatTexture, WebGL2Executor,
 } from "./webgl2-executor.js";
 import {
   compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
+import { installWebGL2ExecutorMethods, replaceGlTexture } from "./webgl2-executor-methods.js";
+import {
+  allocateGlStreamedSlot,
+  allocateStreamedCompressedTexture,
+  getStreamedTextureMeta,
+  releaseGlStreamedSlot,
+  writeGlStreamedSlot,
+  writeStreamedLevel,
+} from "./gl-streamed-texture.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
 const head = (op, len) => op | (len << 8);
@@ -59,7 +68,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(42, 0)])), /unknown opcode 42 at word 2/);
+    assert.throws(() => decodeCommands(words([head(50, 0)])), /unknown opcode 50 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -91,8 +100,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and twenty two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 122);
+  it("lists the one hundred and twenty eight slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 128);
     assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[116], "u_weatherSurface");
     assert.equal(UNIFORMS[117], "u_weatherSnow");
@@ -100,6 +109,12 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[119], "u_glassRain");
     assert.equal(UNIFORMS[120], "u_foliage");
     assert.equal(UNIFORMS[121], "u_lodFade");
+    assert.equal(UNIFORMS[122], "u_cameraGlare");
+    assert.equal(UNIFORMS[123], "u_airFroxel");
+    assert.equal(UNIFORMS[124], "u_airTemporal");
+    assert.equal(UNIFORMS[125], "u_causticMap");
+    assert.equal(UNIFORMS[126], "u_wearBare");
+    assert.equal(UNIFORMS[127], "u_wearTint");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -714,8 +729,8 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 ocean at 25 camera at 26 to 28 and instanced depth at 29", () => {
-    assert.equal(PROGRAMS.length, 30);
+  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 ocean at 25 camera at 26 to 28 instanced depth at 29 skinned at 30 to 31 glare at 32 and froxel air at 33 to 34", () => {
+    assert.equal(PROGRAMS.length, 35);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
@@ -732,6 +747,11 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[27], ["fullscreen.vert", "motion_blur.frag"]);
     assert.deepEqual(PROGRAMS[28], ["mesh.vert", "velocity.frag"]);
     assert.deepEqual(PROGRAMS[29], ["instanced_depth.vert", "depth.frag"]);
+    assert.deepEqual(PROGRAMS[30], ["mesh_skinned.vert", "pbr.frag"]);
+    assert.deepEqual(PROGRAMS[31], ["mesh_skinned.vert", "depth.frag"]);
+    assert.deepEqual(PROGRAMS[32], ["fullscreen.vert", "glare.frag"]);
+    assert.deepEqual(PROGRAMS[33], ["fullscreen.vert", "air_inject.frag"]);
+    assert.deepEqual(PROGRAMS[34], ["fullscreen.vert", "air_integrate.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -742,9 +762,9 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
   // down and up, the tone map, TAA, the two air passes, the two indirect
   // light passes, subsurface scattering, the three volumetric cloud passes,
-  // depth of field, and motion blur.
+  // depth of field, motion blur, and lens glare.
   it("treats exactly the fullscreen.vert programs as passes", () => {
-    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27]);
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27, 32, 33, 34]);
   });
 
   // A full-screen pass can read five images: TAA needs the scene, last
@@ -1531,5 +1551,280 @@ describe("WebGL2Executor face culling", () => {
     } finally {
       global.fetch = originalFetch;
     }
+  });
+
+  const makeSkinnedRecordingGl = () => {
+    const log = { boneUploads: [], enabledAttribs: [] };
+    let nextTex = 1;
+    const noop = () => {};
+    const gl = new Proxy({
+      VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+      FRAMEBUFFER: 0x8d40, FRAMEBUFFER_COMPLETE: 0x8cd5,
+      COLOR_ATTACHMENT0: 0x8ce0, DEPTH_ATTACHMENT: 0x8d00,
+      RENDERBUFFER: 0x8d41, DEPTH_COMPONENT24: 0x81a6,
+      TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1, RGBA16F: 0x881a, RGBA: 0x1908, HALF_FLOAT: 0x140b,
+      ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893, STATIC_DRAW: 0x88e4, FLOAT: 0x1406,
+      TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+      LINEAR: 0x2601, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812f,
+      checkFramebufferStatus: () => 0x8cd5,
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+      createFramebuffer: () => ({}), createRenderbuffer: () => ({}),
+      createBuffer: () => ({}), createVertexArray: () => ({}),
+      createTexture: () => ({ id: nextTex++ }),
+      enableVertexAttribArray: (loc) => log.enabledAttribs.push(loc),
+      getUniformLocation: (_prog, name) => (name === "u_bones[0]" ? "loc_bones" : null),
+      uniformMatrix4fv: (loc, transpose, vals) => {
+        log.boneUploads.push({ loc, transpose, vals: Array.from(vals) });
+      },
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  // Verifies extracted uploadGlHalfFloatTexture and ensureGlTarget helpers plus SetBonePalette opcode 42 and skinned programs 30 and 31.
+  it("uploads half float textures ensures targets and dispatches SetBonePalette on skinned programs", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const { gl, log } = makeSkinnedRecordingGl();
+
+      assert.deepEqual(PROGRAMS[30], ["mesh_skinned.vert", "pbr.frag"]);
+      assert.deepEqual(PROGRAMS[31], ["mesh_skinned.vert", "depth.frag"]);
+
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      uploadGlHalfFloatTexture(exec, 9, 2, 2, new Uint16Array(16));
+      const firstTex = exec.textures.get(9);
+      uploadGlHalfFloatTexture(exec, 9, 2, 2, new Uint16Array(16));
+      assert.equal(exec.textures.get(9), firstTex);
+      uploadGlHalfFloatTexture(exec, 9, 4, 2, new Uint16Array(32));
+      assert.notEqual(exec.textures.get(9), firstTex);
+
+      ensureGlTarget(exec, 3, 16, 16, 0);
+      assert.ok(exec.targets.get(3));
+      const noHdrExec = { ...exec, supportsHdr: false };
+      assert.throws(() => ensureGlTarget(noHdrExec, 4, 16, 16, 0), HdrUnsupportedError);
+
+      exec.uploadMesh(
+        1,
+        new Float32Array(18),
+        new Uint32Array([0, 1, 2]),
+        new Float32Array(18),
+        null,
+        new Float32Array(24),
+      );
+      assert.ok(log.enabledAttribs.includes(9));
+      assert.ok(log.enabledAttribs.includes(10));
+
+      const rawMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1];
+      exec.execute(words(
+        [head(3, 1), 30],
+        [head(42, 16), ...rawMat.map(f)],
+      ));
+      assert.equal(exec.current.bones, "loc_bones");
+      assert.equal(log.boneUploads.length, 1);
+      assert.deepEqual(log.boneUploads[0].vals, rawMat);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Verifies WebGL2 treats BeginSegment EndSegment CullSegment and DrawBounds as pass-through and rejects ReplaySegment.
+  it("treats segment record and cull opcodes as pass-through and rejects ReplaySegment on WebGL2", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const makeStubGl = () => {
+        const recorded = [];
+        const noop = () => {};
+        const gl = new Proxy({
+          VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "UINT",
+          getShaderParameter: () => true, getProgramParameter: () => true,
+          createShader: () => ({}), createProgram: () => ({}),
+          createBuffer: () => ({}), createVertexArray: () => ({}), createTexture: () => ({}),
+          drawElements: (_mode, count, _type, off) => recorded.push([count, off]),
+        }, { get: (t, k) => (k in t ? t[k] : noop) });
+        return { gl, recorded };
+      };
+      const stub = makeStubGl();
+      const exec = await WebGL2Executor.create(stub.gl, { floatTargets: true });
+      exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+
+      exec.execute(words(
+        [head(46, 25), 0, ...Array(24).fill(0)],
+        [head(3, 1), 0],
+        [head(43, 3), 0, 11, 22],
+        [head(47, 6), f(-1), f(-1), f(-1), f(1), f(1), f(1)],
+        [head(7, 1), 0],
+        [head(8, 2), 3, 0],
+        [head(44, 0)],
+      ));
+      assert.deepEqual(stub.recorded, [[3, 0]]);
+
+      assert.throws(
+        () => exec.execute(words([head(45, 3), 0, 11, 22])),
+        /WebGL2 executor does not support ReplaySegment/,
+      );
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Required acceptance test streamed_fill_allocates_once_per_channel: a 64 to 2048 fill allocates one immutable storage texture per channel, zero deleteTexture calls, lowers TEXTURE_BASE_LEVEL monotonically, and supports shrink and full release.
+  it("streamed_fill_allocates_once_per_channel", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const log = {
+        created: 0,
+        deleted: 0,
+        texStorage: [],
+        compressedSubs: [],
+        rgbaSubs: [],
+        baseLevels: [],
+      };
+      let nextTex = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        FRAMEBUFFER_COMPLETE: 0x8cd5,
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        TEXTURE_BASE_LEVEL: 0x813c, TEXTURE_MAX_LEVEL: 0x813d,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        getExtension: (name) => {
+          if (name === "WEBGL_compressed_texture_s3tc") return { COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83f3 };
+          if (name === "WEBGL_compressed_texture_s3tc_srgb") return { COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: 0x8c4f };
+          return null;
+        },
+        checkFramebufferStatus: () => 0x8cd5,
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createBuffer: () => ({}), createVertexArray: () => ({}),
+        createTexture: () => {
+          log.created += 1;
+          return { texId: nextTex++ };
+        },
+        deleteTexture: () => { log.deleted += 1; },
+        texStorage2D: (_t, levels, fmt, w, h) => log.texStorage.push({ levels, fmt, w, h }),
+        compressedTexSubImage2D: (_t, level, _x, _y, w, h, fmt, data) => {
+          log.compressedSubs.push({ level, w, h, fmt, bytes: data.byteLength });
+        },
+        texSubImage2D: (_t, level, _x, _y, w, h) => {
+          log.rgbaSubs.push({ level, w, h });
+        },
+        texParameteri: (_t, pname, param) => {
+          if (pname === 0x813c) log.baseLevels.push(param);
+        },
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+
+      const exec = await WebGL2Executor.create(gl);
+      log.created = 0;
+      log.deleted = 0;
+      log.texStorage.length = 0;
+      log.baseLevels.length = 0;
+
+      // Allocate 2048x2048 BC3 storage once per channel (albedo=0, surface=1) with 10 levels (2048..4).
+      exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+      exec.allocateStreamedTexture(1, "bc3", false, 2048, 10);
+      // Duplicate matching allocate is a no-op.
+      exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+
+      // Stream levels coarse-to-fine (64 -> 128 -> 256 -> 512 -> 1024 -> 2048).
+      const dims = [64, 128, 256, 512, 1024, 2048];
+      for (const dim of dims) {
+        const lvl = Math.round(Math.log2(2048 / dim));
+        const bytes = Math.max(1, (dim / 4) * (dim / 4)) * 16;
+        exec.writeStreamedLevel(0, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+        exec.writeStreamedLevel(1, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+      }
+
+      // Required acceptance check: exactly 1 allocation per channel, 0 deleteTexture during fill.
+      assert.equal(log.created, 2);
+      assert.equal(log.texStorage.length, 2);
+      assert.equal(log.deleted, 0);
+      assert.equal(log.compressedSubs.length, 12);
+      assert.equal(log.baseLevels[log.baseLevels.length - 1], 0);
+
+      // RGBA8 fallback path + shrink release + full release.
+      exec.allocateStreamedTexture(2, "rgba8", false, 256, 7);
+      exec.writeStreamedLevel(2, 6, { width: 4, height: 4, data: new Uint8Array(64) });
+      assert.equal(log.rgbaSubs.length, 1);
+
+      exec.releaseStreamedTexture(0, 512);
+      assert.equal(log.deleted, 1);
+      exec.releaseStreamedTexture(2, 0);
+      assert.equal(exec.textures.has(2), false);
+      assert.throws(() => exec.writeStreamedLevel(99, 0, { width: 4, height: 4, data: new Uint8Array(16) }));
+
+      // Direct coverage of gl-streamed-texture.js primitives and slot helpers.
+      const directTex = allocateStreamedCompressedTexture(gl, "bc3", true, 512, 8);
+      const directMeta = getStreamedTextureMeta(directTex);
+      assert.equal(directMeta.topWidth, 512);
+      assert.equal(directMeta.levelCount, 8);
+      assert.equal(getStreamedTextureMeta(null), null);
+      writeStreamedLevel(gl, directTex, 7, { width: 4, height: 4, data: new Uint8Array(16) });
+      assert.equal(directMeta.baseLevel, 7);
+
+      const miniExec = { gl, textures: new Map(), _boundTex0: 1, _boundTex1: 1, _boundTex2: 1 };
+      const replace = (e, id, t) => e.textures.set(id, t);
+      allocateGlStreamedSlot(miniExec, 10, "bc3", false, 512, 8, replace);
+      writeGlStreamedSlot(miniExec, 10, 7, { width: 4, height: 4, data: new Uint8Array(16) });
+      releaseGlStreamedSlot(miniExec, 10, 256, replace);
+      assert.equal(getStreamedTextureMeta(miniExec.textures.get(10)).topWidth, 256);
+      releaseGlStreamedSlot(miniExec, 10, 0, replace);
+      assert.equal(miniExec.textures.has(10), false);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Exercises updateMeshWear in-place updates and missing-mesh no-op without rebuilding VAOs.
+  it("updates per-vertex RGBA8 wear streams in place and ignores unknown mesh ids", async () => {
+    const noop = () => {};
+    let subUpdates = 0;
+    const gl = new Proxy({
+      ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893, STATIC_DRAW: 0x88e4, DYNAMIC_DRAW: 0x88e8,
+      FLOAT: 0x1406, UNSIGNED_BYTE: 0x1401, UNSIGNED_INT: 0x1405,
+      getExtension: () => null,
+      checkFramebufferStatus: () => 0x8cd5,
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+      createBuffer: () => ({}), createVertexArray: () => ({}),
+      createTexture: () => ({}),
+      bufferSubData: () => { subUpdates += 1; },
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    const exec = new WebGL2Executor(gl, {}, { programs: [], shaders: new Map(), samplersBound: true });
+    const verts = new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]);
+    const idx = new Uint32Array([0, 1, 2]);
+    const wear0 = new Uint8Array(12);
+    exec.uploadMesh(0, verts, idx, null, null, null, wear0);
+    assert.equal(exec.updateMeshWear(99, wear0), false);
+    assert.equal(exec.updateMeshWear(0, new Uint8Array(12).fill(128)), true);
+    assert.equal(subUpdates, 1);
+    assert.equal(exec.updateMeshWear(0, new Uint8Array(4)), false);
+
+    let deletedTex = null;
+    const oldTex = { id: "old" };
+    const nextTex = { id: "new" };
+    const mini = {
+      gl: { deleteTexture: (t) => { deletedTex = t; } },
+      textures: new Map([[3, oldTex]]),
+      _halfFloatMeta: new Map([[3, { w: 1 }]]),
+      _boundTex0: oldTex,
+      _boundTex1: oldTex,
+      _boundTex2: oldTex,
+    };
+    replaceGlTexture(mini, 3, nextTex);
+    assert.equal(deletedTex, oldTex);
+    assert.equal(mini.textures.get(3), nextTex);
+    assert.equal(mini._halfFloatMeta.has(3), false);
+    assert.equal(mini._boundTex0, null);
+
+    const proto = {};
+    installWebGL2ExecutorMethods(proto, [], () => {}, () => {});
+    assert.equal(typeof proto.uploadTexture, "function");
+    assert.equal(typeof proto.getTarget, "function");
   });
 });

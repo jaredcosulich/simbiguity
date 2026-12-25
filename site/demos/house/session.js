@@ -23,12 +23,25 @@ export const HOUSE_SCANNED_MODEL_IDS = Object.freeze([
  */
 export async function buildHouseView(House, seed, scannedModels, exec, yieldFn = yieldTask) {
   const view = new House(seed);
+  if (exec?.backend === "webgpu") {
+    exec.throwOnSegmentMiss = false;
+    const gdParam = new URLSearchParams(String(globalThis.location?.search || "").replace(/^\?/, "")).get("gpuDriven");
+    view.setGpuDriven?.(gdParam !== "0" && gdParam !== "false");
+  }
   await yieldFn();
   for (const [id, bytes] of scannedModels) {
     view.loadScannedModel(id, bytes);
   }
+  const wearParam = new URLSearchParams(
+    String(globalThis.location?.search || "").replace(/^\?/, ""),
+  ).get("wear");
+  if (wearParam === "0" || wearParam === "false") {
+    view.setLivedIn?.(0, 0);
+  }
   await yieldFn();
-  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, null, m.wear ?? null);
+  }
   await yieldFn();
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   await yieldFn();
@@ -67,6 +80,7 @@ export function createHouseDrawLoop({
   pacer,
   getView,
   onAfterDraw,
+  onTextureNeeds = null,
   getDevicePixelRatio = () => window.devicePixelRatio,
   now = () => performance.now(),
   raf,
@@ -79,9 +93,15 @@ export function createHouseDrawLoop({
     pendingIntervalMs = null;
     const [w, h] = sizeHouseCanvas(canvas, pacer.scale, getDevicePixelRatio());
     const t0 = now();
-    const words = getView().frame(w, h);
+    const view = getView();
+    const words = view.frame(w, h);
+    onTextureNeeds?.(view.textureNeeds?.());
     frameMs = pushSample(frameMs, now() - t0);
     await exec.executePaced(words);
+    if (exec.consumeSegmentMiss?.()) {
+      view.invalidateSegments?.();
+      await exec.executePaced(view.frame(w, h));
+    }
     if (intervalMs !== null) {
       pacer.frame(now() - t0, intervalMs, exec.lastGpuMs());
     }

@@ -8,14 +8,19 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
-import { describe, it } from "node:test";
+import { describe, it, before } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { computeFlipRgba, srgbToLinear } from "../../scripts/shader-parity/flip-metric.js";
 import { COMPOSITE_PARITY_TOLERANCE } from "../../scripts/shader-parity/composite-runner.js";
+import { checkDemosFallbackAndWebGpuHealth } from "../../scripts/shader-parity/wgsl-demo-health.js";
+import { verifyFlagshipGpuDrivenInBrowser } from "../../scripts/shader-parity/gpu-driven-runner.js";
 import {
   checkDemoFallbackAndOverrides,
   compareFlagshipDemosWebGpuVsWebGl2,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
   startSiteServer,
   verifyAllWgslPipelinesInBrowser,
 } from "../../scripts/shader-parity/wgsl-runner.js";
@@ -23,10 +28,40 @@ import {
   runWgslCompositeParityInBrowser,
   runWgslShadowParityInBrowser,
 } from "../../scripts/shader-parity/wgsl-parity-rust.js";
+import {
+  runWgslAirParityInBrowser,
+  summarizeWgslAirParity,
+} from "../../scripts/shader-parity/wgsl-air-parity.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHADOW_PARITY_TOLERANCE = 1e-3;
 const MAX_FLAGSHIP_FLIP = 0.02;
+
+let cachedDemoReplay = null;
+function getDemoReplayReport() {
+  if (!cachedDemoReplay) {
+    cachedDemoReplay = replayDemoFramesWebGpuVsWebGl2({
+      repoRoot: REPO_ROOT,
+      width: 320,
+      height: 200,
+      measureTiming: true,
+    });
+  }
+  return cachedDemoReplay;
+}
+
+let cachedDemoHealth = null;
+function getDemoHealthReport() {
+  if (!cachedDemoHealth) {
+    const demos = discoverPickExecutorDemos(REPO_ROOT);
+    cachedDemoHealth = checkDemosFallbackAndWebGpuHealth({
+      repoRoot: REPO_ROOT,
+      demos,
+      checkWebGpuPath: true,
+    });
+  }
+  return cachedDemoHealth;
+}
 
 describe("FLIP perceptual error metric", () => {
   // Verifies computeFlipRgba returns zero for identical buffers and high error for black vs white.
@@ -81,8 +116,46 @@ describe("WebGPU Dawn shader and pipeline validation", () => {
     assert.deepEqual(v.shaderErrors, [], `WGSL compilation errors:\n${v.shaderErrors.join("\n")}`);
     assert.deepEqual(v.validationErrors, [], `Dawn validation errors:\n${v.validationErrors.join("\n")}`);
     assert.equal(v.ok, true);
-    assert.equal(v.shaderCount, 36);
-    assert.equal(v.pipelineCount, 30);
+    assert.equal(v.shaderCount, 40);
+    assert.equal(v.pipelineCount, 35);
+  });
+});
+
+describe("WGSL froxel volumetric air parity against Rust reference", () => {
+  // Summarizes WGSL froxel air parity errors deterministically across local and aerial slices.
+  it("summarizes wgsl air inject and integrate errors cleanly", () => {
+    const ref = {
+      air: {
+        local: { expectedInject: [[1, 2, 3, 0.1]], expectedIntegrate: [[0.5, 1, 1.5, 0.9]] },
+        aerial: { expectedInject: [[0.2, 0.3, 0.4, 0]], expectedIntegrate: [[0.1, 0.2, 0.3, 1]] },
+      },
+    };
+    const s = summarizeWgslAirParity(
+      {
+        airInject: { local: [[1.0002, 2, 3, 0.1]], aerial: [[0.2, 0.3, 0.4, 0]] },
+        airIntegrate: { local: [[0.5, 1, 1.5, 0.9]], aerial: [[0.1, 0.2, 0.3, 1]] },
+      },
+      ref,
+    );
+    assert.ok(Math.abs(s.airInject.maxAbs - 0.0002) < 1e-9);
+    assert.equal(s.airIntegrate.maxAbs, 0);
+  });
+
+  // Plan acceptance value air_inject_shader_parity_max_error <= 1e-3 for WGSL air_inject and air_integrate in Dawn.
+  it("air_inject_shader_parity_max_error", { timeout: 120_000 }, async (t) => {
+    const res = await runWgslAirParityInBrowser({ repoRoot: REPO_ROOT });
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.ok(
+      res.results.airInject.maxAbs <= 1e-3,
+      `WGSL air_inject maxAbs=${res.results.airInject.maxAbs} > 1e-3`,
+    );
+    assert.ok(
+      res.results.airIntegrate.maxAbs <= 1e-3,
+      `WGSL air_integrate maxAbs=${res.results.airIntegrate.maxAbs} > 1e-3`,
+    );
   });
 });
 
@@ -178,5 +251,241 @@ describe("WebGPU versus WebGL2 flagship frame parity and fallback", () => {
     assert.match(res.fallbackNoGpu.rendererLabel, /WebGL2/i);
     assert.ok(res.fallbackNoGpu.canvasW > 0 && res.fallbackNoGpu.canvasH > 0);
     assert.equal(res.fallbackNoGpu.rendered, 1);
+  });
+});
+
+describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => {
+  // Replays one recorded frame from every pickExecutor demo on fresh WebGL2 and WebGPU executors at 320x200 and enforces FLIP <= 0.02.
+  it("webgpu_demo_frames_match_webgl2", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    assert.ok(report.demos.length >= 51, `expected >= 51 demos, got ${report.demos.length}`);
+    const failures = report.demos.flatMap((slug) => {
+      const m = report.results[slug];
+      if (!m?.ok) return [`${slug}: replay failed (${m?.error || "unknown"})`];
+      if (m.flipMean > 0.02) {
+        return [`${slug}: flipMean=${m.flipMean.toFixed(5)} > 0.02 (max=${m.flipMax.toFixed(5)})`];
+      }
+      return [];
+    });
+    assert.deepEqual(failures, [], `WebGPU demo replay parity failures:\n${failures.join("\n")}`);
+    for (const slug of report.demos) {
+      const m = report.results[slug];
+      assert.equal(m.ok, true, `${slug} replay failed: ${m.error}`);
+      assert.ok(m.flipMean <= 0.02, `${slug} flipMean=${m.flipMean.toFixed(5)} > 0.02`);
+    }
+  });
+
+  // Measures interleaved ABAB WebGPU vs WebGL2 replay cost across all pickExecutor demos on real GPUs and skips on software adapters.
+  it("webgpu_demo_frame_cost_ratio", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    if (report.isSoftwareAdapter) {
+      t.skip(`Software WebGPU adapter detected (${report.adapterInfo?.description || "SwiftShader"}); ratio guard runs on real GPUs only`);
+      return;
+    }
+    const slow = report.demos.flatMap((slug) => {
+      const m = report.results[slug];
+      if (!m?.ok || !Number.isFinite(m.costRatio)) return [`${slug}: invalid timing result`];
+      if (m.costRatio > 1.1) {
+        return [`${slug}: ratio=${m.costRatio.toFixed(3)} (gpu=${m.gpuMedianMs?.toFixed(2)}ms gl=${m.glMedianMs?.toFixed(2)}ms)`];
+      }
+      return [];
+    });
+    assert.deepEqual(slow, [], `WebGPU frame cost ratio exceeded 1.1:\n${slow.join("\n")}`);
+    for (const slug of report.demos) {
+      const m = report.results[slug];
+      assert.ok(m?.ok, `${slug} replay failed: ${m?.error}`);
+      assert.ok(Number.isFinite(m.costRatio), `${slug} missing interleaved costRatio`);
+      assert.ok(m.costRatio <= 1.1, `${slug} costRatio=${m.costRatio.toFixed(3)} > 1.1`);
+    }
+  });
+
+  // Verifies every floored pickExecutor demo holds its realism-floor.txt FLIP budget on WebGPU replay.
+  it("webgpu_demo_realism_floor_held", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    const floors = parseRealismFlipFloors(REPO_ROOT);
+    const flooredDemos = report.demos.filter((slug) => floors.has(slug));
+    assert.ok(flooredDemos.length > 0, "expected at least one floored pickExecutor demo");
+    const violations = flooredDemos.flatMap((slug) => {
+      const floor = floors.get(slug);
+      const m = report.results[slug];
+      if (!m?.ok) return [`${slug}: replay failed (${m?.error || "unknown"})`];
+      if (floor - m.flipMean < 0) return [`${slug}: flipMean=${m.flipMean.toFixed(5)} exceeds realism floor ${floor}`];
+      return [];
+    });
+    assert.deepEqual(violations, [], `WebGPU realism floor violations:\n${violations.join("\n")}`);
+    for (const slug of flooredDemos) {
+      const floor = floors.get(slug);
+      const m = report.results[slug];
+      assert.ok(m.flipMean <= floor, `${slug} flipMean=${m.flipMean.toFixed(5)} > realism floor ${floor}`);
+    }
+  });
+
+  // Verifies all 52 pickExecutor demos fall back cleanly to WebGL2 with zero page errors when navigator.gpu is hidden.
+  it("webgpu_fallback_every_migrated_demo", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const failures = report.demos.flatMap((slug) => {
+      const r = report.results[slug];
+      if (r?.passedFallback) return [];
+      return [
+        `${slug}: ok=${r?.fallbackNoGpu?.ok} renderer=${r?.fallbackNoGpu?.renderer} canvas=${r?.fallbackNoGpu?.canvasW}x${r?.fallbackNoGpu?.canvasH} errs=${JSON.stringify(r?.fallbackNoGpu?.pageErrors)} err=${r?.fallbackNoGpu?.error || ""}`,
+      ];
+    });
+    assert.deepEqual(failures, [], `WebGL2 fallback failures:\n${failures.join("\n")}`);
+    assert.equal(report.demos.length, 52, `expected 52 migrated demos, got ${report.demos.length}`);
+    assert.equal(report.fallbackPassedCount, 52, `expected 52 fallback passes, got ${report.fallbackPassedCount}`);
+  });
+
+  // Verifies zero GLSL .frag or .vert shader files are fetched when demos boot on the WebGPU path.
+  it("webgpu_demo_fetches_no_glsl", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const leaks = report.demos.flatMap((slug) => {
+      const reqs = report.results[slug]?.forcedWebGpu?.glslRequests ?? [];
+      return reqs.length > 0 ? [`${slug}: ${reqs.join(", ")}`] : [];
+    });
+    assert.deepEqual(leaks, [], `Unexpected GLSL fetches on WebGPU path:\n${leaks.join("\n")}`);
+    assert.equal(report.totalGlslRequests, 0);
+  });
+
+  // Records advisory WebGPU minus WebGL2 ready-time deltas across all migrated demos against the 150ms guideline.
+  it("webgpu_demo_ready_delta_ms", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const deltas = report.demos
+      .map((slug) => report.results[slug]?.readyDeltaMs)
+      .filter((d) => Number.isFinite(d));
+    const slow = report.demos.flatMap((slug) => {
+      const d = report.results[slug]?.readyDeltaMs;
+      return Number.isFinite(d) && d > 150 ? [`${slug}=${d.toFixed(0)}ms`] : [];
+    });
+    assert.ok(deltas.length > 0, "expected readyDeltaMs measurements across migrated demos");
+    if (slow.length > 0) {
+      t.diagnostic(`Advisory readyDeltaMs > 150ms: ${slow.join(", ")}`);
+    }
+  });
+});
+
+describe("WebGPU GPU-driven static geometry acceptance", () => {
+  let gpuDriven = null;
+
+  before(async () => {
+    try {
+      gpuDriven = await verifyFlagshipGpuDrivenInBrowser({
+        repoRoot: REPO_ROOT,
+        width: 160,
+        height: 100,
+        walkFrames: 60,
+      });
+    } catch (err) {
+      gpuDriven = { available: false, reason: String(err?.message ?? err) };
+    }
+  }, { timeout: 420_000 });
+
+  // Required acceptance test gpu_cull_never_drops_cpu_visible_draw verifying zero CPU-visible draws dropped over a 60-frame flagship walk.
+  it("gpu_cull_never_drops_cpu_visible_draw", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.deepEqual(gpuDriven.validationErrors, [], `WebGPU validation errors: ${gpuDriven.validationErrors.join("; ")}`);
+    assert.ok(gpuDriven.maxDraws > 20, `expected >20 static segment draws, got ${gpuDriven.maxDraws}`);
+    assert.equal(
+      gpuDriven.totalCpuVisibleDropped,
+      0,
+      `GPU frustum cull dropped ${gpuDriven.totalCpuVisibleDropped} CPU-visible draws over 60-frame walk`,
+    );
+    assert.ok(gpuDriven.stats.replayed >= 50, `expected >=50 segment replays, got ${gpuDriven.stats.replayed}`);
+    assert.ok(gpuDriven.stats.cullDispatches >= 60, `expected >=60 cull dispatches, got ${gpuDriven.stats.cullDispatches}`);
+  });
+
+  // Target acceptance test flagship_gpu_driven_flip verifying FLIP between gpuDriven on and off stays at or below 0.01.
+  it("flagship_gpu_driven_flip", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.replayed > 0, "FLIP comparison must exercise replayed segments");
+    const flip = computeFlipRgba(
+      Uint8Array.from(gpuDriven.rgbaOff),
+      Uint8Array.from(gpuDriven.rgbaOn),
+      gpuDriven.width,
+      gpuDriven.height,
+    );
+    assert.ok(
+      flip.flipMean <= 0.01,
+      `flagship_gpu_driven_flip=${flip.flipMean.toFixed(5)} exceeded 0.01 (max=${flip.flipMax.toFixed(5)})`,
+    );
+  });
+
+  // Advisory acceptance test gpu_cull_dispatch_ms checking GPU compute timestamp of frustum cull dispatches per frame.
+  it("gpu_cull_dispatch_ms", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    if (gpuDriven.cullGpuMs === null) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    assert.ok(gpuDriven.stats.cullDispatches > 0, "cull timestamp must come from active cull dispatches");
+    assert.ok(Number.isFinite(gpuDriven.cullGpuMs) && gpuDriven.cullGpuMs >= 0);
+    if (!gpuDriven.isSoftware) {
+      assert.ok(
+        gpuDriven.cullGpuMs <= 0.2,
+        `gpu_cull_dispatch_ms=${gpuDriven.cullGpuMs.toFixed(4)} ms exceeded 0.2 ms on hardware adapter`,
+      );
+    }
+  });
+
+  // Advisory acceptance test flagship_hiz_occludable_fraction measuring fraction of kept segment draws behind previous depth buffer.
+  it("flagship_hiz_occludable_fraction", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.cullDispatches > 0, "Hi-Z measurement must follow GPU frustum culling");
+    assert.ok(
+      gpuDriven.hizOccludableFraction !== null &&
+        gpuDriven.hizOccludableFraction >= 0 &&
+        gpuDriven.hizOccludableFraction <= 1,
+      `expected finite Hi-Z occludable fraction in [0, 1], got ${gpuDriven.hizOccludableFraction}`,
+    );
+  });
+
+  // Advisory acceptance test flagship_main_thread_executor_ms_ratio comparing steady WebGPU executor CPU ms after versus before.
+  it("flagship_main_thread_executor_ms_ratio", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.replayed > 0, "main-thread ratio must measure replayed static segments");
+    assert.ok(gpuDriven.offSteadyMs > 0 && gpuDriven.onSteadyMs >= 0);
+    const ratio = gpuDriven.onSteadyMs / gpuDriven.offSteadyMs;
+    assert.ok(
+      Number.isFinite(ratio) && ratio <= 0.35,
+      `expected GPU-driven steady executor ms (${gpuDriven.onSteadyMs.toFixed(3)} ms) <= 0.35x legacy (${gpuDriven.offSteadyMs.toFixed(3)} ms), ratio=${ratio.toFixed(3)}`,
+    );
   });
 });

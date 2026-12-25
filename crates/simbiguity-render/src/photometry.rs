@@ -62,117 +62,7 @@ pub struct IesProfile {
 impl IesProfile {
     /// Parses an ANSI/IES LM-63 (1995 / 2002 / 2019) photometric text file.
     pub fn parse_lm63(text: &str) -> Result<IesProfile, IesError> {
-        let mut name = String::new();
-        let mut tilt_found = false;
-        let mut tilt_include = false;
-        let mut data_start = 0usize;
-
-        let mut offset = 0usize;
-        for line in text.split('\n') {
-            let line_len = line.len();
-            let trimmed = line.trim();
-            if !tilt_found {
-                if let Some(rest) = trimmed.strip_prefix("[LUMINAIRE]") {
-                    name = rest.trim().to_string();
-                } else if let Some(rest) = trimmed.strip_prefix("TILT=") {
-                    tilt_found = true;
-                    tilt_include = rest.trim().eq_ignore_ascii_case("INCLUDE");
-                    data_start = (offset + line_len + 1).min(text.len());
-                    break;
-                }
-            }
-            offset += line_len + 1;
-        }
-        if !tilt_found {
-            return Err(IesError::MissingTilt);
-        }
-
-        let mut tokens = text[data_start..].split_whitespace();
-        let mut next_f64 = || -> Result<f64, IesError> {
-            let tok = tokens.next().ok_or(IesError::Truncated)?;
-            let v: f64 = tok.parse().map_err(|_| IesError::BadNumber)?;
-            if v.is_finite() {
-                Ok(v)
-            } else {
-                Err(IesError::BadNumber)
-            }
-        };
-
-        // Optional TILT=INCLUDE block: lamp_to_luminaire_geom, n_pairs, n angles, n factors.
-        if tilt_include {
-            let _geom = next_f64()?;
-            let n_pairs = next_f64()? as usize;
-            for _ in 0..n_pairs.saturating_mul(2) {
-                let _ = next_f64()?;
-            }
-        }
-
-        let num_lamps = next_f64()?;
-        let lumens_per_lamp = next_f64()?;
-        let multiplier = next_f64()?;
-        let nv = next_f64()? as usize;
-        let nh = next_f64()? as usize;
-        let _photo_type = next_f64()?;
-        let _units_type = next_f64()?;
-        let _width = next_f64()?;
-        let _length = next_f64()?;
-        let _height = next_f64()?;
-        let ballast_factor = next_f64()?;
-        let _future_use = next_f64()?;
-        let _input_watts = next_f64()?;
-
-        if nv == 0 || nh == 0 || nv > 2048 || nh > 2048 {
-            return Err(IesError::InvalidAngles);
-        }
-
-        let mut vertical_angles_deg = Vec::with_capacity(nv);
-        for _ in 0..nv {
-            let a = next_f64()?;
-            if !(0.0..=180.0).contains(&a) {
-                return Err(IesError::InvalidAngles);
-            }
-            if let Some(&prev) = vertical_angles_deg.last() {
-                if a < prev {
-                    return Err(IesError::InvalidAngles);
-                }
-            }
-            vertical_angles_deg.push(a);
-        }
-
-        let mut horizontal_angles_deg = Vec::with_capacity(nh);
-        for _ in 0..nh {
-            let a = next_f64()?;
-            if !(0.0..=360.0).contains(&a) {
-                return Err(IesError::InvalidAngles);
-            }
-            if let Some(&prev) = horizontal_angles_deg.last() {
-                if a < prev {
-                    return Err(IesError::InvalidAngles);
-                }
-            }
-            horizontal_angles_deg.push(a);
-        }
-
-        let scale = (multiplier * ballast_factor).max(0.0);
-        let mut candela = Vec::with_capacity(nh * nv);
-        for _ in 0..(nh * nv) {
-            candela.push((next_f64()? * scale).max(0.0));
-        }
-
-        let mut profile = IesProfile {
-            name,
-            nominal_lumens: 0.0,
-            vertical_angles_deg,
-            horizontal_angles_deg,
-            candela,
-        };
-        let integrated = profile.total_lumens();
-        profile.nominal_lumens = if num_lamps > 0.0 && lumens_per_lamp > 0.0 {
-            num_lamps * lumens_per_lamp
-        } else {
-            integrated
-        };
-        Ok(profile)
+        crate::photometry_lm63::parse_lm63(text)
     }
 
     /// Builds an axially symmetric profile from `(vertical_deg, candela)` pairs,
@@ -204,7 +94,7 @@ impl IesProfile {
         if nv == 0 || nh == 0 || self.candela.len() < nv * nh {
             return 0.0;
         }
-        let v_deg = vertical_rad.to_degrees().clamp(0.0, 180.0);
+        let v_deg = float::clamp_f64(vertical_rad.to_degrees(), 0.0, 180.0);
         let v_first = self.vertical_angles_deg[0];
         let v_last = self.vertical_angles_deg[nv - 1];
         if v_deg < v_first - 1e-6 || v_deg > v_last + 1e-6 {
@@ -312,8 +202,17 @@ impl IesProfile {
         row
     }
 
-    /// Generic A19 bare tungsten/LED bulb (800 lm): nearly omnidirectional
-    /// below 140°, gently occluded by the brass screw base near zenith.
+    /// Exports this profile as an ANSI/IES LM-63-2002 photometric text file
+    /// carrying `[_LICENSE] CC0-1.0` and `TILT=NONE`, writing candela values
+    /// to four significant figures so it round-trips cleanly through
+    /// [`IesProfile::parse_lm63`].
+    pub fn to_lm63(&self) -> String {
+        crate::photometry_lm63::to_lm63(self)
+    }
+
+    /// Legacy hand-drawn generic A19 bare tungsten/LED bulb (800 lm): nearly
+    /// omnidirectional below 140°, gently occluded by the brass screw base near
+    /// zenith. Prefer [`crate::luminaire::Luminaire::bare_a19`] for new scenes.
     pub fn bare_bulb() -> IesProfile {
         Self::symmetric(
             "Generic A19 Bare Bulb",
@@ -332,10 +231,11 @@ impl IesProfile {
         )
     }
 
-    /// Generic fabric drum pendant shade (800 lm): strong warm downward pool
-    /// through the open bottom (`0°..55°`), softly diffused glow through the
-    /// translucent linen walls (`55°..125°`), and a gentle upward wash onto the
-    /// ceiling (`125°..180°`) without burning a hot disc directly overhead.
+    /// Legacy hand-drawn generic fabric drum pendant shade (800 lm): strong
+    /// warm downward pool through the open bottom (`0°..55°`), softly diffused
+    /// glow through the translucent linen walls (`55°..125°`), and a gentle
+    /// upward wash onto the ceiling (`125°..180°`). Prefer
+    /// [`crate::luminaire::Luminaire::house_linen_drum`] for derived fixtures.
     pub fn drum_shade() -> IesProfile {
         Self::symmetric(
             "Generic Linen Drum Pendant Shade",
@@ -357,8 +257,9 @@ impl IesProfile {
         )
     }
 
-    /// Generic architectural recessed downlight (800 lm): focused downward
-    /// beam with baffle cutoff past 55° and zero uplight (`θ ≥ 90°`).
+    /// Legacy hand-drawn generic architectural recessed downlight (800 lm):
+    /// focused downward beam with baffle cutoff past 55° and zero uplight
+    /// (`θ ≥ 90°`).
     pub fn downlight() -> IesProfile {
         Self::symmetric(
             "Generic Recessed Downlight",
@@ -378,8 +279,10 @@ impl IesProfile {
         )
     }
 
-    /// Generic spun-metal desk lamp reflector (500 lm): crisp task cone below
-    /// 45°, smooth rim spill to 72°, opaque hood above 80°.
+    /// Legacy hand-drawn generic spun-metal desk lamp reflector (500 lm): crisp
+    /// task cone below 45°, smooth rim spill to 72°, opaque hood above 80°.
+    /// Prefer [`crate::luminaire::Luminaire::bankers_lamp`] for derived desk
+    /// fixtures.
     pub fn desk_lamp() -> IesProfile {
         Self::symmetric(
             "Generic Desk-Lamp Reflector",
@@ -409,9 +312,13 @@ pub fn profile_for_gltf_tag(tag: &str) -> Option<IesProfile> {
     }
     match t.to_ascii_lowercase().as_str() {
         "bare-bulb" | "bare_bulb" | "bulb" | "a19" => Some(IesProfile::bare_bulb()),
-        "drum-shade" | "drum_shade" | "pendant" | "lampshade" => Some(IesProfile::drum_shade()),
+        "drum-shade" | "drum_shade" | "pendant" | "lampshade" => {
+            Some(crate::luminaire::Luminaire::house_linen_drum().profile())
+        }
         "downlight" | "recessed" | "can" => Some(IesProfile::downlight()),
-        "desk-lamp" | "desk_lamp" | "task" | "reflector" => Some(IesProfile::desk_lamp()),
+        "desk-lamp" | "desk_lamp" | "task" | "reflector" => {
+            Some(crate::luminaire::Luminaire::bankers_lamp().profile())
+        }
         _ => None,
     }
 }
@@ -436,7 +343,7 @@ fn find_bracket(angles: &[f64], value: f64) -> (usize, usize, f64) {
     }
     let span = angles[hi] - angles[lo];
     let frac = if span > 1e-12 {
-        ((value - angles[lo]) / span).clamp(0.0, 1.0)
+        float::clamp_f64((value - angles[lo]) / span, 0.0, 1.0)
     } else {
         0.0
     };

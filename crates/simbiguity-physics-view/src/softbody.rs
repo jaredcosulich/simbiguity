@@ -1,4 +1,4 @@
-//! Drawing volumetric soft bodies on [`PhysicsView`] and the
+//! Drawing volumetric soft bodies on [`crate::PhysicsView`] and the
 //! interactive Soft Bodies demo ([`SoftBodies`]).
 //!
 //! The demo demonstrates four physical phenomena with one stable neo-Hookean
@@ -17,67 +17,24 @@
 use alloc::vec::Vec;
 
 use simbiguity_core::{FixedClock, Seconds};
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
-use simbiguity_physics::rigid::Shape;
 use simbiguity_physics::{PhysicsInput, SoftBody, World};
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, MeshId, OrbitCamera,
     Scene,
 };
 
-use crate::PhysicsView;
+use crate::room_kit::place_room_preset;
 
 mod readouts;
+mod render;
 mod scenes;
 
 pub use readouts::SoftBodyReadouts;
 use readouts::{center_top_y, tip_mean_y, y_span};
-use scenes::{
-    build_ball_scene, build_cushion_scene, build_shelf_scene, build_wire_scene, rigid_material_for,
-};
-
-impl PhysicsView {
-    /// Draws every volumetric [`SoftBody`] in `world` as a dynamic deforming
-    /// mesh, reusing one GPU mesh slot per soft body across frames.
-    pub(crate) fn draw_soft_bodies(&mut self, world: &World) {
-        use simbiguity_render::{catalog_material, Finish};
-        let soft_mats = [
-            catalog_material("rubber", Finish::Raw, 0.0, 1)
-                .with_tint([1.0, 0.26, 0.24])
-                .with_roughness(0.55),
-            catalog_material("leather", Finish::Raw, 0.0, 2).with_roughness(0.72),
-            catalog_material("steel", Finish::Raw, 0.0, 3).with_roughness(0.35),
-            catalog_material("cotton", Finish::Raw, 0.0, 4)
-                .with_tint([0.35, 0.70, 0.98])
-                .with_roughness(0.55),
-        ];
-        for (k, sb) in world.soft_bodies.iter().enumerate() {
-            if self.soft_body_meshes.len() <= k {
-                self.soft_body_meshes.resize(k + 1, None);
-            }
-            let id = match self.soft_body_meshes[k] {
-                Some(id) => id,
-                None => {
-                    let mut mesh = Mesh::default();
-                    for tri in sb.render_triangles() {
-                        mesh.indices.extend_from_slice(tri);
-                    }
-                    let id = self.scene.add_mesh(mesh);
-                    self.scene.dynamic_meshes.push(id);
-                    self.soft_body_meshes[k] = Some(id);
-                    id
-                }
-            };
-            sb.write_vertices(&mut self.vertex_buf);
-            let m = &mut self.scene.meshes[id.0 as usize];
-            m.vertices.clear();
-            m.vertices.extend_from_slice(&self.vertex_buf);
-            self.scene
-                .add_node(id, Mat4::IDENTITY, soft_mats[k % soft_mats.len()]);
-        }
-    }
-}
+use render::playroom_preset;
+use scenes::{build_ball_scene, build_cushion_scene, build_shelf_scene, build_wire_scene};
 
 /// Physics steps per second for the Soft Bodies demo.
 pub const STEP_HZ: f64 = 60.0;
@@ -170,7 +127,7 @@ impl SoftBodies {
             static_nodes: 0,
             scene: Scene::new(),
             camera: OrbitCamera::default(),
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
             vertex_buf: Vec::new(),
             drawn_size: (0, 0),
@@ -224,15 +181,10 @@ impl SoftBodies {
         self.sphere_mesh = scene.add_mesh(Mesh::sphere(1.0, 20, 28));
         self.cylinder_mesh = scene.add_mesh(Mesh::cylinder(1.0, 1.0, 24));
 
-        // Floor slab for visual grounding.
-        let floor_mat =
-            simbiguity_render::catalog_material("oak", simbiguity_render::Finish::Raw, 0.0, 1)
-                .with_roughness(0.68);
-        scene.add_node(
-            self.cuboid_mesh,
-            Mat4::translation(Vec3::new(0.0, -0.025, 0.0)) * Mat4::scale(Vec3::new(6.0, 0.05, 6.0)),
-            floor_mat,
-        );
+        // Furnished playroom / gym from `simbiguity-props` outside the active
+        // soft-body interaction volume.
+        let room_preset = playroom_preset();
+        let _ = place_room_preset(&mut scene, &room_preset);
         self.static_nodes = scene.nodes.len();
 
         for sb in &self.world.soft_bodies {
@@ -247,6 +199,7 @@ impl SoftBodies {
             self.soft_meshes.push(id);
         }
         Look::realistic().apply_to_scene(&mut scene);
+        self.frame_buf = FrameBuf::with_shadow_cache();
         self.scene = scene;
 
         // Fast-forward showcase moments deterministically.
@@ -391,58 +344,6 @@ impl SoftBodies {
         }
     }
 
-    /// Updates dynamic render meshes and rigid body scene nodes from `self.world`.
-    fn sync_scene(&mut self) {
-        self.scene.nodes.truncate(self.static_nodes);
-
-        // Draw rigid bodies (tables, shelves, vices, levers, hand presser, rigid box).
-        for (i, b) in self.world.bodies.iter().enumerate() {
-            let mat = rigid_material_for(self.preset, i);
-            let xform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
-            match b.shape {
-                Shape::Sphere { r } => {
-                    self.scene.add_node(
-                        self.sphere_mesh,
-                        xform * Mat4::scale(Vec3::new(r, r, r)),
-                        mat,
-                    );
-                }
-                Shape::Capsule { half_height, r } => {
-                    self.scene.add_node(
-                        self.cylinder_mesh,
-                        xform * Mat4::scale(Vec3::new(r, half_height * 2.0 + r * 2.0, r)),
-                        mat,
-                    );
-                }
-                _ => {
-                    let size = b.shape.half_extents() * 2.0;
-                    self.scene
-                        .add_node(self.cuboid_mesh, xform * Mat4::scale(size), mat);
-                }
-            }
-        }
-
-        // Update each soft body's dynamic mesh vertices and add its scene node.
-        for (k, sb) in self.world.soft_bodies.iter().enumerate() {
-            if let Some(&mesh_id) = self.soft_meshes.get(k) {
-                sb.write_vertices(&mut self.vertex_buf);
-                let mesh = &mut self.scene.meshes[mesh_id.0 as usize];
-                mesh.vertices.clear();
-                mesh.vertices.extend_from_slice(&self.vertex_buf);
-                let mat = self.soft_materials.get(k).copied().unwrap_or_else(|| {
-                    simbiguity_render::catalog_material(
-                        "rubber",
-                        simbiguity_render::Finish::Raw,
-                        0.0,
-                        0,
-                    )
-                    .with_roughness(0.55)
-                });
-                self.scene.add_node(mesh_id, Mat4::IDENTITY, mat);
-            }
-        }
-    }
-
     /// True if redrawing at `width × height` would produce the same frame.
     pub fn idle(&self, width: u32, height: u32) -> bool {
         self.paused && self.drawn_size == (width, height) && self.still_frames >= 1
@@ -547,6 +448,7 @@ impl SoftBodies {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PhysicsView;
     use simbiguity_geometry::TetMesh;
     use simbiguity_physics::SoftBodyMaterial;
 

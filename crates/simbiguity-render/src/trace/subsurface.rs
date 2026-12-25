@@ -14,6 +14,7 @@ use crate::pathtrace::{basis, cosine_direction, MAX_DISTANCE};
 use crate::probes::EPSILON;
 use crate::subsurface::hg_sample;
 use crate::trace::bsdf::{sample_dielectric, Bsdf};
+use crate::trace::hero::HeroContext;
 use crate::trace::integrator::{direct_analytic, direct_area, DirectStrategy};
 use crate::trace::scene::{TraceHit, TraceMaterial, TraceScene};
 
@@ -62,6 +63,7 @@ pub(crate) fn trace_subsurface_walk(
     origin: Vec3,
     p_select: f64,
     strategy: DirectStrategy,
+    hero: Option<&HeroContext>,
     weight: &mut [f64; 3],
     total: &mut [f64; 3],
     rng: &mut Rng,
@@ -85,7 +87,22 @@ pub(crate) fn trace_subsurface_walk(
         incoming_dir
     } else {
         if medium.roughness > 0.025 {
-            let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
+            #[cfg(not(target_arch = "wasm32"))]
+            let sss_measured = mat.measured.as_deref();
+            #[cfg(target_arch = "wasm32")]
+            let sss_measured = None;
+            let analytic = direct_analytic(
+                scene,
+                &mat.bsdf,
+                sss_measured,
+                hit.point,
+                origin,
+                n,
+                t,
+                b,
+                v,
+                hero,
+            );
             for c in 0..3 {
                 total[c] += weight[c] * analytic[c];
             }
@@ -230,23 +247,23 @@ pub(crate) fn trace_subsurface_walk(
             }
             let n_out = -exit_hit.normal;
             let (t_out, b_out) = basis(n_out);
-            let exit_mat = TraceMaterial {
-                bsdf: Bsdf::Lambert { albedo: [1.0; 3] },
-                emission: [0.0; 3],
-            };
+            let exit_bsdf = Bsdf::Lambert { albedo: [1.0; 3] };
             let analytic = direct_analytic(
                 scene,
-                &exit_mat,
+                &exit_bsdf,
+                None,
                 exit_hit.point,
                 exit_origin,
                 n_out,
                 t_out,
                 b_out,
                 n_out,
+                hero,
             );
             let area = direct_area(
                 scene,
-                &exit_mat,
+                &exit_bsdf,
+                None,
                 exit_origin,
                 n_out,
                 t_out,
@@ -254,6 +271,7 @@ pub(crate) fn trace_subsurface_walk(
                 n_out,
                 p_select,
                 strategy,
+                hero,
                 rng,
             );
             for c in 0..3 {
@@ -312,6 +330,7 @@ mod tests {
                 roughness: 0.0,
             },
             emission: [0.0; 3],
+            measured: None,
         };
         ts
     }

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bindControls, pressedStates, syncControls } from "./controls.js";
+import { applyChandelierToggle, bindControls, pressedStates, syncControls } from "./controls.js";
 
 const SHOTS = ["foyer", "floor"];
 const ALL_ON = { probes: true, ao: true, reflections: true };
@@ -86,5 +86,35 @@ describe("bindControls", () => {
     bindControls(doc, (c) => changes.push(c), () => state);
     listeners.find((l) => l.data.effect === "ao").fn();
     assert.deepEqual(changes, [{ effects: { probes: true, ao: true, reflections: true } }]);
+  });
+});
+
+describe("applyChandelierToggle", () => {
+  // Toggling the chandelier shortens GI history and triggers an in-place refit without resetting history.
+  it("shortens GI history and refits trace scene without calling resetHistory", () => {
+    const view = { light: true, setLight(on) { this.light = on; } };
+    const exec = {
+      invalidatedFrames: 0,
+      resetCalled: false,
+      invalidateGiLighting(frames) { this.invalidatedFrames = frames; },
+      resetHistory() { this.resetCalled = true; },
+    };
+    const trace = { mode: null };
+    const syncTrace = (mode) => { trace.mode = mode; };
+
+    const res = applyChandelierToggle(view, exec, false, syncTrace, 4);
+    assert.deepEqual(res, { on: false, refitted: true, historyReset: false });
+    assert.equal(view.light, false);
+    assert.equal(exec.invalidatedFrames, 4);
+    assert.equal(exec.resetCalled, false);
+    assert.equal(trace.mode, "refit");
+  });
+
+  // Tolerates executors without invalidateGiLighting and omitted syncTrace callbacks.
+  it("handles WebGL2 executors and missing syncTrace cleanly", () => {
+    const view = { light: false, setLight(on) { this.light = on; } };
+    const res = applyChandelierToggle(view, null, true);
+    assert.deepEqual(res, { on: true, refitted: false, historyReset: false });
+    assert.equal(view.light, true);
   });
 });

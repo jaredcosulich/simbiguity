@@ -649,21 +649,21 @@ mod tests {
         legacy.scene.ies_profiles = std::vec![IesProfile::drum_shade()];
 
         // Warm up caches so steady-state frame encoding is measured.
-        for _ in 0..2 {
+        for _ in 0..4 {
             let _ = derived.encode(1280, 720);
             let _ = legacy.encode(1280, 720);
         }
 
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
-            25,
+            35,
             || {
-                for _ in 0..8 {
+                for _ in 0..24 {
                     let words = derived.encode(1280, 720);
                     let _ = core::hint::black_box(words.len());
                 }
             },
             || {
-                for _ in 0..8 {
+                for _ in 0..24 {
                     let words = legacy.encode(1280, 720);
                     let _ = core::hint::black_box(words.len());
                 }

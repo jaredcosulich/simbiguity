@@ -11,7 +11,7 @@ use simbiguity_render::{
     ReflectionProbes, Scene, Shadow, SkyIbl,
 };
 
-use crate::sun_scene::{sun_sky, SunSettings, SunSky};
+use crate::sun_scene::{sun_sky_with_ibl, SunSettings, SunSky};
 
 use super::fixtures::PresetFixtures;
 use super::probes::bake_other_preset_probes;
@@ -84,22 +84,20 @@ pub(super) fn preset_window_sky_nits(
     }
 }
 
-/// Computes sky lighting settings for each flagship preset.
-pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
-    const TABLE: [(usize, f64, usize, usize); 4] = [
-        (1, 10.6, 0, 1),
-        (1, 19.35, 1, 3),
-        (3, 17.6, 1, 3),
-        (4, 22.0, 0, 2),
-    ];
-    let (date, hour, turbidity, facing) = TABLE[preset as usize];
-    sun_sky(SunSettings {
-        place: 0,
-        date,
-        hour,
-        turbidity,
-        facing,
-    })
+/// Computes sky lighting for Noon (`golden == false`, skipping `SkyIbl` bake)
+/// or Golden Hour (`golden == true`, including `SkyIbl`).
+pub(super) fn flagship_sky(golden: bool) -> Option<SunSky> {
+    let (hour, turbidity, facing) = if golden { (19.35, 1, 3) } else { (10.6, 0, 1) };
+    sun_sky_with_ibl(
+        SunSettings {
+            place: 0,
+            date: 1,
+            hour,
+            turbidity,
+            facing,
+        },
+        golden,
+    )
     .ok()
 }
 
@@ -115,7 +113,7 @@ pub(super) fn apply_preset_lighting(
     preset: FlagshipPreset,
     ies: FlagshipIes,
     noon_colors: ([f32; 3], [f32; 3]),
-    golden_sky_ibl: Option<&SkyIbl>,
+    golden_sky_ibl: &mut Option<SkyIbl>,
     bake_probes: bool,
 ) {
     scene.lights.clear();
@@ -123,7 +121,10 @@ pub(super) fn apply_preset_lighting(
     scene.shadows.clear();
     scene.post.vision = false;
 
-    apply_preset_core(scene, preset, ies, noon_colors, golden_sky_ibl);
+    if preset == FlagshipPreset::GoldenHour && golden_sky_ibl.is_none() {
+        *golden_sky_ibl = flagship_sky(true).map(|sk| sk.sky_ibl);
+    }
+    apply_preset_core(scene, preset, ies, noon_colors, golden_sky_ibl.as_ref());
 
     let look = if bake_probes {
         Look::realistic()
@@ -158,11 +159,11 @@ pub(super) fn configure_lighting_and_cache(
     fixtures: &PresetFixtures,
     prebake_probes: bool,
 ) -> PresetLightingCache {
-    let noon_colors = match preset_sky(FlagshipPreset::Noon) {
+    let noon_colors = match flagship_sky(false) {
         Some(sk) => (sk.daylight.sun_color, sk.window_color),
         None => ([1.0, 0.96, 0.90], [0.74, 0.86, 1.0]),
     };
-    let golden_sky_ibl = preset_sky(FlagshipPreset::GoldenHour).map(|sk| sk.sky_ibl);
+    let mut golden_sky_ibl = None;
 
     scene.probes = None;
     scene.reflection_probes = None;
@@ -171,7 +172,7 @@ pub(super) fn configure_lighting_and_cache(
         initial_preset,
         ies,
         noon_colors,
-        golden_sky_ibl.as_ref(),
+        &mut golden_sky_ibl,
         prebake_probes,
     );
 
@@ -436,7 +437,7 @@ mod tests {
     #[test]
     fn flagship_noon_window_shaft_contrast() {
         let mut scene = Scene::new();
-        let noon_colors = match preset_sky(FlagshipPreset::Noon) {
+        let noon_colors = match flagship_sky(false) {
             Some(sk) => (sk.daylight.sun_color, sk.window_color),
             None => ([1.0, 0.96, 0.90], [0.74, 0.86, 1.0]),
         };

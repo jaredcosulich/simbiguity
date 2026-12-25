@@ -171,8 +171,8 @@ fn room_sky_ibl(
     night_glow_nits: f64,
     scale: f64,
     version: u64,
+    with_ibl: bool,
 ) -> SkyIbl {
-    const RES: u32 = 12;
     let eval = |dir: Vec3| -> [f64; 3] {
         let rel = atan2(dir.z, dir.x).to_degrees();
         let az = (facing + rel).rem_euclid(360.0);
@@ -194,11 +194,18 @@ fn room_sky_ibl(
             [avg * 0.42 * scale, avg * 0.34 * scale, avg * 0.24 * scale]
         }
     };
-    SkyIbl::from_radiance(RES, eval, version).with_outdoor(false)
+    let (res, top) = if with_ibl {
+        (12, simbiguity_render::ibl::IBL_TILE_INNER)
+    } else {
+        (1, 4)
+    };
+    SkyIbl::from_radiance_sized(res, top, eval, version).with_outdoor(false)
 }
 
-/// Works out the sun and sky for `settings`.
-pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
+/// Works out the sun and sky for `settings`, optionally skipping the expensive
+/// `SkyIbl` cubemap bake when only scalar colours are needed.
+#[inline(never)]
+pub(crate) fn sun_sky_with_ibl(settings: SunSettings, with_ibl: bool) -> Result<SunSky, SkyError> {
     let s = settings.clamped();
     let (_, lat, lon) = PLACES[s.place];
     let (month, day) = DATES[s.date];
@@ -248,7 +255,7 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
     } else {
         DAYLIGHT_FACTOR
     };
-    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version);
+    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version, with_ibl);
     Ok(SunSky {
         position,
         day: days,
@@ -269,6 +276,11 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
         moonlit,
         sky_ibl,
     })
+}
+
+/// Works out the sun and sky for `settings`.
+pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
+    sun_sky_with_ibl(settings, true)
 }
 
 /// The direct light that can shine in at the window: its direction in

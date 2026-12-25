@@ -412,7 +412,7 @@ impl FlagshipRoom {
             preset,
             self.ies,
             self.lighting_cache.noon_colors,
-            self.lighting_cache.golden_sky_ibl.as_ref(),
+            &mut self.lighting_cache.golden_sky_ibl,
             had_probes,
         );
         self.preset = preset;

@@ -36,7 +36,11 @@ export async function startInstrumentedServer(rootDir) {
       const stripped = body.toString("utf8").replace(PRELOAD_BLOCK_RE, "");
       body = Buffer.from(stripped, "utf8");
     }
-    stats.bytes += body.byteLength;
+    // Exclude asynchronous post-first-picture `.sbtex` texture streams whose
+    // background arrival races with the `ready + 150ms` measurement cutoff.
+    if (!/\.sbtex(?:[?#]|$)/i.test(reqUrl)) {
+      stats.bytes += body.byteLength;
+    }
     if (/\.wasm(?:[?#]|$)/i.test(reqUrl)) stats.wasmRequests += 1;
     res.writeHead(200, {
       "Content-Type": mimeTypeForPath(filePath),

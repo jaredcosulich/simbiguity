@@ -639,32 +639,40 @@ mod tests {
         use simbiguity_render::IesProfile;
 
         const MAX_RATIO: f64 = 1.05;
-        let mut derived = HouseView::new();
+        let view = core::cell::RefCell::new(HouseView::new());
         assert!(
-            derived.scene.ies_profiles.len() <= 1,
+            view.borrow().scene.ies_profiles.len() <= 1,
             "house should pack at most 1 IES LUT row, got {}",
-            derived.scene.ies_profiles.len()
+            view.borrow().scene.ies_profiles.len()
         );
-        let mut legacy = HouseView::new();
-        legacy.scene.ies_profiles = std::vec![IesProfile::drum_shade()];
+        let derived_profiles = view.borrow().scene.ies_profiles.clone();
+        let legacy_profiles = std::vec![IesProfile::drum_shade()];
 
-        // Warm up caches so steady-state frame encoding is measured.
+        // Warm up caches so steady-state frame encoding is measured on the same
+        // hot HouseView allocation without two-heap cache/TLB asymmetry.
         for _ in 0..4 {
-            let _ = derived.encode(1280, 720);
-            let _ = legacy.encode(1280, 720);
+            let mut v = view.borrow_mut();
+            v.scene.ies_profiles.clone_from(&derived_profiles);
+            let _ = v.encode(1280, 720);
+            v.scene.ies_profiles.clone_from(&legacy_profiles);
+            let _ = v.encode(1280, 720);
         }
 
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
-            35,
+            36,
             || {
+                let mut v = view.borrow_mut();
+                v.scene.ies_profiles.clone_from(&derived_profiles);
                 for _ in 0..24 {
-                    let words = derived.encode(1280, 720);
+                    let words = v.encode(1280, 720);
                     let _ = core::hint::black_box(words.len());
                 }
             },
             || {
+                let mut v = view.borrow_mut();
+                v.scene.ies_profiles.clone_from(&legacy_profiles);
                 for _ in 0..24 {
-                    let words = legacy.encode(1280, 720);
+                    let words = v.encode(1280, 720);
                     let _ = core::hint::black_box(words.len());
                 }
             },

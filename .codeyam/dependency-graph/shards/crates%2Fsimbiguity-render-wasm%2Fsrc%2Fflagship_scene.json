@@ -1701,14 +1701,6 @@
         "clone_from"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::TABLE": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky"
-      ],
-      "imports": [],
-      "name": "TABLE"
-    },
     "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_golden_hour": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
@@ -1927,6 +1919,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_height",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::atlas_width",
         "crates/simbiguity-render/src/ibl.rs::SkyIbl::from_cube_faces",
@@ -1977,9 +1970,12 @@
       "namedMethods": [
         "any",
         "apply_to_scene",
+        "as_ref",
         "clear",
         "enumerate",
+        "is_none",
         "iter",
+        "map",
         "push",
         "realistic",
         "shadow_size",
@@ -2004,13 +2000,12 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky",
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "configure_lighting_and_cache",
       "namedMethods": [
-        "as_ref",
         "map"
       ]
     },
@@ -2054,18 +2049,18 @@
         "push"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky": {
+    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_sky": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::TABLE",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSettings",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky"
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl"
       ],
-      "name": "preset_sky",
+      "name": "flagship_sky",
       "namedMethods": [
         "ok"
       ]
@@ -2480,7 +2475,6 @@
       "name": "FlagshipRoom::apply_preset",
       "namedMethods": [
         "apply_lit_state",
-        "as_ref",
         "is_some",
         "lamps_on",
         "mode",

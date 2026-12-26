@@ -65,11 +65,11 @@ Add a `node-browser` test runner. Its `command`, `changedCommand` and `targetedC
 
 A Rust edit in a node-browser dependency selects the entire site suite instead of a subset of the partition.
 
-**Target**: `site/js/node-test-select.test.js`, run with `codeyam-editor editor refresh-tests --test "never widens past the partition for an unmapped Rust change"`.
+**Target**: `site/js/node-test-select.test.js`, run with `codeyam-editor editor refresh-tests --test within_never_widens_past_the_partition`.
 
 ```js
 // A Rust-only change under a node-browser dependency must stay inside the partition's 19 files; widening to all 581 site tests is what made each refresh a 55-minute run.
-it("never widens past the partition for an unmapped Rust change", () => {
+it("within_never_widens_past_the_partition", () => {
   const within = ["site/integration/photo-mode.test.js", "site/integration/caustics-parity.test.js"];
   const picked = selectNodeTestFiles(["crates/simbiguity-house-wasm/src/lib.rs"], fixtureRoot, { within });
   assert.ok(picked.every((f) => within.includes(f)), `selected outside the partition: ${picked}`);
@@ -82,8 +82,8 @@ Status: PROPOSED. Confirm it is red at execution. Expected failure: the third ar
 
 | Test | Expected | Tolerance | Level | Note |
 |---|---|---|---|---|
-| `never widens past the partition for an unmapped Rust change` | 0 | — | required | files selected outside the partition |
-| `"selects only partition files that reference the changed bridge module"` | ≤ 19 | — | target | files selected for a `crates/simbiguity-house-wasm` edit, down from 581 |
+| `within_never_widens_past_the_partition` | 0 | — | required | files selected outside the partition |
+| `within_selects_files_referencing_the_changed_bridge` | ≤ 19 | — | target | files selected for a `crates/simbiguity-house-wasm` edit, down from 581 |
 
 ## Source
 

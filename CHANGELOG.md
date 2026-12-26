@@ -11,20 +11,20 @@ docs on [docs.rs](https://docs.rs/simbiguity)):
 
 ```toml
 [dependencies]
-simbiguity = { version = "0.5", default-features = false, features = ["physics", "render"] }
+simbiguity = { version = "0.6", default-features = false, features = ["physics", "render"] }
 ```
 
 or one engine on its own:
 
 ```toml
-simbiguity-physics = "0.5"
+simbiguity-physics = "0.6"
 ```
 
 Outside programs that want to pin directly to git can still depend on a release
 tag instead:
 
 ```toml
-simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.5.0", default-features = false, features = ["physics", "render"] }
+simbiguity = { git = "https://github.com/jaredcosulich/simbiguity", tag = "v0.6.0", default-features = false, features = ["physics", "render"] }
 ```
 
 A tag never moves, so a program builds the same way until it chooses to
@@ -56,8 +56,49 @@ update.
 
 ## [Unreleased]
 
+## [0.6.0]
+
 ### Added
+- **One walkable world (`simbiguity-render`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `site/demos/world/`).** A furnished cottage sits directly on the procedural outdoor landscape under one live sun, with exterior-to-interior portal visibility (`portals::Level`), seamless doorway transitions, and streamed on-demand world loading.
 - **One-call furnished room presets (`simbiguity-props`, `simbiguity-walk-wasm`).** Added `RoomPreset`, `BuiltRoom`, `RoomKind`, and `RoomPalette` in `simbiguity-props` (plus `courtyard_preset` in `simbiguity-walk-wasm`) to replace bare-box indoor rooms across the `hands`, `mechanisms`, `softbodies`, `breakage`, `walk`, `night`, `weather`, and `smoothness` demos with deterministic, keep-out-safe furnished rooms from the procedural prop kit.
+- **Real outdoor ground and meadows everywhere (`simbiguity-render`, `simbiguity-render-wasm`, `site/demos/`).** Shared layered terrain materials, outdoor sky, and distance haze driven by simulation fields replace bare ground across the outdoor 3D demos, alongside Beer–Lambert meadows with clumped curved grass blades and width-compensated distance thinning (`simbiguity_render::meadow`).
+- **Lived-in rooms: Age and Use scene-wide wear layer (`simbiguity-texture`, `simbiguity-render`, `simbiguity-render-wasm`, `simbiguity-house-wasm`).** A scene-wide wear layer (`WearFamily`, `Material::wear_bare` / `wear_tint` / `wear_family`, `Scene::mesh_wear`, `Uniform::WearBare` / `WearTint`) adds edge scuffing, traffic paths, contact grime, and material-aware bare-substrate reveals across rooms and rebaked lightmap assets.
+- **Caustics in rooms (`simbiguity-render`, `simbiguity-render-wasm`, WebGL2 and WebGPU).** A cached light-space photon map (`CausticConfig`, `Scene::caustics`, `Command::BuildCausticMap` / `BindCausticMap`, `Uniform::CausticMap`) renders refractive and reflective room caustics in both live and photo modes.
+- **Volumetric light everywhere via temporal froxel grid (`simbiguity-render`, WebGL2 and WebGPU).** A temporal 3D froxel grid (`FroxelHistory`, `Post::air`, `Uniform::AirFroxel` / `AirTemporal`) brings volumetric sun shafts, indoor light beams, and heterogeneous fog across the 3D demos.
+- **Spectral Photo Mode (`simbiguity-colour`, `simbiguity-render`, `simbiguity-render-wasm`, `site/demos/materials/`, `flagship-room/`).** Hero-wavelength CIE 1931 spectral path tracing with dispersion and a prism spectroscope mode, paired with automatic WebGPU Photo Mode across four 3D demos.
+- **Measured lights and measured gloss (`simbiguity-materials`, `simbiguity-render`, `simbiguity-reference`).** Geometric luminaire optics with real lamp spectra and physically glowing shades (packed into a single IES LUT row in `house`), plus EPFL RGL measured BRDF evaluation (`measured_brdf`), a second D50 ColorChecker instrument, and updated Cornell box validation rows.
+- **One camera for every 3D demo (`simbiguity-render`, `simbiguity-render-wasm`).** Aperture-priority metering, physically based lens glare starbursts and ghosts (`Uniform::CameraGlare`), and selectable lens presets unified across the 3D demos.
+- **GPU linear blend skinning driven by locomotion rigs (`simbiguity-anim`, `simbiguity-locomotion`, `simbiguity-locomotion-wasm`, `simbiguity-render`).** Skeletal rigs upload bone palettes (`Command::SetBonePalette`, `Node::bone_palette`, `Scene::mesh_skin_weights` / `bone_palettes`) for hardware-skinned creatures in the paddock demo.
+- **Physically based sound in the walkable demos (`simbiguity-audio`, `simbiguity-audio-wasm`).** Live footstep, surface-impact, and room-acoustic soundscapes coupled to room geometry and materials in the walkable demos.
+- **Coupled weather room (`simbiguity-render-wasm`, `site/demos/weather/`).** A fixed-step day cycle and 60 Hz real-time multi-engine schedule couple wind, rain, temperature, and indoor cloth/lighting response.
+- **3D WebGPU Boussinesq smoke solver (`simbiguity-fluids`, `simbiguity-fluids-wasm`, `site/demos/fluids/`).** A 128×213×128 WebGPU compute smoke simulation with volumetric self-shadowing and CPU fallback.
+- **Multithreaded WASM fluids (`simbiguity-fluids`, `simbiguity-fluids-wasm`, `site/sw.js`).** Multi-core WebAssembly fluid stepping enabled by service-worker cross-origin isolation headers, bit-identical to single-threaded execution.
+- **WebGPU for every 3D demo (`site/js/renderer-select.js`, `site/js/webgpu-executor.js`).** All 51 3D demos now select WebGPU automatically through `pickExecutor` with WebGL2 fallback, frame-replay parity checks, and fallback guards.
+- **GPU-driven static geometry (`simbiguity-render`, `site/js/webgpu-executor.js`).** Static render segments (`StaticSegments`, `Command::BeginSegment` / `EndSegment` / `ReplaySegment` / `CullSegment` / `DrawBounds`) record WebGPU render bundles once and replay them with GPU frustum culling via indirect draws in `flagship-room` and `house`.
+- **On-demand 2048 px scanned surface streaming (`site/js/texture-assets.js`, `simbiguity-render`).** Screen-space demand streaming upgrades scanned `.sbtex` surfaces up to 2048 px within a bounded GPU memory budget without stalling first picture.
+- **Shared 3D frame module (`simbiguity-frame-wasm`, `simbiguity-glaciers-wasm`, `site/status/`).** New `simbiguity-frame-wasm` crate extracts a single cached render encoder for 3D bridges (starting with `glaciers`), accompanied by a per-demo WASM download tour on the status page.
+- **Parallel startup and instant repeat visits (`site/sw.js`, `site/demos/`).** Every demo preloads its engine, modules, and shaders on page arrival, and a hand-written content-hashed service worker caches assets for instant repeat visits and offline demos.
+- **Device quality tiers, touch walking controls, and input-to-screen latency (`simbiguity-render-wasm`, `site/js/`, `site/status/`).** A one-time GPU probe selects phone, laptop, or desktop quality tiers within which the governor operates, touch walking controls support mobile devices, latest-moment WebGPU input sampling and single-rAF Flagship stepping cut input latency, and measured key/mouse latency is published on the status page.
+- **Guided realism tours, photo-vs-render gallery, real-GPU PR checks, and release history (`xtask`, `site/status/`, `.github/workflows/ci.yml`).** Added guided realism tours across five 3D demos, a photo-vs-render comparison gallery with exposure/colour scoring and reference photo ingest, a derived 3D realism board with floors for all 56 3D demos, real-GPU macOS PR health sweeps with a before/after screenshot gallery, and per-release load/p95/FLIP sparklines from `v0.3.0` onward on the status page.
+
+### Changed
+- **Walking stays sharp and GI stays clean under motion (`simbiguity-render`, `simbiguity-render-wasm`, `site/js/`).** The Flagship and Indirect quality governors judge walking by walking frames, step one rung at a time, climb back cleanly when still, remove ReSTIR GI fireflies, keep Catmull–Rom velocity-weighted temporal upscaling sharp in motion, defer GI texture destruction past queue submit so the Flagship room never flashes black, and skip unused `SkyIbl` bakes on lazy startup.
+- **Heavy simulations off the frame path (`simbiguity-lightning-wasm`, `simbiguity-fluids-wasm`, `site/demos/`).** Incremental lightning growth, fluids under frame budget, and `circuit-3d` parallel pacing keep interactive frame times smooth.
+- **CI and timing-guard stability (`scripts/check-all.sh`, `scripts/browser-bench/`, `xtask`, `simbiguity-reference`, `simbiguity-house-wasm`).** Playwright browser suites are cleanly separated from Node-only site tests and run serially under software WebGPU to avoid CPU thrashing; `xtask timing-survey` serializes ratio guards; `measured_brdf` grid evaluation hoists the plain-PBR fast path (~4× faster); and async `.sbtex` streaming is excluded from cold-load first-picture byte counts.
+
+### Fixed
+- **Visibly broken demo pages repaired (`site/demos/`).** Fixed the `analogies` blank panel, `circuit-lab` readouts, `physics` page, `sandbox` layout, `thermal` dt clamping, `frame-pacer` accounting, and `acoustics` favicon.
+- **Flagship lightmap UVs and wear preservation (`simbiguity-render`, `simbiguity-render-wasm`).** Subdivided planar walls now stay single-chart during lightmap UV packing, wear data is preserved across bake prep, and flagship `.sbbake` assets are rebaked cleanly.
+- **Software-GPU scorecard honesty (`site/integration/flagship-scorecard.test.js`).** Flagship scorecard real-GPU tests skip explicitly on software adapters instead of passing trivially.
+
+### Breaking
+- **`Uniform` gained 6 slots and `Uniform::COUNT` is now 128 (was 122) (`simbiguity-render`).** Added `CameraGlare` (122), `AirFroxel` (123), `AirTemporal` (124), `CausticMap` (125), `WearBare` (126), and `WearTint` (127). Exhaustive matches on `Uniform` and fixed-size uniform tables must grow from 122 to 128.
+- **`Command` gained 8 variants (`simbiguity-render`).** Added `SetBonePalette`, `BeginSegment`, `EndSegment`, `ReplaySegment`, `CullSegment`, `DrawBounds`, `BuildCausticMap`, and `BindCausticMap`. Exhaustive matches on `Command` and vendored JS/WGSL/WebGL2 command executors must be updated together.
+- **GPU trace-scene wire header bumped (`simbiguity-render`).** `WGPT_VERSION` is now `2` (was `1`) and `WGPT_HEADER_BYTES` is `96` (was `80`). Downstream WebGPU ray-tracing consumers must unpack the v2 header.
+- **New public fields on existing `simbiguity-render` structs.** Struct literals must include the new fields (or use constructors / `Default`): `Material` (`wear_bare`, `wear_tint`, `wear_family`), `Scene` (`caustics`, `mesh_wear`, `mesh_skin_weights`, `bone_palettes`), `Node` (`bone_palette`), `FrameBuf` (`froxel_history`, `static_segments`, `caustic_revision_sent`), and `Post` (`air`).
+- **Removed or moved bridge helpers.** `simbiguity-glaciers-wasm` replaced `glaciers_encode` / `glaciers_commands_ptr` (`GlacierView::encode`, `GlacierView::commands_ptr`) with the shared `simbiguity-frame-wasm` wire encoder. `build_grass_tuft_mesh` was removed from `simbiguity-fireflies-wasm` and `simbiguity-plants-wasm` in favour of `simbiguity-render`'s shared meadow builder. `simbiguity-rivers-wasm::scene::apply_valley_lighting` was removed in favour of the shared outdoor ground/sky builder. `simbiguity-locomotion-wasm::paddock::DEFAULT_GRASS_BLADES` changed from `6_000`.
+- **Changed readout counts and signatures.** `simbiguity-render-wasm`: `FLAGSHIP_READOUT_COUNT` is now `19` (was `18`), `GI_READOUT_COUNT` is `16` (was `10`), and `WX_READOUT_COUNT` is `20` (was `17`). `simbiguity-fluids`: `MultigridHierarchy::v_cycle` signature changed for parallel scratch support. `simbiguity-render::portals::Level` visibility helpers (`light_reach`, `lights_in_cell`, `frame_lights`, `segment_clear`) were updated for exterior-to-interior portals.
+- **Determinism fingerprints updated.** `simbiguity-house-wasm` and affected 3D bridges updated `determinism.toml` goldens after the `Uniform::WearBare`/`WearTint` slot additions, furnished room presets, and layered outdoor ground; downstream callers pinning those fingerprints must re-record them.
 
 ## [0.5.0]
 

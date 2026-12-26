@@ -8,7 +8,7 @@ Hurricanes: Coriolis, gradient-wind balance, the Holland eyewall, potential inte
 
 ```toml
 [dependencies]
-simbiguity-hurricanes = "0.5"
+simbiguity-hurricanes = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-hurricanes>.

@@ -8,7 +8,7 @@ Polar aurora and magnetospheric curtains: exact magnetic dipole field, symplecti
 
 ```toml
 [dependencies]
-simbiguity-aurora = "0.5"
+simbiguity-aurora = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-aurora>.

@@ -10,7 +10,7 @@ A deterministic, zero-dependency, `#![no_std]` perception and psychophysics engi
 
 ```toml
 [dependencies]
-simbiguity-perception = "0.5"
+simbiguity-perception = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-perception>.

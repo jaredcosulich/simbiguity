@@ -8,7 +8,7 @@ Shared contracts for simbiguity engines: the Simulation trait, snapshots, a fixe
 
 ```toml
 [dependencies]
-simbiguity-core = "0.5"
+simbiguity-core = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-core>.

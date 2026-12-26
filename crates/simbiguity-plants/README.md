@@ -10,7 +10,7 @@ Deterministic botanical growth and foliar optics: trees and shrubs that **grow**
 
 ```toml
 [dependencies]
-simbiguity-plants = "0.5"
+simbiguity-plants = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-plants>.

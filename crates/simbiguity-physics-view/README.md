@@ -8,7 +8,7 @@ Turns simbiguity-physics state into a simbiguity-render Scene.
 
 ```toml
 [dependencies]
-simbiguity-physics-view = "0.5"
+simbiguity-physics-view = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-physics-view>.

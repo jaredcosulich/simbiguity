@@ -10,7 +10,7 @@ Forward and inverse bioelectromagnetism: what scalp electrodes (EEG), magnetomet
 
 ```toml
 [dependencies]
-simbiguity-bioelectric = "0.5"
+simbiguity-bioelectric = "0.6"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-bioelectric>.

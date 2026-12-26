@@ -18,34 +18,34 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # Renderer-side crates only: this bridge must never depend on an engine
 # (circuits, physics, …). Engines seen in 3D export from their own bridge.
-simbiguity-core = { path = "../simbiguity-core", version = "0.5.0" }
-simbiguity-colour = { path = "../simbiguity-colour", version = "0.5.0", features = ["std"] }
-simbiguity-geometry = { path = "../simbiguity-geometry", version = "0.5.0", features = ["std"] }
-simbiguity-materials = { path = "../simbiguity-materials", version = "0.5.0", features = ["std"] }
-simbiguity-props = { path = "../simbiguity-props", version = "0.5.0", default-features = false, features = ["std", "rooms-render"] }
-simbiguity-render = { path = "../simbiguity-render", version = "0.5.0", default-features = false, features = ["std", "probes", "reflection-probes", "baked-light", "clouds", "caustics", "outdoor", "sss", "transmission", "surface-weather", "shadow-cache", "texture-uploads", "gpu-driven", "wear", "trace-wear", "spectral-fresnel"] }
-simbiguity-texture = { path = "../simbiguity-texture", version = "0.5.0", features = ["std"] }
-simbiguity-math = { path = "../simbiguity-math", version = "0.5.0" }
-simbiguity-sky = { path = "../simbiguity-sky", version = "0.5.0", features = ["std"] }
+simbiguity-core = { path = "../simbiguity-core", version = "0.6.0" }
+simbiguity-colour = { path = "../simbiguity-colour", version = "0.6.0", features = ["std"] }
+simbiguity-geometry = { path = "../simbiguity-geometry", version = "0.6.0", features = ["std"] }
+simbiguity-materials = { path = "../simbiguity-materials", version = "0.6.0", features = ["std"] }
+simbiguity-props = { path = "../simbiguity-props", version = "0.6.0", default-features = false, features = ["std", "rooms-render"] }
+simbiguity-render = { path = "../simbiguity-render", version = "0.6.0", default-features = false, features = ["std", "probes", "reflection-probes", "baked-light", "clouds", "caustics", "outdoor", "sss", "transmission", "surface-weather", "shadow-cache", "texture-uploads", "gpu-driven", "wear", "trace-wear", "spectral-fresnel"] }
+simbiguity-texture = { path = "../simbiguity-texture", version = "0.6.0", features = ["std"] }
+simbiguity-math = { path = "../simbiguity-math", version = "0.6.0" }
+simbiguity-sky = { path = "../simbiguity-sky", version = "0.6.0", features = ["std"] }
 # The exceptions: the sun and weather demos are built here from the sky and
 # weather engines (plain numbers in, lights and rain out) and the weather
 # demo's cloth curtain from physics, so they can share the sun demo's room.
-simbiguity-weather = { path = "../simbiguity-weather", version = "0.5.0", features = ["std"] }
-simbiguity-moisture = { path = "../simbiguity-moisture", version = "0.5.0", features = ["std"] }
-simbiguity-snow = { path = "../simbiguity-snow", version = "0.5.0", features = ["std"] }
-simbiguity-physics = { path = "../simbiguity-physics", version = "0.5.0", default-features = false, features = ["std", "cloth"] }
+simbiguity-weather = { path = "../simbiguity-weather", version = "0.6.0", features = ["std"] }
+simbiguity-moisture = { path = "../simbiguity-moisture", version = "0.6.0", features = ["std"] }
+simbiguity-snow = { path = "../simbiguity-snow", version = "0.6.0", features = ["std"] }
+simbiguity-physics = { path = "../simbiguity-physics", version = "0.6.0", default-features = false, features = ["std", "cloth"] }
 # The weather demo's garden grass bends in the same gust field as the curtain.
-simbiguity-plants = { path = "../simbiguity-plants", version = "0.5.0", features = ["std"] }
+simbiguity-plants = { path = "../simbiguity-plants", version = "0.6.0", features = ["std"] }
 # The camera obscura demo takes its picture's brightness and blur from the
 # optics engine and throws it with the renderer's projected-image light.
-simbiguity-optics = { path = "../simbiguity-optics", version = "0.5.0", features = ["std"] }
+simbiguity-optics = { path = "../simbiguity-optics", version = "0.6.0", features = ["std"] }
 # The outdoor landscape demo drives layered ground materials from real
 # hydrology/sediment (`simbiguity-terrain`), sharing `simbiguity-moisture` and
 # `simbiguity-snow` above.
-simbiguity-terrain = { path = "../simbiguity-terrain", version = "0.5.0", features = ["std"] }
+simbiguity-terrain = { path = "../simbiguity-terrain", version = "0.6.0", features = ["std"] }
 
 [dev-dependencies]
-simbiguity-core = { path = "../simbiguity-core", version = "0.5.0", features = ["std"] }
+simbiguity-core = { path = "../simbiguity-core", version = "0.6.0", features = ["std"] }
 
 # `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
 # leave out wall-clock budgets that an instrumented build cannot meet.

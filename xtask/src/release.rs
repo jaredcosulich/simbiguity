@@ -27,7 +27,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use repo_rules::{changelog, public_api, publish as publish_rules, readme_demos};
+use repo_rules::{changelog, json, public_api, publish as publish_rules, readme_demos};
 
 use crate::perf_history_io::{
     promote_next_snapshot, verify_release_snapshot, PerfSnapshot, HISTORY_DIR_REL,
@@ -89,6 +89,9 @@ pub fn run(root: &Path, args: &[String]) -> Result<(), String> {
     check_publish_ready(root, version)?;
 
     let tag = format!("v{version}");
+    if !dry_run {
+        check_release_branch(root, version)?;
+    }
     check_tree_ready(root, &tag)?;
     let perf_snapshot = check_perf_snapshot(root, &tag)?;
 
@@ -242,6 +245,44 @@ pub fn check_publish_ready(root: &Path, version: &str) -> Result<(), String> {
         return Err(format!(
             "crate READMEs are out of date (run `cargo run -p xtask -- crate-readmes`):\n  {}",
             stale_readmes.join("\n  ")
+        ));
+    }
+    Ok(())
+}
+
+/// Reads the primary branch name from `.codeyam/editor.json`'s
+/// `audit.branchBaseRef`, falling back to `"main"` when absent or unreadable.
+pub fn primary_branch(root: &Path) -> String {
+    let Ok(text) = fs::read_to_string(root.join(".codeyam/editor.json")) else {
+        return "main".to_string();
+    };
+    let Ok(parsed) = json::parse(&text) else {
+        return "main".to_string();
+    };
+    parsed
+        .get("audit")
+        .and_then(|audit| audit.get("branchBaseRef"))
+        .and_then(json::Json::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("main")
+        .to_string()
+}
+
+/// Refuses when the current git branch is the primary branch so a release
+/// snapshot is prepared on `release-<version>` and finalized with its PR
+/// rather than needing a separate finalize on the primary branch.
+pub fn check_release_branch(root: &Path, version: &str) -> Result<(), String> {
+    let primary = primary_branch(root);
+    let current = git(root, &["rev-parse", "--abbrev-ref", "HEAD"])?
+        .trim()
+        .to_string();
+    if current == primary {
+        return Err(format!(
+            "refusing to run `release` on primary branch `{primary}`: \
+             switch to `release-{version}`, run `cargo run -p xtask -- release {version}` there, \
+             then push, open a PR, merge into `{primary}`, and tag after the merge \
+             (pass `--dry-run` to preview checks on `{primary}`)"
         ));
     }
     Ok(())

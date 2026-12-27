@@ -7,7 +7,8 @@
 //! GitHub-hosted runners with timing suites isolated on their own runner.
 
 pub use crate::ci_workflow_audit::{
-    count_ci_script_invocations, find_ci_parallel_layout_issues, is_free_github_runner,
+    count_ci_script_invocations, count_codeyam_finalize_gates, extract_ci_on_branch_triggers,
+    find_ci_parallel_layout_issues, find_codeyam_protection_issues, is_free_github_runner,
     CHROMIUM_SETUP_STEP_NAME, REQUIRED_STAGE_JOBS,
 };
 

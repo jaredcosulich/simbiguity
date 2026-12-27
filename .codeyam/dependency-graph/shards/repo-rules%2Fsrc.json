@@ -4003,7 +4003,10 @@
         "repo-rules/src/ci_workflow_audit.rs::CHROMIUM_SETUP_STEP_NAME",
         "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS",
         "repo-rules/src/ci_workflow_audit.rs::count_ci_script_invocations",
+        "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates",
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers",
         "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
+        "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues",
         "repo-rules/src/ci_workflow_audit.rs::is_free_github_runner"
       ],
       "name": "__file_root__"
@@ -4057,6 +4060,8 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow_audit.rs::count_ci_script_invocations",
+        "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates",
+        "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues",
         "repo-rules/src/realtime_budget_gate.rs::ci_covers_realtime_crate",
         "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test"
       ],
@@ -4319,6 +4324,22 @@
       ],
       "name": "count_ci_script_invocations"
     },
+    "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow.rs::extract_ci_run_commands"
+      ],
+      "name": "count_codeyam_finalize_gates",
+      "namedMethods": [
+        "any",
+        "contains",
+        "from",
+        "iter"
+      ]
+    },
     "repo-rules/src/ci_workflow_audit.rs::count_script_invocations_in_cmd": {
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
@@ -4337,6 +4358,33 @@
         "join",
         "map_err",
         "read_to_string"
+      ]
+    },
+    "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow.rs::__file_root__",
+        "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches",
+        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
+      ],
+      "name": "extract_ci_on_branch_triggers",
+      "namedMethods": [
+        "extend",
+        "is_empty",
+        "last_mut",
+        "len",
+        "lines",
+        "new",
+        "push",
+        "starts_with",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim",
+        "trim_start"
       ]
     },
     "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues": {
@@ -4360,6 +4408,24 @@
         "push"
       ]
     },
+    "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow.rs::extract_ci_run_commands",
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+      ],
+      "name": "find_codeyam_protection_issues",
+      "namedMethods": [
+        "any",
+        "contains",
+        "iter",
+        "new",
+        "push"
+      ]
+    },
     "repo-rules/src/ci_workflow_audit.rs::is_free_github_runner": {
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
@@ -4369,6 +4435,44 @@
       "imports": [],
       "name": "is_free_github_runner",
       "namedMethods": [
+        "trim"
+      ]
+    },
+    "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
+      ],
+      "name": "parse_inline_branches",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "filter",
+        "is_empty",
+        "map",
+        "new",
+        "split",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers",
+        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches"
+      ],
+      "imports": [],
+      "name": "strip_yaml_quotes",
+      "namedMethods": [
+        "ends_with",
+        "len",
+        "starts_with",
         "trim"
       ]
     },
@@ -4408,6 +4512,25 @@
         "join",
         "needs",
         "read_to_string"
+      ]
+    },
+    "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates": {
+      "filePath": "repo-rules/src/ci_workflow_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/ci_workflow_tests.rs::verify_codeyam_protection_commands",
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "codeyam_protection_runs_both_finalize_gates",
+      "namedMethods": [
+        "any",
+        "contains",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "read_to_string",
+        "replace"
       ]
     },
     "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs": {
@@ -4488,6 +4611,20 @@
         "runs_on",
         "step_names",
         "unwrap"
+      ]
+    },
+    "repo-rules/src/ci_workflow_tests.rs::verify_codeyam_protection_commands": {
+      "filePath": "repo-rules/src/ci_workflow_tests.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates"
+      ],
+      "imports": [],
+      "name": "verify_codeyam_protection_commands",
+      "namedMethods": [
+        "any",
+        "contains",
+        "from",
+        "iter"
       ]
     },
     "repo-rules/src/ci_workflow_tests.rs::write_staged_check_all_fixture": {
@@ -5558,6 +5695,194 @@
         "remove_dir_all",
         "temp_dir",
         "unwrap"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::ZERO_SHA": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes"
+      ],
+      "imports": [],
+      "name": "ZERO_SHA"
+    },
+    "repo-rules/src/git_hooks_tests.rs::copy_hook_scripts": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "copy_hook_scripts",
+      "namedMethods": [
+        "copy",
+        "create_dir_all",
+        "join",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::init_temp_repo": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::install_git_hooks_is_idempotent_and_chains_alongside_managed_block",
+        "repo-rules/src/git_hooks_tests.rs::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes"
+      ],
+      "imports": [
+        "repo-rules/src/git_hooks_tests.rs::copy_hook_scripts",
+        "repo-rules/src/git_hooks_tests.rs::run_git",
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "init_temp_repo",
+      "namedMethods": [
+        "create",
+        "create_dir_all",
+        "join",
+        "path",
+        "to_string",
+        "trim",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::install_git_hooks_is_idempotent_and_chains_alongside_managed_block": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
+        "repo-rules/src/git_hooks_tests.rs::write_fake_codeyam_editor"
+      ],
+      "name": "install_git_hooks_is_idempotent_and_chains_alongside_managed_block",
+      "namedMethods": [
+        "arg",
+        "args",
+        "as_bytes",
+        "contains",
+        "current_dir",
+        "display",
+        "env",
+        "expect",
+        "from_utf8_lossy",
+        "into",
+        "join",
+        "metadata",
+        "mode",
+        "new",
+        "output",
+        "path",
+        "permissions",
+        "piped",
+        "read_to_string",
+        "remove_file",
+        "spawn",
+        "status",
+        "stderr",
+        "stdin",
+        "stdout",
+        "success",
+        "take",
+        "unwrap",
+        "unwrap_or_else",
+        "var",
+        "wait_with_output",
+        "write",
+        "write_all"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/git_hooks_tests.rs::ZERO_SHA",
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
+        "repo-rules/src/git_hooks_tests.rs::run_hook_script",
+        "repo-rules/src/git_hooks_tests.rs::write_fake_codeyam_editor"
+      ],
+      "name": "pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "display",
+        "env",
+        "exists",
+        "from_utf8_lossy",
+        "into",
+        "join",
+        "path",
+        "read_to_string",
+        "remove_file",
+        "status",
+        "stderr",
+        "success",
+        "to_string_lossy",
+        "unwrap",
+        "unwrap_or_else",
+        "var"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::run_git": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo"
+      ],
+      "imports": [],
+      "name": "run_git",
+      "namedMethods": [
+        "args",
+        "current_dir",
+        "expect",
+        "from_utf8_lossy",
+        "into_owned",
+        "new",
+        "output",
+        "status",
+        "stderr",
+        "success"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::run_hook_script": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes"
+      ],
+      "imports": [],
+      "name": "run_hook_script",
+      "namedMethods": [
+        "arg",
+        "as_bytes",
+        "current_dir",
+        "env",
+        "env_remove",
+        "expect",
+        "new",
+        "piped",
+        "spawn",
+        "stderr",
+        "stdin",
+        "stdout",
+        "take",
+        "unwrap",
+        "wait_with_output",
+        "write_all"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs::write_fake_codeyam_editor": {
+      "filePath": "repo-rules/src/git_hooks_tests.rs",
+      "importedBy": [
+        "repo-rules/src/git_hooks_tests.rs::install_git_hooks_is_idempotent_and_chains_alongside_managed_block",
+        "repo-rules/src/git_hooks_tests.rs::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes"
+      ],
+      "imports": [],
+      "name": "write_fake_codeyam_editor",
+      "namedMethods": [
+        "create_dir_all",
+        "display",
+        "join",
+        "metadata",
+        "permissions",
+        "set_mode",
+        "set_permissions",
+        "unwrap",
+        "write"
       ]
     },
     "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest": {
@@ -7535,8 +7860,10 @@
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
+        "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates",
         "repo-rules/src/ci_workflow_tests.rs::gpu_gallery_job_passes_ci_layout_rules",
         "repo-rules/src/demo_preloads_tests.rs::demo_preload_blocks_are_fresh",
+        "repo-rules/src/git_hooks_tests.rs::copy_hook_scripts",
         "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
         "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
         "repo-rules/src/perf_history_tests.rs::perf_history_bytes_per_release",
@@ -16598,6 +16925,7 @@
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
         "repo-rules/src/ignored_test_gate_tests.rs::command_and_any_command_cover_parallel_and_serial_ignored_tests",
         "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
         "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
@@ -23050,6 +23378,9 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "testGatedModules": [
@@ -23061,6 +23392,9 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
@@ -23269,6 +23603,18 @@
         "repo-rules/src/bridge_exports.rs",
         "repo-rules/src/bridge_exports.rs",
         "repo-rules/src/lib.rs"
+      ]
+    },
+    "repo-rules/src/git_hooks_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/static_checks_budget.rs"
       ]
     },
     "repo-rules/src/ignored_test_gate.rs": {
@@ -23539,6 +23885,7 @@
         "repo-rules/src/demo_preloads_render.rs",
         "repo-rules/src/demo_preloads_scan.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
@@ -23610,6 +23957,7 @@
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/demo_preloads_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/per_file_coverage_proof.rs",
         "repo-rules/src/perf_history_tests.rs",
@@ -23671,6 +24019,7 @@
         "repo-rules/src/demo_preloads_render.rs",
         "repo-rules/src/demo_preloads_scan.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
@@ -23730,6 +24079,7 @@
         "repo-rules/src/changelog_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/perf_history_tests.rs",
         "repo-rules/src/photometry_assets_tests.rs",
         "repo-rules/src/pkg_budget_tests.rs",
@@ -24709,6 +25059,7 @@
       "importedBy": [
         "repo-rules/src/build_site_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",

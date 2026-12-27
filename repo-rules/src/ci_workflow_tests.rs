@@ -415,3 +415,55 @@ fn ci_workflow_runs_parallel_free_jobs_once_each() {
         "timing-ratio-arm64 job must remain present"
     );
 }
+
+fn verify_codeyam_protection_commands(yaml: &str) -> usize {
+    let cmds = extract_ci_run_commands(yaml);
+    let has_no_deferred = cmds
+        .iter()
+        .any(|c| c.contains("verify-no-deferred-finalize"));
+    let has_full = cmds.iter().any(|c| c.contains("verify-full-finalize"));
+    assert_eq!(
+        usize::from(has_no_deferred) + usize::from(has_full),
+        count_codeyam_finalize_gates(yaml)
+    );
+    count_codeyam_finalize_gates(yaml)
+}
+
+/// Required acceptance test `codeyam_protection_runs_both_finalize_gates`:
+/// verifies `.github/workflows/codeyam-protection.yml` triggers on both
+/// `pull_request` and `push` to `main` and runs both `verify-no-deferred-finalize`
+/// and `verify-full-finalize`, and that dropping either gate or trigger is caught.
+#[test]
+fn codeyam_protection_runs_both_finalize_gates() {
+    let root = repo_root();
+    let yaml = fs::read_to_string(root.join(".github/workflows/codeyam-protection.yml"))
+        .expect(".github/workflows/codeyam-protection.yml must be readable");
+
+    assert_eq!(
+        verify_codeyam_protection_commands(&yaml),
+        2,
+        "codeyam-protection.yml must invoke both verify-no-deferred-finalize and verify-full-finalize"
+    );
+    let issues = find_codeyam_protection_issues(&yaml);
+    assert!(
+        issues.is_empty(),
+        "real codeyam-protection.yml violated protection gate contract:\n  {}",
+        issues.join("\n  ")
+    );
+
+    let without_full = yaml.replace("verify-full-finalize", "echo skipped");
+    assert_eq!(verify_codeyam_protection_commands(&without_full), 1);
+    assert!(find_codeyam_protection_issues(&without_full)
+        .iter()
+        .any(|m| m.contains("verify-full-finalize")));
+
+    let without_push = yaml.replace("  push:\n    branches: [main]\n", "");
+    assert!(find_codeyam_protection_issues(&without_push)
+        .iter()
+        .any(|m| m.contains("`push` targeting `main`")));
+
+    let multiline = "on:\n  pull_request:\n    branches:\n      - main\n  push:\n    branches:\n      - main\njobs:\n  gate:\n    steps:\n      - run: codeyam-editor editor verify-no-deferred-finalize\n      - run: codeyam-editor editor verify-full-finalize\n";
+    assert_eq!(verify_codeyam_protection_commands(multiline), 2);
+    assert!(find_codeyam_protection_issues(multiline).is_empty());
+    assert!(extract_ci_on_branch_triggers("").is_empty());
+}

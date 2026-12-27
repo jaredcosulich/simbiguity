@@ -5929,6 +5929,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test `codeyam_protection_runs_both_finalize_gates`: verifies `.github/workflows/codeyam-protection.yml` triggers on both `pull_request` and `push` to `main` and runs both `verify-no-deferred-finalize` and `verify-full-finalize`, and that dropping either gate or trigger is caught.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates",
+      "registeredAt": "2026-12-27T15:07:13Z",
+      "runner": "cargo"
+    },
+    {
       "description": "`count_ci_script_invocations` expands staged `scripts/check-all.sh <stage>` invocations accurately so single-run checks return 1 and duplicated checks return 2.",
       "format": "cargo",
       "key": "ci_workflow::tests::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
@@ -15221,6 +15228,20 @@
       "key": "gillespie_outbreaks_fizzle_near_threshold",
       "line": 248,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/install-git-hooks.sh` is idempotent, creates a fresh hook without touching `core.hooksPath`, appends to custom hooks, and chains cleanly alongside `# >>> codeyam-managed:` so both guards receive git's pre-push stdin lines.",
+      "format": "cargo",
+      "key": "git_hooks_tests::install_git_hooks_is_idempotent_and_chains_alongside_managed_block",
+      "registeredAt": "2026-12-27T15:07:13Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `scripts/git-hooks/pre-push-main-finalize.sh` with a fake `codeyam-editor` on PATH: a push to `refs/heads/main` with non-plan changes runs both finalize verifies and blocks on failure, a plan-only range runs neither, a non-main push or deletion runs neither, `CODEYAM_ALLOW_DEFERRED_PUSH=1` overrides, and missing `codeyam-editor` fails loudly with an install hint.",
+      "format": "cargo",
+      "key": "git_hooks_tests::pre_push_main_finalize_enforces_gates_only_for_non_plan_main_pushes",
+      "registeredAt": "2026-12-27T15:07:13Z",
       "runner": "cargo"
     },
     {
@@ -32723,7 +32744,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::changelog_section_returns_the_notes_or_refuses",
-      "line": 49,
+      "line": 50,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -32732,7 +32753,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::check_listings_current_refuses_stale_listings",
-      "line": 87,
+      "line": 88,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -32741,7 +32762,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::check_tree_ready_refuses_dirty_trees_and_existing_tags",
-      "line": 121,
+      "line": 122,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -32750,7 +32771,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::check_workspace_version_refuses_a_mismatch",
-      "line": 37,
+      "line": 38,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -32759,7 +32780,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::manifest_and_demos_regenerate_manifest_json_and_readme_idempotently",
-      "line": 454,
+      "line": 455,
       "registeredAt": "2026-12-15T14:45:05.912547015+00:00",
       "runner": "cargo"
     },
@@ -32768,7 +32789,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::parallel_demo_and_changelog_branches_merge_without_conflict",
-      "line": 369,
+      "line": 370,
       "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "cargo"
     },
@@ -32777,7 +32798,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::parse_args_finds_the_version_and_dry_run_flag",
-      "line": 65,
+      "line": 66,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -32786,8 +32807,15 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::parse_semver_accepts_only_major_minor_patch",
-      "line": 16,
+      "line": 17,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`primary_branch` reads `audit.branchBaseRef` from `.codeyam/editor.json` and falls back to `\"main\"` when the file is absent, malformed, or omits a non-empty string value.",
+      "format": "cargo",
+      "key": "release_tests::tests::primary_branch_reads_editor_config_or_defaults_to_main",
+      "registeredAt": "2026-12-27T15:07:13Z",
       "runner": "cargo"
     },
     {
@@ -32795,7 +32823,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::release_check_publish_ready_refuses_bad_manifest_and_stale_readme",
-      "line": 516,
+      "line": 517,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -32804,8 +32832,15 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::release_folds_changelog_fragments_and_removes_them",
-      "line": 284,
+      "line": 285,
       "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test `release_refuses_on_the_primary_branch`: `release` refuses on `main` (and any configured `audit.branchBaseRef`) with a message naming the `release-<version>` PR flow, leaves HEAD and tags untouched with no commit created, while `--dry-run` remains allowed.",
+      "format": "cargo",
+      "key": "release_tests::tests::release_refuses_on_the_primary_branch",
+      "registeredAt": "2026-12-27T15:07:13Z",
       "runner": "cargo"
     },
     {
@@ -32813,8 +32848,15 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::release_requires_perf_snapshot",
-      "line": 172,
+      "line": 173,
       "registeredAt": "2026-12-23T07:27:08.346640895+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`release` succeeds on a dedicated `release-<version>` branch, commits the promoted performance snapshot, and creates the annotated tag.",
+      "format": "cargo",
+      "key": "release_tests::tests::release_runs_on_a_release_branch",
+      "registeredAt": "2026-12-27T15:07:13Z",
       "runner": "cargo"
     },
     {
@@ -32822,7 +32864,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::release_tags_only_a_clean_checked_version",
-      "line": 225,
+      "line": 226,
       "registeredAt": "2026-12-07T01:20:25.686078406+00:00",
       "runner": "cargo"
     },
@@ -32831,7 +32873,7 @@
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
       "key": "release_tests::tests::workspace_version_reads_the_workspace_table",
-      "line": 28,
+      "line": 29,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -74478,7 +74520,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 216,
+      "line": 218,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -74487,7 +74529,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 239,
+      "line": 241,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -74577,7 +74619,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 209,
+      "line": 211,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -74586,7 +74628,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 201,
+      "line": 203,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -76808,7 +76850,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 246,
+      "line": 248,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -76817,7 +76859,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 257,
+      "line": 259,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },

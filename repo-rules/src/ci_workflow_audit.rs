@@ -193,3 +193,126 @@ pub fn find_ci_parallel_layout_issues(root: &Path, ci_yaml: &str) -> Result<Vec<
 
     Ok(issues)
 }
+
+fn strip_yaml_quotes(raw: &str) -> &str {
+    let val = raw.trim();
+    if val.len() >= 2
+        && ((val.starts_with('"') && val.ends_with('"'))
+            || (val.starts_with('\'') && val.ends_with('\'')))
+    {
+        &val[1..val.len() - 1]
+    } else {
+        val
+    }
+}
+
+fn parse_inline_branches(raw: &str) -> Vec<String> {
+    let val = raw.trim();
+    if val.is_empty() {
+        return Vec::new();
+    }
+    if let Some(inner) = val.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        return inner
+            .split(',')
+            .map(|item| strip_yaml_quotes(item).to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+    }
+    vec![strip_yaml_quotes(val).to_string()]
+}
+
+/// Extracts top-level `on:` trigger events and their configured `branches:`
+/// filters (inline `[main]` or multiline `- main` lists) from a GitHub Actions
+/// workflow YAML file.
+pub fn extract_ci_on_branch_triggers(ci_yaml: &str) -> Vec<(String, Vec<String>)> {
+    let mut triggers: Vec<(String, Vec<String>)> = Vec::new();
+    let mut in_on = false;
+    let mut in_branches_list: Option<usize> = None;
+
+    for raw in ci_yaml.lines() {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let indent = raw.len() - raw.trim_start().len();
+        if indent == 0 {
+            in_on = trimmed == "on:";
+            in_branches_list = None;
+            continue;
+        }
+        if !in_on {
+            continue;
+        }
+        if let Some(list_indent) = in_branches_list {
+            if indent > list_indent {
+                if let Some(item) = trimmed.strip_prefix("- ") {
+                    let branch = strip_yaml_quotes(item).to_string();
+                    if !branch.is_empty() {
+                        if let Some((_, branches)) = triggers.last_mut() {
+                            branches.push(branch);
+                        }
+                    }
+                }
+                continue;
+            }
+            in_branches_list = None;
+        }
+        if indent == 2 {
+            if let Some(event) = trimmed.strip_suffix(':') {
+                triggers.push((event.trim().to_string(), Vec::new()));
+            }
+        } else if indent == 4 {
+            if let Some(val) = trimmed.strip_prefix("branches:") {
+                let inline = parse_inline_branches(val);
+                if inline.is_empty() {
+                    in_branches_list = Some(indent);
+                } else if let Some((_, branches)) = triggers.last_mut() {
+                    branches.extend(inline);
+                }
+            }
+        }
+    }
+
+    triggers
+}
+
+/// Counts how many of the two required CodeYam finalize verification commands
+/// (`verify-no-deferred-finalize` and `verify-full-finalize`) appear across
+/// `run:` steps extracted by [`extract_ci_run_commands`].
+pub fn count_codeyam_finalize_gates(ci_yaml: &str) -> usize {
+    let cmds = extract_ci_run_commands(ci_yaml);
+    let has_no_deferred = cmds
+        .iter()
+        .any(|c| c.contains("verify-no-deferred-finalize"));
+    let has_full_finalize = cmds.iter().any(|c| c.contains("verify-full-finalize"));
+    usize::from(has_no_deferred) + usize::from(has_full_finalize)
+}
+
+/// Audits `.github/workflows/codeyam-protection.yml` to verify that it triggers
+/// on both `pull_request` and `push` targeting `main`, and runs both
+/// `verify-no-deferred-finalize` and `verify-full-finalize`.
+pub fn find_codeyam_protection_issues(ci_yaml: &str) -> Vec<String> {
+    let mut issues = Vec::new();
+    let triggers = extract_ci_on_branch_triggers(ci_yaml);
+    for event in ["pull_request", "push"] {
+        let targets_main = triggers
+            .iter()
+            .any(|(ev, branches)| ev == event && branches.iter().any(|b| b == "main"));
+        if !targets_main {
+            issues.push(format!(
+                "codeyam-protection.yml must trigger on `{event}` targeting `main`"
+            ));
+        }
+    }
+
+    let cmds = extract_ci_run_commands(ci_yaml);
+    for required in ["verify-no-deferred-finalize", "verify-full-finalize"] {
+        if !cmds.iter().any(|c| c.contains(required)) {
+            issues.push(format!(
+                "codeyam-protection.yml must run `codeyam-editor editor {required}`"
+            ));
+        }
+    }
+
+    issues
+}

@@ -474,6 +474,14 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
+### Git hooks
+
+Run once after cloning to install the local pre-push guard that blocks unfinalized pushes to `main` (it chains cleanly alongside codeyam's managed hook without setting `core.hooksPath`):
+
+```sh
+sh scripts/install-git-hooks.sh
+```
+
 <!-- codeyam:scenario-gallery:start d=34e8f0bd9704 -->
 ## Scenario gallery
 

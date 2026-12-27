@@ -20885,6 +20885,20 @@
     "testFile": "xtask/src/fit_material.rs"
   },
   {
+    "description": "Refuses non-dry-run release execution on the primary branch with guidance to prepare the release on release-<version>, open a PR, merge, and tag.",
+    "filePath": "xtask/src/release.rs",
+    "name": "check_release_branch",
+    "tags": [
+      "xtask",
+      "release"
+    ],
+    "testFile": "xtask/src/release_tests.rs",
+    "tests": [
+      "release_tests::tests::release_refuses_on_the_primary_branch",
+      "release_tests::tests::release_runs_on_a_release_branch"
+    ]
+  },
+  {
     "description": "Compares an actual budget or scalar total against an explicit approved ceiling or the default 10% cumulative per-release growth cap.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "check_release_cap",
@@ -28111,6 +28125,19 @@
       "ci-workflow"
     ],
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
+    "description": "Counts how many of the two required CodeYam finalize verification commands (verify-no-deferred-finalize and verify-full-finalize) appear in workflow run steps.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "count_codeyam_finalize_gates",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs",
+    "tests": [
+      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
+    ]
   },
   {
     "description": "Const-counts catalog materials that carry elastic mechanics data.",
@@ -41142,6 +41169,19 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Extracts top-level on: trigger events and their configured inline or multiline branches lists from a GitHub Actions workflow YAML.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "extract_ci_on_branch_triggers",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs",
+    "tests": [
+      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
+    ]
+  },
+  {
     "description": "Extracts every run command line from a GitHub Actions workflow YAML file, handling single-line and block scalar steps.",
     "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "extract_ci_run_commands",
@@ -44058,6 +44098,19 @@
       "ci-workflow"
     ],
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
+    "description": "Audits codeyam-protection.yml to ensure it triggers on pull_request and push to main and runs both verify-no-deferred-finalize and verify-full-finalize.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "find_codeyam_protection_issues",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs",
+    "tests": [
+      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
+    ]
   },
   {
     "description": "Broad and narrow phase: every manifold this step must solve, waking sleeping bodies that something awake has touched.",
@@ -75626,6 +75679,19 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Parses inline YAML branch filters such as [main] or scalar branch names for workflow trigger extraction.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "parse_inline_branches",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs",
+    "tests": [
+      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
+    ]
+  },
+  {
     "description": "Parses one line inside a GitHub Actions job body, updating runs-on, needs, env keys, step names, and run commands.",
     "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "parse_job_body_line",
@@ -82432,6 +82498,20 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Reads the repository's primary branch name from .codeyam/editor.json audit.branchBaseRef, falling back to main when absent or unreadable.",
+    "filePath": "xtask/src/release.rs",
+    "name": "primary_branch",
+    "tags": [
+      "xtask",
+      "release"
+    ],
+    "testFile": "xtask/src/release_tests.rs",
+    "tests": [
+      "release_tests::tests::primary_branch_reads_editor_config_or_defaults_to_main",
+      "release_tests::tests::release_refuses_on_the_primary_branch"
+    ]
   },
   {
     "description": "Prints formatted light-path, setting, and top-10 region FLIP attribution tables to stdout.",
@@ -110649,6 +110729,19 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/test_descriptions_tests.rs"
+  },
+  {
+    "description": "Trims surrounding whitespace and matching single or double quotes from a YAML scalar token.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "strip_yaml_quotes",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs",
+    "tests": [
+      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
+    ]
   },
   {
     "description": "Strokes a polyline across scaled plot coordinates on a Canvas 2D context.",

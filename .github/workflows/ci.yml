@@ -81,13 +81,12 @@ jobs:
   browser:
     needs: [site]
     runs-on: ubuntu-latest
+    # 4-way sharded (~30 min/shard; unsharded worst observed pass was 111 min); 60 min/shard caps genuine hangs without killing slow-runner passes.
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    # Worst observed passing run was 111 min; 150 min caps genuine hangs without killing slow-runner passes.
-    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

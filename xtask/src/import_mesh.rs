@@ -380,3 +380,7 @@ fn local_transform(node: &Json, n: usize) -> Result<Mat4, GltfError> {
 #[cfg(test)]
 #[path = "import_mesh_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "import_mesh_blender_tests.rs"]
+mod blender_tests;

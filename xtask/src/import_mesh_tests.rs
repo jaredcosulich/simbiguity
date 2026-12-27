@@ -6,6 +6,13 @@ fn import(doc: &Doc) -> Imported {
     import_glb(&doc.to_glb()).unwrap()
 }
 
+pub(super) fn blender_fixture_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask crate lives directly under workspace root")
+        .join("assets/models/blender")
+}
+
 /// `Prim::from_mesh` copies a mesh into glTF's shape: one position, normal
 /// and UV per vertex, the same indices, and `v` flipped to `1 − v` because
 /// glTF measures `v` from the top of an image. A mesh without UVs gets none.

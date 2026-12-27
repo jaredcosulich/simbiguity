@@ -11694,6 +11694,7 @@
     "xtask/src/import_mesh.rs::__file_root__": {
       "filePath": "xtask/src/import_mesh.rs",
       "importedBy": [
+        "xtask/src/import_mesh_blender_tests.rs::__file_root__",
         "xtask/src/import_mesh_tests.rs::__file_root__"
       ],
       "imports": [
@@ -11917,6 +11918,52 @@
         "len",
         "map_or",
         "push"
+      ]
+    },
+    "xtask/src/import_mesh_blender_tests.rs::__file_root__": {
+      "filePath": "xtask/src/import_mesh_blender_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/import_mesh.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/import_mesh_blender_tests.rs::blender_fixture_provenance_matches_bytes": {
+      "filePath": "xtask/src/import_mesh_blender_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/import_mesh_blender_tests.rs::provenance_field"
+      ],
+      "name": "blender_fixture_provenance_matches_bytes",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "blender_fixture_dir",
+        "contains",
+        "expect",
+        "from",
+        "get",
+        "is_some_and",
+        "join",
+        "len",
+        "parse",
+        "read",
+        "read_to_string"
+      ]
+    },
+    "xtask/src/import_mesh_blender_tests.rs::provenance_field": {
+      "filePath": "xtask/src/import_mesh_blender_tests.rs",
+      "importedBy": [
+        "xtask/src/import_mesh_blender_tests.rs::blender_fixture_provenance_matches_bytes"
+      ],
+      "imports": [],
+      "name": "provenance_field",
+      "namedMethods": [
+        "find_map",
+        "lines",
+        "map",
+        "strip_prefix",
+        "trim"
       ]
     },
     "xtask/src/import_mesh_cli.rs::ImportMeshCliArgs": {
@@ -18335,7 +18382,7 @@
         "xtask/src/perf_history_io.rs::promote_next_snapshot",
         "xtask/src/perf_history_io.rs::verify_release_snapshot",
         "xtask/src/release.rs::commit_release_prep",
-        "xtask/src/release.rs::report_dry_run"
+        "xtask/src/release.rs::run"
       ],
       "imports": [],
       "name": "HISTORY_DIR_REL"
@@ -28888,10 +28935,10 @@
       "importedBy": [
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::run",
+        "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::prepare_release_changelog",
-        "xtask/src/release.rs::release_commit_message",
-        "xtask/src/release.rs::report_dry_run"
+        "xtask/src/release.rs::run"
       ],
       "imports": [
         "xtask/src/release.rs::report_regeneration"
@@ -28944,7 +28991,7 @@
       "imports": [
         "xtask/src/perf_history_io.rs::PerfSnapshot",
         "xtask/src/perf_history_io.rs::verify_release_snapshot",
-        "xtask/src/release_checks.rs::git"
+        "xtask/src/release.rs::git"
       ],
       "name": "check_perf_snapshot",
       "namedMethods": [
@@ -29031,8 +29078,7 @@
         "xtask/src/perf_history_io.rs::PerfSnapshot",
         "xtask/src/perf_history_io.rs::promote_next_snapshot",
         "xtask/src/release.rs::changelog",
-        "xtask/src/release.rs::release_commit_message",
-        "xtask/src/release_checks.rs::git"
+        "xtask/src/release.rs::git"
       ],
       "name": "commit_release_prep",
       "namedMethods": [
@@ -29088,8 +29134,10 @@
       "importedBy": [
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::run",
+        "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::demos",
-        "xtask/src/release.rs::run"
+        "xtask/src/release.rs::run",
+        "xtask/src/release.rs::workspace_version"
       ],
       "imports": [
         "xtask/src/release.rs::demos",
@@ -29156,8 +29204,8 @@
       ],
       "imports": [
         "xtask/src/release.rs::changelog",
-        "xtask/src/release_checks.rs::changelog_section",
-        "xtask/src/release_checks.rs::read"
+        "xtask/src/release.rs::changelog_section",
+        "xtask/src/release.rs::read"
       ],
       "name": "prepare_release_changelog",
       "namedMethods": [
@@ -29259,31 +29307,34 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/release.rs::report_dry_run"
+        "xtask/src/release.rs::check_listings_current",
+        "xtask/src/release.rs::check_publish_ready",
+        "xtask/src/release.rs::check_release_branch",
+        "xtask/src/release.rs::parse_args"
       ],
       "imports": [
+        "xtask/src/perf_history_io.rs::HISTORY_DIR_REL",
+        "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::check_listings_current",
         "xtask/src/release.rs::check_perf_snapshot",
+        "xtask/src/release.rs::check_publish_ready",
+        "xtask/src/release.rs::check_release_branch",
+        "xtask/src/release.rs::check_tree_ready",
+        "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::commit_release_prep",
+        "xtask/src/release.rs::git",
         "xtask/src/release.rs::manifest",
-        "xtask/src/release.rs::prepare_release_allowances",
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/release.rs::parse_semver",
         "xtask/src/release.rs::prepare_release_changelog",
-        "xtask/src/release.rs::report_dry_run",
-        "xtask/src/release_checks.rs::check_listings_current",
-        "xtask/src/release_checks.rs::check_publish_ready",
-        "xtask/src/release_checks.rs::check_release_branch",
-        "xtask/src/release_checks.rs::check_tree_ready",
-        "xtask/src/release_checks.rs::check_workspace_version",
-        "xtask/src/release_checks.rs::git",
-        "xtask/src/release_checks.rs::parse_args",
-        "xtask/src/release_checks.rs::parse_semver",
-        "xtask/src/release_checks.rs::read"
+        "xtask/src/release.rs::read"
       ],
       "name": "run",
       "namedMethods": [
         "as_str",
         "differences",
-        "fold_allowances",
-        "is_empty"
+        "is_empty",
+        "len"
       ]
     },
     "xtask/src/release.rs::workspace_version": {
@@ -40345,7 +40396,8 @@
     "xtask/src/wasm_size_reduction.rs::HOUSE_WASM_BASELINE_BUDGET_BYTES": {
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
-        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size"
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size",
+        "xtask/src/wasm_size_reduction.rs::house_wasm_size_reduced"
       ],
       "imports": [],
       "name": "HOUSE_WASM_BASELINE_BUDGET_BYTES"
@@ -40372,7 +40424,8 @@
     "xtask/src/wasm_size_reduction.rs::RENDER_WASM_BASELINE_BUDGET_BYTES": {
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
-        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size"
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size",
+        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced"
       ],
       "imports": [],
       "name": "RENDER_WASM_BASELINE_BUDGET_BYTES"
@@ -40397,7 +40450,9 @@
     "xtask/src/wasm_size_reduction.rs::check_wasm_reduction": {
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
-        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size"
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction_validates_budget_ceiling_and_actual_size",
+        "xtask/src/wasm_size_reduction.rs::house_wasm_size_reduced",
+        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced"
       ],
       "imports": [
         "xtask/src/budget_restore.rs::parse_pkg_budget_bytes"
@@ -40428,20 +40483,19 @@
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [],
       "imports": [
+        "xtask/src/wasm_size_reduction.rs::HOUSE_WASM_BASELINE_BUDGET_BYTES",
         "xtask/src/wasm_size_reduction.rs::HOUSE_WASM_BASELINE_MEASURED_BYTES",
         "xtask/src/wasm_size_reduction.rs::MIN_REDUCTION_BYTES",
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction",
+        "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes",
         "xtask/src/wasm_size_reduction.rs::repo_root"
       ],
       "name": "house_wasm_size_reduced",
       "namedMethods": [
-        "any",
-        "count_live_binary_checks_in_fn",
+        "default_budget_path",
         "expect",
-        "extract_recorded_measured_bytes",
-        "iter",
-        "join",
-        "parse_budget_entries",
-        "read_to_string"
+        "load_budget_source",
+        "unwrap_or_else"
       ]
     },
     "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes": {
@@ -40467,15 +40521,19 @@
       "importedBy": [],
       "imports": [
         "xtask/src/wasm_size_reduction.rs::MIN_REDUCTION_BYTES",
+        "xtask/src/wasm_size_reduction.rs::RENDER_WASM_BASELINE_BUDGET_BYTES",
         "xtask/src/wasm_size_reduction.rs::RENDER_WASM_BASELINE_MEASURED_BYTES",
+        "xtask/src/wasm_size_reduction.rs::RENDER_WASM_WORLD_ALLOWANCE_BYTES",
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction",
+        "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes",
         "xtask/src/wasm_size_reduction.rs::repo_root"
       ],
       "name": "render_wasm_size_reduced",
       "namedMethods": [
+        "default_budget_path",
         "expect",
-        "extract_recorded_measured_bytes",
-        "join",
-        "read_to_string"
+        "load_budget_source",
+        "unwrap_or_else"
       ]
     },
     "xtask/src/wasm_size_reduction.rs::repo_root": {
@@ -40500,16 +40558,14 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/world.rs::WorldView",
         "crates/simbiguity-render-wasm/src/world.rs::WorldView::new",
+        "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes",
         "xtask/src/wasm_size_reduction.rs::repo_root"
       ],
       "name": "world_render_wasm_growth_bytes",
       "namedMethods": [
         "expect",
-        "extract_recorded_measured_bytes",
-        "join",
         "new",
         "progress_pct",
-        "read_to_string",
         "saturating_sub",
         "stream"
       ]
@@ -44364,6 +44420,7 @@
         "xtask/src/main.rs"
       ],
       "declaresModules": [
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_tests.rs"
       ],
       "importedBy": [
@@ -44371,6 +44428,7 @@
         "xtask/src/import_cc0_manifest.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_cc0_models.rs",
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_cli.rs",
         "xtask/src/import_mesh_cli.rs",
         "xtask/src/import_mesh_cli.rs",
@@ -44390,6 +44448,7 @@
         "crates/simbiguity-render/src/sbmesh.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_lod.rs",
@@ -44401,7 +44460,47 @@
         "xtask/src/import_prim.rs"
       ],
       "testGatedModules": [
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_tests.rs"
+      ]
+    },
+    "xtask/src/import_mesh_blender_tests.rs": {
+      "declaredBy": [
+        "xtask/src/import_mesh.rs"
+      ],
+      "importedBy": [
+        "xtask/src/import_mesh.rs"
+      ],
+      "imports": [
+        "xtask/src/import_mesh.rs"
+      ],
+      "namedMethods": [
+        "abs",
+        "and_then",
+        "any",
+        "as_str",
+        "attenuation_distance",
+        "blender_fixture_dir",
+        "bounds",
+        "default",
+        "encode",
+        "expect",
+        "get",
+        "iter",
+        "join",
+        "len",
+        "material",
+        "model",
+        "parse",
+        "parts",
+        "read",
+        "transmission",
+        "triangle_count",
+        "vertex_count",
+        "warnings",
+        "x",
+        "y",
+        "z"
       ]
     },
     "xtask/src/import_mesh_cli.rs": {
@@ -44503,12 +44602,16 @@
         "attenuation_color",
         "attenuation_distance",
         "contains",
+        "expect",
         "ior",
         "is_empty",
         "is_err",
+        "join",
         "len",
         "new",
+        "parent",
         "parse",
+        "path",
         "to_string",
         "transmission",
         "unwrap",
@@ -44750,7 +44853,6 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/release.rs",
-        "xtask/src/release_checks.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report_json.rs",
@@ -44919,7 +45021,6 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
-        "xtask/src/release_checks.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report_json.rs",
@@ -46644,25 +46745,19 @@
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs"
       ],
       "imports": [
         "xtask/src/perf_history_io.rs",
         "xtask/src/perf_history_io.rs",
         "xtask/src/perf_history_io.rs",
-        "xtask/src/perf_history_io.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs"
+        "xtask/src/perf_history_io.rs"
       ]
     },
     "xtask/src/release_checks.rs": {
@@ -46729,16 +46824,12 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs",
-        "xtask/src/release_checks.rs"
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs"
       ]
     },
     "xtask/src/report.rs": {

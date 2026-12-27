@@ -1,0 +1,171 @@
+{
+  "timestamp": "2026-12-27T17:02:53Z",
+  "title": "Every gallery card has a picture: missing demo thumbnails and manifest thumbnail rule",
+  "feature": "Every gallery card has a picture: the eight missing demo thumbnails, and a rule that catches the next one",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEight cards in the home page's \"All demos\" gallery show a broken image: analogies, hands, indirect, life, mechanisms, moisture, sandbox and smoothness. `site/demos/manifest.json` points each card at `<slug>/thumb.png`, the default `repo-rules` fills in, and none of those eight files exists. Nothing checks it. The manifest is regenerated and verified from `demo.toml`, but no rule asks whether the image it names is on disk. A learner browsing 79 simulations sees eight blank boxes, and some of them are among the most hands-on demos: hands, mechanisms, sandbox. This plan captures the eight thumbnails and adds a rule that fails when a manifest thumbnail is missing.\n\n## Investigation\n\n- Every demo directory with an `index.html` but no `thumb.png`: `site/demos/analogies/`, `site/demos/hands/`, `site/demos/indirect/`, `site/demos/life/`, `site/demos/mechanisms/`, `site/demos/moisture/`, `site/demos/sandbox/`, `site/demos/smoothness/`. All eight are listed in `site/demos/manifest.json` with `\"thumbnail\": \"<slug>/thumb.png\"`.\n- `repo-rules/src/readme_demos_manifest.rs`, `push_manifest_entry`: an omitted `thumbnail` in `demo.toml` defaults to `<slug>/thumb.png`, and nothing checks that the path exists. `check_manifest` only compares the rendered JSON text.\n- `site/js/home/gallery.js`: `demoImageSrc` returns the curated hero, when the slug is one of the 16 featured slugs in `site/js/home/featured.js`, or else `demos/${demo.thumbnail}`, and `renderDemoCard` renders it as a plain `<img>` with no fallback. None of the eight is featured, so all eight render broken.\n- The existing thumbnails are 480 × 300 PNGs (for example `site/demos/sun/thumb.png`). A proposed follow-up already noticed one of these (\"The Smoothness entry in site/demos/manifest.json has no thumb.png yet\"), and it was never acted on.\n- Demos have a chromeless `?embed` mode (`demoEmbedUrl` in `site/status/report-view.js`), which the landing-page plan used to capture canvas-only hero stills.\n\n## Key Decisions\n\n- **A rule, not just eight images.** The eight gaps accumulated over separate plans because nothing fails. Add the check to `repo-rules` next to `check_manifest`, so the next demo without a thumbnail is caught when it lands.\n- **Capture from `?embed` at 480 × 300, at each demo's best-looking preset.** Use the `[realism]` pose or the scenario hash in each `demo.toml` where one exists, so the card shows the simulation and not the controls.\n- **No runtime fallback image.** A placeholder in `renderDemoCard` would hide the gap that the rule now prevents. Keep the gallery code as it is.\n\n## Implementation\n\n### 1. Missing-thumbnail rule\n\n**File**: `repo-rules/src/readme_demos_manifest.rs`\n\nAdd a check that, for every demo from `load_demos`, the resolved thumbnail path exists under `site/demos/`. The error names each missing slug and the expected path. Call it wherever `check_manifest` is enforced.\n\n### 2. Capture the eight thumbnails\n\n**New file**: `site/demos/hands/thumb.png` (and the same for analogies, indirect, life, mechanisms, moisture, sandbox, smoothness)\n\nCapture each one with the project's scenario capture or Playwright from the `?embed` URL. Save it as a 480 × 300 PNG, compressed like the existing thumbnails.\n\n## Reused existing code\n\n- `load_demos` in `repo-rules/src/readme_demos.rs`: demo metadata including the resolved thumbnail\n- `check_manifest` in `repo-rules/src/readme_demos_manifest.rs`: where the new check sits\n- `demoEmbedUrl` in `site/status/report-view.js`: chromeless capture URL\n\n## Reproduction Test\n\nThe gallery manifest names thumbnails that are not on disk, so eight cards render a broken image.\n\n**Target**: `repo-rules/src/readme_demos_tests.rs` — run with `codeyam-editor editor refresh-tests --test every_manifest_thumbnail_exists`.\n\n```rust\n/// Every gallery card's image is a real file: a manifest thumbnail with no\n/// PNG behind it renders as a broken image on the home page.\n#[test]\nfn every_manifest_thumbnail_exists() {\n    let root = crate::repo_root();\n    let missing: Vec<String> = crate::readme_demos::load_demos(&root)\n        .expect(\"demos load\")\n        .iter()\n        .map(|d| d.thumbnail.clone().unwrap_or_else(|| format!(\"{}/thumb.png\", d.slug)))\n        .filter(|t| !root.join(\"site/demos\").join(t).exists())\n        .collect();\n    assert!(missing.is_empty(), \"missing thumbnails: {missing:?}\");\n}\n```\n\nStatus: PROPOSED — confirm red at execution. Expected failure: the eight `<slug>/thumb.png` paths listed above. Adjust the field access to `DemoMeta`'s actual `thumbnail` type.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_manifest_thumbnail_exists` | 0 | — | required | missing thumbnail files |\n\n## Scenarios to Demonstrate\n\n- The home page gallery filtered to \"hands\" (or any of the eight), showing its new card image\n- The full gallery with no broken images",
+  "description": "Captured all eight missing 480x300 gallery PNG thumbnails — analogies, hands, indirect, life, mechanisms, moisture, sandbox, and smoothness — plus replaced a 0-byte empty site/demos/ciphers/thumb.png discovered during verification so all 79 gallery cards render with zero broken images. Added resolved_thumbnail and check_manifest_thumbnails in repo-rules/src/readme_demos_manifest.rs, enforced them in repo_hygiene_tests.rs and readme_demos_tests.rs with unit tests in readme_demos_manifest_tests.rs, added site/demos/*/*.png to repo-rules sourceFilePatterns, and registered scenario landing-gallery-filtered-to-hands. Scope verdict: delivered all 5 deliverables — plan-1-fef7-missing-thumbnail-rule, plan-2-fef7-capture-the-eight-thumbnails, plan-file-fef7-site-demos-hands-thumb-png, plan-test-fef7-every-manifest-thumbnail-exists, and plan-value-fef7-every-manifest-thumbnail-exists — all marked decided by agent under waived check-ins; none deferred. Disclosure: also fixed a 0-byte ciphers/thumb.png and strengthened check_manifest_thumbnails to reject empty files, added site/demos/*/*.png to repo-rules sourceFilePatterns, and placed unit tests in repo-rules/src/readme_demos_manifest_tests.rs.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 84s, 31126 tokens\n  - `plan-1-fef7-missing-thumbnail-rule`: delivered (repo-rules/src/readme_demos_manifest.rs:56)\n  - `plan-2-fef7-capture-the-eight-thumbnails`: delivered (repo-rules/src/readme_demos_tests.rs:737)\n  - `plan-file-fef7-site-demos-hands-thumb-png`: delivered (site/demos/hands/thumb.png)\n  - `plan-test-fef7-every-manifest-thumbnail-exists`: delivered (repo-rules/src/readme_demos_tests.rs:737)\n  - `plan-value-fef7-every-manifest-thumbnail-exists`: delivered (repo-rules/src/readme_demos_tests.rs:749)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/every-gallery-card-has-a-picture-the-eight-missing-demo-thumbnails-and-a-rule-that-catches-the-next-one.md\t.codeyam/plans/completed/every-gallery-card-has-a-picture-the-eight-missing-demo-thumbnails-and-a-rule-that-catches-the-next-one.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_manifest.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/ciphers/thumb.png",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/landing-gallery-filtered-to-hands.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/every-gallery-card-has-a-picture-the-eight-missing-demo-thumbnails-and-a-rule-that-catches-the-next-one.json",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_demos_manifest_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/analogies/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hands/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/indirect/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/mechanisms/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/moisture/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/sandbox/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/smoothness/thumb.png",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 3,
+    "testCache": 3,
+    "dependencyGraph": 3
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Landing - Gallery Filtered To Hands",
+      "screenshotPath": "landing-gallery-filtered-to-hands--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 252,
+    "passed": 153,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10199,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 161,
+        "passed": 153
+      },
+      {
+        "name": "node-browser",
+        "total": 18,
+        "passed": 18
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

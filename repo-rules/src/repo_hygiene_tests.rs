@@ -654,6 +654,14 @@ mod tests {
             .expect("site/demos/manifest.json must match site/demos/*/demo.toml");
     }
 
+    /// Every demo listed in `site/demos/manifest.json` has a non-empty thumbnail
+    /// image on disk under `site/demos/` so no gallery card renders a broken image.
+    #[test]
+    fn every_manifest_thumbnail_is_present_on_disk() {
+        crate::readme_demos::check_manifest_thumbnails(&repo_root())
+            .expect("every manifest thumbnail must exist on disk");
+    }
+
     /// Every `site/demos/<slug>/` directory containing an `index.html` must
     /// also carry a `demo.toml` manifest so no demo vanishes silently from
     /// `README.md` or `site/demos/manifest.json`.

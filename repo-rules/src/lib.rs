@@ -110,6 +110,8 @@ mod quickstart_tests;
 #[cfg(test)]
 mod readme_crates_tests;
 #[cfg(test)]
+mod readme_demos_manifest_tests;
+#[cfg(test)]
 mod readme_demos_tests;
 #[cfg(test)]
 mod realism_floor_tests;

@@ -11,7 +11,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub use crate::readme_demos_manifest::{check_manifest, render_manifest_json, write_manifest};
+pub use crate::readme_demos_manifest::{
+    check_manifest, check_manifest_thumbnails, render_manifest_json, resolved_thumbnail,
+    write_manifest,
+};
 pub use crate::readme_demos_parse::parse_demo_toml;
 use crate::readme_regions::replace_marked_region;
 

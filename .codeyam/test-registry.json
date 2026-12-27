@@ -36828,6 +36828,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Build scripts must not pipe a producer into `grep -q`: grep exits on the first match and closes the pipe, so a large producer such as `llvm-objdump -d` dies with \"LLVM ERROR: IO failure on output stream: Broken pipe\", which buries real failures in CI logs. Read the whole stream instead (`grep -c … || true`, or `awk '… END { exit !found }'`).",
+      "format": "cargo",
+      "key": "shell_script::tests::build_scripts_never_pipe_into_grep_q",
+      "registeredAt": "2026-12-27T15:15:04Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the real `scripts/check-all.sh` stage contracts: unknown stage exits 2, each named stage isolates its checks without duplicating `build-site.sh` or budget/convergence scripts, and `BROWSER_TESTS` is a valid, duplicate-free, complete partition of every browser-launching test under `site/`.",
       "format": "cargo",
       "key": "shell_script::tests::check_all_stages_and_browser_tests_partition_site_tests",
@@ -36860,6 +36867,13 @@
       "format": "cargo",
       "key": "shell_script::tests::extract_stage_commands_handles_staged_flat_unknown_and_nested_cases",
       "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_grep_q_pipe_lines` catches `| grep -q` regardless of whitespace around the pipe while ignoring comments, direct file `grep -q`, logical-OR `||`, and whole-stream consumers (`grep -c`, `awk`).",
+      "format": "cargo",
+      "key": "shell_script::tests::find_grep_q_pipe_lines_flags_pipes_and_ignores_comments_and_safe_consumers",
+      "registeredAt": "2026-12-27T15:15:04Z",
       "runner": "cargo"
     },
     {

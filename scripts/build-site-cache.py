@@ -18,6 +18,7 @@ GLOBAL_INPUT_FILES = (
     ".cargo/config.toml",
     ".cargo/config",
     "scripts/build-site.sh",
+    "scripts/build-site-mt.sh",
     "scripts/build-site-cache.py",
 )
 

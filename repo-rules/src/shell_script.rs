@@ -306,6 +306,27 @@ pub fn extract_browser_tests_list(script: &str) -> Vec<String> {
         .collect()
 }
 
+/// Returns 1-based line numbers of non-comment shell lines that pipe a
+/// producer into `grep -q` (ignoring logical-OR `||` and comment lines).
+pub fn find_grep_q_pipe_lines(script: &str) -> Vec<usize> {
+    let mut hits = Vec::new();
+    for (idx, raw) in script.lines().enumerate() {
+        let code = raw.trim_start();
+        if code.starts_with('#') {
+            continue;
+        }
+        let has_pipe = code.split("||").any(|seg| {
+            let spaced = seg.replace('|', " | ");
+            let squashed = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
+            squashed.contains("| grep -q")
+        });
+        if has_pipe {
+            hits.push(idx + 1);
+        }
+    }
+    hits
+}
+
 #[cfg(test)]
 #[path = "shell_script_tests.rs"]
 mod tests;

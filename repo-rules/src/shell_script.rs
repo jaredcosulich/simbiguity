@@ -8,6 +8,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+pub use crate::shell_script_shards::{
+    count_browser_test_files_without_shard, extract_browser_test_shards,
+    extract_browser_tests_list, find_browser_shard_issues, BrowserTestShardEntry,
+};
+
 /// Extracts executable command lines from a flat sequence of shell lines,
 /// skipping blank lines, `#` comments, `set` option lines, and opt-in env-flag
 /// blocks (`if [ "${VAR:-0}" = "1" ]; then ... fi`).
@@ -289,23 +294,6 @@ pub fn steps_after_workspace_test(check_all_src: &str) -> Option<Vec<String>> {
     Some(steps[idx + 1..].to_vec())
 }
 
-/// Extracts the non-empty entries declared inside `BROWSER_TESTS="..."` in a
-/// POSIX shell script such as `scripts/check-all.sh`.
-pub fn extract_browser_tests_list(script: &str) -> Vec<String> {
-    let Some((_, after_open)) = script.split_once("BROWSER_TESTS=\"") else {
-        return Vec::new();
-    };
-    let Some((body, _)) = after_open.split_once('"') else {
-        return Vec::new();
-    };
-    body.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'))
-        .flat_map(str::split_whitespace)
-        .map(str::to_string)
-        .collect()
-}
-
 /// Returns 1-based line numbers of non-comment shell lines that pipe a
 /// producer into `grep -q` (ignoring logical-OR `||` and comment lines).
 pub fn find_grep_q_pipe_lines(script: &str) -> Vec<usize> {
@@ -326,7 +314,6 @@ pub fn find_grep_q_pipe_lines(script: &str) -> Vec<usize> {
     }
     hits
 }
-
 #[cfg(test)]
 #[path = "shell_script_tests.rs"]
 mod tests;

@@ -9,7 +9,10 @@
 use std::fs;
 use std::path::Path;
 
-use crate::ci_workflow::{extract_ci_run_commands, parse_ci_workflow, CiJob, CiWorkflow};
+use crate::ci_workflow::{
+    extract_ci_run_commands, parse_ci_workflow, parse_yaml_inline_list, strip_matching_quotes,
+    CiJob, CiWorkflow,
+};
 use crate::shell_script::{
     extract_stage_commands, invoked_repo_script_with_arg, strip_exec_prefix,
 };
@@ -107,6 +110,24 @@ fn check_job_runners_and_hygiene(jobs: &[CiJob], issues: &mut Vec<String>) {
     }
 }
 
+fn check_browser_job(browser: &CiJob, issues: &mut Vec<String>) {
+    if !browser
+        .step_names
+        .iter()
+        .any(|s| s == CHROMIUM_SETUP_STEP_NAME)
+    {
+        issues.push("job `browser` missing Chromium setup step".into());
+    }
+    for key in ["SHADOW_PARITY_REQUIRED", "WEBGPU_PARITY_REQUIRED"] {
+        if !browser.env_keys.iter().any(|k| k == key) {
+            issues.push(format!("job `browser` missing env var `{key}`"));
+        }
+    }
+    if !browser.matrix_shards.is_empty() && !browser.env_keys.iter().any(|k| k == "BROWSER_SHARD") {
+        issues.push("matrixed job `browser` missing env var `BROWSER_SHARD`".into());
+    }
+}
+
 fn check_stage_and_package_jobs(wf: &CiWorkflow, issues: &mut Vec<String>) {
     let find_job = |id: &str| wf.jobs.iter().find(|j| j.id == id);
 
@@ -132,18 +153,7 @@ fn check_stage_and_package_jobs(wf: &CiWorkflow, issues: &mut Vec<String>) {
     }
 
     if let Some(browser) = find_job("browser") {
-        if !browser
-            .step_names
-            .iter()
-            .any(|s| s == CHROMIUM_SETUP_STEP_NAME)
-        {
-            issues.push("job `browser` missing Chromium setup step".into());
-        }
-        for key in ["SHADOW_PARITY_REQUIRED", "WEBGPU_PARITY_REQUIRED"] {
-            if !browser.env_keys.iter().any(|k| k == key) {
-                issues.push(format!("job `browser` missing env var `{key}`"));
-            }
-        }
+        check_browser_job(browser, issues);
     }
 
     match find_job("package") {
@@ -194,33 +204,6 @@ pub fn find_ci_parallel_layout_issues(root: &Path, ci_yaml: &str) -> Result<Vec<
     Ok(issues)
 }
 
-fn strip_yaml_quotes(raw: &str) -> &str {
-    let val = raw.trim();
-    if val.len() >= 2
-        && ((val.starts_with('"') && val.ends_with('"'))
-            || (val.starts_with('\'') && val.ends_with('\'')))
-    {
-        &val[1..val.len() - 1]
-    } else {
-        val
-    }
-}
-
-fn parse_inline_branches(raw: &str) -> Vec<String> {
-    let val = raw.trim();
-    if val.is_empty() {
-        return Vec::new();
-    }
-    if let Some(inner) = val.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-        return inner
-            .split(',')
-            .map(|item| strip_yaml_quotes(item).to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-    }
-    vec![strip_yaml_quotes(val).to_string()]
-}
-
 /// Extracts top-level `on:` trigger events and their configured `branches:`
 /// filters (inline `[main]` or multiline `- main` lists) from a GitHub Actions
 /// workflow YAML file.
@@ -246,7 +229,7 @@ pub fn extract_ci_on_branch_triggers(ci_yaml: &str) -> Vec<(String, Vec<String>)
         if let Some(list_indent) = in_branches_list {
             if indent > list_indent {
                 if let Some(item) = trimmed.strip_prefix("- ") {
-                    let branch = strip_yaml_quotes(item).to_string();
+                    let branch = strip_matching_quotes(item).to_string();
                     if !branch.is_empty() {
                         if let Some((_, branches)) = triggers.last_mut() {
                             branches.push(branch);
@@ -263,7 +246,7 @@ pub fn extract_ci_on_branch_triggers(ci_yaml: &str) -> Vec<(String, Vec<String>)
             }
         } else if indent == 4 {
             if let Some(val) = trimmed.strip_prefix("branches:") {
-                let inline = parse_inline_branches(val);
+                let inline = parse_yaml_inline_list(val);
                 if inline.is_empty() {
                     in_branches_list = Some(indent);
                 } else if let Some((_, branches)) = triggers.last_mut() {

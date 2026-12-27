@@ -5922,6 +5922,33 @@
       "runner": "cargo"
     },
     {
+      "description": "`find_ci_parallel_layout_issues` accepts a matrix-sharded `browser` job that sets `BROWSER_SHARD` and flags a matrix-sharded `browser` job that omits `BROWSER_SHARD`.",
+      "file": "repo-rules/src/ci_workflow_shard_tests.rs",
+      "format": "cargo",
+      "key": "ci_workflow::shard_tests::matrixed_browser_job_passes_layout_and_requires_browser_shard_env",
+      "line": 144,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_ci_workflow` parses job-level `strategy.fail-fast` and inline or multiline `strategy.matrix.shard` lists without leaking parser state into subsequent steps or jobs.",
+      "file": "repo-rules/src/ci_workflow_shard_tests.rs",
+      "format": "cargo",
+      "key": "ci_workflow::shard_tests::parse_ci_workflow_extracts_strategy_matrix_shards_and_fail_fast",
+      "line": 93,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the repository's real `.github/workflows/ci.yml` configures a 4-way non-fail-fast `browser` matrix passing `BROWSER_SHARD` while keeping the audited command, Chromium setup, `needs: [site]`, and `package.needs`.",
+      "file": "repo-rules/src/ci_workflow_shard_tests.rs",
+      "format": "cargo",
+      "key": "ci_workflow::shard_tests::real_ci_browser_job_declares_four_way_shard_matrix",
+      "line": 166,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the repository's real `.github/workflows/ci.yml` runs the five `scripts/check-all.sh` stage jobs in parallel on free standard runners, cancels superseded runs, runs build-site/budgets/convergence once each, shares built `site/pkg` artifacts from `site` to `rust-tests` and `browser`, and gates `package` on all five stages.",
       "format": "cargo",
       "key": "ci_workflow::tests::ci_workflow_runs_parallel_free_jobs_once_each",
@@ -36969,6 +36996,42 @@
       "format": "cargo",
       "key": "shell_script::tests::steps_after_workspace_test_slices_commands_after_parallel_tests",
       "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test `browser_test_files_without_shard`: verifies the real `scripts/check-all.sh` assigns every `BROWSER_TESTS` file to exactly one shard matching `.github/workflows/ci.yml`'s 4-way `browser` matrix with zero unsharded files and zero empty shards.",
+      "file": "repo-rules/src/shell_script_shards_tests.rs",
+      "format": "cargo",
+      "key": "shell_script_shards::tests::browser_test_files_without_shard",
+      "line": 110,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Real-script end-to-end test of `scripts/check-all.sh browser`: invalid `BROWSER_SHARD` exits 2 with `Usage:`, each shard `1..4` runs only its assigned files and prints its shard banner, `browser-bench.test.js` runs last inside shard 3, `check-xtask-browser.sh` runs only in shard 4 (and unsharded), and unset `BROWSER_SHARD` runs all 15 files plus xtask.",
+      "file": "repo-rules/src/shell_script_shards_tests.rs",
+      "format": "cargo",
+      "key": "shell_script_shards::tests::check_all_browser_shard_env_validation_and_routing",
+      "line": 168,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_browser_test_shards`, `extract_browser_tests_list`, and `count_browser_test_files_without_shard` handle sharded, unsharded, inline, commented, malformed, and absent `BROWSER_TESTS` declarations.",
+      "file": "repo-rules/src/shell_script_shards_tests.rs",
+      "format": "cargo",
+      "key": "shell_script_shards::tests::extract_browser_test_shards_parses_sharded_unsharded_and_absent_lists",
+      "line": 19,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_browser_shard_issues` accepts a complete valid shard partition and catches empty matrices, duplicate matrix shards, missing shard numbers, unknown shard numbers, duplicate test paths, and empty matrix shards.",
+      "file": "repo-rules/src/shell_script_shards_tests.rs",
+      "format": "cargo",
+      "key": "shell_script_shards::tests::find_browser_shard_issues_flags_missing_duplicate_unknown_and_empty_shards",
+      "line": 73,
+      "registeredAt": "2026-12-27T15:58:23.703145350+00:00",
       "runner": "cargo"
     },
     {

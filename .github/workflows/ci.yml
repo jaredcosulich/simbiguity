@@ -78,6 +78,11 @@ jobs:
   browser:
     needs: [site]
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -118,6 +123,7 @@ jobs:
         env:
           SHADOW_PARITY_REQUIRED: "1"
           WEBGPU_PARITY_REQUIRED: "1"
+          BROWSER_SHARD: ${{ matrix.shard }}
         run: sh scripts/check-all.sh browser
 
   budgets:

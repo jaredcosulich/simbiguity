@@ -69,6 +69,7 @@ mod round6_coverage_proof_parse;
 pub mod scanned_assets;
 pub mod sha256;
 pub mod shell_script;
+mod shell_script_shards;
 pub mod static_checks;
 mod static_checks_budget;
 pub mod test_descriptions;

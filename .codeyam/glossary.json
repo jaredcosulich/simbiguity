@@ -6033,7 +6033,7 @@
       "wasm",
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "An angular impulse `t` (N·m·s): turns B by it and A the opposite way.",
@@ -20108,6 +20108,26 @@
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
   },
   {
+    "description": "Verifies the CI browser job declares Chromium setup, required parity environment variables, and BROWSER_SHARD when matrixed.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "check_browser_job",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_shard_tests.rs"
+  },
+  {
+    "description": "Validates every parsed BROWSER_TESTS entry for duplicate paths, missing shard numbers, and membership in the CI matrix shard set.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "check_browser_shard_entries",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
+  },
+  {
     "description": "Verifies scripts/build-site.sh invokes cargo rustc --lib --crate-type cdylib for real Fat LTO, supports --check-lto, checks stripped custom name sections, and enforces hot bridge SIMD floors.",
     "filePath": "repo-rules/src/wasm_profile.rs",
     "name": "check_build_site_lto_contract",
@@ -27546,6 +27566,16 @@
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
+    "description": "Parses lines inside a job-level strategy block, capturing fail-fast and inline or multiline matrix.shard entries on CiJob.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "consume_strategy_line",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_shard_tests.rs"
+  },
+  {
     "description": "Running mean of surface heights over a contact patch's width: a point feels every bump, a wide ball rides over them.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "contact_average",
@@ -28145,6 +28175,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Counts entries in BROWSER_TESTS that omit a leading shard identifier.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "count_browser_test_files_without_shard",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
   },
   {
     "description": "Counts total executions of a repo-local shell script across all CI run steps after expanding staged wrapper scripts.",
@@ -41207,8 +41247,18 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Extracts every (shard, path) entry declared inside BROWSER_TESTS in a POSIX shell script.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "extract_browser_test_shards",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
+  },
+  {
     "description": "Parses the BROWSER_TESTS whitespace-separated test file list from a POSIX shell script.",
-    "filePath": "repo-rules/src/shell_script.rs",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
     "name": "extract_browser_tests_list",
     "tags": [
       "repo-rules",
@@ -44125,6 +44175,16 @@
       "photometry"
     ],
     "testFile": "crates/simbiguity-render/src/photometry.rs"
+  },
+  {
+    "description": "Audits BROWSER_TESTS shard assignments against CI strategy.matrix.shard values so every file belongs to one valid non-empty shard.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "find_browser_shard_issues",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
   },
   {
     "description": "Locates a visible unlit bulb mesh centred on a point light so the pair merges into a SphereLight.",
@@ -65115,6 +65175,16 @@
     "testFile": "crates/simbiguity-physics-view/src/hands.rs"
   },
   {
+    "description": "Returns true when a BROWSER_TESTS token contains a path separator or extension dot rather than a shard identifier.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "looks_like_test_path",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
+  },
+  {
     "description": "Looks up a key in either a Map or plain object record during WASM tour aggregation.",
     "filePath": "scripts/wasm-size/tour.js",
     "name": "lookupEntry",
@@ -75429,6 +75499,16 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Parses a single trimmed BROWSER_TESTS line into either a sharded entry or unsharded test file tokens.",
+    "filePath": "repo-rules/src/shell_script_shards.rs",
+    "name": "parse_browser_shard_line",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_shards_tests.rs"
+  },
+  {
     "description": "Parses the budget file content.",
     "filePath": "xtask/src/bench.rs",
     "name": "parse_budget",
@@ -75869,19 +75949,6 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
-    "description": "Parses inline YAML branch filters such as [main] or scalar branch names for workflow trigger extraction.",
-    "filePath": "repo-rules/src/ci_workflow_audit.rs",
-    "name": "parse_inline_branches",
-    "tags": [
-      "repo-rules",
-      "ci-workflow"
-    ],
-    "testFile": "repo-rules/src/ci_workflow_tests.rs",
-    "tests": [
-      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
-    ]
-  },
-  {
     "description": "Parses one line inside a GitHub Actions job body, updating runs-on, needs, env keys, step names, and run commands.",
     "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "parse_job_body_line",
@@ -75890,6 +75957,16 @@
       "ci-workflow"
     ],
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
+    "description": "Parses indent-4 GitHub Actions job header fields (runs-on, needs, and strategy) into CiJob and JobParseState.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_job_header_line",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_shard_tests.rs"
   },
   {
     "description": "Parses JPEG marker segments up to Start of Scan and refuses progressive or arithmetic frames.",
@@ -82446,7 +82523,7 @@
       "glaciers",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "Returns the initial orbit camera yaw, pitch, distance, and target for each groundwater preset.",
@@ -111079,19 +111156,6 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/test_descriptions_tests.rs"
-  },
-  {
-    "description": "Trims surrounding whitespace and matching single or double quotes from a YAML scalar token.",
-    "filePath": "repo-rules/src/ci_workflow_audit.rs",
-    "name": "strip_yaml_quotes",
-    "tags": [
-      "repo-rules",
-      "ci-workflow"
-    ],
-    "testFile": "repo-rules/src/ci_workflow_tests.rs",
-    "tests": [
-      "ci_workflow::tests::codeyam_protection_runs_both_finalize_gates"
-    ]
   },
   {
     "description": "Strokes a polyline across scaled plot coordinates on a Canvas 2D context.",

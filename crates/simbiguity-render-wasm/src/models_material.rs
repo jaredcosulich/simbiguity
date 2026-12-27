@@ -45,41 +45,39 @@ pub(crate) fn resolve_model_part_material(
     part_idx: usize,
     part: &Part,
 ) -> Material {
-    if let Some(cat_id) = model.catalog_material(part_idx) {
-        let finish = if part.material.roughness < 0.35 {
+    let explicit = model.catalog_material(part_idx);
+    let (cat_id, finish, triplanar) = if let Some(id) = explicit {
+        let f = if part.material.roughness < 0.35 {
             Finish::Polished
-        } else if cat_id == "oak" || cat_id == "walnut" {
+        } else if id == "oak" || id == "walnut" {
             Finish::Varnished
         } else {
             Finish::Raw
         };
-        let resolved = if !part.mesh.has_surface() {
-            materials.material_triplanar(scene, cat_id, finish, 0.0, part_idx as u64 + 10)
-        } else {
-            materials.material(scene, cat_id, finish, 0.0, part_idx as u64 + 10)
-        };
-        resolved
-            .map(|m| {
-                m.with_alpha(part.material.alpha)
-                    .with_emissive(part.material.emissive)
-            })
-            .unwrap_or_else(|_| part.material.to_material())
+        (id, f, !part.mesh.has_surface())
     } else if !part.mesh.has_surface() && part.material.transmission <= 0.0 {
-        let cat_id = infer_catalog_id(&part.material);
-        let finish = if part.material.roughness < 0.35 {
+        let f = if part.material.roughness < 0.35 {
             Finish::Polished
         } else {
             Finish::Raw
         };
-        materials
-            .material_triplanar(scene, cat_id, finish, 0.0, part_idx as u64 + 10)
-            .map(|m| {
-                m.with_alpha(part.material.alpha)
-                    .with_emissive(part.material.emissive)
-            })
-            .unwrap_or_else(|_| part.material.to_material())
+        (infer_catalog_id(&part.material), f, true)
     } else {
-        part.material.to_material()
+        return part.material.to_material();
+    };
+    let seed = part_idx as u64 + 10;
+    let res = if triplanar {
+        materials.material_triplanar(scene, cat_id, finish, 0.0, seed)
+    } else {
+        materials.material(scene, cat_id, finish, 0.0, seed)
+    };
+    match res {
+        Ok(mut m) => {
+            m.alpha = part.material.alpha.clamp(0.0, 1.0);
+            m.emissive = part.material.emissive.max(0.0);
+            m
+        }
+        Err(_) => part.material.to_material(),
     }
 }
 

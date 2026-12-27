@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bearing, lux, moonText, readoutText, swatch, writeReadouts } from "./readouts.js";
+import { bearing, lux, moonText, moonWindowHint, readoutText, swatch, writeReadouts } from "./readouts.js";
 
 describe("bearing", () => {
   // Bearings read as degrees plus the nearest of eight compass points:
@@ -40,25 +40,72 @@ const MOON = {
   moonLux: 0.265, moonLuxLevel: 0.23, moonrise: 14.87, moonset: NaN, glowLux: 0.001,
 };
 
+describe("moonWindowHint", () => {
+  // Names one or two cardinal window facings that can see a night-time Moon, using "an" before "east".
+  it("names cardinal window facings for a night-time moon", () => {
+    assert.equal(
+      moonWindowHint(58.2, 131, -30),
+      "Moon visible through a south- or east-facing window",
+    );
+    assert.equal(
+      moonWindowHint(30, 180, -15),
+      "Moon visible through a south-facing window",
+    );
+    assert.equal(
+      moonWindowHint(20, 90, -10),
+      "Moon visible through an east-facing window",
+    );
+    assert.equal(
+      moonWindowHint(15, 315, -10),
+      "Moon visible through a north- or west-facing window",
+    );
+  });
+
+  // Normalizes negative and over-360 azimuths to the matching cardinal window.
+  it("normalizes wrapped and negative azimuths", () => {
+    assert.equal(
+      moonWindowHint(22, -90, -12),
+      "Moon visible through a west-facing window",
+    );
+    assert.equal(
+      moonWindowHint(22, 450, -12),
+      "Moon visible through an east-facing window",
+    );
+  });
+
+  // Reports daylight hiding and below-horizon or non-finite altitudes explicitly.
+  it("reports daylight hiding and below-horizon states", () => {
+    assert.equal(moonWindowHint(35, 180, 12), "Hidden in daylight");
+    assert.equal(moonWindowHint(0, 180, -20), "Below the horizon");
+    assert.equal(moonWindowHint(-8, 220, -20), "Below the horizon");
+    assert.equal(moonWindowHint(NaN, 180, -20), "Below the horizon");
+  });
+});
+
 describe("moonText", () => {
   // A moon high in the south-east: its height, bearing, phase with the
-  // lit share, its light, and rise and set as clock times ("—" if none).
+  // lit share, window view hint, its light, and rise and set as clock times ("—" if none).
   it("formats a moon that is up", () => {
     assert.deepEqual(moonText(MOON), {
       "moon-alt": "58.2°", "moon-az": "131° SE", "moon-phase": "Full, 99% lit",
+      "moon-window": "Moon visible through a south- or east-facing window",
       "moon-lux": "0.27 lx", moonrise: "14:52", moonset: "—", glow: "0.0010 lx",
     });
   });
 
-  // A moon below the horizon sheds no light: the line says it is down.
+  // A moon below the horizon sheds no light: the line says it is down and below the horizon.
   it("says the moon is down", () => {
-    assert.equal(moonText({ ...MOON, moonAltitude: -3 })["moon-lux"], "down");
+    const t = moonText({ ...MOON, moonAltitude: -3 });
+    assert.equal(t["moon-lux"], "down");
+    assert.equal(t["moon-window"], "Below the horizon");
   });
 
   // Readouts without a moon (an older bridge) add no moon lines at all.
   it("adds nothing without a moon", () => {
     assert.deepEqual(moonText(DAY), {});
-    assert.equal(readoutText({ ...DAY, ...MOON })["moon-phase"], "Full, 99% lit");
+    const combined = readoutText({ ...DAY, ...MOON });
+    assert.equal(combined["moon-phase"], "Full, 99% lit");
+    assert.equal(combined["moon-window"], "Hidden in daylight");
   });
 });
 

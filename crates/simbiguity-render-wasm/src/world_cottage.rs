@@ -14,7 +14,7 @@ use simbiguity_props::room::{DoorSpec, RoomSpec, WindowSpec};
 use simbiguity_props::{clutter, furniture, room, Prop};
 use simbiguity_render::{CellId, Level, MaterialCache, Mesh, NodeId, Scene};
 
-use crate::flagship_scene::layout::resolve_prop_material;
+use crate::flagship_scene::layout::{resolve_part, resolve_prop_material};
 use crate::world_pad::{COTTAGE_SIZE, DOOR_HEIGHT, DOOR_WIDTH};
 
 #[allow(clippy::too_many_arguments)]
@@ -38,17 +38,7 @@ fn add_prop_to_cell(
         }
         let mesh_id = scene.add_mesh(Mesh::from_trimesh(&part.mesh));
         let is_floor = part.material == "oak" && part.mesh.bounds().max.y <= floor_y + 0.02;
-        let mat = resolve_prop_material(
-            materials,
-            scene,
-            part.material,
-            part.finish,
-            part.tint,
-            part.seed,
-            part.emissive,
-            triplanar,
-            is_floor,
-        );
+        let mat = resolve_part(materials, scene, part, triplanar, is_floor);
         let nid = scene.add_node(mesh_id, Mat4::IDENTITY, mat);
         match cell {
             Some(c) => level.place(c, nid),
@@ -61,6 +51,68 @@ fn add_prop_to_cell(
             if let Ok(mc) = MeshCollider::new(c.to_trimesh()) {
                 cols.push(mc);
             }
+        }
+    }
+}
+
+struct CottagePlacer<'a> {
+    scene: &'a mut Scene,
+    materials: &'a mut MaterialCache,
+    level: &'a mut Level,
+    cell: CellId,
+    pad_y: f64,
+    interior_nodes: &'a mut Vec<NodeId>,
+}
+
+impl CottagePlacer<'_> {
+    #[inline(never)]
+    fn place_at(
+        &mut self,
+        prop: &Prop,
+        pos: [f32; 3],
+        yaw: f32,
+        triplanar: bool,
+        colliders: Option<&mut Vec<MeshCollider>>,
+    ) {
+        let position = Vec3::new(
+            f64::from(pos[0]),
+            self.pad_y + f64::from(pos[1]),
+            f64::from(pos[2]),
+        );
+        let tf = if yaw == 0.0 {
+            Transform::from_position(position)
+        } else {
+            Transform {
+                position,
+                rotation: Quat::from_axis_angle(Vec3::Y, f64::from(yaw)),
+                ..Transform::IDENTITY
+            }
+        };
+        add_prop_to_cell(
+            self.scene,
+            self.materials,
+            self.level,
+            Some(self.cell),
+            prop,
+            &tf,
+            self.pad_y,
+            triplanar,
+            colliders,
+            self.interior_nodes,
+        );
+    }
+
+    #[inline(never)]
+    fn place_res(
+        &mut self,
+        res: Result<Prop, simbiguity_props::PropError>,
+        pos: [f32; 3],
+        yaw: f32,
+        triplanar: bool,
+        colliders: Option<&mut Vec<MeshCollider>>,
+    ) {
+        if let Ok(prop) = res {
+            self.place_at(&prop, pos, yaw, triplanar, colliders);
         }
     }
 }
@@ -78,8 +130,15 @@ pub(crate) fn build_cottage_shell(
     colliders: &mut Vec<MeshCollider>,
     interior_nodes: &mut Vec<NodeId>,
 ) {
-    let hx = COTTAGE_SIZE.x * 0.5;
-    let floor_tf = Transform::from_position(Vec3::new(0.0, pad_y, 0.0));
+    let hx = (COTTAGE_SIZE.x * 0.5) as f32;
+    let mut p = CottagePlacer {
+        scene,
+        materials,
+        level,
+        cell,
+        pad_y,
+        interior_nodes,
+    };
     let room_spec = RoomSpec {
         size: COTTAGE_SIZE,
         openings: vec![
@@ -114,20 +173,13 @@ pub(crate) fn build_cottage_shell(
         cornice: true,
         wear_cells: None,
     };
-    if let Ok(shell) = room::room_shell(&room_spec, seed) {
-        add_prop_to_cell(
-            scene,
-            materials,
-            level,
-            Some(cell),
-            &shell,
-            &floor_tf,
-            pad_y,
-            true,
-            Some(colliders),
-            interior_nodes,
-        );
-    }
+    p.place_res(
+        room::room_shell(&room_spec, seed),
+        [0.0; 3],
+        0.0,
+        true,
+        Some(colliders),
+    );
 
     let win_spec = WindowSpec {
         width: 1.30,
@@ -140,29 +192,9 @@ pub(crate) fn build_cottage_shell(
     };
     if let Ok(win_asm) = room::window_assembly(win_spec, seed + 3) {
         let win_prop = win_asm.to_prop();
-        let west_tf = Transform {
-            position: Vec3::new(-hx, pad_y + 1.55, 0.85),
-            rotation: Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        };
-        let east_tf = Transform {
-            position: Vec3::new(hx, pad_y + 1.55, 0.85),
-            rotation: Quat::from_axis_angle(Vec3::Y, -core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        };
-        for tf in [west_tf, east_tf] {
-            add_prop_to_cell(
-                scene,
-                materials,
-                level,
-                Some(cell),
-                &win_prop,
-                &tf,
-                pad_y,
-                true,
-                Some(colliders),
-                interior_nodes,
-            );
+        let half_pi = core::f32::consts::FRAC_PI_2;
+        for (x, yaw) in [(-hx, half_pi), (hx, -half_pi)] {
+            p.place_at(&win_prop, [x, 1.55, 0.85], yaw, true, Some(colliders));
         }
     }
 }
@@ -183,110 +215,63 @@ pub(crate) fn build_cottage_furniture(
 ) {
     let hx = COTTAGE_SIZE.x * 0.5;
     let hz = COTTAGE_SIZE.z * 0.5;
-    if let Ok(rug) = clutter::rug(2.20, 1.70, seed + 11) {
-        let tf = Transform::from_position(Vec3::new(0.0, pad_y, 0.25));
-        add_prop_to_cell(
-            scene,
-            materials,
-            level,
-            Some(cell),
-            &rug,
-            &tf,
-            pad_y,
-            false,
-            None,
-            interior_nodes,
-        );
-    }
-
     let (table_x, table_z) = (-1.72, 0.85);
-    if let Ok(tbl) = furniture::table(1.26, 0.68, TABLE_HEIGHT, seed + 17) {
-        let tf = Transform {
-            position: Vec3::new(table_x, pad_y, table_z),
-            rotation: Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        };
-        add_prop_to_cell(
-            scene,
-            materials,
-            level,
-            Some(cell),
-            &tbl,
-            &tf,
-            pad_y,
-            true,
-            Some(colliders),
-            interior_nodes,
-        );
-    }
-    let ch = furniture::chair(seed + 23);
-    let ch_tf = Transform {
-        position: Vec3::new(-1.12, pad_y, 0.85),
-        rotation: Quat::from_axis_angle(Vec3::Y, -core::f64::consts::FRAC_PI_2 + 0.15),
-        ..Transform::IDENTITY
-    };
-    add_prop_to_cell(
-        scene,
-        materials,
-        level,
-        Some(cell),
-        &ch,
-        &ch_tf,
-        pad_y,
-        true,
-        Some(colliders),
-        interior_nodes,
-    );
-
     let (shelf_x, shelf_z) = (hx - 0.20, -0.85);
-    if let Ok(sh) = furniture::shelf(1.15, 0.32, 1.98, 4, true, seed + 29) {
-        let tf = Transform {
-            position: Vec3::new(shelf_x, pad_y, shelf_z),
-            rotation: Quat::from_axis_angle(Vec3::Y, -core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        };
-        add_prop_to_cell(
-            scene,
-            materials,
-            level,
-            Some(cell),
-            &sh,
-            &tf,
-            pad_y,
-            true,
-            Some(colliders),
-            interior_nodes,
-        );
-    }
-    if let Ok(chest) = furniture::chest_of_drawers(seed + 37) {
-        let tf = Transform {
-            position: Vec3::new(1.50, pad_y, hz - 0.32),
-            rotation: Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI),
-            ..Transform::IDENTITY
-        };
-        add_prop_to_cell(
-            scene,
-            materials,
-            level,
-            Some(cell),
-            &chest.to_prop(),
-            &tf,
-            pad_y,
-            true,
-            Some(colliders),
-            interior_nodes,
-        );
-    }
-    build_cottage_lamp_and_clutter(
+    let half_pi = core::f32::consts::FRAC_PI_2;
+    let mut p = CottagePlacer {
         scene,
         materials,
         level,
         cell,
         pad_y,
+        interior_nodes,
+    };
+    p.place_res(
+        clutter::rug(2.20, 1.70, seed + 11),
+        [0.0, 0.0, 0.25],
+        0.0,
+        false,
+        None,
+    );
+    p.place_res(
+        furniture::table(1.26, 0.68, TABLE_HEIGHT, seed + 17),
+        [table_x as f32, 0.0, table_z as f32],
+        half_pi,
+        true,
+        Some(colliders),
+    );
+    let ch = furniture::chair(seed + 23);
+    p.place_at(
+        &ch,
+        [-1.12, 0.0, 0.85],
+        -half_pi + 0.15,
+        true,
+        Some(colliders),
+    );
+    p.place_res(
+        furniture::shelf(1.15, 0.32, 1.98, 4, true, seed + 29),
+        [shelf_x as f32, 0.0, shelf_z as f32],
+        -half_pi,
+        true,
+        Some(colliders),
+    );
+    p.place_res(
+        furniture::chest_of_drawers(seed + 37).map(|c| c.to_prop()),
+        [1.50, 0.0, (hz - 0.32) as f32],
+        core::f32::consts::PI,
+        true,
+        Some(colliders),
+    );
+    build_cottage_lamp_and_clutter(
+        p.scene,
+        p.materials,
+        p.level,
+        cell,
+        pad_y,
         seed,
         (table_x, table_z),
         (shelf_x, shelf_z),
-        interior_nodes,
+        p.interior_nodes,
     );
 }
 
@@ -304,43 +289,40 @@ fn build_cottage_lamp_and_clutter(
     interior_nodes: &mut Vec<NodeId>,
 ) {
     let hz = COTTAGE_SIZE.z * 0.5;
-    let lamp_cord = TriMesh::cylinder(0.012, 0.35, 8).transformed(&Transform::from_position(
-        Vec3::new(0.0, pad_y + 2.82, 0.25),
-    ));
-    let lamp_cord_id = scene.add_mesh(Mesh::from_trimesh(&lamp_cord));
-    let brass = resolve_prop_material(
-        materials,
-        scene,
-        "brass",
-        Finish::Polished,
-        [1.0; 3],
-        seed + 51,
-        0.0,
-        false,
-        false,
-    );
-    let cord_node = scene.add_node(lamp_cord_id, Mat4::IDENTITY, brass);
-    level.place(cell, cord_node);
-    interior_nodes.push(cord_node);
-
-    let lamp_globe = TriMesh::cuboid(Vec3::new(0.24, 0.16, 0.24)).transformed(
-        &Transform::from_position(Vec3::new(0.0, pad_y + 2.62, 0.25)),
-    );
-    let lamp_globe_id = scene.add_mesh(Mesh::from_trimesh(&lamp_globe));
-    let glow_mat = resolve_prop_material(
-        materials,
-        scene,
-        "porcelain",
-        Finish::Polished,
-        [1.0, 0.88, 0.64],
-        seed + 53,
-        14.0,
-        false,
-        false,
-    );
-    let globe_node = scene.add_node(lamp_globe_id, Mat4::IDENTITY, glow_mat);
-    level.place(cell, globe_node);
-    interior_nodes.push(globe_node);
+    let lamp_cord_id = scene.add_mesh(Mesh::from_trimesh(&TriMesh::cylinder(0.012, 0.35, 8)));
+    let lamp_globe_id = scene.add_mesh(Mesh::from_trimesh(&TriMesh::cuboid(Vec3::new(
+        0.24, 0.16, 0.24,
+    ))));
+    for (mesh_id, y, mat_id, tint, seed_off, em) in [
+        (lamp_cord_id, 2.82, "brass", [1.0; 3], 51u64, 0.0f32),
+        (
+            lamp_globe_id,
+            2.62,
+            "porcelain",
+            [1.0, 0.88, 0.64],
+            53,
+            14.0,
+        ),
+    ] {
+        let mat = resolve_prop_material(
+            materials,
+            scene,
+            mat_id,
+            Finish::Polished,
+            tint,
+            seed + seed_off,
+            em,
+            false,
+            false,
+        );
+        let nid = scene.add_node(
+            mesh_id,
+            Mat4::translation(Vec3::new(0.0, pad_y + y, 0.25)),
+            mat,
+        );
+        level.place(cell, nid);
+        interior_nodes.push(nid);
+    }
 
     let dressing_spec = RoomDressingSpec {
         room_use: RoomUse::Study,
@@ -428,32 +410,17 @@ pub(crate) fn build_cottage_door(
             if part.mesh.triangle_count() == 0 {
                 continue;
             }
-            let mat = resolve_prop_material(
-                materials,
-                scene,
-                part.material,
-                part.finish,
-                part.tint,
-                part.seed,
-                part.emissive,
-                true,
-                false,
-            );
-            if i < leaf_start {
-                let mesh_id = scene.add_mesh(Mesh::from_trimesh(
-                    &part.mesh.transformed(&Transform::from_position(door_pos)),
-                ));
-                let nid = scene.add_node(mesh_id, Mat4::IDENTITY, mat);
-                level.place(cell, nid);
-                level.place_outside(nid);
+            let mat = resolve_part(materials, scene, part, true, false);
+            let is_leaf = i >= leaf_start;
+            let mesh_id = scene.add_mesh(Mesh::from_trimesh(&part.mesh));
+            let nid = scene.add_node(mesh_id, if is_leaf { open_tf } else { closed_tf }, mat);
+            level.place(cell, nid);
+            level.place_outside(nid);
+            if is_leaf {
+                leaf_nodes.push(nid);
+            } else {
                 interior_nodes.push(nid);
                 exterior_nodes.push(nid);
-            } else {
-                let mesh_id = scene.add_mesh(Mesh::from_trimesh(&part.mesh));
-                let nid = scene.add_node(mesh_id, open_tf, mat);
-                level.place(cell, nid);
-                level.place_outside(nid);
-                leaf_nodes.push(nid);
             }
         }
         for (i, c) in d.colliders.iter().enumerate() {

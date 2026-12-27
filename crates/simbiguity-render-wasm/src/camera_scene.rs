@@ -133,8 +133,19 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
 
 use crate::surface_weather_scenes::{
     add_at, add_block, add_boxes, add_placed, add_point_light, add_sphere, add_unit_cube, cat_mat,
-    cat_raw,
+    cat_raw, cat_raw_tinted,
 };
+
+#[inline(never)]
+fn cat_mat_tinted(id: &str, polished: bool, seed: u64, rough: f32, tint: [f32; 3]) -> Material {
+    let mut m = cat_mat(id, polished, seed, rough);
+    m.color = [
+        (m.color[0] * tint[0]).clamp(0.0, 1.0),
+        (m.color[1] * tint[1]).clamp(0.0, 1.0),
+        (m.color[2] * tint[2]).clamp(0.0, 1.0),
+    ];
+    m
+}
 
 #[inline(never)]
 fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
@@ -170,9 +181,9 @@ fn add_depth_props(
         cat_mat("oak", false, 1, 0.42),
         cat_raw("oak", 0.45),
         cat_mat("oak", false, 3, 0.5),
-        cat_mat("linen", false, 4, 0.65).with_tint([0.18, 0.46, 0.32]),
-        cat_mat("linen", false, 5, 0.65).with_tint([0.78, 0.55, 0.16]),
-        cat_mat("linen", false, 6, 0.65).with_tint([0.22, 0.32, 0.62]),
+        cat_mat_tinted("linen", false, 4, 0.65, [0.18, 0.46, 0.32]),
+        cat_mat_tinted("linen", false, 5, 0.65, [0.78, 0.55, 0.16]),
+        cat_mat_tinted("linen", false, 6, 0.65, [0.22, 0.32, 0.62]),
     ];
     const PROPS: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.32, 0.44, 0.85], [0.32, 0.88, 0.32], 0),
@@ -192,7 +203,7 @@ fn add_depth_props(
         s,
         &[ball],
         &[
-            cat_mat("porcelain", true, 2, 0.18).with_tint(CERAMIC_RED),
+            cat_mat_tinted("porcelain", true, 2, 0.18, CERAMIC_RED),
             cat_raw("brass", 0.25),
             cat_raw("lime-plaster", 0.8),
         ],
@@ -208,7 +219,8 @@ fn add_spinning_fan(
     ball: simbiguity_render::MeshId,
     fan_angle: f64,
 ) -> CameraRig {
-    let iron = cat_mat("cast-iron", false, 7, 0.32).with_metallic(0.85);
+    let mut iron = cat_mat("cast-iron", false, 7, 0.32);
+    iron.metallic = 0.85;
     const FAN_STATIC: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.025, 0.0], [0.36, 0.05, 0.36], 0, 0),
         ([0.0, 0.575, 0.0], [0.05, 1.15, 0.05], 0, 0),
@@ -230,10 +242,9 @@ fn add_spinning_fan(
         iron,
     );
     let mut rig = CameraRig::default();
-    let blade_mat = cat_mat("lacquer", false, 9, 0.35)
-        .with_tint(FAN_BLADE)
-        .with_metallic(0.15);
-    let tip_mat = cat_mat("lacquer", false, 10, 0.4).with_tint(FAN_TIP);
+    let mut blade_mat = cat_mat_tinted("lacquer", false, 9, 0.35, FAN_BLADE);
+    blade_mat.metallic = 0.15;
+    let tip_mat = cat_mat_tinted("lacquer", false, 10, 0.4, FAN_TIP);
     for idx in 0..FAN_BLADE_COUNT {
         let inner = s.add_node(slab, Mat4::IDENTITY, blade_mat);
         let tip = s.add_node(slab, Mat4::IDENTITY, tip_mat);
@@ -280,7 +291,7 @@ pub fn camera_scene_with_rig(
         slab,
         Vec3::new(BULB_AT.x, (HEIGHT + BULB_AT.y) / 2.0, BULB_AT.z),
         Vec3::new(0.008, HEIGHT - BULB_AT.y, 0.008),
-        cat_raw("rubber", 0.6).with_tint([0.5, 0.5, 0.5]),
+        cat_raw_tinted("rubber", 0.6, [0.5, 0.5, 0.5]),
     );
     let glass = Material::emissive(TUNGSTEN, 0.3, bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32);
     add_at(&mut s, bulb, BULB_AT, glass);

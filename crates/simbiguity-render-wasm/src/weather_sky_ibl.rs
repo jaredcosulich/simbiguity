@@ -70,8 +70,10 @@ pub(crate) fn build_weather_sky_ibl(
     version: u64,
 ) -> SkyIbl {
     let clouds = layer.is_active().then_some((layer, cloud_volume));
-    SkyIbl::from_sky_and_clouds(16, |d| eval_weather_sky_radiance(layer, d), clouds, version)
-        .with_outdoor(outdoor)
+    let mut ibl =
+        SkyIbl::from_sky_and_clouds(16, |d| eval_weather_sky_radiance(layer, d), clouds, version);
+    ibl.outdoor = outdoor;
+    ibl
 }
 
 #[cfg(test)]

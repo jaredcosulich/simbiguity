@@ -31,6 +31,35 @@ fn append_pad_boxes(dst: &mut TriMesh, pad_y: f64, specs: &[([f32; 3], [f32; 3])
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn push_ext_part(
+    scene: &mut Scene,
+    materials: &mut MaterialCache,
+    level: &mut Level,
+    exterior_nodes: &mut Vec<NodeId>,
+    mesh: &TriMesh,
+    mat_id: &str,
+    tint: [f32; 3],
+    seed: u64,
+) {
+    let mat = resolve_prop_material(
+        materials,
+        scene,
+        mat_id,
+        Finish::Raw,
+        tint,
+        seed,
+        0.0,
+        true,
+        false,
+    );
+    let mid = scene.add_mesh(Mesh::from_trimesh(mesh));
+    let nid = scene.add_node(mid, Mat4::IDENTITY, mat);
+    level.place_outside(nid);
+    exterior_nodes.push(nid);
+}
+
 /// Builds the cottage's exterior walls (matching the front doorway and two side
 /// window cutouts), stone threshold step, pitched gable roof, and chimney.
 #[inline(never)]
@@ -69,22 +98,16 @@ pub(crate) fn build_cottage_exterior(
     ];
     let mut plaster = TriMesh::default();
     append_pad_boxes(&mut plaster, pad_y, PLASTER_BOXES);
-
-    let ext_wall_mat = resolve_prop_material(
-        materials,
+    push_ext_part(
         scene,
+        materials,
+        level,
+        exterior_nodes,
+        &plaster,
         "lime-plaster",
-        Finish::Raw,
         [0.86, 0.82, 0.74],
         seed + 61,
-        0.0,
-        true,
-        false,
     );
-    let wall_mesh = scene.add_mesh(Mesh::from_trimesh(&plaster));
-    let wall_node = scene.add_node(wall_mesh, Mat4::IDENTITY, ext_wall_mat);
-    level.place_outside(wall_node);
-    exterior_nodes.push(wall_node);
 
     let mut roof = TriMesh::default();
     let (eave_x, eave_z) = (hx + 0.48, hz + 0.45);
@@ -100,21 +123,16 @@ pub(crate) fn build_cottage_exterior(
         );
         roof.append(&slab);
     }
-    let roof_mat = resolve_prop_material(
-        materials,
+    push_ext_part(
         scene,
+        materials,
+        level,
+        exterior_nodes,
+        &roof,
         "slate",
-        Finish::Raw,
         [0.62, 0.64, 0.68],
         seed + 67,
-        0.0,
-        true,
-        false,
     );
-    let roof_mesh = scene.add_mesh(Mesh::from_trimesh(&roof));
-    let roof_node = scene.add_node(roof_mesh, Mat4::IDENTITY, roof_mat);
-    level.place_outside(roof_node);
-    exterior_nodes.push(roof_node);
 
     const STONE_BOXES: &[([f32; 3], [f32; 3])] = &[
         ([0.0, -0.02, -2.52], [1.30, 0.06, 0.52]),
@@ -122,21 +140,16 @@ pub(crate) fn build_cottage_exterior(
     ];
     let mut stone = TriMesh::default();
     append_pad_boxes(&mut stone, pad_y, STONE_BOXES);
-    let stone_mat = resolve_prop_material(
-        materials,
+    push_ext_part(
         scene,
+        materials,
+        level,
+        exterior_nodes,
+        &stone,
         "granite",
-        Finish::Raw,
         [0.82, 0.80, 0.76],
         seed + 71,
-        0.0,
-        true,
-        false,
     );
-    let stone_mesh = scene.add_mesh(Mesh::from_trimesh(&stone));
-    let stone_node = scene.add_node(stone_mesh, Mat4::IDENTITY, stone_mat);
-    level.place_outside(stone_node);
-    exterior_nodes.push(stone_node);
 }
 
 /// Adds perimeter wall colliders with an open front doorway so the player

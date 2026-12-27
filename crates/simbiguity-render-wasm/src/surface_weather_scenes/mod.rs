@@ -31,7 +31,7 @@ use simbiguity_render::{
     catalog_material, Finish, LightSource, Material, MaterialWeather, Mesh, MeshId, NodeId,
     ReflectionProbeSpec, ReflectionProbes, Scene, SkyIbl,
 };
-use simbiguity_weather::{Climate, Keyframe, WeatherSim};
+use simbiguity_weather::{Climate, WeatherSim};
 
 pub use first_snow::{first_snow_scene, simulate_first_snow};
 pub use night_puddle::night_puddle_scene;
@@ -53,14 +53,20 @@ pub const PRESET_RAIN_WINDOW: u32 = 28;
 
 #[inline(never)]
 pub(crate) fn cat_raw(id: &str, rough: f32) -> Material {
-    catalog_material(id, Finish::Raw, 0.0, 0).with_roughness(rough)
+    let mut m = catalog_material(id, Finish::Raw, 0.0, 0);
+    m.roughness = rough.clamp(0.0, 1.0);
+    m
 }
 
 #[inline(never)]
 pub(crate) fn cat_raw_tinted(id: &str, rough: f32, tint: [f32; 3]) -> Material {
-    catalog_material(id, Finish::Raw, 0.0, 0)
-        .with_tint(tint)
-        .with_roughness(rough)
+    let mut m = cat_raw(id, rough);
+    m.color = [
+        m.color[0] * tint[0],
+        m.color[1] * tint[1],
+        m.color[2] * tint[2],
+    ];
+    m
 }
 
 #[inline(never)]
@@ -70,16 +76,19 @@ pub(crate) fn cat_mat(id: &str, polished: bool, seed: u64, rough: f32) -> Materi
     } else {
         Finish::Raw
     };
-    catalog_material(id, fin, 0.0, seed).with_roughness(rough)
+    let mut m = catalog_material(id, fin, 0.0, seed);
+    m.roughness = rough.clamp(0.0, 1.0);
+    m
 }
 
 #[inline(never)]
 pub(crate) fn cat_glass(id: &str, rough: f32, ior: f32, atten: [f32; 3], dist: f32) -> Material {
-    catalog_material(id, Finish::Raw, 0.0, 0)
-        .with_roughness(rough)
-        .with_transmission(1.0)
-        .with_ior(ior)
-        .with_attenuation(atten, dist)
+    let mut m = cat_raw(id, rough);
+    m.transmission = 1.0;
+    m.ior = ior.clamp(1.0, 3.0);
+    m.attenuation_color = atten.map(|c| c.clamp(0.0, 1.0));
+    m.attenuation_distance = dist.max(1e-6);
+    m
 }
 
 #[inline(never)]
@@ -200,14 +209,16 @@ pub(crate) fn rot_axis(axis: Vec3, angle: f64) -> Mat4 {
 
 #[inline(never)]
 pub(crate) fn unlit_glow(color: [f32; 3]) -> Material {
-    Material::unlit(color).with_emissive(1.0)
+    let mut m = Material::unlit(color);
+    m.emissive = 1.0;
+    m
 }
 
 #[inline(never)]
 pub(crate) fn apply_look(s: &mut Scene, scale: f64) {
     let mut look = simbiguity_render::Look::realistic();
     if scale > 0.0 {
-        look = look.with_render_scale(scale);
+        look.governor.set_scale(scale);
     }
     look.apply_to_scene(s);
 }
@@ -305,14 +316,21 @@ pub(crate) fn add_placed(
 
 #[inline(never)]
 pub(crate) fn add_street_windows(s: &mut Scene, slab: MeshId, warm: Material, cool: Material) {
+    const WINS: &[(f32, f32, [f32; 3], bool)] = &[
+        (-2.58, 1.15, [0.06, 1.45, 1.55], false),
+        (-2.58, 3.15, [0.06, 1.05, 0.95], false),
+        (2.58, 1.15, [0.06, 1.45, 1.55], false),
+        (2.58, 3.05, [0.06, 1.05, 0.95], true),
+    ];
     for z in [-4.4_f64, -1.8, 0.8] {
-        for (x, y, sz, mat) in [
-            (-2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
-            (-2.58, 3.15, Vec3::new(0.06, 1.05, 0.95), warm),
-            (2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
-            (2.58, 3.05, Vec3::new(0.06, 1.05, 0.95), cool),
-        ] {
-            add_block(s, slab, Vec3::new(x, y, z), sz, mat);
+        for &(x, y, sz, is_cool) in WINS {
+            add_block(
+                s,
+                slab,
+                Vec3::new(f64::from(x), f64::from(y), z),
+                Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
+                if is_cool { cool } else { warm },
+            );
         }
     }
 }
@@ -405,9 +423,14 @@ impl MatSpec {
         } else {
             Finish::Raw
         };
-        let mut m = catalog_material(self.id, fin, 0.0, self.seed).with_roughness(self.rough);
+        let mut m = catalog_material(self.id, fin, 0.0, self.seed);
+        m.roughness = self.rough.clamp(0.0, 1.0);
         if self.tint[0] != 0.0 || self.tint[1] != 0.0 || self.tint[2] != 0.0 {
-            m = m.with_tint(self.tint);
+            m.color = [
+                (m.color[0] * self.tint[0]).clamp(0.0, 1.0),
+                (m.color[1] * self.tint[1]).clamp(0.0, 1.0),
+                (m.color[2] * self.tint[2]).clamp(0.0, 1.0),
+            ];
         }
         if self.exposed {
             let mut w = if self.outdoor_porosity >= 0.0 {
@@ -416,15 +439,15 @@ impl MatSpec {
                 MaterialWeather::for_catalog(self.id, 1.0)
             };
             if self.puddle > 0.0 {
-                w = w.with_puddle_capacity(self.puddle);
+                w.puddle_capacity = self.puddle.clamp(0.0, 1.0);
             }
             if self.dust >= 0.0 {
-                w = w.with_dust_retention(self.dust);
+                w.dust_retention = self.dust.clamp(0.0, 1.0);
             }
             if self.full_sheet {
-                w = w.with_full_puddle_sheet(true);
+                w.full_puddle_sheet = true;
             }
-            m = m.with_weather(w);
+            m.weather = w;
         }
         m
     }
@@ -451,17 +474,7 @@ impl MatSpec {
         steps: usize,
         fallback: bool,
     ) -> Option<(f64, f64, f64)> {
-        let script: std::vec::Vec<Keyframe> = keys
-            .iter()
-            .map(|&[h, c, r, w, f]| Keyframe {
-                hour: f64::from(h),
-                cloud_cover: f64::from(c),
-                rain_mm_per_h: f64::from(r),
-                wind_speed: f64::from(w),
-                wind_from_degrees: f64::from(f),
-            })
-            .collect();
-        let mut sim = WeatherSim::scripted(seed, Climate::TEMPERATE_SPRING, 0.0, script).ok();
+        let mut sim = crate::weather_scene::scripted_weather(seed, keys).ok();
         if sim.is_none() && fallback {
             sim = WeatherSim::new(seed, Climate::TEMPERATE_SPRING, 0.0).ok();
         }

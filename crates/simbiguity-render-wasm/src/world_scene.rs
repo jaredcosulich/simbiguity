@@ -2,7 +2,6 @@
 //! flattened [`SitePad`] heightfield in the 4 km procedural landscape, under
 //! one live `simbiguity-sky` sun and exterior portals.
 
-use std::vec;
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
@@ -145,36 +144,7 @@ pub fn build_world_core(seed: u64, hour: f64, turbidity: f64) -> BuiltWorldCore 
     );
     build_cottage_wall_colliders(pad_y, &mut static_colliders);
 
-    // 4. Exterior portals: front doorway (-Z) and two side windows (-X, +X).
-    let door_portal = level.add_exterior_portal(
-        cottage_cell,
-        vec![
-            Vec3::new(-DOOR_WIDTH * 0.5, pad_y, -hz),
-            Vec3::new(DOOR_WIDTH * 0.5, pad_y, -hz),
-            Vec3::new(DOOR_WIDTH * 0.5, pad_y + DOOR_HEIGHT, -hz),
-            Vec3::new(-DOOR_WIDTH * 0.5, pad_y + DOOR_HEIGHT, -hz),
-        ],
-    );
-    // West window (-X, z in [0.20, 1.50], y in [pad_y + 0.85, pad_y + 2.25]).
-    level.add_exterior_portal(
-        cottage_cell,
-        vec![
-            Vec3::new(-hx, pad_y + 0.85, 0.20),
-            Vec3::new(-hx, pad_y + 0.85, 1.50),
-            Vec3::new(-hx, pad_y + 2.25, 1.50),
-            Vec3::new(-hx, pad_y + 2.25, 0.20),
-        ],
-    );
-    // East window (+X, z in [0.20, 1.50], y in [pad_y + 0.85, pad_y + 2.25]).
-    level.add_exterior_portal(
-        cottage_cell,
-        vec![
-            Vec3::new(hx, pad_y + 0.85, 0.20),
-            Vec3::new(hx, pad_y + 0.85, 1.50),
-            Vec3::new(hx, pad_y + 2.25, 1.50),
-            Vec3::new(hx, pad_y + 2.25, 0.20),
-        ],
-    );
+    let door_portal = add_cottage_portals(&mut level, cottage_cell, hx, hz, pad_y);
 
     // Warm cottage ceiling lamp (`3600 lm`, 2600 K) + one live sun so the
     // room glows warmly through the windows against the dusk hills at 18:30.
@@ -214,6 +184,53 @@ pub fn build_world_core(seed: u64, hour: f64, turbidity: f64) -> BuiltWorldCore 
             exterior_nodes,
         },
     }
+}
+
+fn add_cottage_portals(
+    level: &mut Level,
+    cottage_cell: CellId,
+    hx: f64,
+    hz: f64,
+    pad_y: f64,
+) -> usize {
+    let (hxf, hzf, dw2, dh) = (
+        hx as f32,
+        hz as f32,
+        (DOOR_WIDTH * 0.5) as f32,
+        DOOR_HEIGHT as f32,
+    );
+    let portals = [
+        [
+            [-dw2, 0.0, -hzf],
+            [dw2, 0.0, -hzf],
+            [dw2, dh, -hzf],
+            [-dw2, dh, -hzf],
+        ],
+        [
+            [-hxf, 0.85, 0.20],
+            [-hxf, 0.85, 1.50],
+            [-hxf, 2.25, 1.50],
+            [-hxf, 2.25, 0.20],
+        ],
+        [
+            [hxf, 0.85, 0.20],
+            [hxf, 0.85, 1.50],
+            [hxf, 2.25, 1.50],
+            [hxf, 2.25, 0.20],
+        ],
+    ];
+    let mut door_portal = 0;
+    for (idx, quad) in portals.iter().enumerate() {
+        let pts = quad
+            .iter()
+            .map(|p| Vec3::new(f64::from(p[0]), pad_y + f64::from(p[1]), f64::from(p[2])))
+            .collect();
+        let pid = level.add_exterior_portal(cottage_cell, pts);
+        if idx == 0 {
+            door_portal = pid;
+        }
+    }
+    door_portal
 }
 
 /// Applies one live `SkyLighting` to `scene`: single `LightSource::Sun`,

@@ -11,7 +11,7 @@ use simbiguity_props::{clutter, fixtures, Prop};
 use simbiguity_render::{Luminaire, Material, MaterialCache, Mesh, NodeId, Scene};
 
 use super::acoustic::accumulate_prop_absorbers;
-use super::layout::{resolve_prop_material, Placer};
+use super::layout::{resolve_part, resolve_prop_material, Coord, Placer, COORD_FRAC_PI_2};
 use super::{FlagshipPreset, ROOM_SIZE};
 
 /// Camera exposure of the flagship Evening Lamplight preset (`apply_lamplight`).
@@ -90,51 +90,39 @@ fn place_lit_pair(
     overrides: &mut Vec<(NodeId, Material, Material)>,
 ) -> Option<(NodeId, f32, f32)> {
     let placed_unlit = unlit_prop.transformed(tf);
-    let placed_lit = lit_prop.transformed(tf);
     let mut second = None;
     for (part_idx, (unlit_part, lit_part)) in placed_unlit
         .parts
         .iter()
-        .zip(placed_lit.parts.iter())
+        .zip(lit_prop.parts.iter())
         .enumerate()
     {
         if unlit_part.mesh.triangle_count() == 0 {
             continue;
         }
         let mesh_id = scene.add_mesh(Mesh::from_trimesh(&unlit_part.mesh));
-        let resolve = |cache: &mut MaterialCache,
-                       scene: &mut Scene,
-                       part: &simbiguity_props::PropPart,
-                       tint: [f32; 3],
-                       em: f32| {
-            resolve_prop_material(
-                cache,
-                scene,
-                part.material,
-                part.finish,
-                tint,
-                part.seed,
-                em,
-                false,
-                false,
-            )
-        };
-        let unlit_mat = resolve(
-            cache,
-            scene,
-            unlit_part,
-            unlit_part.tint,
-            unlit_part.emissive,
-        );
+        let unlit_mat = resolve_part(cache, scene, unlit_part, false, false);
         let (lit_tint, lit_emissive, replaced) = match (part_idx, shade_override, bulb_override) {
             (1, Some((t, e)), _) if lit_part.emissive > 0.0 => (t, e, true),
             (2, _, Some((t, e))) if lit_part.emissive > 0.0 => (t, e, true),
             _ => (lit_part.tint, lit_part.emissive, false),
         };
         let lit_mat = if replaced && lit_emissive > 0.0 {
-            Material::unlit(lit_tint).with_emissive(lit_emissive)
+            let mut m = Material::unlit(lit_tint);
+            m.emissive = lit_emissive;
+            m
         } else {
-            resolve(cache, scene, lit_part, lit_tint, lit_emissive)
+            resolve_prop_material(
+                cache,
+                scene,
+                lit_part.material,
+                lit_part.finish,
+                lit_tint,
+                lit_part.seed,
+                lit_emissive,
+                false,
+                false,
+            )
         };
         let active_mat = if lit { lit_mat } else { unlit_mat };
         let node_id = scene.add_node(mesh_id, Mat4::IDENTITY, active_mat);
@@ -170,12 +158,7 @@ pub(super) fn place_fixtures_and_clutter(
             count: 0,
             absorbers: Some(absorbers),
         };
-        p.add(
-            rad,
-            [hx - 0.11, 0.0, -0.15],
-            -core::f64::consts::FRAC_PI_2,
-            2,
-        );
+        p.add(rad, [(hx - 0.11) as Coord, 0.0, -0.15], -COORD_FRAC_PI_2, 2);
         prop_count += p.count;
     }
 
@@ -265,55 +248,33 @@ fn place_desk_and_wall_clutter(
         count: 0,
         absorbers: Some(absorbers),
     };
-    p.add(
-        fixtures::light_switch(seed + 61),
-        [-0.74, SWITCH_HEIGHT, -hz],
-        0.0,
-        0,
+    let (hx, hz) = (hx as Coord, hz as Coord);
+    let (th, sh, swh, ch) = (
+        TABLE_HEIGHT as Coord,
+        SOCKET_HEIGHT as Coord,
+        SWITCH_HEIGHT as Coord,
+        CHEST_HEIGHT as Coord,
     );
-    p.add(
-        fixtures::power_socket(seed + 67),
-        [1.48, SOCKET_HEIGHT, -hz],
-        0.0,
-        0,
-    );
-    p.add(clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16], 0.0, 0);
-    p.add(
-        clutter::bottle(seed + 73),
-        [1.42, TABLE_HEIGHT, 0.28],
-        0.0,
-        0,
-    );
-    p.add(
-        clutter::tumbler(seed + 75, 0.78),
-        [1.22, TABLE_HEIGHT, 0.40],
-        0.0,
-        0,
-    );
-    p.add_res(
-        clutter::book_stack(3, seed + 79),
-        [1.04, TABLE_HEIGHT, -0.44],
-        0.0,
-        0,
-    );
-    p.add_res(
+    p.add0(fixtures::light_switch(seed + 61), [-0.74, swh, -hz]);
+    p.add0(fixtures::power_socket(seed + 67), [1.48, sh, -hz]);
+    p.add0(clutter::cup(seed + 71), [1.08, th, 0.16]);
+    p.add0(clutter::bottle(seed + 73), [1.42, th, 0.28]);
+    p.add0(clutter::tumbler(seed + 75, 0.78), [1.22, th, 0.40]);
+    p.add_res0(clutter::book_stack(3, seed + 79), [1.04, th, -0.44]);
+    p.add_res0(
         clutter::picture_frame(0.76, 0.54, seed + 83),
         [0.42, 1.66, -hz],
-        0.0,
-        0,
     );
     p.add_res(
         clutter::picture_frame(0.56, 0.70, seed + 89),
         [-hx, 1.64, 0.88],
-        core::f64::consts::FRAC_PI_2,
+        COORD_FRAC_PI_2,
         0,
     );
     let before = p.scene.nodes.len();
-    p.add_res(
+    p.add_res0(
         clutter::candlestick(seed + 104).map(|cs| cs.to_prop_lit()),
-        [1.64, CHEST_HEIGHT, -hz + 0.26],
-        0.0,
-        0,
+        [1.64, ch, -hz + 0.26],
     );
     if p.scene.nodes.len() > before {
         let flame_idx = p.scene.nodes.len() - 1;
@@ -323,8 +284,8 @@ fn place_desk_and_wall_clutter(
     let before = p.scene.nodes.len();
     p.add_res(
         clutter::writing_box(seed + 105).map(|wb| wb.to_prop()),
-        [1.24, TABLE_HEIGHT, -0.10],
-        -core::f64::consts::FRAC_PI_2,
+        [1.24, th, -0.10],
+        -COORD_FRAC_PI_2,
         0,
     );
     for idx in before..p.scene.nodes.len() {
@@ -333,11 +294,9 @@ fn place_desk_and_wall_clutter(
             .writing_box_nodes
             .push((NodeId(idx), p.scene.nodes[idx].transform));
     }
-    p.add_res(
+    p.add_res0(
         clutter::pocket_watch(seed + 106).map(|pw| pw.to_prop()),
-        [1.98, CHEST_HEIGHT, -hz + 0.30],
-        0.0,
-        0,
+        [1.98, ch, -hz + 0.30],
     );
     p.count
 }

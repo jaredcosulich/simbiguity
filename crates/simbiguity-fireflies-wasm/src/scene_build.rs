@@ -5,6 +5,7 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::meadow::build_blade_clump_mesh;
+use simbiguity_render::sky_dome::{SkyDome, SkyDomeConfig, DEFAULT_MOON_SEGMENTS};
 use simbiguity_render::{
     CameraPost, GrassLayer, InstanceSet, Instances, LensPreset, LightSource, LodLevel, Look, Maps,
     Material, Medium, MeshId, NodeId, Scene, Shadow,
@@ -22,7 +23,7 @@ use crate::glow::{
     bin_flashes, firelight, BIN_CENTERS, MAX_FIRELIGHTS, NUM_BRIGHTNESS_BINS, PEAK_EMISSIVE,
 };
 use crate::presets::{PresetConfig, FIELD_SIZE};
-use crate::sky::{horizontal_to_dir, MOON_COLOR};
+use crate::sky::{horizontal_to_dir, MEADOW_MOON_RADIUS, MOON_COLOR, SKY_DOME_RADIUS};
 use crate::terrain::{
     build_stone_wall_mesh, build_stone_wall_texture, build_terrain_mesh, build_terrain_texture,
     meadow_height,
@@ -41,8 +42,7 @@ pub(crate) struct SceneHandles {
     pub(crate) torch_stake_node: NodeId,
     pub(crate) wall_mesh: MeshId,
     pub(crate) firefly_bin_indices: [usize; NUM_BRIGHTNESS_BINS],
-    pub(crate) star_bin_indices: [usize; 3],
-    pub(crate) moon_instance_idx: usize,
+    pub(crate) sky_dome: SkyDome,
     pub(crate) torch_flame_idx: usize,
 }
 
@@ -190,11 +190,11 @@ fn add_foliage_layers(scene: &mut Scene, grass_tufts: usize, seed: u64) {
     });
 }
 
-/// Adds the 8 firefly brightness bins, 3 star tiers, moon disk, and torch flame `Instances`.
+/// Adds the 8 firefly brightness bins, shared night-sky dome, and torch flame `Instances`.
 fn add_emissive_instances(
     scene: &mut Scene,
     firefly_color: [f32; 3],
-) -> ([usize; NUM_BRIGHTNESS_BINS], [usize; 3], usize, usize) {
+) -> ([usize; NUM_BRIGHTNESS_BINS], SkyDome, usize) {
     let orb_mesh = scene.add_mesh(build_orb_mesh(5, 8));
 
     let mut firefly_bin_indices = [0usize; NUM_BRIGHTNESS_BINS];
@@ -211,25 +211,20 @@ fn add_emissive_instances(
         *slot = push_unlit_instances(scene, orb_mesh, col, em, scale);
     }
 
-    let star_configs: [([f32; 3], f32, f64); 3] = [
-        ([0.92, 0.96, 1.0], 2.4, 0.34),
-        ([0.82, 0.88, 1.0], 1.15, 0.24),
-        ([0.74, 0.82, 0.96], 0.55, 0.17),
-    ];
-    let mut star_bin_indices = [0usize; 3];
-    for (i, (col, em, sc)) in star_configs.into_iter().enumerate() {
-        star_bin_indices[i] = push_unlit_instances(scene, orb_mesh, col, em, sc);
-    }
+    let sky_dome = SkyDome::install(
+        scene,
+        SkyDomeConfig {
+            origin: Vec3::ZERO,
+            radius: SKY_DOME_RADIUS,
+            moon_radius: MEADOW_MOON_RADIUS,
+            star_tiers: SkyDomeConfig::default_star_tiers(SKY_DOME_RADIUS),
+            moon_segments: DEFAULT_MOON_SEGMENTS,
+        },
+    );
 
-    let moon_instance_idx = push_unlit_instances(scene, orb_mesh, MOON_COLOR, 8.0, 1.9);
     let torch_flame_idx = push_unlit_instances(scene, orb_mesh, TORCH_COLOR, 16.0, 0.11);
 
-    (
-        firefly_bin_indices,
-        star_bin_indices,
-        moon_instance_idx,
-        torch_flame_idx,
-    )
+    (firefly_bin_indices, sky_dome, torch_flame_idx)
 }
 
 /// Builds the complete 3D firefly meadow `Scene` and returns all dynamic handles.
@@ -247,7 +242,7 @@ pub(crate) fn assemble_meadow_scene(
     let (wall_node, wall_mesh, torch_stake_node) =
         add_static_meadow_nodes(&mut scene, wall_occluder, cfg, stake_base);
     add_foliage_layers(&mut scene, grass_tufts, cfg.seed);
-    let (firefly_bin_indices, star_bin_indices, moon_instance_idx, torch_flame_idx) =
+    let (firefly_bin_indices, sky_dome, torch_flame_idx) =
         add_emissive_instances(&mut scene, firefly_color);
 
     SceneHandles {
@@ -256,8 +251,7 @@ pub(crate) fn assemble_meadow_scene(
         torch_stake_node,
         wall_mesh,
         firefly_bin_indices,
-        star_bin_indices,
-        moon_instance_idx,
+        sky_dome,
         torch_flame_idx,
     }
 }

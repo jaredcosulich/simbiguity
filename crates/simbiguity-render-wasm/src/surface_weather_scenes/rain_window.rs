@@ -59,10 +59,9 @@ pub fn rain_window_scene() -> Scene {
     let cobalt_vase = mats[8];
     let lampshade = Material::emissive([1.0, 0.72, 0.32], 0.25, 42.0);
     let pendant = Material::emissive([1.0, 0.80, 0.44], 0.20, 58.0);
-    mats.push(
-        cat_glass("glass", 0.02, 1.52, [0.96, 0.99, 0.97], 0.04)
-            .with_weather(MaterialWeather::wet_glass(1.0)),
-    );
+    let mut rainy_glass = cat_glass("glass", 0.02, 1.52, [0.96, 0.99, 0.97], 0.04);
+    rainy_glass.weather = MaterialWeather::wet_glass(1.0);
+    mats.push(rainy_glass);
     // 0 ext_brick, 1 frame_wood, 2 room_wall, 3 room_floor, 4 furniture,
     // 5 teal_art, 6 gold_frame, 7 crimson_book, 8 cobalt_vase, 9 rainy_glass.
     const BOXES: &[([f32; 3], [f32; 3], u8)] = &[

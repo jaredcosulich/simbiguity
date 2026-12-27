@@ -92,7 +92,9 @@ pub fn metals_scene() -> Scene {
         } else {
             metal.id
         };
-        let mat = cat_mat(catalog_id, true, 0, 0.14).with_optical_metal(metal.id, lut);
+        let mut mat = cat_mat(catalog_id, true, 0, 0.14);
+        mat.optical_metal = Some(metal.id);
+        mat.fresnel_lut = Some(lut);
         add_at(&mut s, ball, Vec3::new(x, 0.27, 0.0), mat);
     }
 
@@ -130,17 +132,18 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     // Main sphere: coated with the interactive thin film (node index 2).
-    let mut coated = cat_mat(catalog_id, true, 0, 0.14).with_thin_film(
-        film_lut,
-        d as f32,
-        IRON_OXIDE_IOR as f32,
-        TEMPER_MAX_THICKNESS_NM as f32,
-    );
+    let mut coated = cat_mat(catalog_id, true, 0, 0.14);
+    coated.fresnel_lut = Some(film_lut);
+    coated.film_thickness_nm = d as f32;
+    coated.film_ior = IRON_OXIDE_IOR as f32;
+    coated.film_max_thickness_nm = TEMPER_MAX_THICKNESS_NM as f32;
     coated.optical_metal = Some(metal.id);
     add_at(&mut s, main_ball, Vec3::new(-0.18, 0.36, 0.0), coated);
 
     // Smaller bare reference sphere on the right (0 nm oxide).
-    let bare = cat_mat(catalog_id, true, 0, 0.14).with_optical_metal(metal.id, bare_lut);
+    let mut bare = cat_mat(catalog_id, true, 0, 0.14);
+    bare.optical_metal = Some(metal.id);
+    bare.fresnel_lut = Some(bare_lut);
     add_at(&mut s, ref_ball, Vec3::new(0.56, 0.20, 0.12), bare);
 
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
@@ -167,16 +170,23 @@ fn thin_film_mat(
     max_nm: f32,
     var_nm: f32,
 ) -> Material {
-    let mut m = catalog_material(id, Finish::Raw, 0.0, seed)
-        .with_transmission(0.0)
-        .with_tint(tint)
-        .with_roughness(rough)
-        .with_metallic(1.0)
-        .with_ior(ior)
-        .with_thin_film(lut, thickness, film_ior, max_nm)
-        .with_film_variation(var_nm);
+    let mut m = catalog_material(id, Finish::Raw, 0.0, seed);
+    m.transmission = 0.0;
+    m.color = [
+        m.color[0] * tint[0],
+        m.color[1] * tint[1],
+        m.color[2] * tint[2],
+    ];
+    m.roughness = rough;
+    m.metallic = 1.0;
+    m.ior = ior;
+    m.fresnel_lut = Some(lut);
+    m.film_thickness_nm = thickness;
+    m.film_ior = film_ior;
+    m.film_max_thickness_nm = max_nm;
+    m.film_variation_nm = var_nm;
     if alpha < 1.0 {
-        m = m.with_alpha(alpha);
+        m.alpha = alpha;
     }
     m
 }
@@ -249,13 +259,14 @@ pub fn brass_tarnish_scene() -> Scene {
     let tarnish = ThinFilm::brass_tarnish();
     let tarnish_lut = s.add_texture(thin_film_lut(&tarnish));
 
-    let polished = cat_mat("brass", true, 0, 0.14).with_optical_metal("brass", bare_lut);
-    let mut old_brass = cat_raw("brass", 0.24).with_thin_film(
-        tarnish_lut,
-        34.0,
-        BRASS_OXIDE_IOR as f32,
-        tarnish.max_thickness_nm as f32,
-    );
+    let mut polished = cat_mat("brass", true, 0, 0.14);
+    polished.optical_metal = Some("brass");
+    polished.fresnel_lut = Some(bare_lut);
+    let mut old_brass = cat_raw("brass", 0.24);
+    old_brass.fresnel_lut = Some(tarnish_lut);
+    old_brass.film_thickness_nm = 34.0;
+    old_brass.film_ior = BRASS_OXIDE_IOR as f32;
+    old_brass.film_max_thickness_nm = tarnish.max_thickness_nm as f32;
     old_brass.optical_metal = Some("brass");
 
     add_at(&mut s, ball, Vec3::new(-0.54, 0.34, 0.0), polished);

@@ -14,6 +14,7 @@ use simbiguity_render::{
 use crate::sun_scene::{sun_sky_with_ibl, SunSettings, SunSky};
 
 use super::fixtures::PresetFixtures;
+use super::layout::{coord_to_f64, Coord};
 use super::probes::bake_other_preset_probes;
 use super::{FlagshipIes, FlagshipPreset};
 
@@ -126,15 +127,13 @@ pub(super) fn apply_preset_lighting(
     }
     apply_preset_core(scene, preset, ies, noon_colors, golden_sky_ibl.as_ref());
 
-    let look = if bake_probes {
+    let mut look = if bake_probes {
         Look::realistic()
     } else {
-        Look::teaching(LookFlags {
-            probes: false,
-            ..LookFlags::ALL
-        })
+        Look::teaching(LookFlags::ALL.without_probes())
     };
-    look.with_render_scale(0.85).apply_to_scene(scene);
+    look.governor.set_scale(0.85);
+    look.apply_to_scene(scene);
     for (idx, light) in scene.lights.iter().enumerate() {
         if !scene.shadows.iter().any(|sh| sh.light == idx) {
             scene.shadows.push(Shadow {
@@ -234,19 +233,19 @@ pub(crate) fn flagship_room_dust(scattering: f64) -> Medium {
 }
 
 struct OutdoorSpec {
-    dir: [f64; 3],
-    fallback: [f64; 3],
-    sun_lux: f64,
+    dir: [Coord; 3],
+    fallback: [Coord; 3],
+    sun_lux: Coord,
     sun_color: [f32; 3],
-    portal_pos: [f64; 3],
-    portal_size: [f64; 2],
-    portal_lm: f64,
-    portal_range: f64,
+    portal_pos: [Coord; 3],
+    portal_size: [Coord; 2],
+    portal_lm: Coord,
+    portal_range: Coord,
     portal_color: [f32; 3],
-    ambient_lux: f64,
-    ev100: f64,
+    ambient_lux: Coord,
+    ev100: Coord,
     clear: [f32; 4],
-    dust_scattering: f64,
+    dust_scattering: Coord,
 }
 
 #[inline(never)]
@@ -257,28 +256,29 @@ fn apply_outdoor_preset(
     portal_color: [f32; 3],
     sky_ibl: Option<SkyIbl>,
 ) {
-    let dir = Vec3::new(spec.dir[0], spec.dir[1], spec.dir[2]);
-    let fb = Vec3::new(spec.fallback[0], spec.fallback[1], spec.fallback[2]);
+    let v3 = |a: [Coord; 3]| Vec3::new(coord_to_f64(a[0]), coord_to_f64(a[1]), coord_to_f64(a[2]));
     scene.lights.push(LightSource::Sun {
-        direction: dir.normalize().unwrap_or(fb),
-        lux: spec.sun_lux,
+        direction: v3(spec.dir)
+            .normalize()
+            .unwrap_or_else(|| v3(spec.fallback)),
+        lux: coord_to_f64(spec.sun_lux),
         color: sun_color,
     });
     scene.lights.push(LightSource::rect(
-        Vec3::new(spec.portal_pos[0], spec.portal_pos[1], spec.portal_pos[2]),
+        v3(spec.portal_pos),
         Vec3::Z,
         Vec3::Y,
-        spec.portal_size[0],
-        spec.portal_size[1],
-        spec.portal_lm,
-        spec.portal_range,
+        coord_to_f64(spec.portal_size[0]),
+        coord_to_f64(spec.portal_size[1]),
+        coord_to_f64(spec.portal_lm),
+        coord_to_f64(spec.portal_range),
         portal_color,
     ));
-    scene.ambient_lux = spec.ambient_lux;
-    scene.ev100 = spec.ev100;
+    scene.ambient_lux = coord_to_f64(spec.ambient_lux);
+    scene.ev100 = coord_to_f64(spec.ev100);
     scene.clear = spec.clear;
     scene.sky_ibl = sky_ibl;
-    scene.medium = flagship_room_dust(spec.dust_scattering);
+    scene.medium = flagship_room_dust(coord_to_f64(spec.dust_scattering));
 }
 
 const NOON_SPEC: OutdoorSpec = OutdoorSpec {
@@ -359,12 +359,8 @@ fn push_spectral_sphere(
     ies: Option<simbiguity_render::IesId>,
     spec: &Spectrum,
 ) {
-    let idx = scene.lights.len();
-    let mut light = LightSource::sphere(pos, radius, lumens, range, [1.0; 3]);
-    if let Some(id) = ies {
-        light = light.with_ies(id, -Vec3::Y);
-    }
-    scene.lights.push(light);
+    let idx =
+        crate::lighting_scenes::add_sphere_ies(scene, pos, radius, lumens, range, [1.0; 3], ies);
     scene.set_light_spectrum(idx, spec);
 }
 

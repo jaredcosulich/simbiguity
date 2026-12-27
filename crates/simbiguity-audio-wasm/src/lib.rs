@@ -52,7 +52,6 @@ pub use world::{
 };
 
 use std::cell::RefCell;
-use std::string::ToString;
 
 use simbiguity_audio::{impact_sound, impulse_response, AudioError, Impact, SAMPLE_RATE};
 use status::{fail, ERR_PARAM, OK};
@@ -74,10 +73,27 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
+#[inline(never)]
 fn refuse(e: AudioError) -> i32 {
-    fail(ERR_PARAM, e.to_string())
+    let mut msg = std::string::String::new();
+    match e {
+        AudioError::InvalidParameter(what) => {
+            msg.push_str("invalid parameter: ");
+            msg.push_str(what);
+        }
+        AudioError::Material(what) => {
+            msg.push_str("material problem: ");
+            msg.push_str(what);
+        }
+        AudioError::NoSuchRoom => msg.push_str("there is no room with that index"),
+        AudioError::NoAbsorption => msg.push_str(
+            "the room absorbs no sound, so it would ring forever: give a surface some absorption",
+        ),
+    }
+    fail(ERR_PARAM, msg)
 }
 
+#[inline(never)]
 fn result(r: Result<(), AudioError>) -> i32 {
     match r {
         Ok(()) => OK,
@@ -297,6 +313,7 @@ pub extern "C" fn audio_render_rt60(width: u32, height: u32) -> i32 {
 
 /// Keeps a generated sound as the shared samples and returns its length, or
 /// refuses the error: the one place every sample-producing export ends.
+#[inline(never)]
 fn store(s: &mut State, r: Result<Vec<f32>, AudioError>) -> i32 {
     match r {
         Ok(samples) => {

@@ -1371,21 +1371,14 @@ impl Impostor {
         let bounds = mesh.bounds();
         let centre = (bounds.min + bounds.max) * 0.5;
         let radius = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
-        let mut zbuf = alloc::vec![f64::NEG_INFINITY; cell * cell];
-
+        let mut zbuf = alloc::vec![f32::NEG_INFINITY; cell * cell];
         let to_srgb_u8 = |c: f64| -> u8 {
-            let lin = c.clamp(0.0, 1.0);
-            let s = if lin <= 0.0031308 {
-                12.92 * lin
-            } else {
-                1.055 * simbiguity_math::float::powf(lin, 1.0 / 2.4) - 0.055
-            };
-            (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+            (crate::tonemap::srgb_encode(c.clamp(0.0, 1.0)).clamp(0.0, 1.0) * 255.0 + 0.5) as u8
         };
 
         for j in 0..g {
             for i in 0..g {
-                zbuf.fill(f64::NEG_INFINITY);
+                zbuf.fill(f32::NEG_INFINITY);
                 let dir = Self::view_direction(i as u32, j as u32, g as u32);
                 let up_hint = if simbiguity_math::float::abs(dir.y) > 0.98 {
                     Vec3::Z
@@ -1403,39 +1396,37 @@ impl Impostor {
                     if face_n.dot(dir) < -0.15 {
                         continue;
                     }
-                    let proj = |p: Vec3| -> (f64, f64, f64) {
-                        let px = (p.dot(right) / radius * 0.5 + 0.5) * cell as f64;
-                        let py = (p.dot(up) / radius * 0.5 + 0.5) * cell as f64;
-                        let pz = p.dot(dir);
-                        (px, py, pz)
+                    let proj = |p: Vec3| -> (f32, f32, f32) {
+                        let px = ((p.dot(right) / radius * 0.5 + 0.5) * cell as f64) as f32;
+                        let py = ((p.dot(up) / radius * 0.5 + 0.5) * cell as f64) as f32;
+                        (px, py, p.dot(dir) as f32)
                     };
                     let (x0, y0, z0) = proj(p0);
                     let (x1, y1, z1) = proj(p1);
                     let (x2, y2, z2) = proj(p2);
                     let area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-                    if simbiguity_math::float::abs(area) < 1e-6 {
+                    if area.abs() < 1e-6 {
                         continue;
                     }
                     let inv_area = 1.0 / area;
-                    let min_x = simbiguity_math::float::floor(x0.min(x1).min(x2)).max(0.0) as usize;
-                    let max_x = (-simbiguity_math::float::floor(-x0.max(x1).max(x2)) as isize)
-                        .max(0)
-                        .min((cell - 1) as isize) as usize;
-                    let min_y = simbiguity_math::float::floor(y0.min(y1).min(y2)).max(0.0) as usize;
-                    let max_y = (-simbiguity_math::float::floor(-y0.max(y1).max(y2)) as isize)
-                        .max(0)
-                        .min((cell - 1) as isize) as usize;
+                    let min_x = (x0.min(x1).min(x2).max(0.0) as usize).min(cell - 1);
+                    let max_x = ((x0.max(x1).max(x2).max(0.0) as usize) + 1).min(cell - 1);
+                    let min_y = (y0.min(y1).min(y2).max(0.0) as usize).min(cell - 1);
+                    let max_y = ((y0.max(y1).max(y2).max(0.0) as usize) + 1).min(cell - 1);
 
                     // Bake neutral directional shading (top-down sky occlusion + gentle facet contrast).
                     let shade = (0.55 + 0.45 * (face_n.y * 0.5 + 0.5)).clamp(0.2, 1.0);
-                    let r_u8 = to_srgb_u8(f64::from(material.color[0]) * shade);
-                    let g_u8 = to_srgb_u8(f64::from(material.color[1]) * shade);
-                    let b_u8 = to_srgb_u8(f64::from(material.color[2]) * shade);
+                    let rgba = [
+                        to_srgb_u8(f64::from(material.color[0]) * shade),
+                        to_srgb_u8(f64::from(material.color[1]) * shade),
+                        to_srgb_u8(f64::from(material.color[2]) * shade),
+                        255,
+                    ];
 
                     for py in min_y..=max_y {
-                        let cy = py as f64 + 0.5;
+                        let cy = py as f32 + 0.5;
                         for px in min_x..=max_x {
-                            let cx = px as f64 + 0.5;
+                            let cx = px as f32 + 0.5;
                             let w0 = ((x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx)) * inv_area;
                             let w1 = ((x2 - cx) * (y0 - cy) - (y2 - cy) * (x0 - cx)) * inv_area;
                             let w2 = 1.0 - w0 - w1;
@@ -1445,10 +1436,7 @@ impl Impostor {
                                 if z > zbuf[zi] {
                                     zbuf[zi] = z;
                                     let idx = ((j * cell + py) * width + (i * cell + px)) * 4;
-                                    pixels[idx] = r_u8;
-                                    pixels[idx + 1] = g_u8;
-                                    pixels[idx + 2] = b_u8;
-                                    pixels[idx + 3] = 255;
+                                    pixels[idx..idx + 4].copy_from_slice(&rgba);
                                 }
                             }
                         }

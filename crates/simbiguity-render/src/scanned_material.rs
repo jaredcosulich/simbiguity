@@ -50,89 +50,39 @@ pub struct ScannedSet {
 /// returning `None` for materials that stay procedural (e.g. `"oak"`,
 /// `"walnut"`, `"pine"`, `"leather"`).
 pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet> {
-    match catalog_id {
-        "lime-plaster" | "plaster" => Some(ScannedSet {
-            id: "plaster",
-            tile_metres: 2.0,
-            detail_scale: 6.0,
-            detail_strength: 0.55,
-            macro_variation: 0.12,
-            stochastic: 1,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 2048,
-        }),
-        "floorboards" | "pine-floorboards" => Some(ScannedSet {
-            id: "wood-floor",
-            tile_metres: 2.0,
-            detail_scale: 6.0,
-            detail_strength: 0.45,
-            macro_variation: 0.14,
-            stochastic: 2,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 2048,
-        }),
-        "linen" | "wool" | "wool-carpet" | "primed-canvas" | "canvas" => Some(ScannedSet {
-            id: "fabric",
-            tile_metres: 0.25,
-            detail_scale: 4.0,
-            detail_strength: 0.50,
-            macro_variation: 0.08,
-            stochastic: 1,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 1024,
-        }),
-        "brass" | "tarnished-brass" => Some(ScannedSet {
-            id: "brass",
-            tile_metres: 0.5,
-            detail_scale: 4.0,
-            detail_strength: 0.30,
-            macro_variation: 0.06,
-            stochastic: 0,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 1024,
-        }),
-        "slate" | "marble" | "granite" => Some(ScannedSet {
-            id: "stone",
-            tile_metres: 1.5,
-            detail_scale: 6.0,
-            detail_strength: 0.55,
-            macro_variation: 0.12,
-            stochastic: 1,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 2048,
-        }),
-        "bark" => Some(ScannedSet {
-            id: "bark",
-            tile_metres: 0.8,
-            detail_scale: 5.0,
-            detail_strength: 0.50,
-            macro_variation: 0.10,
-            stochastic: 0,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 512,
-        }),
-        "foliage" => Some(ScannedSet {
-            id: "foliage",
-            tile_metres: 0.45,
-            detail_scale: 4.0,
-            detail_strength: 0.35,
-            macro_variation: 0.0,
-            stochastic: 0,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 512,
-        }),
-        "conifer" => Some(ScannedSet {
-            id: "conifer",
-            tile_metres: 0.45,
-            detail_scale: 4.0,
-            detail_strength: 0.35,
-            macro_variation: 0.0,
-            stochastic: 0,
-            albedo_tint: [1.0, 1.0, 1.0],
-            max_tier: 512,
-        }),
-        _ => None,
-    }
+    const SETS: [(&str, f32, f32, f32, f32, u8, u16); 8] = [
+        ("plaster", 2.0, 6.0, 0.55, 0.12, 1, 2048),
+        ("wood-floor", 2.0, 6.0, 0.45, 0.14, 2, 2048),
+        ("fabric", 0.25, 4.0, 0.50, 0.08, 1, 1024),
+        ("brass", 0.5, 4.0, 0.30, 0.06, 0, 1024),
+        ("stone", 1.5, 6.0, 0.55, 0.12, 1, 2048),
+        ("bark", 0.8, 5.0, 0.50, 0.10, 0, 512),
+        ("foliage", 0.45, 4.0, 0.35, 0.0, 0, 512),
+        ("conifer", 0.45, 4.0, 0.35, 0.0, 0, 512),
+    ];
+    let idx = match catalog_id {
+        "lime-plaster" | "plaster" => 0,
+        "floorboards" | "pine-floorboards" => 1,
+        "linen" | "wool" | "wool-carpet" | "primed-canvas" | "canvas" => 2,
+        "brass" | "tarnished-brass" => 3,
+        "slate" | "marble" | "granite" => 4,
+        "bark" => 5,
+        "foliage" => 6,
+        "conifer" => 7,
+        _ => return None,
+    };
+    let (id, tile_metres, detail_scale, detail_strength, macro_variation, stochastic, max_tier) =
+        SETS[idx];
+    Some(ScannedSet {
+        id,
+        tile_metres: f64::from(tile_metres),
+        detail_scale,
+        detail_strength,
+        macro_variation,
+        stochastic,
+        albedo_tint: [1.0, 1.0, 1.0],
+        max_tier: u32::from(max_tier),
+    })
 }
 
 /// Progressive texture upgrade descriptor recorded on [`crate::Scene::texture_bindings`]
@@ -198,16 +148,17 @@ fn push_f64_3dp(out: &mut String, v: f64) {
 #[inline(never)]
 pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String {
     let mut out = String::from("[");
+    let push_kv = |o: &mut String, k: &str, v: u64| {
+        o.push_str(k);
+        push_u64_dec(o, v);
+    };
     for (i, b) in bindings.iter().enumerate() {
         if i > 0 {
             out.push(',');
         }
-        out.push_str("{\"albedo\":");
-        push_u64_dec(&mut out, u64::from(b.albedo.0));
-        out.push_str(",\"surface\":");
-        push_u64_dec(&mut out, u64::from(b.surface.0));
-        out.push_str(",\"detail\":");
-        push_u64_dec(&mut out, u64::from(b.detail.0));
+        push_kv(&mut out, "{\"albedo\":", u64::from(b.albedo.0));
+        push_kv(&mut out, ",\"surface\":", u64::from(b.surface.0));
+        push_kv(&mut out, ",\"detail\":", u64::from(b.detail.0));
         out.push_str(",\"scanned\":");
         match b.source {
             MaterialSource::Scanned(id) => {
@@ -217,20 +168,15 @@ pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String {
             }
             MaterialSource::Procedural(_) => out.push_str("null"),
         }
-        out.push_str(",\"recipe\":");
-        push_u64_dec(&mut out, u64::from(b.recipe.code()));
+        push_kv(&mut out, ",\"recipe\":", u64::from(b.recipe.code()));
         out.push_str(",\"recipeName\":\"");
         out.push_str(b.recipe.key_name());
-        out.push_str("\",\"seed\":");
-        push_u64_dec(&mut out, b.seed);
-        out.push_str(",\"initialSize\":");
-        push_u64_dec(&mut out, u64::from(b.initial_size));
-        out.push_str(",\"targetSize\":");
-        push_u64_dec(&mut out, u64::from(b.target_size));
+        push_kv(&mut out, "\",\"seed\":", b.seed);
+        push_kv(&mut out, ",\"initialSize\":", u64::from(b.initial_size));
+        push_kv(&mut out, ",\"targetSize\":", u64::from(b.target_size));
         out.push_str(",\"tileMetres\":");
         push_f64_3dp(&mut out, b.tile_metres);
-        out.push_str(",\"maxTier\":");
-        push_u64_dec(&mut out, u64::from(b.max_tier));
+        push_kv(&mut out, ",\"maxTier\":", u64::from(b.max_tier));
         out.push('}');
     }
     out.push(']');

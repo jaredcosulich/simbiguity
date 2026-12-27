@@ -273,7 +273,8 @@ pub fn prism_scene() -> Scene {
     let table_mat = cat_raw("lime-plaster", 0.92);
     let wall_mat = cat_raw_tinted("slate", 0.9, [0.65, 0.68, 0.78]);
     let slit_mat = Material::unlit([1.0, 1.0, 1.0]);
-    let crystal = cat_raw("sf11", 0.01).with_transmission(1.0);
+    let mut crystal = cat_raw("sf11", 0.01);
+    crystal.transmission = 1.0;
     const PRISM_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.01, 0.1], [4.0, 0.02, 3.0], 0, 0),
         ([0.0, 1.0, -0.9], [4.0, 2.2, 0.04], 0, 1),

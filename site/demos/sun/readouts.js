@@ -38,6 +38,35 @@ export function readoutText(r) {
   };
 }
 
+/**
+ * Names which of the four cardinal window facings (north, east, south, west)
+ * would show a Moon at `(altitude, azimuth)` degrees. Pure.
+ */
+export function moonWindowHint(altitude, azimuth, sunElevation = NaN) {
+  if (!Number.isFinite(altitude) || altitude <= 0) return "Below the horizon";
+  if (Number.isFinite(sunElevation) && sunElevation > 0) return "Hidden in daylight";
+  const az = ((azimuth % 360) + 360) % 360;
+  const facings = [
+    ["south", 180],
+    ["north", 0],
+    ["east", 90],
+    ["west", 270],
+  ];
+  const visible = facings
+    .map(([name, deg]) => ({
+      name,
+      diff: Math.abs((((az - deg) + 540) % 360) - 180),
+    }))
+    .filter(({ diff }) => diff < 85)
+    .map(({ name }) => name);
+  if (visible.length === 0) return "Below the horizon";
+  const article = (w) => (w === "east" ? "an" : "a");
+  if (visible.length === 1) {
+    return `Moon visible through ${article(visible[0])} ${visible[0]}-facing window`;
+  }
+  return `Moon visible through ${article(visible[0])} ${visible[0]}- or ${visible[1]}-facing window`;
+}
+
 /** The moon and star readout lines for `r`; empty if the readouts carry no moon. Pure. */
 export function moonText(r) {
   if (!Number.isFinite(r.moonAltitude)) return {};
@@ -46,6 +75,7 @@ export function moonText(r) {
     "moon-alt": `${r.moonAltitude.toFixed(1)}°`,
     "moon-az": bearing(r.moonAzimuth),
     "moon-phase": `${r.moonPhase}, ${Math.round(100 * r.moonLit)}% lit`,
+    "moon-window": moonWindowHint(r.moonAltitude, r.moonAzimuth, r.elevation),
     "moon-lux": up ? lux(r.moonLux) : "down",
     moonrise: clock(r.moonrise),
     moonset: clock(r.moonset),

@@ -263,10 +263,14 @@ pub fn foyer() -> Foyer {
 
     let wallpaper = cat_raw_tinted("paper", 0.85, [0.64, 0.08, 0.07]);
     let plaster = cat_raw("lime-plaster", 0.9);
-    let floor = cat_raw("walnut", 0.12).with_clearcoat(0.0, 0.0);
+    let mut floor = cat_raw("walnut", 0.12);
+    floor.clearcoat = 0.0;
+    floor.clearcoat_roughness = 0.0;
     let skirting = cat_raw("lime-plaster", 0.5);
     let hall_paint = cat_raw_tinted("lime-plaster", 0.85, [1.0, 0.96, 0.88]);
-    let oak = cat_raw("walnut", 0.4).with_clearcoat(0.0, 0.0);
+    let mut oak = cat_raw("walnut", 0.4);
+    oak.clearcoat = 0.0;
+    oak.clearcoat_roughness = 0.0;
     let brass = cat_raw("brass", 0.25);
 
     add_slabs(

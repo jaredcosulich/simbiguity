@@ -7,12 +7,12 @@ use std::vec::Vec;
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::float::floor;
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::sky_dome::SkyDome;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FirstPersonCamera, FrameBuf, MeshId, NodeId, OrbitCamera, Scene,
 };
 use simbiguity_rhythms::{LineOccluder, RhythmsError, Swarm, SwarmInput};
 use simbiguity_sky::night::{night_sky_jd, NightSky};
-use simbiguity_sky::stars::{bright_stars, Star};
 use simbiguity_sky::Place;
 
 use crate::camera::{
@@ -67,8 +67,6 @@ pub struct MeadowScene {
     pub night_jd: f64,
     /// Evaluated Krisciunas–Schaefer night sky for `night_jd`.
     pub night: NightSky,
-    /// Cached Yale Bright Star Catalogue entries.
-    stars: Vec<Star>,
     /// Linear sRGB colour of 562 nm *Photinus* bioluminescence.
     pub firefly_color: [f32; 3],
     /// World position of the interactive amber torch beacon.
@@ -97,10 +95,8 @@ pub struct MeadowScene {
     pub wall_occluder: LineOccluder,
     /// Indices into `scene.instances` for the 8 firefly brightness bins.
     firefly_bin_indices: [usize; NUM_BRIGHTNESS_BINS],
-    /// Indices into `scene.instances` for the 3 star magnitude tiers.
-    star_bin_indices: [usize; 3],
-    /// Index into `scene.instances` for the glowing moon disk.
-    moon_instance_idx: usize,
+    /// Shared night-sky dome handles (3 star tiers + phase-shaded moon disc).
+    pub sky_dome: SkyDome,
     /// Index into `scene.instances` for the glowing amber torch flame.
     torch_flame_idx: usize,
     /// Monotonic counter incremented if static meshes change.
@@ -137,7 +133,6 @@ impl MeadowScene {
             name: "jd",
             value: night_jd,
         })?;
-        let stars = bright_stars().unwrap_or_default();
         let firefly_color = firefly_rgb();
         let wall_occluder = meadow_wall(FIELD_SIZE);
         let torch_x = -8.0;
@@ -174,7 +169,6 @@ impl MeadowScene {
             place,
             night_jd,
             night,
-            stars,
             firefly_color,
             torch_pos,
             manual_torch_glow: 0.0,
@@ -189,8 +183,7 @@ impl MeadowScene {
             wall_mesh: handles.wall_mesh,
             wall_occluder,
             firefly_bin_indices: handles.firefly_bin_indices,
-            star_bin_indices: handles.star_bin_indices,
-            moon_instance_idx: handles.moon_instance_idx,
+            sky_dome: handles.sky_dome,
             torch_flame_idx: handles.torch_flame_idx,
             mesh_version: 1,
             buf: FrameBuf::new(),
@@ -385,16 +378,14 @@ impl MeadowScene {
         Ok(())
     }
 
-    /// Refreshes moonlight, physical exposure, star dome, and moon disk from `self.night`.
+    /// Refreshes moonlight, physical exposure, star dome, and moon disc from `self.night`.
     fn sync_night_sky(&mut self) {
         sync_night_sky_to_scene(
             &mut self.scene,
             &self.night,
-            &self.stars,
             self.night_jd,
             &self.place,
-            self.star_bin_indices,
-            self.moon_instance_idx,
+            &self.sky_dome,
         );
     }
 

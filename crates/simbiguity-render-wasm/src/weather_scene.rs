@@ -116,6 +116,24 @@ impl WeatherSettings {
     }
 }
 
+#[inline(never)]
+pub(crate) fn scripted_weather(
+    seed: u64,
+    keys: &[[f32; 5]],
+) -> Result<WeatherSim, simbiguity_weather::WeatherError> {
+    let script: Vec<Keyframe> = keys
+        .iter()
+        .map(|&[h, c, r, w, f]| Keyframe {
+            hour: f64::from(h),
+            cloud_cover: f64::from(c),
+            rain_mm_per_h: f64::from(r),
+            wind_speed: f64::from(w),
+            wind_from_degrees: f64::from(f),
+        })
+        .collect();
+    WeatherSim::scripted(seed, Climate::TEMPERATE_SPRING, 0.0, script)
+}
+
 /// The weather for `settings`' sky, starting at midnight.
 pub fn weather_sim(settings: WeatherSettings) -> Result<WeatherSim, String> {
     const CLEAR: &[[f32; 5]] = &[[0.0, 0.05, 0.0, 2.5, 240.0]];
@@ -145,17 +163,7 @@ pub fn weather_sim(settings: WeatherSettings) -> Result<WeatherSim, String> {
         .checked_sub(1)
         .and_then(|i| SCRIPTS.get(i).copied())
     {
-        let script = rows
-            .iter()
-            .map(|r| Keyframe {
-                hour: f64::from(r[0]),
-                cloud_cover: f64::from(r[1]),
-                rain_mm_per_h: f64::from(r[2]),
-                wind_speed: f64::from(r[3]),
-                wind_from_degrees: f64::from(r[4]),
-            })
-            .collect();
-        WeatherSim::scripted(seed, c, 0.0, script).map_err(err)
+        scripted_weather(seed, rows).map_err(err)
     } else {
         WeatherSim::new(seed, c, 0.0).map_err(err)
     }
@@ -450,15 +458,12 @@ impl WeatherRoom {
     }
 
     pub(crate) fn write_cloth(&mut self) {
-        self.cloth.write_vertices(&mut self.vertex_buf);
-        if let Some(m) = self.scene.meshes.get_mut(self.cloth_mesh.0 as usize) {
-            m.vertices.clear();
-            m.vertices.extend_from_slice(&self.vertex_buf);
-            for v in self.vertex_buf.chunks_exact(6) {
-                m.vertices
-                    .extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
-            }
-        }
+        crate::flagship_scene::layout::write_double_sided_cloth(
+            &mut self.scene,
+            &self.cloth,
+            self.cloth_mesh,
+            &mut self.vertex_buf,
+        );
     }
 }
 

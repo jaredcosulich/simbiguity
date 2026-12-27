@@ -75,13 +75,32 @@ impl Default for PartMaterial {
 
 impl PartMaterial {
     /// The renderer's [`Material`] for these factors ([`Shading::Pbr`](crate::Shading::Pbr)).
+    #[inline(never)]
     pub fn to_material(&self) -> Material {
-        Material::pbr(self.color, self.roughness, self.metallic)
-            .with_alpha(self.alpha)
-            .with_emissive(self.emissive)
-            .with_transmission(self.transmission)
-            .with_ior(self.ior)
-            .with_attenuation(self.attenuation_color, self.attenuation_distance)
+        let mut m = Material::pbr(self.color, self.roughness, self.metallic);
+        m.alpha = self.alpha.clamp(0.0, 1.0);
+        m.emissive = if self.emissive.is_finite() {
+            self.emissive.max(0.0)
+        } else {
+            0.0
+        };
+        m.transmission = if self.transmission.is_finite() {
+            self.transmission.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        m.ior = if self.ior.is_finite() {
+            self.ior.clamp(1.0, 3.0)
+        } else {
+            1.5
+        };
+        m.attenuation_color = self.attenuation_color.map(|c| c.clamp(0.0, 1.0));
+        m.attenuation_distance = if self.attenuation_distance.is_finite() {
+            self.attenuation_distance.max(1e-6)
+        } else {
+            f32::INFINITY
+        };
+        m
     }
 
     /// The same factors as the file format stores them.

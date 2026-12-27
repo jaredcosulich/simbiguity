@@ -165,6 +165,8 @@ mod shadow_filter;
 mod shadow_instances;
 pub mod shadow_pass;
 pub mod skinning;
+pub mod sky_dome;
+mod sky_dome_mesh;
 pub mod spectral;
 #[cfg(feature = "gpu-driven")]
 pub mod static_segments;
@@ -275,6 +277,12 @@ pub use skinning::{
     bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement,
     normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,
     BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE,
+};
+pub use sky_dome::{
+    bright_limb_tangent, build_disc_mesh, build_moon_phase_mesh, build_star_orb_mesh,
+    horizontal_to_dir, limiting_magnitude_for_ev100, moon_basis, moon_transform,
+    write_moon_phase_vertices, MoonDisc, SkyDome, SkyDomeConfig, StarPoint, StarTier,
+    DEFAULT_MOON_SEGMENTS, MAX_STAR_MAGNITUDE,
 };
 #[cfg(feature = "gpu-driven")]
 pub use static_segments::StaticSegments;

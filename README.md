@@ -212,12 +212,15 @@ double as the reference for how your own project can embed the engines.
   with the light's size, by similar triangles
   ([`crates/simbiguity-render/src/shadow.rs`](crates/simbiguity-render/src/shadow.rs)).
   Needs a browser that can render into floating-point images.
-- [Sun and sky](site/demos/sun/) — one room lit by the real sun for a chosen place, day
-  and time. The new engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
+- [Sun and sky](site/demos/sun/) — one room lit by the real sun and night sky for a chosen place, day
+  and time. The engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
   the sun is (NOAA's solar calculator), how bright and what colour its beam is after the
-  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction) and the colour of the
-  clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
-  noon sun in June and December to see the seasons, or Tromsø for the polar night.
+  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction), the colour of the
+  clear sky (the Preetham model), and after sunset the Moon's position, phase and bright-limb
+  orientation together with the Yale bright stars; the renderer draws them through the
+  window from plain numbers. Compare London's noon sun in June and December to see the
+  seasons, Tromsø for the polar night, or December 2025's full moon, evening crescent and
+  moonless starfield.
   Needs a browser that can render into floating-point images.
 - [Weather through the day](site/demos/weather/) — the same room with weather outside, now one coupled world where independent engines are
   coupled by a fixed schedule ([`weather_coupling.rs`](crates/simbiguity-render-wasm/src/weather_coupling.rs)).

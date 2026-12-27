@@ -12,15 +12,30 @@ use crate::surface_weather_scenes::{add_cyl, add_placed, add_sphere, add_unit_cu
 pub const PRESET_WET_STREET: u32 = 22;
 
 fn place_wet_street_architecture(s: &mut Scene, slab: MeshId) {
+    let mut wet_road = cat_mat("slate", true, 21, 0.16);
+    wet_road.clearcoat = 0.85;
+    wet_road.clearcoat_roughness = 0.06;
+    let mut puddle = cat_mat("slate", true, 28, 0.02);
+    puddle.color = [
+        puddle.color[0] * 0.12,
+        puddle.color[1] * 0.16,
+        puddle.color[2] * 0.21,
+    ];
+    puddle.ior = 1.333;
+    puddle.clearcoat = 1.0;
+    puddle.clearcoat_roughness = 0.015;
+    let mut ochre = cat_mat("lime-plaster", false, 24, 0.84);
+    ochre.color = [
+        ochre.color[0] * 0.92,
+        ochre.color[1] * 0.74,
+        ochre.color[2] * 0.48,
+    ];
     let mats = [
-        cat_mat("slate", true, 21, 0.16).with_clearcoat(0.85, 0.06),
-        cat_mat("slate", true, 28, 0.02)
-            .with_tint([0.12, 0.16, 0.21])
-            .with_ior(1.333)
-            .with_clearcoat(1.0, 0.015),
+        wet_road,
+        puddle,
         cat_mat("limestone", false, 22, 0.55),
         cat_mat("brick", false, 23, 0.82),
-        cat_mat("lime-plaster", false, 24, 0.84).with_tint([0.92, 0.74, 0.48]),
+        ochre,
         cat_mat("slate", false, 25, 0.75),
         Material::emissive([1.0, 0.68, 0.30], 0.15, 2_600.0),
         Material::emissive([0.58, 0.80, 1.0], 0.15, 2_100.0),
@@ -95,8 +110,8 @@ pub fn wet_street_scene() -> Scene {
         1.2,
     );
 
-    let chrome = cat_mat("chromium", true, 26, 0.03).with_multiscatter(true);
-    let brass = cat_mat("brass", true, 27, 0.07).with_multiscatter(true);
+    let chrome = cat_mat("chromium", true, 26, 0.03);
+    let brass = cat_mat("brass", true, 27, 0.07);
     // Kerbside brass bollards + polished chrome & brass orbs flanking the puddle
     // (placed after probe capture so metallic spheres never self-occlude the probe).
     const PROPS: &[([f32; 3], [f32; 3], u8, u8)] = &[

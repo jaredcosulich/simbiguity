@@ -142,6 +142,34 @@ uintptr_t optics_last_error_len(void);
 /* Pointer to the UTF-8 error message from the last failed call. */
 const uint8_t* optics_last_error_ptr(void);
 
+/*
+ * Evaluates the currently active optical bench, writing header metrics,
+ * diagram segments and markers into `OUT_F64` and the "what the eye sees"
+ * RGBA frame(s) into `OUT_RGBA`.
+ */
+int32_t optics_lenses_eval(uint32_t handle);
+
+/* Releases a session handle created by [`optics_lenses_new`]. */
+int32_t optics_lenses_free(uint32_t handle);
+
+/* Creates a new Lenses and Mirrors session handle (positive integer). */
+uint32_t optics_lenses_new(void);
+
+/* Configures the anamorphic cylinder bench parameters in metres. */
+int32_t optics_lenses_set_anamorphic(uint32_t handle, double radius, double height, double eye_height, double eye_distance);
+
+/* Selects the active bench (`0 = magnifier`, `1 = spectacles`, `2 = anamorphic`). */
+int32_t optics_lenses_set_bench(uint32_t handle, uint32_t bench);
+
+/* Configures the magnifying glass / thin-lens bench parameters in metres. */
+int32_t optics_lenses_set_magnifier(uint32_t handle, double focal_length, double object_distance, double aperture);
+
+/*
+ * Configures the spectacles bench (`mode`: `0 = reading`, `1 = distance`;
+ * `eye_point` in metres; `worn`: `0` or `1`).
+ */
+int32_t optics_lenses_set_spectacles(uint32_t handle, uint32_t mode, double eye_point, uint32_t worn);
+
 /* Number of `f64` values currently stored in the output buffer. */
 uintptr_t optics_out_len(void);
 

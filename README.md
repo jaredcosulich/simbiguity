@@ -251,6 +251,13 @@ double as the reference for how your own project can embed the engines.
   d = 1.9·√(fλ) is the sharpest. By moonlight there is nothing to see
   ([`crates/simbiguity-optics/src/aperture.rs`](crates/simbiguity-optics/src/aperture.rs),
   projected by [`crates/simbiguity-render/src/projector.rs`](crates/simbiguity-render/src/projector.rs)).
+- [Lenses and mirrors](site/demos/lenses/) — move a magnifying glass over engraved text to watch the virtual, upright image flip and blur
+  past its focal length (`1/u + 1/v = 1/f`), prescribe `+3 D` reading or `−2 D` distance
+  spectacles for a long- or short-sighted eye, and stand a shiny cylinder on an anamorphic
+  smear to see the picture made whole
+  ([`crates/simbiguity-optics/src/lens.rs`](crates/simbiguity-optics/src/lens.rs),
+  [`crates/simbiguity-optics/src/mirror.rs`](crates/simbiguity-optics/src/mirror.rs);
+  bridge: [`crates/simbiguity-optics-wasm/src/lenses.rs`](crates/simbiguity-optics-wasm/src/lenses.rs)).
 - [Indirect light](site/demos/indirect/) — a foyer with red wallpaper under a chandelier,
   where most of the light has bounced at least once. A grid of irradiance probes traces
   rays through the room every frame and stores the bounce light it finds, so the white

@@ -1,0 +1,119 @@
+// state.js — the "Lenses and mirrors" demo's page state, read from and written
+// to the URL hash so every bench configuration is a shareable, capturable link.
+// Pure: no DOM.
+//
+//   #bench=magnifier&u=0.04      magnifying glass (f = 0.05 m, u = 0.04 m)
+//   #bench=spectacles&near=1.0   reading glasses for a 1 m near point (+3 D)
+//   #bench=spectacles&far=0.5    distance glasses for a 0.5 m far point (-2 D)
+//   #bench=anamorphic            anamorphic cylinder mirror on a smeared table
+
+import { LENS_BENCHES } from "../../js/engines/optics.js";
+
+export const FOCAL_MIN_M = 0.025;
+export const FOCAL_MAX_M = 0.40;
+export const OBJECT_MIN_M = 0.015;
+export const OBJECT_MAX_M = 0.25;
+export const EYE_POINT_MIN_M = 0.25;
+export const EYE_POINT_MAX_M = 3.0;
+export const RADIUS_MIN_M = 0.02;
+export const RADIUS_MAX_M = 0.07;
+export const EYE_DIST_MIN_M = 0.28;
+export const EYE_DIST_MAX_M = 0.70;
+
+export const DEFAULTS = Object.freeze({
+  bench: "magnifier",
+  focalLengthM: 0.05,
+  objectDistanceM: 0.04,
+  apertureM: 0.03,
+  spectaclesMode: "reading",
+  eyePointM: 1.0,
+  worn: false,
+  radiusM: 0.04,
+  heightM: 0.12,
+  eyeHeightM: 0.36,
+  eyeDistanceM: 0.44,
+});
+
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const round3 = (x) => Math.round(x * 1000) / 1000;
+
+/**
+ * Parses URL hash parameters into a validated Lenses & Mirrors state object.
+ * @param {string} hash
+ */
+export function stateFromHash(hash) {
+  const p = new URLSearchParams(String(hash).replace(/^#/, ""));
+  const benchRaw = p.get("bench");
+  const bench = LENS_BENCHES.includes(benchRaw) ? benchRaw : DEFAULTS.bench;
+
+  const fRaw = Number(p.get("f"));
+  const uRaw = Number(p.get("u"));
+  const nearRaw = Number(p.get("near"));
+  const farRaw = Number(p.get("far"));
+  const rRaw = Number(p.get("r"));
+  const ezRaw = Number(p.get("ez"));
+
+  let spectaclesMode = DEFAULTS.spectaclesMode;
+  let eyePointM = DEFAULTS.eyePointM;
+  if (p.has("far") && Number.isFinite(farRaw) && farRaw > 0) {
+    spectaclesMode = "distance";
+    eyePointM = clamp(round3(farRaw), EYE_POINT_MIN_M, EYE_POINT_MAX_M);
+  } else if (p.has("near") && Number.isFinite(nearRaw) && nearRaw > 0) {
+    spectaclesMode = "reading";
+    eyePointM = clamp(round3(nearRaw), EYE_POINT_MIN_M, EYE_POINT_MAX_M);
+  } else if (p.get("mode") === "distance") {
+    spectaclesMode = "distance";
+    eyePointM = 0.5;
+  }
+
+  const glassesRaw = p.get("glasses");
+  const worn = glassesRaw === "on" || glassesRaw === "1" || glassesRaw === "true";
+
+  return {
+    bench,
+    focalLengthM:
+      p.has("f") && Number.isFinite(fRaw) && fRaw > 0
+        ? clamp(round3(fRaw), FOCAL_MIN_M, FOCAL_MAX_M)
+        : DEFAULTS.focalLengthM,
+    objectDistanceM:
+      p.has("u") && Number.isFinite(uRaw) && uRaw > 0
+        ? clamp(round3(uRaw), OBJECT_MIN_M, OBJECT_MAX_M)
+        : DEFAULTS.objectDistanceM,
+    apertureM: DEFAULTS.apertureM,
+    spectaclesMode,
+    eyePointM,
+    worn,
+    radiusM:
+      p.has("r") && Number.isFinite(rRaw) && rRaw > 0
+        ? clamp(round3(rRaw), RADIUS_MIN_M, RADIUS_MAX_M)
+        : DEFAULTS.radiusM,
+    heightM: DEFAULTS.heightM,
+    eyeHeightM: DEFAULTS.eyeHeightM,
+    eyeDistanceM:
+      p.has("ez") && Number.isFinite(ezRaw) && ezRaw > 0
+        ? clamp(round3(ezRaw), EYE_DIST_MIN_M, EYE_DIST_MAX_M)
+        : DEFAULTS.eyeDistanceM,
+  };
+}
+
+/** Formats `state` back to a compact URL hash string (omitting defaults). */
+export function hashFromState(state) {
+  const s = { ...DEFAULTS, ...state };
+  const p = [];
+  if (s.bench !== DEFAULTS.bench) p.push(`bench=${s.bench}`);
+  if (s.bench === "magnifier") {
+    if (s.objectDistanceM !== DEFAULTS.objectDistanceM) p.push(`u=${s.objectDistanceM}`);
+    if (s.focalLengthM !== DEFAULTS.focalLengthM) p.push(`f=${s.focalLengthM}`);
+  } else if (s.bench === "spectacles") {
+    if (s.spectaclesMode === "distance") {
+      p.push(`far=${s.eyePointM}`);
+    } else {
+      p.push(`near=${s.eyePointM}`);
+    }
+    if (s.worn) p.push("glasses=on");
+  } else if (s.bench === "anamorphic") {
+    if (s.radiusM !== DEFAULTS.radiusM) p.push(`r=${s.radiusM}`);
+    if (s.eyeDistanceM !== DEFAULTS.eyeDistanceM) p.push(`ez=${s.eyeDistanceM}`);
+  }
+  return p.length ? `#${p.join("&")}` : "";
+}

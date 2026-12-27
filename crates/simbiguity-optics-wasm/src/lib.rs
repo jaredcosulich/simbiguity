@@ -28,9 +28,11 @@ mod caustics_lighting;
 mod caustics_scene;
 mod caustics_textures;
 mod determinism;
+mod lenses;
 pub use determinism::{optics_det_probe, optics_det_replay, optics_fingerprint};
 
 pub use caustics_abi::*;
+pub use lenses::*;
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -83,7 +85,7 @@ impl PoolSession {
 
 pub(crate) static mut POOLS: Vec<Option<PoolSession>> = Vec::new();
 pub(crate) static mut OUT_F64: Vec<f64> = Vec::new();
-static mut OUT_RGBA: Vec<u8> = Vec::new();
+pub(crate) static mut OUT_RGBA: Vec<u8> = Vec::new();
 static mut LAST_ERR: String = String::new();
 
 pub(crate) unsafe fn clear_err() {

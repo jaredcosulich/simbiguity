@@ -329,6 +329,7 @@ fn glaciers_camera_only_wire_bytes() {
 /// Interleaved ratio of `(write_wire + SceneMirror::apply + encode_frame)` to
 /// direct `encode_frame` on steady-state camera-orbit glacier frames stays <= 1.10x.
 #[test]
+#[ignore = "same_run_ratio"]
 fn glaciers_wire_frame_overhead_ratio() {
     let mut view_wire = GlacierView::new(SceneKind::Grow).expect("grow wire");
     let mut view_direct = GlacierView::new(SceneKind::Grow).expect("grow direct");

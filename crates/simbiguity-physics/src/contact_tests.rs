@@ -266,6 +266,7 @@ fn existing_rigid_tests_still_pass() {
 /// (`cfg(coverage)`) the ratio limit is skipped, while the world must still
 /// stay asleep through the timed steps.
 #[test]
+#[ignore = "same_run_ratio"]
 fn hundred_sleeping_bodies_step_time() {
     let mut w = world_with_gravity();
     w.statics.push(floor(40.0));

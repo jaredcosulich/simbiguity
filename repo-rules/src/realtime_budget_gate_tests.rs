@@ -10,8 +10,8 @@ fn sample_realtime_test(file: &str, test: &str) -> ScannedTimingTest {
         file: file.into(),
         test: test.into(),
         ignored_realtime_budget: true,
-        uses_ratio_harness: false,
         asserts_fixed_wall_clock: true,
+        ..ScannedTimingTest::default()
     }
 }
 
@@ -99,7 +99,8 @@ fn crate_name_for_source_path_prefers_manifest_name_with_dir_fallback() {
 }
 
 /// `realtime_budget_crates_from_scanned` filters to `ignored_realtime_budget`
-/// tests only, deduplicates crates, and sorts them deterministically.
+/// and `ignored_same_run_ratio` tests, deduplicates crates, and sorts them
+/// deterministically.
 #[test]
 fn realtime_budget_crates_from_scanned_filters_dedups_and_sorts() {
     let fixture = TempFixtureDir::create("repo-rules-rt-scanned").unwrap();
@@ -108,16 +109,26 @@ fn realtime_budget_crates_from_scanned_filters_dedups_and_sorts() {
         sample_realtime_test("crates/alpha/src/b.rs", "t2"),
         sample_realtime_test("crates/zeta/src/c.rs", "t3"),
         ScannedTimingTest {
-            file: "crates/ratio-only/src/lib.rs".into(),
-            test: "ratio".into(),
-            ignored_realtime_budget: false,
+            file: "crates/beta/src/lib.rs".into(),
+            test: "ratio_serial".into(),
+            ignored_same_run_ratio: true,
             uses_ratio_harness: true,
-            asserts_fixed_wall_clock: false,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/clock-unit/src/lib.rs".into(),
+            test: "clock_helper".into(),
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
         },
     ];
     assert_eq!(
         realtime_budget_crates_from_scanned(fixture.path(), &scanned),
-        Ok(vec!["alpha".to_string(), "zeta".to_string()])
+        Ok(vec![
+            "alpha".to_string(),
+            "beta".to_string(),
+            "zeta".to_string()
+        ])
     );
     assert_eq!(
         realtime_budget_crates_from_scanned(fixture.path(), &[]),

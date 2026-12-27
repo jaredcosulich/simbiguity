@@ -155,6 +155,7 @@ fn flock_deterministic() {
 /// 1 step measures ~1.6× of `reference_work_loop(10_000_000)`, capped at 4.0×
 /// for headroom under parallel load).
 #[test]
+#[ignore = "same_run_ratio"]
 fn murmuration_5000_birds_step_cost() {
     let mut flock = Flock::new(Species::starling(), 5_000, Bounds::murmuration(), 42)
         .expect("valid 5000-bird flock")

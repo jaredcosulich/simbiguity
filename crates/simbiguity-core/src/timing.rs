@@ -664,6 +664,7 @@ mod tests {
     /// running 5 parallel interleaved ratio checks followed by 5 ratio checks
     /// under heavy concurrent CPU contention produces zero false failures.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn flaky_timing_failures_in_10_loaded_runs() {
         use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::Arc;

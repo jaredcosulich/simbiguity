@@ -461,6 +461,7 @@ fn world_step_cost() {
 /// Same-run interleaved ratio regression guard for 600 flagship `Soundscape::step`
 /// ticks against the standard latency reference loop (ratio <= 1.25).
 #[test]
+#[ignore = "same_run_ratio"]
 fn world_step_ratio_guard() {
     let layout = flagship_furnished_layout();
     let mut sc = Soundscape::from_layout(&layout, 1).expect("build");

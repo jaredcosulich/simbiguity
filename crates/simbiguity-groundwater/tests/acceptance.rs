@@ -510,6 +510,7 @@ fn groundwater_deterministic_replay() {
 /// rounds so parallel test contention lands evenly on both sides.
 /// Measured x86_64 baseline: ~1.54× (`MAX_RATIO = 3.5`, ~2.3× headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn aquifer_256x256_steady_solve() {
     let n = 256;
     let mut cfg = AquiferConfig::new(

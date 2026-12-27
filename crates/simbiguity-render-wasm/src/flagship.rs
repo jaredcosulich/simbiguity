@@ -1350,6 +1350,7 @@ mod tests {
     /// (`FlagshipView::new_for_bake`) takes at most 30% of eager construction
     /// (`FlagshipView::new`), measured via same-run interleaved ratios.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn flagship_new_lazy_probes_ms_ratio() {
         const MAX_RATIO: f64 = 0.3;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(

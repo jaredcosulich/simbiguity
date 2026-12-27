@@ -25439,7 +25439,7 @@
   },
   {
     "description": "Recursively collects Rust source files under a directory while skipping target/ and dot-directories.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "collect_rs",
     "tags": [
       "timing-tests",
@@ -25481,7 +25481,7 @@
   },
   {
     "description": "Collects and reads every sorted Rust source file under crates/ and xtask/ with forward-slash repo-relative paths.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "collect_workspace_rs_sources",
     "tags": [
       "timing-tests",
@@ -28387,7 +28387,7 @@
   },
   {
     "description": "Counts open and close braces on a Rust source line while ignoring string literals, char literals, and line comments.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "count_braces_outside_literals",
     "tags": [
       "timing-tests",
@@ -41602,7 +41602,7 @@
   },
   {
     "description": "Captures a brace-balanced Rust function body from source lines.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "extract_fn_body",
     "tags": [
       "timing-tests",
@@ -44439,7 +44439,7 @@
   },
   {
     "description": "Reports regression guards asserting fixed wall-clock limits and real-time budgets missing #[ignore = \"realtime_budget\"].",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
     "name": "find_absolute_ms_regression_guards",
     "tags": [
       "timing-tests",
@@ -44747,8 +44747,28 @@
     "testFile": "repo-rules/src/xtask_heavy_gate.rs"
   },
   {
+    "description": "Reports every SameRunRatio inventory entry whose test is missing #[ignore = \"same_run_ratio\"] (or #[ignore = \"xtask_perf\"] in xtask/) or carries #[ignore = \"realtime_budget\"].",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
+    "name": "find_unignored_same_run_ratio_tests",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Reports every workspace test that calls a ratio timing helper without a matching entry in its crate timing-inventory.toml.",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
+    "name": "find_uninventoried_ratio_helper_callers",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Reports discovered timing tests missing from TIMING_TEST_INVENTORY and stale inventory entries.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
     "name": "find_uninventoried_timing_tests",
     "tags": [
       "timing-tests",
@@ -47941,7 +47961,7 @@
   },
   {
     "description": "Iterates over every #[test] function in a Rust source file, passing its attributes, name, and body to a visitor.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "for_each_test_fn",
     "tags": [
       "timing-tests",
@@ -53331,6 +53351,12 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Returns `true` when any collected attribute carries `ignore` with `tag`.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "has_ignore_tag",
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Checks whether a crate declares capabilities in capabilities/*.toml or legacy capabilities.toml.",
     "filePath": "repo-rules/src/capabilities_store.rs",
     "name": "has_manifest",
@@ -53379,6 +53405,16 @@
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
     "name": "has_separating_axis",
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
+    "description": "Returns true when a scanned SameRunRatio test carries #[ignore = \"same_run_ratio\"] or (under xtask/) #[ignore = \"xtask_perf\"].",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
+    "name": "has_valid_same_run_ratio_ignore",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
     "description": "Fixed integer hash in 0..1 that scatters the garden's flowers and leaves, identical on every machine.",
@@ -76318,7 +76354,7 @@
   },
   {
     "description": "Extracts the function identifier from a Rust test function declaration line.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "parse_fn_name",
     "tags": [
       "timing-tests",
@@ -101217,6 +101253,16 @@
     "testFile": "xtask/src/timing_survey.rs"
   },
   {
+    "description": "Returns a violation message when a SameRunRatio inventory entry lacks its serial ignore attribute or is mis-tagged realtime_budget.",
+    "filePath": "repo-rules/src/timing_budget_policy.rs",
+    "name": "same_run_ratio_ignore_violation",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Performs bilinear sampling on the tapering tail cylinder concentration grid with periodic circumference wrapping.",
     "filePath": "site/demos/patterns/render.js",
     "name": "sampleBilinearTail",
@@ -111818,7 +111864,7 @@
   },
   {
     "description": "Strips // line comments outside string literals from a Rust function body before timing-pattern inspection.",
-    "filePath": "repo-rules/src/timing_budget.rs",
+    "filePath": "repo-rules/src/timing_budget_scan.rs",
     "name": "strip_line_comments",
     "tags": [
       "timing-tests",

@@ -634,6 +634,7 @@ mod tests {
     /// hand-drawn `IesProfile::drum_shade` preset stays within 1.05×, and the
     /// house packs at most 1 IES LUT row.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn luminaire_house_encode_cost_ratio() {
         use crate::house::HouseView;
         use simbiguity_render::IesProfile;

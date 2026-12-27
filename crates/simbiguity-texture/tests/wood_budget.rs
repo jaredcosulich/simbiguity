@@ -15,6 +15,7 @@ use simbiguity_texture::wood::{wood, Species};
 /// rounds so parallel test contention lands evenly on both sides.
 /// Measured x86_64 baseline: ~1.36× (`MAX_RATIO = 3.0`, ~2.2× headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn wood_512_generation_time() {
     let warm = wood(&Species::OAK, 1, 512).unwrap_or_else(|e| panic!("bake failed: {e:?}"));
     for img in [&warm.albedo, &warm.metal_rough, &warm.normal] {

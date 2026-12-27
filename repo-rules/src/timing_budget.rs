@@ -12,21 +12,32 @@
 //!   cannot starve it; run serially via `-- --ignored --test-threads=1`.
 //! - [`TimingKind::SameRunRatio`]: guards against performance regressions by
 //!   comparing against a same-run reference loop (or a p99/median ratio).
-//!   Must never assert fixed wall-clock milliseconds.
+//!   Must never assert fixed wall-clock milliseconds, and must carry
+//!   `#[ignore = "same_run_ratio"]` (or `#[ignore = "xtask_perf"]` in `xtask/`)
+//!   so parallel workspace test runs cannot contend with it.
 //! - [`TimingKind::PrintOnly`]: records timings for diagnostics without a
 //!   timing assertion.
 //! - [`TimingKind::ClockUnitTest`]: tests a timing/clock helper itself.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+pub use crate::timing_budget_policy::{
+    find_absolute_ms_regression_guards, find_unignored_same_run_ratio_tests,
+    find_uninventoried_ratio_helper_callers, find_uninventoried_timing_tests,
+};
+#[cfg(test)]
+pub(crate) use crate::timing_budget_policy::{
+    has_valid_same_run_ratio_ignore, same_run_ratio_ignore_violation,
+};
+use crate::timing_budget_scan::strip_line_comments;
+pub(crate) use crate::timing_budget_scan::{collect_workspace_rs_sources, for_each_test_fn};
 pub use crate::timing_inventory::{
     inventory_path_for_source, load_workspace_timing_inventory, parse_timing_inventory,
     InventoryEntry, TimingKind,
 };
 
 /// One timing test discovered by scanning Rust source files.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ScannedTimingTest {
     /// Repo-relative source path with forward slashes.
     pub file: String,
@@ -34,81 +45,29 @@ pub struct ScannedTimingTest {
     pub test: String,
     /// True if the test carries `#[ignore = "realtime_budget"]`.
     pub ignored_realtime_budget: bool,
+    /// True if the test carries `#[ignore = "same_run_ratio"]`.
+    pub ignored_same_run_ratio: bool,
+    /// True if the test carries `#[ignore = "xtask_perf"]`.
+    pub ignored_xtask_perf: bool,
     /// True if the test body invokes a same-run ratio helper.
     pub uses_ratio_harness: bool,
     /// True if the test body asserts directly on a fixed wall-clock duration.
     pub asserts_fixed_wall_clock: bool,
 }
 
-/// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,
-/// returning `(repo_relative_forward_slash_path, source_text)` pairs.
-pub(crate) fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
-    let mut files = Vec::new();
-    for top in ["crates", "xtask"] {
-        let dir = root.join(top);
-        if dir.is_dir() {
-            collect_rs(&dir, &mut files)?;
-        }
+impl ScannedTimingTest {
+    /// Returns `true` when this test belongs to the serial `realtime-budget`
+    /// runner (`#[ignore = "realtime_budget"]` or `#[ignore = "same_run_ratio"]`).
+    pub fn runs_in_serial_budget_runner(&self) -> bool {
+        self.ignored_realtime_budget || self.ignored_same_run_ratio
     }
-    files.sort();
-
-    let mut out = Vec::with_capacity(files.len());
-    for path in files {
-        let rel = path
-            .strip_prefix(root)
-            .unwrap_or(&path)
-            .to_string_lossy()
-            .replace('\\', "/");
-        let text = fs::read_to_string(&path).map_err(|e| format!("reading {rel}: {e}"))?;
-        out.push((rel, text));
-    }
-    Ok(out)
 }
 
-/// Visits every `#[test]` function in `text`, passing its collected attributes,
-/// function name, and full function body to `visit`.
-pub(crate) fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
-    let lines: Vec<&str> = text.lines().collect();
-    let mut i = 0;
-
-    while i < lines.len() {
-        let trimmed = lines[i].trim();
-        if trimmed == "#[test]" {
-            let mut attrs = Vec::new();
-            let mut back = i;
-            while back > 0 {
-                back -= 1;
-                let prev = lines[back].trim();
-                if prev.starts_with("#[") {
-                    attrs.push(prev);
-                } else {
-                    break;
-                }
-            }
-            let mut j = i + 1;
-            let mut fn_name = None;
-            while j < lines.len() {
-                let line = lines[j].trim();
-                if line.starts_with("#[") || line.is_empty() || line.starts_with("//") {
-                    if line.starts_with("#[") {
-                        attrs.push(line);
-                    }
-                    j += 1;
-                    continue;
-                }
-                fn_name = parse_fn_name(line);
-                break;
-            }
-
-            if let Some(name) = fn_name {
-                let (body, end_idx) = extract_fn_body(&lines, j);
-                visit(&attrs, name, &body);
-                i = end_idx + 1;
-                continue;
-            }
-        }
-        i += 1;
-    }
+/// Returns `true` when any collected attribute carries `ignore` with `tag`.
+pub(crate) fn has_ignore_tag(attrs: &[&str], tag: &str) -> bool {
+    attrs
+        .iter()
+        .any(|a| a.contains("ignore") && a.contains(tag))
 }
 
 /// Scans every Rust file under `crates/` and `xtask/` for timing tests.
@@ -126,264 +85,17 @@ pub fn scan_timing_tests_in_source(file: &str, text: &str) -> Vec<ScannedTimingT
     let mut out = Vec::new();
     for_each_test_fn(text, |attrs, name, body| {
         if body_uses_timing(body) {
-            let ignored_realtime_budget = attrs
-                .iter()
-                .any(|a| a.contains("ignore") && a.contains("realtime_budget"));
-            let uses_ratio_harness = body_uses_ratio_harness(body);
-            let asserts_fixed_wall_clock = body_asserts_fixed_wall_clock(body);
             out.push(ScannedTimingTest {
                 file: file.to_string(),
                 test: name,
-                ignored_realtime_budget,
-                uses_ratio_harness,
-                asserts_fixed_wall_clock,
+                ignored_realtime_budget: has_ignore_tag(attrs, "realtime_budget"),
+                ignored_same_run_ratio: has_ignore_tag(attrs, "same_run_ratio"),
+                ignored_xtask_perf: has_ignore_tag(attrs, "xtask_perf"),
+                uses_ratio_harness: body_uses_ratio_harness(body),
+                asserts_fixed_wall_clock: body_asserts_fixed_wall_clock(body),
             });
         }
     });
-    out
-}
-
-/// Reports any discovered timing test missing from `inventory`, as well as any
-/// stale `inventory` entry that no longer exists in `scanned`.
-pub fn find_uninventoried_timing_tests(
-    scanned: &[ScannedTimingTest],
-    inventory: &[InventoryEntry],
-) -> Vec<String> {
-    let mut issues = Vec::new();
-    for found in scanned {
-        let matched = inventory
-            .iter()
-            .any(|e| e.file == found.file && e.test == found.test);
-        if !matched {
-            issues.push(format!(
-                "uninventoried timing test: {} :: {} (add an entry to {})",
-                found.file,
-                found.test,
-                inventory_path_for_source(&found.file)
-            ));
-        }
-    }
-    for entry in inventory {
-        let present = scanned
-            .iter()
-            .any(|s| s.file == entry.file && s.test == entry.test);
-        if !present {
-            issues.push(format!(
-                "stale inventory entry (no matching timing test): {} :: {}",
-                entry.file, entry.test
-            ));
-        }
-    }
-    issues
-}
-
-/// Reports every regression guard that still asserts fixed wall-clock ms/s
-/// instead of a same-run ratio, and every real-time budget missing its serial
-/// `#[ignore = "realtime_budget"]` attribute.
-pub fn find_absolute_ms_regression_guards(
-    scanned: &[ScannedTimingTest],
-    inventory: &[InventoryEntry],
-) -> Vec<String> {
-    let mut violations = Vec::new();
-    for entry in inventory {
-        let Some(found) = scanned
-            .iter()
-            .find(|s| s.file == entry.file && s.test == entry.test)
-        else {
-            continue;
-        };
-        match entry.kind {
-            TimingKind::SameRunRatio => {
-                if found.asserts_fixed_wall_clock {
-                    violations.push(format!(
-                        "{} :: {} still asserts a fixed wall-clock limit instead of a same-run ratio",
-                        entry.file, entry.test
-                    ));
-                }
-                if !found.uses_ratio_harness {
-                    violations.push(format!(
-                        "{} :: {} is marked SameRunRatio but does not call a ratio harness",
-                        entry.file, entry.test
-                    ));
-                }
-                if found.ignored_realtime_budget {
-                    violations.push(format!(
-                        "{} :: {} is a SameRunRatio regression guard and should not be #[ignore = \"realtime_budget\"]",
-                        entry.file, entry.test
-                    ));
-                }
-            }
-            TimingKind::RealtimeBudget => {
-                if !found.ignored_realtime_budget {
-                    violations.push(format!(
-                        "{} :: {} is a RealtimeBudget and must carry #[ignore = \"realtime_budget\"] for serial execution",
-                        entry.file, entry.test
-                    ));
-                }
-            }
-            TimingKind::PrintOnly => {
-                if found.asserts_fixed_wall_clock {
-                    violations.push(format!(
-                        "{} :: {} is marked PrintOnly but asserts a fixed wall-clock limit",
-                        entry.file, entry.test
-                    ));
-                }
-            }
-            TimingKind::ClockUnitTest => {}
-        }
-    }
-    violations
-}
-
-fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
-    let entries = fs::read_dir(dir).map_err(|e| format!("reading {}: {e}", dir.display()))?;
-    for entry in entries {
-        let path = entry.map_err(|e| e.to_string())?.path();
-        if path.is_dir() {
-            let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            if name == "target" || name.starts_with('.') {
-                continue;
-            }
-            collect_rs(&path, out)?;
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-    Ok(())
-}
-
-fn parse_fn_name(line: &str) -> Option<String> {
-    let line = line.strip_prefix("pub ").unwrap_or(line);
-    let line = line.strip_prefix("async ").unwrap_or(line);
-    let rest = line.strip_prefix("fn ")?;
-    let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_'))?;
-    if end == 0 {
-        return None;
-    }
-    Some(rest[..end].to_string())
-}
-
-fn extract_fn_body(lines: &[&str], start_line: usize) -> (String, usize) {
-    let mut body = String::new();
-    let mut depth = 0i32;
-    let mut opened = false;
-    let mut idx = start_line;
-    while idx < lines.len() {
-        let line = lines[idx];
-        body.push_str(line);
-        body.push('\n');
-        let (opens, closes) = count_braces_outside_literals(line);
-        if opens > 0 {
-            opened = true;
-        }
-        depth += opens - closes;
-        if opened && depth <= 0 {
-            break;
-        }
-        idx += 1;
-    }
-    (body, idx)
-}
-
-fn count_braces_outside_literals(line: &str) -> (i32, i32) {
-    let mut opens = 0;
-    let mut closes = 0;
-    let mut chars = line.chars().peekable();
-    let mut in_str = false;
-    while let Some(c) = chars.next() {
-        if in_str {
-            match c {
-                '\\' => {
-                    chars.next();
-                }
-                '"' => in_str = false,
-                _ => {}
-            }
-            continue;
-        }
-        match c {
-            '"' => in_str = true,
-            '/' if chars.peek() == Some(&'/') => break,
-            '\'' => {
-                let mut look = chars.clone();
-                let first = look.next();
-                let second = look.next();
-                if first == Some('\\') {
-                    chars.next();
-                    chars.next();
-                    if chars.peek() == Some(&'\'') {
-                        chars.next();
-                    }
-                } else if second == Some('\'') {
-                    chars.next();
-                    chars.next();
-                }
-            }
-            '{' => opens += 1,
-            '}' => closes += 1,
-            _ => {}
-        }
-    }
-    (opens, closes)
-}
-
-fn strip_line_comments(body: &str) -> String {
-    let bytes = body.as_bytes();
-    let mut out = String::with_capacity(body.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
-            }
-            continue;
-        }
-        if bytes[i] == b'r'
-            && (i == 0
-                || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_')
-                || (bytes[i - 1] == b'b'
-                    && (i == 1 || !(bytes[i - 2].is_ascii_alphanumeric() || bytes[i - 2] == b'_'))))
-        {
-            let mut j = i + 1;
-            while j < bytes.len() && bytes[j] == b'#' {
-                j += 1;
-            }
-            if bytes.get(j) == Some(&b'"') {
-                let hashes = j - (i + 1);
-                i = j + 1;
-                while i < bytes.len() {
-                    if bytes[i] == b'"'
-                        && i + 1 + hashes <= bytes.len()
-                        && bytes[i + 1..i + 1 + hashes].iter().all(|&b| b == b'#')
-                    {
-                        i += 1 + hashes;
-                        break;
-                    }
-                    i += 1;
-                }
-                out.push_str("\"\"");
-                continue;
-            }
-        }
-        if bytes[i] == b'"' {
-            i += 1;
-            while i < bytes.len() {
-                if bytes[i] == b'\\' {
-                    i += 2;
-                } else if bytes[i] == b'"' {
-                    i += 1;
-                    break;
-                } else {
-                    i += 1;
-                }
-            }
-            out.push_str("\"\"");
-            continue;
-        }
-        let ch = body[i..].chars().next().expect("valid utf-8 boundary");
-        out.push(ch);
-        i += ch.len_utf8();
-    }
     out
 }
 
@@ -417,6 +129,8 @@ fn body_uses_timing(body: &str) -> bool {
         || code.contains("CpuStopwatch::start(")
         || code.contains("measure_interleaved_ratio(")
         || code.contains("measure_step_cost_ratio(")
+        || code.contains("check_ratio_budget(")
+        || code.contains("check_step_cost_ratio(")
         || code.contains("FramePacingStats::record(")
         || code.contains("frame_costs(")
 }

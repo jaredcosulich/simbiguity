@@ -1,5 +1,6 @@
-//! Dynamic Cargo package discovery and CLI output formatting for
-//! `#[ignore = "realtime_budget"]` timing tests.
+//! Dynamic Cargo package discovery and CLI output formatting for serial
+//! `#[ignore = "realtime_budget"]` and `#[ignore = "same_run_ratio"]` timing
+//! tests.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,7 +8,8 @@ use std::path::{Path, PathBuf};
 use crate::timing_budget::{scan_workspace_timing_tests, ScannedTimingTest};
 
 /// Binary name inside `repo-rules` that prints `-p <crate> ...` for every
-/// workspace crate holding at least one `#[ignore = "realtime_budget"]` test.
+/// workspace crate holding at least one `#[ignore = "realtime_budget"]` or
+/// `#[ignore = "same_run_ratio"]` test.
 pub const REALTIME_CRATES_BIN: &str = "realtime-budget-crates";
 
 /// Extracts `name = "..."` from the `[package]` table of a `Cargo.toml` file.
@@ -76,13 +78,14 @@ pub fn crate_name_for_source_path(root: &Path, rel_path: &str) -> Result<String,
 }
 
 /// Returns the sorted, deduplicated Cargo package names that contain at least
-/// one `#[ignore = "realtime_budget"]` test in `scanned`.
+/// one `#[ignore = "realtime_budget"]` or `#[ignore = "same_run_ratio"]` test
+/// in `scanned`.
 pub fn realtime_budget_crates_from_scanned(
     root: &Path,
     scanned: &[ScannedTimingTest],
 ) -> Result<Vec<String>, String> {
     let mut crates = Vec::new();
-    for test in scanned.iter().filter(|t| t.ignored_realtime_budget) {
+    for test in scanned.iter().filter(|t| t.runs_in_serial_budget_runner()) {
         let name = crate_name_for_source_path(root, &test.file)?;
         if !crates.contains(&name) {
             crates.push(name);
@@ -93,7 +96,8 @@ pub fn realtime_budget_crates_from_scanned(
 }
 
 /// Scans the workspace under `root` and returns the sorted, deduplicated Cargo
-/// package names holding `#[ignore = "realtime_budget"]` tests.
+/// package names holding `#[ignore = "realtime_budget"]` or
+/// `#[ignore = "same_run_ratio"]` tests.
 pub fn realtime_budget_crates(root: &Path) -> Result<Vec<String>, String> {
     let scanned = scan_workspace_timing_tests(root)?;
     realtime_budget_crates_from_scanned(root, &scanned)

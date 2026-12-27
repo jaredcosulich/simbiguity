@@ -743,6 +743,7 @@ fn building_row_deterministic_snapshot() {
 /// valley town (`BuildingRow::step_with_events`) against a fixed reference loop
 /// (`<= 1.5x`).
 #[test]
+#[ignore = "same_run_ratio"]
 fn building_row_100_step() {
     let model = WaveModel::CRUSTAL_DEFAULT;
     let ev = QuakeEvent {

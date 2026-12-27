@@ -278,6 +278,7 @@ fn landscape_deterministic() {
 /// 1 step measures ~1.6× of `throughput_reference_work_loop(5_000_000)`,
 /// capped at 4.0× for cross-architecture and parallel-load headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn erode_512_by_1000_steps_time() {
     let mut sim = LandscapeSim::preset(LandscapePreset::Plateau, 512, 42).unwrap();
     // Warm up one step so initial noise micro-pits drain into the valley network.

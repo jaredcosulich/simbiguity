@@ -1,5 +1,6 @@
 //! Dynamic crate discovery and CI/editor gate verification for serial
-//! `#[ignore = "realtime_budget"]` timing tests.
+//! `#[ignore = "realtime_budget"]` and `#[ignore = "same_run_ratio"]` timing
+//! tests.
 //!
 //! Discovers owning Cargo packages from [`crate::timing_budget::scan_workspace_timing_tests`]
 //! and checks that `.github/workflows/ci.yml`, `scripts/check-all.sh`, and
@@ -171,10 +172,11 @@ pub fn editor_runner_covers_realtime_test(
     })
 }
 
-/// Returns a human-readable list of every `#[ignore = "realtime_budget"]` test
-/// in `scanned` that is NOT covered serially by all three gates:
-/// `.github/workflows/ci.yml`, `scripts/check-all.sh` (after parallel tests),
-/// and `.codeyam/editor.json` `testRunners`.
+/// Returns a human-readable list of every `#[ignore = "realtime_budget"]` or
+/// `#[ignore = "same_run_ratio"]` test in `scanned` that is NOT covered
+/// serially by all three gates: `.github/workflows/ci.yml`,
+/// `scripts/check-all.sh` (after parallel tests), and `.codeyam/editor.json`
+/// `testRunners`.
 pub fn find_uncovered_realtime_budget_tests(
     root: &Path,
     scanned: &[ScannedTimingTest],
@@ -184,7 +186,7 @@ pub fn find_uncovered_realtime_budget_tests(
 ) -> Result<Vec<String>, String> {
     let mut uncovered = Vec::new();
 
-    for test in scanned.iter().filter(|t| t.ignored_realtime_budget) {
+    for test in scanned.iter().filter(|t| t.runs_in_serial_budget_runner()) {
         let crate_name = crate_name_for_source_path(root, &test.file)?;
         let mut missing_gates = Vec::new();
         if !ci_covers_realtime_crate(root, ci_yaml, &crate_name)? {
@@ -211,11 +213,14 @@ pub fn find_uncovered_realtime_budget_tests(
 
 /// Loads `.github/workflows/ci.yml`, `scripts/check-all.sh`, and
 /// `.codeyam/editor.json` under `root`, scans the workspace for
-/// `#[ignore = "realtime_budget"]` tests, and returns `(realtime_test_count,
-/// uncovered_descriptions)`.
+/// `#[ignore = "realtime_budget"]` and `#[ignore = "same_run_ratio"]` tests,
+/// and returns `(serial_timing_test_count, uncovered_descriptions)`.
 pub fn audit_workspace_realtime_budget_gates(root: &Path) -> Result<(usize, Vec<String>), String> {
     let scanned = scan_workspace_timing_tests(root)?;
-    let realtime_count = scanned.iter().filter(|t| t.ignored_realtime_budget).count();
+    let realtime_count = scanned
+        .iter()
+        .filter(|t| t.runs_in_serial_budget_runner())
+        .count();
     let (ci_yaml, check_all_src, editor_json) = load_workspace_gate_sources(root)?;
     let uncovered = find_uncovered_realtime_budget_tests(
         root,

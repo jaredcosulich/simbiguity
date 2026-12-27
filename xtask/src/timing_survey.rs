@@ -48,7 +48,7 @@ fn same_run_ratio_entries(inventory: &[InventoryEntry]) -> Vec<&InventoryEntry> 
 }
 
 /// Builds the `cargo test` argument list for running all `SameRunRatio` tests
-/// in parallel with `--nocapture` under the workspace's default test profile.
+/// serially with `--ignored --nocapture` under the workspace's default test profile.
 fn build_cargo_test_args(entries: &[&InventoryEntry]) -> Vec<String> {
     if entries.is_empty() {
         return Vec::new();
@@ -65,6 +65,7 @@ fn build_cargo_test_args(entries: &[&InventoryEntry]) -> Vec<String> {
         args.push(pkg);
     }
     args.push("--".to_string());
+    args.push("--ignored".to_string());
     for test in tests {
         args.push(test.to_string());
     }
@@ -357,6 +358,7 @@ mod tests {
                 "-p",
                 "simbiguity-render",
                 "--",
+                "--ignored",
                 "t_core",
                 "t_frame",
                 "t_pipe",

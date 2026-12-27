@@ -74,6 +74,8 @@ pub mod static_checks;
 mod static_checks_budget;
 pub mod test_descriptions;
 pub mod timing_budget;
+mod timing_budget_policy;
+mod timing_budget_scan;
 pub mod timing_inventory;
 pub mod validation_store;
 mod validation_store_check;

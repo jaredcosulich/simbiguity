@@ -198,6 +198,7 @@ fn patterns_deterministic() {
 /// parallel test contention lands evenly on both sides.
 /// Measured x86_64 baseline: ~1.46× (`MAX_RATIO = 3.0`, ~2.1× headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn pattern_256x256_step() {
     let model = presets::mitosis_model();
     let domain = Domain::plane(256, 256, 1.0).expect("256x256 plane");
@@ -243,6 +244,7 @@ fn pattern_256x256_step() {
 /// pattern at least 3× faster than explicit CFL-limited substeps while
 /// matching the explicit trajectory at matched accuracy.
 #[test]
+#[ignore = "same_run_ratio"]
 fn morphogenesis_step_speedup_implicit() {
     // Stiff Schnakenberg regime on a fine 64x64 grid (dx = 0.5, d_v = 20):
     // explicit CFL bound is 0.42 / (20 * (4 + 4)) = 0.002625, forcing ~20

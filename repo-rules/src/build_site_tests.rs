@@ -39,6 +39,7 @@ impl BuildSiteWorkspace {
             "build-site.sh",
             "build-site-cache.py",
             "check-budgets.sh",
+            "check-budget-allowances.sh",
             "check-release-baseline.awk",
         ] {
             let src = repo_root().join("scripts").join(name);
@@ -530,6 +531,7 @@ fn real_build_site_exclusions_preserve_all_wasm_dependencies() {
         "scripts/build-site.sh",
         "scripts/build-site-cache.py",
         "scripts/check-budgets.sh",
+        "scripts/check-budget-allowances.sh",
         "scripts/check-release-baseline.awk",
     ] {
         assert_eq!(

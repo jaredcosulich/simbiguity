@@ -24,6 +24,7 @@ GLOBAL_INPUT_FILES = (
 
 BUDGET_SCRIPT_FILES = (
     "scripts/check-budgets.sh",
+    "scripts/check-budget-allowances.sh",
     "scripts/check-release-baseline.awk",
 )
 

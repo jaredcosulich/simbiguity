@@ -104,6 +104,7 @@ mod realism_render;
 mod realism_tests;
 mod realism_twinkle;
 mod release;
+mod release_checks;
 mod release_tests;
 mod report;
 mod report_json;

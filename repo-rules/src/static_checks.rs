@@ -22,6 +22,7 @@ pub const REQUIRED_BUILD_SITE_INPUTS: &[&str] = &[
     "scripts/build-site-mt.sh",
     "scripts/build-site-cache.py",
     "scripts/check-budgets.sh",
+    "scripts/check-budget-allowances.sh",
     "scripts/check-release-baseline.awk",
     "site/pkg-budget/**",
     "site/pkg-baseline.txt",

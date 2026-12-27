@@ -3816,13 +3816,18 @@
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
         "repo-rules/src/ci_workflow.rs::CiWorkflow::jobs",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
+        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
+        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
         "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob::env_keys",
+        "repo-rules/src/ci_workflow.rs::CiJob::fail_fast",
         "repo-rules/src/ci_workflow.rs::CiJob::id",
+        "repo-rules/src/ci_workflow.rs::CiJob::matrix_shards",
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
         "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
@@ -3871,7 +3876,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
       ],
       "imports": [],
       "name": "CiJob::needs"
@@ -3889,7 +3894,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
       ],
       "imports": [],
       "name": "CiJob::runs_on"
@@ -3944,12 +3949,17 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
+        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line",
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list"
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy"
       ],
       "name": "JobParseState"
     },
@@ -3978,7 +3988,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
       ],
       "imports": [],
       "name": "JobParseState::in_needs_list"
@@ -4045,6 +4055,7 @@
     "repo-rules/src/ci_workflow.rs::__file_root__": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
+        "repo-rules/src/ci_workflow_shard_tests.rs::__file_root__",
         "repo-rules/src/ci_workflow_tests.rs::__file_root__"
       ],
       "imports": [
@@ -4089,7 +4100,11 @@
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy",
+        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
       "name": "consume_indented_job_block",
@@ -4169,6 +4184,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
+        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
         "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
       ],
       "imports": [
@@ -4228,17 +4244,14 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob",
-        "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
-        "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
         "repo-rules/src/ci_workflow.rs::CiJob::step_names",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
         "repo-rules/src/ci_workflow.rs::collect_yaml_block_commands",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
         "repo-rules/src/ci_workflow.rs::is_yaml_block_scalar",
-        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
@@ -4279,7 +4292,9 @@
     "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
+        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
@@ -4318,8 +4333,10 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
+        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_concurrency_line",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
+        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list"
       ],
       "imports": [
@@ -4334,7 +4351,8 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
-        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
+        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar",
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
       ],
       "imports": [],
       "name": "strip_matching_quotes",
@@ -4349,8 +4367,8 @@
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::__file_root__",
-        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene",
-        "repo-rules/src/ci_workflow_audit.rs::check_stage_and_package_jobs"
+        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
+        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
       ],
       "imports": [],
       "name": "CHROMIUM_SETUP_STEP_NAME"
@@ -4409,8 +4427,8 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
-        "repo-rules/src/ci_workflow_audit.rs::CHROMIUM_SETUP_STEP_NAME",
-        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS"
+        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS",
+        "repo-rules/src/ci_workflow_audit.rs::check_browser_job"
       ],
       "name": "check_stage_and_package_jobs",
       "namedMethods": [
@@ -4479,8 +4497,8 @@
         "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues"
       ],
       "imports": [
-        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches",
-        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
+        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
+        "repo-rules/src/ci_workflow.rs::strip_matching_quotes"
       ],
       "name": "extract_ci_on_branch_triggers",
       "namedMethods": [
@@ -8091,6 +8109,7 @@
         "repo-rules/src/capabilities_tests.rs::every_crate_manifest_in_the_repo_parses",
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
+        "repo-rules/src/ci_workflow_shard_tests.rs::real_ci_browser_job_declares_four_way_shard_matrix",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
         "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates",
         "repo-rules/src/ci_workflow_tests.rs::gpu_gallery_job_passes_ci_layout_rules",
@@ -8126,6 +8145,8 @@
         "repo-rules/src/render_budget_gate_tests.rs::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/render_budget_gate_tests.rs::render_dependent_wasm_crates_filters_workspace_manifests",
+        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
+        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
         "repo-rules/src/shell_script_tests.rs::build_scripts_never_pipe_into_grep_q",
         "repo-rules/src/shell_script_tests.rs::check_all_stages_and_browser_tests_partition_site_tests",
         "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
@@ -17222,7 +17243,13 @@
       "importedBy": [
         "repo-rules/src/shell_script_tests.rs::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "repo-rules/src/shell_script_shards.rs::BrowserTestShardEntry",
+        "repo-rules/src/shell_script_shards.rs::count_browser_test_files_without_shard",
+        "repo-rules/src/shell_script_shards.rs::extract_browser_test_shards",
+        "repo-rules/src/shell_script_shards.rs::extract_browser_tests_list",
+        "repo-rules/src/shell_script_shards.rs::find_browser_shard_issues"
+      ],
       "name": "__file_root__"
     },
     "repo-rules/src/shell_script.rs::advance_case_arm": {
@@ -18237,6 +18264,7 @@
         "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
+        "repo-rules/src/ci_workflow_shard_tests.rs::matrixed_browser_job_passes_layout_and_requires_browser_shard_env",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
         "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
@@ -18256,6 +18284,7 @@
         "repo-rules/src/reference_convergence_gate_tests.rs::convergence_gate_checks_pinpoint_missing_gates_and_pass_when_all_three_cover",
         "repo-rules/src/reference_convergence_gate_tests.rs::reference_convergence_runs_in_ci_and_editor",
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
+        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
         "repo-rules/src/shell_script_tests.rs::command_or_script_matches_follows_stages_and_bounds_cycles",
         "repo-rules/src/static_checks.rs::__file_root__",
         "repo-rules/src/static_checks_budget.rs::check_over_budget_refusal",
@@ -22513,11 +22542,22 @@
         "repo-rules/src/wasm_budget_tests.rs::__file_root__"
       ],
       "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line",
         "repo-rules/src/wasm_budget_files.rs::default_budget_path",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
         "repo-rules/src/wasm_budget_files.rs::load_budget_source",
         "repo-rules/src/wasm_budget_files.rs::migrate_budget_file",
-        "repo-rules/src/wasm_budget_files.rs::split_budget_file"
+        "repo-rules/src/wasm_budget_files.rs::split_budget_file",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
+        "repo-rules/src/wasm_budget_history.rs::count_live_binary_checks_in_fn",
+        "repo-rules/src/wasm_budget_history.rs::extract_recorded_measured_bytes"
       ],
       "name": "__file_root__"
     },
@@ -22572,7 +22612,8 @@
     "repo-rules/src/wasm_budget.rs::has_excess_headroom": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::check_ratchet"
+        "repo-rules/src/wasm_budget.rs::check_ratchet",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
       ],
       "imports": [],
       "name": "has_excess_headroom",
@@ -22711,12 +22752,392 @@
     "repo-rules/src/wasm_budget.rs::tightened_budget": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::check_ratchet"
+        "repo-rules/src/wasm_budget.rs::check_ratchet",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
       ],
       "imports": [],
       "name": "tightened_budget",
       "namedMethods": [
         "div_ceil"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_allowance_paths",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content",
+        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::slug"
+      ],
+      "name": "BudgetAllowance"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_budget_entry_line",
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances"
+      ],
+      "imports": [],
+      "name": "BudgetAllowance::artifact"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_delta_bytes"
+      ],
+      "imports": [],
+      "name": "BudgetAllowance::bytes"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::format_allowance_paths",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_delta_bytes"
+      ],
+      "imports": [],
+      "name": "BudgetAllowance::path"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_delta_bytes"
+      ],
+      "imports": [],
+      "name": "BudgetAllowance::reason"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::slug": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances"
+      ],
+      "imports": [],
+      "name": "BudgetAllowance::slug"
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::allowance_sum": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes"
+      ],
+      "name": "allowance_sum",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "saturating_add"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances"
+      ],
+      "name": "apply_allowances_to_entries",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "get",
+        "insert",
+        "is_empty",
+        "new",
+        "saturating_add"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_source"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::slug",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_budget_entry_line",
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances"
+      ],
+      "name": "apply_allowances_to_source",
+      "namedMethods": [
+        "bytes",
+        "get",
+        "insert",
+        "is_empty",
+        "len",
+        "lines",
+        "new",
+        "push",
+        "push_str",
+        "reason",
+        "saturating_add",
+        "slug",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::format_allowance_paths": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path"
+      ],
+      "name": "format_allowance_paths",
+      "namedMethods": [
+        "collect",
+        "display",
+        "iter",
+        "join",
+        "map",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::slug"
+      ],
+      "name": "format_dry_run_allowances",
+      "namedMethods": [
+        "bytes",
+        "join",
+        "len",
+        "map",
+        "push",
+        "reason",
+        "slug",
+        "sum",
+        "values"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::load_allowances": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_source",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances"
+      ],
+      "name": "load_allowances",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "exists",
+        "file_name",
+        "filter",
+        "filter_map",
+        "insert",
+        "is_dir",
+        "is_empty",
+        "join",
+        "map",
+        "map_err",
+        "new",
+        "ok",
+        "path",
+        "read_dir",
+        "sort",
+        "to_str",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::slug",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line"
+      ],
+      "name": "load_artifact_allowances",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "extension",
+        "file_stem",
+        "filter",
+        "filter_map",
+        "is_file",
+        "len",
+        "map",
+        "map_err",
+        "ok",
+        "path",
+        "push",
+        "read_dir",
+        "read_to_string",
+        "sort",
+        "to_str",
+        "to_string",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_allowances.rs::load_artifact_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_delta_bytes"
+      ],
+      "name": "parse_allowance_line",
+      "namedMethods": [
+        "display",
+        "filter",
+        "is_empty",
+        "is_some",
+        "is_whitespace",
+        "lines",
+        "map",
+        "next",
+        "split_once",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::parse_budget_entry_line": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact"
+      ],
+      "name": "parse_budget_entry_line",
+      "namedMethods": [
+        "is_empty",
+        "is_some",
+        "next",
+        "ok",
+        "parse",
+        "split_whitespace",
+        "starts_with",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::parse_delta_bytes": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::bytes",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::path",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::reason"
+      ],
+      "name": "parse_delta_bytes",
+      "namedMethods": [
+        "all",
+        "bytes",
+        "display",
+        "is_ascii_digit",
+        "is_empty",
+        "map_err",
+        "parse",
+        "strip_prefix"
+      ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances": {
+      "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance::artifact",
+        "repo-rules/src/wasm_budget_allowances.rs::format_allowance_paths"
+      ],
+      "name": "validate_matched_allowances",
+      "namedMethods": [
+        "contains"
       ]
     },
     "repo-rules/src/wasm_budget_files.rs::bundle_stem_for_artifact": {
@@ -22738,6 +23159,7 @@
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
         "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
         "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
         "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
@@ -22752,7 +23174,8 @@
       "filePath": "repo-rules/src/wasm_budget_files.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
-        "repo-rules/src/wasm_budget_files.rs::load_budget_source"
+        "repo-rules/src/wasm_budget_files.rs::load_budget_source",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
       ],
       "imports": [],
       "name": "list_budget_files",
@@ -22786,6 +23209,8 @@
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::parse_budget_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
         "repo-rules/src/wasm_budget_files.rs::list_budget_files"
       ],
       "name": "load_budget_entries",
@@ -22805,6 +23230,8 @@
         "repo-rules/src/wasm_budget.rs::__file_root__"
       ],
       "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
         "repo-rules/src/wasm_budget_files.rs::list_budget_files"
       ],
       "name": "load_budget_source",
@@ -22878,11 +23305,263 @@
         "with_capacity"
       ]
     },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::artifact",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::base_budget",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::effective_budget",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::final_budget"
+      ],
+      "name": "FoldedAllowanceSummary"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet",
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content",
+        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance"
+      ],
+      "name": "FoldedAllowanceSummary::allowances"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::artifact": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [],
+      "name": "FoldedAllowanceSummary::artifact"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::base_budget": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [],
+      "name": "FoldedAllowanceSummary::base_budget"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::effective_budget": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [],
+      "name": "FoldedAllowanceSummary::effective_budget"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::final_budget": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [],
+      "name": "FoldedAllowanceSummary::final_budget"
+    },
+    "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::has_excess_headroom",
+        "repo-rules/src/wasm_budget.rs::tightened_budget",
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::format_allowance_paths",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::artifact"
+      ],
+      "name": "apply_release_ratchet",
+      "namedMethods": [
+        "display",
+        "is_file",
+        "join",
+        "len",
+        "map_err",
+        "metadata"
+      ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs::fold_allowances": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
+        "repo-rules/src/wasm_budget_allowances.rs::validate_matched_allowances",
+        "repo-rules/src/wasm_budget_files.rs::default_budget_path",
+        "repo-rules/src/wasm_budget_files.rs::list_budget_files",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content",
+        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files",
+        "repo-rules/src/wasm_budget_fold.rs::write_folded_bundles"
+      ],
+      "name": "fold_allowances",
+      "namedMethods": [
+        "clone",
+        "display",
+        "extend",
+        "is_dir",
+        "is_empty",
+        "map_err",
+        "new",
+        "push",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs::fold_bundle_content": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
+        "repo-rules/src/wasm_budget_allowances.rs::parse_budget_entry_line",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::artifact",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::base_budget",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::effective_budget",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::final_budget",
+        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
+      ],
+      "name": "fold_bundle_content",
+      "namedMethods": [
+        "bytes",
+        "clone",
+        "get",
+        "insert",
+        "len",
+        "lines",
+        "new",
+        "push",
+        "push_str",
+        "reason",
+        "saturating_add",
+        "slug",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs::remove_dir_if_empty": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files"
+      ],
+      "imports": [],
+      "name": "remove_dir_if_empty",
+      "namedMethods": [
+        "is_none",
+        "next",
+        "read_dir",
+        "remove_dir"
+      ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs::remove_folded_allowance_files": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
+        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary::allowances",
+        "repo-rules/src/wasm_budget_fold.rs::remove_dir_if_empty"
+      ],
+      "name": "remove_folded_allowance_files",
+      "namedMethods": [
+        "and_then",
+        "display",
+        "first",
+        "join",
+        "map_err",
+        "parent",
+        "path",
+        "remove_file",
+        "values"
+      ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs::write_folded_bundles": {
+      "filePath": "repo-rules/src/wasm_budget_fold.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+      ],
+      "imports": [],
+      "name": "write_folded_bundles",
+      "namedMethods": [
+        "display",
+        "map_err",
+        "write"
+      ]
+    },
+    "repo-rules/src/wasm_budget_history.rs::count_live_binary_checks_in_fn": {
+      "filePath": "repo-rules/src/wasm_budget_history.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "count_live_binary_checks_in_fn",
+      "namedMethods": [
+        "char_indices",
+        "contains",
+        "count",
+        "filter",
+        "find",
+        "len",
+        "lines",
+        "map",
+        "saturating_sub",
+        "starts_with",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_budget_history.rs::extract_recorded_measured_bytes": {
+      "filePath": "repo-rules/src/wasm_budget_history.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "extract_recorded_measured_bytes",
+      "namedMethods": [
+        "bytes",
+        "contains",
+        "count",
+        "find",
+        "is_ascii_digit",
+        "len",
+        "lines",
+        "map_err",
+        "parse",
+        "starts_with",
+        "take_while",
+        "trim",
+        "trim_start"
+      ]
+    },
     "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID": {
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
-        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
+        "repo-rules/src/wasm_budget_tests.rs::fold_allowances_rewrites_ratchets_and_preserves_disk_on_failure",
+        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
@@ -22938,7 +23617,8 @@
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::drop",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
-        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering"
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
+        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs"
       ],
       "imports": [],
       "name": "ScriptFixture::dir"
@@ -22962,8 +23642,10 @@
         "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
         "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
         "repo-rules/src/wasm_budget_tests.rs::check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum",
+        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs",
         "repo-rules/src/wasm_budget_tests.rs::parse_release_baseline_handles_approvals_and_rejects_errors",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
         "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
@@ -22995,6 +23677,7 @@
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
         "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
         "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
@@ -23024,6 +23707,36 @@
         "repo-rules/src/wasm_budget.rs::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run"
+      ],
+      "name": "allowances_sum_into_the_effective_budget",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "get",
+        "id",
+        "is_err",
+        "is_ok",
+        "join",
+        "len",
+        "new",
+        "process",
+        "remove_dir_all",
+        "temp_dir",
+        "to_string",
+        "unwrap",
+        "unwrap_err",
+        "write"
+      ]
     },
     "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering": {
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
@@ -23079,6 +23792,38 @@
         "stdout"
       ]
     },
+    "repo-rules/src/wasm_budget_tests.rs::fold_allowances_rewrites_ratchets_and_preserves_disk_on_failure": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID"
+      ],
+      "name": "fold_allowances_rewrites_ratchets_and_preserves_disk_on_failure",
+      "namedMethods": [
+        "allowances",
+        "artifact",
+        "base_budget",
+        "contains",
+        "create_dir_all",
+        "effective_budget",
+        "exists",
+        "expect",
+        "fetch_add",
+        "final_budget",
+        "id",
+        "is_empty",
+        "is_file",
+        "join",
+        "len",
+        "process",
+        "read_to_string",
+        "remove_dir_all",
+        "temp_dir",
+        "unwrap",
+        "unwrap_err",
+        "write"
+      ]
+    },
     "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals": {
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
       "importedBy": [],
@@ -23100,6 +23845,36 @@
         "read_to_string",
         "sum",
         "values"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "name": "parse_and_apply_allowances_reject_malformed_and_orphan_inputs",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "display",
+        "expect",
+        "expect_err",
+        "fetch_add",
+        "id",
+        "is_empty",
+        "join",
+        "new",
+        "process",
+        "remove_dir_all",
+        "remove_file",
+        "temp_dir",
+        "to_string",
+        "unwrap",
+        "unwrap_err",
+        "write"
       ]
     },
     "repo-rules/src/wasm_budget_tests.rs::parse_release_baseline_handles_approvals_and_rejects_errors": {
@@ -24673,6 +25448,7 @@
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "importedBy": [
@@ -24680,10 +25456,14 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
@@ -24695,9 +25475,11 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "testGatedModules": [
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ]
     },
@@ -24721,6 +25503,8 @@
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs"
@@ -24728,9 +25512,11 @@
     },
     "repo-rules/src/ci_workflow_shard_tests.rs": {
       "declaredBy": [
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs"
       ],
       "imports": [
@@ -25258,6 +26044,7 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
@@ -25270,7 +26057,10 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_profile.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
@@ -25289,6 +26079,7 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/demo_preloads_tests.rs",
         "repo-rules/src/determinism_tests.rs",
@@ -25318,6 +26109,7 @@
         "repo-rules/src/render_budget_gate_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
@@ -25395,6 +26187,7 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
@@ -25407,7 +26200,10 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_profile.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
@@ -25541,8 +26337,19 @@
       "imports": [
         "repo-rules/src/lib.rs",
         "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_files.rs"
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs"
       ]
     },
     "repo-rules/src/public_api.rs": {
@@ -25786,6 +26593,12 @@
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs"
@@ -25962,6 +26775,7 @@
         "repo-rules/src/readme_crates.rs",
         "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs"
       ],
       "imports": []
@@ -26416,6 +27230,11 @@
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
+        "repo-rules/src/shell_script_shards.rs",
+        "repo-rules/src/shell_script_shards.rs",
+        "repo-rules/src/shell_script_shards.rs",
+        "repo-rules/src/shell_script_shards.rs",
+        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/shell_script_tests.rs"
       ],
       "namedMethods": [
@@ -26423,21 +27242,14 @@
         "collect",
         "contains",
         "enumerate",
-        "filter",
-        "flat_map",
-        "is_empty",
         "join",
         "lines",
-        "map",
         "new",
         "push",
         "replace",
         "split",
-        "split_once",
         "split_whitespace",
         "starts_with",
-        "to_string",
-        "trim",
         "trim_start"
       ],
       "testGatedModules": [
@@ -26453,6 +27265,11 @@
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
@@ -26558,6 +27375,7 @@
       ],
       "importedBy": [
         "repo-rules/src/build_site_tests.rs",
+        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
@@ -26566,6 +27384,7 @@
         "repo-rules/src/reference_convergence_gate_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
+        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
@@ -26933,22 +27752,62 @@
         "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_budget_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_history.rs",
+        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_budget_tests.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/wasm_budget_tests.rs"
       ]
+    },
+    "repo-rules/src/wasm_budget_allowances.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs"
+      ],
+      "imports": []
     },
     "repo-rules/src/wasm_budget_files.rs": {
       "declaredBy": [
@@ -26967,12 +27826,59 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
+        "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
-        "repo-rules/src/wasm_budget.rs"
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs"
       ]
+    },
+    "repo-rules/src/wasm_budget_fold.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_allowances.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_files.rs"
+      ]
+    },
+    "repo-rules/src/wasm_budget_history.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs"
+      ],
+      "imports": []
     },
     "repo-rules/src/wasm_budget_tests.rs": {
       "declaredBy": [

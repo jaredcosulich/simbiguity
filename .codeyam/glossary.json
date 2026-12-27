@@ -4828,6 +4828,16 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Sums per-feature byte allowances for a WASM artifact using saturating arithmetic.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "allowance_sum",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "GGX roughness parameter alpha = roughness squared, clamped so a mirror stays finite.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "alpha",
@@ -6036,6 +6046,26 @@
     "testFile": "crates/simbiguity-texture/src/lib.rs"
   },
   {
+    "description": "Adds loaded per-feature allowances onto base (artifact, bytes) budget entries and rejects orphan allowances targeting unknown artifacts.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "apply_allowances_to_entries",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Rewrites base budget lines in combined budget text to effective budgets (base plus allowances) and inserts # reason: lines for each counted allowance.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "apply_allowances_to_source",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Configures raking alpine sunlight, cool sky bounce fill, EV100 exposure, and physical PreethamSky IBL on the scene.",
     "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
     "name": "apply_alpine_lighting",
@@ -6706,6 +6736,16 @@
       "inverse"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Checks a built WASM artifact against its effective budget during release folding and applies the downward ratchet once on excess headroom.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "apply_release_ratchet",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "After solving, makes points that were closing faster than the restitution threshold separate at e times their approach speed (Newton restitution).",
@@ -19764,7 +19804,7 @@
   },
   {
     "description": "The body of CHANGELOG.md's section for a version; a missing or empty section is refused.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "changelog_section",
     "tags": [
       "public-api"
@@ -20415,7 +20455,7 @@
   },
   {
     "description": "Refuses a release while any public-API listing is out of date, naming every stale crate.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "check_listings_current",
     "tags": [
       "public-api"
@@ -20877,7 +20917,7 @@
   },
   {
     "description": "Verifies publish manifest rules and per-crate README freshness as part of xtask release.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "check_publish_ready",
     "tags": [
       "xtask",
@@ -20973,7 +21013,7 @@
   },
   {
     "description": "Refuses non-dry-run release execution on the primary branch with guidance to prepare the release on release-<version>, open a PR, merge, and tag.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "check_release_branch",
     "tags": [
       "xtask",
@@ -21105,7 +21145,7 @@
   },
   {
     "description": "Refuses a release when the working tree has uncommitted changes or the tag already exists.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "check_tree_ready",
     "tags": [
       "public-api"
@@ -21187,7 +21227,7 @@
   },
   {
     "description": "Refuses a release unless the workspace Cargo.toml carries that version.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "check_workspace_version",
     "tags": [
       "public-api"
@@ -28295,6 +28335,16 @@
       "compact"
     ],
     "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Counts non-comment lines inside a Rust function body that inspect live built WASM artifacts under site/pkg/ to ensure retired reduction tests leave zero hidden caps.",
+    "filePath": "repo-rules/src/wasm_budget_history.rs",
+    "name": "count_live_binary_checks_in_fn",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Counts mesh vertex, index, and surface payload bytes inside a SEC_MESHES wire section.",
@@ -41477,6 +41527,16 @@
     "testFile": "xtask/src/fit_material_fetch.rs"
   },
   {
+    "description": "Extracts the recorded measured byte count from a matching # reason: comment line in a per-bundle WASM budget file.",
+    "filePath": "repo-rules/src/wasm_budget_history.rs",
+    "name": "extract_recorded_measured_bytes",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Extracts the constant RHS of `const REF_ITERS: u32 = <val>;` from a test function body, if present.",
     "filePath": "xtask/src/timing_survey.rs",
     "name": "extract_ref_iters_const",
@@ -47611,6 +47671,26 @@
     "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
+    "description": "Folds pending per-feature allowances into per-bundle budget files with # reason: comments, ratchets once if built, and deletes the folded files atomically after validation.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "fold_allowances",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Rewrites one per-bundle budget file in memory to fold matching allowances and emit # reason: comments before writing to disk.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "fold_bundle_content",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Folds changelog.d/ fragments into a target version section in CHANGELOG.md and empties the Unreleased section.",
     "filePath": "repo-rules/src/changelog_render.rs",
     "name": "fold_release",
@@ -49276,6 +49356,16 @@
     "testFile": "site/demos/wind/controls.test.js"
   },
   {
+    "description": "Formats a comma-separated list of counted allowance file paths for budget failure diagnostics.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "format_allowance_paths",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Formats vertical/horizontal IES angle values concisely for ANSI/IES LM-63-2002 output without trailing noise.",
     "filePath": "crates/simbiguity-render/src/photometry_lm63.rs",
     "name": "format_angle_deg",
@@ -49337,6 +49427,16 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Formats the release --dry-run summary listing every pending WASM budget allowance that would be folded and deleted.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "format_dry_run_allowances",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Formats a demo.toml parse error prefixed with the demo slug and 1-based line number.",
@@ -51146,7 +51246,7 @@
   },
   {
     "description": "Runs git in the repo and returns stdout, or an error with git's stderr.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "git",
     "tags": [
       "public-api"
@@ -64174,6 +64274,16 @@
     "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
+    "description": "Loads and validates all per-feature allowance files under <budget_dir>/allowances/<wasm_file>/*.txt grouped deterministically by artifact.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "load_allowances",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Loads all demo manifests under a repository root and renders the expected site/demos/manifest.json path and contents.",
     "filePath": "repo-rules/src/readme_demos_manifest.rs",
     "name": "load_and_render_manifest",
@@ -64182,6 +64292,16 @@
       "manifest"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Loads and parses sorted *.txt allowance files from a single artifact's allowances directory.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "load_artifact_allowances",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Loads and parses artifact size budgets from a per-bundle directory or single file.",
@@ -75475,6 +75595,16 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Parses a single-line +<bytes> <reason> allowance file (ignoring blank lines and # comments) and rejects malformed syntax while naming the file path.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "parse_allowance_line",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Parses and validates an 'approve <target> <cap>' release-baseline exception entry, requiring a numeric cap and an attached reason.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "parse_approval_entry",
@@ -75522,7 +75652,7 @@
   },
   {
     "description": "The version to release and whether --dry-run was given, from the command's arguments.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "parse_args",
     "tags": [
       "public-api"
@@ -75605,6 +75735,16 @@
     "description": "Parses '<artifact> <bytes>' entries from site/pkg-budget.txt, skipping comments and blank lines while rejecting malformed or empty files.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "parse_budget_entries",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Recognizes a two-column <artifact> <bytes> budget line while ignoring comments, blank lines, and non-matching lines.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "parse_budget_entry_line",
     "tags": [
       "repo-rules",
       "wasm-budget"
@@ -75751,6 +75891,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Validates and parses a +<u64> allowance delta token, returning a path-attributed error on missing sign, non-digits, or overflow.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "parse_delta_bytes",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Parses browser-demo timing rows from a bench.json payload while skipping native rows.",
@@ -76576,7 +76726,7 @@
   },
   {
     "description": "Parses MAJOR.MINOR.PATCH into three numbers or says why the text is not a version.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "parse_semver",
     "tags": [
       "public-api"
@@ -82490,6 +82640,12 @@
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
+    "description": "Loads and validates any pending per-feature WASM budget allowances under `site/pkg-budget/allowances/`, also verifying that each target artifact exists in `site/pkg-budget/*.txt`.",
+    "filePath": "xtask/src/release.rs",
+    "name": "prepare_release_allowances",
+    "testFile": "xtask/src/release.rs"
+  },
+  {
     "description": "Loads changelog.d/ fragments, folds them into CHANGELOG.md for the target version, and extracts release notes.",
     "filePath": "xtask/src/release.rs",
     "name": "prepare_release_changelog",
@@ -82935,7 +83091,7 @@
   },
   {
     "description": "Reads the repository's primary branch name from .codeyam/editor.json audit.branchBaseRef, falling back to main when absent or unreadable.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "primary_branch",
     "tags": [
       "xtask",
@@ -87113,7 +87269,7 @@
   },
   {
     "description": "A file at the repo root as text, or an error naming the file.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "read",
     "tags": [
       "public-api"
@@ -90016,6 +90172,16 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Builds the release preparation commit message reflecting whether changelog fragments and/or WASM budget allowances were folded.",
+    "filePath": "xtask/src/release.rs",
+    "name": "release_commit_message",
+    "tags": [
+      "xtask",
+      "release"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
+  },
+  {
     "description": "Adds an elliptical fractured snow slab with subtle seeded variation and carves its crown scar out of basal snowpack.",
     "filePath": "crates/simbiguity-avalanche/src/field_ops.rs",
     "name": "release_slab_on_state",
@@ -90148,6 +90314,26 @@
       "puzzle"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs"
+  },
+  {
+    "description": "Removes an allowance directory when no entries remain after deleting folded allowance files.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "remove_dir_if_empty",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Deletes folded allowance files and prunes empty per-artifact and root allowance directories.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "remove_folded_allowance_files",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Applies {{name}}, {{Name}}, {{title}}, {{blurb}}, {{version}}, and {{keywords}} placeholder substitution to a scaffold template string.",
@@ -96440,6 +96626,16 @@
       "walk-demo",
       "input-latency"
     ]
+  },
+  {
+    "description": "Prints the release --dry-run summary including pending changelog fragments, WASM budget allowances, performance snapshot promotion, and release notes.",
+    "filePath": "xtask/src/release.rs",
+    "name": "report_dry_run",
+    "tags": [
+      "xtask",
+      "release"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Example: formats the drop-table report, each measurement beside the textbook answer it should match.",
@@ -118867,6 +119063,16 @@
     "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
+    "description": "Rejects any loaded allowance whose target WASM artifact was not matched in the base budget files, naming the orphan allowance paths.",
+    "filePath": "repo-rules/src/wasm_budget_allowances.rs",
+    "name": "validate_matched_allowances",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Checks that a scratch slice meets the minimum length required by a 2D or real-packed FFT.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "validate_min_len",
@@ -124962,7 +125168,7 @@
   },
   {
     "description": "The version in the manifest's [workspace.package] table.",
-    "filePath": "xtask/src/release.rs",
+    "filePath": "xtask/src/release_checks.rs",
     "name": "workspace_version",
     "tags": [
       "public-api"
@@ -126471,6 +126677,16 @@
       "readouts"
     ],
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Writes pre-validated folded per-bundle budget file contents back to disk.",
+    "filePath": "repo-rules/src/wasm_budget_fold.rs",
+    "name": "write_folded_bundles",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Serializes three-species Conservatory garden counts, extinction flags, and season status to readout JSON.",

@@ -59975,6 +59975,186 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-physics-view/src/hands/controls.rs:373"
+    },
+    {
+      "id": "plan-1-4c3b-effective-budgets-from-allowances",
+      "text": "1. Effective budgets from allowances",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:04:17.116069053+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "Implemented across wasm_budget_allowances.rs, wasm_budget_files.rs, scripts/check-budgets.sh, and scripts/check-budget-allowances.sh (files fell into different diff review shards).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/wasm_budget_files.rs:62",
+      "reviewReason": "load_budget_source, load_budget_entries, and load_pkg_budgets wire in allowances, but wasm_budget_allowances.rs, scripts/check-budgets.sh, and scripts/check-budget-allowances.sh are not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wasm_budget::tests::allowances_sum_into_the_effective_budget"
+        },
+        {
+          "kind": "test",
+          "value": "check_budgets_tests::tests::test_check_budgets_adds_parallel_allowances_and_reports_errors"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/wasm_budget_allowances.rs"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/wasm_budget_files.rs"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/check-budgets.sh"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/check-budget-allowances.sh"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-4c3b-retire-the-hidden-caps",
+      "text": "2. Retire the hidden caps",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:04:36.552110811+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "Retired all live-binary historical caps across repo-rules/src/pkg_budget_tests.rs, xtask/src/wasm_size_reduction.rs, and repo-rules/src/wasm_budget_history.rs (files fell into different diff review shards).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/pkg_budget_tests.rs:704",
+      "reviewReason": "pkg_budget_tests.rs replaces live-binary baseline checks with recorded-history checks, but xtask/src/wasm_size_reduction.rs and wasm_budget_history.rs are not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "pkg_budget_tests::tests::house_wasm_size_reduced"
+        },
+        {
+          "kind": "test",
+          "value": "wasm_size_reduction::house_wasm_size_reduced"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/pkg_budget_tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/wasm_budget_history.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/wasm_size_reduction.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-4c3b-fold-at-release",
+      "text": "3. Fold at release",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:03:26.100599206+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/release.rs:114)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/release.rs:117"
+    },
+    {
+      "id": "plan-4-4c3b-tests",
+      "text": "4. Tests",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:05:05.545274058+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "Implemented and verified tests across repo-rules/src/wasm_budget_tests.rs, repo-rules/src/check_budgets_tests.rs, and xtask/src/release_tests.rs (files fell into different diff review shards).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/wasm_budget_tests.rs:705",
+      "reviewReason": "wasm_budget_tests.rs and check_budgets_tests.rs cover summing, malformed rejection, effective-budget ratchet, base+allowance pass/fail, and fold_allowances, but xtask/src/release_tests.rs is not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wasm_budget::tests::allowances_sum_into_the_effective_budget"
+        },
+        {
+          "kind": "test",
+          "value": "check_budgets_tests::tests::test_check_budgets_adds_parallel_allowances_and_reports_errors"
+        },
+        {
+          "kind": "test",
+          "value": "release_tests::tests::release_folds_wasm_budget_allowances_and_commits_pkg_budget"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/wasm_budget_tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/check_budgets_tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/release_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-4c3b-allowances-sum-into-the",
+      "text": "Test `allowances_sum_into_the_effective_budget` pins 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:03:26.100599206+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/wasm_budget_tests.rs:739)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase",
+        "test": "allowances_sum_into_the_effective_budget"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/wasm_budget_tests.rs:738"
+    },
+    {
+      "id": "plan-value-4c3b-house-wasm-size-reduced",
+      "text": "Test `house_wasm_size_reduced` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T17:03:26.100599206+00:00",
+      "resolvedInFeature": "WASM size budgets take per-feature allowance files so parallel branches stop failing after rebase",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/pkg_budget_tests.rs:730)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "wasm-size-budgets-take-per-feature-allowance-files-so-parallel-branches-stop-failing-after-rebase",
+        "test": "house_wasm_size_reduced"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/pkg_budget_tests.rs:730"
     }
   ]
 }

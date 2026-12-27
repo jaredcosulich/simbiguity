@@ -694,3 +694,301 @@ simbiguity_beta_wasm.wasm 80000
 
     let _ = fs::remove_dir_all(&root);
 }
+
+/// Required acceptance test (`allowances_sum_into_the_effective_budget == 2`):
+/// two per-feature allowance files under
+/// `site/pkg-budget/allowances/<wasm>/<slug>.txt` both count toward the
+/// artifact's effective budget across `load_allowances`, `allowance_sum`,
+/// `apply_allowances_to_entries`, `apply_allowances_to_source`,
+/// `load_budget_entries`, `load_budget_source`, `format_dry_run_allowances`,
+/// and effective-budget `check_ratchet`.
+#[test]
+fn allowances_sum_into_the_effective_budget() {
+    let id = NEXT_DIR_ID.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "repo-rules-allowances-sum-{}-{id}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&root);
+
+    let budget_dir = root.join("site/pkg-budget");
+    let house_allow_dir = budget_dir.join("allowances/simbiguity_house_wasm.simd.wasm");
+    fs::create_dir_all(&house_allow_dir).unwrap();
+
+    fs::write(
+        budget_dir.join("simbiguity_house_wasm.txt"),
+        "# reason: scalar base\nsimbiguity_house_wasm.wasm 344000\n# reason: simd base\nsimbiguity_house_wasm.simd.wasm 358000\n",
+    )
+    .unwrap();
+    fs::write(
+        house_allow_dir.join("branch-a.txt"),
+        "# branch A growth\n+2000 add cabinet prop generator\n",
+    )
+    .unwrap();
+    fs::write(
+        house_allow_dir.join("branch-b.txt"),
+        "+3000 add skylight probe bounce\n",
+    )
+    .unwrap();
+
+    let loaded = load_allowances(&budget_dir).expect("valid allowances must load");
+    let house_allowances = loaded
+        .get("simbiguity_house_wasm.simd.wasm")
+        .expect("house SIMD allowances must exist");
+    let counted_allowances = house_allowances.len();
+    assert_eq!(counted_allowances, 2);
+    assert_eq!(allowance_sum(house_allowances), 5_000);
+
+    let base_entries = vec![
+        ("simbiguity_house_wasm.wasm".to_string(), 344_000),
+        ("simbiguity_house_wasm.simd.wasm".to_string(), 358_000),
+    ];
+    let effective_entries =
+        apply_allowances_to_entries(base_entries, &loaded).expect("entries with allowances");
+    assert_eq!(
+        effective_entries,
+        vec![
+            ("simbiguity_house_wasm.wasm".to_string(), 344_000),
+            ("simbiguity_house_wasm.simd.wasm".to_string(), 363_000),
+        ]
+    );
+
+    let from_dir =
+        load_budget_entries(&budget_dir).expect("load_budget_entries applies allowances");
+    assert_eq!(
+        from_dir,
+        vec![
+            ("simbiguity_house_wasm.wasm".to_string(), 344_000),
+            ("simbiguity_house_wasm.simd.wasm".to_string(), 363_000),
+        ]
+    );
+
+    let combined_src =
+        load_budget_source(&budget_dir).expect("load_budget_source applies allowances");
+    assert!(combined_src.contains("simbiguity_house_wasm.simd.wasm 363000"));
+    assert!(combined_src.contains("# reason: allowance (branch-a): +2000 B"));
+    assert!(combined_src.contains("# reason: allowance (branch-b): +3000 B"));
+
+    // Binary at base + 5000 fails base budget alone, but passes effective budget.
+    assert!(check_ratchet("simbiguity_house_wasm.simd.wasm", 363_000, 358_000).is_err());
+    assert!(check_ratchet("simbiguity_house_wasm.simd.wasm", 363_000, 363_000).is_ok());
+
+    // Ratchet against effective budget catches excess headroom (>4% over measured).
+    let ratchet_err =
+        check_ratchet("simbiguity_house_wasm.simd.wasm", 340_000, 363_000).unwrap_err();
+    assert!(ratchet_err.contains("excess headroom"));
+
+    // Dry-run summary lists both allowances; empty map returns None.
+    assert_eq!(format_dry_run_allowances(&BTreeMap::new()), None);
+    let dry_run = format_dry_run_allowances(&loaded).expect("non-empty dry-run summary");
+    assert!(dry_run.contains("2 WASM budget allowance(s)"));
+    assert!(dry_run.contains("branch-a"));
+    assert!(dry_run.contains("branch-b"));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// `parse_allowance_line`, `load_allowances`, `apply_allowances_to_entries`,
+/// and `apply_allowances_to_source` reject malformed allowance syntax,
+/// non-directory allowance stores, and orphan artifact allowances while always
+/// naming the offending file path.
+#[test]
+fn parse_and_apply_allowances_reject_malformed_and_orphan_inputs() {
+    let sample = Path::new("site/pkg-budget/allowances/foo.wasm/bad.txt");
+
+    assert_eq!(
+        parse_allowance_line("# header\n\n  +1234   add widget  \n", sample),
+        Ok((1_234, "add widget".to_string()))
+    );
+
+    for (case, content) in [
+        ("empty", ""),
+        ("comments-only", "# only comments\n   \n"),
+        ("two-lines", "+100 first\n+200 second\n"),
+        ("missing-plus", "100 missing sign\n"),
+        ("negative", "-100 negative delta\n"),
+        ("non-numeric", "+12kb units not allowed\n"),
+        ("overflow", "+999999999999999999999999999999 overflow\n"),
+        ("missing-reason", "+500\n"),
+        ("blank-reason", "+500    \n"),
+    ] {
+        let err = parse_allowance_line(content, sample)
+            .expect_err(&format!("case '{case}' must be rejected"));
+        assert!(
+            err.contains("site/pkg-budget/allowances/foo.wasm/bad.txt"),
+            "case '{case}' error must name path: {err}"
+        );
+    }
+
+    let id = NEXT_DIR_ID.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "repo-rules-allowances-err-{}-{id}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+
+    // Missing allowances directory yields empty map.
+    assert!(load_allowances(&root).unwrap().is_empty());
+
+    // Non-directory allowances path is rejected.
+    fs::write(root.join("allowances"), "not a dir").unwrap();
+    assert!(load_allowances(&root)
+        .unwrap_err()
+        .contains("is not a directory"));
+    fs::remove_file(root.join("allowances")).unwrap();
+
+    // Orphan allowance targeting unknown artifact is rejected by both entry and source appliers.
+    let orphan_dir = root.join("allowances/simbiguity_missing_wasm.wasm");
+    fs::create_dir_all(&orphan_dir).unwrap();
+    let orphan_file = orphan_dir.join("feat.txt");
+    fs::write(&orphan_file, "+1500 orphan feature\n").unwrap();
+    let loaded = load_allowances(&root).expect("syntactically valid orphan loads");
+
+    let entry_err = apply_allowances_to_entries(
+        vec![("simbiguity_house_wasm.wasm".to_string(), 344_000)],
+        &loaded,
+    )
+    .unwrap_err();
+    assert!(entry_err.contains("simbiguity_missing_wasm.wasm"));
+    assert!(entry_err.contains(&orphan_file.display().to_string()));
+
+    let src_err = apply_allowances_to_source(
+        "# reason: base\nsimbiguity_house_wasm.wasm 344000\n",
+        &loaded,
+    )
+    .unwrap_err();
+    assert!(src_err.contains("simbiguity_missing_wasm.wasm"));
+    assert!(src_err.contains(&orphan_file.display().to_string()));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// `fold_allowances` rewrites per-bundle files with `# reason:` lines, deletes
+/// folded allowance files and empty directories, applies the downward ratchet
+/// once when the built artifact has excess headroom, and leaves disk state
+/// untouched if folding fails on an over-budget binary or orphan allowance.
+#[test]
+fn fold_allowances_rewrites_ratchets_and_preserves_disk_on_failure() {
+    let id = NEXT_DIR_ID.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "repo-rules-fold-allowances-{}-{id}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&root);
+
+    // No site/pkg-budget directory -> no-op.
+    assert!(fold_allowances(&root).unwrap().is_empty());
+
+    let budget_dir = root.join("site/pkg-budget");
+    let pkg_dir = root.join("site/pkg");
+    let allow_dir = budget_dir.join("allowances/simbiguity_alpha_wasm.wasm");
+    fs::create_dir_all(&allow_dir).unwrap();
+    fs::create_dir_all(&pkg_dir).unwrap();
+
+    let bundle_path = budget_dir.join("simbiguity_alpha_wasm.txt");
+    let original_bundle = "# reason: base\nsimbiguity_alpha_wasm.wasm 50000\n";
+    fs::write(&bundle_path, original_bundle).unwrap();
+    let a_path = allow_dir.join("feat-a.txt");
+    let b_path = allow_dir.join("feat-b.txt");
+    fs::write(&a_path, "+2000 feature A\n").unwrap();
+    fs::write(&b_path, "+3000 feature B\n").unwrap();
+
+    // Failure path 1: built binary exceeds effective budget (55_001 > 55_000).
+    // Post-condition: neither bundle file nor allowance files are modified or deleted.
+    fs::write(
+        pkg_dir.join("simbiguity_alpha_wasm.wasm"),
+        vec![0u8; 55_001],
+    )
+    .unwrap();
+    let over_err = fold_allowances(&root).unwrap_err();
+    assert!(over_err.contains("exceeds budget"), "{over_err}");
+    assert!(over_err.contains("feat-a.txt"), "{over_err}");
+    assert!(over_err.contains("feat-b.txt"), "{over_err}");
+    assert_eq!(fs::read_to_string(&bundle_path).unwrap(), original_bundle);
+    assert!(a_path.is_file() && b_path.is_file());
+
+    // Failure path 2: orphan allowance for unknown artifact.
+    // Post-condition: existing valid bundle and allowance files stay intact.
+    fs::write(
+        pkg_dir.join("simbiguity_alpha_wasm.wasm"),
+        vec![0u8; 40_000],
+    )
+    .unwrap();
+    let orphan_dir = budget_dir.join("allowances/simbiguity_ghost_wasm.wasm");
+    fs::create_dir_all(&orphan_dir).unwrap();
+    let orphan_path = orphan_dir.join("ghost.txt");
+    fs::write(&orphan_path, "+500 ghost\n").unwrap();
+    let orphan_err = fold_allowances(&root).unwrap_err();
+    assert!(orphan_err.contains("simbiguity_ghost_wasm.wasm"));
+    assert_eq!(fs::read_to_string(&bundle_path).unwrap(), original_bundle);
+    assert!(a_path.is_file() && b_path.is_file() && orphan_path.is_file());
+    fs::remove_dir_all(&orphan_dir).unwrap();
+
+    // Success path with excess headroom (measured 40_000 vs effective 55_000 -> tightened 42_000).
+    let folded = fold_allowances(&root).expect("fold succeeds and ratchets");
+    assert_eq!(folded.len(), 1);
+    assert_eq!(folded[0].artifact, "simbiguity_alpha_wasm.wasm");
+    assert_eq!(folded[0].base_budget, 50_000);
+    assert_eq!(folded[0].effective_budget, 55_000);
+    assert_eq!(folded[0].final_budget, 42_000);
+    assert_eq!(folded[0].allowances.len(), 2);
+
+    let updated = fs::read_to_string(&bundle_path).unwrap();
+    assert!(updated.contains("# reason: feature A (+2000 B, folded from allowance feat-a)"));
+    assert!(updated.contains("# reason: feature B (+3000 B, folded from allowance feat-b)"));
+    assert!(updated.contains(
+        "# reason: release ratchet tightened after folding allowances (measured 40000 bytes)"
+    ));
+    assert!(updated.contains("simbiguity_alpha_wasm.wasm 42000\n"));
+    assert!(!a_path.exists());
+    assert!(!b_path.exists());
+    assert!(!budget_dir.join("allowances").exists());
+
+    // Second fold is a no-op returning empty.
+    assert!(fold_allowances(&root).unwrap().is_empty());
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// `extract_recorded_measured_bytes` and `count_live_binary_checks_in_fn`
+/// accurately parse `# reason:` comment trails and detect live binary checks
+/// inside Rust test bodies while ignoring comments.
+#[test]
+fn history_and_live_binary_audit_helpers_cover_edge_cases() {
+    let trail = "\
+# reason: compact sort (measured 364063 bytes)
+# reason: short unit (measured 12345 B)
+simbiguity_house_wasm.wasm 370000
+";
+    assert_eq!(
+        extract_recorded_measured_bytes(trail, "compact sort"),
+        Ok(364_063)
+    );
+    assert_eq!(
+        extract_recorded_measured_bytes(trail, "short unit"),
+        Ok(12_345)
+    );
+    assert!(extract_recorded_measured_bytes(trail, "missing needle").is_err());
+    assert!(extract_recorded_measured_bytes(trail, "simbiguity_house_wasm.wasm").is_err());
+
+    let sample_src = r#"
+fn clean_test() {
+    // site/pkg and fs::metadata in comments do not count
+    let budget = root.join("site/pkg-budget/simbiguity_house_wasm.txt");
+    assert!(!budget.as_os_str().is_empty());
+}
+
+fn leaky_test() {
+    let p = root.join("site/pkg/foo.wasm");
+    let _ = fs::metadata(&p);
+    let _ = read_actual_wasm_bytes(&p);
+}
+"#;
+    assert_eq!(count_live_binary_checks_in_fn(sample_src, "clean_test"), 0);
+    assert_eq!(count_live_binary_checks_in_fn(sample_src, "leaky_test"), 3);
+    assert_eq!(
+        count_live_binary_checks_in_fn(sample_src, "nonexistent_fn"),
+        usize::MAX
+    );
+}

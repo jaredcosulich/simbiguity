@@ -698,4 +698,146 @@ features = ["std"]
 
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// `release --dry-run` validates pending WASM budget allowances and lists
+    /// them via `format_dry_run_allowances` without mutating `site/pkg-budget/`,
+    /// and refuses malformed or orphan allowances before tagging.
+    #[test]
+    fn release_dry_run_validates_and_lists_wasm_budget_allowances() {
+        let dir = std::env::temp_dir().join(format!(
+            "xtask-release-dry-run-allowances-{}",
+            std::process::id()
+        ));
+        init_release_fixture(&dir, "main", "0.7.0");
+
+        let budget_dir = dir.join("site/pkg-budget");
+        let allow_dir = budget_dir.join("allowances/simbiguity_house_wasm.simd.wasm");
+        std::fs::create_dir_all(&allow_dir).unwrap();
+        let bundle_file = budget_dir.join("simbiguity_house_wasm.txt");
+        let base_text = "# reason: base\nsimbiguity_house_wasm.simd.wasm 358000\n";
+        std::fs::write(&bundle_file, base_text).unwrap();
+        let allow_a = allow_dir.join("branch-a.txt");
+        let allow_b = allow_dir.join("branch-b.txt");
+        std::fs::write(&allow_a, "+2000 add skylights\n").unwrap();
+        std::fs::write(&allow_b, "+3000 add cabinetry\n").unwrap();
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "add budget and allowances"]);
+        let head = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &head);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "refresh perf snapshot"]);
+
+        let loaded = repo_rules::wasm_budget::load_allowances(&budget_dir).unwrap();
+        let summary = repo_rules::wasm_budget::format_dry_run_allowances(&loaded)
+            .expect("dry run summary must be present");
+        assert!(summary.contains("simbiguity_house_wasm.simd.wasm"));
+        assert!(summary.contains("branch-a"));
+        assert!(summary.contains("branch-b"));
+
+        crate::release::run(&dir, &args(&["0.7.0", "--dry-run"]))
+            .expect("dry run with valid allowances must succeed");
+        assert_eq!(std::fs::read_to_string(&bundle_file).unwrap(), base_text);
+        assert!(allow_a.is_file() && allow_b.is_file());
+
+        // Malformed allowance makes dry-run fail before tagging.
+        let bad = allow_dir.join("bad.txt");
+        std::fs::write(&bad, "not-an-allowance\n").unwrap();
+        let bad_err = crate::release::run(&dir, &args(&["0.7.0", "--dry-run"])).unwrap_err();
+        assert!(bad_err.contains("bad.txt"), "{bad_err}");
+        std::fs::remove_file(&bad).unwrap();
+
+        // Orphan allowance targeting unknown artifact also fails dry-run.
+        let orphan_dir = budget_dir.join("allowances/simbiguity_unknown_wasm.wasm");
+        std::fs::create_dir_all(&orphan_dir).unwrap();
+        std::fs::write(orphan_dir.join("orphan.txt"), "+500 unknown\n").unwrap();
+        let orphan_err = crate::release::run(&dir, &args(&["0.7.0", "--dry-run"])).unwrap_err();
+        assert!(
+            orphan_err.contains("simbiguity_unknown_wasm.wasm"),
+            "{orphan_err}"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// On a `release-<version>` branch, `release` folds pending WASM budget
+    /// allowances into `site/pkg-budget/<bundle>.txt` with `# reason:` lines,
+    /// deletes the allowance files, applies the release ratchet once when a
+    /// built binary has excess headroom, and commits `site/pkg-budget` with the
+    /// release preparation before creating the annotated tag.
+    #[test]
+    fn release_folds_wasm_budget_allowances_and_commits_pkg_budget() {
+        let dir = std::env::temp_dir().join(format!(
+            "xtask-release-fold-allowances-{}",
+            std::process::id()
+        ));
+        init_release_fixture(&dir, "release-0.7.0", "0.7.0");
+
+        let budget_dir = dir.join("site/pkg-budget");
+        let allow_dir = budget_dir.join("allowances/simbiguity_house_wasm.simd.wasm");
+        std::fs::create_dir_all(&allow_dir).unwrap();
+        let bundle_file = budget_dir.join("simbiguity_house_wasm.txt");
+        std::fs::write(
+            &bundle_file,
+            "# reason: base\nsimbiguity_house_wasm.simd.wasm 358000\n",
+        )
+        .unwrap();
+        let allow_a = allow_dir.join("branch-a.txt");
+        let allow_b = allow_dir.join("branch-b.txt");
+        std::fs::write(&allow_a, "+2000 add skylights\n").unwrap();
+        std::fs::write(&allow_b, "+3000 add cabinetry\n").unwrap();
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "add budget and allowances"]);
+        let head = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &head);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "refresh perf snapshot"]);
+
+        // Place an untracked built artifact (ignored by git) with excess headroom
+        // (340_000 vs effective 363_000 -> tightened 347_000) to verify the release ratchet.
+        std::fs::write(dir.join(".gitignore"), "site/pkg/\n").unwrap();
+        git(&dir, &["add", ".gitignore"]);
+        git(&dir, &["commit", "-q", "-m", "ignore site/pkg"]);
+        let head_after_ignore = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &head_after_ignore);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "refresh perf snapshot 2"]);
+
+        let pkg_dir = dir.join("site/pkg");
+        std::fs::create_dir_all(&pkg_dir).unwrap();
+        std::fs::write(
+            pkg_dir.join("simbiguity_house_wasm.simd.wasm"),
+            vec![0u8; 340_000],
+        )
+        .unwrap();
+
+        crate::release::run(&dir, &args(&["0.7.0"]))
+            .expect("release must fold allowances and commit");
+
+        assert!(!allow_a.exists());
+        assert!(!allow_b.exists());
+        assert!(!budget_dir.join("allowances").exists());
+
+        let updated = std::fs::read_to_string(&bundle_file).unwrap();
+        assert!(
+            updated.contains("# reason: add skylights (+2000 B, folded from allowance branch-a)")
+        );
+        assert!(
+            updated.contains("# reason: add cabinetry (+3000 B, folded from allowance branch-b)")
+        );
+        assert!(updated.contains(
+            "release ratchet tightened after folding allowances (measured 340000 bytes)"
+        ));
+        assert!(updated.contains("simbiguity_house_wasm.simd.wasm 347000\n"));
+
+        // Working tree must be completely clean (site/pkg-budget changes committed) and tag created.
+        assert_eq!(git_out(&dir, &["status", "--porcelain"]).trim(), "");
+        let commit_subject = git_out(&dir, &["log", "-1", "--pretty=%s"]);
+        assert!(
+            commit_subject.contains("fold WASM budget allowances"),
+            "{commit_subject}"
+        );
+        assert_eq!(git_out(&dir, &["tag", "--list", "v0.7.0"]).trim(), "v0.7.0");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

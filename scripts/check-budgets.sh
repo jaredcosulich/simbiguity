@@ -1,6 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
+# shellcheck source=scripts/check-budget-allowances.sh
+. "$(dirname "$0")/check-budget-allowances.sh"
+
 extract_bridges() {
   e_build_script="$1"
   if [ ! -f "$e_build_script" ]; then
@@ -73,6 +76,7 @@ check_budget_entry() {
   c_pkg_dir="$2"
   c_line="$3"
   c_trimmed="$4"
+  c_allowance_meta="${5:-}"
 
   c_old_ifs="$IFS"
   IFS=' 	'
@@ -103,7 +107,12 @@ check_budget_entry() {
 
   c_size=$(wc -c < "$c_pkg_dir/$c_file" | tr -d '[:space:]')
   if [ "$c_size" -gt "$c_budget" ]; then
-    echo "ERROR: $c_file size ($c_size) exceeds budget ($c_budget)" >&2
+    c_allowances=$(allowance_files_for "$c_allowance_meta" "$c_file")
+    if [ -n "$c_allowances" ]; then
+      echo "ERROR: $c_file size ($c_size) exceeds budget ($c_budget; counted allowances: $c_allowances)" >&2
+    else
+      echo "ERROR: $c_file size ($c_size) exceeds budget ($c_budget)" >&2
+    fi
     exit 1
   fi
 }
@@ -111,6 +120,7 @@ check_budget_entry() {
 check_wasm_budgets() {
   w_budget_file="$1"
   w_pkg_dir="$2"
+  w_allowance_meta="${3:-}"
   w_checked=0
 
   while IFS= read -r w_line || [ -n "$w_line" ]; do
@@ -119,7 +129,7 @@ check_wasm_budgets() {
       ""|"#"*) continue ;;
     esac
 
-    check_budget_entry "$w_budget_file" "$w_pkg_dir" "$w_line" "$w_trimmed"
+    check_budget_entry "$w_budget_file" "$w_pkg_dir" "$w_line" "$w_trimmed" "$w_allowance_meta"
     w_checked=$((w_checked + 1))
   done < "$w_budget_file"
 
@@ -301,9 +311,17 @@ build_script="${3:-$(dirname "$0")/build-site.sh}"
 baseline_file="${4:-}"
 
 merged_budget_tmp=""
+allowance_meta_tmp=""
+effective_budget_tmp=""
 cleanup_budget_tmp() {
   if [ -n "$merged_budget_tmp" ]; then
     rm -f "$merged_budget_tmp"
+  fi
+  if [ -n "$allowance_meta_tmp" ]; then
+    rm -f "$allowance_meta_tmp"
+  fi
+  if [ -n "$effective_budget_tmp" ]; then
+    rm -f "$effective_budget_tmp"
   fi
 }
 trap cleanup_budget_tmp EXIT
@@ -313,11 +331,13 @@ if [ "$budget_file" != "$budget_input" ]; then
   merged_budget_tmp="$budget_file"
 fi
 
+apply_budget_allowances "$budget_input"
+
 baseline_file=$(resolve_baseline_file "$budget_input" "$baseline_file")
 
 bridges=$(extract_bridges "$build_script")
 verify_all_bridges_budgeted "$budget_file" "$bridges" "$build_script"
-check_wasm_budgets "$budget_file" "$pkg_dir"
+check_wasm_budgets "$budget_file" "$pkg_dir" "$allowance_meta_tmp"
 
 policy_failed=0
 if ! check_wasm_ratchet "$budget_file" "$pkg_dir"; then

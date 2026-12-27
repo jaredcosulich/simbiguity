@@ -1,0 +1,87 @@
+{
+  "provenAt": "2026-12-27T16:07:09Z",
+  "slug": "the-falling-book-example-collides-with-the-table-instead-of-an-invisible-floor-at-table-height",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity/examples/room_with_a_falling_book.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "find": "y: 0.0,",
+      "replace": "y: TABLE.y,"
+    },
+    {
+      "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "find": "world.statics.push(table_body);",
+      "replace": "let _ = table_body;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 20,
+      "buildSecs": 0,
+      "testsSecs": 0
+    },
+    "withFix": {
+      "wallSecs": 25,
+      "buildSecs": 0,
+      "testsSecs": 0
+    }
+  },
+  "tests": {
+    "a_book_dropped_beside_the_table_falls_to_the_floor": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T16:07:09Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+            "find": "y: 0.0,",
+            "replace": "y: TABLE.y,"
+          },
+          {
+            "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+            "find": "world.statics.push(table_body);",
+            "replace": "let _ = table_body;"
+          }
+        ]
+      }
+    },
+    "room_with_a_falling_book::tests::a_book_dropped_beside_the_table_falls_to_the_floor": {
+      "withoutFix": "didNotBuild",
+      "withFix": "didNotBuild",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T16:05:57Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+            "find": "y: 0.0,",
+            "replace": "y: TABLE.y,"
+          },
+          {
+            "file": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+            "find": "world.statics.push(table_body);",
+            "replace": "let _ = table_body;"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "a_book_dropped_beside_the_table_falls_to_the_floor"
+    ]
+  }
+}

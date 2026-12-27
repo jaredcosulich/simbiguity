@@ -3816,18 +3816,13 @@
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
         "repo-rules/src/ci_workflow.rs::CiWorkflow::jobs",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
         "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob::env_keys",
-        "repo-rules/src/ci_workflow.rs::CiJob::fail_fast",
         "repo-rules/src/ci_workflow.rs::CiJob::id",
-        "repo-rules/src/ci_workflow.rs::CiJob::matrix_shards",
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
         "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
@@ -3876,7 +3871,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "CiJob::needs"
@@ -3894,7 +3889,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "CiJob::runs_on"
@@ -3949,17 +3944,12 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy"
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list"
       ],
       "name": "JobParseState"
     },
@@ -3988,7 +3978,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "JobParseState::in_needs_list"
@@ -4055,7 +4045,6 @@
     "repo-rules/src/ci_workflow.rs::__file_root__": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow_shard_tests.rs::__file_root__",
         "repo-rules/src/ci_workflow_tests.rs::__file_root__"
       ],
       "imports": [
@@ -4100,11 +4089,7 @@
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
       "name": "consume_indented_job_block",
@@ -4184,7 +4169,6 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
-        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
         "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
       ],
       "imports": [
@@ -4244,14 +4228,17 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob",
+        "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
+        "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
         "repo-rules/src/ci_workflow.rs::CiJob::step_names",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
         "repo-rules/src/ci_workflow.rs::collect_yaml_block_commands",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
         "repo-rules/src/ci_workflow.rs::is_yaml_block_scalar",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
+        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
@@ -4292,9 +4279,7 @@
     "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
-        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
@@ -4333,10 +4318,8 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_concurrency_line",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list"
       ],
       "imports": [
@@ -4351,8 +4334,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
-        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar",
-        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
       "imports": [],
       "name": "strip_matching_quotes",
@@ -4367,8 +4349,8 @@
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::__file_root__",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
-        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
+        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene",
+        "repo-rules/src/ci_workflow_audit.rs::check_stage_and_package_jobs"
       ],
       "imports": [],
       "name": "CHROMIUM_SETUP_STEP_NAME"
@@ -4427,8 +4409,8 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
-        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job"
+        "repo-rules/src/ci_workflow_audit.rs::CHROMIUM_SETUP_STEP_NAME",
+        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS"
       ],
       "name": "check_stage_and_package_jobs",
       "namedMethods": [
@@ -4457,6 +4439,7 @@
     "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates": {
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs::__file_root__",
         "repo-rules/src/ci_workflow.rs::__file_root__"
       ],
       "imports": [
@@ -4494,11 +4477,12 @@
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::__file_root__",
+        "repo-rules/src/ci_workflow.rs::__file_root__",
         "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues"
       ],
       "imports": [
-        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
-        "repo-rules/src/ci_workflow.rs::strip_matching_quotes"
+        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches",
+        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
       ],
       "name": "extract_ci_on_branch_triggers",
       "namedMethods": [
@@ -4541,6 +4525,7 @@
     "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues": {
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs::__file_root__",
         "repo-rules/src/ci_workflow.rs::__file_root__"
       ],
       "imports": [
@@ -8092,7 +8077,6 @@
         "repo-rules/src/capabilities_tests.rs::every_crate_manifest_in_the_repo_parses",
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
-        "repo-rules/src/ci_workflow_shard_tests.rs::real_ci_browser_job_declares_four_way_shard_matrix",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
         "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates",
         "repo-rules/src/ci_workflow_tests.rs::gpu_gallery_job_passes_ci_layout_rules",
@@ -8128,8 +8112,7 @@
         "repo-rules/src/render_budget_gate_tests.rs::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/render_budget_gate_tests.rs::render_dependent_wasm_crates_filters_workspace_manifests",
-        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
-        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
+        "repo-rules/src/shell_script_tests.rs::build_scripts_never_pipe_into_grep_q",
         "repo-rules/src/shell_script_tests.rs::check_all_stages_and_browser_tests_partition_site_tests",
         "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
         "repo-rules/src/static_checks_tests.rs::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
@@ -17144,13 +17127,7 @@
       "importedBy": [
         "repo-rules/src/shell_script_tests.rs::__file_root__"
       ],
-      "imports": [
-        "repo-rules/src/shell_script_shards.rs::BrowserTestShardEntry",
-        "repo-rules/src/shell_script_shards.rs::count_browser_test_files_without_shard",
-        "repo-rules/src/shell_script_shards.rs::extract_browser_test_shards",
-        "repo-rules/src/shell_script_shards.rs::extract_browser_tests_list",
-        "repo-rules/src/shell_script_shards.rs::find_browser_shard_issues"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "repo-rules/src/shell_script.rs::advance_case_arm": {
@@ -18165,7 +18142,6 @@
         "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
-        "repo-rules/src/ci_workflow_shard_tests.rs::matrixed_browser_job_passes_layout_and_requires_browser_shard_env",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
         "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
@@ -18185,7 +18161,6 @@
         "repo-rules/src/reference_convergence_gate_tests.rs::convergence_gate_checks_pinpoint_missing_gates_and_pass_when_all_three_cover",
         "repo-rules/src/reference_convergence_gate_tests.rs::reference_convergence_runs_in_ci_and_editor",
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
-        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
         "repo-rules/src/shell_script_tests.rs::command_or_script_matches_follows_stages_and_bounds_cycles",
         "repo-rules/src/static_checks.rs::__file_root__",
         "repo-rules/src/static_checks_budget.rs::check_over_budget_refusal",
@@ -24603,7 +24578,6 @@
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "importedBy": [
@@ -24611,14 +24585,10 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
@@ -24630,11 +24600,9 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "testGatedModules": [
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ]
     },
@@ -24654,8 +24622,6 @@
         "repo-rules/src/lib.rs"
       ],
       "imports": [
-        "repo-rules/src/ci_workflow.rs",
-        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
@@ -24873,9 +24839,11 @@
     },
     "repo-rules/src/git_hooks_tests.rs": {
       "declaredBy": [
+        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "imports": [
@@ -25189,7 +25157,6 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
@@ -25221,7 +25188,6 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/demo_preloads_tests.rs",
         "repo-rules/src/determinism_tests.rs",
@@ -25251,7 +25217,6 @@
         "repo-rules/src/render_budget_gate_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/round6_coverage_proof.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
@@ -25326,7 +25291,6 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
@@ -26317,12 +26281,29 @@
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/shell_script_tests.rs"
+      ],
+      "namedMethods": [
+        "any",
+        "collect",
+        "contains",
+        "enumerate",
+        "filter",
+        "flat_map",
+        "is_empty",
+        "join",
+        "lines",
+        "map",
+        "new",
+        "push",
+        "replace",
+        "split",
+        "split_once",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim",
+        "trim_start"
       ],
       "testGatedModules": [
         "repo-rules/src/shell_script_tests.rs"
@@ -26442,7 +26423,6 @@
       ],
       "importedBy": [
         "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
@@ -26451,7 +26431,6 @@
         "repo-rules/src/reference_convergence_gate_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",

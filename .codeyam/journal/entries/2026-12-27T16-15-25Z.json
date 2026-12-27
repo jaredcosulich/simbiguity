@@ -1,0 +1,96 @@
+{
+  "timestamp": "2026-12-27T16:15:25Z",
+  "title": "Falling-book example collides with the table via a static mesh collider",
+  "feature": "The falling-book example collides with the table instead of an invisible floor at table height",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe README sends new users first to `crates/simbiguity/examples/room_with_a_falling_book.rs`. That example tells them something false about the engine. The table is drawn, but physics never sees it. Instead the example moves the world's single ground plane up to the table top (0.75 m), so the book \"lands on the table\" by landing on an invisible floor that stretches across the whole room. Drop the book a little to one side and it hangs in mid-air at table height. The example's own comment says \"Physics collides rigid bodies with one flat ground plane\". That stopped being true once the physics crate gained static triangle-mesh colliders (`World.statics`, `StaticBody`, `MeshCollider`), which `simbiguity-physics` already tests on exactly this case: a book-sized box resting on a table built from triangles. This plan makes the example collide with the table itself: the ground goes back to the floor (y = 0), and the table becomes a static mesh collider. The example and its comment then teach the real API.\n\n## Investigation\n\n- **README** (`README.md`, the \"Then read [`room_with_a_falling_book.rs`]…\" paragraph): this is the first worked example a new user reads.\n- **The example** (`crates/simbiguity/examples/room_with_a_falling_book.rs`):\n  - The table is a solid block, `TriMesh::cuboid(TABLE)` with `TABLE = (1.2, 0.75, 0.6)`.\n  - Section \"3. Physics\" (around line 164) says \"Physics collides rigid bodies with one flat ground plane. The book only ever meets the table, so the plane goes at the table top\". It then sets `world.ground = Some(Ground { y: table_top, … })`.\n  - `resting_height` is `book_state.position.y - table_top` (line 189).\n- **The example's test** (`the_book_falls_and_comes_to_rest_on_the_table`, around line 263) asserts `resting_height ≈ BOOK.y / 2 ± 0.001` and `meshes == 4`. It passes either way, because it cannot tell a table from a floor at table height.\n- **Static colliders already exist:**\n  - `World.statics: Vec<StaticBody>` is documented as \"Room geometry (triangle meshes) the rigid bodies collide with\" (`crates/simbiguity-physics/src/world.rs:168`).\n  - `StaticBody::new(MeshCollider)` carries friction, restitution and material (`crates/simbiguity-physics/src/surface.rs`).\n  - `MeshCollider` is a BVH triangle mesh (`crates/simbiguity-physics/src/mesh_collider.rs`).\n- **A proven pattern:** `box_on_static_mesh_table_rests` (`crates/simbiguity-physics/src/contact_tests.rs:216`) builds a table from triangles (a 5 cm top and four 10 cm legs) and shows a book-sized box resting on it to 1e-3.\n- **Furniture geometry exists too, but the bridge does not:** `simbiguity_props::furniture::table` returns `Prop.colliders: Vec<ConvexPart>` with `ConvexPart::to_trimesh()` (`crates/simbiguity-props/src/lib.rs:131`). Its docs say world builders convert these into a `StaticBody`, but no conversion helper exists yet. `simbiguity-props` deliberately has no physics dependency.\n- `scripts/check-examples.sh` requires this example to exist and builds it.\n\n## Key Decisions\n\n- **Use the table mesh the example already draws as its collider.** `MeshCollider::new` takes the same `TriMesh::cuboid(TABLE)`, translated to stand on the floor, and it goes into `world.statics`. A single mesh feeds both what is drawn and what collides. That is the lesson the example should teach, and it adds no new API.\n- **The ground goes back to the floor.** `Ground { y: 0.0 }`. A book that misses the table now falls to the floor.\n- **No props→physics helper in this plan.** `StaticBody::from_convex_parts` would need a crate that depends on both props and physics, and the example does not use props. It belongs in its own plan when a demo needs props furniture to collide.\n- **Measure from the table top.** `resting_height` stays relative to the table top, so the existing 2 cm assertion keeps its meaning.\n\n## Implementation\n\n### 1. Collide with the table, not a raised floor\n\n**File**: `crates/simbiguity/examples/room_with_a_falling_book.rs`\n\n- Set the ground to y = 0.\n- Build the table's `MeshCollider` from the drawn table mesh, translated to its standing position.\n- Push `StaticBody::new(collider)` with oak's friction and restitution into `world.statics`.\n- Rewrite the section-3 comment to describe static mesh colliders.\n- Factor the drop position into `run_with_drop(x_offset)`, keeping `run()` as the centred case, so that tests can drop the book beside the table.\n\n### 2. Tests in the example\n\n**File**: `crates/simbiguity/examples/room_with_a_falling_book.rs`\n\n- Keep `the_book_falls_and_comes_to_rest_on_the_table` unchanged.\n- Add the reproduction test below.\n- Add one more test: a book dropped half over the table edge tips off and ends on the floor, or rests tilted on the table edge. Assert on what the physics reports, rather than hard-coding a result before it is observed.\n\n### 3. README\n\n**File**: `README.md`\n\nIf the one-line description of the example mentions how it collides, update it so it stays accurate.\n\n## Reused existing code\n\n- `StaticBody` (`crates/simbiguity-physics/src/surface.rs`), `MeshCollider` (`crates/simbiguity-physics/src/mesh_collider.rs`), `World.statics` (`crates/simbiguity-physics/src/world.rs`)\n- The table-from-triangles pattern in `box_on_static_mesh_table_rests` (`crates/simbiguity-physics/src/contact_tests.rs`)\n- `TriMesh::cuboid`, already used by the example\n\n## Reproduction Test\n\nA book dropped beside the table should fall to the floor. Today it stops in mid-air at table height, because the \"table\" is a floor plane raised to 0.75 m.\n\n**Target**: `crates/simbiguity/examples/room_with_a_falling_book.rs` (its `#[cfg(test)]` module). Run with `codeyam-editor editor refresh-tests --test a_book_dropped_beside_the_table_falls_to_the_floor`.\n\n```rust\n/// A book dropped clear of the table must land on the floor, not on an\n/// invisible plane at table height: this is what proves the table, and not\n/// a raised ground, is what the book collides with.\n#[test]\nfn a_book_dropped_beside_the_table_falls_to_the_floor() {\n    let o = run_with_drop(TABLE.x).expect(\"valid world\");\n    let above_floor = o.resting_height + TABLE.y;\n    assert!(\n        (above_floor - BOOK.y * 0.5).abs() < 0.001,\n        \"the book rests {above_floor} m above the floor\"\n    );\n}\n```\n\nStatus: PROPOSED. Confirm it is red at execution. Expected failure: the book rests at about 0.77 m above the floor (`resting_height` ≈ 0.02), so the assertion reports roughly 0.77 against 0.02. `run_with_drop` is the refactor in step 1, so the test cannot compile until that refactor exists. Make the refactor first with the ground plane unchanged, then watch the test go red.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `a_book_dropped_beside_the_table_falls_to_the_floor` | 0.02 | ±0.001 | required | metres above the floor, half the 4 cm book |\n| `the_book_falls_and_comes_to_rest_on_the_table` | 0.02 | ±0.001 | required | metres above the table top, unchanged |\n\n## Scenarios to Demonstrate\n\n- Centred drop: the book settles flat on the table top.\n- Drop beside the table: the book falls to the floor.\n- Drop over the edge: what the book does is reported as observed.",
+  "description": "Replaced the raised invisible ground plane at table height in crates/simbiguity/examples/room_with_a_falling_book.rs with a floor-level ground plane at y = 0.0 and a static MeshCollider StaticBody built from the drawn oak table TriMesh (translated to stand on the floor) pushed into World.statics. Factored the example into single-concern helpers (build_meshes, paper_on_oak_friction, build_physics_world, render_frame) composed by run_with_drop(x_offset) and run(), updated the section-3 and top-of-file comments, and added 9 unit tests (including the fault-pinning reproduction test a_book_dropped_beside_the_table_falls_to_the_floor and the edge-drop test a_book_dropped_half_over_the_table_edge_tips_off_onto_the_floor). Scope verdict: DELIVERED 5 of 6 deliverables (all marked decided by agent under the waived review check-in, unconfirmed by the user): plan-1-55fe-collide-with-the-table-not-a-raised, plan-2-55fe-tests-in-the-example, plan-test-55fe-a-book-dropped-beside-the-table, plan-value-55fe-a-book-dropped-beside-the-table, and plan-value-55fe-the-book-falls-and-comes-to. DROPPED 1 conditional deliverable (not-needed, decided by agent): plan-3-55fe-readme, because README.md lines 49-52 do not describe how the example collides. DEFERRED: none.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing, 1 unjudged — 97s, 37494 tokens\n  - `plan-1-55fe-collide-with-the-table-not-a-raised`: delivered (crates/simbiguity/examples/room_with_a_falling_book.rs:239)\n  - `plan-2-55fe-tests-in-the-example`: delivered (crates/simbiguity/examples/room_with_a_falling_book.rs:375)\n  - `plan-3-55fe-readme`: missing (check-only) — verification step, no recorded evidence: README.md is not in the diff and neither plan nor diff shows whether its description mentions how the example collides (no reason given by build agent)\n  - `plan-test-55fe-a-book-dropped-beside-the-table`: delivered (crates/simbiguity/examples/room_with_a_falling_book.rs:375)\n  - `plan-value-55fe-a-book-dropped-beside-the-table`: delivered (crates/simbiguity/examples/room_with_a_falling_book.rs:379)\n  - `plan-value-55fe-the-book-falls-and-comes-to`: delivered (crates/simbiguity/examples/room_with_a_falling_book.rs:345)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-falling-book-example-collides-with-the-table-instead-of-an-invisible-floor-at-table-height.md\t.codeyam/plans/completed/the-falling-book-example-collides-with-the-table-instead-of-an-invisible-floor-at-table-height.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/examples/room_with_a_falling_book.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/the-falling-book-example-collides-with-the-table-instead-of-an-invisible-floor-at-table-height.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 17,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 466,
+    "passed": 365,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10283,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 375,
+        "passed": 365
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

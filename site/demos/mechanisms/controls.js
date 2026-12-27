@@ -3,7 +3,7 @@
 // (`data-readout`). The markup is in index.html; this module binds and
 // fills it. Every decision is made in Rust.
 
-import { lockLabel, readoutText } from "./readouts.js";
+import { lockLabel, pawlLabel, readoutText } from "./readouts.js";
 
 /** Shows whether time is paused on the pause switch. */
 export function syncPause(root, paused) {
@@ -31,4 +31,6 @@ export function showReadouts(root, r) {
   }
   const lock = root.querySelector('[data-act="lock"]');
   if (lock) lock.textContent = lockLabel(r.locked);
+  const pawl = root.querySelector('[data-act="release-pawl"]');
+  if (pawl && r.ratchetPawl !== undefined) pawl.textContent = pawlLabel(r.ratchetPawl);
 }

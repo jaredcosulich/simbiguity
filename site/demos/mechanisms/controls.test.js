@@ -12,7 +12,7 @@ function fakePanel({ pause = true } = {}) {
     e.click = () => e.listeners.forEach(([t, f]) => t === "click" && f());
     return e;
   };
-  const acts = ["door", "lock", "drawer", "lever", "lamp"].map((a) => el({ act: a }));
+  const acts = ["door", "lock", "drawer", "lever", "lamp", "release-pawl"].map((a) => el({ act: a }));
   const readouts = ["time", "door", "locked", "drawer", "lever", "lamp", "sleeping"].map((r) => el({ readout: r }));
   const pauseButton = pause ? el() : null;
   return {
@@ -23,6 +23,7 @@ function fakePanel({ pause = true } = {}) {
     querySelector: (sel) => {
       if (sel === "#pause") return pauseButton;
       if (sel === '[data-act="lock"]') return acts[1];
+      if (sel === '[data-act="release-pawl"]') return acts[5];
       return null;
     },
   };
@@ -63,14 +64,24 @@ describe("syncPause", () => {
 });
 
 describe("showReadouts", () => {
-  // Every readout cell gets its formatted number, and the lock button is
-  // relabelled for what pressing it will do next.
+  // Every readout cell gets its formatted number, and the lock and pawl
+  // buttons are relabelled for what pressing them will do next.
   it("fills the readouts and relabels the lock button", () => {
     const p = fakePanel();
-    showReadouts(p, { time: 2, door: 0, locked: 1, drawer: 0, lever: 40, lamp: 0, sleeping: 4 });
+    showReadouts(p, {
+      time: 2,
+      door: 0,
+      locked: 1,
+      drawer: 0,
+      lever: 40,
+      lamp: 0,
+      sleeping: 4,
+      ratchetPawl: 0,
+    });
     assert.deepEqual(p.readouts.map((e) => e.textContent), [
       "2.00 s", "0.0°", "locked", "0.0 cm", "40.0°", "0.0°", "4 of 11",
     ]);
     assert.equal(p.acts[1].textContent, "Solve the puzzle (unlock)");
+    assert.equal(p.acts[5].textContent, "Pawl lifted");
   });
 });

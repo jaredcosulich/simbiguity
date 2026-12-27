@@ -13,6 +13,7 @@
 //! The physics steps at a fixed [`STEP_HZ`]; the page only says what to
 //! push and draws what it is given.
 
+mod clockwork;
 mod controls;
 mod room;
 
@@ -25,6 +26,7 @@ use simbiguity_physics::joints::JointLimit;
 use simbiguity_physics::{PhysicsInput, World};
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Look, OrbitCamera, Scene};
 
+use clockwork::ClockworkBench;
 pub use controls::{Action, Preset, Readouts};
 use room::{build_scene, build_world, Meshes};
 
@@ -126,6 +128,7 @@ struct Hold {
 /// The demo: its world, clock and picture.
 pub struct Mechanisms {
     world: World,
+    clockwork: ClockworkBench,
     clock: FixedClock,
     holds: Vec<Hold>,
     door_limit: JointLimit,
@@ -163,10 +166,13 @@ impl Mechanisms {
     /// left, lamp hanging still.
     pub fn new() -> Result<Mechanisms, PhysicsError> {
         let (world, door_limit) = build_world()?;
-        let (scene, meshes, statics) = build_scene();
+        let (mut scene, meshes, _room_statics) = build_scene();
+        let clockwork = ClockworkBench::new(&mut scene, meshes.cuboid)?;
+        let statics = scene.nodes.len();
 
         // A little from the right and above, so the door's swing into the
-        // doorway and the drawer's travel out of the cabinet both show.
+        // doorway, the drawer's travel out of the cabinet and the clockwork
+        // bench in front all show clearly.
         let camera = OrbitCamera {
             target: Vec3::new(-0.2, 1.1, -0.3),
             yaw: -0.38,
@@ -177,6 +183,7 @@ impl Mechanisms {
 
         let mut m = Mechanisms {
             world,
+            clockwork,
             clock: FixedClock::new(Seconds::from_hz(STEP_HZ)),
             holds: Vec::new(),
             door_limit,
@@ -192,6 +199,7 @@ impl Mechanisms {
             commands: CommandBuffer::new(),
         };
         m.place_dynamic();
+        m.clockwork.place(&mut m.scene);
         Ok(m)
     }
 
@@ -243,6 +251,7 @@ impl Mechanisms {
             self.world.bodies[ATWOOD_LIGHT].linear_velocity.y,
         );
         self.world.step(dt)?;
+        self.clockwork.step(dt)?;
         let v_after = (
             self.world.bodies[ATWOOD_HEAVY].linear_velocity.y,
             self.world.bodies[ATWOOD_LIGHT].linear_velocity.y,
@@ -298,6 +307,7 @@ impl Mechanisms {
         }
         self.still_frames = self.still_frames.saturating_add(1);
         self.place_dynamic();
+        self.clockwork.place(&mut self.scene);
         Look::realistic().apply_to_scene(&mut self.scene);
         encode_frame(
             &self.scene,

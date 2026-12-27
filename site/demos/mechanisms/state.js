@@ -14,6 +14,12 @@ export const PRESET = Object.freeze({
   "sash-raised": 7,
   "sash-broken": 8,
   "block-and-tackle": 9,
+  "gears-turning": 10,
+  "ratchet-held": 11,
+  "wrong-key-stopped": 12,
+  "clock-ticking": 13,
+  "ratchet-released": 14,
+  "right-key-open": 15,
 });
 
 /**

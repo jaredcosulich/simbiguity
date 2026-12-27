@@ -6430,6 +6430,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Advisory real-time budget: advancing one 60 Hz frame of the Mechanisms room with all four clockwork bench mechanisms active completes within 2.0 ms natively when run serially.",
+      "file": "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
+      "format": "cargo",
+      "key": "clockwork_bench_frame_cost",
+      "line": 85,
+      "registeredAt": "2026-12-27T17:50:47.024006210+00:00",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "Starting the seconds-pendulum clock via `ClockTicking` produces a mean tick interval of 1.000 s within ±1% (`L = g / π² ≈ 0.994 m`).",
+      "file": "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
+      "format": "cargo",
+      "key": "clockwork_clock_tick_interval",
+      "line": 63,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Driving the 21-tooth crank via the `GearsTurning` preset turns the 9-tooth follower at the textbook 21/9 = 2.333333 ratio within ±1e-3.",
+      "file": "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
+      "format": "cargo",
+      "key": "clockwork_gear_readout_matches_ratio",
+      "line": 12,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Trying the wrong key (cut 1 mm high on lever 3) via `WrongKeyStopped` keeps the bolt travel at or below 1 mm (0.001 m) and identifies lever 3 as the blocker, while `RightKeyOpen` throws the bolt open.",
+      "file": "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
+      "format": "cargo",
+      "key": "clockwork_wrong_key_bolt_stays_home",
+      "line": 33,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Isothermal sealed jar evaporates to RH = 1.0 ± 0.01 (plan: required).",
       "file": "crates/simbiguity-weather/tests/moist_acceptance.rs",
       "format": "cargo",
@@ -23010,7 +23046,7 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::a_room_steps_acts_encodes_and_reads_out",
-      "line": 213,
+      "line": 226,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23019,8 +23055,17 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::actions_and_presets_reach_the_room",
-      "line": 229,
+      "line": 242,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clockwork presets (10–15) and actions (9–14) cross the bridge and populate readout slots 14–27, while slot 28 returns NaN.",
+      "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "format": "cargo",
+      "key": "mechanisms::abi::tests::clockwork_actions_presets_and_readouts_cross_the_bridge",
+      "line": 349,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
       "runner": "cargo"
     },
     {
@@ -23028,7 +23073,7 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::freed_handles_are_refused",
-      "line": 244,
+      "line": 257,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23037,7 +23082,7 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::idle_only_when_paused_and_already_drawn_at_this_size",
-      "line": 318,
+      "line": 331,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -23046,7 +23091,7 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::mesh_buffers_read_through_pointers_match_the_scene",
-      "line": 263,
+      "line": 276,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -23055,8 +23100,44 @@
       "file": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::abi::tests::missing_meshes_and_handles_give_null_and_errors",
-      "line": 298,
+      "line": 311,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A newly built clockwork bench starts at rest with its pawl engaged, lock unthrown, zero gear ratio, and pendulum length set to `g / π²`.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/clockwork/tests.rs",
+      "format": "cargo",
+      "key": "mechanisms::clockwork::tests::clockwork_bench_starts_at_rest_with_expected_pendulum_length",
+      "line": 26,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Procedural toothed-wheel meshes produce non-empty valid geometry and `ClockworkBench::place` appends dynamic nodes for all four mechanisms.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/clockwork/tests.rs",
+      "format": "cargo",
+      "key": "mechanisms::clockwork::tests::clockwork_place_adds_dynamic_nodes_for_all_four_mechanisms",
+      "line": 95,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Winding the 20-tooth ratchet clicks past teeth and holds against 5 N·m of back-torque with sub-milliradian slip; lifting the pawl lets the wheel run back freely by many radians.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/clockwork/tests.rs",
+      "format": "cargo",
+      "key": "mechanisms::clockwork::tests::clockwork_ratchet_holds_under_load_and_runs_back_when_pawl_lifted",
+      "line": 44,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Turning the right key aligns all five levers into their gates so the bolt throws open cleanly with no blocking lever reported.",
+      "file": "crates/simbiguity-physics-view/src/mechanisms/clockwork/tests.rs",
+      "format": "cargo",
+      "key": "mechanisms::clockwork::tests::clockwork_right_key_throws_bolt_and_clears_blocker",
+      "line": 79,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
       "runner": "cargo"
     },
     {
@@ -23064,7 +23145,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
       "format": "cargo",
       "key": "mechanisms::controls::tests::a_fresh_room_reads_at_rest",
-      "line": 341,
+      "line": 464,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23073,7 +23154,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
       "format": "cargo",
       "key": "mechanisms::controls::tests::actions_are_numbered_for_the_browser",
-      "line": 319,
+      "line": 430,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23082,7 +23163,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
       "format": "cargo",
       "key": "mechanisms::controls::tests::presets_are_numbered_for_the_browser",
-      "line": 330,
+      "line": 447,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23091,7 +23172,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
       "format": "cargo",
       "key": "mechanisms::controls::tests::throwing_the_lever_reverses_its_motor",
-      "line": 366,
+      "line": 489,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23100,7 +23181,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
       "format": "cargo",
       "key": "mechanisms::controls::tests::toggling_the_lock_twice_restores_the_door_stops",
-      "line": 354,
+      "line": 477,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23190,7 +23271,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::bumped_lamp_swings_on_its_cord",
-      "line": 398,
+      "line": 408,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23199,7 +23280,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::camera_exposes_valid_orbit_camera",
-      "line": 442,
+      "line": 452,
       "registeredAt": "2026-12-22T16:12:26.318291102+00:00",
       "runner": "cargo"
     },
@@ -23208,7 +23289,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::door_inertia_uses_the_parallel_axis_theorem",
-      "line": 322,
+      "line": 332,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23217,7 +23298,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::drawer_pulls_out_to_its_stop",
-      "line": 365,
+      "line": 375,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23235,7 +23316,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::lever_motor_throws_it_to_the_other_stop",
-      "line": 378,
+      "line": 388,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23244,7 +23325,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::locked_door_holds_until_unlocked",
-      "line": 349,
+      "line": 359,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23253,7 +23334,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::presets_are_deterministic",
-      "line": 409,
+      "line": 419,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23262,7 +23343,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::pushed_door_swings_open_and_closes_again",
-      "line": 330,
+      "line": 340,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -23280,7 +23361,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::set_paused_stops_time_and_lets_the_page_idle",
-      "line": 424,
+      "line": 434,
       "registeredAt": "2026-12-07T01:48:26.943087296+00:00",
       "runner": "cargo"
     },
@@ -50745,7 +50826,7 @@
       "file": "site/demos/mechanisms/controls.test.js",
       "format": "junit-xml",
       "key": "test › fills the readouts and relabels the lock button",
-      "line": 68,
+      "line": 69,
       "registeredAt": "2026-12-07T01:45:30.954862126+00:00",
       "runner": "node"
     },
@@ -51377,6 +51458,15 @@
       "key": "test › formats active WebGPU telemetry with adapter description and GPU pass timing",
       "line": 43,
       "registeredAt": "2026-12-13T02:24:48.788290673+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Active clockwork readouts show the measured gear ratio, ratchet slip and runback, blocking lever or open bolt, and ticking interval.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats active clockwork bench readouts alongside textbook values",
+      "line": 71,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
       "runner": "node"
     },
     {
@@ -56906,6 +56996,15 @@
       "runner": "node"
     },
     {
+      "description": "Clockwork actions map to their Rust ABI indices 9 through 14.",
+      "file": "site/demos/mechanisms/mechanisms.test.js",
+      "format": "junit-xml",
+      "key": "test › maps clockwork actions to bridge indices 9 to 14",
+      "line": 112,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Resolves a coat-only preset name into the leopard tab with coat populated.",
       "file": "site/demos/patterns/config.test.js",
       "format": "junit-xml",
@@ -58089,7 +58188,7 @@
       "file": "site/demos/mechanisms/readouts.test.js",
       "format": "junit-xml",
       "key": "test › names the next thing the lock button does",
-      "line": 55,
+      "line": 111,
       "registeredAt": "2026-12-07T01:45:30.954767965+00:00",
       "runner": "node"
     },
@@ -58367,6 +58466,15 @@
       "description": "The numbers match Rust's `Preset::from_index` order, which is how the engine knows which moment the page asked for.",
       "file": "site/demos/mechanisms/state.test.js",
       "format": "junit-xml",
+      "key": "test › numbers the presets 0 to 15 in the engine order",
+      "line": 39,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The numbers match Rust's `Preset::from_index` order, which is how the engine knows which moment the page asked for.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
       "key": "test › numbers the presets 0 to 9 in the engine's order",
       "line": 39,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
@@ -58388,6 +58496,15 @@
       "key": "test › numbers the slots 0 to 13",
       "line": 63,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The slot numbers match the Rust bridge's readout order.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › numbers the slots 0 to 27",
+      "line": 127,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
       "runner": "node"
     },
     {
@@ -61631,6 +61748,15 @@
       "runner": "node"
     },
     {
+      "description": "Clockwork preset URLs parse cleanly with their pause flag.",
+      "file": "site/demos/mechanisms/state.test.js",
+      "format": "junit-xml",
+      "key": "test › reads clockwork presets from the URL hash",
+      "line": 55,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › reads closed, short and v tokens in any order",
       "file": "site/demos/hello-circuit/state.test.js",
       "format": "junit-xml",
@@ -61896,7 +62022,7 @@
       "file": "site/demos/mechanisms/mechanisms.test.js",
       "format": "junit-xml",
       "key": "test › reads meshes and commands out of shared memory",
-      "line": 64,
+      "line": 67,
       "registeredAt": "2026-12-07T01:45:30.954892041+00:00",
       "runner": "node"
     },
@@ -62130,7 +62256,7 @@
       "file": "site/demos/mechanisms/mechanisms.test.js",
       "format": "junit-xml",
       "key": "test › reads the room's readouts by name",
-      "line": 74,
+      "line": 77,
       "registeredAt": "2026-12-07T01:45:30.954906613+00:00",
       "runner": "node"
     },
@@ -62456,6 +62582,15 @@
       "key": "test › reflects probes off governor probe fallback and active WebGPU ReSTIR GI",
       "line": 96,
       "registeredAt": "2026-12-22T16:02:58.595471974+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "The ratchet pawl button reflects whether the pawl is engaged or lifted.",
+      "file": "site/demos/mechanisms/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › reflects whether the ratchet pawl is engaged or lifted",
+      "line": 119,
+      "registeredAt": "2026-12-27T17:49:20.904999748+00:00",
       "runner": "node"
     },
     {
@@ -64506,7 +64641,7 @@
       "file": "site/demos/mechanisms/controls.test.js",
       "format": "junit-xml",
       "key": "test › reports which button was pressed",
-      "line": 33,
+      "line": 34,
       "registeredAt": "2026-12-07T01:45:30.954815065+00:00",
       "runner": "node"
     },
@@ -67368,7 +67503,7 @@
       "file": "site/demos/mechanisms/readouts.test.js",
       "format": "junit-xml",
       "key": "test › says locked when the lock reads 1",
-      "line": 46,
+      "line": 64,
       "registeredAt": "2026-12-07T01:45:30.954752932+00:00",
       "runner": "node"
     },
@@ -67755,7 +67890,7 @@
       "file": "site/demos/mechanisms/mechanisms.test.js",
       "format": "junit-xml",
       "key": "test › sends actions, presets, pauses and frames to the bridge",
-      "line": 46,
+      "line": 49,
       "registeredAt": "2026-12-07T01:45:30.954877779+00:00",
       "runner": "node"
     },
@@ -68763,7 +68898,7 @@
       "file": "site/demos/mechanisms/controls.test.js",
       "format": "junit-xml",
       "key": "test › shows whether time is paused",
-      "line": 56,
+      "line": 57,
       "registeredAt": "2026-12-07T01:45:30.954847324+00:00",
       "runner": "node"
     },
@@ -70959,7 +71094,7 @@
       "file": "site/demos/mechanisms/controls.test.js",
       "format": "junit-xml",
       "key": "test › tolerates a missing pause switch",
-      "line": 44,
+      "line": 45,
       "registeredAt": "2026-12-07T01:45:30.954832742+00:00",
       "runner": "node"
     },
@@ -71319,7 +71454,7 @@
       "file": "site/demos/mechanisms/mechanisms.test.js",
       "format": "junit-xml",
       "key": "test › turns a refused room call into an error with the bridge message",
-      "line": 96,
+      "line": 123,
       "registeredAt": "2026-12-07T01:45:30.954920413+00:00",
       "runner": "node"
     },
@@ -73344,7 +73479,7 @@
       "file": "site/demos/mechanisms/readouts.test.js",
       "format": "junit-xml",
       "key": "test › writes each readout with its unit",
-      "line": 26,
+      "line": 40,
       "registeredAt": "2026-12-07T01:45:30.954739051+00:00",
       "runner": "node"
     },

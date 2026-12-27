@@ -54,8 +54,9 @@ pub mod abi {
         })
     }
 
-    /// Does action `which`: 0 push the door, 1 lock / solve the lock,
-    /// 2 pull / push the drawer, 3 throw the lever, 4 bump the lamp.
+    /// Does action `which` (0–14, see [`Action::from_index`]): door, lock,
+    /// drawer, lever, lamp, Atwood, sash, sash-break, tackle, crank gears,
+    /// wind ratchet, release pawl, right key, wrong key, start clock.
     #[no_mangle]
     pub extern "C" fn physics_mech_act(h: u32, which: u32) -> i32 {
         with(h, ERR_HANDLE, |s| match Action::from_index(which) {
@@ -67,9 +68,7 @@ pub mod abi {
         })
     }
 
-    /// Jumps to preset `which` (see [`Preset`]): 0 start, 1 door closing,
-    /// 2 locked and pushed, 3 unlocked and pushed, 4 drawer out, 5 lamp
-    /// swinging.
+    /// Jumps to preset `which` (0–15, see [`Preset::from_index`]).
     #[no_mangle]
     pub extern "C" fn physics_mech_preset(h: u32, which: u32) -> i32 {
         with(h, ERR_HANDLE, |s| match Preset::from_index(which) {
@@ -97,10 +96,10 @@ pub mod abi {
         with(h, ERR_HANDLE, |s| i32::from(s.idle(width, height)))
     }
 
-    /// Readouts: `[time s, door °, locked 0/1, drawer cm, lever °, lamp °,
-    /// bodies asleep, atwood accel m/s², atwood tension N, sash cm,
-    /// sash tension N, sash parted 0/1, tackle tension N, tackle cm]`;
-    /// NaN past the end.
+    /// Readouts: slots 0–13 for room joints & ropes, and slots 14–27 for
+    /// the clockwork bench (gear turns & ratio, ratchet clicks/slip/pawl/runback,
+    /// five-lever lock bolt/thrown/blocker, and escapement ticks/interval/length);
+    /// NaN past slot 27.
     #[no_mangle]
     pub extern "C" fn physics_mech_readout(h: u32, i: u32) -> f64 {
         with(h, f64::NAN, |s| {
@@ -120,6 +119,20 @@ pub mod abi {
                 11 => r.sash_parted,
                 12 => r.tackle_tension,
                 13 => r.tackle_cm,
+                14 => r.gear_driver_turns,
+                15 => r.gear_follower_turns,
+                16 => r.gear_ratio,
+                17 => r.ratchet_clicks,
+                18 => r.ratchet_slip_mrad,
+                19 => r.ratchet_pawl_engaged,
+                20 => r.ratchet_released_rad,
+                21 => r.lock_bolt_mm,
+                22 => r.lock_thrown,
+                23 => r.lock_blocked_lever,
+                24 => r.lock_blocked_mm,
+                25 => r.clock_ticks,
+                26 => r.clock_interval_s,
+                27 => r.clock_length_m,
                 _ => f64::NAN,
             }
         })
@@ -328,6 +341,28 @@ pub mod abi {
             assert_eq!(physics_mech_idle(h, 64, 40), 0);
             physics_mech_free(h);
             assert_eq!(physics_mech_idle(h, 64, 40), ERR_HANDLE);
+        }
+
+        /// Clockwork presets (10–15) and actions (9–14) cross the bridge and
+        /// populate readout slots 14–27, while slot 28 returns NaN.
+        #[test]
+        fn clockwork_actions_presets_and_readouts_cross_the_bridge() {
+            let h = physics_mech_new();
+            assert_eq!(physics_mech_preset(h, 10), OK);
+            assert!((physics_mech_readout(h, 16) - 21.0 / 9.0).abs() < 1e-3);
+            assert_eq!(physics_mech_preset(h, 11), OK);
+            assert!(physics_mech_readout(h, 17) >= 15.0);
+            assert_eq!(physics_mech_readout(h, 19), 1.0);
+            assert_eq!(physics_mech_preset(h, 12), OK);
+            assert_eq!(physics_mech_readout(h, 22), 0.0);
+            assert_eq!(physics_mech_readout(h, 23), 3.0);
+            assert_eq!(physics_mech_preset(h, 15), OK);
+            assert_eq!(physics_mech_readout(h, 22), 1.0);
+            assert!(physics_mech_readout(h, 27) > 0.99);
+            assert!(physics_mech_readout(h, 28).is_nan());
+            assert_eq!(physics_mech_act(h, 9), OK);
+            assert_eq!(physics_mech_act(h, 14), OK);
+            assert_eq!(physics_mech_free(h), OK);
         }
     }
 }

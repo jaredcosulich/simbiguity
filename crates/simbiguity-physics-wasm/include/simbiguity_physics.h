@@ -298,8 +298,9 @@ uint32_t physics_last_error_len(void);
 const uint8_t* physics_last_error_ptr(void);
 
 /*
- * Does action `which`: 0 push the door, 1 lock / solve the lock,
- * 2 pull / push the drawer, 3 throw the lever, 4 bump the lamp.
+ * Does action `which` (0–14, see [`Action::from_index`]): door, lock,
+ * drawer, lever, lamp, Atwood, sash, sash-break, tackle, crank gears,
+ * wind ratchet, release pawl, right key, wrong key, start clock.
  */
 int32_t physics_mech_act(uint32_t h, uint32_t which);
 
@@ -348,18 +349,14 @@ uint32_t physics_mech_new(void);
 /* Pauses (`on` non-zero) or resumes the simulation. */
 int32_t physics_mech_pause(uint32_t h, uint32_t on);
 
-/*
- * Jumps to preset `which` (see [`Preset`]): 0 start, 1 door closing,
- * 2 locked and pushed, 3 unlocked and pushed, 4 drawer out, 5 lamp
- * swinging.
- */
+/* Jumps to preset `which` (0–15, see [`Preset::from_index`]). */
 int32_t physics_mech_preset(uint32_t h, uint32_t which);
 
 /*
- * Readouts: `[time s, door °, locked 0/1, drawer cm, lever °, lamp °,
- * bodies asleep, atwood accel m/s², atwood tension N, sash cm,
- * sash tension N, sash parted 0/1, tackle tension N, tackle cm]`;
- * NaN past the end.
+ * Readouts: slots 0–13 for room joints & ropes, and slots 14–27 for
+ * the clockwork bench (gear turns & ratio, ratchet clicks/slip/pawl/runback,
+ * five-lever lock bolt/thrown/blocker, and escapement ticks/interval/length);
+ * NaN past slot 27.
  */
 double physics_mech_readout(uint32_t h, uint32_t i);
 

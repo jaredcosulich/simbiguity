@@ -2524,7 +2524,7 @@
         "crates/simbiguity-physics-view/src/granular.rs::GranularMaterialKind::id",
         "crates/simbiguity-physics-view/src/granular.rs::granular_catalog_material",
         "crates/simbiguity-physics-view/src/granular.rs::write_ground_field_mesh",
-        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/scene.rs::Instances"
       ],
@@ -3252,6 +3252,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::new",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::paused",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_move",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_up",
@@ -3267,11 +3268,13 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::tilt",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::wanted",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::world",
+        "crates/simbiguity-physics-view/src/hands.rs::PICK_TOLERANCE_PX",
         "crates/simbiguity-physics-view/src/hands.rs::POINTER_REACH",
         "crates/simbiguity-physics-view/src/hands.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/hands.rs::camera",
         "crates/simbiguity-physics-view/src/hands.rs::commands",
         "crates/simbiguity-physics-view/src/hands.rs::look_turn",
+        "crates/simbiguity-physics-view/src/hands.rs::pick_tolerance_radians",
         "crates/simbiguity-physics-view/src/hands.rs::scene",
         "crates/simbiguity-physics-view/src/hands.rs::world",
         "crates/simbiguity-physics-view/src/hands/room.rs::Meshes",
@@ -3511,7 +3514,7 @@
       "inherentMethod": true,
       "name": "Hands::pick_movable",
       "namedMethods": [
-        "pick"
+        "pick_with_tolerance"
       ]
     },
     "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance": {
@@ -3539,6 +3542,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Drag::dir",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::drag",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::roll",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::still_frames",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::take",
@@ -3547,8 +3551,10 @@
       "inherentMethod": true,
       "name": "Hands::pointer_down",
       "namedMethods": [
+        "length",
         "ok",
         "pick_movable",
+        "pick_tolerance",
         "ray",
         "take"
       ]
@@ -4024,6 +4030,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::encode",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::new",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_move",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::reach",
@@ -4129,6 +4136,7 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/softbody/render.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/cloth.rs::create_cloth_scene",
         "crates/simbiguity-physics-wasm/src/presets.rs::create_double_pendulum",
         "crates/simbiguity-physics-wasm/src/presets.rs::framed_view",
@@ -4163,10 +4171,14 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::norms_buf",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::orbit_trail",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_particle_material",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_rod_material",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::soft_body_meshes",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
@@ -4212,8 +4224,7 @@
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::acos",
@@ -4249,8 +4260,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -4282,8 +4292,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -4295,8 +4304,7 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::draw_granular",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
@@ -4388,8 +4396,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache"
@@ -4421,7 +4428,9 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::norms_buf",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::orbit_trail",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rope_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
@@ -4480,8 +4489,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4505,24 +4513,52 @@
       "imports": [],
       "name": "PhysicsView::orbit_trail"
     },
-    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh": {
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_materials": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_particle_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "PhysicsView::particle_materials",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
       ],
       "name": "PhysicsView::particle_mesh"
     },
-    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh": {
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_materials": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_rod_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "PhysicsView::rod_materials",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -4554,6 +4590,38 @@
       ],
       "name": "PhysicsView::scene"
     },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_particle_material": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_materials",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::set_particle_material",
+      "namedMethods": [
+        "len",
+        "resize"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::set_rod_material": {
+      "filePath": "crates/simbiguity-physics-view/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_materials",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::set_rod_material",
+      "namedMethods": [
+        "len",
+        "resize"
+      ]
+    },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::soft_body_meshes": {
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
@@ -4572,8 +4640,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::MeshId"
@@ -4584,8 +4651,7 @@
       "filePath": "crates/simbiguity-physics-view/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update"
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -4605,32 +4671,19 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/modifiers.rs::Finish",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::add_line",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::box_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_grid",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::cloth_mesh",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::default",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::draw_granular",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::ground_mesh",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::materials",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::new",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::norms_buf",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::orbit_trail",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::particle_mesh",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::rod_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
-        "crates/simbiguity-physics/src/rigid.rs::Shape",
         "crates/simbiguity-physics/src/world.rs::World",
-        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
         "crates/simbiguity-render/src/look.rs::Look::apply",
         "crates/simbiguity-render/src/look.rs::Look::apply_core",
@@ -4652,46 +4705,26 @@
         "crates/simbiguity-render/src/look.rs::Look::step_resolution",
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::Scene"
+        "crates/simbiguity-render/src/look.rs::Look::with_render_scale"
       ],
       "inherentMethod": true,
       "name": "PhysicsView::update",
       "namedMethods": [
-        "add_line",
-        "add_mesh",
         "add_node",
         "apply_to_scene",
+        "build_palette",
         "clear",
-        "cross",
-        "default",
+        "draw_cloth_grid",
         "draw_cloths",
         "draw_granular",
+        "draw_orbit_trails",
+        "draw_particles_and_bodies",
         "draw_soft_bodies",
-        "enumerate",
-        "extend_from_slice",
-        "half_extents",
         "is_empty",
         "is_none",
-        "iter",
-        "len",
-        "material",
-        "material_triplanar",
         "new",
-        "normalize",
-        "push",
         "realistic",
-        "remove",
-        "resize",
-        "rotation",
-        "saturating_sub",
-        "scale",
-        "translation",
-        "unwrap_or",
-        "unwrap_or_else"
+        "translation"
       ]
     },
     "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::vertex_buf": {
@@ -4996,10 +5029,6 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs::clockwork_bench_frame_cost",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs::clockwork_clock_tick_interval",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs::clockwork_gear_readout_matches_ratio",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs::clockwork_wrong_key_bolt_stays_home",
         "crates/simbiguity-physics-wasm/src/mechanisms.rs::physics_mech_new",
         "crates/simbiguity-physics-wasm/src/mechanisms.rs::with",
         "xtask/src/realism_builders_extended.rs::build_physics_view_demo"
@@ -5024,7 +5053,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Hold::local",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::atwood_accel",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clock",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clockwork",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::door_limit",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::drawn_size",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::encode",
@@ -5049,7 +5077,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::door_inertia",
         "crates/simbiguity-physics-view/src/mechanisms.rs::scene",
         "crates/simbiguity-physics-view/src/mechanisms.rs::world",
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Meshes",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_scene",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
@@ -5155,7 +5182,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms"
       ],
       "imports": [
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clockwork",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::drawn_size",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::frame_buf",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::still_frames",
@@ -5190,7 +5216,6 @@
       "name": "Mechanisms::encode",
       "namedMethods": [
         "apply_to_scene",
-        "place",
         "place_dynamic",
         "realistic",
         "saturating_add",
@@ -5323,7 +5348,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::atwood_accel",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clock",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clockwork",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::door_limit",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::drawn_size",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::frame_buf",
@@ -5338,7 +5362,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::commands",
         "crates/simbiguity-physics-view/src/mechanisms.rs::scene",
         "crates/simbiguity-physics-view/src/mechanisms.rs::world",
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_scene",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
@@ -5351,9 +5374,7 @@
       "namedMethods": [
         "default",
         "from_hz",
-        "len",
         "new",
-        "place",
         "place_dynamic",
         "with_shadow_cache"
       ]
@@ -5427,7 +5448,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Hold::left",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Hold::local",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::atwood_accel",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clockwork",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::holds",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
         "crates/simbiguity-physics-view/src/mechanisms.rs::STEP_HZ",
@@ -5482,7 +5502,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::atwood_accel",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clock",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::clockwork",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::door_limit",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::drawn_size",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::frame_buf",
@@ -5499,7 +5518,6 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::door_inertia",
         "crates/simbiguity-physics-view/src/mechanisms.rs::scene",
         "crates/simbiguity-physics-view/src/mechanisms.rs::world",
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs::ClockworkBench",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Meshes",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_scene",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_world",
@@ -5521,8 +5539,7 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::run_for",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::step",
-        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs::clockwork_bench_frame_cost"
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world"
       ],
       "imports": [],
       "name": "STEP_HZ"
@@ -8489,6 +8506,276 @@
         "crates/simbiguity-physics/src/world.rs::World"
       ],
       "name": "world"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_orbit_trails",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::cloth",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::ground",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::pinned",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::rod",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::spring",
+        "crates/simbiguity-physics-view/src/world_draw.rs::cached_material",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "PhysicsView"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::cloth",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::ground",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::pinned",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::rod",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::spring",
+        "crates/simbiguity-physics-view/src/world_draw.rs::cached_material"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::build_palette"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::cloth",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::draw_cloth_grid",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "clear",
+        "cross",
+        "default",
+        "enumerate",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "normalize",
+        "push",
+        "resize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_orbit_trails": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::draw_orbit_trails",
+      "namedMethods": [
+        "add_line",
+        "enumerate",
+        "iter",
+        "len",
+        "new",
+        "push",
+        "remove",
+        "resize",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::pinned",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::rod",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::spring",
+        "crates/simbiguity-physics-view/src/world_draw.rs::cached_material",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
+        "crates/simbiguity-physics/src/world.rs::World"
+      ],
+      "inherentMethod": true,
+      "name": "PhysicsView::draw_particles_and_bodies",
+      "namedMethods": [
+        "add_line",
+        "add_node",
+        "copied",
+        "enumerate",
+        "flatten",
+        "get",
+        "half_extents",
+        "iter",
+        "len",
+        "new",
+        "rotation",
+        "scale",
+        "translation",
+        "unwrap_or",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_orbit_trails",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::cloth",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::ground",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::pinned",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::rod",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::spring",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::cloth": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::cloth"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::ground": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::ground"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::particles": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_orbit_trails",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::particles"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::pinned": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::pinned"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::rod": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::rod"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette::spring": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::ViewPalette"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ViewPalette::spring"
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs::cached_material": {
+      "filePath": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "cached_material",
+      "namedMethods": [
+        "material",
+        "material_triplanar",
+        "unwrap_or_else"
+      ]
     }
   },
   "files": {
@@ -8596,7 +8883,7 @@
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-physics/src/granular.rs",
         "crates/simbiguity-physics/src/ground_field.rs",
-        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rigid/shape.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
@@ -8621,10 +8908,15 @@
       ],
       "declaresModules": [
         "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/hands.rs",
         "xtask/src/realism_builders_extended.rs"
@@ -8634,10 +8926,12 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
@@ -8664,7 +8958,8 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/room_kit.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
-        "crates/simbiguity-physics-view/src/softbody.rs"
+        "crates/simbiguity-physics-view/src/softbody.rs",
+        "crates/simbiguity-physics-view/src/world_draw.rs"
       ],
       "importedBy": [
         "crates/simbiguity-physics-view/src/cloth.rs",
@@ -8672,6 +8967,7 @@
         "crates/simbiguity-physics-view/src/granular.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-physics-view/src/softbody/render.rs",
+        "crates/simbiguity-physics-view/src/world_draw.rs",
         "crates/simbiguity-physics-wasm/src/cloth.rs",
         "crates/simbiguity-physics-wasm/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/presets.rs",
@@ -8695,8 +8991,8 @@
         "crates/simbiguity-physics-view/src/room_kit.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
+        "crates/simbiguity-physics-view/src/world_draw.rs",
         "crates/simbiguity-physics/src/constraints.rs",
-        "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/camera.rs",
@@ -8724,14 +9020,11 @@
         "crates/simbiguity-physics-view/src/lib.rs"
       ],
       "declaresModules": [
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs"
       ],
       "importedBy": [
         "crates/simbiguity-physics-view/src/lib.rs",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
-        "crates/simbiguity-physics-view/tests/clockwork_acceptance.rs",
         "crates/simbiguity-physics-wasm/src/mechanisms.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
@@ -8741,8 +9034,6 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs",
-        "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
         "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
@@ -8897,6 +9188,27 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/world_draw.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics-view/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics/src/rigid/shape.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/material_cache.rs",
+        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]

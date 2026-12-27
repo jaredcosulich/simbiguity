@@ -574,6 +574,35 @@ mod tests_physics_wasm_extra {
             );
         }
     }
+
+    /// The chaos preset needs two pendulums for the page to compare: six
+    /// particles (two pivots and four bobs), four rods, a perpendicular
+    /// angular nudge on twin B's lower rod, and translucent twin materials.
+    #[test]
+    fn double_pendulum_preset_holds_two_pendulums() {
+        let offset = 1e-9;
+        let s = create_double_pendulum(offset).expect("double pendulum builds");
+        assert_eq!(s.world.particles.len(), 6);
+        assert_eq!(s.world.rods.len(), 4);
+
+        let mid = s.world.particles[4].position;
+        let tip_a = s.world.particles[2].position - mid;
+        let tip_b = s.world.particles[5].position - mid;
+        let angle_a = tip_a.y.atan2(tip_a.x);
+        let angle_b = tip_b.y.atan2(tip_b.x);
+        assert!(
+            ((angle_b - angle_a) - offset).abs() < 1e-13,
+            "expected lower rod angle nudge {offset}, got {}",
+            angle_b - angle_a
+        );
+        assert!((tip_b.length() - 2.0).abs() < 1e-12);
+
+        // Twin B (particles 3..6, rods 2..4) uses translucent materials.
+        assert!(s.view.particle_materials[4].is_some_and(|m| m.alpha < 1.0));
+        assert!(s.view.particle_materials[5].is_some_and(|m| m.alpha < 1.0));
+        assert!(s.view.rod_materials[2].is_some_and(|m| m.alpha < 1.0));
+        assert!(s.view.rod_materials[3].is_some_and(|m| m.alpha < 1.0));
+    }
 }
 
 #[cfg(test)]

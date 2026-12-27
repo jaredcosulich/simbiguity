@@ -25,6 +25,7 @@ pub mod mechanisms;
 pub(crate) mod room_kit;
 pub mod smooth;
 pub mod softbody;
+mod world_draw;
 
 use simbiguity_math::float::acos;
 use simbiguity_math::mat::Mat4;
@@ -75,6 +76,10 @@ pub struct PhysicsView {
     /// Cached procedural catalog textures registered on [`Self::scene`].
     materials: MaterialCache,
     vertex_buf: alloc::vec::Vec<f32>,
+    /// Optional per-particle material overrides, indexed by particle index.
+    pub particle_materials: alloc::vec::Vec<Option<Material>>,
+    /// Optional per-rod material overrides, indexed by rod index.
+    pub rod_materials: alloc::vec::Vec<Option<Material>>,
 }
 
 impl PhysicsView {
@@ -120,7 +125,25 @@ impl PhysicsView {
             grain_mesh,
             materials: MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE),
             vertex_buf: alloc::vec::Vec::new(),
+            particle_materials: alloc::vec::Vec::new(),
+            rod_materials: alloc::vec::Vec::new(),
         }
+    }
+
+    /// Overrides the material drawn for particle `index` in [`Self::update`].
+    pub fn set_particle_material(&mut self, index: usize, material: Material) {
+        while self.particle_materials.len() <= index {
+            self.particle_materials.push(None);
+        }
+        self.particle_materials[index] = Some(material);
+    }
+
+    /// Overrides the material drawn for rod `index` in [`Self::update`].
+    pub fn set_rod_material(&mut self, index: usize, material: Material) {
+        while self.rod_materials.len() <= index {
+            self.rod_materials.push(None);
+        }
+        self.rod_materials[index] = Some(material);
     }
 
     /// Rebuilds the scene from the world's current state: ground, particles,
@@ -129,230 +152,20 @@ impl PhysicsView {
         self.scene.nodes.clear();
         self.scene.instances.clear();
 
-        let cat = |cache: &mut MaterialCache,
-                   scene: &mut Scene,
-                   id: &str,
-                   finish: Finish,
-                   seed: u64,
-                   triplanar: bool| {
-            let res = if triplanar {
-                cache.material_triplanar(scene, id, finish, 0.0, seed)
-            } else {
-                cache.material(scene, id, finish, 0.0, seed)
-            };
-            res.unwrap_or_else(|_| catalog_material("oak", Finish::Raw, 0.0, seed))
-        };
+        let palette = self.build_palette();
 
-        let p_ids = ["copper", "brass", "slate", "marble", "oak", "walnut"];
-        let p_mats: [Material; 6] = [
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[0],
-                Finish::Polished,
-                1,
-                false,
-            ),
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[1],
-                Finish::Polished,
-                2,
-                false,
-            ),
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[2],
-                Finish::Raw,
-                3,
-                false,
-            ),
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[3],
-                Finish::Polished,
-                4,
-                false,
-            ),
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[4],
-                Finish::Varnished,
-                5,
-                false,
-            ),
-            cat(
-                &mut self.materials,
-                &mut self.scene,
-                p_ids[5],
-                Finish::Varnished,
-                6,
-                false,
-            ),
-        ];
-        let pinned_mat = cat(
-            &mut self.materials,
-            &mut self.scene,
-            "cast-iron",
-            Finish::Raw,
-            7,
-            false,
-        );
-        let s_mat = cat(
-            &mut self.materials,
-            &mut self.scene,
-            "steel",
-            Finish::Polished,
-            8,
-            false,
-        );
-        let r_mat = cat(
-            &mut self.materials,
-            &mut self.scene,
-            "brushed-steel",
-            Finish::Raw,
-            9,
-            false,
-        );
-        let g_mat = cat(
-            &mut self.materials,
-            &mut self.scene,
-            "granite",
-            Finish::Raw,
-            10,
-            true,
-        );
-
-        // Add ground
         if let Some(ref g) = world.ground {
             self.scene.add_node(
                 self.ground_mesh,
                 Mat4::translation(Vec3::new(0.0, g.y - 0.05, 0.0)),
-                g_mat,
+                palette.ground,
             );
         }
 
         if let Some(n) = self.cloth_grid {
-            let m_id = if let Some(id) = self.cloth_mesh {
-                id
-            } else {
-                let id = self.scene.add_mesh(Mesh::default());
-                self.scene.dynamic_meshes.push(id);
-                self.cloth_mesh = Some(id);
-                id
-            };
-            let m = &mut self.scene.meshes[m_id.0 as usize];
-            m.vertices.clear();
-            m.indices.clear();
-            self.norms_buf.clear();
-            self.norms_buf.resize(world.particles.len(), Vec3::ZERO);
-            for z in 0..n - 1 {
-                for x in 0..n - 1 {
-                    let a = z * n + x;
-                    let b = a + 1;
-                    let c = a + n;
-                    let d = c + 1;
-                    let p0 = world.particles[a as usize].position;
-                    let p1 = world.particles[b as usize].position;
-                    let p2 = world.particles[c as usize].position;
-                    let p3 = world.particles[d as usize].position;
-                    let n1 = (p1 - p0).cross(p2 - p0);
-                    let n2 = (p3 - p1).cross(p2 - p1);
-                    self.norms_buf[a as usize] += n1;
-                    self.norms_buf[b as usize] += n1 + n2;
-                    self.norms_buf[c as usize] += n1 + n2;
-                    self.norms_buf[d as usize] += n2;
-                }
-            }
-            for (i, p) in world.particles.iter().enumerate() {
-                let norm = self.norms_buf[i];
-                let norm = norm.normalize().unwrap_or(Vec3::Y);
-                m.vertices.extend_from_slice(&[
-                    p.position.x as f32,
-                    p.position.y as f32,
-                    p.position.z as f32,
-                    norm.x as f32,
-                    norm.y as f32,
-                    norm.z as f32,
-                ]);
-            }
-            for z in 0..n - 1 {
-                for x in 0..n - 1 {
-                    let a = z * n + x;
-                    let b = a + 1;
-                    let c = a + n;
-                    let d = c + 1;
-                    m.indices.extend_from_slice(&[a, b, c, b, d, c]);
-                }
-            }
-            let cloth_mat = cat(
-                &mut self.materials,
-                &mut self.scene,
-                "linen",
-                Finish::Raw,
-                11,
-                true,
-            );
-            self.scene.add_node(m_id, Mat4::IDENTITY, cloth_mat);
+            self.draw_cloth_grid(world, n);
         } else {
-            // Add particles
-            for (i, p) in world.particles.iter().enumerate() {
-                let mat = if p.pinned {
-                    pinned_mat
-                } else {
-                    p_mats[i % p_mats.len()]
-                };
-
-                let r = if p.radius > 0.0 { p.radius } else { 0.1 };
-                let t = Mat4::translation(p.position) * Mat4::scale(Vec3::new(r, r, r));
-                let n = self.scene.add_node(self.particle_mesh, t, mat);
-                self.scene.nodes[n.0].pick = Some(i as u32);
-            }
-
-            // Add springs
-            for s in &world.springs {
-                let p1 = world.particles[s.p1].position;
-                let p2 = world.particles[s.p2].position;
-                self.add_line(p1, p2, self.spring_mesh, s_mat);
-            }
-
-            // Add rods
-            for r in &world.rods {
-                let p1 = world.particles[r.p1].position;
-                let p2 = world.particles[r.p2].position;
-                self.add_line(p1, p2, self.rod_mesh, r_mat);
-            }
-
-            // Add rigid bodies
-            for (idx, b) in world.bodies.iter().enumerate() {
-                let id = b.material.unwrap_or("oak");
-                let mat = cat(
-                    &mut self.materials,
-                    &mut self.scene,
-                    id,
-                    Finish::Raw,
-                    100 + idx as u64,
-                    true,
-                );
-                let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
-                match b.shape {
-                    simbiguity_physics::rigid::Shape::Sphere { r } => {
-                        let t = transform * Mat4::scale(Vec3::new(r, r, r));
-                        self.scene.add_node(self.particle_mesh, t, mat);
-                    }
-                    _ => {
-                        // The unit rounded cuboid has size 1 (extents -0.5 to 0.5);
-                        // other shapes are drawn as their bevelled bounding box.
-                        let size = b.shape.half_extents() * 2.0;
-                        let t = transform * Mat4::scale(size);
-                        self.scene.add_node(self.box_mesh, t, mat);
-                    }
-                }
-            }
+            self.draw_particles_and_bodies(world, &palette);
         }
 
         self.draw_cloths(world);
@@ -360,21 +173,7 @@ impl PhysicsView {
         self.draw_granular(world);
 
         if self.orbit_trail {
-            if self.trails.len() < world.particles.len() {
-                self.trails
-                    .resize(world.particles.len(), alloc::vec::Vec::new());
-            }
-            for (i, p) in world.particles.iter().enumerate() {
-                self.trails[i].push(p.position);
-                if self.trails[i].len() > 500 {
-                    self.trails[i].remove(0);
-                }
-                for j in 0..self.trails[i].len().saturating_sub(1) {
-                    let w0 = self.trails[i][j];
-                    let w1 = self.trails[i][j + 1];
-                    self.add_line(w0, w1, self.rod_mesh, p_mats[i % p_mats.len()]);
-                }
-            }
+            self.draw_orbit_trails(world, &palette);
         }
         if self.scene.probes.is_none() && !self.scene.nodes.is_empty() {
             Look::realistic().apply_to_scene(&mut self.scene);
@@ -525,5 +324,55 @@ mod tests_physics_view {
             .add_particle(1.0, Vec3::new(1.0, 0.0, -1.0), false)
             .unwrap();
         view.update(&world);
+    }
+
+    /// `set_particle_material` and `set_rod_material` override only the
+    /// requested particle and rod indices (resizing sparse tables cleanly),
+    /// leaving other particles and rods on their default catalog materials,
+    /// and allow subsequent overrides to replace earlier ones.
+    #[test]
+    fn particle_and_rod_material_overrides_apply_selectively() {
+        let mut world = World::new();
+        let p0 = world
+            .add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), true)
+            .unwrap();
+        let p1 = world
+            .add_particle(1.0, Vec3::new(1.0, 2.0, 0.0), false)
+            .unwrap();
+        let p2 = world
+            .add_particle(1.0, Vec3::new(2.0, 2.0, 0.0), false)
+            .unwrap();
+        world.add_rod(p0, p1, 1.0).unwrap();
+        world.add_rod(p1, p2, 1.0).unwrap();
+
+        let ghost_bob = Material::pbr([0.38, 0.80, 1.0], 0.30, 0.05).with_alpha(0.48);
+        let ghost_rod = Material::pbr([0.45, 0.84, 1.0], 0.35, 0.05).with_alpha(0.42);
+        let replacement_bob = Material::pbr([0.90, 0.20, 0.20], 0.50, 0.0).with_alpha(0.75);
+
+        let mut view = PhysicsView::new();
+        view.set_particle_material(2, ghost_bob);
+        view.set_rod_material(1, ghost_rod);
+        assert_eq!(view.particle_materials.len(), 3);
+        assert!(view.particle_materials[0].is_none());
+        assert!(view.particle_materials[1].is_none());
+        assert_eq!(view.rod_materials.len(), 2);
+        assert!(view.rod_materials[0].is_none());
+
+        view.update(&world);
+        // Nodes: 3 particles (0..3) followed by 2 rods (3..5).
+        assert_eq!(view.scene.nodes.len(), 5);
+        assert!((view.scene.nodes[0].material.alpha - 1.0).abs() < 1e-6);
+        assert!((view.scene.nodes[1].material.alpha - 1.0).abs() < 1e-6);
+        assert!((view.scene.nodes[2].material.alpha - 0.48).abs() < 1e-6);
+        assert_eq!(view.scene.nodes[2].material.color, ghost_bob.color);
+        assert!((view.scene.nodes[3].material.alpha - 1.0).abs() < 1e-6);
+        assert!((view.scene.nodes[4].material.alpha - 0.42).abs() < 1e-6);
+        assert_eq!(view.scene.nodes[4].material.color, ghost_rod.color);
+
+        // Replacing an existing override updates the rendered node on next update.
+        view.set_particle_material(2, replacement_bob);
+        view.update(&world);
+        assert!((view.scene.nodes[2].material.alpha - 0.75).abs() < 1e-6);
+        assert_eq!(view.scene.nodes[2].material.color, replacement_bob.color);
     }
 }

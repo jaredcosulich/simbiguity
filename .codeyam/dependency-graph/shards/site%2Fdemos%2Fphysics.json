@@ -25,7 +25,8 @@
       "filePath": "site/demos/physics/loop.js",
       "importedBy": [
         "site/demos/physics/loop.js::startPhysicsLoop",
-        "site/demos/physics/physics.test.js::__file_root__"
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/integration/physics.test.js::__file_root__"
       ],
       "imports": [],
       "name": "computeDoublePendulumLogDiff"
@@ -48,6 +49,7 @@
         "site/demos/physics/loop.js::computeDoublePendulumLogDiff",
         "site/demos/physics/loop.js::drawEnergyHistory",
         "site/demos/physics/mesh-upload.js::createMeshUploader",
+        "site/demos/physics/physics.js::presetStepConfig",
         "site/js/gl-pace.js::flushAndAwaitFence",
         "site/js/renderer-select.js::isSoftwareExecutor"
       ],
@@ -117,6 +119,17 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/physics/physics.js::advanceWorldToTime": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/demos/physics/ui-controller.js::setupUI"
+      ],
+      "imports": [
+        "site/demos/physics/physics.js::presetStepConfig"
+      ],
+      "name": "advanceWorldToTime"
+    },
     "site/demos/physics/physics.js::createDemoWorld": {
       "filePath": "site/demos/physics/physics.js",
       "importedBy": [
@@ -141,6 +154,16 @@
       ],
       "name": "integratorCode"
     },
+    "site/demos/physics/physics.js::presetStepConfig": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/physics/physics.js::advanceWorldToTime",
+        "site/demos/physics/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "presetStepConfig"
+    },
     "site/demos/physics/physics.test.js::__file_root__": {
       "filePath": "site/demos/physics/physics.test.js",
       "importedBy": [],
@@ -148,9 +171,12 @@
         "site/demos/physics/loop.js::computeDoublePendulumLogDiff",
         "site/demos/physics/loop.js::drawEnergyHistory",
         "site/demos/physics/physics.js::__file_root__",
+        "site/demos/physics/physics.js::advanceWorldToTime",
         "site/demos/physics/physics.js::createDemoWorld",
         "site/demos/physics/physics.js::integratorCode",
-        "site/js/engines/physics.js::Integrator"
+        "site/demos/physics/physics.js::presetStepConfig",
+        "site/js/engines/physics.js::Integrator",
+        "site/js/engines/physics.js::loadPhysics"
       ],
       "name": "__file_root__"
     },
@@ -207,6 +233,7 @@
         "site/demos/physics/components/readouts.js::PhysicsReadouts",
         "site/demos/physics/components/simulation-view.js::SimulationView",
         "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/physics/physics.js::advanceWorldToTime",
         "site/demos/physics/physics.js::createDemoWorld",
         "site/demos/physics/physics.js::integratorCode",
         "site/demos/physics/state.js::formatState",
@@ -239,10 +266,12 @@
     "site/demos/physics/loop.js": {
       "importedBy": [
         "site/demos/physics/physics.test.js",
-        "site/demos/physics/ui-controller.js"
+        "site/demos/physics/ui-controller.js",
+        "site/integration/physics.test.js"
       ],
       "imports": [
         "site/demos/physics/mesh-upload.js",
+        "site/demos/physics/physics.js",
         "site/js/gl-pace.js",
         "site/js/renderer-select.js"
       ]
@@ -263,6 +292,7 @@
     },
     "site/demos/physics/physics.js": {
       "importedBy": [
+        "site/demos/physics/loop.js",
         "site/demos/physics/physics.test.js",
         "site/demos/physics/ui-controller.js",
         "site/integration/physics.test.js",

@@ -77,7 +77,7 @@ fn core_presets_assets_cloth_and_determinism_exports() {
 
     let dp = physics_new_double_pendulum(0.05);
     assert_ne!(dp, 0);
-    assert_eq!(physics_particle_count(dp), 3);
+    assert_eq!(physics_particle_count(dp), 6);
     assert_eq!(physics_free(dp), OK);
     let dp0 = physics_new_double_pendulum(0.0);
     assert_ne!(dp0, 0);

@@ -4,8 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPhysics } from '../js/engines/physics.js';
+import { computeDoublePendulumLogDiff } from '../demos/physics/loop.js';
 import { createDemoWorld, integratorCode } from '../demos/physics/physics.js';
 import { parseState } from '../demos/physics/state.js';
+
+function lowerRodAngleDiff(pos) {
+    const a1 = Math.atan2(pos[7] - pos[4], pos[6] - pos[3]);
+    const a2 = Math.atan2(pos[16] - pos[13], pos[15] - pos[12]);
+    let diff = Math.abs(a1 - a2);
+    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+    return diff;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const wasmPath = path.join(__dirname, '../pkg/simbiguity_physics_wasm.wasm');
@@ -40,47 +49,47 @@ describe('Physics WASM behaviour', () => {
         simV.free();
     });
 
-    // Verified test behavior
-    test.skip('Double pendulum, offset 0 vs 1e-9 _misses plan value: observed 1.2177830965853786e-9 at 20s, 0.0036522601187138903 at 40s_', async () => {
+    // Twin pendulums nudged by 1e-9 rad still agree to within 1e-6 rad after 1 s at 240 Hz.
+    test('double_pendulum_twins_agree_at_first', async () => {
         const { World } = await getPhysics();
-        const dt = 1/240;
-        const sim0 = createDemoWorld(World, "double_pendulum", 0.0);
-        const sim1 = createDemoWorld(World, "double_pendulum", 1e-9);
-        
-        let diff_1s = 0;
-        let diff_20s = 0;
-        let diff_40s = 0;
-        
-        for (let i = 0; i < 240 * 40; i++) {
-            sim0.step(dt);
-            sim1.step(dt);
-            if (i === 240 - 1) { // 1 second
-                const pos0 = sim0.positions();
-                const pos1 = sim1.positions();
-                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
-                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
-                diff_1s = Math.abs(a1 - a0);
-            }
-            if (i === 240 * 20 - 1) {
-                const pos0 = sim0.positions();
-                const pos1 = sim1.positions();
-                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
-                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
-                diff_20s = Math.abs(a1 - a0);
-            }
-            if (i === 240 * 40 - 1) {
-                const pos0 = sim0.positions();
-                const pos1 = sim1.positions();
-                const a0 = Math.atan2(pos0[7] - pos0[4], pos0[6] - pos0[3]);
-                const a1 = Math.atan2(pos1[7] - pos1[4], pos1[6] - pos1[3]);
-                diff_40s = Math.abs(a1 - a0);
-            }
+        const dt = 1 / 240;
+        const sim = createDemoWorld(World, "double_pendulum", 1e-9);
+        try {
+            assert.strictEqual(sim.positions().length, 18);
+            for (let i = 0; i < 240; i++) sim.step(dt);
+            const pos = sim.positions();
+            const diff1s = lowerRodAngleDiff(pos);
+            assert(diff1s <= 1e-6, `Expected separation <= 1e-6 rad after 1 s, got ${diff1s}`);
+            const logStr = computeDoublePendulumLogDiff(pos);
+            assert(logStr !== null && Number.isFinite(Number(logStr)), `Expected finite readout, got ${logStr}`);
+        } finally {
+            sim.free();
         }
-        
-        assert(diff_1s < 1e-6, `Expected < 1e-6 at 1s, got ${diff_1s}`);
-        assert(diff_20s > 0.1, `Expected > 0.1 at 20s, got ${diff_20s} and at 40s got ${diff_40s}`);
-        sim0.free();
-        sim1.free();
+    });
+
+    // Twin pendulums nudged by 1e-9 rad diverge past 0.1 rad within 30 s at 240 Hz and produce a finite readout.
+    test('double_pendulum_twins_diverge', async () => {
+        const { World } = await getPhysics();
+        const dt = 1 / 240;
+        const sim = createDemoWorld(World, "double_pendulum", 1e-9);
+        try {
+            let maxDiff = 0;
+            for (let i = 0; i < 240 * 30; i++) {
+                sim.step(dt);
+                if ((i + 1) % 24 === 0) {
+                    const d = lowerRodAngleDiff(sim.positions());
+                    if (d > maxDiff) maxDiff = d;
+                }
+            }
+            const pos = sim.positions();
+            const finalDiff = lowerRodAngleDiff(pos);
+            if (finalDiff > maxDiff) maxDiff = finalDiff;
+            assert(maxDiff >= 0.1, `Expected separation >= 0.1 rad within 30 s, got max ${maxDiff} (final ${finalDiff})`);
+            const logStr = computeDoublePendulumLogDiff(pos);
+            assert(logStr !== null && Number.isFinite(Number(logStr)), `Expected finite readout, got ${logStr}`);
+        } finally {
+            sim.free();
+        }
     });
 
     // Verified test behavior

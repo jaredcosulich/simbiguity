@@ -1,7 +1,7 @@
 import { parseState, formatState, onlyWindChanged } from './state.js';
 import { WebGL2Executor } from '../../js/webgl2-executor.js';
 import { loadPhysics } from '../../js/engines/physics.js';
-import { createDemoWorld, integratorCode } from './physics.js';
+import { createDemoWorld, integratorCode, advanceWorldToTime } from './physics.js';
 import { PhysicsHeader } from './components/header.js';
 import { SimulationView } from './components/simulation-view.js';
 import { PhysicsControls } from './components/controls.js';
@@ -74,6 +74,7 @@ export async function setupUI() {
         physics.setRestitution(state.restitution);
         physics.setFriction(state.friction);
         if (state.wind !== null) physics.setWind(state.wind);
+        advanceWorldToTime(physics, state.preset, state.t);
     }
 
     window.addEventListener('hashchange', syncUI);

@@ -44,3 +44,23 @@ test("onlyWindChanged spots a breeze-only change", () => {
     assert.strictEqual(onlyWindChanged(s, s), false);
     assert.strictEqual(onlyWindChanged(s, { ...s, preset: "flag", wind: 1.5 }), false);
 });
+
+// Snapshot time t is read as a non-negative number of seconds; missing,
+// negative, or non-numeric values default to null so the demo runs live.
+test("parseState reads snapshot time t", () => {
+    assert.strictEqual(parseState("#preset=double_pendulum&t=30").t, 30);
+    assert.strictEqual(parseState("#preset=double_pendulum&t=0").t, 0);
+    assert.strictEqual(parseState("#preset=double_pendulum&t=1.5").t, 1.5);
+    assert.strictEqual(parseState("#preset=double_pendulum").t, null);
+    assert.strictEqual(parseState("#preset=double_pendulum&t=-2").t, null);
+    assert.strictEqual(parseState("#preset=double_pendulum&t=later").t, null);
+});
+
+// Snapshot time t is written into the hash only when set and round-trips cleanly.
+test("formatState writes snapshot time t only when set", () => {
+    const s = parseState("#preset=double_pendulum");
+    assert.ok(!formatState(s).includes("&t="));
+    const withT = formatState({ ...s, t: 30 });
+    assert.ok(withT.includes("&t=30"));
+    assert.strictEqual(parseState(`#${withT}`).t, 30);
+});

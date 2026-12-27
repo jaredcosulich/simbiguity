@@ -27,3 +27,18 @@ export function createDemoWorld(World, preset = "pendulum", offset = 1e-9, m = 1
   }
   return World.create("pendulum");
 }
+
+/** Returns the simulation timestep and substeps per frame for a preset. */
+export function presetStepConfig(preset) {
+  if (preset === "double_pendulum") return { dt: 1 / 240, substepsPerFrame: 4 };
+  return { dt: 1 / 60, substepsPerFrame: 1 };
+}
+
+/** Pre-steps a world to simulation time `t` seconds using its preset timestep. */
+export function advanceWorldToTime(physics, preset, t) {
+  if (!physics || typeof t !== "number" || !Number.isFinite(t) || t <= 0) return 0;
+  const { dt } = presetStepConfig(preset);
+  const steps = Math.round(t / dt);
+  for (let i = 0; i < steps; i++) physics.step(dt);
+  return steps;
+}

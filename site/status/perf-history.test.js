@@ -1,11 +1,32 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = path.resolve(__dirname, "..");
+
+function loadNewestHistoryRelease(historyDir = path.join(__dirname, "history")) {
+  const indexPath = path.join(historyDir, "releases.json");
+  const ids = JSON.parse(fs.readFileSync(indexPath, "utf8"));
+  assert.ok(
+    Array.isArray(ids) && ids.length > 0,
+    `${indexPath} must contain a non-empty array of release ids`,
+  );
+  const id = ids[ids.length - 1];
+  assert.ok(
+    typeof id === "string" && id.length > 0,
+    `${indexPath} last entry must be a non-empty release id string`,
+  );
+  const filePath = path.join(historyDir, `${id}.jsonl`);
+  assert.ok(
+    fs.existsSync(filePath),
+    `newest release "${id}" listed in ${indexPath} is missing ${filePath}`,
+  );
+  return { id, text: fs.readFileSync(filePath, "utf8") };
+}
 
 class FakeNode {}
 class FakeText extends FakeNode {
@@ -251,14 +272,13 @@ describe("loadHistory and seriesByDemo", () => {
     assert.equal(series.air.regressed, false);
   });
 
-  // Speed guard: 10 releases across 78 demos stays within the 40 KB total fetch budget.
+  // Speed guard: 10 synthetic releases cloned from the newest committed release in releases.json stay within the 40 KB total fetch budget.
   it("speed_realism_history_fetch_kb_10_releases", async () => {
-    const nextPath = path.join(__dirname, "history", "next.jsonl");
-    const realText = fs.readFileSync(nextPath, "utf8");
+    const { text: realText } = loadNewestHistoryRelease();
     const ids = Array.from({ length: 10 }, (_, i) => `v0.${i + 1}.0`);
     const files = new Map([["h/releases.json", JSON.stringify(ids)]]);
     for (const id of ids) {
-      files.set(`h/${id}.jsonl`, realText.replace('"release":"next"', `"release":"${id}"`));
+      files.set(`h/${id}.jsonl`, realText.replace(/"release":"[^"]*"/, `"release":"${id}"`));
     }
     const fakeFetch = async (url) => ({ ok: true, text: async () => files.get(url) });
     const loaded = await loadHistory("h/", fakeFetch);
@@ -398,10 +418,10 @@ describe("renderSpeedRealism", () => {
     assert.deepEqual(renderSpeedRealism(null), []);
   });
 
-  // Advisory render budget: rendering 10 releases across 78 demos into FakeElement stays under 50 ms.
+  // Advisory render budget: rendering 10 synthetic releases cloned from the newest committed release in releases.json into FakeElement stays under 50 ms.
   it("speed_realism_section_render_ms", async () => {
-    const nextText = fs.readFileSync(path.join(__dirname, "history", "next.jsonl"), "utf8");
-    const parsed = parseJsonl(nextText);
+    const { text: sampleText } = loadNewestHistoryRelease();
+    const parsed = parseJsonl(sampleText);
     const releases = Array.from({ length: 10 }, (_, i) => ({
       id: `v0.${i + 1}.0`,
       header: { ...parsed.header, release: `v0.${i + 1}.0` },
@@ -415,5 +435,62 @@ describe("renderSpeedRealism", () => {
     const elapsedMs = performance.now() - start;
     assert.ok(nodes.length > 0);
     assert.ok(elapsedMs <= 50, `render took ${elapsedMs.toFixed(2)} ms, exceeding 50 ms budget`);
+  });
+});
+
+describe("loadNewestHistoryRelease", () => {
+  // Loads the newest release from releases.json in both post-release and post-sweep states.
+  it("loads newest release file for both release-tagged and next indexes", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "perf-history-newest-"));
+    try {
+      const taggedDir = path.join(tmp, "post-release");
+      fs.mkdirSync(taggedDir);
+      fs.writeFileSync(path.join(taggedDir, "releases.json"), '["v0.5.0","v0.6.0"]\n');
+      fs.writeFileSync(path.join(taggedDir, "v0.6.0.jsonl"), '{"release":"v0.6.0"}\n');
+      const tagged = loadNewestHistoryRelease(taggedDir);
+      assert.equal(tagged.id, "v0.6.0");
+      assert.equal(tagged.text, '{"release":"v0.6.0"}\n');
+
+      const sweepDir = path.join(tmp, "post-sweep");
+      fs.mkdirSync(sweepDir);
+      fs.writeFileSync(path.join(sweepDir, "releases.json"), '["v0.6.0","next"]\n');
+      fs.writeFileSync(path.join(sweepDir, "next.jsonl"), '{"release":"next"}\n');
+      const sweep = loadNewestHistoryRelease(sweepDir);
+      assert.equal(sweep.id, "next");
+      assert.equal(sweep.text, '{"release":"next"}\n');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  // Fails clearly naming the missing id and file path when releases.json references an absent JSONL file.
+  it("fails naming missing release id when latest jsonl file is absent", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "perf-history-missing-"));
+    try {
+      fs.writeFileSync(path.join(tmp, "releases.json"), '["v0.6.0","v0.7.0"]\n');
+      assert.throws(
+        () => loadNewestHistoryRelease(tmp),
+        (err) => {
+          assert.match(err.message, /v0\.7\.0/);
+          assert.match(err.message, /v0\.7\.0\.jsonl/);
+          return true;
+        },
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  // Rejects empty, non-array, or blank-id releases.json indexes before reading any JSONL file.
+  it("rejects empty or invalid releases.json entries", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "perf-history-invalid-"));
+    try {
+      for (const content of ["[]", "{}", '[""]', "[123]"]) {
+        fs.writeFileSync(path.join(tmp, "releases.json"), content);
+        assert.throws(() => loadNewestHistoryRelease(tmp));
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

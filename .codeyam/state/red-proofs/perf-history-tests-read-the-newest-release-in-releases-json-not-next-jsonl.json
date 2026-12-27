@@ -1,0 +1,69 @@
+{
+  "provenAt": "2026-12-27T14:59:58Z",
+  "slug": "perf-history-tests-read-the-newest-release-in-releases-json-not-next-jsonl",
+  "paths": [],
+  "runScope": [
+    "site/status/perf-history.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/status/perf-history.test.js",
+      "find": "  const indexPath = path.join(historyDir, \"releases.json\");",
+      "replace": "  return { id: \"next\", text: fs.readFileSync(path.join(historyDir, \"next.jsonl\"), \"utf8\") };"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 84
+    },
+    "withFix": {
+      "wallSecs": 42
+    }
+  },
+  "tests": {
+    "speed_realism_history_fetch_kb_10_releases": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T14:59:58Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/status/perf-history.test.js",
+            "find": "  const indexPath = path.join(historyDir, \"releases.json\");",
+            "replace": "  return { id: \"next\", text: fs.readFileSync(path.join(historyDir, \"next.jsonl\"), \"utf8\") };"
+          }
+        ]
+      }
+    },
+    "speed_realism_section_render_ms": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T14:59:58Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/status/perf-history.test.js",
+            "find": "  const indexPath = path.join(historyDir, \"releases.json\");",
+            "replace": "  return { id: \"next\", text: fs.readFileSync(path.join(historyDir, \"next.jsonl\"), \"utf8\") };"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "speed_realism_history_fetch_kb_10_releases",
+      "speed_realism_section_render_ms"
+    ]
+  }
+}

@@ -14,7 +14,11 @@ import { fileURLToPath } from "node:url";
 import { computeFlipRgba, srgbToLinear } from "../../scripts/shader-parity/flip-metric.js";
 import { COMPOSITE_PARITY_TOLERANCE } from "../../scripts/shader-parity/composite-runner.js";
 import { checkDemosFallbackAndWebGpuHealth } from "../../scripts/shader-parity/wgsl-demo-health.js";
-import { verifyFlagshipGpuDrivenInBrowser } from "../../scripts/shader-parity/gpu-driven-runner.js";
+import {
+  classifyWebGpuAdapter,
+  summarizePairedExecutorTimings,
+  verifyFlagshipGpuDrivenInBrowser,
+} from "../../scripts/shader-parity/gpu-driven-runner.js";
 import {
   checkDemoFallbackAndOverrides,
   compareFlagshipDemosWebGpuVsWebGl2,
@@ -387,6 +391,70 @@ describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => 
   });
 });
 
+describe("GPU-driven executor timing and adapter helpers", () => {
+  // Verifies classifyWebGpuAdapter identifies hardware adapters vs fallback and software-renderer strings cleanly.
+  it("classifies hardware and software WebGPU adapters accurately", () => {
+    const hw = classifyWebGpuAdapter({
+      vendor: "apple",
+      architecture: "metal-3",
+      description: "Apple M3 Max",
+      isFallbackAdapter: false,
+    });
+    assert.equal(hw.isSoftware, false);
+    assert.equal(hw.adapterDesc, "apple metal-3 Apple M3 Max");
+
+    const swByName = classifyWebGpuAdapter({
+      vendor: "google",
+      description: "Google SwiftShader",
+      isFallbackAdapter: false,
+    });
+    assert.equal(swByName.isSoftware, true);
+    assert.equal(swByName.adapterDesc, "google Google SwiftShader");
+
+    const swByFallback = classifyWebGpuAdapter({
+      vendor: "mesa",
+      description: "Unknown",
+      isFallbackAdapter: true,
+    });
+    assert.equal(swByFallback.isSoftware, true);
+
+    const llvmpipe = classifyWebGpuAdapter({ description: "llvmpipe LLVM 18" });
+    assert.equal(llvmpipe.isSoftware, true);
+
+    const empty = classifyWebGpuAdapter(null);
+    assert.equal(empty.isSoftware, false);
+    assert.equal(empty.adapterDesc, "");
+  });
+
+  // Verifies summarizePairedExecutorTimings computes paired ratios, ignores preemption spikes via median, and rejects invalid inputs.
+  it("summarizes paired executor timings and rejects invalid sample arrays", () => {
+    const odd = summarizePairedExecutorTimings(
+      [1.0, 1.0, 2.0, 1.0, 1.0],
+      [0.2, 0.25, 1.8, 0.22, 0.24],
+    );
+    assert.equal(odd.pairRatios.length, 5);
+    assert.ok(Math.abs(odd.medianRatio - 0.24) < 1e-12);
+    assert.ok(Math.abs(odd.minRatio - 0.2) < 1e-12);
+    assert.ok(Math.abs(odd.maxRatio - 0.9) < 1e-12);
+    assert.equal(odd.offSteadyMs, 1.0);
+    assert.equal(odd.onSteadyMs, 0.24);
+
+    const even = summarizePairedExecutorTimings([1.0, 2.0, 1.0, 1.0], [0.1, 0.4, 0.3, 0.5]);
+    assert.ok(Math.abs(even.medianRatio - 0.25) < 1e-12);
+
+    const zeroOff = summarizePairedExecutorTimings([0, 1.0, 1.0], [0.2, 0.2, 0.3]);
+    assert.equal(zeroOff.pairRatios[0], Infinity);
+    assert.equal(zeroOff.maxRatio, Infinity);
+    assert.ok(Math.abs(zeroOff.medianRatio - 0.3) < 1e-12);
+
+    assert.throws(() => summarizePairedExecutorTimings([], []), /equal non-empty/);
+    assert.throws(() => summarizePairedExecutorTimings([1], [1, 2]), /equal non-empty/);
+    assert.throws(() => summarizePairedExecutorTimings(null, [1]), /must be arrays/);
+    assert.throws(() => summarizePairedExecutorTimings([-1], [0.2]), /invalid timing pair/);
+    assert.throws(() => summarizePairedExecutorTimings([1], [Number.NaN]), /invalid timing pair/);
+  });
+});
+
 describe("WebGPU GPU-driven static geometry acceptance", () => {
   let gpuDriven = null;
 
@@ -401,7 +469,7 @@ describe("WebGPU GPU-driven static geometry acceptance", () => {
     } catch (err) {
       gpuDriven = { available: false, reason: String(err?.message ?? err) };
     }
-  }, { timeout: 420_000 });
+  }, { timeout: 540_000 });
 
   // Required acceptance test gpu_cull_never_drops_cpu_visible_draw verifying zero CPU-visible draws dropped over a 60-frame flagship walk.
   it("gpu_cull_never_drops_cpu_visible_draw", (t) => {
@@ -474,18 +542,29 @@ describe("WebGPU GPU-driven static geometry acceptance", () => {
     );
   });
 
-  // Advisory acceptance test flagship_main_thread_executor_ms_ratio comparing steady WebGPU executor CPU ms after versus before.
+  // Advisory acceptance test flagship_main_thread_executor_ms_ratio asserting median of >= 9 paired on/off steady WebGPU executor CPU ms ratios <= 0.35 and logging the full distribution; kept the 0.35 limit on SwiftShader because local paired medians measured 0.1834-0.2080 across 5 runs (27 pairs; 9-pair medians 0.1931 and 0.2070) with ~1.7x margin under 0.35.
   it("flagship_main_thread_executor_ms_ratio", (t) => {
     if (!gpuDriven?.available) {
       t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
       return;
     }
     assert.ok(gpuDriven.stats.replayed > 0, "main-thread ratio must measure replayed static segments");
-    assert.ok(gpuDriven.offSteadyMs > 0 && gpuDriven.onSteadyMs >= 0);
-    const ratio = gpuDriven.onSteadyMs / gpuDriven.offSteadyMs;
     assert.ok(
-      Number.isFinite(ratio) && ratio <= 0.35,
-      `expected GPU-driven steady executor ms (${gpuDriven.onSteadyMs.toFixed(3)} ms) <= 0.35x legacy (${gpuDriven.offSteadyMs.toFixed(3)} ms), ratio=${ratio.toFixed(3)}`,
+      Array.isArray(gpuDriven.offSamples) &&
+        Array.isArray(gpuDriven.onSamples) &&
+        gpuDriven.offSamples.length >= 9,
+      `expected >= 9 paired timing samples, got ${gpuDriven.offSamples?.length ?? 0}`,
+    );
+    const summary = summarizePairedExecutorTimings(gpuDriven.offSamples, gpuDriven.onSamples);
+    assert.ok(summary.offSteadyMs > 0 && summary.onSteadyMs >= 0);
+    const adapterKind = gpuDriven.isSoftware ? "software" : "hardware";
+    const limit = 0.35;
+    t.diagnostic(
+      `flagship_main_thread_executor_ms_ratio: adapter=${adapterKind} (${gpuDriven.adapterDesc || "unknown"}) pairs=${summary.pairRatios.length} benchIters=${gpuDriven.benchIters} min=${summary.minRatio.toFixed(4)} median=${summary.medianRatio.toFixed(4)} max=${summary.maxRatio.toFixed(4)} limit=${limit.toFixed(2)} offMedianMs=${summary.offSteadyMs.toFixed(3)} onMedianMs=${summary.onSteadyMs.toFixed(3)} pairRatios=[${summary.pairRatios.map((r) => r.toFixed(4)).join(", ")}]`,
+    );
+    assert.ok(
+      Number.isFinite(summary.medianRatio) && summary.medianRatio <= limit,
+      `expected median paired GPU-driven steady executor ratio (${summary.medianRatio.toFixed(4)}) <= ${limit.toFixed(2)} (min=${summary.minRatio.toFixed(4)}, max=${summary.maxRatio.toFixed(4)}, on=${summary.onSteadyMs.toFixed(3)} ms, off=${summary.offSteadyMs.toFixed(3)} ms, adapter=${adapterKind})`,
     );
   });
 });

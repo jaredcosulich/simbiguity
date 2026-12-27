@@ -20,8 +20,34 @@ import {
   runGiBatchInBrowser,
 } from "../js/wgpu-gi-verify-page.js";
 import { runFireflyClampAndWalkCheckInBrowser } from "../js/wgpu-gi-verify-walk.js";
+import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function requireHardwareTimestampResult(t, res) {
+  if (!res.available) {
+    t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+    return false;
+  }
+  if (!requireHardwareAdapter(t, res.adapter?.isFallbackAdapter)) return false;
+  if (!res.hasTimestampQuery) {
+    t.skip("WebGPU adapter does not expose timestamp-query");
+    return false;
+  }
+  return true;
+}
+
+function requireHardwareWebGpuPage(t, res) {
+  if (!res.available) {
+    t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+    return false;
+  }
+  if (res.renderer !== "webgpu") {
+    t.skip(`Flagship page fell back to ${res.renderer} without WebGPU`);
+    return false;
+  }
+  return requireHardwareAdapter(t, res.isFallbackAdapter);
+}
 
 describe("ReSTIR GI region photometric helper", () => {
   // Verifies regionMeanRgb linearizes sRGB pixels, averages over normalized crop bounds, and computes luma and R/B ratio.
@@ -246,7 +272,7 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     );
   });
 
-  // Verifies advisory target gi_gpu_ms_flagship_default: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.
+  // Verifies advisory target gi_gpu_ms_flagship_default: real GPU timestamp-query telemetry records all GI stages cleanly.
   it("gi_gpu_ms_flagship_default", (t) => {
     assert.ok(batch, "WebGPU GI batch setup must complete");
     if (!batch.available) {
@@ -260,12 +286,17 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     const r = batch.byScene["flagship-room"];
     assert.ok(r.giStageMs && r.giStageMs.totalMs > 0, "timestamp-query must report positive GI frame cost");
     assert.ok(r.giStageMs.restirMs > 0 && r.giStageMs.denoiseMs > 0, "ReSTIR and SVGF denoiser stages must report positive ms");
-    if (!batch.adapter?.isFallbackAdapter) {
-      assert.ok(
-        r.giStageMs.totalMs <= 4.0,
-        `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
-      );
-    }
+  });
+
+  // Verifies hardware budget for gi_gpu_ms_flagship_default: flagship GI frame cost stays <= 4.0 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("gi_gpu_ms_flagship_default_hardware_budget", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!requireHardwareTimestampResult(t, batch)) return;
+    const r = batch.byScene["flagship-room"];
+    assert.ok(
+      r.giStageMs.totalMs <= 4.0,
+      `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
+    );
   });
 
   // Verifies acceptance target flagship_frame_ms_default_webgpu and advisory flagship_ready_s_default_webgpu on the live Flagship Period Room page.
@@ -277,7 +308,7 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     return flagshipPagePromise;
   };
 
-  // Verifies acceptance target flagship_frame_ms_default_webgpu: default Flagship page runs WebGPU ReSTIR GI at half-res and stays <= 50 ms on hardware adapters.
+  // Verifies acceptance target flagship_frame_ms_default_webgpu: default Flagship page runs WebGPU ReSTIR GI at half-res and reports a positive frame readout.
   it("flagship_frame_ms_default_webgpu", { timeout: 240_000 }, async (t) => {
     const res = await getFlagshipPage();
     if (!res.available) {
@@ -293,15 +324,19 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     assert.ok(res.giW * res.giH <= 230400, `expected default half-res GI <= 230400 px, got ${res.giW}x${res.giH}`);
     assert.match(res.indirectLabel, /WebGPU ReSTIR GI/);
     assert.ok(res.frameMs !== null && res.frameMs > 0, `expected numeric frame time readout, got ${res.frameText}`);
-    if (!res.isFallbackAdapter) {
-      assert.ok(
-        res.frameMs <= 50.0,
-        `Flagship WebGPU default frame time ${res.frameMs.toFixed(1)} ms exceeded 50 ms target`,
-      );
-    }
   });
 
-  // Verifies advisory target flagship_ready_s_default_webgpu: default Flagship page reaches dataset.ready cleanly and <= 5 s on hardware adapters.
+  // Verifies hardware budget for flagship_frame_ms_default_webgpu: default Flagship page stays <= 50 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("flagship_frame_ms_default_webgpu_hardware_budget", { timeout: 240_000 }, async (t) => {
+    const res = await getFlagshipPage();
+    if (!requireHardwareWebGpuPage(t, res)) return;
+    assert.ok(
+      res.frameMs <= 50.0,
+      `Flagship WebGPU default frame time ${res.frameMs.toFixed(1)} ms exceeded 50 ms target`,
+    );
+  });
+
+  // Verifies advisory target flagship_ready_s_default_webgpu: default Flagship page reaches dataset.ready cleanly with positive ready duration.
   it("flagship_ready_s_default_webgpu", { timeout: 240_000 }, async (t) => {
     const res = await getFlagshipPage();
     if (!res.available) {
@@ -314,14 +349,19 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
       return;
     }
     assert.ok(res.readySec > 0, `expected positive ready duration, got ${res.readySec}`);
-    if (!res.isFallbackAdapter) {
-      assert.ok(
-        res.readySec <= 5.0,
-        `Flagship WebGPU default ready time ${res.readySec.toFixed(2)} s exceeded 5 s advisory`,
-      );
-    }
   });
-  // Verifies advisory target gi_frame_cost_webgpu: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.
+
+  // Verifies hardware budget for flagship_ready_s_default_webgpu: default Flagship page reaches ready in <= 5 s on a hardware WebGPU adapter and skips on software fallback.
+  it("flagship_ready_s_default_webgpu_hardware_budget", { timeout: 240_000 }, async (t) => {
+    const res = await getFlagshipPage();
+    if (!requireHardwareWebGpuPage(t, res)) return;
+    assert.ok(
+      res.readySec <= 5.0,
+      `Flagship WebGPU default ready time ${res.readySec.toFixed(2)} s exceeded 5 s advisory`,
+    );
+  });
+
+  // Verifies advisory target gi_frame_cost_webgpu: real GPU timestamp-query telemetry records all GI pipelines and stages cleanly.
   it("gi_frame_cost_webgpu", (t) => {
     assert.ok(batch, "WebGPU GI batch setup must complete");
     if (!batch.available) {
@@ -341,12 +381,17 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     );
     assert.ok(r.giStageMs && r.giStageMs.totalMs > 0, "timestamp-query must report positive GI frame cost");
     assert.ok(r.giStageMs.restirMs > 0 && r.giStageMs.denoiseMs > 0, "ReSTIR and SVGF denoiser stages must report positive ms");
-    if (!batch.adapter?.isFallbackAdapter) {
-      assert.ok(
-        r.giStageMs.totalMs <= 4.0,
-        `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
-      );
-    }
+  });
+
+  // Verifies hardware budget for gi_frame_cost_webgpu: GI frame cost stays <= 4.0 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("gi_frame_cost_webgpu_hardware_budget", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!requireHardwareTimestampResult(t, batch)) return;
+    const r = batch.byScene["flagship-room"];
+    assert.ok(
+      r.giStageMs.totalMs <= 4.0,
+      `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
+    );
   });
 });
 
@@ -373,7 +418,7 @@ describe("WebGPU ReSTIR GI walking speed and firefly suppression", () => {
     );
   });
 
-  // Verifies acceptance target gi_gpu_ms_flagship_walking_rung: walking-rung per-pass timestamps record cleanly and stay within 8 ms on hardware GPU.
+  // Verifies acceptance target gi_gpu_ms_flagship_walking_rung: walking-rung per-pass timestamps record cleanly and run faster than full-quality still.
   it("gi_gpu_ms_flagship_walking_rung", { timeout: 240_000 }, async (t) => {
     const res = await getWalkCheck();
     if (!res.available) {
@@ -392,15 +437,19 @@ describe("WebGPU ReSTIR GI walking speed and firefly suppression", () => {
         `expected walking GI (${res.walk.giGpuMs.toFixed(1)} ms) to be faster than full-quality still (${res.still.giGpuMs.toFixed(1)} ms)`,
       );
     }
-    if (!res.adapter?.isFallbackAdapter) {
-      assert.ok(
-        res.walk.giGpuMs <= 8.0,
-        `Hardware walking-rung GI cost ${res.walk.giGpuMs.toFixed(2)} ms exceeded 8.0 ms target`,
-      );
-    }
   });
 
-  // Verifies advisory target gi_gpu_ms_flagship_full_quality: full-quality still per-pass timestamps record cleanly and stay within 25 ms on hardware GPU.
+  // Verifies hardware budget for gi_gpu_ms_flagship_walking_rung: walking-rung GI stays <= 8.0 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("gi_gpu_ms_flagship_walking_rung_hardware_budget", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!requireHardwareTimestampResult(t, res)) return;
+    assert.ok(
+      res.walk.giGpuMs <= 8.0,
+      `Hardware walking-rung GI cost ${res.walk.giGpuMs.toFixed(2)} ms exceeded 8.0 ms target`,
+    );
+  });
+
+  // Verifies advisory target gi_gpu_ms_flagship_full_quality: full-quality still per-pass timestamps record cleanly.
   it("gi_gpu_ms_flagship_full_quality", { timeout: 240_000 }, async (t) => {
     const res = await getWalkCheck();
     if (!res.available) {
@@ -413,12 +462,16 @@ describe("WebGPU ReSTIR GI walking speed and firefly suppression", () => {
     }
     assert.ok(res.still.giGpuMs > 0, `expected positive still GI GPU ms, got ${res.still.giGpuMs}`);
     assert.ok(res.still.perPassMs && res.still.perPassMs["gi-restir-initial"] >= 0, "expected named per-pass GI timings when still");
-    if (!res.adapter?.isFallbackAdapter) {
-      assert.ok(
-        res.still.giGpuMs <= 25.0,
-        `Hardware full-quality GI cost ${res.still.giGpuMs.toFixed(2)} ms exceeded 25.0 ms advisory`,
-      );
-    }
+  });
+
+  // Verifies hardware budget for gi_gpu_ms_flagship_full_quality: full-quality still GI stays <= 25.0 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("gi_gpu_ms_flagship_full_quality_hardware_budget", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!requireHardwareTimestampResult(t, res)) return;
+    assert.ok(
+      res.still.giGpuMs <= 25.0,
+      `Hardware full-quality GI cost ${res.still.giGpuMs.toFixed(2)} ms exceeded 25.0 ms advisory`,
+    );
   });
 
   // Verifies acceptance target flagship_walk_speckle_fraction: walking-frame pixel fraction over 4x 5x5 neighborhood median stays at or below 0.001.

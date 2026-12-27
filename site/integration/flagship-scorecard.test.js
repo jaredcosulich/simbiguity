@@ -70,6 +70,7 @@ import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
 import { WEBGPU_HEADLESS_ARGS } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
+import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -837,8 +838,7 @@ async function runHardwareWalkAttempt({
 }
 
 function verifyHardwareFirstPictureBudget(t, attempt) {
-  if (attempt.software || attempt.sc?.adapter?.software) {
-    t.skip("requires hardware WebGPU adapter");
+  if (!requireHardwareAdapter(t, attempt.software || attempt.sc?.adapter?.software)) {
     return false;
   }
   const { sc } = attempt;
@@ -861,8 +861,7 @@ function verifyHardwareFirstPictureBudget(t, attempt) {
 }
 
 function verifyHardwareWalkFrameBudget(t, attempt) {
-  if (attempt.software || attempt.sc?.adapter?.software) {
-    t.skip("requires hardware WebGPU adapter");
+  if (!requireHardwareAdapter(t, attempt.software || attempt.sc?.adapter?.software)) {
     return false;
   }
   const { sc } = attempt;

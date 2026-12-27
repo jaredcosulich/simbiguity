@@ -41320,6 +41320,17 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Extracts the body text and end offset of a braced block or single-line JS statement following an if/else keyword.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "extractStatementSpan",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Extracts available coarse-to-fine mip entries up to a target dimension for all three channels of an .sbtex buffer.",
     "filePath": "site/js/sbtex-decode.js",
     "name": "extractTierMips",
@@ -44215,6 +44226,17 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Finds the matching closing delimiter index for a balanced pair such as parentheses or braces starting at openIdx.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "findMatchingDelimiter",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Locates the global peak and post-peak minimum (undershoot) timestamps and values in an HRF series.",
     "filePath": "site/demos/hemodynamics/state.js",
     "name": "findPeakAndUndershoot",
@@ -44233,6 +44255,28 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Scans a list of JS test file paths for silent software-fallback budget guards and returns repo-relative path:line entries.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "findSilentHardwareGuards",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
+    "description": "Scans a JS test source string for negated isFallbackAdapter if-blocks containing assert calls without an else branch that skips the test, returning fileLabel:line entries.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "findSilentHardwareGuardsInSource",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
   },
   {
     "description": "Finds the earliest recorded rAF vsync timestamp at or after a frame's GPU completion time.",
@@ -53095,6 +53139,17 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
+    "description": "Checks whether a statement span is followed by an else branch that invokes t.skip or requireHardwareAdapter.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "hasElseSkipBranch",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Returns true when any realism report row includes detail energy, temporal stability, or CG plausibility metrics.",
     "filePath": "site/status/realism-section.js",
     "name": "hasExtendedMetrics",
@@ -58644,6 +58699,17 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Determines whether a slash at idx in JS source begins a regex literal rather than a division operator based on the preceding token.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "isRegexStart",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Checks whether a repo-relative path points to an existing runnable site test file outside site/pkg",
     "filePath": "scripts/node-test-select.js",
     "name": "isRunnableSiteTest",
@@ -62959,6 +63025,17 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Computes the 1-based line number corresponding to a character offset in text.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "lineNumberAt",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Returns the byte offset immediately after the newline terminating the line starting at line_start.",
     "filePath": "repo-rules/src/readme_regions.rs",
     "name": "line_end_after",
@@ -63212,6 +63289,17 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Walks site/ recursively (skipping hidden directories and node_modules) and returns every *.test.js path in deterministic sorted order.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "listSiteTestFiles",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
   },
   {
     "description": "Lists sorted *.txt budget files inside a per-bundle budget directory.",
@@ -96710,6 +96798,17 @@
     "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
+    "description": "Skips the current node:test with HARDWARE_ADAPTER_SKIP_REASON when running on a software/fallback WebGPU adapter and returns false; returns true on a hardware adapter.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "requireHardwareAdapter",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Looks up an uploaded texture view by id or throws CommandBufferError if missing.",
     "filePath": "site/js/wgpu-dispatch-resources.js",
     "name": "requireUploadedTexture",
@@ -97040,6 +97139,17 @@
       "landing-page"
     ],
     "testFile": "site/js/home/featured.test.js"
+  },
+  {
+    "description": "Formats a test file path as a POSIX repo-relative label for silent hardware guard diagnostics.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "resolveFileLabel",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
   },
   {
     "description": "Maps a streamed format tag (bc3, etc2, astc, rgba8) and sRGB flag to its WebGL2 internal format and compression flag.",
@@ -105881,6 +105991,50 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Replaces a JS block comment with spaces while preserving embedded newlines so reported line numbers stay exact.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "skipBlockComment",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
+    "description": "Blanks the contents of a single-quoted, double-quoted, or template literal while handling backslash escapes and preserving newlines.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "skipDelimitedLiteral",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
+    "description": "Replaces a JS single-line comment with spaces up to the newline while advancing the lexer cursor.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "skipLineComment",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
+    "description": "Blanks the body of a JS regex literal while respecting escapes and character classes.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "skipRegexLiteral",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
+  },
+  {
     "description": "Sweeps a skirting board along `path` (e.g. a wall segment or closed room perimeter at floor height `y = 0`).",
     "filePath": "crates/simbiguity-props/src/mouldings.rs",
     "name": "skirting",
@@ -111371,6 +111525,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Replaces comments, string/template literals, and regex literals in JS source with spaces while preserving line numbers so fixture strings do not self-match.",
+    "filePath": "site/integration/hardware-adapter.js",
+    "name": "stripCommentsAndStrings",
+    "tags": [
+      "webgpu",
+      "hardware-budget",
+      "testing"
+    ],
+    "testFile": "site/js/hardware-budget-guards.test.js"
   },
   {
     "description": "Clones a redirected Response into a clean non-redirected Response before storing it in Cache Storage.",

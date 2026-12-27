@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPhysics } from '../js/engines/physics.js';
 import { computeDoublePendulumLogDiff } from '../demos/physics/loop.js';
-import { createDemoWorld, integratorCode } from '../demos/physics/physics.js';
+import { advanceWorldToTime, createDemoWorld, integratorCode } from '../demos/physics/physics.js';
 import { parseState } from '../demos/physics/state.js';
 
 function lowerRodAngleDiff(pos) {
@@ -148,6 +148,38 @@ describe('Physics WASM behaviour', () => {
         }
         simA.free();
         simB.free();
+    });
+
+    // Reads the real six-particle positions built by the WASM double_pendulum preset rather than a hand-made array.
+    test('reads real positions from the WASM double_pendulum preset', async () => {
+        const { World } = await getPhysics();
+        const sim = createDemoWorld(World, "double_pendulum", 1e-9);
+        try {
+            const pos = sim.positions();
+            assert.strictEqual(pos.length, 18);
+            assert.strictEqual(computeDoublePendulumLogDiff(pos), "-9.00");
+        } finally {
+            sim.free();
+        }
+    });
+
+    // Steps real WASM worlds to the target snapshot time using the preset timestep.
+    test('advanceWorldToTime pre-steps real WASM presets to target time', async () => {
+        const { World } = await getPhysics();
+        const doubleSim = createDemoWorld(World, "double_pendulum", 1e-9);
+        const pendSim = createDemoWorld(World, "pendulum");
+        try {
+            const nDouble = advanceWorldToTime(doubleSim, "double_pendulum", 0.5);
+            assert.strictEqual(nDouble, 120);
+            assert.ok(Math.abs(doubleSim.time - 0.5) < 1e-9);
+
+            const nPend = advanceWorldToTime(pendSim, "pendulum", 1);
+            assert.strictEqual(nPend, 60);
+            assert.ok(Math.abs(pendSim.time - 1.0) < 1e-9);
+        } finally {
+            doubleSim.free();
+            pendSim.free();
+        }
     });
 
     // Verified test behavior

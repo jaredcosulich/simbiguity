@@ -444,9 +444,10 @@ uint32_t physics_new_cloth_scene(uint32_t kind);
 uint32_t physics_new_cradle(void);
 
 /*
- * Demo: a double pendulum, two 1 kg bobs on 2 m rods released from
- * horizontal, with the tip nudged `offset` metres along x. Tiny offsets
- * grow into completely different swings: chaos. Returns a handle, or `0`.
+ * Demo: two double pendulums sharing a pivot, each with two 1 kg bobs on 2 m
+ * rods released 45° above horizontal, with the twin's lower rod rotated by
+ * `offset` radians about its middle bob. Tiny angular offsets grow into
+ * completely different swings: chaos. Returns a handle, or `0`.
  */
 uint32_t physics_new_double_pendulum(double offset);
 

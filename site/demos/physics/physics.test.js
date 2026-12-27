@@ -1,12 +1,9 @@
 // Unit tests for site/demos/physics/physics.js and site/demos/physics/loop.js helpers.
 
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 
-import { Integrator, loadPhysics } from "../../js/engines/physics.js";
+import { Integrator } from "../../js/engines/physics.js";
 import { computeDoublePendulumLogDiff, drawEnergyHistory } from "./loop.js";
 import {
   CLOTH_SCENES,
@@ -15,9 +12,6 @@ import {
   integratorCode,
   presetStepConfig,
 } from "./physics.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const wasmBytes = fs.readFileSync(path.join(__dirname, "../../pkg/simbiguity_physics_wasm.wasm"));
 
 describe("integratorCode", () => {
   // Maps short and long UI integrator names to the engine Integrator enum, defaulting to Velocity Verlet.
@@ -72,22 +66,20 @@ describe("presetStepConfig", () => {
 
 describe("advanceWorldToTime", () => {
   // Steps the world to the target snapshot time using the preset timestep and returns the step count.
-  it("pre-steps using preset timestep for positive finite t", async () => {
-    const { World } = await loadPhysics(wasmBytes);
-    const doubleSim = createDemoWorld(World, "double_pendulum", 1e-9);
-    const pendSim = createDemoWorld(World, "pendulum");
-    try {
-      const nDouble = advanceWorldToTime(doubleSim, "double_pendulum", 0.5);
-      assert.equal(nDouble, 120);
-      assert.ok(Math.abs(doubleSim.time - 0.5) < 1e-9);
+  it("pre-steps using preset timestep for positive finite t", () => {
+    const makeFakeSim = () => ({
+      time: 0,
+      step(dt) { this.time += dt; },
+    });
+    const doubleSim = makeFakeSim();
+    const pendSim = makeFakeSim();
+    const nDouble = advanceWorldToTime(doubleSim, "double_pendulum", 0.5);
+    assert.equal(nDouble, 120);
+    assert.ok(Math.abs(doubleSim.time - 0.5) < 1e-9);
 
-      const nPend = advanceWorldToTime(pendSim, "pendulum", 1);
-      assert.equal(nPend, 60);
-      assert.ok(Math.abs(pendSim.time - 1.0) < 1e-9);
-    } finally {
-      doubleSim.free();
-      pendSim.free();
-    }
+    const nPend = advanceWorldToTime(pendSim, "pendulum", 1);
+    assert.equal(nPend, 60);
+    assert.ok(Math.abs(pendSim.time - 1.0) < 1e-9);
   });
 
   // Does not step when physics is missing or t is null, zero, negative, or non-finite.
@@ -140,19 +132,6 @@ describe("computeDoublePendulumLogDiff", () => {
     wrapped[15] = Math.cos(-Math.PI + eps);
     wrapped[16] = Math.sin(-Math.PI + eps);
     assert.equal(computeDoublePendulumLogDiff(wrapped), Math.log10(2 * eps).toFixed(2));
-  });
-
-  // Reads the real six-particle positions built by the WASM double_pendulum preset rather than a hand-made array.
-  it("reads real positions from the WASM double_pendulum preset", async () => {
-    const { World } = await loadPhysics(wasmBytes);
-    const sim = createDemoWorld(World, "double_pendulum", 1e-9);
-    try {
-      const pos = sim.positions();
-      assert.equal(pos.length, 18);
-      assert.equal(computeDoublePendulumLogDiff(pos), "-9.00");
-    } finally {
-      sim.free();
-    }
   });
 });
 

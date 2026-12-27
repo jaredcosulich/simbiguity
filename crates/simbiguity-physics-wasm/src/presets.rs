@@ -198,8 +198,8 @@ pub(crate) fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsErro
     let mut view = PhysicsView::new();
     view.camera.target = Vec3::new(0.0, 5.0, 0.0);
     view.camera.distance = 14.0;
-    let twin_bob = Material::pbr([0.38, 0.80, 1.0], 0.30, 0.05).with_alpha(0.48);
-    let twin_rod = Material::pbr([0.45, 0.84, 1.0], 0.35, 0.05).with_alpha(0.42);
+    let twin_bob = Material::debug_pbr([0.38, 0.80, 1.0], 0.30, 0.05).with_alpha(0.48);
+    let twin_rod = Material::debug_pbr([0.45, 0.84, 1.0], 0.35, 0.05).with_alpha(0.42);
     view.set_particle_material(3, twin_rod);
     view.set_particle_material(4, twin_bob);
     view.set_particle_material(5, twin_bob);

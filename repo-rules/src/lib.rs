@@ -52,9 +52,11 @@ pub mod publish;
 mod publish_files;
 mod publish_manifest;
 mod publish_readme;
+pub mod readme_crates;
 pub mod readme_demos;
 mod readme_demos_manifest;
 mod readme_demos_parse;
+mod readme_regions;
 mod realtime_budget_crates;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
@@ -104,6 +106,8 @@ mod public_api_tests;
 mod publish_tests;
 #[cfg(test)]
 mod quickstart_tests;
+#[cfg(test)]
+mod readme_crates_tests;
 #[cfg(test)]
 mod readme_demos_tests;
 #[cfg(test)]

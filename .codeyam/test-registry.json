@@ -25610,7 +25610,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::new_engine_end_to_end_builds_and_tests",
-      "line": 706,
+      "line": 720,
       "registeredAt": "2026-12-16T04:24:59.758102083+00:00",
       "runner": "cargo"
     },
@@ -25619,7 +25619,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::new_engine_refuses_when_any_target_exists",
-      "line": 659,
+      "line": 673,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -31389,6 +31389,69 @@
       "runner": "cargo"
     },
     {
+      "description": "`extract_marked_region` and `replace_marked_region` match markers only as full trimmed lines (ignoring inline prose mentions), preserve surrounding text verbatim, and fail naming the missing start or end marker.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::extract_and_replace_marked_region_handle_boundaries_and_missing_markers",
+      "line": 58,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`listed_crates_in_readme` extracts crate names from Markdown table rows inside the Crates markers, and `crate_table_mismatches` reports exact sorted `(missing, extra)` lists when rows drift from the workspace.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+      "line": 379,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`load_crate_entries` skips workspace tools outside `crates/`, drops Bridge, View, and Umbrella crates, reads `repo-rules/src/layers.rs` dynamically when present (so newly scaffolded crates work without recompilation), and falls back to compiled `LAYER_TABLE` in minimal fixtures.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+      "line": 180,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`load_crate_entries` fails naming the offending crate when a crate under `crates/` has no layer entry, when an importable crate lacks a non-empty `description`, or when `layers.rs` contains an unknown `Layer` variant.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::load_crate_entries_rejects_missing_layer_or_blank_description",
+      "line": 249,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_crate_region` groups crates into Foundation, Runtime, Engine, and Presentation sub-tables in display order, sorts alphabetically within each layer, skips empty layers, collapses whitespace, and escapes Markdown pipes.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::render_crate_region_groups_four_layers_sorts_and_escapes_cells",
+      "line": 99,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_readme` replaces only the `<!-- crates:start -->` .. `<!-- crates:end -->` block while preserving surrounding lines, and rejects READMEs missing either marker.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::render_readme_preserves_surrounding_text_and_requires_markers",
+      "line": 291,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_readme` updates `README.md` once and reports `false` on a second pass; editing a crate's `Cargo.toml` description without regenerating causes both `readme_crates::check_readme` and `readme_demos::check_readme` to fail naming `cargo run -p xtask -- readme` while leaving `README.md` untouched on disk.",
+      "file": "repo-rules/src/readme_crates_tests.rs",
+      "format": "cargo",
+      "key": "readme_crates_tests::write_readme_is_idempotent_and_check_readme_detects_description_drift",
+      "line": 318,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`check_all_demos_have_toml` ignores directories without `index.html`, passes when every demo directory has `demo.toml`, and names every missing manifest in sorted order with singular/plural phrasing.",
       "file": "repo-rules/src/readme_demos_tests.rs",
       "format": "cargo",
@@ -33257,7 +33320,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::changelog_unreleased_matches_fragments",
-      "line": 602,
+      "line": 670,
       "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "cargo"
     },
@@ -33266,7 +33329,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::demos_manifest_matches_demo_toml",
-      "line": 584,
+      "line": 652,
       "registeredAt": "2026-12-15T14:45:05.912547015+00:00",
       "runner": "cargo"
     },
@@ -33275,7 +33338,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::every_demo_directory_has_demo_toml",
-      "line": 593,
+      "line": 661,
       "registeredAt": "2026-12-15T14:45:05.912547015+00:00",
       "runner": "cargo"
     },
@@ -33284,7 +33347,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::every_demo_page_registers_service_worker",
-      "line": 746,
+      "line": 814,
       "registeredAt": "2026-12-22T23:45:49.233306692+00:00",
       "runner": "cargo"
     },
@@ -33304,6 +33367,24 @@
       "key": "repo_hygiene_tests::tests::node_tests_read_only_site_sources",
       "line": 480,
       "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test: the `<!-- crates:start -->` .. `<!-- crates:end -->` region of `README.md` has 0 stale-region diffs against each crate's `Cargo.toml` `description` and `LAYER_TABLE` layer.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::readme_crate_table_is_current",
+      "line": 637,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test: `README.md`'s Crates tables list every importable workspace crate (Foundation, Runtime, Engine, Presentation) with 0 missing and 0 extra rows (excluding `-wasm` bridges, `-view` crates, and the `simbiguity` umbrella), drop the obsolete \"(planned)\" heading and non-existent crate names, and include shipped engines such as `simbiguity-ciphers`, `simbiguity-glaciers`, and `simbiguity-sky`.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::readme_crate_table_lists_every_importable_crate",
+      "line": 587,
+      "registeredAt": "2026-12-27T15:49:30.405053871+00:00",
       "runner": "cargo"
     },
     {
@@ -33392,7 +33473,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_node_test_partitions_are_split_and_targeted",
-      "line": 649,
+      "line": 717,
       "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "cargo"
     },
@@ -33410,7 +33491,7 @@
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::umbrella_feature_lists_are_sorted",
-      "line": 612,
+      "line": 680,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -74470,7 +74551,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 218,
+      "line": 222,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -74479,7 +74560,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 241,
+      "line": 245,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -74569,7 +74650,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 211,
+      "line": 215,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -74578,7 +74659,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 203,
+      "line": 207,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -76800,7 +76881,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 248,
+      "line": 252,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -76809,7 +76890,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 259,
+      "line": 263,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },

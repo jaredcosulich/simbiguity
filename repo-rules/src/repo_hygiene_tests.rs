@@ -577,6 +577,74 @@ mod tests {
             .expect("README.md Demos region must match site/demos/*/demo.toml");
     }
 
+    /// Required acceptance test: `README.md`'s Crates tables list every
+    /// importable workspace crate (Foundation, Runtime, Engine, Presentation)
+    /// with 0 missing and 0 extra rows (excluding `-wasm` bridges, `-view`
+    /// crates, and the `simbiguity` umbrella), drop the obsolete "(planned)"
+    /// heading and non-existent crate names, and include shipped engines such
+    /// as `simbiguity-ciphers`, `simbiguity-glaciers`, and `simbiguity-sky`.
+    #[test]
+    fn readme_crate_table_lists_every_importable_crate() {
+        let root = repo_root();
+        let (missing, extra) = crate::readme_crates::crate_table_mismatches(&root)
+            .expect("crate_table_mismatches must parse workspace and README.md");
+        assert_eq!(
+            missing.len() + extra.len(),
+            0,
+            "README.md Crates table drift — missing: {missing:?}, extra: {extra:?}"
+        );
+
+        let readme = std::fs::read_to_string(root.join("README.md")).expect("README.md readable");
+        assert!(
+            !readme.contains("## Crates (planned)"),
+            "README.md must not retain obsolete `## Crates (planned)` heading"
+        );
+        for heading in [
+            "### Foundation",
+            "### Runtime",
+            "### Engine",
+            "### Presentation",
+        ] {
+            assert!(
+                readme.contains(heading),
+                "README.md Crates region missing layer heading `{heading}`"
+            );
+        }
+        let listed = crate::readme_crates::listed_crates_in_readme(&readme)
+            .expect("listed_crates_in_readme");
+        for shipped in [
+            "simbiguity-ciphers",
+            "simbiguity-glaciers",
+            "simbiguity-sky",
+        ] {
+            assert!(
+                listed.iter().any(|name| name == shipped),
+                "README.md Crates table missing shipped crate `{shipped}`"
+            );
+        }
+        for bogus in ["simbiguity-markets", "simbiguity-plot3d"] {
+            assert!(
+                !listed.iter().any(|name| name == bogus),
+                "README.md Crates table must not list non-existent crate `{bogus}`"
+            );
+        }
+    }
+
+    /// Required acceptance test: the `<!-- crates:start -->` ..
+    /// `<!-- crates:end -->` region of `README.md` has 0 stale-region diffs
+    /// against each crate's `Cargo.toml` `description` and `LAYER_TABLE` layer.
+    #[test]
+    fn readme_crate_table_is_current() {
+        let res = crate::readme_crates::check_readme(&repo_root());
+        let stale_diffs = usize::from(res.is_err());
+        assert_eq!(
+            stale_diffs,
+            0,
+            "README.md Crates region must have 0 stale-region diffs: {:?}",
+            res.err()
+        );
+    }
+
     /// `site/demos/manifest.json` matches `site/demos/*/demo.toml`, failing with
     /// `cargo run -p xtask -- manifest` if any demo manifest changed without
     /// regenerating the gallery index.

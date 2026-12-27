@@ -4003,7 +4003,10 @@
         "repo-rules/src/ci_workflow_audit.rs::CHROMIUM_SETUP_STEP_NAME",
         "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS",
         "repo-rules/src/ci_workflow_audit.rs::count_ci_script_invocations",
+        "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates",
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers",
         "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
+        "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues",
         "repo-rules/src/ci_workflow_audit.rs::is_free_github_runner"
       ],
       "name": "__file_root__"
@@ -4057,6 +4060,8 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow_audit.rs::count_ci_script_invocations",
+        "repo-rules/src/ci_workflow_audit.rs::count_codeyam_finalize_gates",
+        "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues",
         "repo-rules/src/realtime_budget_gate.rs::ci_covers_realtime_crate",
         "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test"
       ],
@@ -5848,6 +5853,8 @@
         "env",
         "env_remove",
         "expect",
+        "io",
+        "kind",
         "new",
         "piped",
         "spawn",
@@ -6960,7 +6967,19 @@
         "repo-rules/src/publish_tests.rs::layers_classify_crates_and_allow_umbrella_to_view",
         "repo-rules/src/publish_tests.rs::manifest_parser_reads_workspace_and_package_fields",
         "repo-rules/src/publish_tests.rs::metadata_violations_catches_missing_fields_and_unpublishable_bridges",
-        "repo-rules/src/publish_tests.rs::publishable_crate_count_matches_the_layers"
+        "repo-rules/src/publish_tests.rs::publishable_crate_count_matches_the_layers",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::TABLE_LAYERS",
+        "repo-rules/src/readme_crates.rs::layer_rank",
+        "repo-rules/src/readme_crates.rs::load_layer_overrides",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry",
+        "repo-rules/src/readme_crates.rs::parse_layer_variant",
+        "repo-rules/src/readme_crates.rs::resolve_layer",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description",
+        "repo-rules/src/readme_crates_tests.rs::render_crate_region_groups_four_layers_sorts_and_escapes_cells",
+        "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers",
+        "repo-rules/src/readme_crates_tests.rs::write_layers_rs"
       ],
       "imports": [
         "repo-rules/src/layers.rs::Layer::Bridge",
@@ -7044,13 +7063,22 @@
       "imports": [],
       "name": "Layer::View"
     },
+    "repo-rules/src/layers.rs::__file_root__": {
+      "filePath": "repo-rules/src/layers.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
     "repo-rules/src/layers.rs::layer_of": {
       "filePath": "repo-rules/src/layers.rs",
       "importedBy": [
         "repo-rules/src/publish.rs::is_publishable",
         "repo-rules/src/publish_manifest.rs::apply_package_field",
         "repo-rules/src/publish_tests.rs::healthy_publishable",
-        "repo-rules/src/publish_tests.rs::layers_classify_crates_and_allow_umbrella_to_view"
+        "repo-rules/src/publish_tests.rs::layers_classify_crates_and_allow_umbrella_to_view",
+        "repo-rules/src/readme_crates.rs::resolve_layer"
       ],
       "imports": [
         "repo-rules/src/layers.rs::LAYER_TABLE",
@@ -7085,7 +7113,9 @@
     },
     "repo-rules/src/layers.rs::parse_layer_table_source": {
       "filePath": "repo-rules/src/layers.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::load_layer_overrides"
+      ],
       "imports": [
         "repo-rules/src/layers.rs::LAYER_TABLE",
         "repo-rules/src/layers.rs::Layer"
@@ -7855,8 +7885,10 @@
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
+        "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates",
         "repo-rules/src/ci_workflow_tests.rs::gpu_gallery_job_passes_ci_layout_rules",
         "repo-rules/src/demo_preloads_tests.rs::demo_preload_blocks_are_fresh",
+        "repo-rules/src/git_hooks_tests.rs::copy_hook_scripts",
         "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
         "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
         "repo-rules/src/perf_history_tests.rs::perf_history_bytes_per_release",
@@ -7887,7 +7919,6 @@
         "repo-rules/src/render_budget_gate_tests.rs::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/render_budget_gate_tests.rs::render_dependent_wasm_crates_filters_workspace_manifests",
-        "repo-rules/src/shell_script_tests.rs::build_scripts_never_pipe_into_grep_q",
         "repo-rules/src/shell_script_tests.rs::check_all_stages_and_browser_tests_partition_site_tests",
         "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
         "repo-rules/src/static_checks_tests.rs::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
@@ -9131,6 +9162,7 @@
       "importedBy": [
         "repo-rules/src/changelog_render.rs::check_unreleased",
         "repo-rules/src/public_api.rs::differences",
+        "repo-rules/src/readme_crates.rs::check_readme",
         "repo-rules/src/readme_demos.rs::check_readme",
         "repo-rules/src/readme_demos_manifest.rs::check_manifest"
       ],
@@ -9398,7 +9430,8 @@
         "repo-rules/src/publish_tests.rs::bridges_and_tools_are_never_published",
         "repo-rules/src/publish_tests.rs::healthy_publishable",
         "repo-rules/src/publish_tests.rs::metadata_violations_catches_missing_fields_and_unpublishable_bridges",
-        "repo-rules/src/publish_tests.rs::publishable_crate_count_matches_the_layers"
+        "repo-rules/src/publish_tests.rs::publishable_crate_count_matches_the_layers",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry"
       ],
       "imports": [
         "repo-rules/src/layers.rs::Layer",
@@ -10185,7 +10218,8 @@
         "repo-rules/src/publish_tests.rs::publishable_crates_depend_only_on_publishable_crates",
         "repo-rules/src/publish_tests.rs::publishable_path_dependencies_carry_the_workspace_version",
         "repo-rules/src/publish_tests.rs::real_publish_order_puts_every_dependency_first",
-        "repo-rules/src/publish_tests.rs::real_publish_order_starts_with_math_and_ends_with_the_umbrella"
+        "repo-rules/src/publish_tests.rs::real_publish_order_starts_with_math_and_ends_with_the_umbrella",
+        "repo-rules/src/readme_crates.rs::load_crate_entries"
       ],
       "imports": [
         "repo-rules/src/lib.rs::crate_dirs",
@@ -10987,9 +11021,648 @@
         "read_to_string"
       ]
     },
+    "repo-rules/src/readme_crates.rs::CRATES_END": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_crates_tests.rs::extract_and_replace_marked_region_handle_boundaries_and_missing_markers",
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+        "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers",
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift"
+      ],
+      "imports": [],
+      "name": "CRATES_END"
+    },
+    "repo-rules/src/readme_crates.rs::CRATES_START": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_crates_tests.rs::extract_and_replace_marked_region_handle_boundaries_and_missing_markers",
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+        "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers",
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift",
+        "repo-rules/src/readme_demos.rs::read_and_render_readme"
+      ],
+      "imports": [],
+      "name": "CRATES_START"
+    },
+    "repo-rules/src/readme_crates.rs::CrateEntry": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::append_layer_table",
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry",
+        "repo-rules/src/readme_crates.rs::render_crate_region",
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_crates_tests.rs::render_crate_region_groups_four_layers_sorts_and_escapes_cells",
+        "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::description",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name"
+      ],
+      "name": "CrateEntry"
+    },
+    "repo-rules/src/readme_crates.rs::CrateEntry::description": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::append_layer_table",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry"
+      ],
+      "imports": [],
+      "name": "CrateEntry::description"
+    },
+    "repo-rules/src/readme_crates.rs::CrateEntry::layer": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::layer_rank",
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates.rs::load_layer_overrides",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry",
+        "repo-rules/src/readme_crates.rs::render_crate_region"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer"
+      ],
+      "name": "CrateEntry::layer"
+    },
+    "repo-rules/src/readme_crates.rs::CrateEntry::name": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::append_layer_table",
+        "repo-rules/src/readme_crates.rs::crate_table_mismatches",
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates.rs::load_layer_overrides",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry",
+        "repo-rules/src/readme_crates.rs::render_crate_region",
+        "repo-rules/src/readme_crates.rs::resolve_layer"
+      ],
+      "imports": [],
+      "name": "CrateEntry::name"
+    },
+    "repo-rules/src/readme_crates.rs::TABLE_LAYERS": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::layer_rank",
+        "repo-rules/src/readme_crates.rs::render_crate_region"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer"
+      ],
+      "name": "TABLE_LAYERS"
+    },
+    "repo-rules/src/readme_crates.rs::__file_root__": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/layers.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/readme_crates.rs::append_layer_table": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::render_crate_region"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::CrateEntry::description",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::normalize_table_cell"
+      ],
+      "name": "append_layer_table",
+      "namedMethods": [
+        "name",
+        "push_str"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::check_readme": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift"
+      ],
+      "imports": [
+        "repo-rules/src/public_api.rs::first_difference",
+        "repo-rules/src/readme_crates.rs::read_and_render_crates"
+      ],
+      "name": "check_readme",
+      "namedMethods": [
+        "first_difference"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::crate_table_mismatches": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates.rs::load_crate_entries"
+      ],
+      "name": "crate_table_mismatches",
+      "namedMethods": [
+        "cloned",
+        "collect",
+        "difference",
+        "into_iter",
+        "join",
+        "map",
+        "map_err",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::extract_backtick_name": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme"
+      ],
+      "imports": [],
+      "name": "extract_backtick_name",
+      "namedMethods": [
+        "find"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::layer_rank": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::load_crate_entries"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::TABLE_LAYERS"
+      ],
+      "name": "layer_rank",
+      "namedMethods": [
+        "iter",
+        "len",
+        "position",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::listed_crates_in_readme": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::crate_table_mismatches",
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::extract_backtick_name",
+        "repo-rules/src/readme_regions.rs::extract_marked_region"
+      ],
+      "name": "listed_crates_in_readme",
+      "namedMethods": [
+        "all",
+        "chars",
+        "is_empty",
+        "lines",
+        "map",
+        "new",
+        "nth",
+        "push",
+        "split",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::load_crate_entries": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::crate_table_mismatches",
+        "repo-rules/src/readme_crates.rs::read_and_render_crates",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description",
+        "repo-rules/src/readme_demos.rs::read_and_render_readme"
+      ],
+      "imports": [
+        "repo-rules/src/publish_manifest.rs::load_workspace_packages",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::layer_rank",
+        "repo-rules/src/readme_crates.rs::load_layer_overrides",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry"
+      ],
+      "name": "load_crate_entries",
+      "namedMethods": [
+        "as_ref",
+        "cmp",
+        "join",
+        "map_err",
+        "new",
+        "push",
+        "sort_by",
+        "then_with",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::load_layer_overrides": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::load_crate_entries"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/layers.rs::parse_layer_table_source",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::parse_layer_variant"
+      ],
+      "name": "load_layer_overrides",
+      "namedMethods": [
+        "display",
+        "insert",
+        "is_file",
+        "join",
+        "map_err",
+        "new",
+        "parse_layer_table_source",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::normalize_table_cell": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::append_layer_table",
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry"
+      ],
+      "imports": [],
+      "name": "normalize_table_cell",
+      "namedMethods": [
+        "collect",
+        "join",
+        "replace",
+        "split_whitespace"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::package_to_crate_entry": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::load_crate_entries"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/publish.rs::PackageFacts",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::CrateEntry::description",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::normalize_table_cell",
+        "repo-rules/src/readme_crates.rs::resolve_layer"
+      ],
+      "name": "package_to_crate_entry",
+      "namedMethods": [
+        "as_deref",
+        "clone",
+        "filter",
+        "is_empty",
+        "map",
+        "name",
+        "parent",
+        "trim"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::parse_layer_variant": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::load_layer_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer"
+      ],
+      "name": "parse_layer_variant"
+    },
+    "repo-rules/src/readme_crates.rs::read_and_render_crates": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::check_readme",
+        "repo-rules/src/readme_crates.rs::write_readme"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates.rs::render_readme"
+      ],
+      "name": "read_and_render_crates",
+      "namedMethods": [
+        "join",
+        "map_err",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::render_crate_region": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_crates_tests.rs::render_crate_region_groups_four_layers_sorts_and_escapes_cells"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::CrateEntry::layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name",
+        "repo-rules/src/readme_crates.rs::TABLE_LAYERS",
+        "repo-rules/src/readme_crates.rs::append_layer_table"
+      ],
+      "name": "render_crate_region",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "filter",
+        "is_empty",
+        "iter",
+        "new",
+        "push",
+        "sort_by"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::render_readme": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::read_and_render_crates",
+        "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers",
+        "repo-rules/src/readme_demos.rs::read_and_render_readme"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::render_crate_region",
+        "repo-rules/src/readme_regions.rs::replace_marked_region"
+      ],
+      "name": "render_readme"
+    },
+    "repo-rules/src/readme_crates.rs::resolve_layer": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::package_to_crate_entry"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/layers.rs::layer_of",
+        "repo-rules/src/readme_crates.rs::CrateEntry::name"
+      ],
+      "name": "resolve_layer",
+      "namedMethods": [
+        "copied",
+        "ends_with",
+        "get",
+        "layer_of"
+      ]
+    },
+    "repo-rules/src/readme_crates.rs::write_readme": {
+      "filePath": "repo-rules/src/readme_crates.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::read_and_render_crates"
+      ],
+      "name": "write_readme",
+      "namedMethods": [
+        "map_err",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::COUNTER": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::scratch"
+      ],
+      "imports": [],
+      "name": "COUNTER",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/readme_crates_tests.rs::extract_and_replace_marked_region_handle_boundaries_and_missing_markers": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_regions.rs::extract_marked_region",
+        "repo-rules/src/readme_regions.rs::replace_marked_region"
+      ],
+      "name": "extract_and_replace_marked_region_handle_boundaries_and_missing_markers",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "unwrap_err"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::crate_table_mismatches",
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates.rs::write_readme",
+        "repo-rules/src/readme_crates_tests.rs::scratch",
+        "repo-rules/src/readme_crates_tests.rs::write_crate"
+      ],
+      "name": "listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+      "namedMethods": [
+        "expect",
+        "join",
+        "remove_dir_all",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates_tests.rs::scratch",
+        "repo-rules/src/readme_crates_tests.rs::write_crate",
+        "repo-rules/src/readme_crates_tests.rs::write_layers_rs"
+      ],
+      "name": "load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "create_dir_all",
+        "expect",
+        "iter",
+        "join",
+        "map",
+        "remove_dir_all",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates_tests.rs::scratch",
+        "repo-rules/src/readme_crates_tests.rs::write_crate",
+        "repo-rules/src/readme_crates_tests.rs::write_layers_rs"
+      ],
+      "name": "load_crate_entries_rejects_missing_layer_or_blank_description",
+      "namedMethods": [
+        "contains",
+        "remove_dir_all",
+        "unwrap_err"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::render_crate_region_groups_four_layers_sorts_and_escapes_cells": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::render_crate_region"
+      ],
+      "name": "render_crate_region_groups_four_layers_sorts_and_escapes_cells",
+      "namedMethods": [
+        "contains",
+        "into",
+        "starts_with"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::render_readme_preserves_surrounding_text_and_requires_markers": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer",
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::CrateEntry",
+        "repo-rules/src/readme_crates.rs::render_readme"
+      ],
+      "name": "render_readme_preserves_surrounding_text_and_requires_markers",
+      "namedMethods": [
+        "contains",
+        "ends_with",
+        "expect",
+        "into",
+        "starts_with",
+        "unwrap_err"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::scratch": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description",
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift"
+      ],
+      "imports": [
+        "repo-rules/src/readme_crates_tests.rs::COUNTER"
+      ],
+      "name": "scratch",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::write_crate": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::listed_crates_in_readme_and_mismatches_report_missing_and_extra_rows",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description",
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift"
+      ],
+      "imports": [],
+      "name": "write_crate",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "join",
+        "push_str",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::write_layers_rs": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_filters_tools_bridges_views_umbrella_and_sorts",
+        "repo-rules/src/readme_crates_tests.rs::load_crate_entries_rejects_missing_layer_or_blank_description"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs::Layer"
+      ],
+      "name": "write_layers_rs",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "from",
+        "join",
+        "parent",
+        "push_str",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift": {
+      "filePath": "repo-rules/src/readme_crates_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_END",
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::check_readme",
+        "repo-rules/src/readme_crates.rs::write_readme",
+        "repo-rules/src/readme_crates_tests.rs::scratch",
+        "repo-rules/src/readme_crates_tests.rs::write_crate",
+        "repo-rules/src/readme_demos.rs::DEMOS_END",
+        "repo-rules/src/readme_demos.rs::DEMOS_START",
+        "repo-rules/src/readme_demos.rs::check_readme",
+        "repo-rules/src/readme_demos.rs::write_readme"
+      ],
+      "name": "write_readme_is_idempotent_and_check_readme_detects_description_drift",
+      "namedMethods": [
+        "check_readme",
+        "contains",
+        "create_dir_all",
+        "join",
+        "read_to_string",
+        "remove_dir_all",
+        "unwrap",
+        "unwrap_err",
+        "write",
+        "write_readme"
+      ]
+    },
     "repo-rules/src/readme_demos.rs::DEMOS_END": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift",
         "repo-rules/src/readme_demos.rs::render_readme",
         "repo-rules/src/readme_demos_tests.rs::render_readme_rewrites_only_marked_region_and_requires_markers",
         "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness"
@@ -11000,6 +11673,7 @@
     "repo-rules/src/readme_demos.rs::DEMOS_START": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift",
         "repo-rules/src/readme_demos.rs::render_readme",
         "repo-rules/src/readme_demos_tests.rs::render_readme_rewrites_only_marked_region_and_requires_markers",
         "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness"
@@ -11067,7 +11741,8 @@
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
-        "repo-rules/src/readme_demos.rs::DemoMeta::default"
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::read_and_render_readme"
       ],
       "imports": [],
       "name": "DemoMeta::crates"
@@ -11314,7 +11989,9 @@
     },
     "repo-rules/src/readme_demos.rs::__file_root__": {
       "filePath": "repo-rules/src/readme_demos.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::__file_root__"
+      ],
       "imports": [
         "repo-rules/src/readme_demos_manifest.rs::check_manifest",
         "repo-rules/src/readme_demos_manifest.rs::render_manifest_json",
@@ -11339,6 +12016,7 @@
     "repo-rules/src/readme_demos.rs::check_readme": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift",
         "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness"
       ],
       "imports": [
@@ -11467,14 +12145,22 @@
         "repo-rules/src/readme_demos.rs::write_readme"
       ],
       "imports": [
+        "repo-rules/src/readme_crates.rs::CRATES_START",
+        "repo-rules/src/readme_crates.rs::load_crate_entries",
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_demos.rs::DemoMeta::crates",
         "repo-rules/src/readme_demos.rs::load_demos",
         "repo-rules/src/readme_demos.rs::render_readme"
       ],
       "name": "read_and_render_readme",
       "namedMethods": [
+        "contains",
+        "is_dir",
         "join",
+        "load_crate_entries",
         "map_err",
-        "read_to_string"
+        "read_to_string",
+        "render_readme"
       ]
     },
     "repo-rules/src/readme_demos.rs::render_demo_list": {
@@ -11517,18 +12203,10 @@
         "repo-rules/src/readme_demos.rs::DEMOS_START",
         "repo-rules/src/readme_demos.rs::DemoMeta",
         "repo-rules/src/readme_demos.rs::DemoMeta::readme",
-        "repo-rules/src/readme_demos.rs::find_marker_line",
-        "repo-rules/src/readme_demos.rs::line_end_after",
-        "repo-rules/src/readme_demos.rs::render_demo_list"
+        "repo-rules/src/readme_demos.rs::render_demo_list",
+        "repo-rules/src/readme_regions.rs::replace_marked_region"
       ],
-      "name": "render_readme",
-      "namedMethods": [
-        "len",
-        "map",
-        "ok_or_else",
-        "push_str",
-        "with_capacity"
-      ]
+      "name": "render_readme"
     },
     "repo-rules/src/readme_demos.rs::scan_demo_dirs": {
       "filePath": "repo-rules/src/readme_demos.rs",
@@ -11558,6 +12236,7 @@
     "repo-rules/src/readme_demos.rs::write_readme": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_crates_tests.rs::write_readme_is_idempotent_and_check_readme_detects_description_drift",
         "repo-rules/src/readme_demos_tests.rs::write_readme_is_idempotent_and_check_readme_detects_staleness"
       ],
       "imports": [
@@ -12658,6 +13337,75 @@
         "unwrap",
         "unwrap_err",
         "write"
+      ]
+    },
+    "repo-rules/src/readme_regions.rs::extract_marked_region": {
+      "filePath": "repo-rules/src/readme_regions.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::listed_crates_in_readme",
+        "repo-rules/src/readme_crates_tests.rs::extract_and_replace_marked_region_handle_boundaries_and_missing_markers"
+      ],
+      "imports": [
+        "repo-rules/src/readme_regions.rs::marked_region_bounds"
+      ],
+      "name": "extract_marked_region"
+    },
+    "repo-rules/src/readme_regions.rs::find_marker_line": {
+      "filePath": "repo-rules/src/readme_regions.rs",
+      "importedBy": [
+        "repo-rules/src/readme_regions.rs::marked_region_bounds"
+      ],
+      "imports": [],
+      "name": "find_marker_line",
+      "namedMethods": [
+        "len",
+        "split_inclusive",
+        "trim"
+      ]
+    },
+    "repo-rules/src/readme_regions.rs::line_end_after": {
+      "filePath": "repo-rules/src/readme_regions.rs",
+      "importedBy": [
+        "repo-rules/src/readme_regions.rs::marked_region_bounds"
+      ],
+      "imports": [],
+      "name": "line_end_after",
+      "namedMethods": [
+        "find",
+        "len"
+      ]
+    },
+    "repo-rules/src/readme_regions.rs::marked_region_bounds": {
+      "filePath": "repo-rules/src/readme_regions.rs",
+      "importedBy": [
+        "repo-rules/src/readme_regions.rs::extract_marked_region",
+        "repo-rules/src/readme_regions.rs::replace_marked_region"
+      ],
+      "imports": [
+        "repo-rules/src/readme_regions.rs::find_marker_line",
+        "repo-rules/src/readme_regions.rs::line_end_after"
+      ],
+      "name": "marked_region_bounds",
+      "namedMethods": [
+        "map",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/readme_regions.rs::replace_marked_region": {
+      "filePath": "repo-rules/src/readme_regions.rs",
+      "importedBy": [
+        "repo-rules/src/readme_crates.rs::render_readme",
+        "repo-rules/src/readme_crates_tests.rs::extract_and_replace_marked_region_handle_boundaries_and_missing_markers",
+        "repo-rules/src/readme_demos.rs::render_readme"
+      ],
+      "imports": [
+        "repo-rules/src/readme_regions.rs::marked_region_bounds"
+      ],
+      "name": "replace_marked_region",
+      "namedMethods": [
+        "len",
+        "push_str",
+        "with_capacity"
       ]
     },
     "repo-rules/src/realtime_budget_crates.rs::REALTIME_CRATES_BIN": {
@@ -16941,6 +17689,7 @@
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
+        "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
         "repo-rules/src/ignored_test_gate_tests.rs::command_and_any_command_cover_parallel_and_serial_ignored_tests",
         "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
         "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
@@ -23393,6 +24142,9 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "testGatedModules": [
@@ -23404,6 +24156,9 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
@@ -23832,6 +24587,11 @@
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs"
       ],
@@ -23894,6 +24654,7 @@
         "repo-rules/src/demo_preloads_render.rs",
         "repo-rules/src/demo_preloads_scan.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
@@ -23912,10 +24673,13 @@
         "repo-rules/src/publish_readme.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_regions.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_gate.rs",
@@ -23965,6 +24729,7 @@
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/demo_preloads_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/per_file_coverage_proof.rs",
         "repo-rules/src/perf_history_tests.rs",
@@ -24026,6 +24791,7 @@
         "repo-rules/src/demo_preloads_render.rs",
         "repo-rules/src/demo_preloads_scan.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
@@ -24044,10 +24810,13 @@
         "repo-rules/src/publish_readme.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_regions.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_gate.rs",
@@ -24085,12 +24854,14 @@
         "repo-rules/src/changelog_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/perf_history_tests.rs",
         "repo-rules/src/photometry_assets_tests.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
@@ -24229,6 +25000,7 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/public_api_tests.rs",
+        "repo-rules/src/readme_crates.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs"
       ],
@@ -24278,7 +25050,8 @@
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/publish_tests.rs",
-        "repo-rules/src/publish_tests.rs"
+        "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/readme_crates.rs"
       ],
       "imports": [
         "repo-rules/src/layers.rs",
@@ -24338,7 +25111,8 @@
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/publish_tests.rs",
-        "repo-rules/src/publish_tests.rs"
+        "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/readme_crates.rs"
       ],
       "imports": [
         "repo-rules/src/layers.rs",
@@ -24430,12 +25204,84 @@
         "repo-rules/src/lib.rs"
       ]
     },
+    "repo-rules/src/readme_crates.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs",
+        "repo-rules/src/layers.rs",
+        "repo-rules/src/layers.rs",
+        "repo-rules/src/layers.rs",
+        "repo-rules/src/public_api.rs",
+        "repo-rules/src/publish.rs",
+        "repo-rules/src/publish_manifest.rs",
+        "repo-rules/src/readme_regions.rs",
+        "repo-rules/src/readme_regions.rs"
+      ]
+    },
+    "repo-rules/src/readme_crates_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/layers.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_regions.rs",
+        "repo-rules/src/readme_regions.rs"
+      ]
+    },
     "repo-rules/src/readme_demos.rs": {
       "declaredBy": [
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
@@ -24456,10 +25302,14 @@
       ],
       "imports": [
         "repo-rules/src/public_api.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_parse.rs"
+        "repo-rules/src/readme_demos_parse.rs",
+        "repo-rules/src/readme_regions.rs"
       ]
     },
     "repo-rules/src/readme_demos_manifest.rs": {
@@ -24525,6 +25375,20 @@
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_parse.rs"
       ]
+    },
+    "repo-rules/src/readme_regions.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_crates_tests.rs",
+        "repo-rules/src/readme_demos.rs"
+      ],
+      "imports": []
     },
     "repo-rules/src/realism_floor_tests.rs": {
       "declaredBy": [
@@ -24831,6 +25695,9 @@
         "repo-rules/src/layers.rs",
         "repo-rules/src/layers.rs",
         "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
+        "repo-rules/src/readme_crates.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
@@ -24976,26 +25843,18 @@
         "repo-rules/src/shell_script_tests.rs"
       ],
       "namedMethods": [
-        "any",
         "collect",
-        "contains",
-        "enumerate",
         "filter",
         "flat_map",
         "is_empty",
-        "join",
         "lines",
         "map",
         "new",
-        "push",
-        "replace",
-        "split",
         "split_once",
         "split_whitespace",
         "starts_with",
         "to_string",
-        "trim",
-        "trim_start"
+        "trim"
       ],
       "testGatedModules": [
         "repo-rules/src/shell_script_tests.rs"
@@ -25072,6 +25931,7 @@
       "importedBy": [
         "repo-rules/src/build_site_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
+        "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",

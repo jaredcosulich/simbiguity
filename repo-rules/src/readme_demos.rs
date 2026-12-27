@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 pub use crate::readme_demos_manifest::{check_manifest, render_manifest_json, write_manifest};
 pub use crate::readme_demos_parse::parse_demo_toml;
+use crate::readme_regions::replace_marked_region;
 
 /// Opening marker for the generated Demos list in `README.md`.
 pub const DEMOS_START: &str = "<!-- demos:start -->";
@@ -221,23 +222,11 @@ pub fn render_demo_list(demos: &[DemoMeta]) -> String {
 /// Rewrite only the region of `readme` between `<!-- demos:start -->` and
 /// `<!-- demos:end -->`, leaving every surrounding line untouched.
 pub fn render_readme(readme: &str, demos: &[DemoMeta]) -> Result<String, String> {
-    let start_pos = find_marker_line(readme, DEMOS_START)
-        .ok_or_else(|| format!("README.md is missing `{DEMOS_START}` marker"))?;
-    let after_start = line_end_after(readme, start_pos);
-    let end_pos = find_marker_line(&readme[after_start..], DEMOS_END)
-        .map(|rel| after_start + rel)
-        .ok_or_else(|| {
-            format!("README.md is missing `{DEMOS_END}` marker after `{DEMOS_START}`")
-        })?;
-
-    let mut out = String::with_capacity(readme.len() + 256);
-    out.push_str(&readme[..after_start]);
-    out.push_str(&render_demo_list(demos));
-    out.push_str(&readme[end_pos..]);
-    Ok(out)
+    replace_marked_region(readme, DEMOS_START, DEMOS_END, &render_demo_list(demos))
 }
 
-/// Regenerate the Demos region of `README.md` from `site/demos/*/demo.toml`.
+/// Regenerate the Demos region (and, when workspace crates or the crates marker
+/// are present, the Crates tables region) of `README.md`.
 /// Returns `Ok(true)` if `README.md` was updated, `Ok(false)` if already current.
 pub fn write_readme(root: &Path) -> Result<bool, String> {
     let (path, have, want) = read_and_render_readme(root)?;
@@ -248,8 +237,9 @@ pub fn write_readme(root: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Verify `README.md`'s Demos region matches `site/demos/*/demo.toml`,
-/// failing with the regeneration command if stale.
+/// Verify `README.md`'s Demos region (and Crates region when present) matches
+/// `site/demos/*/demo.toml` and workspace `Cargo.toml` manifests, failing with
+/// the regeneration command if stale.
 pub fn check_readme(root: &Path) -> Result<(), String> {
     let (_, have, want) = read_and_render_readme(root)?;
     if have == want {
@@ -257,7 +247,7 @@ pub fn check_readme(root: &Path) -> Result<(), String> {
     }
     let diff = crate::public_api::first_difference(&want, &have);
     Err(format!(
-        "README.md Demos region is out of date ({diff}); run `cargo run -p xtask -- readme`"
+        "README.md generated region is out of date ({diff}); run `cargo run -p xtask -- readme`"
     ))
 }
 
@@ -265,24 +255,10 @@ fn read_and_render_readme(root: &Path) -> Result<(PathBuf, String, String), Stri
     let demos = load_demos(root)?;
     let path = root.join("README.md");
     let have = fs::read_to_string(&path).map_err(|e| format!("reading README.md: {e}"))?;
-    let want = render_readme(&have, &demos)?;
+    let mut want = render_readme(&have, &demos)?;
+    if root.join("crates").is_dir() || have.contains(crate::readme_crates::CRATES_START) {
+        let crates = crate::readme_crates::load_crate_entries(root)?;
+        want = crate::readme_crates::render_readme(&want, &crates)?;
+    }
     Ok((path, have, want))
-}
-
-fn find_marker_line(text: &str, marker: &str) -> Option<usize> {
-    let mut offset = 0;
-    for line in text.split_inclusive('\n') {
-        if line.trim() == marker {
-            return Some(offset);
-        }
-        offset += line.len();
-    }
-    None
-}
-
-fn line_end_after(text: &str, line_start: usize) -> usize {
-    match text[line_start..].find('\n') {
-        Some(rel) => line_start + rel + 1,
-        None => text.len(),
-    }
 }

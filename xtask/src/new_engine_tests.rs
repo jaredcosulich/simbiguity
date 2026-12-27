@@ -11,7 +11,7 @@ mod tests {
 
     use repo_rules::{
         bridge_exports, bridge_headers, capabilities, changelog, layers, public_api, publish,
-        readme_demos, timing_inventory, wasm_budget,
+        readme_crates, readme_demos, timing_inventory, wasm_budget,
     };
     use simbiguity_core::Rng;
     use simbiguity_math::float;
@@ -562,6 +562,20 @@ pub mod prelude {
         }
         if let Err(e) = readme_demos::check_readme(&tmp.0) {
             failures.push(format!("readme_demos::check_readme: {e}"));
+        }
+        if let Err(e) = readme_crates::check_readme(&tmp.0) {
+            failures.push(format!("readme_crates::check_readme: {e}"));
+        }
+        match readme_crates::crate_table_mismatches(&tmp.0) {
+            Ok((missing, extra)) if missing.is_empty() && extra.is_empty() => {}
+            Ok((missing, extra)) => failures.push(format!(
+                "readme_crates::crate_table_mismatches: missing={missing:?} extra={extra:?}"
+            )),
+            Err(e) => failures.push(format!("readme_crates::crate_table_mismatches error: {e}")),
+        }
+        let readme_md = fs::read_to_string(tmp.0.join("README.md")).expect("README.md");
+        if !readme_md.contains("[`simbiguity-aurorademo`](crates/simbiguity-aurorademo)") {
+            failures.push("README.md missing scaffolded crate `simbiguity-aurorademo`".to_string());
         }
         if let Err(e) = readme_demos::check_manifest(&tmp.0) {
             failures.push(format!("readme_demos::check_manifest: {e}"));

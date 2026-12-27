@@ -33,8 +33,9 @@ use crate::perf_history_io::{
     promote_next_snapshot, verify_release_snapshot, PerfSnapshot, HISTORY_DIR_REL,
 };
 
-/// `readme`: regenerates the `<!-- demos:start -->` .. `<!-- demos:end -->`
-/// region of `README.md` from `site/demos/*/demo.toml`.
+/// `readme`: regenerates the `<!-- crates:start -->` .. `<!-- crates:end -->`
+/// and `<!-- demos:start -->` .. `<!-- demos:end -->` regions of `README.md`
+/// from workspace `Cargo.toml` manifests and `site/demos/*/demo.toml`.
 pub fn readme(root: &Path) -> Result<(), String> {
     let changed = readme_demos::write_readme(root)?;
     report_regeneration("readme", "README.md", changed);

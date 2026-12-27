@@ -102,12 +102,18 @@ fn run_hook_script(
         cmd.env(k, v);
     }
     let mut child = cmd.spawn().expect("spawn pre-push hook script");
-    child
+    if let Err(err) = child
         .stdin
         .take()
         .unwrap()
         .write_all(stdin_lines.as_bytes())
-        .unwrap();
+    {
+        assert_eq!(
+            err.kind(),
+            std::io::ErrorKind::BrokenPipe,
+            "writing hook stdin failed unexpectedly: {err}"
+        );
+    }
     child.wait_with_output().expect("wait for hook script")
 }
 

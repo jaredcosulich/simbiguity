@@ -1,0 +1,123 @@
+{
+  "timestamp": "2026-12-27T15:56:42Z",
+  "title": "Generate README crate tables from Cargo.toml descriptions and LAYER_TABLE",
+  "feature": "The README crate table lists every crate that exists, generated from each Cargo.toml",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe first table a new reader meets in `README.md` is headed \"Crates (planned)\" and lists 13 crates. The workspace has 62 non-bridge crates. Two of the 13 rows name crates that do not exist (`simbiguity-markets`, `simbiguity-plot3d`; the plotting crate is `simbiguity-plot`). About fifty engines and libraries that do exist are missing, among them glaciers, optics, sky, weather, ciphers, epidemics and neurons. A learner choosing \"just the engine I need\" cannot find most of them, and the \"(planned)\" heading makes a shipped 0.6 release look like a sketch. This plan generates the table from each crate's own `Cargo.toml` `description`, grouped by the layer `repo-rules` already assigns, and fails `repo-rules` when it goes stale. That is the same pattern the Demos list already uses.\n\n## Investigation\n\n- `README.md` line 14 is `## Crates (planned)`, and lines 18–30 hold the hand-written table. `simbiguity-markets` (line 25) and `simbiguity-plot3d` (line 28) do not exist under `crates/`.\n- `ls crates | grep -v -- -wasm` gives 62 crates. Every crate's `Cargo.toml` has a `description`. Examples: `crates/simbiguity-ciphers/Cargo.toml` has \"Classical ciphers: Caesar shift, keyword substitution, Vigenere and frequency analysis.\", and `crates/simbiguity-plot/Cargo.toml` has \"Time-series charts and 2D plotting compiled to simbiguity-render draw commands.\"\n- `repo-rules/src/layers.rs` maps every workspace crate to a `Layer` (`Foundation`, `Runtime`, `Engine`, `Presentation`, `View`, `Bridge`). That is the grouping the table should use.\n- The Demos list solved the same drift already. `repo-rules/src/readme_demos.rs` rewrites only the region between `<!-- demos:start -->` and `<!-- demos:end -->` (`render_readme`, `write_readme`, `check_readme`). `xtask/src/release.rs::readme` regenerates it, and `check_readme` fails with the regeneration command.\n- `xtask/src/new_engine.rs` (`print_scaffold_summary`) already lists `README.md` as a generated file when an engine is scaffolded, so a generated crate table stays current for new engines at no extra cost.\n- Nothing in `repo-rules` checks the crate table today. `grep -rn \"Crates (planned)\" repo-rules xtask` finds nothing.\n\n## Key Decisions\n\n- **Generate from `Cargo.toml` `description`, not from a new metadata file.** The description is already written for crates.io, and it is what the reader sees there. A second copy would drift the same way.\n- **Group by `Layer`, and leave bridges out.** `*-wasm` bridges and `View` crates are not imported on their own by a Rust user. One line under the table points to them (\"each engine also has a `-wasm` browser bridge; see the browser API guide\"). Foundation, Runtime, Engine and Presentation get one sub-table each, with crates sorted by name inside it.\n- **Retitle to `## Crates`.** \"Planned\" is false for every crate that is listed.\n- **Same marker pattern as Demos (`<!-- crates:start -->` / `<!-- crates:end -->`)**, so `cargo run -p xtask -- readme` regenerates both regions in one pass.\n\n## Implementation\n\n### 1. Render the crate table\n\n**New file**: `repo-rules/src/readme_crates.rs`\n\nRead each workspace member's `name` and `description` with `load_workspace_packages` from `repo-rules/src/publish_manifest.rs`, which already parses `description` into `PackageFacts`. Look up its layer, drop `Bridge` and `View`, and render one Markdown table per layer. Add `render_crate_region`, plus `check` and `write` functions shaped like `check_readme` / `write_readme`. A crate with no layer entry or no description is an error that names the crate.\n\n### 2. Wire it into the README regeneration and the rule check\n\n**File**: `repo-rules/src/readme_demos.rs`\n\nHave `write_readme` and `check_readme` (or a thin wrapper beside them) also rewrite and verify the crates region, so one `xtask readme` call regenerates both. The stale message names `cargo run -p xtask -- readme`.\n\n### 3. Replace the hand-written table\n\n**File**: `README.md`\n\nReplace lines 14–30 with `## Crates`, the markers, and the generated content. The intro sentence and the ARCHITECTURE.md pointer stay as they are.\n\n## Reused existing code\n\n- `render_readme`, `write_readme` and `check_readme` from `repo-rules/src/readme_demos.rs`: the marker-region rewrite and the staleness message\n- `load_workspace_packages` / `PackageFacts` from `repo-rules/src/publish_manifest.rs`: crate names and descriptions\n- `Layer` from `repo-rules/src/layers.rs`: grouping\n- `first_difference` from `repo-rules/src/public_api.rs`: the stale diff excerpt\n- `xtask/src/release.rs::readme`: the existing regeneration entry point\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `readme_crate_table_lists_every_importable_crate` | 0 | — | required | missing or extra crate rows vs workspace minus bridges/views |\n| `readme_crate_table_is_current` | 0 | — | required | stale-region diffs |\n\n## Scenarios to Demonstrate\n\n- The README crate table rendered with all four layer groups, including ciphers, glaciers and sky\n- A crate whose `description` was edited, so `repo-rules` fails and names `cargo run -p xtask -- readme`\n- A newly scaffolded engine (`cargo xtask new-engine demo --dry-run`) appearing in the regenerated table",
+  "description": "Replaced the stale hand-written 'Crates (planned)' table in README.md with a generated '## Crates' region bounded by <!-- crates:start --> .. <!-- crates:end --> listing all 58 importable workspace crates grouped into Foundation, Runtime, Engine, and Presentation sub-tables. Added repo-rules/src/readme_crates.rs and shared marker helper repo-rules/src/readme_regions.rs, wired regeneration and drift checks into repo-rules/src/readme_demos.rs (so `cargo run -p xtask -- readme` and `xtask new-engine` keep both Demos and Crates current in one pass), added unit and acceptance tests (`readme_crate_table_lists_every_importable_crate` and `readme_crate_table_is_current`), and fixed a pre-existing BrokenPipe race in repo-rules/src/git_hooks_tests.rs on early exit under CODEYAM_ALLOW_DEFERRED_PUSH=1. Scope verdict: delivered all 6 cycle deliverables (plan-1-42d6-render-the-crate-table, plan-2-42d6-wire-it-into-the-readme, plan-3-42d6-replace-the-hand-written-table, plan-file-42d6-repo-rules-src-readme-crates-rs, plan-value-42d6-readme-crate-table-lists-every, plan-value-42d6-readme-crate-table-is-current — each marked decided by agent under waived check-ins); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 98s, 61551 tokens\n  - `plan-1-42d6-render-the-crate-table`: delivered (repo-rules/src/readme_crates.rs:73)\n  - `plan-2-42d6-wire-it-into-the-readme`: delivered (repo-rules/src/readme_demos.rs:259)\n  - `plan-3-42d6-replace-the-hand-written-table`: delivered (README.md:15)\n  - `plan-file-42d6-repo-rules-src-readme-crates-rs`: delivered (repo-rules/src/readme_crates.rs:1)\n  - `plan-value-42d6-readme-crate-table-lists-every`: delivered (repo-rules/src/repo_hygiene_tests.rs:587)\n  - `plan-value-42d6-readme-crate-table-is-current`: delivered (repo-rules/src/repo_hygiene_tests.rs:637)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-readme-crate-table-lists-every-crate-that-exists-generated-from-each-cargo-toml.md\t.codeyam/plans/completed/the-readme-crate-table-lists-every-crate-that-exists-generated-from-each-cargo-toml.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/git_hooks_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/release.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/readme_crates.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_crates_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/readme_regions.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 446,
+    "passed": 345,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10502,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 355,
+        "passed": 345
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

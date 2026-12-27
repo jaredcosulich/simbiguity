@@ -11694,6 +11694,7 @@
     "xtask/src/import_mesh.rs::__file_root__": {
       "filePath": "xtask/src/import_mesh.rs",
       "importedBy": [
+        "xtask/src/import_mesh_blender_tests.rs::__file_root__",
         "xtask/src/import_mesh_tests.rs::__file_root__"
       ],
       "imports": [
@@ -17447,6 +17448,7 @@
         "xtask/src/caustics_tests.rs::flagship_realism_flip_unchanged",
         "xtask/src/gpu_sim_parity_tests.rs::run_validates_args_and_exports_fixtures_only",
         "xtask/src/realism_builders.rs::demo_capture_spec",
+        "xtask/src/report_tests.rs::site_report_check_manifest_links_passes_on_workspace",
         "xtask/src/sea_acceptance_tests.rs::ocean_horizon_temporal_stability",
         "xtask/src/sea_acceptance_tests.rs::sea_flip_vs_reference",
         "xtask/src/sea_acceptance_tests.rs::sea_frame_p99",
@@ -31657,7 +31659,11 @@
       "name": "to_json",
       "namedMethods": [
         "close",
+        "count",
         "default",
+        "filter",
+        "flat_map",
+        "is_some",
         "iter",
         "key",
         "len",
@@ -32067,6 +32073,20 @@
         "into"
       ]
     },
+    "xtask/src/report_tests.rs::site_report_check_manifest_links_passes_on_workspace": {
+      "filePath": "xtask/src/report_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/paths.rs::repo_root",
+        "xtask/src/site_report_cmd.rs::check_manifest_links"
+      ],
+      "name": "site_report_check_manifest_links_passes_on_workspace",
+      "namedMethods": [
+        "check_manifest_links",
+        "repo_root",
+        "site_report_cmd"
+      ]
+    },
     "xtask/src/report_tests.rs::to_json_carries_realism_scores_and_images": {
       "filePath": "xtask/src/report_tests.rs",
       "importedBy": [],
@@ -32093,6 +32113,7 @@
         "capabilities",
         "contains",
         "into",
+        "plain",
         "references",
         "url"
       ]
@@ -37915,6 +37936,23 @@
       ],
       "name": "__file_root__"
     },
+    "xtask/src/site_report_cmd.rs::check_manifest_links": {
+      "filePath": "xtask/src/site_report_cmd.rs",
+      "importedBy": [
+        "xtask/src/report_tests.rs::site_report_check_manifest_links_passes_on_workspace",
+        "xtask/src/site_report_cmd.rs::site_report"
+      ],
+      "imports": [],
+      "name": "check_manifest_links",
+      "namedMethods": [
+        "dangling_breaks",
+        "dangling_proves",
+        "dangling_watches",
+        "is_empty",
+        "join",
+        "len"
+      ]
+    },
     "xtask/src/site_report_cmd.rs::civil_from_days": {
       "filePath": "xtask/src/site_report_cmd.rs",
       "importedBy": [
@@ -38036,6 +38074,7 @@
         "xtask/src/report.rs::join",
         "xtask/src/report.rs::unmatched_proves",
         "xtask/src/report_json.rs::to_json",
+        "xtask/src/site_report_cmd.rs::check_manifest_links",
         "xtask/src/site_report_cmd.rs::git",
         "xtask/src/site_report_cmd.rs::manifest_value",
         "xtask/src/site_report_cmd.rs::now_iso8601",
@@ -38054,7 +38093,6 @@
         "count",
         "crates",
         "create_dir_all",
-        "dangling_proves",
         "dedup",
         "default",
         "display",
@@ -44410,6 +44448,7 @@
         "xtask/src/main.rs"
       ],
       "declaresModules": [
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_tests.rs"
       ],
       "importedBy": [
@@ -44417,6 +44456,7 @@
         "xtask/src/import_cc0_manifest.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_cc0_models.rs",
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_cli.rs",
         "xtask/src/import_mesh_cli.rs",
         "xtask/src/import_mesh_cli.rs",
@@ -44436,6 +44476,7 @@
         "crates/simbiguity-render/src/sbmesh.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_lod.rs",
@@ -44447,6 +44488,7 @@
         "xtask/src/import_prim.rs"
       ],
       "testGatedModules": [
+        "xtask/src/import_mesh_blender_tests.rs",
         "xtask/src/import_mesh_tests.rs"
       ]
     },
@@ -44588,12 +44630,16 @@
         "attenuation_color",
         "attenuation_distance",
         "contains",
+        "expect",
         "ior",
         "is_empty",
         "is_err",
+        "join",
         "len",
         "new",
+        "parent",
         "parse",
+        "path",
         "to_string",
         "transmission",
         "unwrap",
@@ -45469,6 +45515,7 @@
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/report_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
@@ -46892,7 +46939,9 @@
       "imports": [
         "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
-        "xtask/src/report.rs"
+        "xtask/src/paths.rs",
+        "xtask/src/report.rs",
+        "xtask/src/site_report_cmd.rs"
       ]
     },
     "xtask/src/screenshot_tests.rs": {
@@ -47968,7 +48017,8 @@
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
-        "xtask/src/perf_history.rs"
+        "xtask/src/perf_history.rs",
+        "xtask/src/report_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs",

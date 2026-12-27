@@ -1,5 +1,43 @@
 {
   "entities": {
+    "site/status/assumption-coverage.js::__file_root__": {
+      "filePath": "site/status/assumption-coverage.js",
+      "importedBy": [
+        "site/status/model-card.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/assumption-coverage.js::renderAssumptionCoverage": {
+      "filePath": "site/status/assumption-coverage.js",
+      "importedBy": [
+        "site/status/capabilities-section.js::renderCapabilities"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/report-view.js::assumptionCoverageLine"
+      ],
+      "name": "renderAssumptionCoverage"
+    },
+    "site/status/assumption-edge.js::__file_root__": {
+      "filePath": "site/status/assumption-edge.js",
+      "importedBy": [
+        "site/status/model-card.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/assumption-edge.js::renderAssumptionEdge": {
+      "filePath": "site/status/assumption-edge.js",
+      "importedBy": [
+        "site/status/assumption-list.js::renderAssumptionItem"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/report-view.js::watchUrl"
+      ],
+      "name": "renderAssumptionEdge"
+    },
     "site/status/assumption-list.js::__file_root__": {
       "filePath": "site/status/assumption-list.js",
       "importedBy": [
@@ -8,12 +46,24 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/status/assumption-list.js::renderAssumptionItem": {
+      "filePath": "site/status/assumption-list.js",
+      "importedBy": [
+        "site/status/assumption-list.js::renderAssumptionList"
+      ],
+      "imports": [
+        "site/status/assumption-edge.js::renderAssumptionEdge",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderAssumptionItem"
+    },
     "site/status/assumption-list.js::renderAssumptionList": {
       "filePath": "site/status/assumption-list.js",
       "importedBy": [
         "site/status/model-card.js::renderModelCard"
       ],
       "imports": [
+        "site/status/assumption-list.js::renderAssumptionItem",
         "site/status/card-section.js::renderCardSection",
         "site/status/dom.js::el"
       ],
@@ -256,6 +306,7 @@
         "site/status/status.js::main"
       ],
       "imports": [
+        "site/status/assumption-coverage.js::renderAssumptionCoverage",
         "site/status/capability-group.js::renderCapabilityGroup",
         "site/status/report-view.js::capabilitiesByCrate",
         "site/status/section-intro.js::renderSectionIntro"
@@ -610,6 +661,9 @@
         "site/js/home/hero.js::renderHeroDots",
         "site/js/home/hero.js::renderHeroSlides",
         "site/js/home/stats.js::renderStatStrip",
+        "site/status/assumption-coverage.js::renderAssumptionCoverage",
+        "site/status/assumption-edge.js::renderAssumptionEdge",
+        "site/status/assumption-list.js::renderAssumptionItem",
         "site/status/assumption-list.js::renderAssumptionList",
         "site/status/bench-section.js::renderBench",
         "site/status/bench-section.js::renderBenchRow",
@@ -911,6 +965,8 @@
       "filePath": "site/status/model-card.test.js",
       "importedBy": [],
       "imports": [
+        "site/status/assumption-coverage.js::__file_root__",
+        "site/status/assumption-edge.js::__file_root__",
         "site/status/assumption-list.js::__file_root__",
         "site/status/card-section.js::__file_root__",
         "site/status/model-card.js::__file_root__",
@@ -1287,6 +1343,26 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/status/report-view.js::assumptionCoverage": {
+      "filePath": "site/status/report-view.js",
+      "importedBy": [
+        "site/status/report-view.js::assumptionCoverageLine",
+        "site/status/report-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "assumptionCoverage"
+    },
+    "site/status/report-view.js::assumptionCoverageLine": {
+      "filePath": "site/status/report-view.js",
+      "importedBy": [
+        "site/status/assumption-coverage.js::renderAssumptionCoverage",
+        "site/status/report-view.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/report-view.js::assumptionCoverage"
+      ],
+      "name": "assumptionCoverageLine"
+    },
     "site/status/report-view.js::capabilitiesByCrate": {
       "filePath": "site/status/report-view.js",
       "importedBy": [
@@ -1458,11 +1534,22 @@
       "imports": [],
       "name": "summarize"
     },
+    "site/status/report-view.js::watchUrl": {
+      "filePath": "site/status/report-view.js",
+      "importedBy": [
+        "site/status/assumption-edge.js::renderAssumptionEdge",
+        "site/status/report-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "watchUrl"
+    },
     "site/status/report-view.test.js::__file_root__": {
       "filePath": "site/status/report-view.test.js",
       "importedBy": [],
       "imports": [
         "site/status/report-view.js::__file_root__",
+        "site/status/report-view.js::assumptionCoverage",
+        "site/status/report-view.js::assumptionCoverageLine",
         "site/status/report-view.js::capabilitiesByCrate",
         "site/status/report-view.js::capabilityLabel",
         "site/status/report-view.js::commitUrl",
@@ -1480,7 +1567,8 @@
         "site/status/report-view.js::reportUrl",
         "site/status/report-view.js::rustPath",
         "site/status/report-view.js::sourceUrl",
-        "site/status/report-view.js::summarize"
+        "site/status/report-view.js::summarize",
+        "site/status/report-view.js::watchUrl"
       ],
       "name": "__file_root__"
     },
@@ -2438,12 +2526,33 @@
     }
   },
   "files": {
+    "site/status/assumption-coverage.js": {
+      "importedBy": [
+        "site/status/capabilities-section.js",
+        "site/status/model-card.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/report-view.js"
+      ]
+    },
+    "site/status/assumption-edge.js": {
+      "importedBy": [
+        "site/status/assumption-list.js",
+        "site/status/model-card.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/report-view.js"
+      ]
+    },
     "site/status/assumption-list.js": {
       "importedBy": [
         "site/status/model-card.js",
         "site/status/model-card.test.js"
       ],
       "imports": [
+        "site/status/assumption-edge.js",
         "site/status/card-section.js",
         "site/status/dom.js"
       ]
@@ -2480,6 +2589,7 @@
         "site/status/status.js"
       ],
       "imports": [
+        "site/status/assumption-coverage.js",
         "site/status/capability-group.js",
         "site/status/report-view.js",
         "site/status/section-intro.js"
@@ -2628,6 +2738,8 @@
         "site/js/home/gallery.js",
         "site/js/home/hero.js",
         "site/js/home/stats.js",
+        "site/status/assumption-coverage.js",
+        "site/status/assumption-edge.js",
         "site/status/assumption-list.js",
         "site/status/bench-section.js",
         "site/status/build-line.js",
@@ -2749,6 +2861,8 @@
     "site/status/model-card.test.js": {
       "importedBy": [],
       "imports": [
+        "site/status/assumption-coverage.js",
+        "site/status/assumption-edge.js",
         "site/status/assumption-list.js",
         "site/status/card-section.js",
         "site/status/model-card.js",
@@ -2855,6 +2969,8 @@
     "site/status/report-view.js": {
       "importedBy": [
         "site/js/home/hero.js",
+        "site/status/assumption-coverage.js",
+        "site/status/assumption-edge.js",
         "site/status/build-line.js",
         "site/status/capabilities-section.js",
         "site/status/capability-card.js",

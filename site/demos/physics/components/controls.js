@@ -8,6 +8,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
         <select id="preset">
           <option value="pendulum">Pendulum</option>
           <option value="spring">Spring-mass</option>
+          <option value="driven_oscillator">Driven oscillator</option>
           <option value="projectile">Projectile</option>
           <option value="chain">Chain</option>
           <option value="double_pendulum">Double pendulum</option>

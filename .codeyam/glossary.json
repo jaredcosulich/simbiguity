@@ -5714,6 +5714,16 @@
     "testFile": "site/demos/lightning/animator.test.js"
   },
   {
+    "description": "Applies URL and UI state parameters (angle, speed, integrator, material, wind) to a PhysicsWorld.",
+    "filePath": "site/demos/physics/physics.js",
+    "name": "applyDemoParams",
+    "tags": [
+      "physics",
+      "demo"
+    ],
+    "testFile": "site/demos/physics/physics.test.js"
+  },
+  {
     "description": "Injects dynamic executor modulepreload links into document.head and initiates early GLSL shader text fetches.",
     "filePath": "site/js/early-start.js",
     "name": "applyExecutorPlan",
@@ -7415,6 +7425,47 @@
       "wear"
     ],
     "testFile": "crates/simbiguity-render/src/wear/mod.rs"
+  },
+  {
+    "description": "Counts model-card assumptions with a breaks test from report totals or capability arrays.",
+    "filePath": "site/status/report-view.js",
+    "name": "assumptionCoverage",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Formats the human-readable model-card assumption breaks coverage headline.",
+    "filePath": "site/status/report-view.js",
+    "name": "assumptionCoverageLine",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Counts assumptions with a breaks test versus total assumptions across capability entries.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "assumption_coverage_in_caps",
+    "tags": [
+      "capabilities",
+      "model-cards",
+      "status-page"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Parses mixed plain-string and inline-table model-card assumptions arrays.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "assumptions",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
   },
   {
     "description": "Derives fundamental tidal astronomical angles s, h, p, N, p' from lunar_arguments.",
@@ -20653,6 +20704,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Checks upfront that all capability proves, breaks, and watch links resolve to real tests and demo pages.",
+    "filePath": "xtask/src/site_report_cmd.rs",
+    "name": "check_manifest_links",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
     "description": "Verifies that every demo returned by load_demos has a non-empty thumbnail file on disk under site/demos/, reporting missing slugs and expected paths in sorted order.",
     "filePath": "repo-rules/src/readme_demos_manifest.rs",
     "name": "check_manifest_thumbnails",
@@ -31580,11 +31641,33 @@
     "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
   },
   {
+    "description": "Scans every crate capability manifest for assumption breaks entries matching no Rust test.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "dangling_breaks",
+    "tags": [
+      "capabilities",
+      "model-cards",
+      "status-page"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
     "description": "Walks every crate under crates/, reads its capabilities.toml, and returns one line per proves entry that matches no test found in source. Used by cargo test (every_proves_entry_in_the_repo_matches_a_test) and by site-report to fail fast before running the suite.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "dangling_proves",
     "tags": [
       "capabilities",
+      "status-page"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Scans every crate capability manifest for assumption watch links pointing to missing demo pages.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "dangling_watches",
+    "tags": [
+      "capabilities",
+      "model-cards",
       "status-page"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
@@ -76353,6 +76436,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Parses one inline { text, breaks, watch } assumption table and validates its keys.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "parse_assumption_table",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
     "description": "Extracts the JSON backend identifier printed by scripts/realism/capture-demo.js.",
     "filePath": "xtask/src/realism_gpu_args.rs",
     "name": "parse_backend_from_stdout",
@@ -79902,6 +79995,17 @@
     }
   },
   {
+    "description": "Sets the incoming striker ball initial x-velocity in a Newton cradle session.",
+    "filePath": "crates/simbiguity-physics-wasm/src/presets.rs",
+    "name": "physics_set_cradle_speed",
+    "tags": [
+      "physics",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs"
+  },
+  {
     "description": "Helper for phys_set_driven_oscillator_c",
     "filePath": "crates/simbiguity-physics-wasm/src/presets.rs",
     "name": "physics_set_driven_oscillator_c",
@@ -79938,6 +80042,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Sets a pendulum session initial release angle in degrees from straight down and zeros bob velocity.",
+    "filePath": "crates/simbiguity-physics-wasm/src/presets.rs",
+    "name": "physics_set_pendulum_angle",
+    "tags": [
+      "physics",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs"
   },
   {
     "description": "Helper for phys_set_restitution",
@@ -91225,6 +91340,36 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Renders the overall model-card assumption edge coverage line above capability cards.",
+    "filePath": "site/status/assumption-coverage.js",
+    "name": "renderAssumptionCoverage",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/model-card.test.js"
+  },
+  {
+    "description": "Renders the Watch it break demo link and breaks test path beside a model-card assumption.",
+    "filePath": "site/status/assumption-edge.js",
+    "name": "renderAssumptionEdge",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/model-card.test.js"
+  },
+  {
+    "description": "Renders a single plain-string or structured model-card assumption list item.",
+    "filePath": "site/status/assumption-list.js",
+    "name": "renderAssumptionItem",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/model-card.test.js"
   },
   {
     "description": "What a model leaves out, one assumption per bullet; nothing when there are none.",
@@ -118171,6 +118316,17 @@
     "testFile": "xtask/src/realism_plausibility.rs"
   },
   {
+    "description": "Returns capability assumption breaks entries that match none of the supplied Rust tests.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "unmatched_breaks",
+    "tags": [
+      "capabilities",
+      "model-cards",
+      "status-page"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
     "description": "Returns the (capability, pattern) pairs whose proves entry matches none of the given tests, in manifest order.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "unmatched_proves",
@@ -121863,6 +122019,27 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
+  },
+  {
+    "description": "Resolves a capability assumption watch link relative to the engine status page.",
+    "filePath": "site/status/report-view.js",
+    "name": "watchUrl",
+    "tags": [
+      "engine-status",
+      "model-cards"
+    ],
+    "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Checks whether a site-relative assumption watch demo link resolves to an existing HTML page.",
+    "filePath": "repo-rules/src/capabilities_assumptions.rs",
+    "name": "watch_page_exists",
+    "tags": [
+      "capabilities",
+      "model-cards",
+      "status-page"
+    ],
+    "testFile": "repo-rules/src/capabilities_tests.rs"
   },
   {
     "description": "Pure water absorption coefficient `μ_a,water(λ)` in `m⁻¹` at `wavelength_nm` in `[450, 950]` nm.",

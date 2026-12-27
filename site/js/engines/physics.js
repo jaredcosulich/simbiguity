@@ -142,6 +142,8 @@ export class PhysicsWorld {
   setIntegrator(kind) { this.bridge.check(this.bridge.exports.physics_set_integrator(this.handle, kind)); }
   setDrivenOscillatorOmega(omega) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_omega(this.handle, omega)); }
   setDrivenOscillatorC(c) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_c(this.handle, c)); }
+  setPendulumAngle(angleDeg) { this.bridge.check(this.bridge.exports.physics_set_pendulum_angle(this.handle, angleDeg)); }
+  setCradleSpeed(speed) { this.bridge.check(this.bridge.exports.physics_set_cradle_speed(this.handle, speed)); }
   setTimeScale(scale) { this.bridge.check(this.bridge.exports.physics_set_time_scale(this.handle, scale)); }
 
   /** Sets a breeze of `speed` m/s along +z through any cloth in the world. */

@@ -20,7 +20,20 @@ pub fn to_json(report: &Report, build: &Build) -> String {
     w.key("tests").num(report.tests.len());
     w.key("externalDependencies")
         .num(total(|c| c.external_dependencies.len()));
+    let assumptions_total: usize = report
+        .capabilities
+        .iter()
+        .map(|c| c.assumptions.len())
+        .sum();
+    let assumptions_with_breaks: usize = report
+        .capabilities
+        .iter()
+        .flat_map(|c| c.assumptions.iter())
+        .filter(|a| a.breaks.is_some())
+        .count();
     w.key("capabilities").num(report.capabilities.len());
+    w.key("assumptionsTotal").num(assumptions_total);
+    w.key("assumptionsWithBreaks").num(assumptions_with_breaks);
     w.close('}');
     write_crates_json(&mut w, &report.crates);
     write_capabilities_json(&mut w, &report.capabilities);
@@ -62,7 +75,15 @@ fn write_capabilities_json(w: &mut Json, capabilities: &[CapabilityReport]) {
         w.key("tests").strs(&c.tests);
         w.key("unmatched").strs(&c.unmatched);
         w.key("model").opt_str(c.model.as_deref());
-        w.key("assumptions").strs(&c.assumptions);
+        w.key("assumptions").open('[');
+        for a in &c.assumptions {
+            w.item().open('{');
+            w.key("text").str(&a.text);
+            w.key("breaks").opt_str(a.breaks.as_deref());
+            w.key("watch").opt_str(a.watch.as_deref());
+            w.close('}');
+        }
+        w.close(']');
         w.key("validRange").opt_str(c.valid_range.as_deref());
         w.key("references").open('[');
         for r in &c.references {

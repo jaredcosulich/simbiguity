@@ -520,3 +520,62 @@ fn power_balance_at_resonance() {
         avg_drag
     );
 }
+
+/// Breaks test for ideal Hooke's-law spring linearity: driving a 1 m rest-length
+/// oscillator at 1000x the force yields 1000x the steady-state amplitude
+/// (~50 m stretch, far past any physical spring's elastic limit) without
+/// saturating or yielding.
+#[test]
+fn driven_spring_amplitude_scales_linearly_without_saturating() {
+    let measure = |f0: f64| {
+        let mut world = World::new();
+        world.gravity.acceleration = Vec3::ZERO;
+        let p1 = world.add_particle(1.0, Vec3::ZERO, true).unwrap();
+        let p2 = world
+            .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
+            .unwrap();
+        world.add_spring(p1, p2, 1.0, 100.0, 0.0).unwrap();
+        world.add_drag(p2, 2.0).unwrap();
+        let omega = 10.0;
+        world
+            .add_drive(
+                p2,
+                Drive {
+                    axis: Vec3::new(1.0, 0.0, 0.0),
+                    amplitude: f0,
+                    omega,
+                    phase: 0.0,
+                    kind: DriveKind::Sine,
+                },
+            )
+            .unwrap();
+
+        let dt = 1e-3;
+        // Decay time constant is 2m/c = 1.0 s, so 12 s settles well past transient.
+        for _ in 0..12_000 {
+            world.step(dt).unwrap();
+        }
+        let period_steps = (2.0 * core::f64::consts::PI / omega / dt).round() as usize;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut min_x = f64::INFINITY;
+        for _ in 0..(period_steps * 4) {
+            world.step(dt).unwrap();
+            let x = world.particles[p2].position.x - 1.0;
+            max_x = max_x.max(x);
+            min_x = min_x.min(x);
+        }
+        (max_x - min_x) / 2.0
+    };
+
+    let amp_small = measure(1.0);
+    let amp_huge = measure(1000.0);
+    let ratio = amp_huge / amp_small;
+    assert!(
+        amp_huge > 45.0,
+        "expected unphysical 50 m stretch at 1000 N drive, got {amp_huge}"
+    );
+    assert!(
+        (ratio - 1000.0).abs() / 1000.0 < 0.01,
+        "expected exact 1000x linear scaling without saturation, got ratio {ratio} (small={amp_small}, huge={amp_huge})"
+    );
+}

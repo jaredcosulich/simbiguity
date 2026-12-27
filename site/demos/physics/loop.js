@@ -95,7 +95,8 @@ export function startPhysicsLoop(
                 const state = getState();
                 if (state.t === null || state.t === undefined) {
                     const { dt, substepsPerFrame } = presetStepConfig(state.preset);
-                    for (let s = 0; s < substepsPerFrame; s++) physics.step(dt);
+                    const stepDt = dt * (state.timeScale || 1.0);
+                    for (let s = 0; s < substepsPerFrame; s++) physics.step(stepDt);
                 }
 
                 readouts.update(physics.time, physics.stepTimeMs, physics.momentum);

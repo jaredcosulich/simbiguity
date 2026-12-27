@@ -46,7 +46,8 @@ pub use presets::{
     physics_new_driven_oscillator, physics_new_figure_eight, physics_new_orbit,
     physics_new_pendulum, physics_new_projectile, physics_new_rolling_ramp,
     physics_new_sliding_block, physics_new_spring_mass, physics_new_tennis_racket,
-    physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega,
+    physics_set_cradle_speed, physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega,
+    physics_set_pendulum_angle,
 };
 mod session;
 pub use session::Session;

@@ -165,6 +165,41 @@ export function demoUrl(capability) {
   return `../${capability.demo.replace(/^\//, "")}`;
 }
 
+/** Link to an assumption's `watch` demo edge, relative to `site/status/`. */
+export function watchUrl(watch) {
+  if (!watch) return null;
+  return `../${watch.replace(/^\//, "")}`;
+}
+
+/** Counts assumptions with a `breaks` test across the report. */
+export function assumptionCoverage(report) {
+  if (
+    typeof report?.totals?.assumptionsWithBreaks === "number" &&
+    typeof report?.totals?.assumptionsTotal === "number"
+  ) {
+    return {
+      withBreaks: report.totals.assumptionsWithBreaks,
+      total: report.totals.assumptionsTotal,
+    };
+  }
+  let withBreaks = 0;
+  let total = 0;
+  for (const cap of report?.capabilities || []) {
+    for (const a of cap.assumptions || []) {
+      total += 1;
+      if (a && typeof a === "object" && a.breaks) withBreaks += 1;
+    }
+  }
+  return { withBreaks, total };
+}
+
+/** Human-readable assumption coverage summary, or null if none exist. */
+export function assumptionCoverageLine(report) {
+  const { withBreaks, total } = assumptionCoverage(report);
+  if (total === 0) return null;
+  return `Assumptions with a breaks test: ${withBreaks} of ${total}`;
+}
+
 /** The same demo in `?embed` mode: just the demo, without its page header. */
 export function demoEmbedUrl(capability) {
   const url = demoUrl(capability);

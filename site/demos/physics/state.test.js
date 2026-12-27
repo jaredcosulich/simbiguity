@@ -64,3 +64,40 @@ test("formatState writes snapshot time t only when set", () => {
     assert.ok(withT.includes("&t=30"));
     assert.strictEqual(parseState(`#${withT}`).t, 30);
 });
+
+// Pendulum angle in degrees is parsed as any finite number and defaults to null when omitted or invalid.
+test("parseState reads pendulum release angle", () => {
+    assert.strictEqual(parseState("#preset=pendulum&angle=90").angle, 90);
+    assert.strictEqual(parseState("#preset=pendulum&angle=5").angle, 5);
+    assert.strictEqual(parseState("#preset=pendulum&angle=-30").angle, -30);
+    assert.strictEqual(parseState("#preset=pendulum").angle, null);
+    assert.strictEqual(parseState("#preset=pendulum&angle=wide").angle, null);
+});
+
+// Pendulum angle is written into the hash only when set and round-trips cleanly.
+test("formatState writes angle only when set", () => {
+    const s = parseState("#preset=pendulum");
+    assert.ok(!formatState(s).includes("&angle="));
+    const withAngle = formatState({ ...s, angle: 90 });
+    assert.ok(withAngle.includes("&angle=90"));
+    assert.strictEqual(parseState(`#${withAngle}`).angle, 90);
+});
+
+// Cradle speed in m/s is parsed as a strictly positive finite number and defaults to null otherwise.
+test("parseState reads cradle striker speed", () => {
+    assert.strictEqual(parseState("#preset=cradle&speed=60").speed, 60);
+    assert.strictEqual(parseState("#preset=cradle&speed=2.5").speed, 2.5);
+    assert.strictEqual(parseState("#preset=cradle").speed, null);
+    assert.strictEqual(parseState("#preset=cradle&speed=0").speed, null);
+    assert.strictEqual(parseState("#preset=cradle&speed=-5").speed, null);
+    assert.strictEqual(parseState("#preset=cradle&speed=fast").speed, null);
+});
+
+// Cradle speed is written into the hash only when set and round-trips cleanly.
+test("formatState writes speed only when set", () => {
+    const s = parseState("#preset=cradle");
+    assert.ok(!formatState(s).includes("&speed="));
+    const withSpeed = formatState({ ...s, speed: 60 });
+    assert.ok(withSpeed.includes("&speed=60"));
+    assert.strictEqual(parseState(`#${withSpeed}`).speed, 60);
+});

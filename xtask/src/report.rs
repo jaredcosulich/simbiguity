@@ -1,7 +1,7 @@
 //! Join test results, test sources and capability manifests into the
 //! engine status report, and serialize it as JSON for `site/status/`.
 
-use repo_rules::capabilities::{self, Capability, Reference};
+use repo_rules::capabilities::{self, Assumption, Capability, Reference};
 use repo_rules::test_descriptions::TestSource;
 use repo_rules::validation_store::{ValidationCurvePoint, ValidationManifest, ValidationReference};
 
@@ -65,7 +65,7 @@ pub struct CapabilityReport {
     pub unmatched: Vec<String>,
     /// The model card, copied from the manifest.
     pub model: Option<String>,
-    pub assumptions: Vec<String>,
+    pub assumptions: Vec<Assumption>,
     pub valid_range: Option<String>,
     pub references: Vec<Reference>,
 }

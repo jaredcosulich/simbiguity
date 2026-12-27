@@ -541,6 +541,13 @@ const double* physics_results_ptr(uint32_t h);
 int32_t physics_set_camera(uint32_t h, double yaw_deg, double pitch_deg, double distance);
 
 /*
+ * Sets the incoming ball's initial x-velocity (m/s) in a Newton's cradle
+ * session so high speeds can demonstrate discrete-step tunnelling. Returns
+ * [`status::OK`], or `-2` for a non-finite or non-positive speed.
+ */
+int32_t physics_set_cradle_speed(uint32_t h, double speed);
+
+/*
  * Changes the drag coefficient `c` (kg/s) of the session's first drag; more
  * damping makes the resonance peak lower and wider.
  */
@@ -563,6 +570,13 @@ int32_t physics_set_friction(uint32_t h, double f);
  * explicit Euler. Returns [`status::OK`], or `-2` for an unknown kind.
  */
 int32_t physics_set_integrator(uint32_t h, uint32_t kind);
+
+/*
+ * Sets a pendulum session's initial release angle in degrees from straight
+ * down (e.g. `5` for a small swing, `90` for horizontal) and zeros its bob
+ * velocity. Returns [`status::OK`], or `-2` for a non-finite angle.
+ */
+int32_t physics_set_pendulum_angle(uint32_t h, double angle_deg);
 
 /*
  * Sets the bounciness `r` (0 = dead stop, 1 = perfect bounce) of the

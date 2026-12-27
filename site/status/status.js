@@ -105,6 +105,8 @@ async function main() {
     document.getElementById("wasm-tour")?.scrollIntoView();
   } else if (location.hash === "#speed-realism") {
     document.getElementById("speed-realism")?.scrollIntoView();
+  } else if (location.hash === "#capabilities") {
+    document.getElementById("capabilities")?.scrollIntoView();
   }
 }
 

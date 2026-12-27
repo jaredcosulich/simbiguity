@@ -38,6 +38,51 @@ pub extern "C" fn physics_new_pendulum() -> u32 {
     insert_or_fail(create_pendulum())
 }
 
+/// Sets a pendulum session's initial release angle in degrees from straight
+/// down (e.g. `5` for a small swing, `90` for horizontal) and zeros its bob
+/// velocity. Returns [`crate::status::OK`], or `-2` for a non-finite angle.
+#[no_mangle]
+pub extern "C" fn physics_set_pendulum_angle(h: u32, angle_deg: f64) -> i32 {
+    if !angle_deg.is_finite() {
+        return crate::status::fail(-2, "pendulum angle must be finite".into());
+    }
+    with_session(h, |s| {
+        if let (Some(rod), Some(pivot)) = (s.world.rods.first(), s.world.particles.first()) {
+            let pivot_pos = pivot.position;
+            let len = rod.length;
+            let bob_idx = rod.p2;
+            if let Some(bob) = s.world.particles.get_mut(bob_idx) {
+                let rad = angle_deg.to_radians();
+                bob.position = Vec3::new(
+                    pivot_pos.x + len * sin(rad),
+                    pivot_pos.y - len * cos(rad),
+                    pivot_pos.z,
+                );
+                bob.velocity = Vec3::ZERO;
+            }
+            s.refresh_buffers();
+        }
+        OK
+    })
+}
+
+/// Sets the incoming ball's initial x-velocity (m/s) in a Newton's cradle
+/// session so high speeds can demonstrate discrete-step tunnelling. Returns
+/// [`crate::status::OK`], or `-2` for a non-finite or non-positive speed.
+#[no_mangle]
+pub extern "C" fn physics_set_cradle_speed(h: u32, speed: f64) -> i32 {
+    if !speed.is_finite() || speed <= 0.0 {
+        return crate::status::fail(-2, "cradle speed must be finite and positive".into());
+    }
+    with_session(h, |s| {
+        if let Some(striker) = s.world.particles.first_mut() {
+            striker.velocity.x = speed;
+            s.refresh_buffers();
+        }
+        OK
+    })
+}
+
 fn create_spring_mass() -> Result<Session, PhysicsError> {
     let mut world = World::new();
     world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;

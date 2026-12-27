@@ -162,6 +162,8 @@ describe("physicsFromExports and World", () => {
       physics_set_integrator: (h, k) => { log.push(["integrator", h, k]); return 0; },
       physics_set_driven_oscillator_omega: (h, v) => { log.push(["omega", h, v]); return 0; },
       physics_set_driven_oscillator_c: (h, v) => { log.push(["c", h, v]); return 0; },
+      physics_set_pendulum_angle: (h, v) => { log.push(["pendulumAngle", h, v]); return 0; },
+      physics_set_cradle_speed: (h, v) => { log.push(["cradleSpeed", h, v]); return 0; },
       physics_set_time_scale: (h, v) => { log.push(["timeScale", h, v]); return 0; },
       physics_set_wind: (h, v) => { log.push(["wind", h, v]); return 0; },
       physics_set_restitution: (h, v) => { log.push(["restitution", h, v]); return 0; },
@@ -206,6 +208,8 @@ describe("physicsFromExports and World", () => {
     world.setIntegrator(Integrator.SYMPLECTIC_EULER);
     world.setDrivenOscillatorOmega(8.5);
     world.setDrivenOscillatorC(0.4);
+    world.setPendulumAngle(15);
+    world.setCradleSpeed(60);
     world.setTimeScale(0.5);
     world.setWind(6.0);
     world.setRestitution(0.7);
@@ -222,7 +226,7 @@ describe("physicsFromExports and World", () => {
 
     world.free();
     assert.equal(world.handle, 0);
-    assert.equal(log.length, 11);
+    assert.equal(log.length, 13);
   });
 
   // Verifies loadPhysics rejects non-bridge WASM bytes with BridgeVersionError even with options supplied.

@@ -32,19 +32,9 @@ pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
         i += 1;
     }
 
-    // Check every `proves` entry against the tests in source first: it takes
+    // Check every `proves`, `breaks`, and `watch` entry upfront: it takes
     // milliseconds, where running every crate's tests takes minutes.
-    let dangling = capabilities::dangling_proves(&root.join("crates"))?;
-    if !dangling.is_empty() {
-        for line in &dangling {
-            eprintln!("site-report: error: proves entry matches no test: {line}");
-        }
-        return Err(format!(
-            "{} capability `proves` entr{} match no test (listed above); point each at a real Rust test path",
-            dangling.len(),
-            if dangling.len() == 1 { "y" } else { "ies" }
-        ));
-    }
+    check_manifest_links(&root)?;
 
     let log_dir = root.join("target/xtask");
     fs::create_dir_all(&log_dir).map_err(|e| format!("creating {}: {e}", log_dir.display()))?;
@@ -153,6 +143,46 @@ pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
             "{} capability `proves` entr{} matched no test (listed above); point each at a real Rust test path",
             unmatched.len(),
             if unmatched.len() == 1 { "y" } else { "ies" }
+        ));
+    }
+    Ok(())
+}
+
+/// Checks upfront that every `proves`, `breaks`, and `watch` link in every
+/// crate's capability manifests resolves to a real test or demo page.
+pub(crate) fn check_manifest_links(root: &Path) -> Result<(), String> {
+    let crates_dir = root.join("crates");
+    let dangling = capabilities::dangling_proves(&crates_dir)?;
+    if !dangling.is_empty() {
+        for line in &dangling {
+            eprintln!("site-report: error: proves entry matches no test: {line}");
+        }
+        return Err(format!(
+            "{} capability `proves` entr{} match no test (listed above); point each at a real Rust test path",
+            dangling.len(),
+            if dangling.len() == 1 { "y" } else { "ies" }
+        ));
+    }
+    let dangling_breaks = capabilities::dangling_breaks(&crates_dir)?;
+    if !dangling_breaks.is_empty() {
+        for line in &dangling_breaks {
+            eprintln!("site-report: error: assumption breaks entry matches no test: {line}");
+        }
+        return Err(format!(
+            "{} assumption `breaks` entr{} match no test (listed above); point each at a real Rust test path",
+            dangling_breaks.len(),
+            if dangling_breaks.len() == 1 { "y" } else { "ies" }
+        ));
+    }
+    let dangling_watches = capabilities::dangling_watches(&crates_dir, &root.join("site"))?;
+    if !dangling_watches.is_empty() {
+        for line in &dangling_watches {
+            eprintln!("site-report: error: assumption watch page does not exist: {line}");
+        }
+        return Err(format!(
+            "{} assumption `watch` link{} point to a missing demo page (listed above)",
+            dangling_watches.len(),
+            if dangling_watches.len() == 1 { "" } else { "s" }
         ));
     }
     Ok(())

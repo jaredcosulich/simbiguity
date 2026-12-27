@@ -43,6 +43,8 @@ function findAll(node, tag) {
 let renderCardSection;
 let renderModelLine;
 let renderAssumptionList;
+let renderAssumptionEdge;
+let renderAssumptionCoverage;
 let renderValidRange;
 let renderReferenceList;
 let renderModelCard;
@@ -56,6 +58,8 @@ before(async () => {
   ({ renderCardSection } = await import("./card-section.js"));
   ({ renderModelLine } = await import("./model-line.js"));
   ({ renderAssumptionList } = await import("./assumption-list.js"));
+  ({ renderAssumptionEdge } = await import("./assumption-edge.js"));
+  ({ renderAssumptionCoverage } = await import("./assumption-coverage.js"));
   ({ renderValidRange } = await import("./valid-range.js"));
   ({ renderReferenceList } = await import("./reference-list.js"));
   ({ renderModelCard } = await import("./model-card.js"));
@@ -98,6 +102,73 @@ describe("renderAssumptionList", () => {
   it("renders no assumptions section when empty", () => {
     assert.equal(renderAssumptionList([]), null);
     assert.equal(renderAssumptionList(undefined), null);
+  });
+
+  // Object assumptions with watch and breaks show Watch it break link and test code, while plain objects render text only.
+  it("renders Watch it break link and breaks test alongside structured assumptions", () => {
+    const section = renderAssumptionList([
+      "Plain string assumption.",
+      { text: "Plain object assumption.", breaks: null, watch: null },
+      {
+        text: "Small swings only.",
+        breaks: "world_tests::pendulum_large_angle",
+        watch: "demos/physics/#preset=pendulum&angle=90",
+      },
+      { text: "Breaks only.", breaks: "collide_tests::fast_ball", watch: null },
+      { text: "Watch only.", breaks: null, watch: "demos/physics/#preset=chain" },
+    ]);
+    const items = findAll(section, "li");
+    assert.equal(items.length, 5);
+    assert.equal(items[0].className, "");
+    assert.equal(items[1].className, "");
+    assert.equal(text(items[1]), "Plain object assumption.");
+    assert.equal(items[2].className, "assumption-with-edge");
+    const links = findAll(items[2], "a");
+    assert.equal(links.length, 1);
+    assert.equal(text(links[0]), "Watch it break");
+    assert.equal(links[0].attributes.href, "../demos/physics/#preset=pendulum&angle=90");
+    const codes = findAll(items[2], "code");
+    assert.equal(codes.length, 1);
+    assert.equal(text(codes[0]), "world_tests::pendulum_large_angle");
+    assert.equal(findAll(items[3], "a").length, 0);
+    assert.equal(text(findAll(items[3], "code")[0]), "collide_tests::fast_ball");
+    assert.equal(findAll(items[4], "code").length, 0);
+    assert.equal(findAll(items[4], "a")[0].attributes.href, "../demos/physics/#preset=chain");
+  });
+});
+
+describe("renderAssumptionEdge", () => {
+  // Returns null when neither breaks nor watch is present.
+  it("returns null without breaks or watch", () => {
+    assert.equal(renderAssumptionEdge({ text: "Plain" }), null);
+    assert.equal(renderAssumptionEdge(null), null);
+  });
+
+  // Joins the Watch it break link and breaks test code with a middot separator when both exist.
+  it("renders link and code together when both watch and breaks exist", () => {
+    const span = renderAssumptionEdge({
+      breaks: "world_tests::pendulum_large_angle",
+      watch: "demos/physics/#preset=pendulum&angle=90",
+    });
+    assert.equal(span.className, "assumption-edge");
+    assert.equal(text(span), "Watch it break · world_tests::pendulum_large_angle");
+  });
+});
+
+describe("renderAssumptionCoverage", () => {
+  // Renders the overall assumption coverage paragraph when assumptions exist.
+  it("renders coverage paragraph from report totals", () => {
+    const p = renderAssumptionCoverage({
+      totals: { assumptionsWithBreaks: 8, assumptionsTotal: 615 },
+    });
+    assert.equal(p.tagName, "p");
+    assert.equal(p.className, "assumption-coverage");
+    assert.equal(text(p), "Assumptions with a breaks test: 8 of 615");
+  });
+
+  // Returns null when the report contains no assumptions.
+  it("returns null when there are no assumptions", () => {
+    assert.equal(renderAssumptionCoverage({ capabilities: [] }), null);
   });
 });
 

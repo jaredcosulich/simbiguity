@@ -2700,7 +2700,7 @@
       "file": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
       "format": "cargo",
       "key": "breakage_and_granular_exports_behaviour_and_errors",
-      "line": 233,
+      "line": 249,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -3827,6 +3827,33 @@
       "runner": "cargo"
     },
     {
+      "description": "The physics engine model cards carry at least 8 assumptions with verified `breaks` tests after the physics slice lands.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::assumption_coverage_count",
+      "line": 768,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Mixed plain strings and inline `{ text, breaks, watch }` tables parse into `Assumption` entries in order, with optional `breaks` and `watch` fields.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::assumptions_parse_strings_and_inline_tables",
+      "line": 626,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`unmatched_breaks`, `dangling_breaks`, `watch_page_exists`, and `dangling_watches` catch missing `breaks` test paths and missing `watch` demo pages while accepting valid ones.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::dangling_breaks_and_watches_flag_missing_targets",
+      "line": 691,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The repo-wide check walks every crate and labels each dangling entry with its crate and capability. A throwaway `crates/` with one crate whose manifest names one real and one missing test reports only the missing one; a crate without a manifest is skipped.",
       "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
@@ -3851,6 +3878,15 @@
       "key": "capabilities::tests::empty_manifest_is_empty",
       "line": 116,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every assumption `breaks` entry across all crates resolves to a real Rust test and every `watch` link points to an existing page under `site/`.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::every_assumption_breaks_entry_matches_a_test",
+      "line": 747,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
     {
@@ -3905,6 +3941,15 @@
       "key": "capabilities::tests::line_without_equals_is_an_error",
       "line": 89,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Malformed assumption inline tables (missing/blank `text`, empty `breaks` or `watch`, unknown keys, unterminated table, or non-array) are rejected.",
+      "file": "repo-rules/src/capabilities_tests.rs",
+      "format": "cargo",
+      "key": "capabilities::tests::malformed_assumptions_are_errors",
+      "line": 670,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
     {
@@ -7249,6 +7294,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Breaks test for discrete-step collision detection: when a ball moves less than its diameter per step (`v*dt <= 2r`) it strikes a stationary ball and transfers momentum, whereas at `v = 60 m/s` (`dt = 1/60 s`, moving 1.0 m vs 0.2 m diameter) it tunnels cleanly past without disturbing the target.",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "format": "cargo",
+      "key": "collide_tests::fast_ball_tunnels_through_stationary_ball",
+      "line": 384,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Breaks test for area- and speed-independent Coulomb friction: balls with a 10x radius ratio (100x cross-sectional area) stop at the exact same distance, and doubling the initial speed multiplies stopping distance by exactly 4 (`v^2 / (2*mu*g)`), with no velocity-dependent drag or Stribeck curve.",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "format": "cargo",
+      "key": "collide_tests::friction_stopping_distance_independent_of_radius_and_speed",
+      "line": 477,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that kinematic friction applied to a sliding ball reduces its velocity correctly over time.",
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
@@ -7273,6 +7336,15 @@
       "key": "collide_tests::perfectly_inelastic_collision",
       "line": 40,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Breaks test for single-coefficient Coulomb friction (`mu_s == mu_k`): pulling a resting 1 kg block at `0.99 * mu * m * g` keeps it motionless, while pulling at `1.01 * mu * m * g` starts it sliding immediately at the tiny net acceleration `0.01 * mu * g` with no static-to-kinetic breakaway jump.",
+      "file": "crates/simbiguity-physics/src/collide_tests.rs",
+      "format": "cargo",
+      "key": "collide_tests::pull_just_above_mu_mg_slides_without_stick_slip",
+      "line": 425,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
     {
@@ -8432,7 +8504,7 @@
       "file": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
       "format": "cargo",
       "key": "core_presets_assets_cloth_and_determinism_exports",
-      "line": 44,
+      "line": 45,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -17110,7 +17182,7 @@
       "file": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
       "format": "cargo",
       "key": "hands_mechanisms_smooth_and_softbody_exports",
-      "line": 368,
+      "line": 384,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -27225,6 +27297,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Breaks test for ideal Hooke's-law spring linearity: driving a 1 m rest-length oscillator at 1000x the force yields 1000x the steady-state amplitude (~50 m stretch, far past any physical spring's elastic limit) without saturating or yielding.",
+      "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
+      "format": "cargo",
+      "key": "oscillator_tests::driven_spring_amplitude_scales_linearly_without_saturating",
+      "line": 529,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies free decay amplitude at t=10s matches expected envelope 0.036788.",
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
@@ -33968,7 +34049,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::escape_quotes_and_escapes",
-      "line": 334,
+      "line": 356,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -33977,7 +34058,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_and_to_json_carry_validation_rows_and_curves",
-      "line": 439,
+      "line": 461,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -34036,11 +34117,20 @@
       "runner": "cargo"
     },
     {
+      "description": "`check_manifest_links` succeeds against the real workspace root once all `proves`, `breaks`, and `watch` links resolve cleanly.",
+      "file": "xtask/src/report_tests.rs",
+      "format": "cargo",
+      "key": "report::tests::site_report_check_manifest_links_passes_on_workspace",
+      "line": 339,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Realism demo entries serialize into the report JSON's `realism` array with FLIP score, optional floor threshold, plausibility metrics, and image paths.",
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_carries_realism_scores_and_images",
-      "line": 345,
+      "line": 367,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -34058,7 +34148,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_of_an_empty_report",
-      "line": 325,
+      "line": 347,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -42105,7 +42195,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › accepts a hash without the leading mark",
-      "line": 125,
+      "line": 128,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -42114,7 +42204,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › accepts a same-site relative fixture path",
-      "line": 77,
+      "line": 80,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -42267,7 +42357,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › adds the embed flag",
-      "line": 470,
+      "line": 473,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -42278,6 +42368,15 @@
       "key": "test › adds up to the hold and never exceeds the slice",
       "line": 21,
       "registeredAt": "2026-12-06T21:01:39.775293146+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Real WASM double_pendulum starts at 1e-9 rad log-separation and advances deterministically via advanceWorldToTime.",
+      "file": "site/integration/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › advanceWorldToTime_and_double_pendulum_initial_log_diff",
+      "line": 168,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -42510,7 +42609,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › appends to an existing query",
-      "line": 475,
+      "line": 478,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -42548,6 +42647,15 @@
       "key": "test › applies bubble and catenoid overrides onto a new simulation",
       "line": 111,
       "registeredAt": "2026-12-15T21:42:50.735012343+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Applies cradle striker speed and wind when configured for cradle and cloth presets.",
+      "file": "site/demos/physics/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › applies cradle speed for cradle preset and wind when set",
+      "line": 235,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -42665,6 +42773,15 @@
       "key": "test › applies non-default parameters and explicit year or soot overrides",
       "line": 71,
       "registeredAt": "2026-12-15T20:36:09.392935713+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Applies pendulum angle, integrator, time scale, restitution, friction, and optional wind to the physics world.",
+      "file": "site/demos/physics/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › applies pendulum angle and common parameters to pendulum preset",
+      "line": 204,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -45255,7 +45372,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › composes the model line and the details",
-      "line": 138,
+      "line": 209,
       "registeredAt": "2026-12-06T15:02:04.099898429+00:00",
       "runner": "node"
     },
@@ -46065,7 +46182,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › counts assumptions, the valid range and references",
-      "line": 513,
+      "line": 516,
       "registeredAt": "2026-12-06T14:57:30.363116123+00:00",
       "runner": "node"
     },
@@ -46101,7 +46218,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › counts failures when any test failed",
-      "line": 270,
+      "line": 273,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -46112,6 +46229,15 @@
       "key": "test › counts imported functions across mixed import kinds",
       "line": 152,
       "registeredAt": "2026-12-11T17:36:42.955898070+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Falls back to counting plain and structured assumptions across capabilities when totals are absent.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › counts structured assumptions with breaks when totals are omitted",
+      "line": 576,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -46137,7 +46263,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › counts the test list when totals are missing",
-      "line": 384,
+      "line": 387,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -46146,7 +46272,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › counts totals, crates and capability statuses",
-      "line": 354,
+      "line": 357,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -46614,7 +46740,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › decodes an encoded search",
-      "line": 130,
+      "line": 133,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -47523,7 +47649,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › defaults to report.json",
-      "line": 72,
+      "line": 75,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -47784,7 +47910,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › delegates each demo preset slug to the matching World static factory",
-      "line": 36,
+      "line": 31,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -48477,7 +48603,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › does not count ignored tests as failing",
-      "line": 278,
+      "line": 281,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -49035,7 +49161,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › draws total and kinetic energy polylines for valid history",
-      "line": 171,
+      "line": 172,
       "registeredAt": "2026-12-22T14:40:33Z",
       "runner": "node"
     },
@@ -49197,7 +49323,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › drops an unknown status",
-      "line": 120,
+      "line": 123,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -50871,7 +50997,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › falls back when the parameter is empty",
-      "line": 97,
+      "line": 100,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -51042,7 +51168,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › filters by crate",
-      "line": 197,
+      "line": 200,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -51051,7 +51177,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › filters by status",
-      "line": 205,
+      "line": 208,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -51533,12 +51659,30 @@
       "runner": "node"
     },
     {
+      "description": "Pendulum angle is written into the hash only when set and round-trips cleanly.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formatState writes angle only when set",
+      "line": 78,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Snapshot time t is written into the hash only when set and round-trips cleanly.",
       "file": "site/demos/physics/state.test.js",
       "format": "junit-xml",
       "key": "test › formatState writes snapshot time t only when set",
       "line": 60,
       "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Cradle speed is written into the hash only when set and round-trips cleanly.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › formatState writes speed only when set",
+      "line": 97,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -51629,6 +51773,15 @@
       "key": "test › formats WebGPU adapter metadata safely for null and populated adapters",
       "line": 206,
       "registeredAt": "2026-12-12T16:39:51.404993628+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Computes -9.00 for a 1e-9 rad lower-rod offset matching the double_pendulum initial configuration.",
+      "file": "site/demos/physics/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › formats a 1e-9 radian lower-rod offset as -9.00",
+      "line": 146,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -51762,7 +51915,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › formats an ISO timestamp as a short date",
-      "line": 337,
+      "line": 340,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -53000,6 +53153,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats the human-readable assumption coverage headline.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › formats the coverage summary line",
+      "line": 603,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats multi-threaded, non-isolated, mt=0, and isolated single-thread readouts cleanly.",
       "file": "site/demos/fluids/format.test.js",
       "format": "junit-xml",
@@ -54120,7 +54282,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › groups by crate in manifest order",
-      "line": 391,
+      "line": 394,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -54363,7 +54525,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › handles missing canvas missing context and short history safely",
-      "line": 161,
+      "line": 162,
       "registeredAt": "2026-12-22T14:40:33Z",
       "runner": "node"
     },
@@ -55758,7 +55920,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › is null when only the model is given",
-      "line": 536,
+      "line": 539,
       "registeredAt": "2026-12-06T14:57:30.363177334+00:00",
       "runner": "node"
     },
@@ -55776,7 +55938,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › is null without a model",
-      "line": 531,
+      "line": 534,
       "registeredAt": "2026-12-06T14:57:30.363164245+00:00",
       "runner": "node"
     },
@@ -55875,7 +56037,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › joins module and name",
-      "line": 285,
+      "line": 288,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -55992,7 +56154,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › keeps every test when nothing is filtered",
-      "line": 192,
+      "line": 195,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -56109,7 +56271,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › keeps the hash after the flag",
-      "line": 480,
+      "line": 483,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -56217,7 +56379,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › labels each status",
-      "line": 492,
+      "line": 495,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -56307,7 +56469,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › labels the model",
-      "line": 81,
+      "line": 85,
       "registeredAt": "2026-12-06T15:02:04.099796706+00:00",
       "runner": "node"
     },
@@ -56433,7 +56595,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › leaves out missing parts",
-      "line": 526,
+      "line": 529,
       "registeredAt": "2026-12-06T14:57:30.363151135+00:00",
       "runner": "node"
     },
@@ -56568,7 +56730,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › links each reference by title",
-      "line": 121,
+      "line": 192,
       "registeredAt": "2026-12-06T15:02:04.099860402+00:00",
       "runner": "node"
     },
@@ -56586,7 +56748,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › links to the commit",
-      "line": 324,
+      "line": 327,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -56595,7 +56757,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › links to the file and line at the commit",
-      "line": 299,
+      "line": 302,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -56631,7 +56793,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › lists one bullet per assumption",
-      "line": 91,
+      "line": 95,
       "registeredAt": "2026-12-06T15:02:04.099810317+00:00",
       "runner": "node"
     },
@@ -56730,7 +56892,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › lists the three outcomes in filter order",
-      "line": 65,
+      "line": 68,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -57090,7 +57252,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › makes the demo relative to the status page",
-      "line": 453,
+      "line": 456,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -57423,7 +57585,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › maps integrator labels to Integrator enum values",
-      "line": 24,
+      "line": 19,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -58980,7 +59142,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › omits empty filters",
-      "line": 142,
+      "line": 145,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -59043,7 +59205,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › omits the details when there is nothing to expand",
-      "line": 151,
+      "line": 222,
       "registeredAt": "2026-12-06T15:02:04.099910827+00:00",
       "runner": "node"
     },
@@ -59061,7 +59223,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › omits the line anchor when the line is unknown",
-      "line": 307,
+      "line": 310,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -59160,7 +59322,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › orders failures first, then ignored, then passed",
-      "line": 431,
+      "line": 434,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -59396,6 +59558,24 @@
       "key": "test › parseState defaults",
       "line": 6,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Cradle speed in m/s is parsed as a strictly positive finite number and defaults to null otherwise.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parseState reads cradle striker speed",
+      "line": 87,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Pendulum angle in degrees is parsed as any finite number and defaults to null when omitted or invalid.",
+      "file": "site/demos/physics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parseState reads pendulum release angle",
+      "line": 69,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -60384,7 +60564,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › passes an unknown status through",
-      "line": 499,
+      "line": 502,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -61041,7 +61221,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › pre-steps using preset timestep for positive finite t",
-      "line": 75,
+      "line": 70,
       "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
       "runner": "node"
     },
@@ -61725,7 +61905,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › puts a heading before the body",
-      "line": 71,
+      "line": 75,
       "registeredAt": "2026-12-06T15:02:04.099777557+00:00",
       "runner": "node"
     },
@@ -61734,7 +61914,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › puts crates with more demos first",
-      "line": 409,
+      "line": 412,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -62112,7 +62292,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › reads crate, status and search from the hash",
-      "line": 104,
+      "line": 107,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -62531,6 +62711,15 @@
       "runner": "node"
     },
     {
+      "description": "Prefers precomputed totals when present on the report.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › reads precomputed totals from report.totals",
+      "line": 568,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Readouts come back named, and setTime / free reach the bridge with the view's handle.",
       "file": "site/js/gallery-bridge.test.js",
       "format": "junit-xml",
@@ -62555,15 +62744,6 @@
       "key": "test › reads readouts out of memory",
       "line": 97,
       "registeredAt": "2026-12-07T02:15:48.924831036+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Reads the real six-particle positions built by the WASM double_pendulum preset rather than a hand-made array.",
-      "file": "site/demos/physics/physics.test.js",
-      "format": "junit-xml",
-      "key": "test › reads real positions from the WASM double_pendulum preset",
-      "line": 146,
-      "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
       "runner": "node"
     },
     {
@@ -63480,7 +63660,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › rejects a protocol-relative URL",
-      "line": 87,
+      "line": 90,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -63678,7 +63858,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › rejects an absolute URL",
-      "line": 82,
+      "line": 85,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -63696,7 +63876,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › rejects any scheme regardless of case",
-      "line": 92,
+      "line": 95,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -63840,7 +64020,7 @@
       "file": "site/js/engines/physics.test.js",
       "format": "junit-xml",
       "key": "test › rejects non-bridge wasm via loadPhysics with options",
-      "line": 229,
+      "line": 233,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -64016,6 +64196,15 @@
       "runner": "node"
     },
     {
+      "description": "Object assumptions with watch and breaks show Watch it break link and test code, while plain objects render text only.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders Watch it break link and breaks test alongside structured assumptions",
+      "line": 108,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Draws Wright-Fisher drift traces and 4N fixation-time histogram for drift-lab.",
       "file": "site/demos/evolution/allele-chart.test.js",
       "format": "junit-xml",
@@ -64121,6 +64310,15 @@
       "key": "test › renders cortex eeg trace and power spectrum chart",
       "line": 138,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Renders the overall assumption coverage paragraph when assumptions exist.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders coverage paragraph from report totals",
+      "line": 160,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -64322,6 +64520,15 @@
       "runner": "node"
     },
     {
+      "description": "Joins the Watch it break link and breaks test code with a middot separator when both exist.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › renders link and code together when both watch and breaks exist",
+      "line": 148,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Plots longitudinal thalweg bed, ice surface, dashed ELA line, and retreat terminus markers.",
       "file": "site/demos/glaciers/profile-chart.test.js",
       "format": "junit-xml",
@@ -64362,7 +64569,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › renders no assumptions section when empty",
-      "line": 98,
+      "line": 102,
       "registeredAt": "2026-12-06T15:03:23.511811182+00:00",
       "runner": "node"
     },
@@ -64371,7 +64578,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › renders no card without a model",
-      "line": 158,
+      "line": 229,
       "registeredAt": "2026-12-06T15:03:23.511845343+00:00",
       "runner": "node"
     },
@@ -64380,7 +64587,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › renders no references section when empty",
-      "line": 131,
+      "line": 202,
       "registeredAt": "2026-12-06T15:03:23.511831693+00:00",
       "runner": "node"
     },
@@ -64389,7 +64596,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › renders nothing when unstated",
-      "line": 113,
+      "line": 184,
       "registeredAt": "2026-12-06T15:02:04.099848153+00:00",
       "runner": "node"
     },
@@ -65019,7 +65226,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › reports zero shown",
-      "line": 248,
+      "line": 251,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -65028,7 +65235,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › requires every active filter to match",
-      "line": 231,
+      "line": 234,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -65264,6 +65471,15 @@
       "key": "test › resolves override injected stored and probed tiers in strict precedence order",
       "line": 352,
       "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Resolves a relative demo watch path against the status page directory.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › resolves relative watch paths under site parent",
+      "line": 546,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -65514,7 +65730,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › returns 240 Hz substeps for double_pendulum and 60 Hz default otherwise",
-      "line": 65,
+      "line": 60,
       "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
       "runner": "node"
     },
@@ -65577,7 +65793,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns an empty hash when the filters are cleared",
-      "line": 173,
+      "line": 176,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -65586,7 +65802,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns an empty string for a bad timestamp",
-      "line": 347,
+      "line": 350,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -65613,7 +65829,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns an empty string when nothing is filtered",
-      "line": 137,
+      "line": 140,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -65937,7 +66153,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns empty filters for an empty hash",
-      "line": 113,
+      "line": 116,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66036,7 +66252,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns no groups for no capabilities",
-      "line": 422,
+      "line": 425,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66081,7 +66297,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns nothing for an untested capability",
-      "line": 446,
+      "line": 449,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66243,7 +66459,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null when anything is missing",
-      "line": 315,
+      "line": 318,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66342,7 +66558,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null when the URL already matches",
-      "line": 168,
+      "line": 171,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66356,11 +66572,38 @@
       "runner": "node"
     },
     {
+      "description": "Returns null when the report contains no assumptions.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null when there are no assumptions",
+      "line": 170,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null when the report has zero assumptions.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null when total assumptions is zero",
+      "line": 611,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null when no watch path is provided.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null when watch is missing or empty",
+      "line": 559,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › returns null with no hash and no filters",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null with no hash and no filters",
-      "line": 183,
+      "line": 186,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66369,7 +66612,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null with no tests",
-      "line": 255,
+      "line": 258,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66378,7 +66621,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null without a demo",
-      "line": 463,
+      "line": 466,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66387,8 +66630,17 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns null without a repository or commit",
-      "line": 329,
+      "line": 332,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null when neither breaks nor watch is present.",
+      "file": "site/status/model-card.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null without breaks or watch",
+      "line": 142,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -66486,7 +66738,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns the bare name without a module",
-      "line": 290,
+      "line": 293,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66495,7 +66747,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns the new hash when the filters changed",
-      "line": 163,
+      "line": 166,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -66581,6 +66833,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns zeroes for an empty or missing report.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › returns zero counts for empty reports",
+      "line": 595,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Returns 0 for empty, null, or shorter-than-stride instance buffers.",
       "file": "site/demos/forest/readouts.test.js",
       "format": "junit-xml",
@@ -66639,7 +66900,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › returns zeros for an empty report",
-      "line": 375,
+      "line": 378,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -67206,7 +67467,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › round-trips through parseFilters",
-      "line": 155,
+      "line": 158,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -67899,7 +68160,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › says All when every test is shown",
-      "line": 238,
+      "line": 241,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -67926,7 +68187,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › says how many of the total are shown",
-      "line": 243,
+      "line": 246,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -68160,7 +68421,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › searches descriptions case-insensitively",
-      "line": 213,
+      "line": 216,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -68169,7 +68430,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › searches the module path",
-      "line": 218,
+      "line": 221,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -69231,7 +69492,7 @@
       "file": "site/status/model-card.test.js",
       "format": "junit-xml",
       "key": "test › shows the range under a heading",
-      "line": 106,
+      "line": 177,
       "registeredAt": "2026-12-06T15:02:04.099835364+00:00",
       "runner": "node"
     },
@@ -69474,7 +69735,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › skips ids the report does not contain",
-      "line": 440,
+      "line": 443,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -70149,8 +70410,17 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › strips a leading slash",
-      "line": 458,
+      "line": 461,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Strips a leading slash so the URL stays relative to the status page.",
+      "file": "site/status/report-view.test.js",
+      "format": "junit-xml",
+      "key": "test › strips leading slash from watch path",
+      "line": 554,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
     {
@@ -71751,7 +72021,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › treats a bare hash mark as no filters",
-      "line": 178,
+      "line": 181,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -71850,7 +72120,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › trims the search",
-      "line": 226,
+      "line": 229,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -72867,7 +73137,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › uses the UTC date",
-      "line": 342,
+      "line": 345,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -72876,7 +73146,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › uses the plural for several tests",
-      "line": 265,
+      "line": 268,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -72894,7 +73164,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › uses the singular for one assumption",
-      "line": 518,
+      "line": 521,
       "registeredAt": "2026-12-06T14:57:30.363136593+00:00",
       "runner": "node"
     },
@@ -72903,7 +73173,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › uses the singular for one test",
-      "line": 260,
+      "line": 263,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -73848,7 +74118,7 @@
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › writes all active filters",
-      "line": 147,
+      "line": 150,
       "registeredAt": "2026-11-28T17:30:25Z",
       "runner": "node"
     },
@@ -75500,7 +75770,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::binary_returns_to_start",
-      "line": 393,
+      "line": 394,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -76099,7 +76369,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 230,
+      "line": 231,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -76108,7 +76378,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 253,
+      "line": 254,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -76198,7 +76468,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 223,
+      "line": 224,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -76207,7 +76477,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 215,
+      "line": 216,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -76594,7 +76864,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::figure_eight_returns_to_start",
-      "line": 417,
+      "line": 418,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -77639,7 +77909,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::mesh_surface_and_texture_exports_cover_valid_and_invalid_queries",
-      "line": 495,
+      "line": 496,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -77925,7 +78195,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_preset_energy_drift_euler_vs_verlet",
-      "line": 440,
+      "line": 441,
       "registeredAt": "2026-11-28T15:38:04.871205078+00:00",
       "runner": "cargo"
     },
@@ -77934,7 +78204,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::orbit_returns_to_start",
-      "line": 371,
+      "line": 372,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -78024,7 +78294,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pendulum_preset_steps_without_panicking",
-      "line": 308,
+      "line": 309,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -78438,7 +78708,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 260,
+      "line": 261,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -78447,7 +78717,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 271,
+      "line": 272,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -79395,7 +79665,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_bridge_exports",
-      "line": 291,
+      "line": 292,
       "registeredAt": "2026-11-28T19:38:10.049790209+00:00",
       "runner": "cargo"
     },
@@ -80091,7 +80361,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::bad_handles_are_rejected",
-      "line": 730,
+      "line": 731,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -80100,7 +80370,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_phys_bridges",
-      "line": 661,
+      "line": 662,
       "registeredAt": "2026-12-02T17:55:56.188836692+00:00",
       "runner": "cargo"
     },
@@ -80109,7 +80379,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_driven_oscillator::test_physics_new_driven_oscillator",
-      "line": 615,
+      "line": 616,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -80145,7 +80415,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_camera_frames_the_whole_reach",
-      "line": 559,
+      "line": 560,
       "registeredAt": "2026-12-05T21:30:47.189623+00:00",
       "runner": "cargo"
     },
@@ -80154,7 +80424,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::double_pendulum_preset_holds_two_pendulums",
-      "line": 582,
+      "line": 583,
       "registeredAt": "2026-12-27T18:22:37.627745377+00:00",
       "runner": "cargo"
     },
@@ -80163,7 +80433,7 @@
       "file": "crates/simbiguity-physics-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests_physics_wasm_extra::test_phys_wasm_basic",
-      "line": 549,
+      "line": 550,
       "registeredAt": "2026-11-29T02:48:09.307193624+00:00",
       "runner": "cargo"
     },
@@ -84827,7 +85097,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::bounce",
-      "line": 128,
+      "line": 180,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -84836,7 +85106,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::determinism",
-      "line": 153,
+      "line": 205,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -84845,7 +85115,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::error_paths",
-      "line": 181,
+      "line": 233,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -84854,7 +85124,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::pendulum_energy_is_conserved_by_verlet",
-      "line": 215,
+      "line": 267,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -84890,8 +85160,17 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::rod_length",
-      "line": 105,
+      "line": 107,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Breaks test for rod length invariance: at fine steps (`dt = 1/240 s`) a 4-link hanging chain holds each 1 m rod within 1e-4 m, whereas at a large time step (`dt = 0.2 s`) the 10-iteration projection along the previous step's direction leaves noticeable rod-length drift (> 0.05 m).",
+      "file": "crates/simbiguity-physics/src/world_tests.rs",
+      "format": "cargo",
+      "key": "world_tests::rod_length_drifts_at_large_dt",
+      "line": 131,
+      "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
     {
@@ -84908,7 +85187,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::test_integrate_particles",
-      "line": 276,
+      "line": 328,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -84917,7 +85196,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::test_process_inputs_push",
-      "line": 261,
+      "line": 313,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -84950,7 +85229,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::undamped_spring_energy_grows_under_euler",
-      "line": 239,
+      "line": 291,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },

@@ -195,4 +195,25 @@ describe('Physics WASM behaviour', () => {
             sim.free();
         }
     });
+
+    // Real WASM double_pendulum starts at 1e-9 rad log-separation and advances deterministically via advanceWorldToTime.
+    test('advanceWorldToTime_and_double_pendulum_initial_log_diff', async () => {
+        const { World } = await getPhysics();
+        const doubleSim = createDemoWorld(World, "double_pendulum", 1e-9);
+        const pendSim = createDemoWorld(World, "pendulum");
+        try {
+            const pos = doubleSim.positions();
+            assert.strictEqual(pos.length, 18);
+            assert.strictEqual(computeDoublePendulumLogDiff(pos), "-9.00");
+            const nDouble = advanceWorldToTime(doubleSim, "double_pendulum", 0.5);
+            assert.strictEqual(nDouble, 120);
+            assert.ok(Math.abs(doubleSim.time - 0.5) < 1e-9);
+            const nPend = advanceWorldToTime(pendSim, "pendulum", 1);
+            assert.strictEqual(nPend, 60);
+            assert.ok(Math.abs(pendSim.time - 1.0) < 1e-9);
+        } finally {
+            doubleSim.free();
+            pendSim.free();
+        }
+    });
 });

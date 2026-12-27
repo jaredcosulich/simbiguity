@@ -1,0 +1,51 @@
+{
+  "provenAt": "2026-12-27T15:36:28Z",
+  "slug": "node-browser-partition-cache-drops-tests-omitted-by-changedcommand-selection",
+  "paths": [],
+  "runScope": [
+    "scripts/node-test-select.js",
+    "site/js/node-test-select.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "scripts/node-test-select.js",
+      "find": "const hasWithin = Boolean(options && Array.isArray(options.within));",
+      "replace": "const hasWithin = false;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 19
+    },
+    "withFix": {
+      "wallSecs": 25
+    }
+  },
+  "tests": {
+    "within_never_widens_past_the_partition": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T15:36:28Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "scripts/node-test-select.js",
+            "find": "const hasWithin = Boolean(options && Array.isArray(options.within));",
+            "replace": "const hasWithin = false;"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "within_never_widens_past_the_partition"
+    ]
+  }
+}

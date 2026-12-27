@@ -8,6 +8,7 @@
 mod determinism;
 mod geometry;
 mod ground;
+mod lighting;
 mod presets;
 mod readouts;
 mod scene;
@@ -316,5 +317,7 @@ pub extern "C" fn glaciers_text_ptr(handle: usize) -> *const u8 {
     ptr_ref(handle).map_or(core::ptr::null(), GlacierView::text_ptr)
 }
 
+#[cfg(test)]
+mod preset_cache_tests;
 #[cfg(test)]
 mod tests;

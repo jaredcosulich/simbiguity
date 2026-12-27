@@ -6016,7 +6016,7 @@
   },
   {
     "description": "Configures crisp alpine directional sunlight, cool sky bounce, and sky clear colour on the scene.",
-    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/lighting.rs",
     "name": "apply_alpine_lighting",
     "tags": [
       "glaciers",
@@ -50814,6 +50814,16 @@
     }
   },
   {
+    "description": "Returns a clone from a OnceLock slot if initialized, otherwise serializes on a Mutex and runs the builder at most once on success without caching errors.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "get_or_try_init_slot",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
+  },
+  {
     "description": "GGX / Trowbridge-Reitz microfacet normal distribution D for a given n·h and alpha.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "ggx_d",
@@ -82230,7 +82240,7 @@
   },
   {
     "description": "Returns the framing OrbitCamera pose for each glacier showcase preset.",
-    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/lighting.rs",
     "name": "preset_camera",
     "tags": [
       "glaciers",
@@ -82355,6 +82365,26 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the physical GlacierParams (mass balance and sliding parameters) configured for a glacier showcase SceneKind.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "preset_glacier_params",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
+  },
+  {
+    "description": "Returns how many times spin_up_preset_glacier has executed for a SceneKind in the current test process.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "preset_spin_up_count",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "Computes the outdoor window sky luminance in nits for each flagship lighting preset so reflection probes capture accurate exterior window glare.",
@@ -88847,6 +88877,16 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "Appends a TerminusRecord snapshot for the given simulation year when the glacier has an active terminus.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "record_terminus",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "Deterministically estimates keyword length and recovers each uppercase keyword letter via per-column chi-squared minimization.",
@@ -101505,6 +101545,16 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Maps each SceneKind variant to its fixed slot index (0..3) in the test-only preset cache arrays.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "scene_kind_index",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
+  },
+  {
     "description": "Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "scene_mesh_ptr",
@@ -102023,6 +102073,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes initial snowfield ice thickness above the equilibrium line altitude, clamped to [0, max_h].",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "seed_thickness_above_ela",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "Derives a deterministic [du, dv] texture phase offset in [0, 1)^2 from an object seed (seed 0 yields [0, 0]) so neighbouring objects sharing one cached texture show distinct grain.",
@@ -107509,6 +107569,16 @@
       "lens-glare"
     ],
     "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
+    "description": "Runs the deterministic multi-century valley glacier spin-up for a SceneKind without caching.",
+    "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
+    "name": "spin_up_preset_glacier",
+    "tags": [
+      "glaciers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",

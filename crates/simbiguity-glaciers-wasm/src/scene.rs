@@ -12,9 +12,8 @@ use simbiguity_render::{
 use simbiguity_terrain::Heightfield;
 
 use crate::ground::GlacierGroundHeightfield;
-use crate::presets::{
-    apply_alpine_lighting, build_preset_glacier, preset_camera, SceneKind, TerminusRecord,
-};
+use crate::lighting::{apply_alpine_lighting, preset_camera};
+use crate::presets::{build_preset_glacier, record_terminus, SceneKind, TerminusRecord};
 use crate::readouts::format_readouts;
 use crate::textures::{bake_glacier_texture, create_surface_texture};
 use crate::valley::apply_carving_step;
@@ -127,19 +126,10 @@ impl GlacierView {
             remaining -= chunk;
         }
 
-        if let Some(term) = self.glacier.terminus() {
-            let yr = self.glacier.elapsed_years();
-            let last_yr = self.history.last().map(|r| r.year).unwrap_or(-100.0);
-            if self.kind == SceneKind::Retreat && yr - last_yr >= 19.5 {
-                let rel_yr = (yr - 140.0).max(0.0);
-                self.history.push(TerminusRecord {
-                    year: rel_yr,
-                    x_m: term.x,
-                    z_m: term.z,
-                    bed_elevation_m: term.bed_elevation,
-                    ela_m: self.glacier.effective_ela(),
-                });
-            }
+        let yr = self.glacier.elapsed_years();
+        let last_yr = self.history.last().map(|r| r.year).unwrap_or(-100.0);
+        if self.kind == SceneKind::Retreat && yr - last_yr >= 19.5 {
+            record_terminus(&mut self.history, &self.glacier, (yr - 140.0).max(0.0));
         }
 
         self.rebuild_visuals();

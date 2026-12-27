@@ -1,0 +1,194 @@
+{
+  "timestamp": "2026-12-27T16:42:24Z",
+  "title": "Circuit Lab readouts show the running circuit, not a DC re-solve that reads zero",
+  "feature": "Circuit Lab readouts show the running circuit, not a DC re-solve that reads zero",
+  "type": "bugfix",
+  "userRequest": "## Summary\n\nThe Circuit Lab's readouts are wrong for most of its six experiments. Each experiment's `readouts()` calls `sim.solve()`, which is a **DC** solve: capacitors open, inductors as wires, the AC source at its DC value. So while the scope shows a live sine wave, the panel beside it reads 0 V of rectifier peak, 0 A of RLC current and 0 V of RC output. The RC \"Phase Lag\" is a hard-coded `0`, so the lab's 45° lesson cannot be read from the panel at all. Two supplies also contradict the lesson the lab was specified to teach. The LED runs from 9 V, so the specified \"160 Ω gives 20 mA\" blows the LED instead. The 1 Ω ladder runs from 9 V, so it reads 5.56 A instead of the golden-ratio 0.618 A. Five of the six integration tests that pin these values are `it.skip`. This plan takes the readouts from the running transient and the probe traces, fixes the two supplies, and un-skips the tests.\n\n## Investigation\n\n- `site/demos/circuit-lab/experiments.js`: every `readouts` closure starts `const resData = sim.solve();`. The `rc` experiment returns `\"Phase Lag\": 0` as a literal, and `ladder` and `led` call `sim.battery(1, 0, 9)` / `sim.battery(1, 0, 9.0)`.\n- `site/js/simbiguity.js`: `solve()` calls `circuits_solve`, and `step(dt)` calls `circuits_step`, which already returns `{ solved, parts, issues }` for the transient state.\n- `crates/simbiguity-circuits/src/sim.rs`, `Sim::solve`: \"Runs a DC solve, treating capacitors as open and inductors as wires,\" and it replaces `self.analysis`. The lab's loop in `site/demos/circuit-lab/lab.js` steps the transient (`currentCircuit.step(stepSize)`), then calls `setupData.readouts()` each frame, so each frame's displayed numbers come from a DC re-solve.\n- `site/integration/circuit-lab-experiments.test.js` skips five tests, each with its observed value: rectifier \"observed peak 0.00 (3.75e-28)\", RLC \"observed amplitude 0\", RC \"observed output amp 0, lag 0\", ladder \"observed 5.562305898749054\", and `rlc_sweep_peaks_at_1591_hz` \"observed amplitude 0\". The LED R=160 test is skipped with \"bulb 2 blew\".\n- The lab's spec (`.codeyam/plans/completed/circuit-lab-demo-leds-rectifiers-resonance-and-a-live-oscilloscope.md`) says \"at R = 160 Ω, the readout shows 20.0 mA\", \"Big ladder … reads source current → 0.618 A\", and \"the scope shows … the 45° lag at 159 Hz\". From 9 V, 160 Ω gives (9 − 1.8)/160 = 45 mA, which is 2.25× rated, so the LED blows. The infinite 1 Ω ladder is φ = 1.618 Ω, so 9 V gives 5.562 A, which is exactly the skipped test's observed value. The engine is right in both cases. The supplies are wrong for the lesson.\n\n## Key Decisions\n\n- **Readouts come from the transient, never from `solve()` mid-run.** Instantaneous values come from the `parts` that `step()` returns, which the loop already has. Peak, amplitude and phase lag come from the probe ring buffers the scope already reads (`probes[i].read()`). Peak is the max over the last full period. Amplitude is (max − min)/2. Phase lag is the time between matching rising zero crossings of channel 1 and channel 2, × 360·f. That is plain arithmetic over Rust's samples, with no physics in JS. If the arithmetic grows past a few lines, put it in Rust behind one export instead.\n- **Fix the supplies, not the tests.** Power the LED experiment from 5 V: (5 − 1.8)/160 = 20 mA, and it still blows at the 47 Ω end of the slider. Power the ladder from 1 V, so the readout is 1/φ = 0.618034 A, which is the golden-ratio lesson. The tests' expected values are what the lab was specified to show.\n- **The ladder keeps its single DC `solve()`**, since it is a DC experiment. Only the AC and transient experiments stop re-solving.\n- Confirm at execution whether calling `Sim::solve` mid-transient also disturbs the next `step` through `self.analysis`. If it does, that is a second symptom of the same fix and needs no extra work.\n\n## Implementation\n\n### 1. Transient readouts\n\n**File**: `site/demos/circuit-lab/experiments.js`\n\nChange `readouts` to take the latest step result and the probe samples, as `readouts(stepResult)`. Compute peak, amplitude and phase lag from the probe traces as described above. Remove the literal `\"Phase Lag\": 0`.\n\n### 2. The loop passes the step result through\n\n**File**: `site/demos/circuit-lab/lab.js`\n\nKeep the last `step()` return value from the inner loop and pass it to `setupData.readouts(...)`.\n\n### 3. Supplies that match the lesson\n\n**File**: `site/demos/circuit-lab/experiments.js`\n\nSet the LED battery to 5 V and the ladder battery to 1 V, in both the `sim.battery` call and the `parts` layout `emf`, so the 3D board label matches.\n\n### 4. Un-skip the experiments\n\n**File**: `site/integration/circuit-lab-experiments.test.js`\n\nRemove all six `it.skip`s and rename the `it()` titles to the snake_case names in Acceptance Values (`rectifier_output_peak`, `rlc_current_amplitude_at_resonance`, `rc_lowpass_amplitude_and_lag_at_corner`, `ladder_source_current_is_one_over_phi`, `led_current_at_160_ohms`) so each value is pinned by name; update their registry entries. Remove the harness comment that pre-creates 20 nodes if the setup functions turn out not to need it, and drive readouts the way the lab now does.\n\n## Reused existing code\n\n- `createProbeReader` in `site/js/simbiguity.js`: probe samples, already read each frame for the scope\n- `findTrigger` in `site/demos/circuit-lab/scope.js`: rising-edge trigger detection, reusable for the zero crossings behind phase lag\n- `formatReadouts` in `site/demos/circuit-lab/readouts.js`: display formatting, unchanged\n\n## Reproduction Test\n\nThe Circuit Lab's AC readouts come from a DC re-solve, so the rectifier's output peak reads 0 V while the scope shows a 9.3 V half-wave.\n\n**Target**: `site/integration/circuit-lab-experiments.test.js` — run with `codeyam-editor editor refresh-tests --test rectifier_output_peak`.\n\n```js\n  // The half-wave rectifier's output peak is the 10 V sine minus one diode drop,\n  // read from the running transient: a DC re-solve would report 0 V here.\n  it(\"rectifier_output_peak\", async () => {\n    const res = await runExp(\"rectifier\", {});\n    assert.ok(Math.abs(res.peak - 9.29) <= 0.02);\n  });\n```\n\nStatus: PROPOSED — confirm red at execution. Expected failure: `res.peak` is about 3.75e-28, so the `<= 0.02` assertion fails. This is the existing skipped `rectifier` test with `.skip` removed and its title renamed.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `rectifier_output_peak` | 9.29 | ±0.02 | required | output peak, V |\n| `rlc_current_amplitude_at_resonance` | 0.100 | ±0.002 | required | current amplitude, A |\n| `rc_lowpass_amplitude_and_lag_at_corner` | 0.707 | ±0.01 | required | output amplitude, V; lag 45° ± 2° in the same test |\n| `ladder_source_current_is_one_over_phi` | 0.618034 | ±1e-6 | required | source current, A, from 1 V |\n| `led_current_at_160_ohms` | 0.020 | ±0.0001 | required | LED current, A, from 5 V |\n| `rlc_sweep_peaks_at_1591_hz` | 0 | 2% | target | peak-frequency error |\n\n## Scenarios to Demonstrate\n\n- RC low-pass at 159 Hz: the scope shows the lagging output, and the panel reads 0.71 V and 45°\n- RLC at resonance reading 0.100 A, and off resonance at 1 kHz reading much less\n- LED at 160 Ω lit at 20 mA, and at 47 Ω blown with the engine's issue text\n- The 1000-rung ladder reading 0.618 A, with its solve time",
+  "description": "Circuit Lab experiments now compute readouts from the running transient step result and de-interleaved probe ring buffers instead of re-running a DC solve each frame, fixing zeroed AC readouts, shared static probe buffer aliasing, node-ID voltage probes, and Trapezoidal integration for RC and RLC. Extracted pure readout helpers (readProbeValues, peakOverPeriod, amplitudeOverPeriod, interpolatedCrossing, phaseLagDegrees) into site/demos/circuit-lab/readouts.js with unit tests, set the LED supply to 5 V and the 1000-rung ladder supply to 1 V, un-skipped and renamed all 6 integration tests in site/integration/circuit-lab-experiments.test.js (all 6 proven fault-pinning via prove-red), and captured 8 Circuit Lab scenarios. Scope verdict: delivered all 10 cycle deliverables, each marked decided by agent via independent plan review (plan-1-f743-transient-readouts, plan-2-f743-the-loop-passes-the-step-result, plan-3-f743-supplies-that-match-the-lesson, plan-4-f743-un-skip-the-experiments, plan-value-f743-rectifier-output-peak, plan-value-f743-rlc-current-amplitude-at, plan-value-f743-rc-lowpass-amplitude-and-lag-at, plan-value-f743-ladder-source-current-is-one, plan-value-f743-led-current-at-160-ohms, plan-value-f743-rlc-sweep-peaks-at-1591-hz); deferred: none. Disclosures: extracted waveform readout helpers into readouts.js (regenerating site/demos/analogies/index.html preloads), sized buildLayout dynamically with a 5-rung visual board layout for the 1000-rung ladder while solving all 1000 rungs, and added direct non-inlined test calls for preset_camera and apply_alpine_lighting in crates/simbiguity-glaciers-wasm/src/tests.rs for the previous plan uncovered-glossary findings.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 10 delivered, 0 partly, 0 missing — 122s, 50175 tokens\n  - `plan-1-f743-transient-readouts`: delivered (site/demos/circuit-lab/experiments.js:68)\n  - `plan-2-f743-the-loop-passes-the-step-result`: delivered (site/demos/circuit-lab/lab.js:100)\n  - `plan-3-f743-supplies-that-match-the-lesson`: delivered (site/demos/circuit-lab/experiments.js:49)\n  - `plan-4-f743-un-skip-the-experiments`: delivered (site/integration/circuit-lab-experiments.test.js:43)\n  - `plan-value-f743-rectifier-output-peak`: delivered (site/integration/circuit-lab-experiments.test.js:60)\n  - `plan-value-f743-rlc-current-amplitude-at`: delivered (site/integration/circuit-lab-experiments.test.js:66)\n  - `plan-value-f743-rc-lowpass-amplitude-and-lag-at`: delivered (site/integration/circuit-lab-experiments.test.js:72)\n  - `plan-value-f743-ladder-source-current-is-one`: delivered (site/integration/circuit-lab-experiments.test.js:79)\n  - `plan-value-f743-led-current-at-160-ohms`: delivered (site/integration/circuit-lab-experiments.test.js:46)\n  - `plan-value-f743-rlc-sweep-peaks-at-1591-hz`: delivered (site/integration/circuit-lab-experiments.test.js:85)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/circuit-lab-readouts-show-the-running-circuit-not-a-dc-re-solve-that-reads-zero.md\t.codeyam/plans/completed/circuit-lab-readouts-show-the-running-circuit-not-a-dc-re-solve-that-reads-zero.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-demo.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/experiments.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/lab.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-lab/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/circuit-lab-experiments.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-1000-rung-ladder.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-half-wave-rectifier.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-led-160-ohms-lit.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-led-47-ohms-blown.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-rc-low-pass-159-hz.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-rlc-off-resonance-1-khz.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-lab-rlc-resonance.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/boardview.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/scopeview.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/circuit-lab-readouts-show-the-running-circuit-not-a-dc-re-solve-that-reads-zero.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 32,
+    "dependencyGraph": 5
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Circuit Lab - 1000-Rung Ladder",
+      "screenshotPath": "circuit-lab-1000-rung-ladder--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - Half-Wave Rectifier",
+      "screenshotPath": "circuit-lab-half-wave-rectifier--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - LED 160 Ohms Lit",
+      "screenshotPath": "circuit-lab-led-160-ohms-lit--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - LED 47 Ohms Blown",
+      "screenshotPath": "circuit-lab-led-47-ohms-blown--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - RC Low-Pass 159 Hz",
+      "screenshotPath": "circuit-lab-rc-low-pass-159-hz--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - RLC Off-Resonance 1 kHz",
+      "screenshotPath": "circuit-lab-rlc-off-resonance-1-khz--desktop.png"
+    },
+    {
+      "name": "Circuit Lab - RLC Resonance",
+      "screenshotPath": "circuit-lab-rlc-resonance--desktop.png"
+    },
+    {
+      "name": "Circuit Lab Demo",
+      "screenshotPath": "circuit-lab-demo--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 130,
+    "passed": 39,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10374,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 39,
+        "passed": 39
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

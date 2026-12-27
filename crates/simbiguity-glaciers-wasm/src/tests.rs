@@ -185,6 +185,14 @@ fn scene_kind_defaults_and_set_climate_params() {
     let f_w2r: fn(simbiguity_math::Vec3) -> simbiguity_math::Vec3 = crate::presets::world_to_render;
     let mapped = core::hint::black_box(f_w2r)(simbiguity_math::Vec3::new(0.0, 2000.0, 0.0));
     assert!(mapped.x.is_finite() && mapped.y.is_finite() && mapped.z.is_finite());
+    let f_cam: fn(SceneKind) -> simbiguity_render::OrbitCamera = crate::lighting::preset_camera;
+    for kind in [SceneKind::Grow, SceneKind::Retreat, SceneKind::Carve] {
+        let cam = core::hint::black_box(f_cam)(kind);
+        assert!(cam.distance > 15.0 && cam.pitch > 0.0);
+    }
+    let f_light: fn(&mut simbiguity_render::Scene) = crate::lighting::apply_alpine_lighting;
+    core::hint::black_box(f_light)(&mut view.scene);
+    assert!(view.scene.atmosphere.is_some() && view.scene.lights.len() >= 2);
     let v0 = view.mesh_version();
     view.set_climate_params(2950.0, 0.0075, 1.5)
         .expect("climate updates");

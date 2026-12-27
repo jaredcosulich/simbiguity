@@ -5,7 +5,7 @@ import { BoardView } from "./components/board-view.js";
 import { ExperimentControls } from "./components/experiment-controls.js";
 import { ScopeView } from "./components/scope-view.js";
 import { EXPERIMENTS } from "./experiments.js";
-import { formatReadouts, resolveExperimentName } from "./readouts.js";
+import { formatReadouts, readProbeValues, resolveExperimentName } from "./readouts.js";
 import { readState, writeState } from "./state.js";
 
 export { formatReadouts, resolveExperimentName };
@@ -59,6 +59,12 @@ async function main() {
     
     let last = performance.now();
     let timerId = null;
+    const stepSize = setupData.sampleTime || 1e-4;
+    let lastStep = null;
+    const warmup = setupData.warmupSteps || 0;
+    for (let i = 0; i < warmup; i++) {
+      lastStep = currentCircuit.step(stepSize);
+    }
     const stopLoop = () => {
       if (loopId) { cancelAnimationFrame(loopId); loopId = null; }
       if (timerId) { clearTimeout(timerId); timerId = null; }
@@ -67,34 +73,35 @@ async function main() {
       loopId = null;
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000));
       last = now;
-      
-      const simDt = dt * (params.timeScale || 1.0);
-      let remaining = simDt;
-      const stepSize = setupData.sampleTime || 1e-4;
-      const maxIters = boardView.isSoftware ? 200 : 800;
-      let iters = 0;
-      while (remaining > 0 && iters++ < maxIters) {
-        currentCircuit.step(stepSize);
-        remaining -= stepSize;
+
+      if (!setupData.isDc) {
+        const simDt = dt * (params.timeScale || 1.0);
+        let remaining = simDt;
+        const maxIters = boardView.isSoftware ? 200 : 800;
+        let iters = 0;
+        while (remaining > 0 && iters++ < maxIters) {
+          lastStep = currentCircuit.step(stepSize);
+          remaining -= stepSize;
+        }
       }
-      
+
       boardView.renderFrame(dt);
-      
-      const s1 = setupData.probes[0] ? setupData.probes[0].read() : null;
-      const s2 = setupData.probes[1] ? setupData.probes[1].read() : null;
-      
-      scopeView.draw(s1, s2, { 
-        timeDiv: params.timeDiv || 0.001, 
-        voltsDiv: params.voltsDiv || 1, 
+
+      const s1 = readProbeValues(setupData.probes[0]);
+      const s2 = readProbeValues(setupData.probes[1]);
+
+      scopeView.draw(s1, s2, {
+        timeDiv: params.timeDiv || setupData.scopeDefaults?.timeDiv || 0.001,
+        voltsDiv: params.voltsDiv || setupData.scopeDefaults?.voltsDiv || 1,
         triggerLevel: params.triggerLevel || 0,
         sampleTime: stepSize
       });
-      
-      controls.updateReadouts(formatLabReadouts(setupData.readouts()));
+
+      controls.updateReadouts(formatLabReadouts(setupData.readouts(lastStep, [s1, s2])));
       if (document.body?.dataset && document.body.dataset.ready !== "true") {
         document.body.dataset.ready = "true";
       }
-      
+
       if (boardView.isSoftware) {
         timerId = setTimeout(() => { loopId = requestAnimationFrame(loop); }, 16);
       } else {

@@ -60603,6 +60603,172 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1355"
+    },
+    {
+      "id": "plan-1-86dd-cells-in-the-level-format",
+      "text": "1. Cells in the level format",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:08:20.280357215+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "cell_spec.rs implements CellSpec, parse_chemistry, and parse_cell_keys (validating chem, ah, and soc 0..=1), re-exported from level_format.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/src/level_format.rs:157",
+      "reviewReason": "level_format.rs wires parse_cell_keys and adds level 9 to load_level, but cell_spec.rs implementing chem/ah/soc parsing and validation is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "cell_spec::tests::parse_cell_keys_validates_bounds_and_part_kind"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-86dd-build-cells-and-the-issue-kind",
+      "text": "2. Build cells, and the issue kind",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:08:29.479689245+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "board.rs implements build_circuit routing CellSpec batteries to Circuit::add_cell/Component::cell and is_fixed_part_replaced, re-exported from lib.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/src/lib.rs:64",
+      "reviewReason": "lib.rs adds IssueKind::BatteryDrained, its matches arm, battery_drained goal parse, and 9-levels doc comment, but board.rs routing cells to c.add_cell is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::level_9_flat_cell_reports_drained_until_swapped"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-circuits-puzzle/src/board.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-86dd-level-9",
+      "text": "3. Level 9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:07:35.843788761+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits-puzzle/levels/level_9.txt:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/levels/level_9.txt:1"
+    },
+    {
+      "id": "plan-4-86dd-demo-listing",
+      "text": "4. Demo listing",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:13:44.545268323+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "site/demos/circuit-puzzles/components/level-select.js lists level 9 in the picker and renders the hint link to ../rc-charging/#torch, verified by level-9-ui.test.js and the circuit-puzzles-level-9-flat-battery scenario.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/circuit-puzzles/components/level-select.js:35",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/demos/circuit-puzzles/components/level-select.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "circuit-puzzles-level-9-flat-battery"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-86dd-tests",
+      "text": "5. Tests",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:07:35.843788761+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:757)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/src/lib.rs:757"
+    },
+    {
+      "id": "plan-file-86dd-crates-simbiguity-circuits",
+      "text": "New file `crates/simbiguity-circuits-puzzle/levels/level_9.txt` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:07:35.843788761+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits-puzzle/levels/level_9.txt:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/levels/level_9.txt:1"
+    },
+    {
+      "id": "plan-value-86dd-level-9-flat-cell-reports",
+      "text": "Test `level_9_flat_cell_reports_drained_until_swapped` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:07:35.843788761+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:805)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery",
+        "test": "level_9_flat_cell_reports_drained_until_swapped"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/src/lib.rs:805"
+    },
+    {
+      "id": "plan-value-86dd-every-level-reference-solution",
+      "text": "Test `every_level_reference_solution_meets_all_its_goals` pins 9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T18:07:35.843788761+00:00",
+      "resolvedInFeature": "A circuit puzzle level built around a flat battery",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:376)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "a-circuit-puzzle-level-built-around-a-flat-battery",
+        "test": "every_level_reference_solution_meets_all_its_goals"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-circuits-puzzle/src/lib.rs:376"
     }
   ]
 }

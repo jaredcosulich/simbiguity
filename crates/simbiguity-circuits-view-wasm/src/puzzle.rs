@@ -43,7 +43,7 @@ fn update_view(slot: &mut Slot) {
     }
 }
 
-/// Loads built-in level `id_ptr` (a NUL-terminated string, `"1"` to `"8"`)
+/// Loads built-in level `id_ptr` (a NUL-terminated string, `"1"` to `"9"`)
 /// with an empty board and returns its handle, or `0` if there is no such level.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
@@ -99,12 +99,19 @@ pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, 
             if k == PartKind::Bulb {
                 v1 = 9.0;
             }
+            let cell = if k == PartKind::Battery {
+                session.level.palette_battery_cell()
+            } else {
+                None
+            };
+            session.edits.parts.retain(|p| !(p.x == x && p.y == z));
             session.edits.parts.push(LevelSolutionPart {
                 kind: k,
                 x,
                 y: z,
                 rot,
                 v1,
+                cell,
             });
             session.stack.push(snap);
         }
@@ -269,7 +276,7 @@ pub extern "C" fn circuits_view_puzzle_load_share(h: u32, s_ptr: *const core::ff
 /// How many built-in levels there are.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_level_count() -> i32 {
-    8
+    9
 }
 
 /// Writes the title of level `i` (counting from 0) to the shared text buffer.
@@ -356,7 +363,7 @@ mod tests_render_puzzle {
     /// Verifies puzzle load, place, remove, undo, redo, reset and asserts their success status.
     #[test]
     fn test_puzzle_basic() {
-        assert_eq!(circuits_view_puzzle_level_count(), 8);
+        assert_eq!(circuits_view_puzzle_level_count(), 9);
 
         let id = std::ffi::CString::new("1").unwrap();
         let h = circuits_view_puzzle_load(id.as_ptr());

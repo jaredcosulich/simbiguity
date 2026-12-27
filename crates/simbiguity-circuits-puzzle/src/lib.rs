@@ -20,8 +20,14 @@
     )
 )]
 
+mod board;
+mod cell_spec;
 pub mod level_format;
+mod session;
 pub mod share;
+
+pub use board::{build_circuit, is_fixed_part_replaced, BoardEdits};
+pub use session::{PuzzleSession, SandboxSession};
 
 extern crate alloc;
 
@@ -54,6 +60,8 @@ pub enum IssueKind {
     Inrush,
     /// The simulation was asked to step by a zero, negative or non-number time.
     InvalidTimeStep,
+    /// A battery that runs down has used up all its charge and pushes no current.
+    BatteryDrained,
 }
 
 impl IssueKind {
@@ -73,6 +81,10 @@ impl IssueKind {
                 | (IssueKind::BulbBlown, CircuitIssue::BulbBlown { .. })
                 | (IssueKind::Inrush, CircuitIssue::Inrush { .. })
                 | (IssueKind::InvalidTimeStep, CircuitIssue::InvalidTimeStep)
+                | (
+                    IssueKind::BatteryDrained,
+                    CircuitIssue::BatteryDrained { .. }
+                )
         )
     }
 }
@@ -186,6 +198,7 @@ impl CircuitGoal {
                     "bulb_blown" => IssueKind::BulbBlown,
                     "invalid_value" => IssueKind::InvalidValue,
                     "battery_loop" => IssueKind::VoltageSourceLoop,
+                    "battery_drained" => IssueKind::BatteryDrained,
                     _ => return None,
                 };
                 Some(CircuitGoal::NoIssue(kind))
@@ -351,443 +364,16 @@ impl Goal<CircuitSim> for CircuitGoal {
     }
 }
 
-use crate::level_format::{Level, LevelSolutionWire};
-use simbiguity_core::Snapshot;
-use simbiguity_puzzle::UndoStack;
-
-/// Everything the player has added to the board: the wires they drew and the
-/// parts they placed. This is what undo/redo saves and restores.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BoardEdits {
-    /// The wires the player drew.
-    pub wires: Vec<LevelSolutionWire>,
-    /// The parts the player placed.
-    pub parts: Vec<crate::level_format::LevelSolutionPart>,
-}
-
-use alloc::collections::BTreeMap;
-use simbiguity_circuits::NodeId;
-
-/// Builds a simulator [`Circuit`] from a level's fixed parts plus the player's edits.
-///
-/// Every grid point touched becomes one circuit node, so anything that meets at
-/// the same point is connected. Each part runs from its `(x, y)` point to the
-/// neighbouring point its rotation faces. Components are added in this order:
-/// wire segments, then fixed parts, then placed parts.
-pub fn build_circuit(level: &Level, edits: &BoardEdits) -> Circuit {
-    let mut c = Circuit::new();
-    let mut nodes = BTreeMap::new();
-
-    // Explicit return types needed for mut borrow closures.
-    fn get_node(
-        x: i32,
-        y: i32,
-        c: &mut Circuit,
-        nodes: &mut BTreeMap<(i32, i32), NodeId>,
-    ) -> NodeId {
-        if let Some(&n) = nodes.get(&(x, y)) {
-            n
-        } else {
-            let n = c.node();
-            nodes.insert((x, y), n);
-            n
-        }
-    }
-
-    for w in &edits.wires {
-        for i in 0..w.points.len().saturating_sub(1) {
-            let (x1, y1) = w.points[i];
-            let (x2, y2) = w.points[i + 1];
-            let n1 = get_node(x1, y1, &mut c, &mut nodes);
-            let n2 = get_node(x2, y2, &mut c, &mut nodes);
-            c.connect(n1, n2);
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn add_part(
-        c: &mut Circuit,
-        kind: PartKind,
-        x: i32,
-        y: i32,
-        rot: i32,
-        v1: f64,
-        v2: f64,
-        nodes: &mut BTreeMap<(i32, i32), NodeId>,
-    ) {
-        let (dx, dy) = match rot {
-            0 => (1, 0),
-            90 => (0, 1),
-            180 => (-1, 0),
-            270 => (0, -1),
-            _ => (1, 0),
-        };
-        let n1 = get_node(x, y, c, nodes);
-        let n2 = get_node(x + dx, y + dy, c, nodes);
-        match kind {
-            PartKind::Battery => {
-                c.add_battery(n1, n2, v1);
-            }
-            PartKind::Resistor => {
-                c.add_resistor(n1, n2, v1);
-            }
-            PartKind::Bulb => {
-                c.add_bulb(n1, n2, v1, if v2 <= 0.0 { 3.0 } else { v2 });
-            }
-            PartKind::Switch => {
-                c.add_switch(n1, n2, v1 > 0.5);
-            }
-            PartKind::Capacitor => {
-                c.add_capacitor(n1, n2, v1);
-            }
-            PartKind::Inductor => {
-                c.add_inductor(n1, n2, v1);
-            }
-            PartKind::Wire => {
-                c.connect(n1, n2);
-            }
-        }
-    }
-
-    for p in &level.fixed_parts {
-        add_part(&mut c, p.kind, p.x, p.y, p.rot, p.v1, p.v2, &mut nodes);
-    }
-    for p in &edits.parts {
-        add_part(&mut c, p.kind, p.x, p.y, p.rot, p.v1, 0.0, &mut nodes);
-    }
-
-    c
-}
-
-/// One player's attempt at a level: the level, their edits, and an undo history.
-pub struct PuzzleSession {
-    /// The level being played.
-    pub level: Level,
-    /// What the player has added so far.
-    pub edits: BoardEdits,
-    /// Earlier and undone versions of `edits`, for undo and redo.
-    pub stack: UndoStack<PuzzleSession>,
-}
-
-impl Simulation for PuzzleSession {
-    type State = BoardEdits;
-    type Input = ();
-    fn step(&mut self, _dt: simbiguity_core::Seconds) {}
-    fn apply(&mut self, _input: Self::Input) {}
-    fn state(&self) -> &Self::State {
-        &self.edits
-    }
-}
-
-impl Snapshot for PuzzleSession {
-    type Snapshot = BoardEdits;
-    fn snapshot(&self) -> Self::Snapshot {
-        self.edits.clone()
-    }
-    fn restore(&mut self, snap: &Self::Snapshot) {
-        self.edits = snap.clone();
-    }
-}
-
-impl PuzzleSession {
-    /// Starts a fresh attempt at `level` with an empty board and no history.
-    pub fn new(level: Level) -> Self {
-        Self {
-            level,
-            edits: BoardEdits {
-                wires: Vec::new(),
-                parts: Vec::new(),
-            },
-            stack: UndoStack::new(),
-        }
-    }
-    /// Draws a wire on the board (undoable).
-    pub fn place(&mut self, wire: LevelSolutionWire) {
-        let snap = self.snapshot();
-        self.edits.wires.push(wire);
-        self.stack.push(snap);
-    }
-    /// Removes the wire at position `index` in the wire list (undoable).
-    /// An out-of-range index does nothing.
-    pub fn remove(&mut self, index: usize) {
-        if index < self.edits.wires.len() {
-            let snap = self.snapshot();
-            self.edits.wires.remove(index);
-            self.stack.push(snap);
-        }
-    }
-    /// Steps back to the board as it was before the last change, if there is one.
-    pub fn undo(&mut self) {
-        let curr = self.snapshot();
-        if let Some(prev) = self.stack.undo(curr) {
-            self.restore(&prev);
-        }
-    }
-    /// Re-applies the change most recently undone, if there is one.
-    pub fn redo(&mut self) {
-        let curr = self.snapshot();
-        if let Some(next) = self.stack.redo(curr) {
-            self.restore(&next);
-        }
-    }
-    /// Clears every wire and part the player added (undoable).
-    pub fn reset(&mut self) {
-        let snap = self.snapshot();
-        self.edits.wires.clear();
-        self.edits.parts.clear();
-        self.stack.push(snap);
-    }
-}
-
-/// A free-build board with no level or goals: place any parts and watch the
-/// circuit simulate live. Keeps an undo history like [`PuzzleSession`].
-pub struct SandboxSession {
-    /// The wires and parts on the board.
-    pub edits: BoardEdits,
-    /// Earlier and undone versions of `edits`, for undo and redo.
-    pub stack: UndoStack<SandboxSession>,
-    /// The running simulation of the current board.
-    pub sim: CircuitSim,
-    /// The edits `sim` was last built from, used to carry capacitor and
-    /// inductor state across a rebuild.
-    pub last_edits: BoardEdits,
-}
-
-impl Simulation for SandboxSession {
-    type State = BoardEdits;
-    type Input = ();
-    fn step(&mut self, dt: simbiguity_core::Seconds) {
-        self.sim.step(dt);
-    }
-    fn apply(&mut self, _input: Self::Input) {}
-    fn state(&self) -> &Self::State {
-        &self.edits
-    }
-}
-
-impl Snapshot for SandboxSession {
-    type Snapshot = BoardEdits;
-    fn snapshot(&self) -> Self::Snapshot {
-        self.edits.clone()
-    }
-    fn restore(&mut self, snap: &Self::Snapshot) {
-        self.edits = snap.clone();
-    }
-}
-
-impl Default for SandboxSession {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl SandboxSession {
-    /// Starts an empty 16 x 12 sandbox board.
-    pub fn new() -> Self {
-        let edits = BoardEdits {
-            wires: Vec::new(),
-            parts: Vec::new(),
-        };
-        let level = crate::level_format::Level {
-            id: "sandbox".into(),
-            title: "Sandbox".into(),
-            hint: "".into(),
-            grid: (16, 12),
-            fixed_parts: Vec::new(),
-            palette: Vec::new(),
-            goals: Vec::new(),
-            solution_wires: Vec::new(),
-            solution_parts: Vec::new(),
-        };
-        let circuit = build_circuit(&level, &edits);
-        Self {
-            edits: edits.clone(),
-            stack: UndoStack::new(),
-            sim: CircuitSim::new(circuit),
-            last_edits: edits,
-        }
-    }
-    /// Draws a wire on the board (undoable). The simulation is not rebuilt
-    /// until the next call to [`SandboxSession::update_sim`].
-    pub fn place(&mut self, wire: LevelSolutionWire) {
-        let snap = self.snapshot();
-        self.edits.wires.push(wire);
-        self.stack.push(snap);
-    }
-    /// Places a part on the board (undoable) and rebuilds the simulation.
-    pub fn place_part(&mut self, part: crate::level_format::LevelSolutionPart) {
-        let snap = self.snapshot();
-        self.edits.parts.push(part);
-        self.stack.push(snap);
-        self.update_sim();
-    }
-    /// Removes whatever is at grid point `(x, z)`: a part there if there is one,
-    /// otherwise a wire through that point (or the point just left of or above it).
-    /// Returns true if something was removed; the change is undoable.
-    pub fn remove(&mut self, x: i32, z: i32) -> bool {
-        let snap = self.snapshot();
-        let mut changed = false;
-        if let Some(pos) = self.edits.parts.iter().position(|p| p.x == x && p.y == z) {
-            self.edits.parts.remove(pos);
-            changed = true;
-        } else if let Some(pos) = self.edits.wires.iter().position(|w| {
-            w.points.contains(&(x, z))
-                || w.points.contains(&(x - 1, z))
-                || w.points.contains(&(x, z - 1))
-        }) {
-            self.edits.wires.remove(pos);
-            changed = true;
-        }
-        if changed {
-            self.stack.push(snap);
-            self.update_sim();
-        }
-        changed
-    }
-    /// Changes the value (volts, ohms, farads, ...) of the part at `(x, z)`.
-    /// Returns true if a part was there; the change is undoable.
-    pub fn set_value(&mut self, x: i32, z: i32, v1: f64) -> bool {
-        let snap = self.snapshot();
-        let mut changed = false;
-        for p in &mut self.edits.parts {
-            if p.x == x && p.y == z {
-                p.v1 = v1;
-                changed = true;
-                break;
-            }
-        }
-        if changed {
-            self.stack.push(snap);
-            self.update_sim();
-        }
-        changed
-    }
-    /// Steps back to the board as it was before the last change, if there is one.
-    pub fn undo(&mut self) {
-        let curr = self.snapshot();
-        if let Some(prev) = self.stack.undo(curr) {
-            self.restore(&prev);
-            self.update_sim();
-        }
-    }
-    /// Re-applies the change most recently undone, if there is one.
-    pub fn redo(&mut self) {
-        let curr = self.snapshot();
-        if let Some(next) = self.stack.redo(curr) {
-            self.restore(&next);
-            self.update_sim();
-        }
-    }
-    /// Clears the whole board (undoable).
-    pub fn reset(&mut self) {
-        let snap = self.snapshot();
-        self.edits.wires.clear();
-        self.edits.parts.clear();
-        self.stack.push(snap);
-        self.update_sim();
-    }
-
-    /// Rebuilds the simulation from the current board.
-    ///
-    /// A capacitor or inductor that is still in the same place keeps its
-    /// voltage and current, so editing elsewhere does not suddenly discharge it.
-    pub fn update_sim(&mut self) {
-        let level = crate::level_format::Level {
-            id: "sandbox".into(),
-            title: "Sandbox".into(),
-            hint: "".into(),
-            grid: (16, 12),
-            fixed_parts: Vec::new(),
-            palette: Vec::new(),
-            goals: Vec::new(),
-            solution_wires: Vec::new(),
-            solution_parts: Vec::new(),
-        };
-        let mut circuit = build_circuit(&level, &self.edits);
-
-        let old_wire_comps: usize = self
-            .last_edits
-            .wires
-            .iter()
-            .map(|w| w.points.len().saturating_sub(1))
-            .sum();
-        let new_wire_comps: usize = self
-            .edits
-            .wires
-            .iter()
-            .map(|w| w.points.len().saturating_sub(1))
-            .sum();
-
-        let old_circuit = self.sim.circuit();
-
-        for (new_idx, new_part) in self.edits.parts.iter().enumerate() {
-            if matches!(new_part.kind, PartKind::Capacitor | PartKind::Inductor) {
-                if let Some(old_idx) =
-                    self.last_edits.parts.iter().position(|p| {
-                        p.x == new_part.x && p.y == new_part.y && p.kind == new_part.kind
-                    })
-                {
-                    let old_id =
-                        simbiguity_circuits::ComponentId::from_index(old_wire_comps + old_idx);
-                    let new_id =
-                        simbiguity_circuits::ComponentId::from_index(new_wire_comps + new_idx);
-
-                    let old_comp = old_circuit.component(old_id);
-                    let new_comp = circuit.component_mut(new_id);
-
-                    match (old_comp, new_comp) {
-                        (
-                            simbiguity_circuits::Component::Capacitor {
-                                volts: old_v,
-                                amps: old_a,
-                                ..
-                            },
-                            simbiguity_circuits::Component::Capacitor {
-                                volts: new_v,
-                                amps: new_a,
-                                ..
-                            },
-                        ) => {
-                            *new_v = *old_v;
-                            *new_a = *old_a;
-                        }
-                        (
-                            simbiguity_circuits::Component::Inductor {
-                                amps: old_a,
-                                volts: old_v,
-                                ..
-                            },
-                            simbiguity_circuits::Component::Inductor {
-                                amps: new_a,
-                                volts: new_v,
-                                ..
-                            },
-                        ) => {
-                            *new_a = *old_a;
-                            *new_v = *old_v;
-                        }
-                        _ => {}
-                    }
-                }
-            }
-        }
-
-        let new_sim = CircuitSim::new(circuit);
-        self.sim = new_sim;
-        self.last_edits = self.edits.clone();
-    }
-}
-
 #[cfg(test)]
 mod tests {
     /// Every shipped level is solvable, and none is solved by doing nothing.
-    /// Each of the 8 levels is built with its reference solution and run for
+    /// Each of the 9 levels is built with its reference solution and run for
     /// 0.1 s, and every goal must pass; the same level with an empty board must
     /// fail at least one goal. A level that broke either way would be
     /// impossible or trivial for a player.
     #[test]
     fn every_level_reference_solution_meets_all_its_goals() {
-        for level_id in 1..=8 {
+        for level_id in 1..=9 {
             let level_id_str = i32::to_string(&level_id);
             let level = crate::level_format::load_level(&level_id_str)
                 .unwrap_or_else(|_| panic!("Failed to load level {}", level_id_str));
@@ -853,9 +439,11 @@ mod tests {
                 y: 0,
                 rot: 0,
                 v1: 9.0,
-                v2: 0.0
+                v2: 0.0,
+                cell: None,
             }],
             palette: alloc::vec![],
+            palette_cells: alloc::vec![],
             goals: alloc::vec![],
             solution_wires: alloc::vec![],
             solution_parts: alloc::vec![],
@@ -974,6 +562,7 @@ mod tests {
             grid: (10, 10),
             fixed_parts: alloc::vec![],
             palette: alloc::vec![],
+            palette_cells: alloc::vec![],
             goals: alloc::vec![],
             solution_wires: alloc::vec![],
             solution_parts: alloc::vec![],
@@ -1039,6 +628,7 @@ mod tests {
             y: 0,
             rot: 90,
             v1: 9.0,
+            cell: None,
         });
         session.place_part(crate::level_format::LevelSolutionPart {
             kind: crate::PartKind::Bulb,
@@ -1046,6 +636,7 @@ mod tests {
             y: 0,
             rot: 90,
             v1: 9.0,
+            cell: None,
         });
         session.place(crate::level_format::LevelSolutionWire {
             points: alloc::vec![(0, 0), (1, 0)],
@@ -1136,6 +727,7 @@ mod tests {
         assert!(IssueKind::BulbBlown.matches(&CircuitIssue::BulbBlown { bulb: comp }));
         assert!(IssueKind::Inrush.matches(&CircuitIssue::Inrush { capacitor: comp }));
         assert!(IssueKind::InvalidTimeStep.matches(&CircuitIssue::InvalidTimeStep));
+        assert!(IssueKind::BatteryDrained.matches(&CircuitIssue::BatteryDrained { battery: comp }));
 
         // Goal parser covers valid and invalid goal directives.
         assert_eq!(
@@ -1146,10 +738,79 @@ mod tests {
             CircuitGoal::parse("no_issue battery_loop"),
             Some(CircuitGoal::NoIssue(IssueKind::VoltageSourceLoop))
         );
+        assert_eq!(
+            CircuitGoal::parse("no_issue battery_drained"),
+            Some(CircuitGoal::NoIssue(IssueKind::BatteryDrained))
+        );
         assert_eq!(CircuitGoal::parse(""), None);
         assert_eq!(CircuitGoal::parse("no_issue unknown"), None);
         assert_eq!(CircuitGoal::parse("part_budget resistor 2"), None);
         assert_eq!(CircuitGoal::parse("switch_states 0 bad:0 closed:1"), None);
         assert_eq!(CircuitGoal::parse("unknown_goal 1"), None);
+    }
+
+    /// Level 9 ("The torch is dead") starts with a flat alkaline cell that
+    /// reports `BatteryDrained` and 0 lit bulbs; applying the reference
+    /// solution swaps in a fresh cell, lighting 1 bulb and clearing the
+    /// drained-battery issue.
+    #[test]
+    fn level_9_flat_cell_reports_drained_until_swapped() {
+        let level = crate::level_format::load_level("9").expect("level 9 loads");
+
+        let count_lit = |sim: &CircuitSim| -> usize {
+            let Some(sol) = sim.state().solution() else {
+                return 0;
+            };
+            sim.circuit()
+                .parts()
+                .iter()
+                .enumerate()
+                .filter(|(i, p)| {
+                    if let Component::Bulb { rated_power, .. } = p.component {
+                        calculate_brightness(sol.power(ComponentId::from_index(*i)), rated_power)
+                            >= 0.05
+                    } else {
+                        false
+                    }
+                })
+                .count()
+        };
+
+        // Before swap: 0 lit bulbs and BatteryDrained is reported.
+        let empty = BoardEdits {
+            wires: Vec::new(),
+            parts: Vec::new(),
+        };
+        let mut sim_before = CircuitSim::new(build_circuit(&level, &empty));
+        for _ in 0..10 {
+            sim_before.step(simbiguity_core::Seconds(0.01));
+        }
+        assert_eq!(count_lit(&sim_before), 0);
+        assert!(sim_before
+            .state()
+            .issues()
+            .iter()
+            .any(|i| IssueKind::BatteryDrained.matches(i)));
+        assert!(!CircuitGoal::NoIssue(IssueKind::BatteryDrained).check(&sim_before));
+
+        // After reference swap: 1 lit bulb and no BatteryDrained issue.
+        let solved = BoardEdits {
+            wires: level.solution_wires.clone(),
+            parts: level.solution_parts.clone(),
+        };
+        let mut sim_after = CircuitSim::new(build_circuit(&level, &solved));
+        for _ in 0..10 {
+            sim_after.step(simbiguity_core::Seconds(0.01));
+        }
+        assert_eq!(count_lit(&sim_after), 1);
+        assert!(!sim_after
+            .state()
+            .issues()
+            .iter()
+            .any(|i| IssueKind::BatteryDrained.matches(i)));
+        for goal_str in &level.goals {
+            let goal = CircuitGoal::parse(goal_str).expect("goal parses");
+            assert!(goal.check(&sim_after), "goal failed: {goal_str}");
+        }
     }
 }

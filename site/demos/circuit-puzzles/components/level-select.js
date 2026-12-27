@@ -31,3 +31,36 @@ export function updateLevelSelectUI(w, currentLevel, solved) {
         h2.textContent = `Levels (${solved.length} of ${levelCount} solved)`;
     }
 }
+
+export function getLevelHintSpec(currentLevel) {
+    if (String(currentLevel) === "9") {
+        return {
+            text: "The fixed cell is flat — select Battery and click the flat cell on the board (or use Swap in fresh cell). Watch a cell drain over time in the ",
+            linkHref: "../rc-charging/#torch",
+            linkText: "RC charging demo (#torch)",
+            suffix: ".",
+        };
+    }
+    return {
+        text: "Click a part to select it, then click two snap points on the board to place it.",
+        linkHref: null,
+        linkText: null,
+        suffix: "",
+    };
+}
+
+export function updateLevelHintUI(currentLevel) {
+    const hint = $("hint");
+    if (!hint) return;
+    const spec = getLevelHintSpec(currentLevel);
+    hint.textContent = "";
+    if (spec.linkHref) {
+        hint.append(document.createTextNode(spec.text));
+        const link = document.createElement("a");
+        link.href = spec.linkHref;
+        link.textContent = spec.linkText;
+        hint.append(link, document.createTextNode(spec.suffix));
+    } else {
+        hint.textContent = spec.text;
+    }
+}

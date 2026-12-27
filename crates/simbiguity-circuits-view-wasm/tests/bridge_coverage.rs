@@ -216,7 +216,7 @@ fn probe_exports_record_samples_and_reject_invalid_targets() {
 /// null pointers, invalid indices, invalid kind, bad share code).
 #[test]
 fn puzzle_exports_behaviour_and_error_statuses() {
-    assert_eq!(circuits_view_puzzle_level_count(), 8);
+    assert_eq!(circuits_view_puzzle_level_count(), 9);
     assert_eq!(circuits_view_puzzle_level_title(0), OK);
     assert!(!read_out().is_empty());
     assert_eq!(circuits_view_puzzle_level_title(99), -1);

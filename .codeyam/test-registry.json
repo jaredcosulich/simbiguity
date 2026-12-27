@@ -2150,6 +2150,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`is_fixed_part_replaced` returns true only when a fixed battery shares its grid cell with a player-placed battery.",
+      "file": "crates/simbiguity-circuits-puzzle/src/board.rs",
+      "format": "cargo",
+      "key": "board::tests::is_fixed_part_replaced_matches_same_cell_battery_only",
+      "line": 150,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The parts the view animates are the right nodes: glass is translucent, the halo glows, the broken filament starts hidden.",
       "file": "crates/simbiguity-circuits-view/src/board.rs",
       "format": "cargo",
@@ -2168,11 +2177,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Replacing a fixed battery at `(0, 0)` keeps `build_board_view` and `board_part_cell` component indices aligned without duplicating the fixed battery.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
+      "format": "cargo",
+      "key": "board_core::tests::board_part_cell_and_build_board_view_skip_replaced_fixed_battery",
+      "line": 295,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`board_part_cell` indexes wire segments, fixed parts, and placed parts in the exact component order `build_board_view` uses, returning `None` past the end.",
       "file": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
       "format": "cargo",
       "key": "board_core::tests::board_part_cell_walks_wires_fixed_and_edited_parts",
-      "line": 130,
+      "line": 146,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -2181,8 +2199,17 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
       "format": "cargo",
       "key": "board_core::tests::build_board_view_includes_wires_fixed_and_edits",
-      "line": 219,
+      "line": 239,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`first_issue_message` prioritizes `BatteryDrained` ahead of secondary `FloatingNode` diagnostics when a flat cell sits in a closed loop, and clears the issue once a fresh cell replaces the fixed flat cell.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
+      "format": "cargo",
+      "key": "board_core::tests::first_issue_message_prioritizes_battery_drained_and_clears_after_swap",
+      "line": 272,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "cargo"
     },
     {
@@ -2190,7 +2217,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
       "format": "cargo",
       "key": "board_core::tests::first_issue_message_reports_none_open_and_short",
-      "line": 174,
+      "line": 192,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -5394,6 +5421,33 @@
       "key": "cct::tests::cct_mccamy_of_illuminant_a",
       "line": 153,
       "registeredAt": "2026-12-22T22:02:25.763753963+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_cell_keys` parses explicit and default cell keys on batteries and rejects invalid values, missing operands, orphan `ah`/`soc`, and cell keys on non-battery parts.",
+      "file": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+      "format": "cargo",
+      "key": "cell_spec::tests::parse_cell_keys_validates_bounds_and_part_kind",
+      "line": 149,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_chemistry` accepts every documented chemistry alias and rejects unknown or empty chemistry names.",
+      "file": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+      "format": "cargo",
+      "key": "cell_spec::tests::parse_chemistry_accepts_known_names_and_rejects_unknown",
+      "line": 131,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_part_values` reads primary and secondary numeric values while skipping cell-spec keys.",
+      "file": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+      "format": "cargo",
+      "key": "cell_spec::tests::parse_part_values_skips_cell_keys_and_reads_v1_v2",
+      "line": 223,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "cargo"
     },
     {
@@ -20737,12 +20791,30 @@
       "runner": "cargo"
     },
     {
+      "description": "Built-in level 9 loads with a fixed flat alkaline cell (`soc == 0`), a fresh palette cell (`soc == 1`), both required goals, and its swap reference solution.",
+      "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+      "format": "cargo",
+      "key": "level_format::tests::load_level_nine_parses_flat_and_fresh_cells",
+      "line": 635,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that missing required values yield the appropriate error instead of panicking.",
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::missing_values_return_errors",
-      "line": 395,
+      "line": 436,
       "registeredAt": "2026-11-29T01:40:37.993065228+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Parses valid `chem`/`ah`/`soc` keys on `fixed`, `palette`, and `solution part` battery lines, and rejects unknown chemistry, bad `soc`, non-positive `ah`, orphan `soc`/`ah`, or cell keys on non-battery parts.",
+      "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+      "format": "cargo",
+      "key": "level_format::tests::parse_cell_keys_on_fixed_palette_and_solution_lines",
+      "line": 548,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "cargo"
     },
     {
@@ -20750,7 +20822,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_fixed_part_valid",
-      "line": 358,
+      "line": 399,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -20759,7 +20831,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_level_error_cases",
-      "line": 433,
+      "line": 474,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -20768,7 +20840,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_level_never_panics_on_random_fuzz",
-      "line": 407,
+      "line": 448,
       "registeredAt": "2026-11-29T01:40:37.993065228+00:00",
       "runner": "cargo"
     },
@@ -20777,7 +20849,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_palette_entry_valid",
-      "line": 373,
+      "line": 414,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -20786,7 +20858,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_part_kind_invalid",
-      "line": 352,
+      "line": 393,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -20795,7 +20867,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_part_kind_valid",
-      "line": 342,
+      "line": 383,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -20804,7 +20876,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::parse_solution_part_valid",
-      "line": 381,
+      "line": 422,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -20813,7 +20885,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
       "format": "cargo",
       "key": "level_format::tests::test_parser_error_lines",
-      "line": 445,
+      "line": 486,
       "registeredAt": "2026-12-08T02:47:29.032973764+00:00",
       "runner": "cargo"
     },
@@ -30898,7 +30970,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::set_out_leaves_text_for_js",
-      "line": 406,
+      "line": 413,
       "registeredAt": "2026-12-06T20:46:17.701624964+00:00",
       "runner": "cargo"
     },
@@ -30907,7 +30979,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_basic",
-      "line": 358,
+      "line": 365,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -30916,7 +30988,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
       "format": "cargo",
       "key": "puzzle::tests_render_puzzle::test_puzzle_load_error",
-      "line": 394,
+      "line": 401,
       "registeredAt": "2026-12-06T20:44:51.271662123+00:00",
       "runner": "cargo"
     },
@@ -30925,7 +30997,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::decode_attempt_wires_parses_polylines_and_handles_edge_bytes",
-      "line": 248,
+      "line": 259,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -30934,7 +31006,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::format_goal_produces_friendly_copy",
-      "line": 233,
+      "line": 240,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -30943,8 +31015,17 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::level_id_from_index_maps_eight_levels",
-      "line": 283,
+      "line": 294,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Level 9 fails both `lit_bulbs 1` and `no_issue battery_drained` until a fresh battery cell replaces the fixed flat cell at `(0, 0)`.",
+      "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
+      "format": "cargo",
+      "key": "puzzle_core::tests::level_nine_goals_fail_until_fresh_cell_is_swapped",
+      "line": 347,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "cargo"
     },
     {
@@ -30952,7 +31033,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::parse_goal_handles_valid_and_invalid_strings",
-      "line": 197,
+      "line": 200,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -30961,7 +31042,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::puzzle_session_helpers_work_on_level_one",
-      "line": 295,
+      "line": 306,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -30970,7 +31051,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
       "format": "cargo",
       "key": "puzzle_core::tests::share_error_message_covers_all_variants",
-      "line": 262,
+      "line": 273,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -35040,7 +35121,7 @@
       "file": "crates/simbiguity-circuits-view-wasm/src/sandbox_tests.rs",
       "format": "cargo",
       "key": "sandbox_tests::sandbox_core_electrical_issues_and_view",
-      "line": 397,
+      "line": 398,
       "registeredAt": "2026-12-18T06:27:27.659422997+00:00",
       "runner": "cargo"
     },
@@ -37201,7 +37282,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_decode_invalid",
-      "line": 365,
+      "line": 366,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -37210,7 +37291,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_decode_test",
-      "line": 359,
+      "line": 360,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -37219,7 +37300,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::base64_encode_test",
-      "line": 353,
+      "line": 354,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -37228,7 +37309,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::crc32_check_value",
-      "line": 347,
+      "line": 348,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -37237,7 +37318,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::encoded_solution_round_trips",
-      "line": 371,
+      "line": 372,
       "registeredAt": "2026-11-27T13:15:45.602511993+00:00",
       "runner": "cargo"
     },
@@ -37246,7 +37327,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::share_error_tests",
-      "line": 393,
+      "line": 395,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -37255,7 +37336,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::share_part_kind_byte_round_trip",
-      "line": 461,
+      "line": 464,
       "registeredAt": "2026-12-08T02:47:29.032973764+00:00",
       "runner": "cargo"
     },
@@ -37264,7 +37345,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/share.rs",
       "format": "cargo",
       "key": "share::tests::share_v2_round_trip_and_errors",
-      "line": 483,
+      "line": 486,
       "registeredAt": "2026-12-08T02:47:29.032973764+00:00",
       "runner": "cargo"
     },
@@ -43267,7 +43348,7 @@
       "format": "junit-xml",
       "key": "test › builds deduplicated shell safe patterns for empty single and multiple names",
       "line": 105,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -44995,7 +45076,7 @@
       "format": "junit-xml",
       "key": "test › collects sorted runnable site tests and skips invalid shards and absent files",
       "line": 128,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -45085,7 +45166,7 @@
       "format": "junit-xml",
       "key": "test › compares release headers by adapter and viewport",
       "line": 212,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -46192,7 +46273,7 @@
       "format": "junit-xml",
       "key": "test › decides whole partition fallback from changed paths and partition scope",
       "line": 530,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -47321,6 +47402,15 @@
       "runner": "node"
     },
     {
+      "description": "Defaults to level 1 with no share code and swap disabled when the hash is empty or missing.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to level 1 when hash is empty",
+      "line": 16,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "An empty hash disables photo mode with a 50% split, no spp cap and the materials preset.",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -47893,7 +47983,7 @@
       "format": "junit-xml",
       "key": "test › detects history query view param and hash focus triggers",
       "line": 158,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -49351,7 +49441,7 @@
       "format": "junit-xml",
       "key": "test › enforces identifier boundaries and ignores absent files or blank bridge names",
       "line": 502,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -49396,7 +49486,7 @@
       "format": "junit-xml",
       "key": "test › escapes regex metacharacters and shell glob whitespace characters",
       "line": 89,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -50053,7 +50143,7 @@
       "format": "junit-xml",
       "key": "test › fails naming missing release id when latest jsonl file is absent",
       "line": 467,
-      "registeredAt": "2026-12-27T16:28:38.365512809+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -50737,7 +50827,7 @@
       "format": "junit-xml",
       "key": "test › fetches releases index and JSONL payloads cleanly",
       "line": 225,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -52231,7 +52321,7 @@
       "format": "junit-xml",
       "key": "test › formats metric values and missing placeholders across units",
       "line": 293,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -52465,7 +52555,7 @@
       "format": "junit-xml",
       "key": "test › formats regression deltas for load p95 and flip transitions",
       "line": 302,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -54220,7 +54310,7 @@
       "format": "junit-xml",
       "key": "test › handles pattern mode within mode and changed file selection mode",
       "line": 681,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -54319,7 +54409,7 @@
       "format": "junit-xml",
       "key": "test › handles within partition fallback out of scope edits and empty within list",
       "line": 340,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -55354,7 +55444,7 @@
       "format": "junit-xml",
       "key": "test › intersects graph hits adds bridge hits and respects out of scope emptiness",
       "line": 594,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -56641,7 +56731,7 @@
       "format": "junit-xml",
       "key": "test › loads newest release file for both release-tagged and next indexes",
       "line": 443,
-      "registeredAt": "2026-12-27T16:28:38.365512809+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -56659,7 +56749,7 @@
       "format": "junit-xml",
       "key": "test › loads scope from overlapping partitions and returns empty on missing or corrupt config",
       "line": 432,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -56696,6 +56786,15 @@
       "key": "test › loads valid share code from hash",
       "line": 150,
       "registeredAt": "2026-12-22T14:40:33Z",
+      "runner": "node"
+    },
+    {
+      "description": "Encodes the share code into WASM memory, frees it, and reports success or bridge errors.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › loads valid share codes and returns bridge errors on failure",
+      "line": 162,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -57055,7 +57154,7 @@
       "format": "junit-xml",
       "key": "test › maps crate paths to bridge module names and rejects non crate paths",
       "line": 388,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -57514,7 +57613,7 @@
       "format": "junit-xml",
       "key": "test › marks adapter gaps and suppresses cross-adapter flags in seriesByDemo",
       "line": 256,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -57721,7 +57820,7 @@
       "format": "junit-xml",
       "key": "test › matches recursive single segment wildcard and escaped literal glob patterns",
       "line": 409,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -58405,7 +58504,7 @@
       "format": "junit-xml",
       "key": "test › normalizes slashes whitespace and leading dot slash prefixes",
       "line": 56,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -59161,7 +59260,7 @@
       "format": "junit-xml",
       "key": "test › parses all within CLI forms and returns null for non within argv",
       "line": 634,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -59494,7 +59593,7 @@
       "format": "junit-xml",
       "key": "test › parses compact JSONL and returns null on malformed shapes",
       "line": 188,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -59639,6 +59738,15 @@
       "key": "test › parses latency CLI flags and writes input latency report via runInputLatencyBench",
       "line": 895,
       "registeredAt": "2026-12-23T03:49:05.015776446+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Extracts level 9 and enables swap only when swap equals 1.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › parses level 9 with swap flag and share code",
+      "line": 23,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -60421,7 +60529,7 @@
       "format": "junit-xml",
       "key": "test › places speedRealism first after header when focused",
       "line": 167,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -60880,7 +60988,7 @@
       "format": "junit-xml",
       "key": "test › preserves plain identifier characters unchanged",
       "line": 98,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -63382,7 +63490,7 @@
       "format": "junit-xml",
       "key": "test › rejects empty or invalid releases.json entries",
       "line": 485,
-      "registeredAt": "2026-12-27T16:28:38.365512809+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -63589,7 +63697,7 @@
       "format": "junit-xml",
       "key": "test › relativizes absolute paths under repoRoot and preserves outside paths",
       "line": 64,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -63823,7 +63931,7 @@
       "format": "junit-xml",
       "key": "test › renders empty placeholder and adapter-gap markers cleanly",
       "line": 331,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -63959,6 +64067,15 @@
       "key": "test › renders labels into a dedicated overlay without clearing siblings",
       "line": 42,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Renders the level 9 hint text and RC charging link into the hint element, and plain text for other levels.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › renders level 9 link and default text into hint element",
+      "line": 65,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -64102,7 +64219,7 @@
       "format": "junit-xml",
       "key": "test › renders regression highlights toggle and backfilled footnote",
       "line": 397,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -64727,6 +64844,15 @@
       "runner": "node"
     },
     {
+      "description": "Scales canvas backing dimensions by device pixel ratio and executes a frame when a view exists.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › resizes canvas to scaled CSS pixels and draws frames",
+      "line": 214,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The canvas takes the plot's size so the chart is drawn one pixel per pixel, not stretched.",
       "file": "site/js/chart-canvas.test.js",
       "format": "junit-xml",
@@ -64921,7 +65047,7 @@
       "format": "junit-xml",
       "key": "test › resolves same-site history paths and rejects external URLs",
       "line": 149,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -64948,7 +65074,7 @@
       "format": "junit-xml",
       "key": "test › resolves sibling and transitive importer tests from shards",
       "line": 172,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -65330,6 +65456,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns the standard placement hint with no external link for levels 1 through 8.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › returns default placement hint without link for other levels",
+      "line": 53,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Maps each panel tab to its default scenario preset key.",
       "file": "site/demos/clouds/clouds.test.js",
       "format": "junit-xml",
@@ -65434,7 +65569,7 @@
       "format": "junit-xml",
       "key": "test › returns direct test files immediately and falls back to all shard tests for unmapped inputs",
       "line": 226,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -65524,7 +65659,7 @@
       "format": "junit-xml",
       "key": "test › returns empty array when shards directory is absent",
       "line": 160,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -66092,6 +66227,15 @@
       "key": "test › returns timeout when the deadline expires and deletes sync",
       "line": 91,
       "registeredAt": "2026-12-09T17:39:59.097963484+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns the flat-battery hint with a link to the RC charging torch demo on level 9.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › returns torch demo link for level 9",
+      "line": 44,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -67846,7 +67990,7 @@
       "format": "junit-xml",
       "key": "test › selects runnable shader test files for shader edits",
       "line": 203,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -68714,6 +68858,15 @@
       "runner": "node"
     },
     {
+      "description": "Shows the quick swap action only on level 9 while goals remain unsolved.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › shows swap button only on unsolved level 9",
+      "line": 102,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A refused time step hides the water and shows the CFL box with the engine's reason; ticking then does nothing.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -69241,7 +69394,7 @@
       "format": "junit-xml",
       "key": "test › sparkline_marks_regression_point",
       "line": 314,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -69277,7 +69430,7 @@
       "format": "junit-xml",
       "key": "test › speed_realism_section_shows_flip_for_every_floored_demo",
       "line": 352,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -69718,7 +69871,7 @@
       "format": "junit-xml",
       "key": "test › strips single and nested JUnit suite prefixes",
       "line": 75,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -71072,6 +71225,15 @@
       "runner": "node"
     },
     {
+      "description": "Toggles the visible class on the swap button for level 9 and binds its click callback.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › toggles swap button visibility and invokes click callback",
+      "line": 113,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Hides cross artifacts on ecology scenes and renders all three tables on genetics scenes.",
       "file": "site/demos/life/cross-panel.test.js",
       "format": "junit-xml",
@@ -71996,6 +72158,15 @@
       "key": "test › uploads each mesh once per session",
       "line": 39,
       "registeredAt": "2026-12-06T18:51:37.910457315+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Uploads every mesh emitted by the view and returns the uploaded mesh ids, or empty for a null view.",
+      "file": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads each view mesh and ignores null view",
+      "line": 196,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -73115,7 +73286,7 @@
       "runner": "node"
     },
     {
-      "description": "A Rust-only change under a node-browser dependency must stay inside the partition files rather than widening to all site shard tests.",
+      "description": "Verifies that a Rust-only change under a node-browser dependency stays within the partition files rather than widening to all site shard tests.",
       "file": "site/js/node-test-select.test.js",
       "format": "junit-xml",
       "key": "test › within_never_widens_past_the_partition",
@@ -73129,7 +73300,7 @@
       "format": "junit-xml",
       "key": "test › within_selects_files_referencing_the_changed_bridge",
       "line": 292,
-      "registeredAt": "2026-12-27T16:08:16.896780117+00:00",
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "node"
     },
     {
@@ -74960,7 +75131,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::bare_circuit_1_5v_battery_and_6v_bulb_reads_0_125_amp",
-      "line": 1015,
+      "line": 604,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -75946,7 +76117,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::every_level_reference_solution_meets_all_its_goals",
-      "line": 789,
+      "line": 375,
       "registeredAt": "2026-11-28T13:11:06.783378862+00:00",
       "runner": "cargo"
     },
@@ -76923,8 +77094,17 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::level_7_rejects_27_ohm_resistor",
-      "line": 884,
+      "line": 472,
       "registeredAt": "2026-11-29T02:09:18.630862284+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Level 9 (\"The torch is dead\") starts with a flat alkaline cell that reports `BatteryDrained` and 0 lit bulbs; applying the reference solution swaps in a fresh cell, lighting 1 bulb and clearing the drained-battery issue.",
+      "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::level_9_flat_cell_reports_drained_until_swapped",
+      "line": 757,
+      "registeredAt": "2026-12-27T17:50:07.215699767+00:00",
       "runner": "cargo"
     },
     {
@@ -76986,7 +77166,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::lit_bulb_goal_fails_when_the_bulb_is_dark",
-      "line": 913,
+      "line": 501,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -78180,7 +78360,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::sandbox_build_battery_and_bulb_reads_one_third_amp",
-      "line": 1033,
+      "line": 622,
       "registeredAt": "2026-11-29T02:31:59.677327579+00:00",
       "runner": "cargo"
     },
@@ -78891,7 +79071,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_build_circuit",
-      "line": 843,
+      "line": 429,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -78900,7 +79080,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_calculate_brightness",
-      "line": 932,
+      "line": 520,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -78909,7 +79089,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_check_current_tolerance",
-      "line": 956,
+      "line": 544,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -78918,7 +79098,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_count_parts_by_kind",
-      "line": 941,
+      "line": 529,
       "registeredAt": "2026-11-28T01:51:46.411832466+00:00",
       "runner": "cargo"
     },
@@ -78927,7 +79107,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_issue_kind_invalid_value",
-      "line": 1110,
+      "line": 701,
       "registeredAt": "2026-12-08T02:47:29.032973764+00:00",
       "runner": "cargo"
     },
@@ -78936,7 +79116,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_part_kind_matches",
-      "line": 1076,
+      "line": 667,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -78945,7 +79125,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_puzzle_session_undo_redo",
-      "line": 968,
+      "line": 556,
       "registeredAt": "2026-11-28T12:44:56.313176715+00:00",
       "runner": "cargo"
     },
@@ -78972,7 +79152,7 @@
       "file": "crates/simbiguity-circuits-puzzle/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_update_sim_is_called",
-      "line": 1068,
+      "line": 659,
       "registeredAt": "2026-12-01T03:46:12.355068434+00:00",
       "runner": "cargo"
     },

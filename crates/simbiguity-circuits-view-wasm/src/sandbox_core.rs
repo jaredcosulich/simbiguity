@@ -33,6 +33,7 @@ pub(crate) fn sandbox_level() -> Level {
         grid: (16, 12),
         fixed_parts: Vec::new(),
         palette: Vec::new(),
+        palette_cells: Vec::new(),
         goals: Vec::new(),
         solution_wires: Vec::new(),
         solution_parts: Vec::new(),

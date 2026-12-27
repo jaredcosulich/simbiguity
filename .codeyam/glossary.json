@@ -3485,13 +3485,10 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
-    "description": "Helper for add_part",
-    "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+    "description": "Adds a grid-positioned puzzle part (including chemistry-backed battery cells) into a simulator Circuit.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/board.rs",
     "name": "add_part",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
+    "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
     "description": "Appends a translated, Z-rotated, scaled mesh node to the scene for a clockwork component.",
@@ -5997,6 +5994,12 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
+    "description": "Encodes a puzzle share code into WASM memory, loads it into the active puzzle handle, and returns the status or error message.",
+    "filePath": "site/demos/circuit-puzzles/components/level-loader.js",
+    "name": "applyShareCode",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
   },
   {
     "description": "Uploads sparse run-encoded dirty BVH node or triangle slices into existing GPU storage buffers at their exact byte offsets.",
@@ -11478,6 +11481,12 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Binds the #btn-swap-cell button click event to the fresh-cell swap handler.",
+    "filePath": "site/demos/circuit-puzzles/components/swap-cell-action.js",
+    "name": "bindSwapCellAction",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Closes the active render pass, binds a WebGPU render target or the screen, and records velocity-target rendering state.",
     "filePath": "site/js/wgpu-dispatch-resources.js",
     "name": "bindTargetOp",
@@ -14290,13 +14299,10 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
-    "description": "Helper for build_circuit",
-    "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+    "description": "Builds a simulator Circuit from a puzzle Level's fixed parts (excluding replaced fixed batteries) and player BoardEdits.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/board.rs",
     "name": "build_circuit",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
+    "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
     "description": "Builds a configured 3D circuit bench scene for extended circuit demos (circuit-3d-parallel, circuit-lab, circuit-puzzles, sandbox).",
@@ -37074,6 +37080,12 @@
     "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
+    "description": "Resizes the canvas to match DPR and executes one rendered frame of the Circuit3D view.",
+    "filePath": "site/demos/circuit-puzzles/components/viewport.js",
+    "name": "drawView",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "drawView",
@@ -51223,6 +51235,12 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Returns the hint text and optional RC-charging torch demo link descriptor for the given puzzle level.",
+    "filePath": "site/demos/circuit-puzzles/components/level-select.js",
+    "name": "getLevelHintSpec",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Packages ServiceWorkerGlobalScope handles (store, clients, caches, scope, fetch) for sw-ops helpers.",
     "filePath": "site/sw.js",
     "name": "getOpsEnv",
@@ -51308,13 +51326,10 @@
     "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
-    "description": "Helper for get_node",
-    "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+    "description": "Looks up or creates the simulator NodeId for a board grid coordinate.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/board.rs",
     "name": "get_node",
-    "untestabilityReason": {
-      "justification": "Simple helper",
-      "kind": "trivial-wrapper"
-    }
+    "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
     "description": "Returns a clone from a OnceLock slot if initialized, otherwise serializes on a Mutex and runs the builder at most once on success without caching errors.",
@@ -59143,6 +59158,12 @@
       "manifest"
     ],
     "testFile": "xtask/src/site_manifest_tests.rs"
+  },
+  {
+    "description": "Returns true when a fixed battery at (x, y) has been swapped out by a player-placed battery at the same grid cell.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/board.rs",
+    "name": "is_fixed_part_replaced",
+    "testFile": "crates/simbiguity-circuits-puzzle/src/board.rs"
   },
   {
     "description": "Whether a line declares a function, so its body is hidden from the public listing.",
@@ -75492,6 +75513,12 @@
     "testFile": "site/demos/turbid/state.test.js"
   },
   {
+    "description": "Parses the URL hash into normalized level id, optional share code, and swap flag.",
+    "filePath": "site/demos/circuit-puzzles/components/url-state.js",
+    "name": "parseHashParams",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Parses an optional #tierProbeMs or ?tierProbeMs test hook from URL search/hash parameters.",
     "filePath": "site/js/device-tier.js",
     "name": "parseInjectedProbeMs",
@@ -76065,6 +76092,18 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Parses and validates optional chem, ah, and soc key-value pairs on battery level lines into a CellSpec.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+    "name": "parse_cell_keys",
+    "testFile": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs"
+  },
+  {
+    "description": "Maps a level-file battery chemistry keyword (such as alkaline, nimh, 9v, or 12v) to a Chemistry enum value.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+    "name": "parse_chemistry",
+    "testFile": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs"
   },
   {
     "description": "Parses a GitHub Actions workflow YAML file into its top-level concurrency settings and ordered per-job metadata.",
@@ -76730,6 +76769,12 @@
     }
   },
   {
+    "description": "Parses a level palette line into its PartKind, allowed count, and optional battery CellSpec.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+    "name": "parse_palette_entry_with_cell",
+    "testFile": "crates/simbiguity-circuits-puzzle/src/level_format.rs"
+  },
+  {
     "description": "Parses one parameter declaration in an extern \"C\" fn signature and maps its Rust type to CType.",
     "filePath": "repo-rules/src/bridge_headers_parse.rs",
     "name": "parse_param",
@@ -76747,6 +76792,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Extracts primary and secondary numeric part values (v1, v2) from trailing level tokens while skipping cell-spec keys.",
+    "filePath": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+    "name": "parse_part_values",
+    "testFile": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs"
   },
   {
     "description": "Validates a PASS or FAIL table cell in the 10-run proof report.",
@@ -105241,6 +105292,12 @@
     "testFile": "site/status/wasm-tour-section.test.js"
   },
   {
+    "description": "Returns true when the quick swap-cell action button should be shown (unsolved level 9).",
+    "filePath": "site/demos/circuit-puzzles/components/swap-cell-action.js",
+    "name": "shouldShowSwapCellAction",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Determines whether on-screen touch walking controls should be displayed from pointer coarseness, touch points, and phone tier state.",
     "filePath": "site/js/device-tier-ui.js",
     "name": "shouldShowTouchControls",
@@ -113397,6 +113454,12 @@
     "testFile": "site/demos/softbodies/controls.test.js"
   },
   {
+    "description": "Synchronizes a canvas backing buffer to its CSS dimensions scaled by device pixel ratio.",
+    "filePath": "site/demos/circuit-puzzles/components/viewport.js",
+    "name": "syncCanvasSize",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Updates the #r-caustics HUD readout and records caustic rebuild telemetry on document.body.dataset.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "syncCausticsReadout",
@@ -117986,6 +118049,12 @@
     ]
   },
   {
+    "description": "Renders the active level's hint message and any associated demo link into the #hint element.",
+    "filePath": "site/demos/circuit-puzzles/components/level-select.js",
+    "name": "updateLevelHintUI",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "updateLevelSelectUI",
@@ -118075,6 +118144,12 @@
     "filePath": "site/demos/sea/gpu-compute.js",
     "name": "updateSeaSimBadge",
     "testFile": "site/demos/sea/gpu-compute.test.js"
+  },
+  {
+    "description": "Toggles visibility of the #btn-swap-cell button based on the current level and solve status.",
+    "filePath": "site/demos/circuit-puzzles/components/swap-cell-action.js",
+    "name": "updateSwapCellUI",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
   },
   {
     "description": "Writes each torch's charge, voltage, brightness and status, plots both voltages and shows the simulated clock.",
@@ -118921,6 +118996,12 @@
       "realism"
     ],
     "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Uploads all geometry meshes from a Circuit3D view to the WebGL2 executor and returns the uploaded mesh ids.",
+    "filePath": "site/demos/circuit-puzzles/components/level-loader.js",
+    "name": "uploadViewMeshes",
+    "testFile": "site/demos/circuit-puzzles/components/level-9-ui.test.js"
   },
   {
     "description": "Uploads all textures from the current Materials WASM view to WebGL2Executor when a metal or preset changes.",

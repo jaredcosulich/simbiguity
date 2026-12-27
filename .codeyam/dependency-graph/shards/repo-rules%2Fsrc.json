@@ -3816,18 +3816,13 @@
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
         "repo-rules/src/ci_workflow.rs::CiWorkflow::jobs",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
         "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob::env_keys",
-        "repo-rules/src/ci_workflow.rs::CiJob::fail_fast",
         "repo-rules/src/ci_workflow.rs::CiJob::id",
-        "repo-rules/src/ci_workflow.rs::CiJob::matrix_shards",
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
         "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
@@ -3876,7 +3871,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "CiJob::needs"
@@ -3894,7 +3889,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::CiJob",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "CiJob::runs_on"
@@ -3949,17 +3944,12 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_ci_workflow",
-        "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy"
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list"
       ],
       "name": "JobParseState"
     },
@@ -3988,7 +3978,7 @@
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [],
       "name": "JobParseState::in_needs_list"
@@ -4055,7 +4045,6 @@
     "repo-rules/src/ci_workflow.rs::__file_root__": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow_shard_tests.rs::__file_root__",
         "repo-rules/src/ci_workflow_tests.rs::__file_root__"
       ],
       "imports": [
@@ -4100,11 +4089,7 @@
         "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_matrix",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_shard_list",
-        "repo-rules/src/ci_workflow.rs::JobParseState::in_strategy",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
       "name": "consume_indented_job_block",
@@ -4184,7 +4169,6 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
-        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
         "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
       ],
       "imports": [
@@ -4244,14 +4228,17 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiJob",
+        "repo-rules/src/ci_workflow.rs::CiJob::needs",
         "repo-rules/src/ci_workflow.rs::CiJob::run_commands",
+        "repo-rules/src/ci_workflow.rs::CiJob::runs_on",
         "repo-rules/src/ci_workflow.rs::CiJob::step_names",
         "repo-rules/src/ci_workflow.rs::JobParseState",
         "repo-rules/src/ci_workflow.rs::JobParseState::in_env",
+        "repo-rules/src/ci_workflow.rs::JobParseState::in_needs_list",
         "repo-rules/src/ci_workflow.rs::collect_yaml_block_commands",
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
         "repo-rules/src/ci_workflow.rs::is_yaml_block_scalar",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
+        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
@@ -4292,9 +4279,7 @@
     "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
-        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+        "repo-rules/src/ci_workflow.rs::parse_job_body_line"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
@@ -4333,10 +4318,8 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::consume_indented_job_block",
-        "repo-rules/src/ci_workflow.rs::consume_strategy_line",
         "repo-rules/src/ci_workflow.rs::parse_concurrency_line",
         "repo-rules/src/ci_workflow.rs::parse_job_body_line",
-        "repo-rules/src/ci_workflow.rs::parse_job_header_line",
         "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list"
       ],
       "imports": [
@@ -4351,8 +4334,7 @@
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::parse_yaml_run_value",
-        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar",
-        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+        "repo-rules/src/ci_workflow.rs::parse_yaml_scalar"
       ],
       "imports": [],
       "name": "strip_matching_quotes",
@@ -4367,8 +4349,8 @@
       "filePath": "repo-rules/src/ci_workflow_audit.rs",
       "importedBy": [
         "repo-rules/src/ci_workflow.rs::__file_root__",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job",
-        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene"
+        "repo-rules/src/ci_workflow_audit.rs::check_job_runners_and_hygiene",
+        "repo-rules/src/ci_workflow_audit.rs::check_stage_and_package_jobs"
       ],
       "imports": [],
       "name": "CHROMIUM_SETUP_STEP_NAME"
@@ -4427,8 +4409,8 @@
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiWorkflow",
-        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS",
-        "repo-rules/src/ci_workflow_audit.rs::check_browser_job"
+        "repo-rules/src/ci_workflow_audit.rs::CHROMIUM_SETUP_STEP_NAME",
+        "repo-rules/src/ci_workflow_audit.rs::REQUIRED_STAGE_JOBS"
       ],
       "name": "check_stage_and_package_jobs",
       "namedMethods": [
@@ -4497,8 +4479,8 @@
         "repo-rules/src/ci_workflow_audit.rs::find_codeyam_protection_issues"
       ],
       "imports": [
-        "repo-rules/src/ci_workflow.rs::parse_yaml_inline_list",
-        "repo-rules/src/ci_workflow.rs::strip_matching_quotes"
+        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches",
+        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
       ],
       "name": "extract_ci_on_branch_triggers",
       "namedMethods": [
@@ -4565,6 +4547,44 @@
       "imports": [],
       "name": "is_free_github_runner",
       "namedMethods": [
+        "trim"
+      ]
+    },
+    "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes"
+      ],
+      "name": "parse_inline_branches",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "filter",
+        "is_empty",
+        "map",
+        "new",
+        "split",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/ci_workflow_audit.rs::strip_yaml_quotes": {
+      "filePath": "repo-rules/src/ci_workflow_audit.rs",
+      "importedBy": [
+        "repo-rules/src/ci_workflow_audit.rs::extract_ci_on_branch_triggers",
+        "repo-rules/src/ci_workflow_audit.rs::parse_inline_branches"
+      ],
+      "imports": [],
+      "name": "strip_yaml_quotes",
+      "namedMethods": [
+        "ends_with",
+        "len",
+        "starts_with",
         "trim"
       ]
     },
@@ -6278,7 +6298,7 @@
         "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::file",
         "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::reason",
         "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test",
-        "repo-rules/src/timing_budget_scan.rs::for_each_test_fn"
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
       ],
       "name": "scan_ignored_tests_in_source",
       "namedMethods": [
@@ -6301,7 +6321,7 @@
       "imports": [
         "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
         "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
-        "repo-rules/src/timing_budget_scan.rs::collect_workspace_rs_sources"
+        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources"
       ],
       "name": "scan_workspace_ignored_tests",
       "namedMethods": [
@@ -8071,7 +8091,6 @@
         "repo-rules/src/capabilities_tests.rs::every_crate_manifest_in_the_repo_parses",
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
-        "repo-rules/src/ci_workflow_shard_tests.rs::real_ci_browser_job_declares_four_way_shard_matrix",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
         "repo-rules/src/ci_workflow_tests.rs::codeyam_protection_runs_both_finalize_gates",
         "repo-rules/src/ci_workflow_tests.rs::gpu_gallery_job_passes_ci_layout_rules",
@@ -8097,7 +8116,6 @@
         "repo-rules/src/publish_tests.rs::real_publish_order_starts_with_math_and_ends_with_the_umbrella",
         "repo-rules/src/publish_tests.rs::release_native_job_targets_the_pinned_toolchain_with_lf_checkouts",
         "repo-rules/src/publish_tests.rs::umbrella_reaches_every_view_crate",
-        "repo-rules/src/readme_demos_tests.rs::every_manifest_thumbnail_exists",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_and_manifest_handle_interaction_kinds",
         "repo-rules/src/realtime_budget_gate_tests.rs::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
         "repo-rules/src/realtime_budget_gate_tests.rs::realtime_budget_crates_discovers_workspace_crates",
@@ -8108,8 +8126,6 @@
         "repo-rules/src/render_budget_gate_tests.rs::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/render_budget_gate_tests.rs::render_dependent_wasm_crates_filters_workspace_manifests",
-        "repo-rules/src/shell_script_shards_tests.rs::browser_test_files_without_shard",
-        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
         "repo-rules/src/shell_script_tests.rs::build_scripts_never_pipe_into_grep_q",
         "repo-rules/src/shell_script_tests.rs::check_all_stages_and_browser_tests_partition_site_tests",
         "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
@@ -8120,9 +8136,7 @@
         "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
         "repo-rules/src/timing_budget_tests.rs::averaged_frame_time_tests",
         "repo-rules/src/timing_budget_tests.rs::ignored_realtime_tests_without_a_runner",
-        "repo-rules/src/timing_budget_tests.rs::ratio_helpers_are_only_called_from_inventoried_tests",
         "repo-rules/src/timing_budget_tests.rs::realtime_budgets_run_in_ci_and_editor",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_tests_are_ignored_for_the_serial_runner",
         "repo-rules/src/timing_budget_tests.rs::timing_failures_in_10_runs",
         "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried",
         "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance",
@@ -11884,7 +11898,6 @@
         "repo-rules/src/readme_demos.rs::render_readme",
         "repo-rules/src/readme_demos_manifest.rs::push_manifest_entry",
         "repo-rules/src/readme_demos_manifest.rs::render_manifest_json",
-        "repo-rules/src/readme_demos_manifest.rs::resolved_thumbnail",
         "repo-rules/src/readme_demos_manifest.rs::sort_demos_for_manifest",
         "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml",
@@ -12189,9 +12202,7 @@
       ],
       "imports": [
         "repo-rules/src/readme_demos_manifest.rs::check_manifest",
-        "repo-rules/src/readme_demos_manifest.rs::check_manifest_thumbnails",
         "repo-rules/src/readme_demos_manifest.rs::render_manifest_json",
-        "repo-rules/src/readme_demos_manifest.rs::resolved_thumbnail",
         "repo-rules/src/readme_demos_manifest.rs::write_manifest"
       ],
       "name": "__file_root__"
@@ -12242,6 +12253,19 @@
         "to_str"
       ]
     },
+    "repo-rules/src/readme_demos.rs::find_marker_line": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::render_readme"
+      ],
+      "imports": [],
+      "name": "find_marker_line",
+      "namedMethods": [
+        "len",
+        "split_inclusive",
+        "trim"
+      ]
+    },
     "repo-rules/src/readme_demos.rs::format_missing_demo_toml": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
@@ -12252,6 +12276,18 @@
       "name": "format_missing_demo_toml",
       "namedMethods": [
         "join",
+        "len"
+      ]
+    },
+    "repo-rules/src/readme_demos.rs::line_end_after": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::render_readme"
+      ],
+      "imports": [],
+      "name": "line_end_after",
+      "namedMethods": [
+        "find",
         "len"
       ]
     },
@@ -12280,9 +12316,7 @@
       "importedBy": [
         "repo-rules/src/readme_demos.rs::load_3d_demos",
         "repo-rules/src/readme_demos.rs::read_and_render_readme",
-        "repo-rules/src/readme_demos_manifest.rs::check_manifest_thumbnails",
         "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest",
-        "repo-rules/src/readme_demos_tests.rs::every_manifest_thumbnail_exists",
         "repo-rules/src/readme_demos_tests.rs::load_demos_errors_when_directory_missing",
         "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml",
         "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug",
@@ -12520,13 +12554,13 @@
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
         "repo-rules/src/readme_demos_manifest.rs::push_json_string",
-        "repo-rules/src/readme_demos_manifest.rs::push_json_string_array",
-        "repo-rules/src/readme_demos_manifest.rs::resolved_thumbnail"
+        "repo-rules/src/readme_demos_manifest.rs::push_json_string_array"
       ],
       "name": "push_manifest_entry",
       "namedMethods": [
         "as_deref",
         "push_str",
+        "slug",
         "unwrap_or"
       ]
     },
@@ -13795,7 +13829,6 @@
         "iter",
         "new",
         "push",
-        "runs_in_serial_budget_runner",
         "sort"
       ]
     },
@@ -13844,8 +13877,7 @@
       "namedMethods": [
         "count",
         "filter",
-        "iter",
-        "runs_in_serial_budget_runner"
+        "iter"
       ]
     },
     "repo-rules/src/realtime_budget_gate.rs::cargo_test_targets_crate": {
@@ -13994,7 +14026,6 @@
         "join",
         "new",
         "push",
-        "runs_in_serial_budget_runner",
         "test"
       ]
     },
@@ -14178,7 +14209,6 @@
       "imports": [],
       "name": "sample_realtime_test",
       "namedMethods": [
-        "default",
         "into"
       ]
     },
@@ -17192,13 +17222,7 @@
       "importedBy": [
         "repo-rules/src/shell_script_tests.rs::__file_root__"
       ],
-      "imports": [
-        "repo-rules/src/shell_script_shards.rs::BrowserTestShardEntry",
-        "repo-rules/src/shell_script_shards.rs::count_browser_test_files_without_shard",
-        "repo-rules/src/shell_script_shards.rs::extract_browser_test_shards",
-        "repo-rules/src/shell_script_shards.rs::extract_browser_tests_list",
-        "repo-rules/src/shell_script_shards.rs::find_browser_shard_issues"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "repo-rules/src/shell_script.rs::advance_case_arm": {
@@ -17479,6 +17503,7 @@
       "filePath": "repo-rules/src/shell_script_shards.rs",
       "importedBy": [
         "repo-rules/src/shell_script.rs::__file_root__",
+        "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script_shards.rs::check_browser_shard_entries",
         "repo-rules/src/shell_script_shards.rs::extract_browser_test_shards",
         "repo-rules/src/shell_script_shards.rs::parse_browser_shard_line"
@@ -17544,6 +17569,7 @@
     "repo-rules/src/shell_script_shards.rs::count_browser_test_files_without_shard": {
       "filePath": "repo-rules/src/shell_script_shards.rs",
       "importedBy": [
+        "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script.rs::__file_root__"
       ],
       "imports": [
@@ -17561,6 +17587,7 @@
     "repo-rules/src/shell_script_shards.rs::extract_browser_test_shards": {
       "filePath": "repo-rules/src/shell_script_shards.rs",
       "importedBy": [
+        "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script_shards.rs::count_browser_test_files_without_shard",
         "repo-rules/src/shell_script_shards.rs::extract_browser_tests_list",
@@ -17584,6 +17611,7 @@
     "repo-rules/src/shell_script_shards.rs::extract_browser_tests_list": {
       "filePath": "repo-rules/src/shell_script_shards.rs",
       "importedBy": [
+        "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script.rs::__file_root__"
       ],
       "imports": [
@@ -17600,6 +17628,7 @@
     "repo-rules/src/shell_script_shards.rs::find_browser_shard_issues": {
       "filePath": "repo-rules/src/shell_script_shards.rs",
       "importedBy": [
+        "repo-rules/src/shell_script.rs::__file_root__",
         "repo-rules/src/shell_script.rs::__file_root__"
       ],
       "imports": [
@@ -18213,7 +18242,6 @@
         "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
-        "repo-rules/src/ci_workflow_shard_tests.rs::matrixed_browser_job_passes_layout_and_requires_browser_shard_env",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
         "repo-rules/src/git_hooks_tests.rs::init_temp_repo",
@@ -18233,7 +18261,6 @@
         "repo-rules/src/reference_convergence_gate_tests.rs::convergence_gate_checks_pinpoint_missing_gates_and_pass_when_all_three_cover",
         "repo-rules/src/reference_convergence_gate_tests.rs::reference_convergence_runs_in_ci_and_editor",
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
-        "repo-rules/src/shell_script_shards_tests.rs::check_all_browser_shard_env_validation_and_routing",
         "repo-rules/src/shell_script_tests.rs::command_or_script_matches_follows_stages_and_bounds_cycles",
         "repo-rules/src/static_checks.rs::__file_root__",
         "repo-rules/src/static_checks_budget.rs::check_over_budget_refusal",
@@ -19655,30 +19682,19 @@
       "importedBy": [
         "repo-rules/src/realtime_budget_crates.rs::realtime_budget_crates_from_scanned",
         "repo-rules/src/realtime_budget_gate.rs::find_uncovered_realtime_budget_tests",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source",
         "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_policy.rs::find_unignored_same_run_ratio_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_ratio_helper_callers",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::has_valid_same_run_ratio_ignore",
-        "repo-rules/src/timing_budget_policy.rs::same_run_ratio_ignore_violation",
-        "repo-rules/src/timing_budget_tests.rs::find_unignored_same_run_ratio_tests_reports_missing_or_wrong_ignore_tags",
-        "repo-rules/src/timing_budget_tests.rs::find_uninventoried_ratio_helper_callers_flags_only_missing_ratio_callers",
         "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
         "repo-rules/src/timing_budget_tests.rs::load_workspace_timing_inventory_aggregates_per_crate_files",
         "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_ignore_violation_enforces_tag_and_xtask_perf_exception",
-        "repo-rules/src/timing_budget_tests.rs::scanned_timing_test_runs_in_serial_budget_runner_matches_serial_tags_only",
         "repo-rules/src/timing_budget_tests.rs::scanner_classifies_ratio_realtime_and_plain_tests"
       ],
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_same_run_ratio",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_xtask_perf",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::runs_in_serial_budget_runner",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness"
       ],
@@ -19688,6 +19704,7 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [],
@@ -19697,6 +19714,8 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
@@ -19707,7 +19726,7 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::runs_in_serial_budget_runner",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [],
@@ -19748,6 +19767,9 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::for_each_test_fn",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [],
@@ -19757,6 +19779,7 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [],
@@ -19766,15 +19789,6 @@
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [],
       "imports": [
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_policy.rs::find_unignored_same_run_ratio_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_ratio_helper_callers",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::has_valid_same_run_ratio_ignore",
-        "repo-rules/src/timing_budget_policy.rs::same_run_ratio_ignore_violation",
-        "repo-rules/src/timing_inventory.rs::InventoryEntry",
-        "repo-rules/src/timing_inventory.rs::TimingKind",
-        "repo-rules/src/timing_inventory.rs::inventory_path_for_source",
         "repo-rules/src/timing_inventory.rs::load_workspace_timing_inventory",
         "repo-rules/src/timing_inventory.rs::parse_timing_inventory"
       ],
@@ -19787,7 +19801,7 @@
       ],
       "imports": [
         "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock",
-        "repo-rules/src/timing_budget_scan.rs::strip_line_comments"
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
       ],
       "name": "body_asserts_averaged_frame_time",
       "namedMethods": [
@@ -19806,7 +19820,7 @@
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [
-        "repo-rules/src/timing_budget_scan.rs::strip_line_comments"
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
       ],
       "name": "body_asserts_fixed_wall_clock",
       "namedMethods": [
@@ -19828,7 +19842,7 @@
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [
-        "repo-rules/src/timing_budget_scan.rs::strip_line_comments"
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
       ],
       "name": "body_uses_ratio_harness",
       "namedMethods": [
@@ -19841,11 +19855,167 @@
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "imports": [
-        "repo-rules/src/timing_budget_scan.rs::strip_line_comments"
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
       ],
       "name": "body_uses_timing",
       "namedMethods": [
         "contains"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::collect_rs": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources"
+      ],
+      "imports": [],
+      "name": "collect_rs",
+      "namedMethods": [
+        "and_then",
+        "display",
+        "extension",
+        "file_name",
+        "is_dir",
+        "is_some_and",
+        "map_err",
+        "path",
+        "push",
+        "read_dir",
+        "starts_with",
+        "to_str",
+        "to_string",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/timing_budget.rs::scan_workspace_averaged_frame_time_tests",
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::collect_rs"
+      ],
+      "name": "collect_workspace_rs_sources",
+      "namedMethods": [
+        "is_dir",
+        "join",
+        "len",
+        "map_err",
+        "new",
+        "push",
+        "read_to_string",
+        "replace",
+        "sort",
+        "strip_prefix",
+        "to_string_lossy",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::count_braces_outside_literals": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::extract_fn_body"
+      ],
+      "imports": [],
+      "name": "count_braces_outside_literals",
+      "namedMethods": [
+        "chars",
+        "clone",
+        "next",
+        "peek",
+        "peekable"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::extract_fn_body": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::count_braces_outside_literals"
+      ],
+      "name": "extract_fn_body",
+      "namedMethods": [
+        "len",
+        "new",
+        "push",
+        "push_str"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness",
+        "repo-rules/src/timing_inventory.rs::InventoryEntry",
+        "repo-rules/src/timing_inventory.rs::TimingKind"
+      ],
+      "name": "find_absolute_ms_regression_guards",
+      "namedMethods": [
+        "file",
+        "find",
+        "iter",
+        "new",
+        "push",
+        "test"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
+        "repo-rules/src/timing_budget_tests.rs::load_workspace_timing_inventory_aggregates_per_crate_files",
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_inventory.rs::InventoryEntry",
+        "repo-rules/src/timing_inventory.rs::inventory_path_for_source"
+      ],
+      "name": "find_uninventoried_timing_tests",
+      "namedMethods": [
+        "any",
+        "file",
+        "iter",
+        "new",
+        "push",
+        "test"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::for_each_test_fn": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
+        "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::extract_fn_body",
+        "repo-rules/src/timing_budget.rs::parse_fn_name"
+      ],
+      "name": "for_each_test_fn",
+      "namedMethods": [
+        "collect",
+        "is_empty",
+        "len",
+        "lines",
+        "new",
+        "push",
+        "starts_with",
+        "trim"
       ]
     },
     "repo-rules/src/timing_budget.rs::has_ignore_tag": {
@@ -19862,6 +20032,21 @@
         "iter"
       ]
     },
+    "repo-rules/src/timing_budget.rs::parse_fn_name": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
+      ],
+      "imports": [],
+      "name": "parse_fn_name",
+      "namedMethods": [
+        "find",
+        "is_alphanumeric",
+        "strip_prefix",
+        "to_string",
+        "unwrap_or"
+      ]
+    },
     "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source": {
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
@@ -19871,7 +20056,7 @@
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
         "repo-rules/src/timing_budget.rs::body_asserts_averaged_frame_time",
-        "repo-rules/src/timing_budget_scan.rs::for_each_test_fn"
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
       ],
       "name": "scan_averaged_frame_time_tests_in_source",
       "namedMethods": [
@@ -19891,18 +20076,18 @@
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_same_run_ratio",
-        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_xtask_perf",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
         "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness",
         "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock",
         "repo-rules/src/timing_budget.rs::body_uses_ratio_harness",
         "repo-rules/src/timing_budget.rs::body_uses_timing",
-        "repo-rules/src/timing_budget.rs::has_ignore_tag",
-        "repo-rules/src/timing_budget_scan.rs::for_each_test_fn"
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
       ],
       "name": "scan_timing_tests_in_source",
       "namedMethods": [
+        "any",
+        "contains",
+        "iter",
         "new",
         "push",
         "to_string"
@@ -19914,8 +20099,8 @@
         "repo-rules/src/timing_budget_tests.rs::averaged_frame_time_tests"
       ],
       "imports": [
-        "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source",
-        "repo-rules/src/timing_budget_scan.rs::collect_workspace_rs_sources"
+        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources",
+        "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source"
       ],
       "name": "scan_workspace_averaged_frame_time_tests",
       "namedMethods": [
@@ -19929,19 +20114,43 @@
         "repo-rules/src/realtime_budget_crates.rs::realtime_budget_crates",
         "repo-rules/src/realtime_budget_gate.rs::audit_workspace_realtime_budget_gates",
         "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_tests.rs::ratio_helpers_are_only_called_from_inventoried_tests",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_tests_are_ignored_for_the_serial_runner",
         "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
       ],
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source",
-        "repo-rules/src/timing_budget_scan.rs::collect_workspace_rs_sources"
+        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
       "name": "scan_workspace_timing_tests",
       "namedMethods": [
         "extend",
         "new"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::strip_line_comments": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::body_asserts_averaged_frame_time",
+        "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::body_uses_ratio_harness",
+        "repo-rules/src/timing_budget.rs::body_uses_timing"
+      ],
+      "imports": [],
+      "name": "strip_line_comments",
+      "namedMethods": [
+        "all",
+        "as_bytes",
+        "chars",
+        "expect",
+        "get",
+        "is_ascii_alphanumeric",
+        "iter",
+        "len",
+        "len_utf8",
+        "next",
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     },
     "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards": {
@@ -20219,8 +20428,8 @@
       "importedBy": [],
       "imports": [
         "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_inventory.rs::load_workspace_timing_inventory"
       ],
       "name": "absolute_ms_regression_guards",
@@ -20318,7 +20527,7 @@
       "importedBy": [],
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_inventory.rs::InventoryEntry",
         "repo-rules/src/timing_inventory.rs::TimingKind"
       ],
@@ -20342,7 +20551,7 @@
       "importedBy": [],
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_inventory.rs::load_workspace_timing_inventory"
       ],
       "name": "load_workspace_timing_inventory_aggregates_per_crate_files",
@@ -20350,7 +20559,6 @@
         "any",
         "contains",
         "create_dir_all",
-        "default",
         "expect",
         "file",
         "id",
@@ -20426,7 +20634,7 @@
       "importedBy": [],
       "imports": [
         "repo-rules/src/timing_budget.rs::ScannedTimingTest",
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_inventory.rs::InventoryEntry",
         "repo-rules/src/timing_inventory.rs::TimingKind"
       ],
@@ -20545,8 +20753,8 @@
       "importedBy": [],
       "imports": [
         "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_inventory.rs::load_workspace_timing_inventory"
       ],
       "name": "timing_tests_inventoried",
@@ -20559,17 +20767,10 @@
     "repo-rules/src/timing_inventory.rs::InventoryEntry": {
       "filePath": "repo-rules/src/timing_inventory.rs",
       "importedBy": [
-        "repo-rules/src/timing_budget.rs::__file_root__",
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_policy.rs::find_unignored_same_run_ratio_tests",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_ratio_helper_callers",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
-        "repo-rules/src/timing_budget_policy.rs::same_run_ratio_ignore_violation",
-        "repo-rules/src/timing_budget_tests.rs::find_unignored_same_run_ratio_tests_reports_missing_or_wrong_ignore_tags",
-        "repo-rules/src/timing_budget_tests.rs::find_uninventoried_ratio_helper_callers_flags_only_missing_ratio_callers",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
         "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_ignore_violation_enforces_tag_and_xtask_perf_exception",
         "repo-rules/src/timing_inventory.rs::finalize_raw_entry",
         "repo-rules/src/timing_inventory.rs::load_workspace_timing_inventory",
         "repo-rules/src/timing_inventory.rs::parse_timing_inventory"
@@ -20738,15 +20939,10 @@
     "repo-rules/src/timing_inventory.rs::TimingKind": {
       "filePath": "repo-rules/src/timing_inventory.rs",
       "importedBy": [
-        "repo-rules/src/timing_budget.rs::__file_root__",
-        "repo-rules/src/timing_budget_policy.rs::find_absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_policy.rs::find_unignored_same_run_ratio_tests",
-        "repo-rules/src/timing_budget_tests.rs::find_unignored_same_run_ratio_tests_reports_missing_or_wrong_ignore_tags",
-        "repo-rules/src/timing_budget_tests.rs::find_uninventoried_ratio_helper_callers_flags_only_missing_ratio_callers",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
         "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
         "repo-rules/src/timing_budget_tests.rs::parse_timing_inventory_prefixes_paths_and_rejects_errors",
         "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_ignore_violation_enforces_tag_and_xtask_perf_exception",
         "repo-rules/src/timing_budget_tests.rs::timing_kind_parse_and_as_str_round_trip",
         "repo-rules/src/timing_inventory.rs::InventoryEntry",
         "repo-rules/src/timing_inventory.rs::InventoryEntry::kind",
@@ -20901,9 +21097,7 @@
     "repo-rules/src/timing_inventory.rs::inventory_path_for_source": {
       "filePath": "repo-rules/src/timing_inventory.rs",
       "importedBy": [
-        "repo-rules/src/timing_budget.rs::__file_root__",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_ratio_helper_callers",
-        "repo-rules/src/timing_budget_policy.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
         "repo-rules/src/timing_budget_tests.rs::inventory_path_for_source_maps_crates_and_xtask"
       ],
       "imports": [],
@@ -20922,8 +21116,6 @@
         "repo-rules/src/timing_budget.rs::__file_root__",
         "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
         "repo-rules/src/timing_budget_tests.rs::load_workspace_timing_inventory_aggregates_per_crate_files",
-        "repo-rules/src/timing_budget_tests.rs::ratio_helpers_are_only_called_from_inventoried_tests",
-        "repo-rules/src/timing_budget_tests.rs::same_run_ratio_tests_are_ignored_for_the_serial_runner",
         "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
       ],
       "imports": [
@@ -22749,22 +22941,11 @@
         "repo-rules/src/wasm_budget_tests.rs::__file_root__"
       ],
       "imports": [
-        "repo-rules/src/wasm_budget_allowances.rs::BudgetAllowance",
-        "repo-rules/src/wasm_budget_allowances.rs::allowance_sum",
-        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
-        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
-        "repo-rules/src/wasm_budget_allowances.rs::format_dry_run_allowances",
-        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
-        "repo-rules/src/wasm_budget_allowances.rs::parse_allowance_line",
         "repo-rules/src/wasm_budget_files.rs::default_budget_path",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
         "repo-rules/src/wasm_budget_files.rs::load_budget_source",
         "repo-rules/src/wasm_budget_files.rs::migrate_budget_file",
-        "repo-rules/src/wasm_budget_files.rs::split_budget_file",
-        "repo-rules/src/wasm_budget_fold.rs::FoldedAllowanceSummary",
-        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
-        "repo-rules/src/wasm_budget_history.rs::count_live_binary_checks_in_fn",
-        "repo-rules/src/wasm_budget_history.rs::extract_recorded_measured_bytes"
+        "repo-rules/src/wasm_budget_files.rs::split_budget_file"
       ],
       "name": "__file_root__"
     },
@@ -22819,8 +23000,7 @@
     "repo-rules/src/wasm_budget.rs::has_excess_headroom": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::check_ratchet",
-        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
+        "repo-rules/src/wasm_budget.rs::check_ratchet"
       ],
       "imports": [],
       "name": "has_excess_headroom",
@@ -22959,8 +23139,7 @@
     "repo-rules/src/wasm_budget.rs::tightened_budget": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::check_ratchet",
-        "repo-rules/src/wasm_budget_fold.rs::apply_release_ratchet"
+        "repo-rules/src/wasm_budget.rs::check_ratchet"
       ],
       "imports": [],
       "name": "tightened_budget",
@@ -23366,7 +23545,6 @@
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
         "repo-rules/src/wasm_budget.rs::__file_root__",
-        "repo-rules/src/wasm_budget_fold.rs::fold_allowances",
         "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
         "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
@@ -23381,8 +23559,7 @@
       "filePath": "repo-rules/src/wasm_budget_files.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
-        "repo-rules/src/wasm_budget_files.rs::load_budget_source",
-        "repo-rules/src/wasm_budget_fold.rs::fold_allowances"
+        "repo-rules/src/wasm_budget_files.rs::load_budget_source"
       ],
       "imports": [],
       "name": "list_budget_files",
@@ -23416,8 +23593,6 @@
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::parse_budget_entries",
-        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_entries",
-        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
         "repo-rules/src/wasm_budget_files.rs::list_budget_files"
       ],
       "name": "load_budget_entries",
@@ -23437,8 +23612,6 @@
         "repo-rules/src/wasm_budget.rs::__file_root__"
       ],
       "imports": [
-        "repo-rules/src/wasm_budget_allowances.rs::apply_allowances_to_source",
-        "repo-rules/src/wasm_budget_allowances.rs::load_allowances",
         "repo-rules/src/wasm_budget_files.rs::list_budget_files"
       ],
       "name": "load_budget_source",
@@ -23765,10 +23938,7 @@
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
-        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
-        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
-        "repo-rules/src/wasm_budget_tests.rs::fold_allowances_rewrites_ratchets_and_preserves_disk_on_failure",
-        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs"
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
@@ -23824,8 +23994,7 @@
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::drop",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
-        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
-        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs"
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering"
       ],
       "imports": [],
       "name": "ScriptFixture::dir"
@@ -23849,10 +24018,8 @@
         "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
-        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
         "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
         "repo-rules/src/wasm_budget_tests.rs::check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum",
-        "repo-rules/src/wasm_budget_tests.rs::parse_and_apply_allowances_reject_malformed_and_orphan_inputs",
         "repo-rules/src/wasm_budget_tests.rs::parse_release_baseline_handles_approvals_and_rejects_errors",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
         "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
@@ -23884,7 +24051,6 @@
       "filePath": "repo-rules/src/wasm_budget_tests.rs",
       "importedBy": [
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
-        "repo-rules/src/wasm_budget_tests.rs::allowances_sum_into_the_effective_budget",
         "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
         "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
@@ -25655,7 +25821,6 @@
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "importedBy": [
@@ -25663,14 +25828,10 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
@@ -25682,11 +25843,9 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ],
       "testGatedModules": [
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs"
       ]
     },
@@ -25710,8 +25869,6 @@
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs",
-        "repo-rules/src/ci_workflow.rs",
-        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs"
@@ -25719,9 +25876,11 @@
     },
     "repo-rules/src/ci_workflow_shard_tests.rs": {
       "declaredBy": [
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ci_workflow.rs",
         "repo-rules/src/ci_workflow.rs"
       ],
       "imports": [
@@ -25971,8 +26130,8 @@
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
-        "repo-rules/src/timing_budget_scan.rs",
-        "repo-rules/src/timing_budget_scan.rs"
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/ignored_test_gate_tests.rs"
@@ -26231,7 +26390,6 @@
         "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_regions.rs",
@@ -26250,14 +26408,11 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_scan.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/validation_store.rs",
@@ -26265,10 +26420,7 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_profile.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
@@ -26287,7 +26439,6 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/demo_preloads_tests.rs",
         "repo-rules/src/determinism_tests.rs",
@@ -26308,7 +26459,6 @@
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
-        "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
         "repo-rules/src/reference_convergence_gate_tests.rs",
@@ -26318,7 +26468,6 @@
         "repo-rules/src/render_budget_gate_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/round6_coverage_proof.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
@@ -26378,7 +26527,6 @@
         "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_regions.rs",
@@ -26397,14 +26545,11 @@
         "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/sha256.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_scan.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/validation_store.rs",
@@ -26412,10 +26557,7 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_profile.rs",
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
@@ -26433,7 +26575,6 @@
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/readme_crates_tests.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
@@ -26550,19 +26691,8 @@
       "imports": [
         "repo-rules/src/lib.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs"
+        "repo-rules/src/wasm_budget_files.rs"
       ]
     },
     "repo-rules/src/public_api.rs": {
@@ -26867,7 +26997,6 @@
         "repo-rules/src/readme_crates_tests.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_tests.rs",
@@ -26892,8 +27021,6 @@
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_regions.rs"
       ]
@@ -26907,16 +27034,9 @@
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
-        "repo-rules/src/readme_demos.rs",
-        "repo-rules/src/readme_demos.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
-        "repo-rules/src/readme_demos_manifest_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
-        "repo-rules/src/readme_demos_tests.rs",
-        "repo-rules/src/readme_demos_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs"
       ],
       "imports": [
@@ -26964,7 +27084,6 @@
         "repo-rules/src/json.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/lib.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
@@ -26976,8 +27095,6 @@
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
-        "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
@@ -27310,7 +27427,6 @@
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/test_ownership.rs"
       ]
@@ -27450,11 +27566,6 @@
         "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
-        "repo-rules/src/shell_script_shards.rs",
         "repo-rules/src/shell_script_tests.rs"
       ],
       "namedMethods": [
@@ -27462,14 +27573,21 @@
         "collect",
         "contains",
         "enumerate",
+        "filter",
+        "flat_map",
+        "is_empty",
         "join",
         "lines",
+        "map",
         "new",
         "push",
         "replace",
         "split",
+        "split_once",
         "split_whitespace",
         "starts_with",
+        "to_string",
+        "trim",
         "trim_start"
       ],
       "testGatedModules": [
@@ -27478,6 +27596,7 @@
     },
     "repo-rules/src/shell_script_shards.rs": {
       "declaredBy": [
+        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
@@ -27485,6 +27604,12 @@
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
@@ -27590,7 +27715,6 @@
       ],
       "importedBy": [
         "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/ci_workflow_shard_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/git_hooks_tests.rs",
         "repo-rules/src/ignored_test_gate_tests.rs",
@@ -27599,7 +27723,6 @@
         "repo-rules/src/reference_convergence_gate_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
-        "repo-rules/src/shell_script_shards_tests.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
@@ -27779,12 +27902,14 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
-        "repo-rules/src/timing_budget_policy.rs",
+        "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
@@ -27793,15 +27918,6 @@
         "repo-rules/src/timing_budget_tests.rs"
       ],
       "imports": [
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_scan.rs",
-        "repo-rules/src/timing_budget_scan.rs",
-        "repo-rules/src/timing_budget_scan.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/timing_inventory.rs",
@@ -27868,12 +27984,7 @@
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
+        "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/timing_inventory.rs",
         "repo-rules/src/timing_inventory.rs",
@@ -27892,9 +28003,6 @@
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
-        "repo-rules/src/timing_budget_policy.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
@@ -28022,30 +28130,17 @@
         "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_budget_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_history.rs",
-        "repo-rules/src/wasm_budget_history.rs",
         "repo-rules/src/wasm_budget_tests.rs"
       ],
       "testGatedModules": [
@@ -28060,8 +28155,6 @@
         "repo-rules/src/lib.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
@@ -28069,16 +28162,6 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
         "repo-rules/src/wasm_budget_files.rs",
@@ -28108,16 +28191,11 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
-        "repo-rules/src/wasm_budget_fold.rs",
         "repo-rules/src/wasm_profile_tests.rs",
         "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs",
-        "repo-rules/src/wasm_budget_allowances.rs"
+        "repo-rules/src/wasm_budget.rs"
       ]
     },
     "repo-rules/src/wasm_budget_fold.rs": {
@@ -28126,8 +28204,6 @@
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs"
       ],
@@ -28159,17 +28235,6 @@
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
-        "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs"
       ],

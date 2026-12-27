@@ -1,0 +1,126 @@
+{
+  "timestamp": "2026-12-27T15:56:29Z",
+  "title": "Dark-adapted exposure and night vision for moonless and crescent nights in the Sun demo",
+  "feature": "Moonless and crescent nights in the Sun demo show the room as a dark-adapted eye would",
+  "type": "feature",
+  "userRequest": "## Summary\n\nIn the Sun demo, the moonless night (`#date=newmoon`) and the evening crescent (`#date=crescent`) render almost black. The readouts describe the sky, but the picture shows nothing (obs-de33b1723b1d). The night light itself is modelled correctly. The cause is the camera: auto-exposure stops opening up at `DARKEST_EV100 = -4.0`, which is about right for a full moon. A moonless room meters around 3e-5 lux, roughly 12 stops below what that limit can expose. The fix lets the camera adapt further on dark nights, the way a dark-adapted eye does. It also turns on the renderer's existing night-vision stage (colour drains to grey, reds go dark first, detail blurs) whenever the camera opens past the old limit. The result is a room that reads as night, dim, grey and soft, rather than either black or falsely bright.\n\n## Investigation\n\n- **Exposure** (`crates/simbiguity-render-wasm/src/sun_scene.rs`):\n  - The doc on `DARKEST_EV100` (line 149) reads \"about right for a room under a full moon (the night-vision demo uses −3). Anything darker, a crescent or a moonless night, shows as the near-black it is.\" So the black is a documented choice, and the observation reports it as a bad experience.\n  - `auto_exposure` (around line 351) computes `0.75 * ev_meter + 0.25 * SUNNY_EV100`, capped at `ev_meter + 1.5`, then clamped to `DARKEST_EV100..=15`.\n  - Metered light is `ambient = DAYLIGHT_FACTOR * (sky_lux + beam.lux * sin_el + night.horizontal_lux())` (around line 242), with `DAYLIGHT_FACTOR` 0.03.\n- **Night light** (`crates/simbiguity-sky/src/night.rs`): `NIGHT_GLOW_LUX = 0.001` covers airglow, starlight and zodiacal light, and `horizontal_lux` adds moonlight. The floor exists. Nothing here needs to change.\n- **The night-vision stage already exists:** `crates/simbiguity-render/src/vision.rs` (mesopic/scotopic `perceive`, mirrored in `site/js/shaders/composite.frag`). It is enabled per scene by `post.vision`, which `night_scene` in `crates/simbiguity-render-wasm/src/night_scene.rs` sets. The Sun scene never sets it.\n- **Tests that pin the current floor:** `night_is_dark_and_the_camera_adapts` (line 537) asserts `ev100` is within `DARKEST_EV100..=15` and at least 5 stops below noon. `auto_exposure_partly_adapts_and_is_held_in_range` (line 648) asserts `auto_exposure(0.0) == DARKEST_EV100`. The demo's URL dates are in `site/demos/sun/state.js` (`fullmoon`, `newmoon`, `crescent`).\n\n## Key Decisions\n\n- **Lower the floor to about EV −10, not to \"whatever meters\".** A dark-adapted eye gains roughly 6 stops over the full-moon setting. Going further would make a moonless night look like dusk, which is false in the other direction. Confirm the exact number against the captured frames. The aim is that furniture edges are visible and the room still reads clearly darker than the full-moon night.\n- **The vision stage turns on with depth, not by date.** Turn it on when the exposure is below the old −4 floor, or when scene luminance is in the mesopic range. Reuse the stage as it is; do not hand-tune a colour grade.\n- **The readouts stay true.** The lux and EV readouts in `site/demos/sun/readouts.js` show the real values. Nothing fakes extra light.\n\n## Implementation\n\n### 1. Darker exposure floor\n\n**File**: `crates/simbiguity-render-wasm/src/sun_scene.rs`\n\nLower `DARKEST_EV100` to the dark-adapted value. Rewrite its doc to say what the new floor represents. Keep `auto_exposure`'s shape.\n\n### 2. Night-vision stage in the Sun scene\n\n**File**: `crates/simbiguity-render-wasm/src/sun_scene.rs`\n\nSet `post.vision = true` on the scene when the chosen exposure is below −4 EV.\n\n### 3. Tests\n\n**File**: `crates/simbiguity-render-wasm/src/sun_scene.rs`\n\n- Update `auto_exposure_partly_adapts_and_is_held_in_range` to the new floor.\n- Add a test that the moonless and crescent dates expose brighter than the old floor yet at least 2 stops darker than the full moon.\n- Add a test that the vision stage is on for `newmoon` and off at noon.\n- Refresh the Sun demo's realism/scenario captures for the three moon dates.\n\n## Reused existing code\n\n- `perceive`, `mesopic` and `saturation` in `crates/simbiguity-render/src/vision.rs`\n- The `post.vision` handling as used by `night_scene` in `crates/simbiguity-render-wasm/src/night_scene.rs`\n- `NIGHT_GLOW_LUX` and `horizontal_lux` in `crates/simbiguity-sky/src/night.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `moonless_night_exposes_past_the_full_moon_floor` | ≤ -6 | — | target | ev100 at `newmoon`, 3 am London |\n| `moon_nights_keep_their_order` | ≥ 2 | — | required | stops between full-moon and moonless ev100 |\n\n## Scenarios to Demonstrate\n\n- `#date=newmoon&hour=2`: dim grey room, furniture edges visible.\n- `#date=crescent&hour=19`: slightly brighter, still grey.\n- `#date=fullmoon&hour=0`: brighter than both, colour mostly drained.\n- `#date=jun&hour=12`: unchanged daylight.",
+  "description": "Lowered the Sun demo auto-exposure floor to DARKEST_EV100 = -11.5 (tuned from the approximate -10 target against live captures so the moonless floor remains visible ~6 stops below full moon) and enabled the renderer night-vision post stage below NIGHT_VISION_EV100 = -4.0. Also skipped stale pre-baked daytime irradiance probes in sun_room() and fed night.horizontal_lux() to room_sky_ibl so moonless, crescent, full-moon, and polar-night views rely on per-moment sky_ibl without probe whiteout, while keeping all readouts true to real lux values. Scope verdict: delivered all 5 cycle deliverables (plan-1-298a-darker-exposure-floor, plan-2-298a-night-vision-stage-in-the-sun-scene, plan-3-298a-tests, plan-value-298a-moonless-night-exposes-past-the, plan-value-298a-moon-nights-keep-their-order — all decided by agent under the waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 62s, 28132 tokens\n  - `plan-1-298a-darker-exposure-floor`: delivered (crates/simbiguity-render-wasm/src/sun_scene.rs:157)\n  - `plan-2-298a-night-vision-stage-in-the-sun-scene`: delivered (crates/simbiguity-render-wasm/src/sun_scene.rs:443)\n  - `plan-3-298a-tests`: delivered (crates/simbiguity-render-wasm/src/sun_scene.rs:679)\n  - `plan-value-298a-moonless-night-exposes-past-the`: delivered (crates/simbiguity-render-wasm/src/sun_scene.rs:692)\n  - `plan-value-298a-moon-nights-keep-their-order`: delivered (crates/simbiguity-render-wasm/src/sun_scene.rs:714)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/moonless-and-crescent-nights-in-the-sun-demo-show-the-room-as-a-dark-adapted-eye-would.md\t.codeyam/plans/completed/moonless-and-crescent-nights-in-the-sun-demo-show-the-room-as-a-dark-adapted-eye-would.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-evening-crescent-in-the-west.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-full-moon-through-a-south-window.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/sun-moonless-night.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "screenshots": 10,
+    "testCache": 11,
+    "dependencyGraph": 4
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Sun - Evening Crescent in the West",
+      "screenshotPath": "sun-evening-crescent-in-the-west--desktop.png"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window",
+      "screenshotPath": "sun-full-moon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Moonless Night",
+      "screenshotPath": "sun-moonless-night--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 446,
+    "passed": 345,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10495,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 355,
+        "passed": 345
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

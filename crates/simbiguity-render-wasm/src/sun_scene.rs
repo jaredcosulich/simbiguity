@@ -146,10 +146,15 @@ pub struct SunSky {
 /// daylight. (The eye, on its rods, sees it colourless; the camera does not.)
 pub const MOON_COLOR: [f32; 3] = crate::night_scene::MOON;
 
-/// The furthest the camera opens up, EV₁₀₀: about right for a room under a
-/// full moon (the night-vision demo uses −3). Anything darker, a crescent
-/// or a moonless night, shows as the near-black it is.
-pub const DARKEST_EV100: f64 = -4.0;
+/// The exposure below which the renderer's night-vision stage turns on:
+/// around a moonlit room, where the eye shifts from cones to rods (mesopic
+/// into scotopic vision).
+pub const NIGHT_VISION_EV100: f64 = -4.0;
+
+/// The furthest the camera opens up, EV₁₀₀: about six stops past a full-moon
+/// room, matching a dark-adapted eye so crescent and moonless nights read as
+/// dim, grey and soft rather than near-black or falsely bright as dusk.
+pub const DARKEST_EV100: f64 = -11.5;
 
 /// The direction toward a sun at `position`, in room coordinates: +x out
 /// through the window (which faces compass bearing `facing`), y up, and +z
@@ -250,12 +255,21 @@ pub(crate) fn sun_sky_with_ibl(settings: SunSettings, with_ibl: bool) -> Result<
         ^ ((s.hour * 1000.0) as u64)
         ^ 1;
     let night_nits = glow_nits(night.glow_lux);
+    let ibl_night_nits = glow_nits(night.horizontal_lux());
     let ibl_scale = if sky_lux > 1e-3 {
         (ambient / sky_lux).clamp(DAYLIGHT_FACTOR, 0.25)
     } else {
         DAYLIGHT_FACTOR
     };
-    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version, with_ibl);
+    let sky_ibl = room_sky_ibl(
+        &sky,
+        facing,
+        fade,
+        ibl_night_nits,
+        ibl_scale,
+        version,
+        with_ibl,
+    );
     Ok(SunSky {
         position,
         day: days,
@@ -383,7 +397,12 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
         .iter()
         .position(|n| n.material.emissive > 0.0)
         .map(NodeId);
-    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
+    // The room's lighting changes dynamically on every `apply` call (from sunny
+    // noon down to moonless night), so skip baking static daytime probes from
+    // the un-relit sky slab and rely on the per-moment `sky_ibl` instead.
+    let mut look = simbiguity_render::Look::realistic().with_render_scale(0.60);
+    look.flags = look.flags.without_probes();
+    look.apply_to_scene(&mut s);
     (s, sky)
 }
 
@@ -421,6 +440,7 @@ pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky) {
         simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
     );
     scene.ev100 = sky.ev100;
+    scene.post.vision = sky.ev100 < NIGHT_VISION_EV100;
     if let Some(id) = sky_node {
         let m = &mut scene.node_mut(id).material;
         m.color = sky.window_color;
@@ -572,12 +592,14 @@ mod tests {
     }
 
     /// Before any light is applied the room is dark and unlit: no lights,
-    /// one glowing sky slab outside the window (the only emissive node),
-    /// and a fourth wall behind the camera so the window is the only way in.
+    /// no pre-baked daytime probes, one glowing sky slab outside the window
+    /// (the only emissive node), and a fourth wall behind the camera so the
+    /// window is the only way in.
     #[test]
     fn the_unlit_room_has_a_sky_slab_and_no_lights() {
         let (scene, node) = sun_room();
         assert!(scene.lights.is_empty());
+        assert!(scene.probes.is_none());
         let glowing: Vec<usize> = (0..scene.nodes.len())
             .filter(|&i| scene.nodes[i].material.emissive > 0.0)
             .collect();
@@ -642,7 +664,7 @@ mod tests {
 
     /// The sunny room's meter reading (2.5 · 2¹² lux) gives EV 12; dimmer
     /// rooms open up, but never more than 1.5 stops past the meter; any
-    /// darkness beyond a full-moon room stops at the darkest setting, and
+    /// darkness past the dark-adapted limit stops at [`DARKEST_EV100`], and
     /// glare at EV 15.
     #[test]
     fn auto_exposure_partly_adapts_and_is_held_in_range() {
@@ -652,8 +674,88 @@ mod tests {
         assert!((auto_exposure(2.5 * 16.0) - 5.5).abs() < 1e-12);
         // 2.5 · 2⁻⁵ lux meters EV −5: 1.5 stops past it is −3.5.
         assert!((auto_exposure(2.5 / 32.0) + 3.5).abs() < 1e-12);
+        // 2.5 · 2⁻⁸ lux meters EV −8: 1.5 stops past it is −6.5 (no longer
+        // stopped at the old −4 full-moon floor).
+        assert!((auto_exposure(2.5 / 256.0) + 6.5).abs() < 1e-12);
         assert_eq!(auto_exposure(0.0), DARKEST_EV100);
         assert_eq!(auto_exposure(1e9), 15.0);
+    }
+
+    /// On the moonless night of 19 December at 03:00 in London, auto-exposure
+    /// opens well past the old −4 EV full-moon floor (to at least −6 EV) so
+    /// the room renders dimly visible rather than black.
+    #[test]
+    fn moonless_night_exposes_past_the_full_moon_floor() {
+        let moonless = at(0, 5, 3.0, 2);
+        assert!(!moonless.moonlit);
+        assert!(
+            moonless.ev100 <= -6.0,
+            "expected moonless ev100 <= -6.0, got {}",
+            moonless.ev100
+        );
+        assert!((DARKEST_EV100..NIGHT_VISION_EV100).contains(&moonless.ev100));
+    }
+
+    /// Moonless and evening-crescent nights both open past the old −4 EV floor
+    /// while staying at least two stops darker than a full-moon night, keeping
+    /// the visual ordering from full moon down to moonless night.
+    #[test]
+    fn moon_nights_keep_their_order() {
+        let full = at(0, 4, 22.0, 2);
+        let crescent = at(0, 6, 18.0, 3);
+        let moonless = at(0, 5, 3.0, 2);
+        assert!(
+            crescent.ev100 < NIGHT_VISION_EV100,
+            "crescent ev100 {} should expose past {}",
+            crescent.ev100,
+            NIGHT_VISION_EV100
+        );
+        assert!(
+            full.ev100 - moonless.ev100 >= 2.0,
+            "expected >= 2 stops between full ({}) and moonless ({})",
+            full.ev100,
+            moonless.ev100
+        );
+        assert!(
+            full.ev100 - crescent.ev100 >= 2.0,
+            "expected >= 2 stops between full ({}) and crescent ({})",
+            full.ev100,
+            crescent.ev100
+        );
+        assert!(
+            crescent.ev100 >= moonless.ev100,
+            "crescent ({}) should not expose darker than moonless ({})",
+            crescent.ev100,
+            moonless.ev100
+        );
+    }
+
+    /// The renderer's night-vision post stage turns on when the room exposes
+    /// below [`NIGHT_VISION_EV100`] (moonless, crescent, and full-moon nights)
+    /// and switches back off when relit to daytime.
+    #[test]
+    fn night_vision_turns_on_for_dark_nights_and_off_by_day() {
+        let (mut scene, sky_node) = sun_room();
+        let noon = at(0, 1, 12.0, 2);
+        apply(&mut scene, sky_node, &noon);
+        assert!(!scene.post.vision, "daytime noon should not enable vision");
+
+        for (label, sky) in [
+            ("newmoon", at(0, 5, 2.0, 2)),
+            ("crescent", at(0, 6, 18.0, 3)),
+            ("fullmoon", at(0, 4, 22.0, 2)),
+        ] {
+            apply(&mut scene, sky_node, &sky);
+            assert!(
+                scene.post.vision,
+                "{label} (ev100={}) should enable night vision",
+                sky.ev100
+            );
+        }
+
+        // Relighting back to daytime turns night vision off again.
+        apply(&mut scene, sky_node, &noon);
+        assert!(!scene.post.vision, "relighting to noon should clear vision");
     }
 
     /// An even sky of luminance L puts πL lux on the ground, so a glow of

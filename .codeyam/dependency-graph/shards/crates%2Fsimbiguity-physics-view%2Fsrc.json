@@ -2524,7 +2524,7 @@
         "crates/simbiguity-physics-view/src/granular.rs::GranularMaterialKind::id",
         "crates/simbiguity-physics-view/src/granular.rs::granular_catalog_material",
         "crates/simbiguity-physics-view/src/granular.rs::write_ground_field_mesh",
-        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/scene.rs::Instances"
       ],
@@ -3252,6 +3252,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::new",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::paused",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_move",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_up",
@@ -3267,11 +3268,13 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands::tilt",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::wanted",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::world",
+        "crates/simbiguity-physics-view/src/hands.rs::PICK_TOLERANCE_PX",
         "crates/simbiguity-physics-view/src/hands.rs::POINTER_REACH",
         "crates/simbiguity-physics-view/src/hands.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/hands.rs::camera",
         "crates/simbiguity-physics-view/src/hands.rs::commands",
         "crates/simbiguity-physics-view/src/hands.rs::look_turn",
+        "crates/simbiguity-physics-view/src/hands.rs::pick_tolerance_radians",
         "crates/simbiguity-physics-view/src/hands.rs::scene",
         "crates/simbiguity-physics-view/src/hands.rs::world",
         "crates/simbiguity-physics-view/src/hands/room.rs::Meshes",
@@ -3511,8 +3514,22 @@
       "inherentMethod": true,
       "name": "Hands::pick_movable",
       "namedMethods": [
-        "pick"
+        "pick_with_tolerance"
       ]
+    },
+    "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance": {
+      "filePath": "crates/simbiguity-physics-view/src/hands.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/hands.rs::PICK_TOLERANCE_PX",
+        "crates/simbiguity-physics-view/src/hands.rs::camera",
+        "crates/simbiguity-physics-view/src/hands.rs::pick_tolerance_radians"
+      ],
+      "inherentMethod": true,
+      "name": "Hands::pick_tolerance"
     },
     "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down": {
       "filePath": "crates/simbiguity-physics-view/src/hands.rs",
@@ -3525,6 +3542,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Drag::dir",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::drag",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_movable",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::roll",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::still_frames",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::take",
@@ -3533,8 +3551,10 @@
       "inherentMethod": true,
       "name": "Hands::pointer_down",
       "namedMethods": [
+        "length",
         "ok",
         "pick_movable",
+        "pick_tolerance",
         "ray",
         "take"
       ]
@@ -3859,6 +3879,15 @@
         "new"
       ]
     },
+    "crates/simbiguity-physics-view/src/hands.rs::PICK_TOLERANCE_PX": {
+      "filePath": "crates/simbiguity-physics-view/src/hands.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance"
+      ],
+      "imports": [],
+      "name": "PICK_TOLERANCE_PX"
+    },
     "crates/simbiguity-physics-view/src/hands.rs::PIN_AT": {
       "filePath": "crates/simbiguity-physics-view/src/hands.rs",
       "importedBy": [],
@@ -4001,6 +4030,7 @@
         "crates/simbiguity-physics-view/src/hands.rs::Hands",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::encode",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::new",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_down",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::pointer_move",
         "crates/simbiguity-physics-view/src/hands.rs::Hands::reach",
@@ -4050,6 +4080,21 @@
         "from_axis_angle",
         "normalize",
         "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-physics-view/src/hands.rs::pick_tolerance_radians": {
+      "filePath": "crates/simbiguity-physics-view/src/hands.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands.rs::Hands::pick_tolerance"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::tan"
+      ],
+      "name": "pick_tolerance_radians",
+      "namedMethods": [
+        "is_finite",
+        "tan"
       ]
     },
     "crates/simbiguity-physics-view/src/hands.rs::scene": {
@@ -4590,7 +4635,7 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::scene",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::spring_mesh",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::trails",
-        "crates/simbiguity-physics/src/rigid.rs::Shape",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
@@ -8528,7 +8573,7 @@
         "crates/simbiguity-physics/src/error.rs",
         "crates/simbiguity-physics/src/granular.rs",
         "crates/simbiguity-physics/src/ground_field.rs",
-        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rigid/shape.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
@@ -8553,10 +8598,15 @@
       ],
       "declaresModules": [
         "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics-wasm/src/hands.rs",
         "xtask/src/realism_builders_extended.rs"
@@ -8566,10 +8616,12 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
         "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/hands/highlight.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/readouts.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
@@ -8629,7 +8681,7 @@
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/rigid.rs",
-        "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rigid/shape.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/catalog_material.rs",

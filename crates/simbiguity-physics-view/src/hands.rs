@@ -16,6 +16,7 @@
 //! pointer is; picking, holding and every number come from here.
 
 mod controls;
+mod highlight;
 mod readouts;
 mod room;
 
@@ -35,6 +36,9 @@ pub const STEP_HZ: f64 = 60.0;
 /// How far the pointer can reach into the room, metres (the whole room
 /// is in view; the demo hand is not limited to an arm's length).
 const POINTER_REACH: f64 = 20.0;
+
+/// Screen-space picking margin around movable objects, in pixels.
+const PICK_TOLERANCE_PX: f64 = 7.0;
 
 /// The table top's upper surface, metres above the floor.
 pub const TABLE_TOP: f64 = 0.76;
@@ -193,21 +197,32 @@ impl Hands {
     pub fn pointer_down(&mut self, px: f64, py: f64, width: f64, height: f64) -> Option<usize> {
         self.still_frames = 0;
         let ray = self.camera.ray(px, py, width, height);
-        let (index, point, distance) = self.pick_movable(&ray)?;
+        let tolerance = self.pick_tolerance(height);
+        let (index, point, _) = self.pick_movable(&ray, tolerance)?;
         self.roll = 0.0;
         self.take(index, point).ok()?;
         self.drag = Some(Drag {
-            depth: distance,
+            depth: (point - ray.origin).length(),
             dir: ray.dir,
         });
         Some(index)
     }
 
+    /// Angular picking tolerance (radians) corresponding to
+    /// [`PICK_TOLERANCE_PX`] pixels on a viewport `height` pixels tall.
+    fn pick_tolerance(&self, height: f64) -> f64 {
+        pick_tolerance_radians(self.camera.fov_y, height, PICK_TOLERANCE_PX)
+    }
+
     /// The first thing `ray` touches, if it is a body a hand can move:
-    /// its index, the point hit and how far along the ray. A wall, the
-    /// fixed table or empty air gives `None`.
-    fn pick_movable(&self, ray: &Ray) -> Option<(usize, Vec3, f64)> {
-        match self.world.pick(ray.origin, ray.dir, POINTER_REACH)? {
+    /// its index, the point hit and how far along the ray. Movable bodies
+    /// accept a `tolerance` (radians of view angle) around their
+    /// silhouette; a wall, the fixed table or empty air gives `None`.
+    fn pick_movable(&self, ray: &Ray, tolerance: f64) -> Option<(usize, Vec3, f64)> {
+        match self
+            .world
+            .pick_with_tolerance(ray.origin, ray.dir, POINTER_REACH, tolerance)?
+        {
             Pick::Body {
                 index,
                 point,
@@ -336,6 +351,23 @@ impl Hands {
     }
 }
 
+/// Converts a screen-space pixel picking margin into an angular tolerance
+/// (radians of view angle) for a viewport of `height` pixels and vertical
+/// field of view `fov_y`.
+fn pick_tolerance_radians(fov_y: f64, height: f64, tolerance_px: f64) -> f64 {
+    if !fov_y.is_finite()
+        || fov_y <= 0.0
+        || !height.is_finite()
+        || height <= 0.0
+        || !tolerance_px.is_finite()
+        || tolerance_px <= 0.0
+    {
+        return 0.0;
+    }
+    let rad_per_px = 2.0 * simbiguity_math::float::tan(fov_y * 0.5) / height;
+    tolerance_px * rad_per_px
+}
+
 /// How the hand is turned when it is rolled `roll` radians about the line
 /// of sight of `camera` (Q / E on the page): rolling about the way you
 /// look tilts a held box left or right, as turning your wrist would.
@@ -405,11 +437,11 @@ mod tests {
             dir: -Vec3::Y,
         };
         let hit = h
-            .pick_movable(&down(BOOK_AT.x, BOOK_AT.z))
+            .pick_movable(&down(BOOK_AT.x, BOOK_AT.z), 0.0)
             .expect("the book");
         assert_eq!(hit.0, BOOK);
         assert!((hit.1.y - (TABLE_TOP + 0.04)).abs() < 1e-9, "its top face");
-        assert_eq!(h.pick_movable(&down(0.6, 0.35)), None);
+        assert_eq!(h.pick_movable(&down(0.6, 0.35), 0.0), None);
     }
 
     /// Dragging the held book up the screen lifts it, and letting go
@@ -485,5 +517,20 @@ mod tests {
         let cam = h.camera();
         assert!(cam.eye().length() > 0.0);
         assert!(cam.fov_y > 0.0);
+    }
+
+    /// `pick_tolerance_radians` scales inversely with viewport height and
+    /// returns zero for non-positive or non-finite inputs.
+    #[test]
+    fn pick_tolerance_radians_scales_with_viewport_and_guards_invalid_inputs() {
+        let fov = 45f64.to_radians();
+        let a = pick_tolerance_radians(fov, 600.0, 7.0);
+        let b = pick_tolerance_radians(fov, 1200.0, 7.0);
+        assert!(a > 0.0);
+        assert!((a - 2.0 * b).abs() < 1e-12);
+        assert_eq!(pick_tolerance_radians(fov, 0.0, 7.0), 0.0);
+        assert_eq!(pick_tolerance_radians(fov, f64::NAN, 7.0), 0.0);
+        assert_eq!(pick_tolerance_radians(0.0, 600.0, 7.0), 0.0);
+        assert_eq!(pick_tolerance_radians(fov, 600.0, -1.0), 0.0);
     }
 }

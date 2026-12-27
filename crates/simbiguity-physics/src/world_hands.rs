@@ -7,7 +7,7 @@
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
-use crate::hands::{pick, Hand, HandSettings, Pick};
+use crate::hands::{pick, pick_with_tolerance, Hand, HandSettings, Pick};
 use crate::joints::JointKind;
 use crate::world::{PhysicsInput, World};
 
@@ -23,6 +23,25 @@ impl World {
     /// within `max_distance` metres (see [`crate::hands::pick`]).
     pub fn pick(&self, origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick> {
         pick(&self.bodies, &self.statics, origin, dir, max_distance)
+    }
+
+    /// Like [`World::pick`], accepting an angular `tolerance` (radians)
+    /// around movable bodies (see [`crate::hands::pick_with_tolerance`]).
+    pub fn pick_with_tolerance(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max_distance: f64,
+        tolerance: f64,
+    ) -> Option<Pick> {
+        pick_with_tolerance(
+            &self.bodies,
+            &self.statics,
+            origin,
+            dir,
+            max_distance,
+            tolerance,
+        )
     }
 
     /// Hand `hand` takes hold of body `body` at world point `at` now. A
@@ -226,5 +245,19 @@ mod tests {
         assert!(w.hands[0].grip.is_none(), "nothing happens until the step");
         w.step(1.0 / 60.0).expect("stepped");
         assert_eq!(w.hands[0].grip.map(|g| g.body), Some(1));
+    }
+
+    /// `World::pick_with_tolerance` catches a movable body just outside an
+    /// exact look ray when angular tolerance covers the offset.
+    #[test]
+    fn world_pick_with_tolerance_catches_near_miss() {
+        let w = two_boxes();
+        let eye = Vec3::new(0.0, 0.0, 2.0);
+        let miss = Vec3::new(0.115, 0.0, -2.0);
+        assert_eq!(w.pick(eye, miss, 5.0), None);
+        assert!(matches!(
+            w.pick_with_tolerance(eye, miss, 5.0, 0.02),
+            Some(crate::Pick::Body { index: 0, .. })
+        ));
     }
 }

@@ -317,6 +317,7 @@ impl Hands {
                 hand_marker(hand.strain),
             );
         }
+        self.place_rest_highlights();
     }
 }
 

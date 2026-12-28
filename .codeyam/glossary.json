@@ -7363,6 +7363,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Merges setup adapter metadata, per-stage parity outputs, stage timings, and software benchmark skip markers into the suite payload.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "assembleGpuSimResult",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Assembles adapter, config, load, usability, and picture measurements returned by measureFlagshipWalk.",
     "filePath": "scripts/browser-bench/walk.js",
     "name": "assembleWalkMeasurement",
@@ -10431,6 +10441,28 @@
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
   },
   {
+    "description": "Delegates browser-side 128x213x128 GPU smoke timing and divergence benchmarking to smoke3d-check.js.",
+    "filePath": "scripts/gpu-sim-parity/browser-checks.js",
+    "name": "benchSmoke3d128",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Measures hardware 128x213x128 GPU smoke step timing and post-projection divergence in Dawn.",
+    "filePath": "scripts/gpu-sim-parity/smoke3d-check.js",
+    "name": "benchSmoke3d128",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
     "description": "Benchmark scalar versus SIMD 32-cubed 3D fluid advection throughput for site/bench.json",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_advect_32_cubed",
@@ -13436,6 +13468,16 @@
     "description": "Builds WebGPU harness server routes and site/js static-directory mount options for GPU compute simulation parity tests.",
     "filePath": "scripts/gpu-sim-parity/runner.js",
     "name": "buildGpuSimServerOptions",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
+    "description": "Builds the ordered list of per-stage browser evaluations for GPU simulation parity checks and hardware-only benchmarks.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "buildGpuSimStages",
     "tags": [
       "gpu-sim",
       "parity"
@@ -20433,6 +20475,28 @@
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
   },
   {
+    "description": "Verifies closed-box 3D GPU smoke mass conservation over the post-puff hold window.",
+    "filePath": "scripts/gpu-sim-parity/smoke3d-check.js",
+    "name": "checkSmoke3dClosedBox",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Verifies 24x40x24 laminar CPU-GPU smoke parity, post-projection divergence, and 300-step bit-identical replay.",
+    "filePath": "scripts/gpu-sim-parity/smoke3d-check.js",
+    "name": "checkSmoke3dLaminarAndReplay",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
     "description": "Delegates browser-side 3D GPU smoke parity and invariant verification to smoke3d-check.js.",
     "filePath": "scripts/gpu-sim-parity/browser-checks.js",
     "name": "checkSmoke3dParity",
@@ -20453,6 +20517,17 @@
       "fluids"
     ],
     "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
+    "description": "Verifies 64-wide 3D GPU smoke plume centroid rise height against the Rust CPU reference.",
+    "filePath": "scripts/gpu-sim-parity/smoke3d-check.js",
+    "name": "checkSmoke3dPlumeRise",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-browser-checks.test.js"
   },
   {
     "description": "Decodes WASM bridge error bytes and throws SimbiguityError when a bridge status code is negative",
@@ -64674,6 +64749,16 @@
     "testFile": "site/js/engines/fireflies.test.js"
   },
   {
+    "description": "Loads manifest.json and all binary f32 parity fixtures from a fixtures directory into localhost HTTP route entries.",
+    "filePath": "scripts/gpu-sim-parity/runner.js",
+    "name": "loadFixtureRoutes",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Copies a .sbbake byte buffer into WASM linear memory and loads it into a flagship view handle.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "loadFlagshipBake",
@@ -76809,6 +76894,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/demos/indirect/state.test.js"
+  },
+  {
+    "description": "Parses --fixtures, --out, and --no-bench CLI arguments for the standalone GPU simulation parity runner.",
+    "filePath": "scripts/gpu-sim-parity/runner.js",
+    "name": "parseRunnerCliArgs",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Parses and validates the 32-byte header and 16-byte entry table of an .sbtex v1 coarse-to-fine texture bundle.",
@@ -98758,6 +98853,17 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Polls the Chrome DevTools /json/list endpoint until the page target has navigated to the served origin.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "resolvePageWs",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Polls Chrome's local DevTools HTTP endpoint until a page target WebSocket debugger URL becomes available.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "resolvePageWs",
@@ -101505,6 +101611,17 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Runs a multi-evaluation headless Chromium WebGPU session via direct Chrome DevTools Protocol under a configurable Chromium lock.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "runCdpWebGpuSession",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Executes cloud_shadow.frag in WebGL2 for cumulus 4x4 ground shadow grid and uniform overcast checks.",
     "filePath": "scripts/shader-parity/p1-vol-passes.js",
     "name": "runCloudShadowPass",
@@ -101903,6 +102020,17 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Runs a multi-evaluation headless Chromium WebGPU session via Playwright over one shared page under a configurable Chromium lock.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "runPlaywrightWebGpuSession",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Dispatches remaining procedural-only materials to texture-worker.js at 1024px and uploads baked maps into the GPU executor.",
     "filePath": "site/js/texture-assets.js",
     "name": "runProceduralBakeQueue",
@@ -102061,6 +102189,16 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Runs ordered parity stages sequentially with per-stage deadlines, recording timings and naming any expired stage.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "runStagesWithDeadlines",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Advances `world.streamStep` within `budgetMs`, accumulating per-stage times in `stageTimers` and returning `{ sliceMs, done }`. Pure over injected `now`.",
     "filePath": "site/demos/world/stream.js",
     "name": "runStreamSlice",
@@ -102098,6 +102236,17 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
+  },
+  {
+    "description": "Starts an ephemeral localhost static server and runs a multi-stage headless Chromium WebGPU session using Playwright or CDP fallback.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "runWebGpuBrowserSession",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Runs WGSL froxel air inject/integrate parity checks in headless WebGPU against Rust reference outputs.",
@@ -104945,6 +105094,17 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Sends a single Chrome DevTools Protocol JSON-RPC command over WebSocket with a deadline.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "sendCdp",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Sends a single JSON-RPC command over a Chrome DevTools Protocol WebSocket with timeout and page-exception handling.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "sendCdp",
@@ -106029,6 +106189,16 @@
       "ciphers",
       "demo"
     ]
+  },
+  {
+    "description": "Browser-side stage initializer that acquires the WebGPU adapter/device, imports parity modules, and loads the fixture manifest.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "setupGpuSimPageContext",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Central state syncing between UI components, hash state, and physics loop",
@@ -110890,6 +111060,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/line.rs"
+  },
+  {
+    "description": "Computes the effective per-stage deadline in milliseconds capped by the overall suite timeout.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "stageDeadline",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Builds a straight flight of building-regulation stairs with oak treads, risers and per-step colliders.",
@@ -116518,6 +116698,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Browser-side stage cleanup that pops the WebGPU validation error scope and destroys the shared host and device.",
+    "filePath": "scripts/gpu-sim-parity/runner-stages.js",
+    "name": "teardownGpuSimPageContext",
+    "tags": [
+      "gpu-sim",
+      "parity"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Builds formatted GI engine, per-pass timings, quality-ladder rung, frame time, and GPU validation error strings for the Indirect Light side panel.",
@@ -122224,6 +122414,17 @@
     "testFile": "site/js/repeat-visit.test.js"
   },
   {
+    "description": "Waits for a spawned headless Chrome process to emit its DevTools WebSocket port on stderr.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "waitForDevToolsPort",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
     "description": "Watches headless Chrome stderr until DevTools prints its listening WebSocket URL and returns the bound TCP port.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "waitForDevToolsPort",
@@ -122242,6 +122443,17 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Polls the Chrome page via CDP Runtime.evaluate until document.readyState and location.origin match the served origin.",
+    "filePath": "scripts/gpu-sim-parity/webgpu-session.js",
+    "name": "waitForPageOrigin",
+    "tags": [
+      "gpu-sim",
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Polls a headless page over CDP until its own document is on the served origin and parsed.",

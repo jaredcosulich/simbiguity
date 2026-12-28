@@ -1,6 +1,6 @@
 // scripts/gpu-sim-parity/runner.js — Headless Chromium Dawn driver for
-// CPU-vs-GPU agreement verification across all 5 WGSL compute kernels
-// (`ocean_fft`, `shallow_water`, `reaction_diffusion`, `wildfire`, `caustics`).
+// CPU-vs-GPU agreement verification across all 6 WGSL compute kernels
+// (`ocean_fft`, `shallow_water`, `reaction_diffusion`, `wildfire`, `caustics`, `smoke3d`).
 //
 // Invoked either directly by `cargo run -p xtask -- gpu-sim-parity` (passing
 // `--fixtures <dir>` and `--out <result.json>`) or imported by Node integration
@@ -10,7 +10,29 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runInWebGPUBrowser, siteJsStaticDirs } from "../webgpu-prototype/webgpu-harness.js";
+import { siteJsStaticDirs } from "../webgpu-prototype/webgpu-harness.js";
+import { runWebGpuBrowserSession } from "./webgpu-session.js";
+import {
+  DEFAULT_STAGE_TIMEOUTS_MS,
+  DEFAULT_SUITE_TIMEOUT_MS,
+  assembleGpuSimResult,
+  buildGpuSimStages,
+  runStagesWithDeadlines,
+  setupGpuSimPageContext,
+  stageDeadline,
+  teardownGpuSimPageContext,
+} from "./runner-stages.js";
+
+export {
+  DEFAULT_STAGE_TIMEOUTS_MS,
+  DEFAULT_SUITE_TIMEOUT_MS,
+  assembleGpuSimResult,
+  buildGpuSimStages,
+  runStagesWithDeadlines,
+  setupGpuSimPageContext,
+  stageDeadline,
+  teardownGpuSimPageContext,
+};
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -39,16 +61,8 @@ export function buildGpuSimServerOptions(repoRoot, extraRoutes = {}) {
   };
 }
 
-/**
- * Compiles all 5 WGSL compute shaders and runs the full CPU–GPU parity &
- * mass-conservation benchmark suite in headless Chromium Dawn.
- */
-export async function runGpuSimParityInBrowser({
-  repoRoot = REPO_ROOT,
-  fixturesDir,
-  includeBench1024 = true,
-  timeoutMs = 480_000,
-} = {}) {
+/** Loads `manifest.json` and all binary `.f32` fixtures from `fixturesDir` into static route entries. */
+export function loadFixtureRoutes(fixturesDir) {
   const metaPath = path.join(fixturesDir, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(metaPath, "utf8"));
   const fixtureRoutes = {
@@ -63,89 +77,101 @@ export async function runGpuSimParityInBrowser({
       body: fs.readFileSync(path.join(fixturesDir, binName)),
     };
   }
+  return { manifest, fixtureRoutes };
+}
 
+/** Parses CLI arguments for the standalone `runner.js` entry point. */
+export function parseRunnerCliArgs(argv) {
+  let fixturesDir = null;
+  let outPath = null;
+  let includeBench1024 = true;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--fixtures") fixturesDir = argv[++i];
+    else if (argv[i] === "--out") outPath = argv[++i];
+    else if (argv[i] === "--no-bench") includeBench1024 = false;
+  }
+  return { fixturesDir, outPath, includeBench1024 };
+}
+
+/**
+ * Compiles all 6 WGSL compute shaders and runs the full CPU–GPU parity &
+ * mass-conservation benchmark suite in headless Chromium Dawn, evaluating each
+ * stage separately on one shared page and WebGPU device with per-stage deadlines.
+ */
+export async function runGpuSimParityInBrowser({
+  repoRoot = REPO_ROOT,
+  fixturesDir,
+  includeBench1024 = true,
+  timeoutMs = DEFAULT_SUITE_TIMEOUT_MS,
+  stageTimeoutsMs = {},
+  lockMode = "shared",
+} = {}) {
+  const { fixtureRoutes } = loadFixtureRoutes(fixturesDir);
   const { routes, staticDirs } = buildGpuSimServerOptions(repoRoot, fixtureRoutes);
+  const mergedTimeouts = { ...DEFAULT_STAGE_TIMEOUTS_MS, ...stageTimeoutsMs };
+  const evalSlackMs = 5_000;
 
-  return runInWebGPUBrowser(
-    async (cfg) => {
-      if (!navigator.gpu) return { ok: false, error: "navigator.gpu unavailable" };
-      const adapter =
-        (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" })) ||
-        (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
-      if (!adapter) return { ok: false, error: "WebGPU adapter unavailable" };
-      const hasTs = Boolean(adapter.features?.has?.("timestamp-query"));
-      const device = await adapter.requestDevice(
-        hasTs ? { requiredFeatures: ["timestamp-query"] } : undefined,
-      );
+  return runWebGpuBrowserSession(
+    async ({ evaluate }) => {
+      const setupBudget = stageDeadline(mergedTimeouts, "setup", timeoutMs);
+      const { results: setupRes, stageTimingsMs } = await runStagesWithDeadlines([
+        {
+          name: "setup",
+          timeoutMs: setupBudget,
+          run: () => evaluate(setupGpuSimPageContext, undefined, setupBudget + evalSlackMs),
+        },
+      ]);
 
-      const mod = await import("/js/gpu-sim.js");
-      const checks = await import("/parity/browser-checks.js");
-      const host = new mod.GpuSimHost(device, {
-        adapter,
-        adapterInfo: adapter.info ?? null,
-        shaderBaseUrl: `${location.origin}/js/gpu-sim.js`,
+      const init = setupRes.setup;
+      if (!init?.ok) return init;
+
+      const runBenches = Boolean(includeBench1024) && !init.software;
+      const stageList = buildGpuSimStages({
+        evaluate,
+        init,
+        runBenches,
+        mergedTimeouts,
+        timeoutMs,
+        evalSlackMs,
       });
-      const m = await (await fetch("/fixtures/manifest.json")).json();
 
-      device.pushErrorScope("validation");
-      const software = mod.isSoftwareAdapterInfo(adapter.info ?? null);
-      const out = {
-        ok: true,
-        adapterInfo: adapter.info
-          ? {
-              vendor: adapter.info.vendor || "",
-              architecture: adapter.info.architecture || "",
-              device: adapter.info.device || "",
-              description: adapter.info.description || "",
-              isFallbackAdapter: Boolean(adapter.info.isFallbackAdapter),
-            }
-          : null,
-        software,
-        hasTimestampQuery: hasTs,
-        validationErrors: [],
-      };
-
+      let stagedFailed = false;
       try {
-        Object.assign(
-          out,
-          await checks.runAllGpuSimChecks(mod, host, device, m, {
-            includeBench1024: cfg.includeBench1024,
-            software,
-          }),
+        const { results, stageTimingsMs: runTimings } = await runStagesWithDeadlines(stageList);
+        const out = assembleGpuSimResult(
+          init,
+          { ...stageTimingsMs, ...runTimings },
+          results,
+          includeBench1024,
         );
-      } finally {
-        const valErr = await device.popErrorScope();
-        if (valErr) {
-          out.validationErrors.push(valErr.message || String(valErr));
+        const valErrMsg = await evaluate(teardownGpuSimPageContext, undefined, 15_000);
+        if (valErrMsg) {
+          out.validationErrors.push(valErrMsg);
           out.ok = false;
         }
-        host.destroy();
-        device.destroy();
+        return out;
+      } catch (err) {
+        stagedFailed = true;
+        throw err;
+      } finally {
+        if (stagedFailed) {
+          await evaluate(teardownGpuSimPageContext, undefined, 5_000).catch(() => {});
+        }
       }
-      return out;
     },
-    { includeBench1024 },
-    { repoRoot, routes, staticDirs, timeoutMs },
+    { repoRoot, routes, staticDirs, timeoutMs, lockMode },
   );
 }
 
 // CLI entry point invoked by `xtask gpu-sim-parity`:
 //   node scripts/gpu-sim-parity/runner.js --fixtures <dir> [--out <json>] [--no-bench]
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
-  const args = process.argv.slice(2);
-  let fixturesDir = null;
-  let outPath = null;
-  let includeBench1024 = true;
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--fixtures") fixturesDir = args[++i];
-    else if (args[i] === "--out") outPath = args[++i];
-    else if (args[i] === "--no-bench") includeBench1024 = false;
-  }
+  const { fixturesDir, outPath, includeBench1024 } = parseRunnerCliArgs(process.argv.slice(2));
   if (!fixturesDir) {
     console.error("usage: node scripts/gpu-sim-parity/runner.js --fixtures <dir> [--out <json>]");
     process.exit(2);
   }
-  runGpuSimParityInBrowser({ fixturesDir, includeBench1024 })
+  runGpuSimParityInBrowser({ fixturesDir, includeBench1024, lockMode: "exclusive" })
     .then((res) => {
       const payload = JSON.stringify(res, null, 2);
       if (outPath) fs.writeFileSync(outPath, payload, "utf8");

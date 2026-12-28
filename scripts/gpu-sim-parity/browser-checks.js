@@ -2,7 +2,10 @@
 // checks for all six compute simulation engines, loaded as an ES module by
 // `scripts/gpu-sim-parity/runner.js`.
 
-import { checkSmoke3dParity as runSmoke3dParity } from "./smoke3d-check.js";
+import {
+  benchSmoke3d128 as runBenchSmoke3d128,
+  checkSmoke3dParity as runSmoke3dParity,
+} from "./smoke3d-check.js";
 
 /** Computes relative RMS, absolute RMS, and max absolute error between arrays. */
 export function relRms(actual, expected) {
@@ -239,7 +242,15 @@ export async function checkCausticsParity(mod, host, device, ca) {
   }
 }
 
-/** Verifies 3D GPU smoke parity, bit-replay, divergence, conservation, plume rise, and 128-wide timing. */
+/** Measures 128x213x128 GPU smoke step timing and post-projection divergence. */
+export function benchSmoke3d128(mod, host, device, opts = {}) {
+  return runBenchSmoke3d128(mod, host, device, {
+    fetchF32Fixture,
+    ...opts,
+  });
+}
+
+/** Verifies 3D GPU smoke parity, bit-replay, divergence, conservation, plume rise, and optional 128-wide timing. */
 export function checkSmoke3dParity(mod, host, device, s3, opts = {}) {
   return runSmoke3dParity(mod, host, device, s3, {
     fetchF32Fixture,
@@ -248,24 +259,34 @@ export function checkSmoke3dParity(mod, host, device, s3, opts = {}) {
   });
 }
 
-/** Executes all parity suites plus optional 1024^2 ocean and 128-wide smoke benchmarks in Dawn. */
-export async function runAllGpuSimChecks(mod, host, device, manifest, { includeBench1024, software }) {
+/** Executes all parity suites plus hardware-only 1024^2 ocean and 128-wide smoke benchmarks in Dawn. */
+export async function runAllGpuSimChecks(
+  mod,
+  host,
+  device,
+  manifest,
+  { includeBench1024 = true, software = false, benchOcean = benchOcean1024, checkSmoke3d = checkSmoke3dParity } = {},
+) {
+  const runBenches = Boolean(includeBench1024) && !software;
   const out = {};
+  if (includeBench1024 && software) {
+    out.benchSkipped = "software adapter";
+  }
   out.ocean = await checkOceanParity(mod, host, device, manifest.ocean);
-  if (includeBench1024) {
-    out.ocean1024 = await benchOcean1024(mod, host, device, software);
+  if (runBenches) {
+    out.ocean1024 = await benchOcean(mod, host, device, software);
   }
   out.shallowWater = await checkShallowWaterParity(mod, host, device, manifest.shallowWater);
   out.reactionDiffusion = await checkReactionDiffusionParity(mod, host, device, manifest.reactionDiffusion);
   out.wildfire = await checkWildfireParity(mod, host, device, manifest.wildfire);
   out.caustics = await checkCausticsParity(mod, host, device, manifest.caustics);
   if (manifest.smoke3d) {
-    const s3 = await checkSmoke3dParity(mod, host, device, manifest.smoke3d, {
-      includeBench: includeBench1024,
+    const s3 = await checkSmoke3d(mod, host, device, manifest.smoke3d, {
+      includeBench: runBenches,
       software,
     });
     out.smoke3d = s3.smoke3d;
-    if (s3.smoke3d128) out.smoke3d128 = s3.smoke3d128;
+    out.smoke3d128 = s3.smoke3d128 ?? null;
   }
   return out;
 }

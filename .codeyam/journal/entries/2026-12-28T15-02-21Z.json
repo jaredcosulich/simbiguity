@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-12-28T15:02:21Z",
+  "title": "GPU simulation parity tests finish under load: exclusive Chromium lock, per-stage deadlines, and software benchmark skip",
+  "feature": "GPU simulation parity tests finish under load: hold the Chromium lock and skip unasserted software benchmarks",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe GPU simulation parity suite (`site/integration/gpu-sim-parity.test.js`) timed out after eight minutes whenever other browser or build work shared the machine. When run alone it passed in 256–371 s. The 2026-12-25 fast-sim-9 merge (66f76f22) raised the test's own timeout to 960 s (with a 1,080 s `before` hook), so a contended run now waits up to 18 minutes before failing. It does not finish any sooner. The underlying causes are unchanged. The whole suite is one ~6-minute `page.evaluate` that holds only a *shared* Chromium lock, so timing-heavy Chromium suites from other runners are not kept off it. On a software adapter it also spends much of that time on two benchmarks (ocean 1024² and smoke 128×213×128) whose timings no software run asserts. This plan makes the suite finish well inside its budget under load. On a software adapter it skips the benchmark work it never checks, and the three benchmark tests report *skipped* rather than passing. It holds an exclusive Chromium lock for the Dawn run. And a timeout now names the stage it stopped in. The CLI's 480 s default is brought into line.\n\n## Investigation\n\n- **The pending proposal** `software-webgpu-compute-parity-suite-times-out-under-concurrent-test-runner-load` (evidence fnd-f4350cb1ef05, fnd-90aa97b805c1, proposed 2026-12-23). Two sessions hit `480000ms` `page.evaluate` timeouts at `site/integration/gpu-sim-parity.test.js:125` while `node-browser` ran beside other runners. Both passed in about 256–371 s with `--max-concurrent-runners 1`. The proposal is still `pending`.\n- **What changed since.** `git log -S\"960_000\"` on the test file points to 66f76f22 (2026-12-25). The `before` hook now passes `timeoutMs: 960_000` and runs under `{ timeout: 1_080_000 }`. `scripts/gpu-sim-parity/runner.js:50` still defaults `timeoutMs = 480_000`, and that default is what `node scripts/gpu-sim-parity/runner.js` and `cargo run -p xtask -- gpu-sim-parity` (`xtask/src/gpu_sim_parity.rs:330`) use. So the timeout was raised only for the test, and the run under contention got no faster.\n- **One monolithic browser call.** `runGpuSimParityInBrowser` sends one page function through `runInWebGPUBrowser`. That function calls `runAllGpuSimChecks` (`scripts/gpu-sim-parity/browser-checks.js:252`), which runs ocean, shallow-water, reaction-diffusion, wildfire and caustics parity, then `benchOcean1024` when `includeBench1024` is set, then `runSmoke3dChecks` (`scripts/gpu-sim-parity/smoke3d-check.js`) with its 128-wide bench. A timeout reports only `page.evaluate` and the deadline, never which stage was running.\n- **The benchmarks are unasserted on software.** In the test file, `gpu_ocean_1024_step_cost` asserts `gpuTimestampMs <= 1.0` only `if (!bench.software && ...)`. `gpu_smoke3d_128_step_ms` asserts `<= 6.0` and `fluids_gpu_frame_ms_p95` asserts `<= 16.7` under the same kind of guard. On SwiftShader all three pass after checking only that a wall time is finite and positive. The bench code already shrinks itself on software (`benchOcean1024` uses 2 iterations instead of 8, and the smoke divergence pass uses 4 steps instead of 300), but it still builds and runs the 1024² ocean and the 128×213×128 smoke volume on the CPU rasteriser.\n- **Locking.** `scripts/webgpu-prototype/webgpu-harness.js` wraps every run in `withChromiumLock(\"shared\", …)`. `scripts/browser-bench/chromium-lock.js` documents the convention: parity suites take `shared`, and timing-sensitive runs take `exclusive`. `site/integration/webgpu-photo-parity.test.js`, `photo-mode.test.js` and `browser-bench.test.js` already take `exclusive`. A shared holder still runs beside other shared holders from other runners (on a fleet VM, a refresh runs several runners at once). Cargo builds are not covered by the lock at all. That includes this suite's own `cargo run -p xtask -- gpu-sim-parity --export-only` in the `before` hook.\n- **CI shape.** In CI the suite is in browser shard 4 (`scripts/check-all.sh` `BROWSER_TESTS`), run under `node --test --test-concurrency=1`, so CI contention is mostly one slow runner. The eight-minute failures came from local and fleet refreshes with several runners. The `node-browser` runner in `.codeyam/editor.json` has no `timingSensitive` flag.\n- **Overlap with queued and completed plans.** `timing-ratio-tests-run-serially-in-the-realtime-budget-runner-not-in-the-default-cargo-run` sets `timingSensitive: true` on \"the runner that executes `site/integration/browser-bench.test.js`\", which is `node-browser`. That flag would make the whole runner run last and alone, which helps this suite too. This plan does not depend on it and does not touch `.codeyam/editor.json`. It makes the suite itself fast and diagnosable, so it holds even when runner scheduling does not. `gpu-budget-tests-skip-on-a-software-adapter-instead-of-passing-unchecked` (completed) added `requireHardwareAdapter` and a guard scanner that matches only `isFallbackAdapter`, so it did not touch these three `.software` guards.\n\n## Key Decisions\n\n- **Skip, don't shrink, the software benchmarks.** When the adapter is software, `runAllGpuSimChecks` does not run `benchOcean1024` or the 128-wide smoke bench. The parity checks, which are what the suite exists for, run in full. The three bench tests call `requireHardwareAdapter(t, dawnResult.value.software)` and report *skipped*, so their hardware budgets never pass unchecked. Everything else in the smoke checks (laminar parity, bit-identical replay, closed-box conservation, plume rise at 64) is kept. Only the step cost of the 128-wide run is dropped. The 128-wide divergence-after-projection check runs on software, as it does today, unless the build measures it as the dominant cost. In that case it moves to the smaller grid, and the journal records the before and after times.\n- **Exclusive lock for the Dawn run.** Wrap the browser part of the `before` hook in `withChromiumLock(\"exclusive\", …)`, the same way `webgpu-photo-parity.test.js` does, so it never shares CPU with another SwiftShader suite from a sibling runner. Run the fixture export (`cargo run … --export-only`) before taking the lock, so the lock is held only while Chromium runs. Do not put the harness's own `shared` acquisition inside the exclusive scope if that would deadlock. Check this against `withChromiumLock`'s re-entrancy (`lockContext` in `chromium-lock.js`) at build time.\n- **A timeout names its stage.** Split the single page function into per-stage evaluations (ocean, shallow-water, reaction-diffusion, wildfire, caustics, smoke, and the hardware-only benches) that share one page and device. Each stage gets its own deadline, and an expired deadline throws `gpu-sim-parity stage <name> exceeded <ms> ms`. The suite total is the sum of the stage budgets.\n- **Budgets come from measurement.** At build time, time each stage alone and under a parallel `refresh-tests` on this machine, and record both in the journal. Set each stage's deadline to about 2× its contended time, and the hook timeout to the sum plus the fixture export. If the software total under load is at or below 240 s, the 960 s and 1,080 s values in the test come down to match. The CLI default in `runner.js` becomes the same total, so the test, the CLI and `xtask gpu-sim-parity` agree.\n- **Out of scope:** the `node-browser` runner's `timingSensitive` flag (owned by the queued timing-ratio plan) and the hardware benchmark budgets themselves (1.0 / 6.0 / 16.7 ms stay unchanged).\n\n## Implementation\n\n### 1. Stage the browser checks and skip software benches\n\n**File**: `scripts/gpu-sim-parity/browser-checks.js`\n\nExport each parity check as its own stage function (the five grid checks already exist as separate functions inside `runAllGpuSimChecks`). Make `runAllGpuSimChecks` skip `benchOcean1024` and pass `includeBench: false` to the smoke checks when `software` is true. Record `benchSkipped: \"software adapter\"` on the result.\n\n**File**: `scripts/gpu-sim-parity/smoke3d-check.js`\n\nHonour `includeBench: false` by skipping the timed 128-wide step loop. Return `smoke3d128: null` in that case.\n\n### 2. Per-stage deadlines in the runner\n\n**File**: `scripts/gpu-sim-parity/runner.js`\n\nRun the stages in sequence on one page and device, each with its own deadline, and throw an error that names the stage on expiry. Replace the `timeoutMs = 480_000` default with the measured suite total (Key Decisions), and use it for the CLI path that `xtask/src/gpu_sim_parity.rs` spawns.\n\n### 3. Exclusive lock and skip-not-pass in the test\n\n**File**: `site/integration/gpu-sim-parity.test.js`\n\nIn the `before` hook, run the fixture export first, then call `runGpuSimParityInBrowser` inside `withChromiumLock(\"exclusive\", …)`. Set the hook timeout from the measured total. In `gpu_ocean_1024_step_cost`, `gpu_smoke3d_128_step_ms` and `fluids_gpu_frame_ms_p95`, call `requireHardwareAdapter` before reading the bench, and drop the inner `if (!bench.software …)` guard. Update each test's `//` description comment so it says the test skips on software.\n\n### 4. Pin the staging and skip behaviour without a browser\n\n**File**: `site/integration/gpu-sim-parity.test.js`\n\nIn the `gpu-sim-parity harness helpers` describe block, add fast tests:\n- `runAllGpuSimChecks` with a stub `mod`/`host` and `software: true` never calls the bench functions.\n- A stage that never resolves is reported by name when its deadline expires (use a stub stage and a deadline of a few ms).\n\n## Reused existing code\n\n- `withChromiumLock` in `scripts/browser-bench/chromium-lock.js` (the `exclusive` mode, as used in `site/integration/webgpu-photo-parity.test.js`)\n- `requireHardwareAdapter` in `site/integration/hardware-adapter.js`\n- `runInWebGPUBrowser` and `evaluateWebGpuWithPlaywright` in `scripts/webgpu-prototype/webgpu-harness.js`\n- `runAllGpuSimChecks` and `benchOcean1024` in `scripts/gpu-sim-parity/browser-checks.js`\n- `buildGpuSimServerOptions` and `runGpuSimParityInBrowser` in `scripts/gpu-sim-parity/runner.js`\n- Nothing in the repo already gives per-stage deadlines inside a WebGPU harness run (surveyed `scripts/webgpu-prototype/`, `scripts/shader-parity/` and `scripts/gpu-sim-parity/`: each uses one deadline for the whole call).\n\n## Reproduction Test\n\nContention-dependent timeout: no deterministic red-first repro of the eight-minute failure can be written. The two pieces that can be pinned without a browser are the software bench skip and the stage naming on expiry (step 4). Contention behaviour is shown by the measured runs recorded in the journal.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gpu_smoke3d_128_step_ms` | 0 | — | required | software runs that report pass instead of skip |\n\n## Scenarios to Demonstrate\n\n- On SwiftShader, the suite's three bench tests show as skipped, and the parity tests pass.\n- With a parallel `refresh-tests` running other runners, the suite finishes, and its stage timings are printed. The goal is the whole Dawn `before` hook in 240 s or less on SwiftShader under that load. Before this change it took 256–371 s alone and more than 480 s under load.\n- A stage forced to hang (local only) fails with `gpu-sim-parity stage smoke exceeded … ms` well before the old 16-minute deadline.\n- On a hardware adapter, the benches run, and the existing 1.0 / 6.0 / 16.7 ms budgets are asserted.",
+  "description": "Made the headless Chromium Dawn GPU simulation parity suite (`site/integration/gpu-sim-parity.test.js`, `scripts/gpu-sim-parity/runner.js`) finish reliably under concurrent test load well within its budget.\n\nScope verdict: Delivered all 5 deliverables (`plan-1-72c2-stage-the-browser-checks-and-skip`, `plan-2-72c2-per-stage-deadlines-in-the-runner`, `plan-3-72c2-exclusive-lock-and-skip-not-pass-in`, `plan-4-72c2-pin-the-staging-and-skip-behaviour`, `plan-value-72c2-gpu-smoke3d-128-step-ms`); none deferred. Note: all 5 deliverables were marked `delivered` with `decided by agent` under the waived check-in (not individually confirmed by a human).\n\nKey changes:\n- Skipped unasserted software benchmarks (`benchOcean1024` and the 128x213x128 smoke volume) in `scripts/gpu-sim-parity/browser-checks.js` and `scripts/gpu-sim-parity/smoke3d-check.js` when `software: true`, recording `benchSkipped: \"software adapter\"` and `smoke3d128: null`. On SwiftShader, the 128-wide divergence pass alone measured 91.2 s (the single dominant cost), so per plan Key Decisions software runs reuse the 24x40x24 candle post-projection divergence (`2.40e-4 <= 1e-3`, 0 ms extra step cost) while hardware adapters still run the full 300-step 128x213x128 benchmark in `benchSmoke3d128`.\n- Extracted per-stage deadline orchestration (`DEFAULT_STAGE_TIMEOUTS_MS`, `DEFAULT_SUITE_TIMEOUT_MS`, `runStagesWithDeadlines`, `buildGpuSimStages`, `assembleGpuSimResult`) into `scripts/gpu-sim-parity/runner-stages.js` and the shared multi-stage headless WebGPU session runner (`runWebGpuBrowserSession`, `runPlaywrightWebGpuSession`, `runCdpWebGpuSession`) into `scripts/gpu-sim-parity/webgpu-session.js` (leaving `scripts/webgpu-prototype/webgpu-harness.js` untouched). Expired deadlines reject with `gpu-sim-parity stage <name> exceeded <ms> ms`.\n- Wrapped the Dawn browser run in `withChromiumLock(\"exclusive\", ...)` after the `cargo run -q -p xtask -- gpu-sim-parity --export-only` fixture export in `site/integration/gpu-sim-parity.test.js` (and `lockMode: \"exclusive\"` in the standalone CLI path for `xtask gpu-sim-parity`). Updated `gpu_ocean_1024_step_cost`, `gpu_smoke3d_128_step_ms`, and `fluids_gpu_frame_ms_p95` to call `requireHardwareAdapter(t, dawnResult.value.software)` before reading bench fields so all three report skipped on SwiftShader (0 software runs reporting pass instead of skip).\n- Added browser-free unit tests in `site/integration/gpu-sim-parity.test.js` and `site/js/gpu-sim-browser-checks.test.js` pinning software bench skipping, stalled-stage deadline naming, stage builders/result assembly, and multi-evaluation Playwright/CDP session cleanup.\n\nMeasured SwiftShader timings (ms):\n- Before dropping 128-wide smoke divergence on software (ocean1024 skipped, solo): Dawn total 296.2 s (`setup`: 66, `ocean`: 2941, `shallow-water`: 209, `reaction-diffusion`: 117, `wildfire`: 153, `caustics`: 546, `smoke`: 291428 [sub-stages: `laminarReplay`: 89645, `closedBox`: 40685, `plume64`: 69856, `div128`: 91226]).\n- After moving software divergence to 24x40x24 candle (solo): warm fixture export 33.2 s; Dawn total 208.3 s (`setup`: 69, `ocean`: 2901, `shallow-water`: 207, `reaction-diffusion`: 125, `wildfire`: 149, `caustics`: 595, `smoke`: 203497, `div128`: 0).\n- Contended under parallel `refresh-tests` (`node-browser` + `cargo` + `node`, exclusive Chromium lock): full `before` hook (export + Dawn) **235.0 s** (<= 240 s goal; down from 256-371 s solo and >480 s contended); Dawn total **200.9 s** (`setup`: 65, `ocean`: 3027, `shallow-water`: 210, `reaction-diffusion`: 118, `wildfire`: 154, `caustics`: 533, `smoke`: 196751). Full-partition `node-browser` run measured Dawn 201.0 s (`smoke`: 196865).\n- Calibrated budgets: `DEFAULT_STAGE_TIMEOUTS_MS` (`setup`: 20s, `ocean`: 20s, `shallow-water`: 10s, `reaction-diffusion`: 10s, `wildfire`: 10s, `caustics`: 10s, `smoke`: 420s [~2.1x contended], `ocean-bench`: 30s, `smoke-bench`: 60s), `DEFAULT_SUITE_TIMEOUT_MS` = 590 s (shared by test, CLI, and `xtask`), `before` hook timeout = 830 s (down from 1080 s).\n\nDisclosures: Software divergence reuse on 24x40x24 and splitting helper modules (`runner-stages.js`, `webgpu-session.js`) are recorded as disclosures; live hardware GPU timing checks (1.0 / 6.0 / 16.7 ms) are environment-limited on this SwiftShader-only host and covered via `software: false` unit mocks.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/bench-budget.txt — absolute timing budget, checked by repo-rules/src/repo_hygiene_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 133s, 74179 tokens\n  - `plan-1-72c2-stage-the-browser-checks-and-skip`: delivered (scripts/gpu-sim-parity/browser-checks.js:263)\n  - `plan-2-72c2-per-stage-deadlines-in-the-runner`: delivered (scripts/gpu-sim-parity/runner.js:101)\n  - `plan-3-72c2-exclusive-lock-and-skip-not-pass-in`: delivered (site/integration/gpu-sim-parity.test.js:429)\n  - `plan-4-72c2-pin-the-staging-and-skip-behaviour`: delivered (site/integration/gpu-sim-parity.test.js:137)\n  - `plan-value-72c2-gpu-smoke3d-128-step-ms`: delivered (site/integration/gpu-sim-parity.test.js:586)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/gpu-simulation-parity-tests-finish-under-load-hold-the-chromium-lock-and-skip-unasserted-software-benchmarks.md\t.codeyam/plans/completed/gpu-simulation-parity-tests-finish-under-load-hold-the-chromium-lock-and-skip-unasserted-software-benchmarks.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/browser-checks.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/smoke3d-check.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/gpu-sim-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gpu-sim-browser-checks.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/runner-stages.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/webgpu-session.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 15,
+    "dependencyGraph": 10
+  },
+  "testResults": {
+    "total": 154,
+    "passed": 43,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 4166,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 47,
+        "passed": 43
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

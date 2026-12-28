@@ -3,15 +3,22 @@ import { describe, it } from "node:test";
 
 import {
   benchOcean1024,
+  benchSmoke3d128,
   checkCausticsParity,
   checkOceanParity,
   checkReactionDiffusionParity,
   checkShallowWaterParity,
+  checkSmoke3dParity,
   checkWildfireParity,
   fetchF32Fixture,
   relRms,
   runAllGpuSimChecks,
 } from "../../scripts/gpu-sim-parity/browser-checks.js";
+import {
+  checkSmoke3dClosedBox,
+  checkSmoke3dLaminarAndReplay,
+  checkSmoke3dPlumeRise,
+} from "../../scripts/gpu-sim-parity/smoke3d-check.js";
 
 function withMockFixtures(fixtureMap, fn) {
   const origFetch = globalThis.fetch;
@@ -187,15 +194,130 @@ describe("gpu-sim-parity browser-checks", () => {
         software: true,
       });
       assert.equal(allNoBench.ocean1024, undefined);
+      assert.equal(allNoBench.benchSkipped, undefined);
       assert.equal(allNoBench.wildfire.gpuBurned, 2);
 
-      const allWithBench = await runAllGpuSimChecks(mod, host, device, manifest, {
+      const allSoftSkipped = await runAllGpuSimChecks(mod, host, device, manifest, {
         includeBench1024: true,
         software: true,
       });
-      assert.equal(allWithBench.ocean1024.resolution, 1024);
-      assert.ok(allWithBench.ocean.relRms < 1e-3);
-      assert.ok(allWithBench.shallowWater.relativeMassChange < 1e-4);
+      assert.equal(allSoftSkipped.ocean1024, undefined);
+      assert.equal(allSoftSkipped.benchSkipped, "software adapter");
+      assert.ok(allSoftSkipped.ocean.relRms < 1e-3);
+      assert.ok(allSoftSkipped.shallowWater.relativeMassChange < 1e-4);
+
+      const allHardwareBench = await runAllGpuSimChecks(mod, host, device, manifest, {
+        includeBench1024: true,
+        software: false,
+      });
+      assert.equal(allHardwareBench.ocean1024.resolution, 1024);
+      assert.equal(allHardwareBench.ocean1024.software, false);
+      assert.equal(allHardwareBench.benchSkipped, undefined);
+    });
+  });
+
+  // Verifies smoke3d sub-checks and benchSmoke3d128 skip the 128-wide volume on software runs and run it on hardware.
+  it("runs smoke3d parity sub-checks and skips 128-wide benchmark when includeBench is false", async () => {
+    const makeSmokeMock = () => {
+      const state = { createdParams: [], destroyed: [], stepped: [] };
+      const device = { queue: { async onSubmittedWorkDone() {} } };
+      const host = {};
+      const mod = {
+        GpuSmoke3dSim: {
+          async create(_host, { params }) {
+            const tag = params[0];
+            state.createdParams.push(tag);
+            let statsCalls = 0;
+            return {
+              nx: tag === 128 ? 128 : 24,
+              ny: tag === 128 ? 213 : 40,
+              nz: tag === 128 ? 128 : 24,
+              step(n, opts) {
+                state.stepped.push({ tag, n, opts });
+              },
+              resetFields() {},
+              async readSmoke() {
+                return new Float32Array([1.0, 2.0, 3.0, 4.0]);
+              },
+              async readStats() {
+                statsCalls += 1;
+                if (tag === 128) return { divergence: 4.5e-4, smoke: 10, centroidY: 0.5 };
+                if (tag === 64) return { divergence: 2.0e-3, smoke: 10, centroidY: 0.51 };
+                if (tag === 2) return { divergence: 0, smoke: statsCalls === 1 ? 10.0 : 9.999, centroidY: 0.5 };
+                return { divergence: 2.4e-4, smoke: 10, centroidY: 0.5 };
+              },
+              lastGpuStepMs() {
+                return 3.2;
+              },
+              destroy() {
+                state.destroyed.push(tag);
+              },
+            };
+          },
+        },
+      };
+      return { mod, host, device, state };
+    };
+    const mock = makeSmokeMock();
+    const { mod, host, device } = mock;
+    const smokeFixtures = {
+      "smoke3d_candle24_params.f32": new Float32Array([24]),
+      "smoke3d_candle24_cpu_smoke.f32": new Float32Array([1.0, 2.0, 3.0, 4.0]),
+      "smoke3d_closed_params.f32": new Float32Array([2]),
+      "smoke3d_candle64_params.f32": new Float32Array([64]),
+      "smoke3d_candle128_params.f32": new Float32Array([128]),
+    };
+    const s3 = {
+      laminarSteps: 15,
+      replaySteps: 300,
+      closedPuffSteps: 30,
+      closedHoldSteps: 300,
+      plumeSteps: 60,
+      cpu64CentroidY: 0.5,
+    };
+
+    await withMockFixtures(smokeFixtures, async () => {
+      const lam = await checkSmoke3dLaminarAndReplay(mod, host, device, s3, {
+        fetchF32Fixture,
+        relRms,
+      });
+      assert.equal(lam.laminar.relRms, 0);
+      assert.equal(lam.replayDiffBytes, 0);
+      assert.equal(lam.candle24Divergence, 2.4e-4);
+
+      const closed = await checkSmoke3dClosedBox(mod, host, device, s3, { fetchF32Fixture });
+      assert.equal(closed.closedInitSmoke, 10.0);
+      assert.ok(closed.closedBoxRelDrift < 1e-3);
+
+      const plume = await checkSmoke3dPlumeRise(mod, host, device, s3, { fetchF32Fixture });
+      assert.ok(Math.abs(plume.plumeRiseRelErr - 0.02) < 1e-6);
+
+      mock.state.createdParams.length = 0;
+      mock.state.destroyed.length = 0;
+      const skipped = await checkSmoke3dParity(mod, host, device, s3, {
+        includeBench: false,
+        software: true,
+      });
+      assert.equal(skipped.smoke3d128, null);
+      assert.equal(skipped.smoke3d.maxDivergence, 2.4e-4);
+      assert.ok(!mock.state.createdParams.includes(128), "128-wide sim must not be allocated when includeBench is false");
+      assert.deepEqual(mock.state.destroyed, [24, 2, 64]);
+
+      mock.state.createdParams.length = 0;
+      mock.state.stepped.length = 0;
+      const hw = await checkSmoke3dParity(mod, host, device, s3, {
+        includeBench: true,
+        software: false,
+      });
+      assert.deepEqual(hw.smoke3d128.dims, [128, 213, 128]);
+      assert.equal(hw.smoke3d128.steps, 300);
+      assert.equal(hw.smoke3d128.gpuTimestampMs, 3.2);
+      assert.equal(hw.smoke3d.maxDivergence, 4.5e-4);
+      assert.ok(mock.state.createdParams.includes(128));
+
+      const softBench = await benchSmoke3d128(mod, host, device, { software: true });
+      assert.equal(softBench.smoke3d128.steps, 4);
+      assert.equal(softBench.smoke3d128.software, true);
     });
   });
 });

@@ -9,6 +9,7 @@ export const EXPORTS = Object.freeze([
   "circuits_add_bulb",
   "circuits_add_capacitor",
   "circuits_add_cell",
+  "circuits_add_cell_at",
   "circuits_add_diode",
   "circuits_add_inductor",
   "circuits_add_led",

@@ -6,13 +6,17 @@
     <style>
         body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; }
         .controls { display: grid; grid-template-columns: 100px 1fr; gap: 10px; align-items: center; margin-bottom: 20px; }
-        #plot-container { position: relative; width: 100%; height: 300px; background: #eee; }
+        #plot-container { position: relative; width: 100%; height: 300px; background: #eee; margin-top: 24px; }
         .readouts span { font-weight: bold; margin-right: 20px; }
+        #torch-readouts table, #recharge-readouts table { border-collapse: collapse; margin-bottom: 16px; }
+        #recharge-readouts { margin-bottom: 56px; }
+        #torch-readouts th, #torch-readouts td, #recharge-readouts th, #recharge-readouts td { text-align: left; padding: 4px 16px 4px 0; white-space: nowrap; }
+        #torch-readouts td:last-child, #recharge-readouts td:last-child { white-space: normal; }
     </style>
   <!-- simbiguity:preload:begin -->
   <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_circuits_wasm.wasm"],"executor":"webgl2","shaders":["mesh.vert","unlit.frag","lit.frag","glow.frag","instanced.vert","instanced.frag","pbr.frag","fullscreen.vert","bloom_down.frag","bloom_up.frag","composite.frag","depth.frag","taa.frag","air.frag","air_apply.frag","motes.frag","volume.frag","gtao.frag","ssr.frag","transmission.frag","sss.frag","clouds.frag","cloud_apply.frag","cloud_shadow.frag","terrain.vert","instanced_xform.vert","impostor.vert","impostor.frag","grass.vert","grass.frag","ocean.vert","water.frag","dof.frag","motion_blur.frag","velocity.frag","instanced_depth.vert","mesh_skinned.vert","glare.frag","air_inject.frag","air_integrate.frag"]}</script>
   <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
-  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/boot.js><link rel=modulepreload href=../../js/engines/circuits.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=../../js/plot-labels.js><link rel=modulepreload href=../../js/webgl2-executor.js><link rel=modulepreload href=state.js><link rel=modulepreload href=torch-preset.js><link rel=modulepreload href=torch.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/circuits.exports.js><link rel=modulepreload href=../../js/gl-bindings.js><link rel=modulepreload href=../../js/gl-ops.js><link rel=modulepreload href=../../js/gl-setup.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity.js><link rel=modulepreload href=../../js/webgl2-dispatch.js><link rel=modulepreload href=../../js/webgl2-executor-methods.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/gl-pace.js><link rel=modulepreload href=../../js/gl-readback.js><link rel=modulepreload href=../../js/gl-streamed-texture.js><link rel=modulepreload href=../../js/gl-uniform-cache.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/webgl2-programs.js><link rel=modulepreload href=../../js/webgl2-word-dispatch.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js>
+  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/boot.js><link rel=modulepreload href=../../js/engines/circuits.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=../../js/plot-labels.js><link rel=modulepreload href=../../js/webgl2-executor.js><link rel=modulepreload href=recharge-preset.js><link rel=modulepreload href=state.js><link rel=modulepreload href=torch-preset.js><link rel=modulepreload href=torch.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/circuits.exports.js><link rel=modulepreload href=../../js/gl-bindings.js><link rel=modulepreload href=../../js/gl-ops.js><link rel=modulepreload href=../../js/gl-setup.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity.js><link rel=modulepreload href=../../js/webgl2-dispatch.js><link rel=modulepreload href=../../js/webgl2-executor-methods.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/gl-pace.js><link rel=modulepreload href=../../js/gl-readback.js><link rel=modulepreload href=../../js/gl-streamed-texture.js><link rel=modulepreload href=../../js/gl-uniform-cache.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/webgl2-programs.js><link rel=modulepreload href=../../js/webgl2-word-dispatch.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js>
   <!-- simbiguity:preload:end -->
 </head>
 <body>
@@ -23,6 +27,7 @@
             <option value="rc">RC Charging</option>
             <option value="lc">LC Ringing</option>
             <option value="torch">Torch running down</option>
+            <option value="recharge">Recharging from a bench supply</option>
         </select>
         <label>Speed:</label>
         <span><input type="range" id="speed" min="1" max="120" value="30"> <span id="speed-label">30</span> simulated min / s</span>
@@ -51,6 +56,20 @@
             <tbody>
                 <tr><th id="torch-label-0"></th><td id="torch-soc-0"></td><td id="torch-v-0"></td><td id="torch-glow-0"></td><td id="torch-status-0"></td></tr>
                 <tr><th id="torch-label-1"></th><td id="torch-soc-1"></td><td id="torch-v-1"></td><td id="torch-glow-1"></td><td id="torch-status-1"></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="recharge-readouts" hidden>
+        <p>A flat NiMH AA and a flat alkaline AA, each started at 10% charge across a 1.6 V
+        bench supply through a 1 &Omega; charging resistor. The NiMH cell accepts charge as its
+        terminal voltage rises toward 1.4 V; the alkaline cell refuses charge and stays flat.
+        Plot: terminal voltage (NiMH, then alkaline).</p>
+        <p>Simulated time: <strong id="recharge-clock">0:00</strong></p>
+        <table>
+            <thead><tr><th></th><th>Charge</th><th>Terminal V</th><th>Charging current</th><th></th></tr></thead>
+            <tbody>
+                <tr><th id="recharge-label-0"></th><td id="recharge-soc-0"></td><td id="recharge-v-0"></td><td id="recharge-i-0"></td><td id="recharge-status-0"></td></tr>
+                <tr><th id="recharge-label-1"></th><td id="recharge-soc-1"></td><td id="recharge-v-1"></td><td id="recharge-i-1"></td><td id="recharge-status-1"></td></tr>
             </tbody>
         </table>
     </div>

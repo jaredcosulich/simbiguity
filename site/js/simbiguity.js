@@ -129,6 +129,11 @@ class Circuit {
     return this.check(this.w.circuits_add_cell(this.handle, plus, minus, chemistry, capacityAh));
   }
 
+  /** A battery that runs down starting at state of charge `soc` (`0..=1`), `+` at `plus`. */
+  cellAt(plus, minus, chemistry, capacityAh, soc) {
+    return this.check(this.w.circuits_add_cell_at(this.handle, plus, minus, chemistry, capacityAh, soc));
+  }
+
   /** A battery's state of charge, 0..1 (1 = full). */
   stateOfCharge(id) { return this.w.circuits_state_of_charge(this.handle, id); }
 

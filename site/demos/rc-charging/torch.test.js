@@ -5,17 +5,18 @@ import {
     formatClock, formatPercent, torchStatus,
 } from "./torch.js";
 
-// Only the torch preset runs sped up; RC and LC advance in real time, one
-// tick per tick, as they did before the torch existed.
-test("presetStepSeconds speeds up only the torch", () => {
+// Only the cell presets (torch and recharge) run sped up; RC and LC advance in
+// real time, one tick per tick.
+test("presetStepSeconds speeds up torch and recharge only", () => {
     assert.ok(Math.abs(presetStepSeconds("torch", 30, 0.016) - 28.8) < 1e-12);
+    assert.ok(Math.abs(presetStepSeconds("recharge", 30, 0.016) - 28.8) < 1e-12);
     assert.strictEqual(presetStepSeconds("rc", 30, 0.016), 0.016);
     assert.strictEqual(presetStepSeconds("lc", 120, 0.016), 0.016);
 });
 
-// The torch plots a 1.5 V cell on a 0–2 V axis; RC and LC keep the
-// 0–12 V axis their 10 V battery needs.
+// Recharge zooms onto 0.9-1.5 V, torch plots 0-2 V, and RC/LC keep 0-12 V.
 test("presetPlotRange fits each preset's voltages", () => {
+    assert.deepStrictEqual(presetPlotRange("recharge"), [0.9, 1.5]);
     assert.deepStrictEqual(presetPlotRange("torch"), [0, 2]);
     assert.deepStrictEqual(presetPlotRange("rc"), [0, 12]);
     assert.deepStrictEqual(presetPlotRange("lc"), [0, 12]);

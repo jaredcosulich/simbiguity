@@ -3,10 +3,12 @@
 // passed in so these run under node tests with a stand-in.
 import { TORCH_CELLS, formatClock, formatPercent, torchStatus } from "./torch.js";
 
-/** Shows the torch table for the torch preset and the RC readouts for the others. */
+/** Shows only the readout block matching the active preset. */
 export function showPresetReadouts(doc, preset) {
-  doc.getElementById("rc-readouts").hidden = preset === "torch";
+  doc.getElementById("rc-readouts").hidden = preset === "torch" || preset === "recharge";
   doc.getElementById("torch-readouts").hidden = preset !== "torch";
+  const recharge = doc.getElementById("recharge-readouts");
+  if (recharge) recharge.hidden = preset !== "recharge";
 }
 
 /** Builds one torch (a cell lighting a 1.5 V, 0.75 W bulb) per entry of TORCH_CELLS; returns `[{ cell, bulb }]`. */

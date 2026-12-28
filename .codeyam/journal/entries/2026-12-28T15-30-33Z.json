@@ -1,0 +1,239 @@
+{
+  "timestamp": "2026-12-28T15:30:33Z",
+  "title": "Recharge a flat NiMH cell from a bench supply and watch an alkaline cell refuse",
+  "feature": "Recharge a flat NiMH cell from a bench supply and watch an alkaline cell refuse",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe RC-charging page's \"Torch running down\" preset shows an alkaline and a NiMH cell draining through the same bulb. The other half of the story, why you can recharge one and must never try with the other, has been in the engine since the batteries plan but was never put on a page: that plan's scenario \"Recharging a NiMH cell from a supply\" was left unbuilt (\"recharging is proved by `nimh_cell_recharges_and_alkaline_refuses` only\"). This plan adds a **Recharging from a bench supply** preset. A flat NiMH AA and a flat alkaline AA each sit across a 1.6 V supply through a 1 Ω charging resistor. You watch the NiMH cell's charge climb and its terminal voltage rise toward 1.4 V, while the alkaline cell's charge stays where it is and the page shows the engine's own warning that it is not rechargeable.\n\n## Investigation\n\n- Engine: `Charge::count` in `crates/simbiguity-circuits/src/chemistry.rs:262` raises a NiMH cell's state of charge for negative (charging) current, caps it at 1, and returns `ChargeFlow::Refused` for alkaline. `nimh_cell_recharges_and_alkaline_refuses` (line 369) proves it. The solver reports a refused charge as `CircuitIssue::ChargeRefused` (`crates/simbiguity-circuits/src/diagnostics.rs:74`; built in `crates/simbiguity-circuits/src/mna.rs` around line 1338).\n- Bridge: `circuits_add_cell` (`crates/simbiguity-circuits-wasm/src/lib.rs:98`) always builds a **full** cell (`Component::cell(chem, capacity_ah, 1.0)`). There is no way to start a cell flat from the browser. `Component::cell(chemistry, capacity_ah, soc)` (`crates/simbiguity-circuits/src/component.rs:222`) already takes a state of charge. `ChargeRefused` maps to issue kind 11 (`crates/simbiguity-circuits-wasm/src/issues.rs:24`), named `\"charge-refused\"` in `site/js/simbiguity.js:27`. `stateOfCharge(id)` is on the JS `Circuit` (`site/js/simbiguity.js:133`).\n- Page: `site/demos/rc-charging/state.js` `PRESETS = [\"torch\", \"lc\"]`, with `stateFromHash` / `hashFromState`. `site/demos/rc-charging/demo.js` `setupPreset` builds each preset; the torch preset's wiring is in `site/demos/rc-charging/torch-preset.js` (`buildTorches`, `updateTorches`) and its pure helpers in `site/demos/rc-charging/torch.js` (`TORCH_CELLS`, `torchStatus`, `formatPercent`, `presetStepSeconds`, `presetPlotRange`). Each has a `.test.js`.\n\n## Key Decisions\n\n- **Add one export that places a cell at a given charge.** `circuits_add_cell_at(h, plus, minus, chemistry, capacity_ah, soc)`, with `soc` checked to `0..=1`. Keep `circuits_add_cell` as is (it stays the full-cell shorthand). Adding an export keeps the circuits ABI at its current version; regenerate `api/browser-abi/circuits.txt` and `site/js/engines/circuits.exports.js` with the xtask commands. Add `cellAt(plus, minus, chemistry, capacityAh, soc)` on the JS `Circuit`.\n- **Use a supply and a resistor, not an ideal charger.** An ideal 1.6 V `battery` in series with a 1 Ω `resistor` across each cell gives a real charging current that falls as the cell's voltage rises. That is how a simple trickle charger behaves and needs no new engine part.\n- **Start both cells at 10 % charge**, so the NiMH climb is visible within a minute of page time at the preset's speed, and the alkaline cell is clearly \"flat\" too.\n- **Show the refusal as the engine words it.** The alkaline row's status is the `charge-refused` issue's message, the same way `torchStatus` shows `battery-drained`. Do not write a second message in JS.\n- **Reuse the torch table.** The same two-row readout (charge, terminal voltage, status) with a \"charging current\" column instead of brightness. Put the recharge wiring in its own `recharge-preset.js` so `torch-preset.js` does not grow two jobs.\n\n## Implementation\n\n### 1. A cell at any charge\n\n**File**: `crates/simbiguity-circuits-wasm/src/lib.rs`\n\nAdd `circuits_add_cell_at`, refusing a `soc` outside `0..=1` or non-finite with a readable error. Tests: a cell placed at 0.1 reads `circuits_state_of_charge` 0.1; `soc = 1.5` and `NaN` are refused.\n\n**File**: `site/js/simbiguity.js`\n\nAdd `cellAt(…)` beside `cell(…)`.\n\n### 2. The preset\n\n**New file**: `site/demos/rc-charging/recharge-preset.js`\n\n`buildRecharge(c, doc)` places the two flat cells, supplies and resistors; `updateRecharge(c, parts, issues, doc)` writes charge, voltage, current and status, and plots the NiMH voltage on line 1 and the alkaline voltage on line 2.\n\n**New file**: `site/demos/rc-charging/recharge-preset.test.js`\n\nWith a fake `Circuit`: the alkaline row shows the `charge-refused` message, the NiMH row shows no warning, current is shown in mA.\n\n**File**: `site/demos/rc-charging/state.js`\n\nAdd `\"recharge\"` to `PRESETS` and to `hashFromState`.\n\n**File**: `site/demos/rc-charging/torch.js`\n\nGive `presetStepSeconds` and `presetPlotRange` a `recharge` case (minutes per second like the torch; voltage range 0.9–1.5 V).\n\n**File**: `site/demos/rc-charging/demo.js`\n**File**: `site/demos/rc-charging/index.html`\n\nA `<option value=\"recharge\">Recharging from a bench supply</option>`, a readout block, and the `setupPreset` branch.\n\n### 3. Records\n\nAdd a `changelog.d/` fragment naming the new export and the preset.\n\n## Reused existing code\n\n- `Component::cell` in `crates/simbiguity-circuits/src/component.rs`\n- `chemistry_from_code` in `crates/simbiguity-circuits-wasm/src/lib.rs`\n- `torchStatus`, `formatPercent`, `formatClock` in `site/demos/rc-charging/torch.js`\n- `buildTorches` / `updateTorches` in `site/demos/rc-charging/torch-preset.js` as the shape for the new preset\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `nimh_on_supply_charges` | > 0.1 | — | required | NiMH soc after 1 h simulated, started at 0.1 |\n| `alkaline_on_supply_holds_charge` | 0.1 | 1e-9 | required | alkaline soc after 1 h simulated |\n| `alkaline_on_supply_reports_refused` | 1 | — | required | one `ChargeRefused` issue on the alkaline cell |\n| `nimh_charging_current_falls` | < 1 | — | target | current at 1 h ÷ current at start |\n\n## Scenarios to Demonstrate\n\n- `#recharge` at page open: both cells at 10 %, the NiMH charging, the alkaline flagged as not rechargeable.\n- The same preset after an hour of simulated time: NiMH well above 10 %, its voltage risen; alkaline unchanged at 10 %.\n- Switching back to the torch preset: the torch table returns unchanged.",
+  "description": "Added circuits_add_cell_at to the circuits WASM bridge (in crates/simbiguity-circuits-wasm/src/cell.rs, re-exported from lib.rs) and Circuit.prototype.cellAt in site/js/simbiguity.js so browser demos can start cells at any state of charge in 0..=1. Wired the Recharging from a bench supply preset (#recharge) in site/demos/rc-charging/ comparing a flat 10% NiMH AA against a flat 10% alkaline AA across a 1.6 V supply through a 1 ohm charging resistor: NiMH climbs to 29% / 1.248 V with falling current while alkaline stays at 10% and displays the engine charge-refused warning. Scope verdict: delivered all 9 deliverables (plan-1-d744-a-cell-at-any-charge, plan-2-d744-the-preset, plan-3-d744-records, recharge-preset.js, recharge-preset.test.js, and the 4 acceptance tests nimh_on_supply_charges, alkaline_on_supply_holds_charge, alkaline_on_supply_reports_refused, and nimh_charging_current_falls — all 9 marked delivered, decided by agent under the waived check-in); none deferred. Disclosure: extracted cell bridge exports into cell.rs and RC/fixed-time helpers out of demo.js main to stay within file and entity size budgets.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 1 partly, 0 missing — 124s, 75752 tokens\n  - `plan-1-d744-a-cell-at-any-charge`: delivered (crates/simbiguity-circuits-wasm/src/cell.rs:27)\n  - `plan-2-d744-the-preset`: partly (site/demos/rc-charging/demo.js:129) — Wiring in demo.js, index.html, state.js, torch.js, and torch-preset.js is present, but recharge-preset.js and recharge-preset.test.js are not in this part of the diff.\n  - `plan-3-d744-records`: delivered (changelog.d/recharge-bench-supply-preset.md:4)\n  - `plan-file-d744-site-demos-rc-charging-recharge`: delivered (site/demos/rc-charging/recharge-preset.js:1)\n  - `plan-file-d744-site-demos-rc-charging-recharge-2`: delivered (site/demos/rc-charging/recharge-preset.test.js:1)\n  - `plan-value-d744-nimh-on-supply-charges`: delivered (crates/simbiguity-circuits-wasm/src/tests.rs:605)\n  - `plan-value-d744-alkaline-on-supply-holds-charge`: delivered (crates/simbiguity-circuits-wasm/src/tests.rs:619)\n  - `plan-value-d744-alkaline-on-supply-reports`: delivered (crates/simbiguity-circuits-wasm/src/tests.rs:634)\n  - `plan-value-d744-nimh-charging-current-falls`: delivered (crates/simbiguity-circuits-wasm/src/tests.rs:659)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/inherited-client-errors.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/recharge-a-flat-nimh-cell-from-a-bench-supply-and-watch-an-alkaline-cell-refuse.md\t.codeyam/plans/completed/recharge-a-flat-nimh-cell-from-a-bench-supply-and-watch-an-alkaline-cell-refuse.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/circuits.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-circuits-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/include/simbiguity_circuits.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/include/simbiguity_physics.h",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/torch-preset.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/torch-preset.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/torch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rc-charging/torch.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-rc-charging-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rc-charging-recharge-bench-supply-after-one-hour.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rc-charging-recharge-bench-supply-start.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rc-charging-torch-running-down.json",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/recharge-bench-supply-preset.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/cell.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rc-charging/recharge-preset.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rc-charging/recharge-preset.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 30,
+    "dependencyGraph": 10
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "RC Charging - Recharge Bench Supply After One Hour",
+      "screenshotPath": "rc-charging-recharge-bench-supply-after-one-hour--desktop.png"
+    },
+    {
+      "name": "RC Charging - Recharge Bench Supply Start",
+      "screenshotPath": "rc-charging-recharge-bench-supply-start--desktop.png"
+    },
+    {
+      "name": "RC Charging - Torch Running Down",
+      "screenshotPath": "rc-charging-torch-running-down--desktop.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 169,
+    "passed": 58,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 4133,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 53,
+        "passed": 52
+      },
+      {
+        "name": "node-browser",
+        "total": 6,
+        "passed": 6
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

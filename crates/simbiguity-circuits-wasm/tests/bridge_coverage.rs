@@ -1,6 +1,6 @@
 //! Behavioural success and error-status coverage for every `#[no_mangle]`
-//! export of `simbiguity-circuits-wasm` (60 exports across core circuit
-//! builder/solver, tungsten bulbs, probes, chart plotting, memory alloc,
+//! export of `simbiguity-circuits-wasm` (61 exports across core circuit
+//! builder/solver, cells, tungsten bulbs, probes, chart plotting, memory alloc,
 //! determinism, and status).
 
 use simbiguity_circuits_wasm::alloc::{circuits_mem_alloc, circuits_mem_free};
@@ -11,12 +11,12 @@ use simbiguity_circuits_wasm::status::{
 };
 use simbiguity_circuits_wasm::{
     circuits_add_battery, circuits_add_bjt, circuits_add_bulb, circuits_add_capacitor,
-    circuits_add_cell, circuits_add_diode, circuits_add_inductor, circuits_add_led,
-    circuits_add_opamp, circuits_add_resistor, circuits_add_signal, circuits_add_switch,
-    circuits_add_tungsten_bulb, circuits_add_vcvs, circuits_add_wire, circuits_bulb_brightness,
-    circuits_bulb_kelvin, circuits_bulb_lumens, circuits_det_probe, circuits_det_replay,
-    circuits_fingerprint, circuits_free, circuits_has_solution, circuits_issue_kind,
-    circuits_issue_message, circuits_issue_part, circuits_new, circuits_node,
+    circuits_add_cell, circuits_add_cell_at, circuits_add_diode, circuits_add_inductor,
+    circuits_add_led, circuits_add_opamp, circuits_add_resistor, circuits_add_signal,
+    circuits_add_switch, circuits_add_tungsten_bulb, circuits_add_vcvs, circuits_add_wire,
+    circuits_bulb_brightness, circuits_bulb_kelvin, circuits_bulb_lumens, circuits_det_probe,
+    circuits_det_replay, circuits_fingerprint, circuits_free, circuits_has_solution,
+    circuits_issue_kind, circuits_issue_message, circuits_issue_part, circuits_new, circuits_node,
     circuits_plot_commands_len, circuits_plot_commands_ptr, circuits_plot_draw,
     circuits_plot_labels_len, circuits_plot_labels_ptr, circuits_plot_mesh_count,
     circuits_plot_mesh_indices_len, circuits_plot_mesh_indices_ptr,
@@ -105,17 +105,20 @@ fn core_components_solver_issues_and_errors() {
     let cell = circuits_add_cell(h2, a, b, 0, 2.0);
     assert_eq!(cell, 0);
     assert_eq!(circuits_state_of_charge(h2, cell as u32), 1.0);
-    assert_eq!(circuits_add_resistor(h2, a, b, 100.0), 1);
-    assert_eq!(circuits_add_tungsten_bulb(h2, a, b, 12.0, 6.0), 2);
-    assert_eq!(circuits_add_capacitor(h2, a, b, 1e-3), 3);
-    assert_eq!(circuits_add_inductor(h2, a, c, 1e-3), 4);
-    assert_eq!(circuits_add_diode(h2, c, b, 1e-14, 1.0), 5);
-    assert_eq!(circuits_add_led(h2, c, b, 0.02, 1e-14, 1.0), 6);
-    assert_eq!(circuits_add_bjt(h2, c, d, b, 0, 1e-14, 100.0, 1.0), 7);
-    assert_eq!(circuits_add_signal(h2, d, b, 0, 1.0, 60.0, 0.0, 0.0), 8);
-    assert_eq!(circuits_add_vcvs(h2, c, b, a, b, 2.0), 9);
-    assert_eq!(circuits_add_opamp(h2, a, b, d, 100.0, 12.0), 10);
-    assert_eq!(circuits_add_wire(h2, c, c), 11);
+    let flat_cell = circuits_add_cell_at(h2, a, b, 1, 2.0, 0.1);
+    assert_eq!(flat_cell, 1);
+    assert!((circuits_state_of_charge(h2, flat_cell as u32) - 0.1).abs() < 1e-12);
+    assert_eq!(circuits_add_resistor(h2, a, b, 100.0), 2);
+    assert_eq!(circuits_add_tungsten_bulb(h2, a, b, 12.0, 6.0), 3);
+    assert_eq!(circuits_add_capacitor(h2, a, b, 1e-3), 4);
+    assert_eq!(circuits_add_inductor(h2, a, c, 1e-3), 5);
+    assert_eq!(circuits_add_diode(h2, c, b, 1e-14, 1.0), 6);
+    assert_eq!(circuits_add_led(h2, c, b, 0.02, 1e-14, 1.0), 7);
+    assert_eq!(circuits_add_bjt(h2, c, d, b, 0, 1e-14, 100.0, 1.0), 8);
+    assert_eq!(circuits_add_signal(h2, d, b, 0, 1.0, 60.0, 0.0, 0.0), 9);
+    assert_eq!(circuits_add_vcvs(h2, c, b, a, b, 2.0), 10);
+    assert_eq!(circuits_add_opamp(h2, a, b, d, 100.0, 12.0), 11);
+    assert_eq!(circuits_add_wire(h2, c, c), 12);
     assert_eq!(circuits_set_integrator(h2, 0), OK);
     assert_eq!(circuits_set_integrator(h2, 1), OK);
     assert!(circuits_step(h2, 0.01) >= 0);
@@ -124,6 +127,19 @@ fn core_components_solver_issues_and_errors() {
     assert_eq!(circuits_add_battery(h, 99, n_gnd, 9.0), ERR_NODE);
     assert_eq!(circuits_add_cell(h, n_plus, n_gnd, 99, 1.0), ERR_KIND);
     assert_eq!(circuits_add_cell(h, 99, n_gnd, 0, 1.0), ERR_NODE);
+    assert_eq!(
+        circuits_add_cell_at(h, n_plus, n_gnd, 1, 2.0, 1.5),
+        ERR_KIND
+    );
+    assert_eq!(
+        circuits_add_cell_at(h, n_plus, n_gnd, 1, 2.0, f64::NAN),
+        ERR_KIND
+    );
+    assert_eq!(
+        circuits_add_cell_at(h, n_plus, n_gnd, 99, 1.0, 0.5),
+        ERR_KIND
+    );
+    assert_eq!(circuits_add_cell_at(h, 99, n_gnd, 0, 1.0, 0.5), ERR_NODE);
     assert_eq!(circuits_add_resistor(h, 99, n_gnd, 10.0), ERR_NODE);
     assert_eq!(circuits_add_bulb(h, 99, n_gnd, 9.0, 3.0), ERR_NODE);
     assert_eq!(circuits_add_tungsten_bulb(h, 99, n_gnd, 9.0, 3.0), ERR_NODE);
@@ -170,6 +186,7 @@ fn core_components_solver_issues_and_errors() {
     assert_eq!(circuits_node(h), ERR_HANDLE);
     assert_eq!(circuits_add_battery(h, 0, 1, 9.0), ERR_HANDLE);
     assert_eq!(circuits_add_cell(h, 0, 1, 0, 1.0), ERR_HANDLE);
+    assert_eq!(circuits_add_cell_at(h, 0, 1, 0, 1.0, 0.5), ERR_HANDLE);
     assert!(circuits_state_of_charge(h, 0).is_nan());
     assert_eq!(circuits_add_resistor(h, 0, 1, 10.0), ERR_HANDLE);
     assert_eq!(circuits_add_bulb(h, 0, 1, 9.0, 3.0), ERR_HANDLE);

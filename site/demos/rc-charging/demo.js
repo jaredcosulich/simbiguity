@@ -3,9 +3,10 @@ import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadCircuits } from "../../js/engines/circuits.js";
 import { renderLabels } from "../../js/plot-labels.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
-import { stateFromHash } from "./state.js";
+import { stateFromHash, fixedTimeFromHash, stepToFixedTime } from "./state.js";
 import { presetStepSeconds, presetPlotRange } from "./torch.js";
 import { buildTorches, updateTorches, showPresetReadouts } from "./torch-preset.js";
+import { buildRecharge, updateRecharge } from "./recharge-preset.js";
 
 function drawCircuitPlot(plotContainer, canvas, executor, c, w, preset) {
     const width = plotContainer.clientWidth;
@@ -47,6 +48,44 @@ function drawCircuitPlot(plotContainer, canvas, executor, c, w, preset) {
     renderLabels(plotContainer, labels);
 }
 
+function buildRcCircuit(c, doc, isLC) {
+    const n0 = c.node();
+    const n1 = c.node();
+    const n2 = c.node();
+    const n3 = c.node();
+
+    const bat = c.battery(n1, n0, 10.0);
+    const sw = c.switch(n1, n2, true);
+    const res = c.resistor(n2, n3, parseFloat(doc.getElementById('resistor').value));
+    const cap = c.capacitor(n3, n0, parseFloat(doc.getElementById('capacitor').value));
+
+    let ind, bulb;
+    if (isLC) {
+        ind = c.inductor(n2, n0, 1.0);
+        c.setValue(res, 0.001); // minimal resistance
+    } else {
+        bulb = c.bulb(n3, n0, 6.0, 3.0);
+    }
+
+    c.setIntegrator(parseInt(doc.getElementById('integrator').value));
+    return { bat, sw, res, cap, ind, bulb };
+}
+
+function updateRcReadouts(c, cap, parts, doc) {
+    const vcap = parts[cap * 4];
+    const icap = parts[cap * 4 + 1];
+
+    // Push plot point
+    c.plotPush(vcap || 0);
+
+    doc.getElementById('vcap').textContent = (vcap || 0).toFixed(2);
+    doc.getElementById('icap').textContent = (icap || 0).toFixed(3);
+
+    const r = parseFloat(doc.getElementById('resistor').value);
+    const capVal = parseFloat(doc.getElementById('capacitor').value);
+    doc.getElementById('tau').textContent = (r * capVal).toFixed(3);
+}
+
 async function main() {
     const { Circuit, bridge: { exports: w } } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
     
@@ -70,7 +109,10 @@ async function main() {
     let cap, res, ind, sw, bat, bulb;
     // Torch preset: one { cell, bulb } per torch (see torch-preset.js).
     let torches = [];
+    // Recharge preset: one { cell, supply, resistor } per charger (see recharge-preset.js).
+    let chargers = [];
     let preset = "rc";
+    let timerId = null;
 
     const setupPreset = (name) => {
         preset = name;
@@ -80,63 +122,50 @@ async function main() {
         showPresetReadouts(document, name);
         if (name === "torch") {
             cap = res = ind = sw = bat = bulb = undefined;
+            chargers = [];
             torches = buildTorches(c, document);
             return;
         }
-        const n0 = c.node();
-        const n1 = c.node();
-        const n2 = c.node();
-        const n3 = c.node();
-
-        bat = c.battery(n1, n0, 10.0);
-        sw = c.switch(n1, n2, true);
-        res = c.resistor(n2, n3, parseFloat(document.getElementById('resistor').value));
-        cap = c.capacitor(n3, n0, parseFloat(document.getElementById('capacitor').value));
-        
-        if (isLC) {
-            ind = c.inductor(n2, n0, 1.0);
-            c.setValue(res, 0.001); // minimal resistance
-        } else {
-            bulb = c.bulb(n3, n0, 6.0, 3.0);
+        if (name === "recharge") {
+            cap = res = ind = sw = bat = bulb = undefined;
+            torches = [];
+            chargers = buildRecharge(c, document);
+            return;
         }
-        
-        let method = parseInt(document.getElementById('integrator').value);
-        c.setIntegrator(method);
+        torches = [];
+        chargers = [];
+        ({ bat, sw, res, cap, ind, bulb } = buildRcCircuit(c, document, isLC));
     };
 
     const initial = stateFromHash(window.location.hash);
+    const fixedTime = fixedTimeFromHash(window.location.hash);
     document.getElementById('preset').value = initial.preset;
     setupPreset(initial.preset);
 
     let dt = 0.016;
 
-    const updateRc = (parts) => {
-        const vcap = parts[cap * 4];
-        const icap = parts[cap * 4 + 1];
-
-        // Push plot point
-        c.plotPush(vcap || 0);
-
-        document.getElementById('vcap').textContent = (vcap || 0).toFixed(2);
-        document.getElementById('icap').textContent = (icap || 0).toFixed(3);
-
-        let r = parseFloat(document.getElementById('resistor').value);
-        let capVal = parseFloat(document.getElementById('capacitor').value);
-        document.getElementById('tau').textContent = (r * capVal).toFixed(3);
+    const stepOnce = (stepSec) => {
+        const { parts, issues } = c.step(stepSec);
+        if (!parts) return;
+        if (preset === "torch") updateTorches(c, torches, parts, issues, document);
+        else if (preset === "recharge") updateRecharge(c, chargers, parts, issues, document);
+        else updateRcReadouts(c, cap, parts, document);
     };
 
     const updateReadouts = () => {
         const speed = parseFloat(document.getElementById('speed').value);
-        const { parts, issues } = c.step(presetStepSeconds(preset, speed, dt));
-        if (!parts) return;
-        if (preset === "torch") updateTorches(c, torches, parts, issues, document);
-        else updateRc(parts);
-
+        stepOnce(presetStepSeconds(preset, speed, dt));
         drawCircuitPlot(plotContainer, canvas, executor, c, w, preset);
+    };
+
+    const startLoop = () => {
+        if (timerId === null) timerId = setInterval(updateReadouts, 16);
     };
 
     document.getElementById('preset').onchange = e => {
         setupPreset(e.target.value);
+        updateReadouts();
+        startLoop();
     };
     document.getElementById('speed').oninput = e => {
         document.getElementById('speed-label').textContent = e.target.value;
@@ -155,11 +184,19 @@ async function main() {
     };
     document.getElementById('reset').onclick = () => {
         setupPreset(document.getElementById('preset').value);
+        updateReadouts();
+        startLoop();
     };
 
-    updateReadouts();
-    markReadyAfterFirstFrame();
-    setInterval(updateReadouts, 16);
+    if (fixedTime !== null && (preset === "torch" || preset === "recharge")) {
+        stepToFixedTime(stepOnce, fixedTime);
+        drawCircuitPlot(plotContainer, canvas, executor, c, w, preset);
+        markReadyAfterFirstFrame();
+    } else {
+        updateReadouts();
+        markReadyAfterFirstFrame();
+        startLoop();
+    }
 }
 
 boot(main);

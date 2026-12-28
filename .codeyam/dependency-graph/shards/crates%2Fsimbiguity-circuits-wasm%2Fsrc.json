@@ -108,6 +108,80 @@
         "lumens"
       ]
     },
+    "crates/simbiguity-circuits-wasm/src/cell.rs::chemistry_from_code": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits/src/chemistry.rs::ALL",
+        "crates/simbiguity-circuits/src/chemistry.rs::Chemistry"
+      ],
+      "name": "chemistry_from_code",
+      "namedMethods": [
+        "copied",
+        "get"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at"
+      ],
+      "name": "circuits_add_cell"
+    },
+    "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/cell.rs::chemistry_from_code",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::fail",
+        "crates/simbiguity-circuits/src/component.rs::Component"
+      ],
+      "name": "circuits_add_cell_at",
+      "namedMethods": [
+        "cell",
+        "contains",
+        "fmt_num",
+        "is_finite",
+        "place"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::OK",
+        "crates/simbiguity-circuits-wasm/src/status.rs::fail"
+      ],
+      "name": "circuits_state_of_charge",
+      "namedMethods": [
+        "charge",
+        "circuit",
+        "component",
+        "fmt_num",
+        "index",
+        "part"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/determinism.rs::DT": {
       "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
       "importedBy": [
@@ -358,6 +432,10 @@
         "crates/simbiguity-circuits-wasm/src/tests.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/cell.rs::chemistry_from_code",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::circuits_det_probe",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::circuits_det_replay",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::circuits_fingerprint",
@@ -381,21 +459,6 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
-    },
-    "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code": {
-      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell"
-      ],
-      "imports": [
-        "crates/simbiguity-circuits/src/chemistry.rs::ALL",
-        "crates/simbiguity-circuits/src/chemistry.rs::Chemistry"
-      ],
-      "name": "chemistry_from_code",
-      "namedMethods": [
-        "copied",
-        "get"
-      ]
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_battery": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -463,23 +526,9 @@
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
-      ],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code",
-        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
-        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
-        "crates/simbiguity-circuits-wasm/src/status.rs::fail",
-        "crates/simbiguity-circuits/src/component.rs::Component"
-      ],
-      "name": "circuits_add_cell",
-      "namedMethods": [
-        "cell",
-        "fmt_num",
-        "place"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "circuits_add_cell"
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_diode": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -836,25 +885,9 @@
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
-      "importedBy": [
-        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
-      ],
-      "imports": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
-        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
-        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
-        "crates/simbiguity-circuits-wasm/src/status.rs::OK",
-        "crates/simbiguity-circuits-wasm/src/status.rs::fail"
-      ],
-      "name": "circuits_state_of_charge",
-      "namedMethods": [
-        "charge",
-        "circuit",
-        "component",
-        "fmt_num",
-        "index",
-        "part"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "circuits_state_of_charge"
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_step": {
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -1596,11 +1629,11 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/bulb.rs::bulb_power_and_kelvin",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/issues.rs::issue_message_text",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::issue",
@@ -1679,12 +1712,13 @@
         "crates/simbiguity-circuits-wasm/src/bulb.rs::circuits_add_tungsten_bulb",
         "crates/simbiguity-circuits-wasm/src/bulb.rs::circuits_bulb_kelvin",
         "crates/simbiguity-circuits-wasm/src/bulb.rs::circuits_bulb_lumens",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::circuits_fingerprint",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_battery",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bjt",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_bulb",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_capacitor",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_diode",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_inductor",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_led",
@@ -1706,7 +1740,6 @@
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_value",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_solve",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_step",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
         "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_commands_len",
@@ -1792,11 +1825,12 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/bulb.rs::bulb_power_and_kelvin",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry",
         "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs::core_components_solver_issues_and_errors"
       ],
@@ -1819,13 +1853,13 @@
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/bulb.rs::circuits_bulb_kelvin",
         "crates/simbiguity-circuits-wasm/src/bulb.rs::circuits_bulb_lumens",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::circuits_fingerprint",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_results_ptr",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_integrator",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_set_value",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_commands_ptr",
         "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_labels_ptr",
@@ -1912,10 +1946,10 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/bulb.rs::bulb_power_and_kelvin",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_add_cell_at",
+        "crates/simbiguity-circuits-wasm/src/cell.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
-        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::issue",
@@ -1935,6 +1969,7 @@
     "crates/simbiguity-circuits-wasm/src/status.rs::last_error": {
       "filePath": "crates/simbiguity-circuits-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_bulb_kelvin_and_lumens_for_ideal_bulb_and_errors",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry",
@@ -2032,6 +2067,10 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::Hello",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_holds_charge",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_reports_refused",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_bulb_kelvin_and_lumens_for_ideal_bulb_and_errors",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_cell_runs_down_and_reports_state_of_charge",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_refuses_an_unknown_chemistry",
@@ -2052,6 +2091,8 @@
         "crates/simbiguity-circuits-wasm/src/tests.rs::issue_kind_code_and_part_match_the_engine",
         "crates/simbiguity-circuits-wasm/src/tests.rs::issue_kinds",
         "crates/simbiguity-circuits-wasm/src/tests.rs::issue_messages_and_index_bounds",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_charging_current_falls",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_on_supply_charges",
         "crates/simbiguity-circuits-wasm/src/tests.rs::open_switch_carries_no_current",
         "crates/simbiguity-circuits-wasm/src/tests.rs::overvoltage_blows_bulb_until_replaced",
         "crates/simbiguity-circuits-wasm/src/tests.rs::place_rejects_unknown_node",
@@ -2081,6 +2122,35 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_holds_charge": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger"
+      ],
+      "name": "alkaline_on_supply_holds_charge",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_reports_refused": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::out_string"
+      ],
+      "name": "alkaline_on_supply_reports_refused",
+      "namedMethods": [
+        "collect",
+        "filter",
+        "is_empty",
+        "len",
+        "max"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/tests.rs::bad_handle_fails_every_export": {
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [],
@@ -2091,6 +2161,33 @@
       "namedMethods": [
         "is_nan",
         "is_null"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_holds_charge",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_reports_refused",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_charging_current_falls",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_on_supply_charges"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h"
+      ],
+      "name": "bench_charger"
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
+        "crates/simbiguity-circuits-wasm/src/status.rs::last_error",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::close"
+      ],
+      "name": "bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc",
+      "namedMethods": [
+        "contains"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_bulb_kelvin_and_lumens_for_ideal_bulb_and_errors": {
@@ -2296,6 +2393,7 @@
     "crates/simbiguity-circuits-wasm/src/tests.rs::close": {
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc",
         "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_set_value_changes_next_solve",
         "crates/simbiguity-circuits-wasm/src/tests.rs::closed_loop_lights_bulb_at_rating",
         "crates/simbiguity-circuits-wasm/src/tests.rs::open_switch_carries_no_current",
@@ -2427,6 +2525,7 @@
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::bridge_tungsten_bulb_kelvin_lumens_and_replace",
         "crates/simbiguity-circuits-wasm/src/tests.rs::bypass_short_has_no_solution",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_on_supply_charges",
         "crates/simbiguity-circuits-wasm/src/tests.rs::open_switch_carries_no_current",
         "crates/simbiguity-circuits-wasm/src/tests.rs::overvoltage_blows_bulb_until_replaced"
       ],
@@ -2455,6 +2554,29 @@
         "len"
       ]
     },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_charging_current_falls": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::row"
+      ],
+      "name": "nimh_charging_current_falls"
+    },
+    "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_on_supply_charges": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::Hello::h",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::bench_charger",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::issue_kinds"
+      ],
+      "name": "nimh_on_supply_charges",
+      "namedMethods": [
+        "contains"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/tests.rs::open_switch_carries_no_current": {
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [],
@@ -2477,6 +2599,7 @@
     "crates/simbiguity-circuits-wasm/src/tests.rs::out_string": {
       "filePath": "crates/simbiguity-circuits-wasm/src/tests.rs",
       "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/tests.rs::alkaline_on_supply_reports_refused",
         "crates/simbiguity-circuits-wasm/src/tests.rs::issue_messages_and_index_bounds"
       ],
       "imports": [
@@ -2559,6 +2682,7 @@
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/tests.rs::circuit_set_value_changes_next_solve",
         "crates/simbiguity-circuits-wasm/src/tests.rs::closed_loop_lights_bulb_at_rating",
+        "crates/simbiguity-circuits-wasm/src/tests.rs::nimh_charging_current_falls",
         "crates/simbiguity-circuits-wasm/src/tests.rs::open_switch_carries_no_current",
         "crates/simbiguity-circuits-wasm/src/tests.rs::overvoltage_blows_bulb_until_replaced"
       ],
@@ -2627,6 +2751,31 @@
         "crates/simbiguity-core/src/simulation.rs"
       ]
     },
+    "crates/simbiguity-circuits-wasm/src/cell.rs": {
+      "declaredBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
+        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs",
+        "crates/simbiguity-circuits/src/chemistry.rs",
+        "crates/simbiguity-circuits/src/component.rs"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/determinism.rs": {
       "declaredBy": [
         "crates/simbiguity-circuits-wasm/src/lib.rs"
@@ -2692,6 +2841,7 @@
       "declaresModules": [
         "crates/simbiguity-circuits-wasm/src/alloc.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/plot.rs",
@@ -2733,8 +2883,6 @@
         "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
         "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
         "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
-        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
-        "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs",
         "crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs"
       ],
       "imports": [
@@ -2743,6 +2891,11 @@
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
@@ -2770,8 +2923,6 @@
         "crates/simbiguity-circuits-wasm/src/probes.rs",
         "crates/simbiguity-circuits-wasm/src/probes.rs",
         "crates/simbiguity-circuits-wasm/src/probes.rs",
-        "crates/simbiguity-circuits-wasm/src/slot.rs",
-        "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
@@ -2786,7 +2937,6 @@
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
-        "crates/simbiguity-circuits/src/chemistry.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
@@ -2880,6 +3030,9 @@
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/issues.rs",
@@ -2892,8 +3045,6 @@
         "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/issues.rs",
         "crates/simbiguity-circuits-wasm/src/issues.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -2934,6 +3085,9 @@
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
+        "crates/simbiguity-circuits-wasm/src/cell.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -2949,6 +3103,8 @@
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/tests.rs",
+        "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
         "crates/simbiguity-circuits-wasm/src/tests.rs",
@@ -2988,6 +3144,8 @@
         "crates/simbiguity-circuits-wasm/src/alloc.rs",
         "crates/simbiguity-circuits-wasm/src/alloc.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs",
+        "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/status.rs",

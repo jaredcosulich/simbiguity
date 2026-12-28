@@ -13870,6 +13870,18 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Reads RC/LC slider and integrator inputs from the page DOM and constructs the RC or LC preset circuit.",
+    "filePath": "site/demos/rc-charging/demo.js",
+    "name": "buildRcCircuit",
+    "tags": [
+      "circuits"
+    ],
+    "untestabilityReason": {
+      "justification": "Thin DOM input-reading and circuit-wiring boundary inside rc-charging demo entry point.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Builds GPU compute uniform options for Gray-Scott, Schnakenberg, or Gierer-Meinhardt.",
     "filePath": "site/demos/patterns/gpu-compute.js",
     "name": "buildRdGpuParams",
@@ -13894,6 +13906,16 @@
       "flagship-scorecard"
     ],
     "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Wires a flat NiMH AA and a flat alkaline AA at 10% charge each across a 1.6 V bench supply through a 1 ohm resistor and labels the readout table.",
+    "filePath": "site/demos/rc-charging/recharge-preset.js",
+    "name": "buildRecharge",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/recharge-preset.test.js"
   },
   {
     "description": "Encodes the 186-byte WebAssembly 1.0 reference_work_loop binary bit-identical to Rust simbiguity_core::timing::reference_work_loop.",
@@ -21906,7 +21928,7 @@
   },
   {
     "description": "Maps the chemistry number JS passes (its index in Chemistry::ALL) to a Chemistry; None past the end.",
-    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
     "name": "chemistry_from_code",
     "tags": [
       "batteries"
@@ -22614,10 +22636,20 @@
   },
   {
     "description": "Bridge export: places a full battery that runs down of a given chemistry and amp-hour capacity; ERR_KIND for an unknown chemistry.",
-    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
     "name": "circuits_add_cell",
     "tags": [
       "batteries"
+    ],
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "WASM bridge export placing a discharging or rechargeable cell at a specified starting state of charge between 0 and 1.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
+    "name": "circuits_add_cell_at",
+    "tags": [
+      "batteries",
+      "circuits"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
@@ -23101,7 +23133,7 @@
   },
   {
     "description": "Bridge export: a battery's state of charge 0..1, or NaN plus an error message for a part that does not run down.",
-    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-circuits-wasm/src/cell.rs",
     "name": "circuits_state_of_charge",
     "tags": [
       "batteries"
@@ -46964,6 +46996,16 @@
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
   },
   {
+    "description": "Parses an optional non-negative finite t=<seconds> token from the RC-charging demo URL hash for deterministic fixed-time captures.",
+    "filePath": "site/demos/rc-charging/state.js",
+    "name": "fixedTimeFromHash",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/state.test.js"
+  },
+  {
     "description": "Turns an impact on something that does not move (room or ground) into a sweep hit with no motion or velocity of its own.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "fixed_hit",
@@ -48964,6 +49006,16 @@
       "status"
     ],
     "testFile": "site/status/realism-section.test.js"
+  },
+  {
+    "description": "Formats negative solver current entering a cell as positive charging milliamps, clamping non-charging current to 0 mA and dashing missing values.",
+    "filePath": "site/demos/rc-charging/recharge-preset.js",
+    "name": "formatChargingMilliamps",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/recharge-preset.test.js"
   },
   {
     "description": "Formats simulated seconds as h:mm.",
@@ -90869,6 +90921,16 @@
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
   },
   {
+    "description": "Returns the circuit engine charge-refused diagnostic message for a non-rechargeable cell, or an empty string when charging is accepted.",
+    "filePath": "site/demos/rc-charging/recharge-preset.js",
+    "name": "rechargeStatus",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/recharge-preset.test.js"
+  },
+  {
     "description": "A restorer's recipe as one line: \"Ultramarine 12.5 %, Chalk 40 %\". */",
     "filePath": "site/demos/colour/format.js",
     "name": "recipeText",
@@ -112446,6 +112508,16 @@
     "testFile": "site/js/render-scale.test.js"
   },
   {
+    "description": "Advances a cell preset deterministically to a target simulated duration in 30-second chunks, or a single 1-second step at t=0.",
+    "filePath": "site/demos/rc-charging/state.js",
+    "name": "stepToFixedTime",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/state.test.js"
+  },
+  {
     "description": "Advances a worker-backed paddock scene by one explicit slowmo-scaled step and redraws the active frame.",
     "filePath": "site/demos/gaits/paddock-worker.js",
     "name": "stepWorkerPaddock",
@@ -120023,6 +120095,18 @@
     "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
+    "description": "Writes capacitor voltage, current, and time constant readouts to the DOM and pushes the plot point for RC/LC presets.",
+    "filePath": "site/demos/rc-charging/demo.js",
+    "name": "updateRcReadouts",
+    "tags": [
+      "circuits"
+    ],
+    "untestabilityReason": {
+      "justification": "Thin DOM readout-writing boundary inside rc-charging demo entry point.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Populates numeric gait, Froude, duty factor, frequency, and model readout fields",
     "filePath": "site/demos/gaits/demo.js",
     "name": "updateReadouts",
@@ -120050,6 +120134,16 @@
       "patterns",
       "demo"
     ]
+  },
+  {
+    "description": "Updates charge, terminal voltage, charging current, engine status, simulated clock, and dual-line voltage plot for the bench charger preset.",
+    "filePath": "site/demos/rc-charging/recharge-preset.js",
+    "name": "updateRecharge",
+    "tags": [
+      "batteries",
+      "circuits"
+    ],
+    "testFile": "site/demos/rc-charging/recharge-preset.test.js"
   },
   {
     "description": "Updates the simulation-path badge and GPU-vs-CPU comparison DOM metadata.",

@@ -1,34 +1,72 @@
-export class State {
-  constructor() {
-    this.mode = 'encipher';
-    this.key = '';
-    this.testKey = '';
-    this.text = '';
-    this.lettersOnly = false;
+import { PRESETS } from "./passages.js";
+
+const VALID_MODES = new Set(["encipher", "decipher", "break"]);
+
+/** Normalizes a preset name to a known preset key, or `""` for unknown/none. */
+export function normalizePreset(name) {
+  return typeof name === "string" && Object.hasOwn(PRESETS, name) ? name : "";
+}
+
+/**
+ * Parses a URL hash into a plain ciphers state object.
+ *
+ * - An empty hash (`""` or `"#"`) opens on the `"break"` preset.
+ * - An unknown `preset` falls back to `""` (none).
+ * - Covers `mode`, `key`, `testKey`, `text`, `lettersOnly`, and `preset`.
+ */
+export function stateFromHash(hash) {
+  const raw = String(hash ?? "").replace(/^#/, "");
+  if (!raw) {
+    return {
+      mode: "break",
+      key: "",
+      testKey: "",
+      text: "",
+      lettersOnly: false,
+      preset: "break",
+    };
   }
 
-  loadFromHash() {
-    const hash = window.location.hash.slice(1);
-    if (!hash) return;
-    
-    const params = new URLSearchParams(hash);
-    if (params.has('mode')) this.mode = params.get('mode');
-    if (params.has('key')) this.key = params.get('key');
-    if (params.has('text')) this.text = params.get('text');
-    if (params.has('lettersOnly')) this.lettersOnly = params.get('lettersOnly') === 'true';
-  }
+  const params = new URLSearchParams(raw);
+  const preset = normalizePreset(params.get("preset"));
+  const presetSpec = preset ? PRESETS[preset] : null;
+  const rawMode = params.get("mode");
+  const mode = rawMode && VALID_MODES.has(rawMode)
+    ? rawMode
+    : (presetSpec ? presetSpec.mode : "encipher");
+  const defaultKey = presetSpec && presetSpec.fillKey ? presetSpec.key : "";
 
-  saveToHash() {
-    const params = new URLSearchParams();
-    params.set('mode', this.mode);
-    if (this.key) params.set('key', this.key);
-    if (this.text) params.set('text', this.text);
-    if (this.lettersOnly) params.set('lettersOnly', 'true');
-    
-    // Use replaceState to avoid spamming browser history
-    const newHash = '#' + params.toString();
-    if (window.location.hash !== newHash) {
-      window.history.replaceState(null, '', newHash);
-    }
-  }
+  return {
+    mode,
+    key: params.has("key") ? (params.get("key") ?? "") : defaultKey,
+    testKey: params.get("testKey") ?? "",
+    text: params.get("text") ?? "",
+    lettersOnly: params.get("lettersOnly") === "true",
+    preset,
+  };
+}
+
+/**
+ * Serializes a ciphers state object into a URL hash string.
+ *
+ * Always includes `mode` so an empty custom text stays distinct from a bare
+ * landing URL (which opens on the `"break"` preset).
+ */
+export function hashFromState(state) {
+  const params = new URLSearchParams();
+  const preset = normalizePreset(state?.preset);
+  const presetSpec = preset ? PRESETS[preset] : null;
+  const rawMode = state?.mode;
+  const mode = rawMode && VALID_MODES.has(rawMode)
+    ? rawMode
+    : (presetSpec ? presetSpec.mode : "encipher");
+
+  params.set("mode", mode);
+  if (preset) params.set("preset", preset);
+  if (state?.key) params.set("key", state.key);
+  if (state?.testKey) params.set("testKey", state.testKey);
+  if (state?.text) params.set("text", state.text);
+  if (state?.lettersOnly) params.set("lettersOnly", "true");
+
+  return "#" + params.toString();
 }

@@ -4,6 +4,10 @@
       "filePath": "site/demos/ciphers/ciphers.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/ciphers/passages.js::PRESETS",
+        "site/demos/ciphers/passages.js::__file_root__",
+        "site/demos/ciphers/passages.js::resolveActiveText",
+        "site/demos/ciphers/passages.js::resolvePresetText",
         "site/js/engines/ciphers.js::loadCiphers"
       ],
       "name": "__file_root__"
@@ -14,8 +18,7 @@
         "site/demos/ciphers/index.html::__file_root__"
       ],
       "imports": [
-        "site/demos/ciphers/readouts.js::Readouts",
-        "site/demos/ciphers/state.js::State"
+        "site/demos/ciphers/readouts.js::Readouts"
       ],
       "name": "__file_root__"
     },
@@ -24,7 +27,8 @@
       "importedBy": [],
       "imports": [
         "site/demos/ciphers/demo.js::setupEvents",
-        "site/demos/ciphers/demo.js::updateUI",
+        "site/demos/ciphers/demo.js::state",
+        "site/demos/ciphers/state.js::stateFromHash",
         "site/js/engines/ciphers.js::loadCiphers",
         "site/js/frame-pacer.js::markReadyAfterFirstFrame"
       ],
@@ -36,18 +40,35 @@
         "site/demos/ciphers/demo.js::main"
       ],
       "imports": [
-        "site/demos/ciphers/demo.js::updateUI"
+        "site/demos/ciphers/demo.js::state",
+        "site/demos/ciphers/demo.js::syncHash",
+        "site/demos/ciphers/passages.js::resolveActiveText",
+        "site/demos/ciphers/state.js::stateFromHash"
       ],
       "name": "setupEvents"
     },
-    "site/demos/ciphers/demo.js::updateUI": {
+    "site/demos/ciphers/demo.js::state": {
       "filePath": "site/demos/ciphers/demo.js",
       "importedBy": [
         "site/demos/ciphers/demo.js::main",
+        "site/demos/ciphers/demo.js::setupEvents",
+        "site/demos/ciphers/demo.js::syncHash"
+      ],
+      "imports": [
+        "site/demos/ciphers/state.js::stateFromHash"
+      ],
+      "name": "state"
+    },
+    "site/demos/ciphers/demo.js::syncHash": {
+      "filePath": "site/demos/ciphers/demo.js",
+      "importedBy": [
         "site/demos/ciphers/demo.js::setupEvents"
       ],
-      "imports": [],
-      "name": "updateUI"
+      "imports": [
+        "site/demos/ciphers/demo.js::state",
+        "site/demos/ciphers/state.js::hashFromState"
+      ],
+      "name": "syncHash"
     },
     "site/demos/ciphers/index.html::__file_root__": {
       "filePath": "site/demos/ciphers/index.html",
@@ -59,27 +80,137 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/ciphers/passages.js::PRESETS": {
+      "filePath": "site/demos/ciphers/passages.js",
+      "importedBy": [
+        "site/demos/ciphers/ciphers.test.js::__file_root__",
+        "site/demos/ciphers/passages.js::resolvePresetText",
+        "site/demos/ciphers/state.js::normalizePreset",
+        "site/demos/ciphers/state.js::stateFromHash"
+      ],
+      "imports": [],
+      "name": "PRESETS"
+    },
+    "site/demos/ciphers/passages.js::__file_root__": {
+      "filePath": "site/demos/ciphers/passages.js",
+      "importedBy": [
+        "site/demos/ciphers/ciphers.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/ciphers/passages.js::resolveActiveText": {
+      "filePath": "site/demos/ciphers/passages.js",
+      "importedBy": [
+        "site/demos/ciphers/ciphers.test.js::__file_root__",
+        "site/demos/ciphers/demo.js::setupEvents"
+      ],
+      "imports": [
+        "site/demos/ciphers/passages.js::resolvePresetText"
+      ],
+      "name": "resolveActiveText"
+    },
+    "site/demos/ciphers/passages.js::resolvePresetText": {
+      "filePath": "site/demos/ciphers/passages.js",
+      "importedBy": [
+        "site/demos/ciphers/ciphers.test.js::__file_root__",
+        "site/demos/ciphers/passages.js::resolveActiveText"
+      ],
+      "imports": [
+        "site/demos/ciphers/passages.js::PRESETS"
+      ],
+      "name": "resolvePresetText"
+    },
     "site/demos/ciphers/readouts.js::Readouts": {
       "filePath": "site/demos/ciphers/readouts.js",
       "importedBy": [
-        "site/demos/ciphers/demo.js::__file_root__"
+        "site/demos/ciphers/demo.js::__file_root__",
+        "site/demos/ciphers/readouts.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/ciphers/readouts.js::computeChartColumns",
+        "site/demos/ciphers/readouts.js::fitScoreColor"
+      ],
       "name": "Readouts"
     },
-    "site/demos/ciphers/state.js::State": {
-      "filePath": "site/demos/ciphers/state.js",
+    "site/demos/ciphers/readouts.js::computeChartColumns": {
+      "filePath": "site/demos/ciphers/readouts.js",
       "importedBy": [
-        "site/demos/ciphers/demo.js::__file_root__"
+        "site/demos/ciphers/readouts.js::Readouts",
+        "site/demos/ciphers/readouts.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "State"
+      "name": "computeChartColumns"
+    },
+    "site/demos/ciphers/readouts.js::fitScoreColor": {
+      "filePath": "site/demos/ciphers/readouts.js",
+      "importedBy": [
+        "site/demos/ciphers/readouts.js::Readouts",
+        "site/demos/ciphers/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "fitScoreColor"
+    },
+    "site/demos/ciphers/readouts.test.js::__file_root__": {
+      "filePath": "site/demos/ciphers/readouts.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/ciphers/readouts.js::Readouts",
+        "site/demos/ciphers/readouts.js::computeChartColumns",
+        "site/demos/ciphers/readouts.js::fitScoreColor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/ciphers/state.js::hashFromState": {
+      "filePath": "site/demos/ciphers/state.js",
+      "importedBy": [
+        "site/demos/ciphers/demo.js::syncHash",
+        "site/demos/ciphers/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "hashFromState"
+    },
+    "site/demos/ciphers/state.js::normalizePreset": {
+      "filePath": "site/demos/ciphers/state.js",
+      "importedBy": [
+        "site/demos/ciphers/state.js::stateFromHash",
+        "site/demos/ciphers/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/ciphers/passages.js::PRESETS"
+      ],
+      "name": "normalizePreset"
+    },
+    "site/demos/ciphers/state.js::stateFromHash": {
+      "filePath": "site/demos/ciphers/state.js",
+      "importedBy": [
+        "site/demos/ciphers/demo.js::main",
+        "site/demos/ciphers/demo.js::setupEvents",
+        "site/demos/ciphers/demo.js::state",
+        "site/demos/ciphers/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/ciphers/passages.js::PRESETS",
+        "site/demos/ciphers/state.js::normalizePreset"
+      ],
+      "name": "stateFromHash"
+    },
+    "site/demos/ciphers/state.test.js::__file_root__": {
+      "filePath": "site/demos/ciphers/state.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/ciphers/state.js::hashFromState",
+        "site/demos/ciphers/state.js::normalizePreset",
+        "site/demos/ciphers/state.js::stateFromHash"
+      ],
+      "name": "__file_root__"
     }
   },
   "files": {
     "site/demos/ciphers/ciphers.test.js": {
       "importedBy": [],
       "imports": [
+        "site/demos/ciphers/passages.js",
         "site/js/engines/ciphers.js"
       ]
     },
@@ -88,6 +219,7 @@
         "site/demos/ciphers/index.html"
       ],
       "imports": [
+        "site/demos/ciphers/passages.js",
         "site/demos/ciphers/readouts.js",
         "site/demos/ciphers/state.js",
         "site/js/engines/ciphers.js",
@@ -102,17 +234,41 @@
         "site/js/sw-register.js"
       ]
     },
-    "site/demos/ciphers/readouts.js": {
+    "site/demos/ciphers/passages.js": {
       "importedBy": [
-        "site/demos/ciphers/demo.js"
+        "site/demos/ciphers/ciphers.test.js",
+        "site/demos/ciphers/demo.js",
+        "site/demos/ciphers/state.js"
       ],
       "imports": []
     },
-    "site/demos/ciphers/state.js": {
+    "site/demos/ciphers/readouts.js": {
       "importedBy": [
-        "site/demos/ciphers/demo.js"
+        "site/demos/ciphers/demo.js",
+        "site/demos/ciphers/readouts.test.js"
       ],
       "imports": []
+    },
+    "site/demos/ciphers/readouts.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/ciphers/readouts.js"
+      ]
+    },
+    "site/demos/ciphers/state.js": {
+      "importedBy": [
+        "site/demos/ciphers/demo.js",
+        "site/demos/ciphers/state.test.js"
+      ],
+      "imports": [
+        "site/demos/ciphers/passages.js"
+      ]
+    },
+    "site/demos/ciphers/state.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/ciphers/state.js"
+      ]
     }
   }
 }

@@ -2157,17 +2157,6 @@
     "testFile": "site/demos/acoustics/components/components.test.js"
   },
   {
-    "description": "State management for ciphers demo",
-    "filePath": "site/demos/ciphers/state.js",
-    "name": "State",
-    "scenarios": [
-      "ciphers-state-default"
-    ],
-    "tags": [
-      "ciphers"
-    ]
-  },
-  {
     "description": "The word a test status is written as in the report: passed, failed or ignored.",
     "filePath": "xtask/src/libtest_output.rs",
     "name": "Status::as_str",
@@ -22268,6 +22257,16 @@
     }
   },
   {
+    "description": "Writes the 26 reference Lewand 2000 English letter frequencies as little-endian f64 values into the bridge output buffer.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_english_frequencies",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM export returning the estimated Vigenere keyword length (1..=20) for UTF-8 ciphertext.",
     "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
     "name": "ciphers_estimate_key_length",
@@ -22336,6 +22335,16 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Writes the 26 normalized ASCII letter frequencies of input text as little-endian f64 values into the bridge output buffer, or all zeros when there are no ASCII letters.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_letter_frequencies",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/lib.rs"
   },
   {
     "description": "Returns the byte length of the static UTF-8 output buffer written by string-returning cipher exports.",
@@ -26781,6 +26790,16 @@
       "ocean"
     ],
     "testFile": "site/js/gpu-ocean-pipelines.test.js"
+  },
+  {
+    "description": "Computes 26 A-Z frequency bar column heights scaled against the maximum across both English reference and text frequencies.",
+    "filePath": "site/demos/ciphers/readouts.js",
+    "name": "computeChartColumns",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/readouts.test.js"
   },
   {
     "description": "Computes the highest contiguous mip tier uploaded for both albedo and surface channels of a binding.",
@@ -46671,6 +46690,16 @@
     "testFile": "site/js/webgpu-photo-caustics.test.js"
   },
   {
+    "description": "Maps a 0-1 column English fit score to a clamped red-to-green RGB color string.",
+    "filePath": "site/demos/ciphers/readouts.js",
+    "name": "fitScoreColor",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/readouts.test.js"
+  },
+  {
     "description": "Runs a deterministic coarse-to-fine 1D grid search for optimal scalar channel base colour minimising log-space BRDF error.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
     "name": "fit_channel_color",
@@ -54269,6 +54298,16 @@
       "chemistry"
     ],
     "testFile": "site/demos/chemistry/state.test.js"
+  },
+  {
+    "description": "Serializes Classical Ciphers demo state into a shareable URL hash including testKey and preset.",
+    "filePath": "site/demos/ciphers/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/state.test.js"
   },
   {
     "description": "Writes the 3D demo state as a URL hash that stateFromHash reads back.",
@@ -73068,6 +73107,16 @@
     "testFile": "site/js/wgpu-pipeline-prewarm.test.js"
   },
   {
+    "description": "Normalizes a ciphers preset name to a known preset key or empty string.",
+    "filePath": "site/demos/ciphers/state.js",
+    "name": "normalizePreset",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/state.test.js"
+  },
+  {
     "description": "Normalizes a file path to a repo-relative POSIX path without leading dot-slash prefixes",
     "filePath": "scripts/node-test-select.js",
     "name": "normalizeRelPath",
@@ -88749,6 +88798,16 @@
     "testFile": "site/js/plants-bridge.test.js"
   },
   {
+    "description": "Decodes little-endian IEEE 754 f64 values from the ciphers WASM output buffer without assuming 8-byte alignment.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "readCiphersF64Output",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
     "description": "Decodes the UTF-8 string currently stored in the ciphers bridge output buffer, returning an empty string when length is zero.",
     "filePath": "site/js/engines/ciphers.js",
     "name": "readCiphersOutput",
@@ -98496,6 +98555,16 @@
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
+    "description": "Returns custom text from ciphers demo state when non-empty, otherwise resolves the active preset passage via WASM.",
+    "filePath": "site/demos/ciphers/passages.js",
+    "name": "resolveActiveText",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/ciphers.test.js"
+  },
+  {
     "description": "Resolves the backing-store pixel scale, dropping to 0.6 on software renderers (SwiftShader/llvmpipe) to keep frame pacing smooth under headless Chrome.",
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "resolveBackingScale",
@@ -98669,6 +98738,16 @@
       "physics"
     ],
     "testFile": "site/js/engines/physics.test.js"
+  },
+  {
+    "description": "Enciphers Gitanjali 27 via the ciphers WASM bridge for a named built-in preset.",
+    "filePath": "site/demos/ciphers/passages.js",
+    "name": "resolvePresetText",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/ciphers.test.js"
   },
   {
     "description": "Resolves a URL path beneath a root directory while blocking path-traversal attempts.",
@@ -111285,6 +111364,16 @@
     "testFile": "site/demos/chemistry/state.test.js"
   },
   {
+    "description": "Parses the Classical Ciphers URL hash into plain demo state covering mode, key, testKey, text, lettersOnly, and preset, defaulting empty hashes to the break preset.",
+    "filePath": "site/demos/ciphers/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "ciphers",
+      "demo"
+    ],
+    "testFile": "site/demos/ciphers/state.test.js"
+  },
+  {
     "description": "Reads the 3D demo state from the URL hash: switch, volts, frozen time and camera.",
     "filePath": "site/demos/circuit-3d/state.js",
     "name": "stateFromHash",
@@ -115376,6 +115465,18 @@
       "webgpu-gi"
     ],
     "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
+    "description": "Updates window.location.hash via history.replaceState when the serialized ciphers demo state changes.",
+    "filePath": "site/demos/ciphers/demo.js",
+    "name": "syncHash",
+    "scenarios": [
+      "ciphers-demo"
+    ],
+    "tags": [
+      "ciphers",
+      "demo"
+    ]
   },
   {
     "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",
@@ -128746,6 +128847,16 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Clears the bridge output buffer and writes 26 little-endian f64 frequency values into it.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "write_frequencies_to_out_buf",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-ciphers-wasm/src/lib.rs"
   },
   {
     "description": "Serializes three-species Conservatory garden counts, extinction flags, and season status to readout JSON.",

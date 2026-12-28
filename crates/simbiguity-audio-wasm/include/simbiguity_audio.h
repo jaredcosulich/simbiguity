@@ -30,7 +30,10 @@ uint32_t audio_abi_version(void);
  */
 int32_t audio_contact_drop(uint32_t object, uint32_t surface, double height);
 
-/* A door latch clicking shut. Returns the number of samples. */
+/*
+ * A door latch clicking shut (or a ratchet pawl clicking over a tooth).
+ * Returns the number of samples.
+ */
 int32_t audio_contact_latch(void);
 
 /*
@@ -48,6 +51,13 @@ double audio_contact_roll_end(void);
  * it; the table's grain is seeded by `seed`. Returns the number of samples.
  */
 int32_t audio_contact_slide(double speed, uint32_t seed);
+
+/*
+ * An anchor escapement ticking: a steel pallet striking a brass escape-wheel
+ * tooth, followed by the softer opposite-pallet catch. Returns the number of
+ * samples.
+ */
+int32_t audio_contact_tick(void);
 
 /*
  * Runs a deterministic acoustics probe for `(scenario, seed, steps)` and

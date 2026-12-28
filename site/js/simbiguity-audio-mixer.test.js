@@ -33,7 +33,7 @@ function fakeAudio() {
     sampleRate: 48000,
     destination: { kind: "destination" },
     createBuffer: (channels, length, rate) => ({ channels, length, rate, data: null, copyToChannel(s) { this.data = s; } }),
-    createBufferSource: () => Object.assign(node("source"), { started: false, start() { this.started = true; } }),
+    createBufferSource: () => Object.assign(node("source"), { started: false, startArgs: null, start(...args) { this.started = true; this.startArgs = args; } }),
   };
   const globals = {
     GainNode: function (c, o) { return node("gain", o); },
@@ -79,5 +79,13 @@ describe("Mixer", () => {
     fake.made.length = 0;
     new Mixer(fake.ctx, 44100).play(new Float32Array(4), { gain: 1, direct: 1, pan: 0, cutoffHz: 20000, room: 0 });
     assert.equal(fake.made.filter((n) => n.kind === "convolver").length, 0);
+    assert.deepEqual(fake.made.find((n) => n.kind === "source").startArgs, []);
+  });
+
+  // When a timestamp is supplied, the buffer source starts at that exact AudioContext time.
+  it("schedules playback at an explicit timestamp when provided", () => {
+    fake.made.length = 0;
+    new Mixer(fake.ctx, 44100).play(new Float32Array(4), { gain: 1, direct: 1, pan: 0, cutoffHz: 20000, room: 0, when: 1.75 });
+    assert.deepEqual(fake.made.find((n) => n.kind === "source").startArgs, [1.75]);
   });
 });

@@ -100,8 +100,11 @@ export class AcousticsBridge {
   /** Object `object` (0 key, 1 coin, 2 book, 3 ball) dropped from `height` m onto surface `surface` (0 oak, 1 slate, 2 rug). */
   contactDrop(object, surface, height) { return this.samples(this.status(this.w.audio_contact_drop(object, surface, height))); }
 
-  /** A door latch clicking shut. */
+  /** A door latch clicking shut (or a ratchet pawl clicking over a tooth). */
   contactLatch() { return this.samples(this.status(this.w.audio_contact_latch())); }
+
+  /** An anchor escapement ticking: steel pallet striking a brass escape-wheel tooth. */
+  contactTick() { return this.samples(this.status(this.w.audio_contact_tick())); }
 
   /** A book pushed across an oak table at `speed` m/s. */
   contactSlide(speed, seed) { return this.samples(this.status(this.w.audio_contact_slide(speed, seed))); }

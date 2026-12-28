@@ -37,6 +37,7 @@
 //! natively.
 
 pub mod catalog;
+mod clockwork;
 pub mod contact;
 mod determinism;
 pub mod raster;
@@ -332,10 +333,19 @@ pub extern "C" fn audio_contact_drop(object: u32, surface: u32, height: f64) -> 
     with(|s| store(s, contact::drop_sound(object, surface, height)))
 }
 
-/// A door latch clicking shut. Returns the number of samples.
+/// A door latch clicking shut (or a ratchet pawl clicking over a tooth).
+/// Returns the number of samples.
 #[no_mangle]
 pub extern "C" fn audio_contact_latch() -> i32 {
     with(|s| store(s, contact::latch_sound()))
+}
+
+/// An anchor escapement ticking: a steel pallet striking a brass escape-wheel
+/// tooth, followed by the softer opposite-pallet catch. Returns the number of
+/// samples.
+#[no_mangle]
+pub extern "C" fn audio_contact_tick() -> i32 {
+    with(|s| store(s, contact::tick_sound()))
 }
 
 /// A book pushed across the oak table at `speed` m/s until friction stops
@@ -569,6 +579,15 @@ mod tests {
     #[test]
     fn contact_latch_through_the_export() {
         assert_eq!(audio_contact_latch() as usize, (0.8 * SAMPLE_RATE) as usize);
+    }
+
+    /// The escapement tick export writes 0.15 s of samples matching `tick_sound`.
+    #[test]
+    fn contact_tick_through_the_export() {
+        let n = audio_contact_tick();
+        assert_eq!(n as usize, (0.15 * SAMPLE_RATE) as usize);
+        let want = contact::tick_sound().unwrap_or_default();
+        assert_eq!(with(|s| s.samples.clone()), want);
     }
 
     /// A book slid at 1 m/s stops after `v/(μg)` = 1/(0.4 × 9.81) = 0.255 s,

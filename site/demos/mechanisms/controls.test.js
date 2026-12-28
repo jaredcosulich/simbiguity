@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bindControls, showReadouts, syncPause } from "./controls.js";
+import { bindControls, showReadouts, syncPause, syncSound } from "./controls.js";
 
-/** A fake panel: the five action buttons, the pause switch and the readouts. */
-function fakePanel({ pause = true } = {}) {
+/** A fake panel: the action buttons, the pause and sound switches, and the readouts. */
+function fakePanel({ pause = true, sound = true } = {}) {
   const el = (dataset = {}) => {
     const e = { dataset, attrs: {}, listeners: [], textContent: "" };
     e.setAttribute = (k, v) => { e.attrs[k] = v; };
@@ -15,13 +15,19 @@ function fakePanel({ pause = true } = {}) {
   const acts = ["door", "lock", "drawer", "lever", "lamp", "release-pawl"].map((a) => el({ act: a }));
   const readouts = ["time", "door", "locked", "drawer", "lever", "lamp", "sleeping"].map((r) => el({ readout: r }));
   const pauseButton = pause ? el() : null;
+  const soundButton = sound ? el() : null;
+  const pressed = [];
   return {
     acts,
     readouts,
     pause: pauseButton,
+    sound: soundButton,
+    pressed,
+    record: (name) => pressed.push(name),
     querySelectorAll: (sel) => (sel === "[data-act]" ? acts : sel === "[data-readout]" ? readouts : []),
     querySelector: (sel) => {
       if (sel === "#pause") return pauseButton;
+      if (sel === "#sound") return soundButton;
       if (sel === '[data-act="lock"]') return acts[1];
       if (sel === '[data-act="release-pawl"]') return acts[5];
       return null;
@@ -30,24 +36,30 @@ function fakePanel({ pause = true } = {}) {
 }
 
 describe("bindControls", () => {
-  // Each action button reports its name; the pause switch reports itself.
+  // Each action button reports its name; the pause and sound switches report themselves.
   it("reports which button was pressed", () => {
     const p = fakePanel();
-    const pressed = [];
-    bindControls(p, { onAct: (a) => pressed.push(a), onPause: () => pressed.push("pause") });
+    bindControls(p, {
+      onAct: (a) => p.record(a),
+      onPause: () => p.record("pause"),
+      onSound: () => p.record("sound"),
+    });
+    assert.equal(p.pause.listeners.length, 1);
+    assert.equal(p.sound.listeners.length, 1);
     p.acts[0].click();
     p.pause.click();
+    p.sound.click();
     p.acts[4].click();
-    assert.deepEqual(pressed, ["door", "pause", "lamp"]);
+    assert.deepEqual(p.pressed, ["door", "pause", "sound", "lamp"]);
   });
 
-  // A panel without a pause switch still binds its action buttons.
+  // A panel without pause or sound switches still binds its action buttons.
   it("tolerates a missing pause switch", () => {
-    const p = fakePanel({ pause: false });
-    const pressed = [];
-    bindControls(p, { onAct: (a) => pressed.push(a), onPause: () => {} });
+    const p = fakePanel({ pause: false, sound: false });
+    bindControls(p, { onAct: (a) => p.record(a), onPause: () => {}, onSound: () => {} });
+    assert.equal(p.acts[2].listeners.length, 1);
     p.acts[2].click();
-    assert.deepEqual(pressed, ["drawer"]);
+    assert.deepEqual(p.pressed, ["drawer"]);
   });
 });
 
@@ -60,6 +72,19 @@ describe("syncPause", () => {
     assert.equal(p.pause.attrs["aria-pressed"], "true");
     syncPause(p, false);
     assert.equal(p.pause.attrs["aria-pressed"], "false");
+  });
+});
+
+describe("syncSound", () => {
+  // The sound switch reflects enabled state via aria-pressed and ignores a missing button.
+  it("shows whether clockwork sound is enabled", () => {
+    const p = fakePanel();
+    syncSound(p, true);
+    assert.equal(p.sound.attrs["aria-pressed"], "true");
+    syncSound(p, false);
+    assert.equal(p.sound.attrs["aria-pressed"], "false");
+    const without = fakePanel({ sound: false });
+    syncSound(without, true);
   });
 });
 

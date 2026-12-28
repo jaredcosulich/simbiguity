@@ -52,6 +52,7 @@ function fakeBridge(overrides = {}) {
     audio_impact: log("audio_impact", 3),
     audio_contact_drop: log("audio_contact_drop", 3),
     audio_contact_latch: log("audio_contact_latch", 3),
+    audio_contact_tick: log("audio_contact_tick", 3),
     audio_contact_slide: log("audio_contact_slide", 3),
     audio_contact_roll: log("audio_contact_roll", 3),
     audio_contact_roll_end: () => 0.25,
@@ -130,11 +131,12 @@ describe("AcousticsBridge", () => {
     const bridge = new AcousticsBridge(w);
     assert.deepEqual(Array.from(bridge.contactDrop(0, 2, 0.5)), [0.5, -0.25, 0.125]);
     assert.equal(bridge.contactLatch().length, 3);
+    assert.equal(bridge.contactTick().length, 3);
     assert.equal(bridge.contactSlide(1, 11).length, 3);
     const roll = bridge.contactRoll(-8, 11);
     assert.equal(roll.samples.length, 3);
     assert.equal(roll.end, 0.25);
-    assert.deepEqual(calls, [["audio_contact_drop", 0, 2, 0.5], ["audio_contact_latch"], ["audio_contact_slide", 1, 11], ["audio_contact_roll", -8, 11]]);
+    assert.deepEqual(calls, [["audio_contact_drop", 0, 2, 0.5], ["audio_contact_latch"], ["audio_contact_tick"], ["audio_contact_slide", 1, 11], ["audio_contact_roll", -8, 11]]);
   });
 
   // A refused contact sound (a negative count) throws Rust's reason.

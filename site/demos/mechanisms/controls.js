@@ -11,16 +11,24 @@ export function syncPause(root, paused) {
   if (b) b.setAttribute("aria-pressed", String(Boolean(paused)));
 }
 
+/** Shows whether clockwork sound is enabled on the sound switch. */
+export function syncSound(root, enabled) {
+  const b = root.querySelector("#sound");
+  if (b) b.setAttribute("aria-pressed", String(Boolean(enabled)));
+}
+
 /**
- * Calls `onAct(name)` when an action button is pressed and
- * `onPause()` when the pause switch is.
+ * Calls `onAct(name)` when an action button is pressed, `onPause()` when
+ * the pause switch is, and `onSound()` when the sound switch is.
  */
-export function bindControls(root, { onAct, onPause }) {
+export function bindControls(root, { onAct, onPause, onSound }) {
   for (const b of root.querySelectorAll("[data-act]")) {
     b.addEventListener("click", () => onAct(b.dataset.act));
   }
   const pause = root.querySelector("#pause");
   if (pause) pause.addEventListener("click", () => onPause());
+  const sound = root.querySelector("#sound");
+  if (sound && onSound) sound.addEventListener("click", () => onSound());
 }
 
 /** Writes readouts `r` into the panel, and relabels the lock button. */

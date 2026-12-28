@@ -7881,6 +7881,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "WASM C-ABI export that synthesizes an anchor escapement tick via clockwork::tick_sound, stores the samples in the shared audio buffer, and returns the sample count.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_tick",
+    "tags": [
+      "contact-sounds",
+      "clockwork"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Runs a deterministic acoustics probe for `(scenario, seed, steps)` and returns its 64-bit FNV-1a fingerprint.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_det_probe",
@@ -18612,6 +18622,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "Computes the inter-event WebAudio scheduling interval in seconds when multiple escapement ticks or ratchet clicks occur within one animation frame.",
+    "filePath": "site/demos/mechanisms/sound.js",
+    "name": "burstSpacing",
+    "tags": [
+      "joints",
+      "clockwork"
+    ],
+    "testFile": "site/demos/mechanisms/sound.test.js"
   },
   {
     "description": "Computes the per-biquad quality factors Q for an even-order Butterworth pole cascade.",
@@ -30011,6 +30031,16 @@
     "testFile": "site/demos/forest/viewport-stream.test.js"
   },
   {
+    "description": "Creates the lazy-loaded, gesture-gated sound controller for the Mechanisms page that schedules escapement ticks and ratchet pawl clicks from physics readout counter deltas.",
+    "filePath": "site/demos/mechanisms/sound.js",
+    "name": "createMechanismsSoundController",
+    "tags": [
+      "joints",
+      "clockwork"
+    ],
+    "testFile": "site/demos/mechanisms/sound.test.js"
+  },
+  {
     "description": "Uploads an interleaved position and normal mesh and returns its VAO, vertex buffer and float count so a deforming mesh can be rewritten later.",
     "filePath": "site/js/gl-ops.js",
     "name": "createMesh",
@@ -33051,6 +33081,19 @@
       "worker"
     ],
     "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Constructs the browser AudioContext or webkitAudioContext on first user sound toggle.",
+    "filePath": "site/demos/mechanisms/sound.js",
+    "name": "defaultMakeContext",
+    "tags": [
+      "joints",
+      "clockwork"
+    ],
+    "untestabilityReason": {
+      "justification": "Constructs browser WebAudio AudioContext or webkitAudioContext; unit tests inject makeContext and browser scenarios exercise the real constructor.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Default moisture value for each catalog material.",
@@ -88691,6 +88734,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Normalizes a readout counter value to a non-negative integer, returning 0 for missing or non-finite values.",
+    "filePath": "site/demos/mechanisms/sound.js",
+    "name": "readCount",
+    "tags": [
+      "joints",
+      "clockwork"
+    ],
+    "testFile": "site/demos/mechanisms/sound.test.js"
+  },
+  {
     "description": "Executes inside the demo page to settle TAA frames and read back the tonemapped RGBA8, pre-tonemap HDR, and still-stability frames.",
     "filePath": "scripts/realism/capture-demo.js",
     "name": "readDemoFramesInPage",
@@ -115649,6 +115702,16 @@
     "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
+    "description": "Updates aria-pressed on the Mechanisms panel #sound toggle button to reflect whether clockwork audio is enabled.",
+    "filePath": "site/demos/mechanisms/controls.js",
+    "name": "syncSound",
+    "tags": [
+      "joints",
+      "clockwork"
+    ],
+    "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
     "description": "Synchronizes spatial preset buttons, brush tool toggles, and sliders in `doc`.",
     "filePath": "site/demos/life/spatial-controls.js",
     "name": "syncSpatialControls",
@@ -117156,6 +117219,16 @@
       "weather"
     ],
     "testFile": "site/demos/weather/hold.test.js"
+  },
+  {
+    "description": "Synthesizes an anchor escapement tick: a 1.5 g hardened-steel pallet striking a 44x44x2 mm arbor-damped brass escape wheel at 0.8 m/s, followed 20 ms later by a softer 0.35 m/s opposite-pallet tock.",
+    "filePath": "crates/simbiguity-audio-wasm/src/clockwork.rs",
+    "name": "tick_sound",
+    "tags": [
+      "contact-sounds",
+      "clockwork"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/clockwork.rs"
   },
   {
     "description": "A pub use re-export on one tidy line with its braced name list kept, for the API listing.",

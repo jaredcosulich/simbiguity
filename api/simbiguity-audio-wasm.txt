@@ -7,11 +7,13 @@ catalog.rs: pub const DOOR: &str = "oak"
 catalog.rs: pub fn floor_stiffness(id: &str) -> f64
 catalog.rs: pub fn materials() -> Vec<&'static str>
 catalog.rs: pub fn material_index(id: &str) -> usize
+clockwork.rs: pub fn tick_sound() -> Result<Vec<f32>, AudioError>
 contact.rs: pub const OBJECTS: [&str; 4] = ["key", "coin", "book", "ball"]
 contact.rs: pub const SURFACES: [&str; 3] = ["oak table", "slate tile", "rug on an oak floor"]
 contact.rs: pub fn fall_speed(height: f64) -> Result<f64, AudioError>
 contact.rs: pub fn drop_sound(obj: u32, surf: u32, height: f64) -> Result<Vec<f32>, AudioError>
 contact.rs: pub fn latch_sound() -> Result<Vec<f32>, AudioError>
+contact.rs: pub use crate::clockwork::tick_sound
 contact.rs: pub fn book_slide_sound(speed: f64, seed: u32) -> Result<Vec<f32>, AudioError>
 contact.rs: pub struct Roll
 contact.rs: struct Roll :: pub samples: Vec<f32>
@@ -51,6 +53,7 @@ lib.rs: pub extern "C" fn audio_render_plan(width: u32, height: u32) -> i32
 lib.rs: pub extern "C" fn audio_render_rt60(width: u32, height: u32) -> i32
 lib.rs: pub extern "C" fn audio_contact_drop(object: u32, surface: u32, height: f64) -> i32
 lib.rs: pub extern "C" fn audio_contact_latch() -> i32
+lib.rs: pub extern "C" fn audio_contact_tick() -> i32
 lib.rs: pub extern "C" fn audio_contact_slide(speed: f64, seed: u32) -> i32
 lib.rs: pub extern "C" fn audio_contact_roll(tilt_deg: f64, seed: u32) -> i32
 lib.rs: pub extern "C" fn audio_contact_roll_end() -> f64

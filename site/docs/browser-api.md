@@ -335,7 +335,7 @@ kelvin, or `0` for CIE daylight (D65).
 | determinism | `audio_det_probe`, `audio_det_replay`, `audio_fingerprint` |
 | room | `audio_material_count`, `audio_material_id_len`, `audio_material_id_ptr`, `audio_reset`, `audio_set_door`, `audio_set_listener`, `audio_set_room`, `audio_set_source` |
 | sound | `audio_hear`, `audio_heard_ptr`, `audio_impact`, `audio_impulse`, `audio_rt60`, `audio_sample_rate`, `audio_samples_ptr` |
-| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide` |
+| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide`, `audio_contact_tick` |
 | world soundscape | `audio_world_bank_count`, `audio_world_bank_len`, `audio_world_bank_ptr`, `audio_world_events_ptr`, `audio_world_ir_count`, `audio_world_ir_len`, `audio_world_ir_ptr`, `audio_world_layout_buf`, `audio_world_load`, `audio_world_set_portal`, `audio_world_step` |
 | pictures | `audio_image_height`, `audio_image_ptr`, `audio_image_width`, `audio_render_plan`, `audio_render_rt60` |
 
@@ -427,7 +427,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
 | determinism | `ciphers_det_probe`, `ciphers_det_replay`, `ciphers_fingerprint` |
-| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |
+| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_english_frequencies`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_letter_frequencies`, `ciphers_recover_key` |
 
 ### life: `simbiguity_life_wasm.wasm`, `engines/life.js`
 

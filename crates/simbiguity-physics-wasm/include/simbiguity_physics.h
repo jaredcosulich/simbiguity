@@ -284,7 +284,8 @@ int32_t physics_hands_push(uint32_t h, double delta);
 /*
  * Readouts: `[time s, body held (−1 none), strain %, sag mm, book cm,
  * marble cm, wardrobe lift mm, wardrobe dragged cm, door °, drawer
- * cm, pin depth mm, precision 0/1]`; NaN past the end.
+ * cm, pin depth mm, precision 0/1, box tilt °, marble speed cm/s]`;
+ * NaN past the end.
  */
 double physics_hands_readout(uint32_t h, uint32_t i);
 

@@ -9,9 +9,11 @@ const sample = {
 };
 
 describe("READOUT", () => {
-  // The slots must match Readouts::slot in Rust: 12 slots, 0..11 in order.
-  it("numbers the twelve readouts 0 to 11", () => {
-    assert.deepEqual(Object.values(READOUT), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  // The slots must match Readouts::slot in Rust: 14 slots, 0..13 in order.
+  it("numbers the fourteen readouts 0 to 13", () => {
+    assert.deepEqual(Object.values(READOUT), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    assert.equal(READOUT.boxTilt, 12);
+    assert.equal(READOUT.marbleSpeed, 13);
   });
 });
 

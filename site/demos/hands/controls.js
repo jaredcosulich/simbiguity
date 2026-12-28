@@ -35,12 +35,18 @@ export function syncPause(root, paused) {
   if (b) b.setAttribute("aria-pressed", String(Boolean(paused)));
 }
 
+/** Shows whether sound is on on the sound switch. */
+export function syncSound(root, enabled) {
+  const b = root.querySelector("#sound");
+  if (b) b.setAttribute("aria-pressed", String(Boolean(enabled)));
+}
+
 /**
  * Forwards the canvas pointer, wheel and keys to `room`, and the panel's
- * buttons to `onPreset(name)` / `onPause()`. `pixel(event)` turns an
- * event into canvas pixels `[x, y, width, height]`.
+ * buttons to `onPreset(name)` / `onPause()` / `onSound()`. `pixel(event)`
+ * turns an event into canvas pixels `[x, y, width, height]`.
  */
-export function bindControls(root, canvas, room, pixel, { onPreset, onPause }) {
+export function bindControls(root, canvas, room, pixel, { onPreset, onPause, onSound }) {
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture?.(e.pointerId);
     room.down(...pixel(e));
@@ -66,6 +72,8 @@ export function bindControls(root, canvas, room, pixel, { onPreset, onPause }) {
   }
   const pause = root.querySelector("#pause");
   if (pause) pause.addEventListener("click", () => onPause());
+  const sound = root.querySelector("#sound");
+  if (sound && onSound) sound.addEventListener("click", () => onSound());
 }
 
 /** Writes readouts `r` into the panel. */

@@ -5,6 +5,7 @@
 export const READOUT = Object.freeze({
   time: 0, held: 1, strain: 2, sag: 3, book: 4, marble: 5, wardrobeLift: 6,
   wardrobeMoved: 7, door: 8, drawer: 9, pin: 10, precision: 11,
+  boxTilt: 12, marbleSpeed: 13,
 });
 
 /** What each body number is, for the "holding" line. */

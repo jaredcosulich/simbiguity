@@ -1076,7 +1076,10 @@
     "filePath": "site/demos/hands/index.html",
     "name": "HandsPage",
     "scenarios": [
-      "hands-book-lifted-in-finished-study"
+      "hands-book-lifted-in-finished-study",
+      "hands-default-view-with-grab-pin-highlight",
+      "hands-grab-pin-held-in-keyhole",
+      "hands-tilted-puzzle-box-with-sound-on"
     ],
     "tags": [
       "real-rooms-everywhere"
@@ -12765,6 +12768,17 @@
     "testFile": "crates/simbiguity-render/src/ibl_pyramid_sample.rs"
   },
   {
+    "description": "Measures the puzzle box's tilt along its long local +X axis in degrees (0 when level; positive raises +X).",
+    "filePath": "crates/simbiguity-physics-view/src/hands/readouts.rs",
+    "name": "box_tilt_deg",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
+  },
+  {
     "description": "Centres and half sizes of the puzzle box's four walls, standing on its floor a millimetre apart at the corners so they never rub.",
     "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
     "name": "box_walls",
@@ -23724,6 +23738,17 @@
     "testFile": "site/demos/gaits/state.test.js"
   },
   {
+    "description": "Clamps a numeric value to the closed interval [lo, hi] for Hands demo tilt and stereo pan calculations.",
+    "filePath": "site/demos/hands/sound.js",
+    "name": "clamp",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "site/demos/hands/sound.test.js"
+  },
+  {
     "description": "Clamps a numeric parameter into [lo, hi] for hemodynamics URL hash validation and event snapping.",
     "filePath": "site/demos/hemodynamics/state.js",
     "name": "clamp",
@@ -24127,6 +24152,17 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Clamps puzzle-box tilt degrees to the contactRoll domain (-45 to +45 degrees), defaulting non-finite values to 0.",
+    "filePath": "site/demos/hands/sound.js",
+    "name": "clampTiltDeg",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "site/demos/hands/sound.test.js"
   },
   {
     "description": "Clamps atmospheric turbidity to the physical alpine-to-hazy slider range.",
@@ -29815,6 +29851,17 @@
       "demo"
     ],
     "testFile": "site/demos/garden/handlers.test.js"
+  },
+  {
+    "description": "Creates the lazy, gesture-gated sound controller for the Hands demo that loads simbiguity_audio_wasm on first toggle and triggers contactRoll and contactLatch dry through Mixer.",
+    "filePath": "site/demos/hands/sound.js",
+    "name": "createHandsSoundController",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "site/demos/hands/sound.test.js"
   },
   {
     "description": "Creates a lazy-loaded ?embed iframe element for an interactive hero slide.",
@@ -68768,6 +68815,17 @@
     "testFile": "crates/simbiguity-texture/src/stone.rs"
   },
   {
+    "description": "Measures the marble's speed relative to the puzzle box floor at the marble's position in cm/s so lifting a level box does not read as rolling.",
+    "filePath": "crates/simbiguity-physics-view/src/hands/readouts.rs",
+    "name": "marble_speed_cm_s",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
+  },
+  {
     "description": "Measured Jensen et al. (2001) Carrara marble subsurface material.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "marble_sss",
@@ -75818,6 +75876,17 @@
       "contact-sounds"
     ],
     "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
+    "description": "Maps the marble's position along the puzzle box (in cm) to a stereo pan value in [-1, 1].",
+    "filePath": "site/demos/hands/sound.js",
+    "name": "panFromMarble",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "site/demos/hands/sound.test.js"
   },
   {
     "description": "Adds two side-by-side comparison panels on a dark backing.",
@@ -115700,6 +115769,17 @@
     "filePath": "site/demos/avalanche/controller.js",
     "name": "syncSceneVisuals",
     "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
+    "description": "Reflects whether sound is enabled on the Hands page's #sound button via aria-pressed.",
+    "filePath": "site/demos/hands/controls.js",
+    "name": "syncSound",
+    "tags": [
+      "physics",
+      "hands",
+      "audio"
+    ],
+    "testFile": "site/demos/hands/controls.test.js"
   },
   {
     "description": "Updates aria-pressed on the Mechanisms panel #sound toggle button to reflect whether clockwork audio is enabled.",

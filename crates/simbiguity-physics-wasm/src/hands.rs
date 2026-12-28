@@ -156,7 +156,8 @@ pub mod abi {
 
     /// Readouts: `[time s, body held (−1 none), strain %, sag mm, book cm,
     /// marble cm, wardrobe lift mm, wardrobe dragged cm, door °, drawer
-    /// cm, pin depth mm, precision 0/1]`; NaN past the end.
+    /// cm, pin depth mm, precision 0/1, box tilt °, marble speed cm/s]`;
+    /// NaN past the end.
     #[no_mangle]
     pub extern "C" fn physics_hands_readout(h: u32, i: u32) -> f64 {
         with(h, f64::NAN, |s| s.readouts().slot(i).unwrap_or(f64::NAN))
@@ -262,7 +263,7 @@ pub mod abi {
             assert!(physics_hands_mesh_indices_ptr(h, 99).is_null());
             assert!((physics_hands_readout(h, 0) - 1.0 / 60.0).abs() < 1e-12);
             assert_eq!(physics_hands_readout(h, 1), -1.0, "nothing held");
-            assert!(physics_hands_readout(h, 12).is_nan());
+            assert!(physics_hands_readout(h, 14).is_nan());
             assert_eq!(physics_hands_free(h), OK);
         }
 

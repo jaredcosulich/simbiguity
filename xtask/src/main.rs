@@ -75,6 +75,8 @@ mod new_engine_templates_web;
 #[cfg(test)]
 mod new_engine_tests;
 mod new_engine_umbrella;
+#[cfg(test)]
+mod package_release_tests;
 mod paths;
 mod perf_history;
 mod perf_history_backfill;

@@ -44,11 +44,12 @@ mkdir -p "$out/pkg" "$out/docs" "$out/examples"
 cp site/pkg/*.wasm "$out/pkg/"
 cp site/pkg/*.wasm dist/
 # The modules import each other and the executor fetches its shaders by
-# relative path, so js/ keeps its layout. Tests stay behind.
+# relative path, so js/ keeps its layout.
 cp -R site/js "$out/js"
-find "$out/js" -name '*.test.js' -delete
 cp site/docs/browser-api.md "$out/docs/"
 cp -R site/examples/box-drop "$out/examples/box-drop"
+# Tests stay behind across the whole staged tree (js/, examples/, etc.).
+find "$out" -name '*.test.js' -delete
 
 # Emit browser-api-versions.json from committed api/browser-abi/*.txt records
 # into both the zip and dist/ (uploaded beside the standalone .wasm files).

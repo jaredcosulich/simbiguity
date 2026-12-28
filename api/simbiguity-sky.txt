@@ -46,6 +46,7 @@ lib.rs: pub mod moon
 lib.rs: pub mod night
 lib.rs: pub mod preetham
 lib.rs: pub mod stars
+lib.rs: pub mod stars_compact
 lib.rs: pub mod sun
 lib.rs: pub mod tides
 lib.rs: pub use atmosphere::{air_mass, sunlight, Sunlight}
@@ -174,6 +175,9 @@ stars.rs: pub struct VisibleStar
 stars.rs: struct VisibleStar :: pub star: Star
 stars.rs: struct VisibleStar :: pub horizontal: Horizontal
 stars.rs: pub fn stars_above_horizon(catalog: &[Star], jd: f64, place: &Place) -> Vec<VisibleStar>
+stars_compact.rs: pub const COMPACT_CATALOG: &[u8] = include_bytes!("../data/bright-stars.bin")
+stars_compact.rs: pub fn for_each_visible_star(jd: f64, place: &Place, max_magnitude: f64, min_altitude_deg: f64, visit: &mut dyn FnMut(Horizontal, f64))
+stars_compact.rs: pub fn visible_star_positions(jd: f64, place: &Place, max_magnitude: f64, min_altitude_deg: f64) -> Vec<(Horizontal, f64)>
 sun.rs: pub const J2000: f64 = 2_451_545.0
 sun.rs: pub const DAYS_PER_CENTURY: f64 = 36_525.0
 sun.rs: pub struct UtcDateTime

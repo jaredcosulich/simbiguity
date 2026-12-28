@@ -13,7 +13,7 @@ export { EXPORTS };
 export const ENGINE = "glaciers";
 
 /** The browser API version this module speaks (`glaciers_abi_version`). */
-export const ABI_VERSION = 1;
+export const ABI_VERSION = 2;
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 

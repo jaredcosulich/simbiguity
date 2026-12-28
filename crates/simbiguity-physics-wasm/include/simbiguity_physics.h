@@ -543,7 +543,7 @@ int32_t physics_set_camera(uint32_t h, double yaw_deg, double pitch_deg, double 
 /*
  * Sets the incoming ball's initial x-velocity (m/s) in a Newton's cradle
  * session so high speeds can demonstrate discrete-step tunnelling. Returns
- * [`status::OK`], or `-2` for a non-finite or non-positive speed.
+ * [`crate::status::OK`], or `-2` for a non-finite or non-positive speed.
  */
 int32_t physics_set_cradle_speed(uint32_t h, double speed);
 
@@ -574,7 +574,7 @@ int32_t physics_set_integrator(uint32_t h, uint32_t kind);
 /*
  * Sets a pendulum session's initial release angle in degrees from straight
  * down (e.g. `5` for a small swing, `90` for horizontal) and zeros its bob
- * velocity. Returns [`status::OK`], or `-2` for a non-finite angle.
+ * velocity. Returns [`crate::status::OK`], or `-2` for a non-finite angle.
  */
 int32_t physics_set_pendulum_angle(uint32_t h, double angle_deg);
 

@@ -2684,6 +2684,17 @@
     "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
+    "description": "Filters a public_api listing to normalized extern \"C\" fn signatures, stripping file and module prefixes.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "abi_signatures_from_listing",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Aborts any in-flight .hi.sbtex fetch for a binding and clears its fetch handle.",
     "filePath": "site/js/texture-residency.js",
     "name": "abortEntryHiFetch",
@@ -12959,6 +12970,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Lists sorted top-level production src/*.rs files for a bridge crate, skipping tests.rs and *_tests.rs.",
+    "filePath": "repo-rules/src/bridge_exports.rs",
+    "name": "bridge_src_rs_files",
+    "tags": [
+      "repo-rules",
+      "bridge-exports"
+    ],
+    "testFile": "repo-rules/src/bridge_exports_tests.rs"
+  },
+  {
     "description": "Renders the native unit tests for the starter WASM bridge verifying zero/freed-handle safety and same-seed fingerprint determinism.",
     "filePath": "xtask/src/new_engine_templates_bridge.rs",
     "name": "bridge_tests_rs",
@@ -20405,6 +20426,17 @@
       "parity"
     ],
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Verifies no recorded browser ABI export signature was removed or changed unless the bridge's ABI_VERSION was raised.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "check_abi_compatibility",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Verifies every generated site/js/engines/<engine>.exports.js matches its Rust bridge crate.",
@@ -41970,6 +42002,17 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_crates_tests.rs"
+  },
+  {
+    "description": "Extracts the text inside the first balanced brace-delimited block across lines while stripping line comments.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "extract_braced_body",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Extracts raw JSON object strings for every kind=browser-demo entry in bench.json so native bench writes can preserve them verbatim.",
@@ -70070,6 +70113,17 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Pure merge step for browser ABI records that allows additions at equal version, refuses dropped or changed signatures until ABI_VERSION rises, and rejects version regressions.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "merge_abi_record",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Merges parsed cold-load rows into an existing bench.json array while replacing prior cold-load entries and preserving all others.",
     "filePath": "xtask/src/browser_bench_load.rs",
     "name": "merge_cold_load_rows_into_bench",
@@ -76651,6 +76705,17 @@
     "testFile": "site/js/node-test-select.test.js"
   },
   {
+    "description": "Parses an AbiRecord version header and sorted extern \"C\" signature lines from api/browser-abi/<engine>.txt.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "parse_abi_record",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Parses a Markdown table row from the All Instrumented Files section of docs/coverage-per-file.md into a ParsedPerFileRow.",
     "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
     "name": "parse_all_file_row",
@@ -77310,6 +77375,17 @@
     "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
+    "description": "Parses export const ABI_VERSION = N from a bridge's JavaScript engine module.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "parse_js_abi_version",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
     "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
     "name": "parse_key",
@@ -77823,6 +77899,17 @@
     "filePath": "xtask/src/gpu_sim_parity.rs",
     "name": "parse_runner_summary",
     "testFile": "xtask/src/gpu_sim_parity.rs"
+  },
+  {
+    "description": "Parses pub const ABI_VERSION: u32 = N from production Rust source while ignoring comments and #[cfg(test)] items.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "parse_rust_abi_version_const",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Parses and validates a positive integer --samples CLI argument.",
@@ -81330,6 +81417,17 @@
       "offline"
     ],
     "testFile": "site/js/sw-core.test.js"
+  },
+  {
+    "description": "Computes the destination path and merged ABI record contents for one bridge without modifying disk.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "plan_bridge_abi_record",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Derives a DemoPreloadPlan (static modulepreloads, eager .wasm URLs, executor kind, GLSL shaders, and dynamic graphs) for one demo directory.",
@@ -93354,6 +93452,17 @@
     "testFile": "site/compare/gallery.test.js"
   },
   {
+    "description": "Renders a bridge AbiRecord to the plain-text format stored in api/browser-abi/<engine>.txt.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "render_abi_record",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Returns the render bridge's browser API version (ABI_VERSION, currently 1). JavaScript calls it first and refuses to continue if its own module speaks a different version, so a .wasm and a .js from different releases never mix silently.",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "render_abi_version",
@@ -94392,6 +94501,17 @@
       "flagship-room"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Renders the caustic-lit tiled swimming-pool floor with tone-mapped highlights into RGBA pixels.",
+    "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+    "name": "render_floor_frame",
+    "tags": [
+      "caustics",
+      "optics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/pool_render.rs"
   },
   {
     "description": "Assembles the render::Scene from shared meshes and plain transform values and encodes one 640x360 frame into draw commands.",
@@ -96326,15 +96446,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
-    "description": "Renders shaded water-surface relief and tiled caustic pool-floor RGBA images into OUT_RGBA.",
-    "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
+    "description": "Renders both the water surface heightfield and caustic-lit ceramic tile pool floor into the shared RGBA output buffer.",
+    "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
     "name": "render_pool_frames",
     "tags": [
       "caustics",
       "optics",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-optics-wasm/src/pool_render.rs"
   },
   {
     "description": "Renders the indented HTML preload block placing the JSON manifest, high-priority early-start script, and modulepreload links first.",
@@ -96716,6 +96836,17 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Shades the interactive caustic pool water surface heightfield with relief lighting and specular highlights into RGBA pixels.",
+    "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+    "name": "render_surface_frame",
+    "tags": [
+      "caustics",
+      "optics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/pool_render.rs"
   },
   {
     "description": "WASM/FFI export that classifies device GPU probe signals into a DeviceTier code using simbiguity_render::device_tier::classify.",
@@ -102188,6 +102319,39 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Extracts the sorted extern \"C\" export signatures of a WASM bridge crate via public_api::listing.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "rust_abi_signatures",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
+    "description": "Reads a bridge crate's pub const ABI_VERSION declaration and verifies its <engine>_abi_version export returns the constant.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "rust_abi_version",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
+    "description": "Checks whether a bridge crate's <engine>_abi_version export returns ABI_VERSION rather than a bare literal.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "rust_abi_version_fn_returns_const",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Collects all exported extern C function names from a bridge crate top-level src files.",
@@ -112920,6 +113084,17 @@
     "testFile": "repo-rules/src/coverage_markdown_cells.rs"
   },
   {
+    "description": "Strips #[cfg(test)]-annotated items from Rust source text so ABI version scanners read only production declarations.",
+    "filePath": "repo-rules/src/bridge_abi_version.rs",
+    "name": "strip_cfg_test_items",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
+  },
+  {
     "description": "Strips unquoted TOML `#` line comments from a determinism.toml line while preserving `#` inside quoted strings.",
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "strip_comment",
@@ -117347,14 +117522,14 @@
   },
   {
     "description": "Clamps and quantizes a normalized floating-point colour channel into an 8-bit integer.",
-    "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
     "name": "to_u8",
     "tags": [
       "caustics",
       "optics",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-optics-wasm/src/pool_render.rs"
   },
   {
     "description": "Quantises a normalised [0, 1] colour channel into an 8-bit unsigned texel byte.",
@@ -117537,6 +117712,17 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs"
+  },
+  {
+    "description": "Applies a gentle filmic highlight curve and converts a linear pool-floor channel into a clamped 8-bit sample.",
+    "filePath": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+    "name": "tone_map_u8",
+    "tags": [
+      "caustics",
+      "optics",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-optics-wasm/src/pool_render.rs"
   },
   {
     "description": "Tone-maps an exposed linear RGB colour to display-linear 0..1: AgX inset, filmic curve per channel, outset normalised by row sums so greys stay exactly on the curve, clamp.",
@@ -127951,6 +128137,17 @@
     "filePath": "site/js/wgpu-streamed-texture.js",
     "name": "writeWgpuStreamedSlot",
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Validates and writes api/browser-abi/<engine>.txt for every bridge crate atomically, leaving disk untouched if any bridge breaks its recorded ABI.",
+    "filePath": "repo-rules/src/bridge_abi.rs",
+    "name": "write_abi_records",
+    "tags": [
+      "repo-rules",
+      "browser-api",
+      "bridge-abi"
+    ],
+    "testFile": "repo-rules/src/bridge_abi_tests.rs"
   },
   {
     "description": "Computes and serializes the combined aerial media::march_atmosphere and curved sky dome parity references.",

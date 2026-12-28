@@ -1,0 +1,21 @@
+abi_version = 1
+pub extern "C" fn rhythms_abi_version() -> u32
+pub extern "C" fn rhythms_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
+pub extern "C" fn rhythms_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+pub extern "C" fn rhythms_fingerprint() -> u64
+pub unsafe extern "C" fn rhythms_cortex_eval(input_mean: f64, input_noise: f64, warmup_s: f64, duration_s: f64, sample_rate_hz: f64, seed: u64) -> i32
+pub unsafe extern "C" fn rhythms_fireflies_eval(n: usize, field_size: f64, epsilon: f64, visibility_radius: f64, adaptation_rate: f64, torch_enabled: i32, torch_period: f64, occluder_enabled: i32, duration: f64, dt: f64, seed: u64) -> i32
+pub unsafe extern "C" fn rhythms_fireflies_live_init(n: usize, field_size: f64, epsilon: f64, visibility_radius: f64, adaptation_rate: f64, torch_enabled: i32, torch_period: f64, occluder_enabled: i32, seed: u64) -> i32
+pub unsafe extern "C" fn rhythms_fireflies_live_step(epsilon: f64, visibility_radius: f64, adaptation_rate: f64, torch_enabled: i32, torch_period: f64, occluder_enabled: i32, steps: usize, dt: f64) -> i32
+pub unsafe extern "C" fn rhythms_fireflies_torch_pulse(strength: f64, dt: f64) -> i32
+pub unsafe extern "C" fn rhythms_kuramoto_eval(n: usize, center_omega: f64, gamma: f64, coupling: f64, noise: f64, duration: f64, dt: f64, seed: u64) -> i32
+pub unsafe extern "C" fn rhythms_kuramoto_live_init(n: usize, center_omega: f64, gamma: f64, coupling: f64, noise: f64, seed: u64) -> i32
+pub unsafe extern "C" fn rhythms_kuramoto_live_step(coupling: f64, noise: f64, steps: usize, dt: f64) -> i32
+pub unsafe extern "C" fn rhythms_last_error_len() -> usize
+pub unsafe extern "C" fn rhythms_last_error_ptr() -> *const u8
+pub unsafe extern "C" fn rhythms_out_len() -> usize
+pub unsafe extern "C" fn rhythms_out_ptr() -> *const f64
+pub unsafe extern "C" fn rhythms_pair_eval(omega1: f64, omega2: f64, coupling: f64, anti_phase: i32, phi0: f64, duration: f64, dt: f64) -> i32
+pub unsafe extern "C" fn rhythms_pair_live_init(omega1: f64, omega2: f64, coupling: f64, anti_phase: i32, phi0: f64) -> i32
+pub unsafe extern "C" fn rhythms_pair_live_step(omega1: f64, omega2: f64, coupling: f64, anti_phase: i32, steps: usize, dt: f64) -> i32
+pub unsafe extern "C" fn rhythms_wilson_cowan_eval(p_ext: f64, q_ext: f64, duration_s: f64, dt: f64, seed: u64) -> i32

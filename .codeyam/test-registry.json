@@ -104,7 +104,7 @@
       "file": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "format": "cargo",
       "key": "abi_base_tests::lightning_incremental_matches_full_solve",
-      "line": 530,
+      "line": 533,
       "registeredAt": "2026-12-22T18:42:04.721751414+00:00",
       "runner": "cargo"
     },
@@ -113,7 +113,7 @@
       "file": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "format": "cargo",
       "key": "abi_base_tests::wasm_c_abi_lifecycle_and_errors",
-      "line": 506,
+      "line": 509,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -122,7 +122,7 @@
       "file": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "format": "cargo",
       "key": "abi_base_tests::wasm_scenes_build_and_populate_buffers",
-      "line": 476,
+      "line": 479,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
       "runner": "cargo"
     },
@@ -2732,12 +2732,102 @@
       "runner": "cargo"
     },
     {
+      "description": "`abi_signatures_from_listing` strips file and module prefixes before `extern \"C\" fn` while preserving qualified parameter types such as `core::ffi::c_char` and ignoring non-extern items.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::abi_signatures_from_listing_normalizes_prefixes_and_preserves_param_paths",
+      "line": 62,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`merge_abi_record` and `check_abi_compatibility` enforce the browser ABI bump rule purely in memory: additions pass at an equal version, removals or signature changes fail at an equal version naming the bridge and fix, and raising the version permits the rewrite.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::merge_abi_record_and_check_abi_compatibility_enforce_bump_rules",
+      "line": 257,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_js_abi_version` reads `export const ABI_VERSION = N;`, ignores comments, and reports missing or non-numeric declarations.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::parse_js_abi_version_parses_and_validates_js_modules",
+      "line": 237,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_rust_abi_version_const` parses `pub const ABI_VERSION: u32 = N;` while ignoring line comments and both out-of-line and inline `#[cfg(test)]` modules.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::parse_rust_abi_version_const_ignores_comments_and_cfg_test",
+      "line": 116,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_abi_record` and `parse_abi_record` round-trip sorted ABI records and reject empty files, invalid headers, bad version numbers, and non-extern lines.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::render_and_parse_abi_record_round_trip_and_reject_malformed",
+      "line": 79,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rust_abi_version_fn_returns_const` accepts `ABI_VERSION` and qualified `<mod>::ABI_VERSION`, rejects bare literals, ignores comments and tests, and returns `None` when the export is absent.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::rust_abi_version_fn_returns_const_checks_const_vs_literal",
+      "line": 144,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rust_abi_version` discovers `ABI_VERSION` across top-level `src/*.rs` files, skips `tests.rs` / `*_tests.rs`, and flags duplicate constants, missing constants, and missing `_abi_version` exports.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::rust_abi_version_reads_crate_and_reports_invalid_declarations",
+      "line": 174,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rust_abi_signatures` and `write_abi_records` create records, append new exports at an equal version, refuse to drop an export at an equal version without touching disk, and rewrite once `ABI_VERSION` is bumped.",
+      "file": "repo-rules/src/bridge_abi_tests.rs",
+      "format": "cargo",
+      "key": "bridge_abi::tests::write_abi_records_refuses_break_without_modifying_disk_and_allows_bump",
+      "line": 317,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every `api/browser-abi/<engine>.txt` record exists, matches the bridge's current `ABI_VERSION`, and lists every current `extern \"C\"` signature so new exports cannot slip in unrecorded.",
+      "file": "repo-rules/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::abi_record_is_current",
+      "line": 281,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The Rust exports, the engine module's `EXPORTS` list and the names in the browser API document are the same set for every bridge. A name only in Rust is undocumented; one only in JavaScript or the docs promises something the `.wasm` does not have.",
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::bridge_exports_match_js_and_docs",
-      "line": 161,
+      "line": 163,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every bridge crate defines `pub const ABI_VERSION: u32 = N;` and returns that constant from `<engine>_abi_version()` rather than a bare literal, so build rules can read every bridge's version uniformly.",
+      "file": "repo-rules/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::every_bridge_defines_abi_version_constant",
+      "line": 204,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
       "runner": "cargo"
     },
     {
@@ -2745,7 +2835,7 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_bridge_reports_its_abi_version",
-      "line": 108,
+      "line": 110,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2754,7 +2844,7 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_export_follows_the_naming_pattern",
-      "line": 73,
+      "line": 75,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2763,8 +2853,26 @@
       "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::generated_bridge_exports_are_up_to_date",
-      "line": 126,
+      "line": 128,
       "registeredAt": "2026-12-15T02:52:00.731203085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each JS module's `export const ABI_VERSION = N` under `site/js/engines/<engine>.js` equals its Rust bridge's `ABI_VERSION`.",
+      "file": "repo-rules/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::js_module_speaks_its_bridges_abi_version",
+      "line": 324,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Removing or changing any `extern \"C\"` export recorded in `api/browser-abi/<engine>.txt` fails the build unless the bridge's `ABI_VERSION` has been raised above the recorded version.",
+      "file": "repo-rules/src/bridge_api_tests.rs",
+      "format": "cargo",
+      "key": "bridge_api_tests::tests::removed_exports_raise_the_abi_version",
+      "line": 231,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
       "runner": "cargo"
     },
     {
@@ -12180,7 +12288,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::flagship_new_lazy_probes_ms_ratio",
-      "line": 1354,
+      "line": 1355,
       "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "cargo"
     },
@@ -12234,7 +12342,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::flagship_steady_frame_command_words_ratio",
-      "line": 1445,
+      "line": 1446,
       "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "cargo"
     },
@@ -12279,7 +12387,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::gpu_driven_off_stream_is_bit_identical",
-      "line": 1398,
+      "line": 1399,
       "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "cargo"
     },
@@ -12306,7 +12414,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::set_tier_desktop_is_noop",
-      "line": 1489,
+      "line": 1490,
       "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "cargo"
     },
@@ -12315,7 +12423,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::tier_classify_bridge_matches_rust",
-      "line": 1545,
+      "line": 1546,
       "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "cargo"
     },
@@ -29419,6 +29527,24 @@
       "runner": "cargo"
     },
     {
+      "description": "`render_pool_frames` writes opaque surface and floor RGBA images where bright caustic pixels render brighter than flat-lit tiles.",
+      "file": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+      "format": "cargo",
+      "key": "pool_render::tests::render_pool_frames_writes_surface_and_caustic_floor_rgba",
+      "line": 161,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`to_u8` clamps below-zero and above-one channels cleanly to `[0, 255]` and rounds mid-range values without wrapping.",
+      "file": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+      "format": "cargo",
+      "key": "pool_render::tests::to_u8_clamps_and_rounds_normalized_channels",
+      "line": 150,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Pure diffusion in a closed box (including interior barriers and variable movement costs) conserves total population to `<= 1e-12` relative error.",
       "file": "crates/simbiguity-life/tests/spatial_acceptance.rs",
       "format": "cargo",
@@ -42204,7 +42330,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Every preset",
-      "line": 154,
+      "line": 186,
       "registeredAt": "2026-11-28T20:01:31.215404580+00:00",
       "runner": "node"
     },
@@ -42506,11 +42632,20 @@
       "runner": "node"
     },
     {
+      "description": "Steps real WASM worlds to the target snapshot time using the preset timestep.",
+      "file": "site/integration/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › advanceWorldToTime pre-steps real WASM presets to target time",
+      "line": 167,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Real WASM double_pendulum starts at 1e-9 rad log-separation and advances deterministically via advanceWorldToTime.",
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › advanceWorldToTime_and_double_pendulum_initial_log_diff",
-      "line": 168,
+      "line": 200,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
@@ -42789,7 +42924,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › applies cradle speed for cradle preset and wind when set",
-      "line": 235,
+      "line": 234,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
@@ -42915,7 +43050,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › applies pendulum angle and common parameters to pendulum preset",
-      "line": 204,
+      "line": 203,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
@@ -49296,7 +49431,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › draws total and kinetic energy polylines for valid history",
-      "line": 172,
+      "line": 171,
       "registeredAt": "2026-12-22T14:40:33Z",
       "runner": "node"
     },
@@ -51924,7 +52059,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › formats a 1e-9 radian lower-rod offset as -9.00",
-      "line": 146,
+      "line": 145,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "node"
     },
@@ -54669,7 +54804,7 @@
       "file": "site/demos/physics/physics.test.js",
       "format": "junit-xml",
       "key": "test › handles missing canvas missing context and short history safely",
-      "line": 162,
+      "line": 161,
       "registeredAt": "2026-12-22T14:40:33Z",
       "runner": "node"
     },
@@ -62909,6 +63044,15 @@
       "runner": "node"
     },
     {
+      "description": "Reads the real six-particle positions built by the WASM double_pendulum preset rather than a hand-made array.",
+      "file": "site/integration/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › reads real positions from the WASM double_pendulum preset",
+      "line": 154,
+      "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Only the tank can be set swirling; on a room the flag is ignored.",
       "file": "site/demos/fluids/state.test.js",
       "format": "junit-xml",
@@ -63390,7 +63534,7 @@
       "file": "site/js/engines/glaciers.test.js",
       "format": "junit-xml",
       "key": "test › refuses a wasm binary that is not a glaciers bridge",
-      "line": 49,
+      "line": 64,
       "registeredAt": "2026-12-15T01:05:34.856968022+00:00",
       "runner": "node"
     },
@@ -64274,6 +64418,15 @@
       "key": "test › rejects uploadTexture payloads with bad length zero dimensions or invalid srgb flag",
       "line": 434,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Ensures an older v1 glaciers module refuses the v2 bridge with the same-release download guidance.",
+      "file": "site/js/engines/glaciers.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects v1 glaciers module paired with v2 bridge exports",
+      "line": 47,
+      "registeredAt": "2026-12-27T23:19:19.999624275+00:00",
       "runner": "node"
     },
     {
@@ -75574,7 +75727,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_version_and_kuramoto_eval_and_live",
-      "line": 430,
+      "line": 433,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -75583,7 +75736,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_version_is_one",
-      "line": 320,
+      "line": 323,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -76513,7 +76666,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::cortex_and_wilson_cowan_eval_and_validation",
-      "line": 486,
+      "line": 489,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -76540,7 +76693,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 231,
+      "line": 233,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -76549,7 +76702,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 254,
+      "line": 256,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -76639,7 +76792,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 224,
+      "line": 226,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -76648,7 +76801,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 216,
+      "line": 218,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -77071,7 +77224,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::fireflies_eval_live_and_torch_pulse_validation",
-      "line": 513,
+      "line": 516,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -77285,7 +77438,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::gaits_paddock_frame_pacing",
-      "line": 725,
+      "line": 728,
       "registeredAt": "2026-12-16T04:24:59.786600511+00:00",
       "runner": "realtime-budget"
     },
@@ -78411,7 +78564,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pair_eval_and_live_in_phase_and_anti_phase",
-      "line": 459,
+      "line": 462,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -78474,7 +78627,7 @@
       "file": "crates/simbiguity-perception-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::perception_bridge_exports_round_trip",
-      "line": 306,
+      "line": 309,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
       "runner": "cargo"
     },
@@ -78879,7 +79032,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 261,
+      "line": 263,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -78888,7 +79041,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 272,
+      "line": 274,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -79296,7 +79449,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::signal_errors_read_as_plain_sentences",
-      "line": 239,
+      "line": 242,
       "registeredAt": "2026-12-14T05:31:48.645201+00:00",
       "runner": "cargo"
     },
@@ -79377,7 +79530,7 @@
       "file": "crates/simbiguity-sky-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::sky_night_sky_writes_ten_values_and_validates",
-      "line": 521,
+      "line": 524,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -79386,7 +79539,7 @@
       "file": "crates/simbiguity-sky-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::sky_tides_bulge_ring_reports_equator_vs_high_latitude",
-      "line": 489,
+      "line": 492,
       "registeredAt": "2026-12-14T16:38:08.749057806+00:00",
       "runner": "cargo"
     },
@@ -79395,7 +79548,7 @@
       "file": "crates/simbiguity-sky-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::sky_tides_equilibrium_writes_valid_buffer",
-      "line": 472,
+      "line": 475,
       "registeredAt": "2026-12-14T16:38:06.039695538+00:00",
       "runner": "cargo"
     },
@@ -79404,7 +79557,7 @@
       "file": "crates/simbiguity-sky-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::sky_tides_station_predict_and_constituents_cover_all_stations",
-      "line": 504,
+      "line": 507,
       "registeredAt": "2026-12-14T16:38:11.380851951+00:00",
       "runner": "cargo"
     },
@@ -80230,7 +80383,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_alias_eval_folds_130hz_at_200hz_to_70hz",
-      "line": 279,
+      "line": 282,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -80239,7 +80392,7 @@
       "file": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_axon_helmholtz_and_network",
-      "line": 335,
+      "line": 338,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
       "runner": "cargo"
     },
@@ -80248,7 +80401,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_eval_and_ground_height",
-      "line": 547,
+      "line": 550,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },
@@ -80257,7 +80410,7 @@
       "file": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_hh_spike_and_fi_curve",
-      "line": 314,
+      "line": 317,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
       "runner": "cargo"
     },
@@ -80266,7 +80419,7 @@
       "file": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_lifecycle_and_controls",
-      "line": 498,
+      "line": 501,
       "registeredAt": "2026-12-14T22:45:29.103792812+00:00",
       "runner": "cargo"
     },
@@ -80275,7 +80428,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_live_and_diagrams",
-      "line": 574,
+      "line": 577,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },
@@ -80284,7 +80437,7 @@
       "file": "crates/simbiguity-neurons-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_reports_errors",
-      "line": 357,
+      "line": 360,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
       "runner": "cargo"
     },
@@ -80293,7 +80446,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_swimmers_and_flyers",
-      "line": 622,
+      "line": 625,
       "registeredAt": "2026-12-14T22:01:06.167783056+00:00",
       "runner": "cargo"
     },
@@ -80302,7 +80455,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_epochs_eval_shrinks_noise_with_100_trials",
-      "line": 294,
+      "line": 297,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -80311,7 +80464,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_filter_eval_recovers_10hz_and_attenuates_50hz_hum",
-      "line": 255,
+      "line": 258,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -80320,7 +80473,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_size_locomotion",
-      "line": 672,
+      "line": 675,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },
@@ -80329,7 +80482,7 @@
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_size_rhythms",
-      "line": 543,
+      "line": 546,
       "registeredAt": "2026-12-11T19:32:29.514934940+00:00",
       "runner": "cargo"
     },
@@ -80338,7 +80491,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_sync_eval_distinguishes_locked_and_drifting",
-      "line": 310,
+      "line": 313,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },

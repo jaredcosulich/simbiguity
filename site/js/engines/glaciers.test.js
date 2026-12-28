@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { BridgeVersionError } from "./bridge.js";
+import { BridgeVersionError, bridgeFromExports } from "./bridge.js";
 import {
   ABI_VERSION,
   ENGINE,
@@ -24,14 +24,14 @@ describe("glaciersFromExports", () => {
   // Validates ABI metadata and constructs glacier scenes from slug, numeric code, or fallback.
   it("checks ABI contract and constructs glacier scenes by slug or code", () => {
     assert.equal(ENGINE, "glaciers");
-    assert.equal(ABI_VERSION, 1);
+    assert.equal(ABI_VERSION, 2);
     assert.ok(EXPORTS.includes("glaciers_abi_version"));
     assert.ok(EXPORTS.includes("glaciers_set_climate"));
     assert.ok(EXPORTS.includes("glaciers_fingerprint"));
 
     const api = glaciersFromExports(fakeExports(ABI_VERSION));
     assert.equal(api.bridge.engine, "glaciers");
-    assert.equal(api.bridge.abiVersion, 1);
+    assert.equal(api.bridge.abiVersion, 2);
 
     assert.equal(api.scene("retreat").handle, 31);
     assert.equal(api.scene(2).handle, 32);
@@ -41,6 +41,21 @@ describe("glaciersFromExports", () => {
   // Rejects mismatched ABI version with BridgeVersionError before running scene exports.
   it("refuses an unsupported glaciers ABI version", () => {
     assert.throws(() => glaciersFromExports(fakeExports(ABI_VERSION + 1)), BridgeVersionError);
+  });
+
+  // Ensures an older v1 glaciers module refuses the v2 bridge with the same-release download guidance.
+  it("rejects v1 glaciers module paired with v2 bridge exports", () => {
+    const v1Spec = { engine: ENGINE, abiVersion: 1, exports: EXPORTS };
+    assert.throws(
+      () => bridgeFromExports(fakeExports(ABI_VERSION), v1Spec),
+      (err) => {
+        assert.ok(err instanceof BridgeVersionError);
+        assert.match(err.message, /simbiguity_glaciers_wasm\.wasm speaks glaciers browser API version 2/);
+        assert.match(err.message, /glaciers\.js speaks version 1/);
+        assert.match(err.message, /Download both files from the same release/);
+        return true;
+      },
+    );
   });
 });
 

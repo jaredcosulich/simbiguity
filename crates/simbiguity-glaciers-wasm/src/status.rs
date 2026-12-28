@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::string::String;
 
 /// Browser ABI version spoken by `glaciers_*` exports.
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 thread_local! {
     static LAST_ERROR: RefCell<String> = const { RefCell::new(String::new()) };

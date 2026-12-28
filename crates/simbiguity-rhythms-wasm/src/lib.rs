@@ -75,10 +75,13 @@ pub(crate) fn set_error_msg(msg: &str) -> i32 {
     -1
 }
 
+/// Browser ABI version spoken by this bridge (`rhythms_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 /// Browser ABI version spoken by this bridge (`1`).
 #[no_mangle]
 pub extern "C" fn rhythms_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 /// Pointer to the UTF-8 error message from the last failed call.

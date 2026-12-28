@@ -1,0 +1,550 @@
+{
+  "timestamp": "2026-12-27T23:48:40Z",
+  "title": "Enforce browser API version bumps across all 53 WASM bridges and bump glaciers to v2",
+  "feature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+  "type": "feature",
+  "userRequest": "## Summary\n\nsimbiguity already has a browser API for outside programs: every bridge uses the `<engine>_<noun>_<verb>` naming pattern, exports `<engine>_abi_version()`, has an ES module under `site/js/engines/`, is documented in `site/docs/browser-api.md`, and ships in tagged releases (v0.1.0 through v0.6.0). The version number is the weak point. `browser-api.md` promises that a bridge's version \"goes up by one whenever an export is renamed, removed or changes meaning\", but nothing enforces that. v0.6.0 broke the promise: it removed `glaciers_encode` and `glaciers_commands_ptr` from the glaciers bridge (CHANGELOG.md \"Removed or moved bridge helpers\") and left `glaciers_abi_version()` at 1. A game that pairs a v0.5.0 `glaciers.js` with a v0.6.0 `.wasm` therefore passes the version check and then fails on the first missing function, which is the crash the version check exists to prevent. This plan makes the number trustworthy. A removed or changed export fails the build unless the bridge's version goes up, each JS module's version is checked against its bridge's, glaciers is corrected to version 2, and each release says which version every bridge speaks.\n\n## Investigation\n\n- **The broken promise, with proof.** `api/simbiguity-glaciers-wasm.txt` at tag v0.5.0 lists `lib.rs: pub extern \"C\" fn glaciers_encode(handle: usize, width: u32, height: u32) -> i32` and `lib.rs: pub extern \"C\" fn glaciers_commands_ptr(handle: usize) -> *const u32`. At v0.6.0 and at HEAD both are gone, and `crates/simbiguity-glaciers-wasm/src/status.rs` still has `pub const ABI_VERSION: u32 = 1;`. `site/js/engines/glaciers.js` still says `export const ABI_VERSION = 1;`. Removed export signatures were found by comparing each `api/*-wasm.txt` against the tag (with the `file.rs:` prefix stripped). Since v0.6.0 the only further drops are re-export lists (`pub use presets::{…}` in physics) and a `pub const` in render, not `extern \"C\"` functions.\n- **No rule exists.** `repo-rules/src/bridge_api_tests.rs` has `every_export_follows_the_naming_pattern`, `every_bridge_reports_its_abi_version` (only checks that the export exists), `generated_bridge_exports_are_up_to_date` and `bridge_exports_match_js_and_docs`. None compares the export set against an earlier one. `repo-rules/src/public_api.rs` (`listing`) produces the `api/*.txt` listings, and `public_api_listing_matches` in `repo-rules/src/public_api_tests.rs` only checks that the listing is current, so the listing changes along with the code and never blocks a removal. Its header says only \"note it in CHANGELOG.md\".\n- **JS and Rust versions are not tied together.** `site/js/engines/engines.test.js` checks each module against fake exports built from the module's own `ABI_VERSION`, so a module and its bridge can disagree and every test still passes. Nothing in `repo-rules` reads a JS `ABI_VERSION`.\n- **The number is spelled in two ways.** 36 bridges define `pub const ABI_VERSION: u32 = 1;` (usually in `status.rs`). 17 return a bare `1` from `<engine>_abi_version()`: bioelectric, ciphers, hemodynamics, learn, lightning, locomotion, morphogenesis, neurons, optics, perception, rhythms, rivers, signals, sky, turbid, weather and wildfire. A rule cannot read a version that is only a literal inside a function body.\n- **Releases don't state versions.** `scripts/package-release.sh` zips `site/pkg/*.wasm`, `site/js`, `site/docs/browser-api.md` and `site/examples/box-drop`. `.github/workflows/release.yml` creates the release with fixed notes (\"Browser API and native C library files…\"). Neither the bundle nor the notes say which version each bridge speaks or which bridges changed, and `browser-api.md` says \"all bridges are at **1**\" as fixed prose.\n\n## Key Decisions\n\n- **Keep a committed record of each bridge's exports at its current version, and compare against it.** Add `api/browser-abi/<engine>.txt`, which holds the version number and the `extern \"C\"` signatures that version promises. The rule fails when a recorded signature is missing or changed in source while the source version still equals the recorded one. Adding an export is allowed and is appended to the record. This gives a unit test with no git and no network, in line with the project's testing rules. Comparing against the previous release tag would need git history in a unit test and would not work in a shallow CI checkout.\n- **The regenerator can't hide a break.** The xtask command that rewrites the record refuses to drop or change a recorded line unless the source version is higher than the recorded one. Regenerating can therefore never be the \"fix\" for a failing check, which is how the `api/*.txt` listing let the glaciers removal through.\n- **One `ABI_VERSION` constant per bridge.** Move the 17 bare `1` literals to `pub const ABI_VERSION: u32 = 1;` in each bridge's `status.rs` (or `lib.rs` where it has no `status.rs`), returned by `<engine>_abi_version()`. Then the rule reads one spelling, and `xtask new-engine` already scaffolds that shape (`xtask/src/new_engine_templates_bridge.rs`).\n- **Correct glaciers to 2 rather than pretending v0.6.0 didn't happen.** After the bump, an old `glaciers.js` refuses a new `.wasm` with the readable mismatch message instead of crashing. Record the bump in `changelog.d/`, explaining it as the version that v0.6.0 should have carried.\n- **Don't rename or remove anything else.** This plan enforces the rule and fixes the one known break. It does not tidy names.\n\n## Implementation\n\n### 1. One readable version constant in every bridge\n\n**File**: `crates/simbiguity-sky-wasm/src/lib.rs` (and the same in the other 16 bridges listed under Investigation)\n\nReplace the literal in `<engine>_abi_version()` with `ABI_VERSION`, defined once as `pub const ABI_VERSION: u32 = 1;`. Then regenerate `api/*-wasm.txt` with `cargo run -p xtask -- public-api`. Add a check to `bridge_api_tests.rs` that every bridge defines the constant and that its `_abi_version` export returns it.\n\n### 2. Recorded export sets per version\n\n**New file**: `api/browser-abi/<engine>.txt` (one per bridge, written by xtask)\n\n**File**: `repo-rules/src/bridge_exports.rs`\n\nAdd a renderer and parser for the record. The first line is `abi_version = N`, followed by one line per `extern \"C\"` signature, sorted. Reuse the signature lines that `public_api::listing` already produces, filtered to `extern \"C\"`. Add the writer to an existing xtask subcommand (`exports` or `public-api` in `xtask/src/main.rs`). It appends new signatures freely, and it refuses with a clear message to drop or change a recorded line while the source `ABI_VERSION` equals the recorded one. When the source version is higher, it rewrites the record at the new version.\n\n### 3. The rules\n\n**File**: `repo-rules/src/bridge_api_tests.rs`\n\n- `removed_exports_raise_the_abi_version`: for every bridge, each recorded signature exists unchanged in source, or the source `ABI_VERSION` is greater than the recorded version. The failure names the bridge, the missing or changed signatures, and the fix: \"raise ABI_VERSION in <crate>/src/status.rs and in site/js/engines/<engine>.js, then run `cargo run -p xtask -- exports`\".\n- `abi_record_is_current`: the record's version equals the source `ABI_VERSION` and lists every current `extern \"C\"` export, so a new export cannot slip in unrecorded.\n- `js_module_speaks_its_bridges_abi_version`: each `site/js/engines/<engine>.js`'s `export const ABI_VERSION = N` equals its bridge's constant.\n\n### 4. Correct glaciers and the docs\n\n**File**: `crates/simbiguity-glaciers-wasm/src/status.rs`\n\n**File**: `site/js/engines/glaciers.js`\n\n**File**: `site/docs/browser-api.md`\n\nRaise glaciers to 2 in both files. In the \"Versions\" section, replace \"all bridges are at **1**\" with a sentence saying the versions are listed per bridge in the reference tables and in the release's `browser-api-versions.json`, and state that the build now enforces the bump rule. Add a `changelog.d/` fragment for the glaciers correction.\n\n### 5. Releases say which version each bridge speaks\n\n**File**: `scripts/package-release.sh`\n\n**File**: `.github/workflows/release.yml`\n\nWrite `browser-api-versions.json` (an `engine`, `wasm` file name and `abiVersion` for every bridge, read from the records in `api/browser-abi/`) into the zip and attach it to the release beside the `.wasm` files. Use the CHANGELOG.md section for the tag as the release notes in place of the fixed text, so a game developer can see what changed. Add `cargo test -p repo-rules bridge_api` to the release job's existing check step, which already covers it by name filter. Confirm that the new tests' names match that filter.\n\n## Reused existing code\n\n- `discover_bridges`, `rust_exports` and `BridgeInfo` from `repo-rules/src/bridge_exports.rs`: bridge discovery and the export set\n- `listing` from `repo-rules/src/public_api.rs`: full signatures for the record\n- `bridge_api_tests.rs` helpers `bridges` and `exports_of`: where the new tests sit\n- `BridgeVersionError` and `bridgeFromExports` in `site/js/engines/bridge.js`: the existing readable-mismatch path, unchanged\n- `xtask/src/new_engine_templates_bridge.rs`: already scaffolds the `ABI_VERSION` constant shape that step 1 standardises on\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `removed_exports_raise_the_abi_version` | 0 | exact | required | bridges with a dropped or changed signature at an unchanged version |\n| `js_module_speaks_its_bridges_abi_version` | 0 | exact | required | modules whose ABI_VERSION differs from their bridge |\n| `abi_record_is_current` | 0 | exact | required | stale or missing records |\n\n## Tests\n\n- `removed_exports_raise_the_abi_version` against a fixture record listing a signature that the source doesn't have: fails at an equal version and passes once the source version is higher.\n- The xtask record writer refuses to drop a line at an equal version (unit test on the pure merge function, no disk).\n- After the fix, loading a v1-speaking glaciers module against the version-2 bridge in `engines.test.js` style fake exports throws `BridgeVersionError`.\n\n## Scenarios to Demonstrate\n\n- A release bundle's `browser-api-versions.json` listing every bridge, with glaciers at 2\n- The `removed_exports_raise_the_abi_version` failure message for a deliberately removed export, naming the bridge and the fix\n- An old glaciers module refusing the new bridge with the \"Download both files from the same release\" message",
+  "description": "Enforced meaningful browser ABI version numbers across all 53 WASM bridges so removing or changing an exported `extern \"C\"` signature fails the build and is refused by `xtask exports` unless `ABI_VERSION` is raised. Standardized `pub const ABI_VERSION: u32 = 1;` across all 17 literal-returning bridges, extracted browser ABI record and version logic into `repo-rules/src/bridge_abi.rs` and `repo-rules/src/bridge_abi_version.rs`, generated all 53 committed `api/browser-abi/<engine>.txt` export records, added 4 `bridge_api_tests` rules plus full unit tests, raised `glaciers` `ABI_VERSION` to `2` in Rust and `site/js/engines/glaciers.js` with v1-module rejection tests and docs/changelog updates, updated `scripts/package-release.sh` to emit `browser-api-versions.json` and `.github/workflows/release.yml` to publish it alongside CHANGELOG-extracted release notes, extracted `crates/simbiguity-optics-wasm/src/pool_render.rs` to stay under the 500-line ceiling and WASM byte budget, and fixed branch-owned drift (`simbiguity_physics.h` header and `BROWSER_TESTS` entry for `fireflies-sky-dome.test.js`). Scope verdict: all 8 cycle deliverables delivered (`plan-1-6928-one-readable-version-constant-in`, `plan-2-6928-recorded-export-sets-per-version`, `plan-3-6928-the-rules`, `plan-4-6928-correct-glaciers-and-the-docs`, `plan-5-6928-releases-say-which-version-each`, `plan-value-6928-removed-exports-raise-the-abi`, `plan-value-6928-js-module-speaks-its-bridges`, `plan-value-6928-abi-record-is-current`); none deferred. Note: all 8 deliverable rows were marked `decided by agent` under the waived check-in (not user-confirmed).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 3 partly, 0 missing — 384s, 273615 tokens\n  - `plan-1-6928-one-readable-version-constant-in`: delivered (repo-rules/src/bridge_api_tests.rs:204)\n  - `plan-2-6928-recorded-export-sets-per-version`: partly (repo-rules/src/bridge_exports.rs:19) — Only re-exports and BridgeInfo::abi_record_path are in this part; bridge_abi.rs, api/browser-abi/*.txt, and xtask/src/main.rs are not in this part.\n  - `plan-3-6928-the-rules`: delivered (repo-rules/src/bridge_api_tests.rs:231)\n  - `plan-4-6928-correct-glaciers-and-the-docs`: partly (crates/simbiguity-glaciers-wasm/src/status.rs:7) — Only crates/simbiguity-glaciers-wasm/src/status.rs and CHANGELOG.md are updated here; site/js/engines/glaciers.js, site/docs/browser-api.md, and the changelog.d/ fragment are not in this part.\n  - `plan-5-6928-releases-say-which-version-each`: partly (.github/workflows/release.yml:44) — release.yml extracts CHANGELOG.md notes and attaches dist/browser-api-versions.json, but scripts/package-release.sh (writing browser-api-versions.json into the zip) is not in this part.\n  - `plan-value-6928-removed-exports-raise-the-abi`: delivered (repo-rules/src/bridge_api_tests.rs:269)\n  - `plan-value-6928-js-module-speaks-its-bridges`: delivered (repo-rules/src/bridge_api_tests.rs:356)\n  - `plan-value-6928-abi-record-is-current`: delivered (repo-rules/src/bridge_api_tests.rs:313)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version.md\t.codeyam/plans/completed/browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-bioelectric-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-ciphers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fireflies-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-glaciers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-hemodynamics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-learn-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-lightning-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-locomotion-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-morphogenesis-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-neurons-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-optics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-perception-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rhythms-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rivers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-signals-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-sky-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-sky.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-turbid-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-weather-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-wildfire-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/status.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-optics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/include/simbiguity_physics.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-sky-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-turbid-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-wildfire-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/bridge_api_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/bridge_exports.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-all.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/package-release.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/glaciers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/glaciers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/aeolian.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/audio.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/aurora.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/avalanche.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/bioelectric.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/chemistry.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/ciphers.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/circuits.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/circuits_view.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/colour.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/epidemics.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/evolution.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/films.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/fireflies.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/flocks.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/fluids.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/frame.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/glaciers.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/groundwater.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/hemodynamics.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/house.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/hurricanes.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/ice.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/lava.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/learn.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/life.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/lightning.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/locomotion.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/moisture.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/morphogenesis.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/neurons.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/optics.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/orbits.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/perception.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/physics.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/plants.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/quakes.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/render.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/rhythms.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/rivers.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/signals.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/sky.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/snow.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/stigmergy.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/surf.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/terrain.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/thermal.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/turbid.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/walk.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/waves.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/weather.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/wildfire.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/browser-abi/wind.txt",
+      "status": "added"
+    },
+    {
+      "path": "changelog.d/browser-api-version-enforcement.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-optics-wasm/src/pool_render.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/bridge_abi.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/bridge_abi_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/bridge_abi_version.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 67,
+    "dependencyGraph": 33
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Glaciers - Carving a U-Shaped Valley",
+      "screenshotPath": "glaciers-carving-a-u-shaped-valley--desktop.png"
+    },
+    {
+      "name": "Glaciers - Growing Valley Tongue",
+      "screenshotPath": "glaciers-growing-valley-tongue--desktop.png"
+    },
+    {
+      "name": "Glaciers - Warming Century Retreat",
+      "screenshotPath": "glaciers-warming-century-retreat--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3433,
+    "passed": 3325,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 4166,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3311,
+        "passed": 3310
+      },
+      {
+        "name": "node-browser",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

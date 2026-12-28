@@ -132,6 +132,7 @@ scene.rs: struct MeadowScene :: pub orbit_cam: OrbitCamera
 scene.rs: struct MeadowScene :: pub eye_cam: FirstPersonCamera
 scene.rs: struct MeadowScene :: pub eye_level: bool
 scene.rs: struct MeadowScene :: pub wall_occluder: LineOccluder
+scene.rs: struct MeadowScene :: pub sky_dome: SkyDome
 scene.rs: impl MeadowScene :: pub fn new(preset: PresetKind, seed_override: u64) -> Result<Self, RhythmsError>
 scene.rs: impl MeadowScene :: pub fn from_config(preset: PresetKind, cfg: PresetConfig, grass_tufts: usize) -> Result<Self, RhythmsError>
 scene.rs: impl MeadowScene :: pub fn wall_world_aabb(&self) -> (Vec3, Vec3)
@@ -156,10 +157,10 @@ scene.rs: impl MeadowScene :: pub fn refresh_readouts(&mut self) -> usize
 scene.rs: impl MeadowScene :: pub fn text_ptr(&self) -> *const u8
 scene.rs: impl MeadowScene :: pub fn fingerprint(&self) -> u64
 scene_build.rs: pub const TORCH_COLOR: [f32; 3] = [1.0, 0.62, 0.16]
+sky.rs: pub use simbiguity_render::sky_dome::horizontal_to_dir
 sky.rs: pub const MOON_COLOR: [f32; 3] = [1.0, 0.93, 0.84]
 sky.rs: pub const MEADOW_GRASS_ALBEDO: f64 = 0.40
 sky.rs: pub fn meadow_ev100(horizontal_lux: f64) -> f64
-sky.rs: pub fn horizontal_to_dir(altitude_deg: f64, azimuth_deg: f64) -> Vec3
 status.rs: pub const ABI_VERSION: u32 = 1
 terrain.rs: pub fn meadow_height(x: f64, z: f64) -> f64
 terrain.rs: pub fn is_on_mown_path(x: f64, z: f64) -> bool

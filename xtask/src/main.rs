@@ -199,7 +199,11 @@ fn main() -> ExitCode {
         ),
         Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
-        Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
+        Some("exports") => run_subcommand(
+            "exports",
+            bridge_exports::write_abi_records(&repo_root())
+                .and_then(|()| bridge_exports::write_all(&repo_root())),
+        ),
         Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
         Some("tours") => run_subcommand("tours", tours::run(&repo_root(), &args[1..])),
         Some("site-manifest") => run_subcommand(

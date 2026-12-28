@@ -10,6 +10,7 @@ BROWSER_TESTS="
 3 site/integration/browser-bench.test.js
 3 site/integration/clouds-parity.test.js
 1 site/integration/demo-health.test.js
+2 site/integration/fireflies-sky-dome.test.js
 3 site/integration/flagship-scorecard.test.js
 4 site/integration/gpu-sim-parity.test.js
 2 site/integration/indirect-performance.test.js

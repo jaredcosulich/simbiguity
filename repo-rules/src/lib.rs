@@ -23,6 +23,8 @@
 //!
 //! Run every rule check with `cargo test -p repo-rules`.
 
+mod bridge_abi;
+mod bridge_abi_version;
 pub mod bridge_exports;
 pub mod bridge_headers;
 mod bridge_headers_parse;

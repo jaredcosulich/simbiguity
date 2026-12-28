@@ -61458,6 +61458,204 @@
       "reviewReason": "Pins FLIP <= 0.01 only on the top 38% sky band while loosening the full meadow FLIP assertion to <= 0.015 (line 172); no reason was given by the build agent.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-1-6928-one-readable-version-constant-in",
+      "text": "1. One readable version constant in every bridge",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:38:59.490667702+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-sky-wasm/src/lib.rs:111)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/bridge_api_tests.rs:204"
+    },
+    {
+      "id": "plan-2-6928-recorded-export-sets-per-version",
+      "text": "2. Recorded export sets per version",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:39:41.581645910+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "All 53 api/browser-abi/<engine>.txt records, repo-rules/src/bridge_abi.rs parser/renderer/merger/writer, and xtask exports wiring are in this cycle's diff (they landed in other chunks of the 6-part diff).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/bridge_exports.rs:19",
+      "reviewReason": "Only re-exports and BridgeInfo::abi_record_path are in this part; bridge_abi.rs, api/browser-abi/*.txt, and xtask/src/main.rs are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "bridge_abi::tests::write_abi_records_refuses_break_without_modifying_disk_and_allows_bump"
+        },
+        {
+          "kind": "test",
+          "value": "bridge_abi::tests::merge_abi_record_and_check_abi_compatibility_enforce_bump_rules"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/bridge_abi.rs"
+        },
+        {
+          "kind": "file",
+          "value": "api/browser-abi/glaciers.txt"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/main.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-6928-the-rules",
+      "text": "3. The rules",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:38:59.490667702+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/bridge_api_tests.rs:231)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/bridge_api_tests.rs:231"
+    },
+    {
+      "id": "plan-4-6928-correct-glaciers-and-the-docs",
+      "text": "4. Correct glaciers and the docs",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:39:50.674657181+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "Glaciers ABI_VERSION is 2 in both crates/simbiguity-glaciers-wasm/src/status.rs and site/js/engines/glaciers.js, site/docs/browser-api.md Versions and glaciers sections are updated, and changelog.d/browser-api-version-enforcement.md plus CHANGELOG.md record the correction.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/status.rs:7",
+      "reviewReason": "Only crates/simbiguity-glaciers-wasm/src/status.rs and CHANGELOG.md are updated here; site/js/engines/glaciers.js, site/docs/browser-api.md, and the changelog.d/ fragment are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › rejects v1 glaciers module paired with v2 bridge exports"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/status.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/glaciers.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/docs/browser-api.md"
+        },
+        {
+          "kind": "file",
+          "value": "changelog.d/browser-api-version-enforcement.md"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-6928-releases-say-which-version-each",
+      "text": "5. Releases say which version each bridge speaks",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:40:40.901408647+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "scripts/package-release.sh emits dist/browser-api-versions.json (both standalone and in zip) via write_versions_json, and .github/workflows/release.yml runs cargo test -p repo-rules bridge_api (covering all 4 new rules), extracts CHANGELOG.md release notes, and attaches dist/browser-api-versions.json.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": ".github/workflows/release.yml:44",
+      "reviewReason": "release.yml extracts CHANGELOG.md notes and attaches dist/browser-api-versions.json, but scripts/package-release.sh (writing browser-api-versions.json into the zip) is not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "bridge_api_tests::tests::abi_record_is_current"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/package-release.sh"
+        },
+        {
+          "kind": "file",
+          "value": ".github/workflows/release.yml"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-6928-removed-exports-raise-the-abi",
+      "text": "Test `removed_exports_raise_the_abi_version` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:38:59.490667702+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/bridge_api_tests.rs:269)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version",
+        "test": "removed_exports_raise_the_abi_version"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/bridge_api_tests.rs:269"
+    },
+    {
+      "id": "plan-value-6928-js-module-speaks-its-bridges",
+      "text": "Test `js_module_speaks_its_bridges_abi_version` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:38:59.490667702+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/bridge_api_tests.rs:356)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version",
+        "test": "js_module_speaks_its_bridges_abi_version"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/bridge_api_tests.rs:356"
+    },
+    {
+      "id": "plan-value-6928-abi-record-is-current",
+      "text": "Test `abi_record_is_current` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-27T23:38:59.490667702+00:00",
+      "resolvedInFeature": "Browser API version numbers that mean something: a removed or changed export fails the build unless the bridge's version goes up",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/bridge_api_tests.rs:313)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "browser-api-version-numbers-that-mean-something-a-removed-or-changed-export-fails-the-build-unless-the-bridge-s-version",
+        "test": "abi_record_is_current"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/bridge_api_tests.rs:313"
     }
   ]
 }

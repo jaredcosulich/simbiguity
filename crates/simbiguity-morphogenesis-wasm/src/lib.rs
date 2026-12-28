@@ -246,10 +246,13 @@ impl MorphoScene {
     }
 }
 
+/// Browser ABI version spoken by this bridge (`morphogenesis_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 /// Bridge ABI version checked by `site/js/engines/morphogenesis.js` on load.
 #[no_mangle]
 pub extern "C" fn morphogenesis_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 /// Pointer to the UTF-8 error message from the last failed call.

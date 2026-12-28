@@ -11,11 +11,14 @@ use simbiguity_ciphers::{analysis, frequency, keyword, shift};
 
 mod determinism;
 
+/// Browser ABI version spoken by this bridge (`ciphers_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 // C-compatible ABI version, verified by JS `loadBridge`
 /// ABI version
 #[no_mangle]
 pub extern "C" fn ciphers_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 // Memory allocator for JS to pass strings

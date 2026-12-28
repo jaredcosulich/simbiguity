@@ -41,10 +41,23 @@ jobs:
         run: sh scripts/build-site.sh
       - name: Package
         run: sh scripts/package-release.sh "${GITHUB_REF_NAME}"
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '
+            BEGIN { prefix = "## [" ver "]"; found = 0 }
+            index($0, prefix) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then
+            echo "CHANGELOG.md has no non-empty ## [$version] section" >&2
+            exit 1
+          fi
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/*.wasm dist/*.zip --title "${GITHUB_REF_NAME}" --notes "Browser API and native C library files. See docs/browser-api.md or docs/native-api.md inside the zips."
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.wasm dist/*.zip dist/browser-api-versions.json --title "${GITHUB_REF_NAME}" --notes-file dist/release-notes.md
 
   crates:
     needs: release

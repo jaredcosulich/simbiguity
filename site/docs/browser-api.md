@@ -102,11 +102,14 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 
 ## Versions
 
-Each bridge exports `<engine>_abi_version()`, returning a whole number (all
-bridges are at **1**). It goes up by one whenever an export is renamed,
-removed or changes meaning; adding a new export does not change it. Each
-engine module states the version it speaks as `ABI_VERSION` and refuses to
-load any other, with a message like:
+Each bridge exports `<engine>_abi_version()`, returning a whole number. Each
+bridge's current version is listed in the reference tables below (bridges are at
+**1** unless noted otherwise) and in every release's
+`browser-api-versions.json`. It goes up by one whenever an export is renamed,
+removed or changes meaning; adding a new export does not change it. The build
+enforces this rule: removing or changing a recorded export signature without
+raising `ABI_VERSION` fails the build. Each engine module states the version it
+speaks as `ABI_VERSION` and refuses to load any other, with a message like:
 
 > simbiguity_physics_wasm.wasm speaks physics browser API version 2, but this
 > physics.js speaks version 1. Download both files from the same release.
@@ -206,6 +209,8 @@ Keep each engine on the same fixed `dt` so their clocks agree.
 Every version tag (`v*`) publishes a GitHub release with:
 
 - each bridge's `.wasm`, as its own file;
+- `browser-api-versions.json`: every bridge's engine name, `.wasm` filename and
+  current `abiVersion` (also included inside the zip);
 - `simbiguity-browser-<tag>.zip`: the `pkg/` and `js/` folders laid out as
   above (the engine modules, the wrappers they use, the executor and its
   shaders), ready to copy into a project.
@@ -637,6 +642,8 @@ kelvin, or `0` for CIE daylight (D65).
 | drawing | `frame_apply`, `frame_commands_ptr`, `frame_encode`, `frame_free`, `frame_input_ptr`, `frame_new` |
 
 ### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`
+
+ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `frame` wire encoder).
 
 | Group | Exports |
 |---|---|

@@ -65,6 +65,29 @@ fn ratio_guard() {
             },
         ]
     );
+
+    let generic_walk = r#"
+/// Generic walk-path ratio test.
+#[test]
+#[ignore = "xtask_perf"]
+fn mechanisms_walk_p99_frame_ratio() {
+    let costs = frame_costs::<Mechanisms>(3).unwrap();
+    assert!(p99_ratio(&costs) <= P99_RATIO_BUDGET);
+}
+"#;
+    let generic_found = scan_timing_tests_in_source("xtask/src/walk_path.rs", generic_walk);
+    assert_eq!(
+        generic_found,
+        vec![ScannedTimingTest {
+            file: "xtask/src/walk_path.rs".into(),
+            test: "mechanisms_walk_p99_frame_ratio".into(),
+            ignored_realtime_budget: false,
+            ignored_same_run_ratio: false,
+            ignored_xtask_perf: true,
+            uses_ratio_harness: true,
+            asserts_fixed_wall_clock: false,
+        }]
+    );
 }
 
 /// `find_uninventoried_timing_tests` flags both missing inventory entries and

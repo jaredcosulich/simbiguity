@@ -7339,7 +7339,7 @@
     "crates/simbiguity-physics/src/collide.rs::apply_friction_impulse": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision"
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision_with_impacts"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs::Ground",
@@ -7355,7 +7355,7 @@
     "crates/simbiguity-physics/src/collide.rs::apply_normal_impulse": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision"
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision_with_impacts"
       ],
       "imports": [
         "crates/simbiguity-physics/src/constraints.rs::Ground",
@@ -7457,7 +7457,7 @@
     "crates/simbiguity-physics/src/collide.rs::find_pairs_broadphase": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts",
         "crates/simbiguity-physics/src/collide_tests.rs::broadphase_equivalence"
       ],
       "imports": [
@@ -7509,21 +7509,13 @@
     },
     "crates/simbiguity-physics/src/collide.rs::resolve_collisions": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/world.rs::World::step"
-      ],
+      "importedBy": [],
       "imports": [
-        "crates/simbiguity-physics/src/collide.rs::find_pairs_broadphase",
-        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision",
-        "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts",
         "crates/simbiguity-physics/src/constraints.rs::Ground",
         "crates/simbiguity-physics/src/world.rs::Particle"
       ],
-      "name": "resolve_collisions",
-      "namedMethods": [
-        "iter_mut",
-        "split_at_mut"
-      ]
+      "name": "resolve_collisions"
     },
     "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
@@ -7549,12 +7541,9 @@
     },
     "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions"
-      ],
+      "importedBy": [],
       "imports": [
-        "crates/simbiguity-physics/src/collide.rs::apply_friction_impulse",
-        "crates/simbiguity-physics/src/collide.rs::apply_normal_impulse",
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision_with_impacts",
         "crates/simbiguity-physics/src/constraints.rs::Ground",
         "crates/simbiguity-physics/src/world.rs::Particle"
       ],
@@ -7587,18 +7576,12 @@
     },
     "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions"
-      ],
+      "importedBy": [],
       "imports": [
+        "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision_with_impacts",
         "crates/simbiguity-physics/src/world.rs::Particle"
       ],
-      "name": "resolve_particle_collision",
-      "namedMethods": [
-        "dot",
-        "length",
-        "min"
-      ]
+      "name": "resolve_particle_collision"
     },
     "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision_with_impacts": {
       "filePath": "crates/simbiguity-physics/src/collide.rs",
@@ -8122,12 +8105,16 @@
         "crates/simbiguity-physics/src/collide.rs::apply_normal_impulse",
         "crates/simbiguity-physics/src/collide.rs::generate_rigid_ground_contacts",
         "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts",
         "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision",
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision_with_impacts",
         "crates/simbiguity-physics/src/collide.rs::resolve_rigid_ground_collision",
+        "crates/simbiguity-physics/src/collide_tests.rs::ball_floor_impact_recorded_on_landing",
         "crates/simbiguity-physics/src/collide_tests.rs::balls_in_box_overlap_and_momentum",
         "crates/simbiguity-physics/src/collide_tests.rs::bounce_drop",
         "crates/simbiguity-physics/src/collide_tests.rs::friction_stopping_distance_independent_of_radius_and_speed",
         "crates/simbiguity-physics/src/collide_tests.rs::pull_just_above_mu_mg_slides_without_stick_slip",
+        "crates/simbiguity-physics/src/collide_tests.rs::resting_stack_records_no_impacts",
         "crates/simbiguity-physics/src/collide_tests.rs::stop_distance_matches_v_squared_over_two_mu_g",
         "crates/simbiguity-physics/src/collide_tests.rs::test_generate_rigid_ground_contacts_sphere",
         "crates/simbiguity-physics/src/collide_tests.rs::test_ground_friction_slide_case",
@@ -22757,6 +22744,10 @@
         "crates/simbiguity-physics/src/hands.rs::Hand",
         "crates/simbiguity-physics/src/hands.rs::HandSettings",
         "crates/simbiguity-physics/src/hands/pick.rs::Pick",
+        "crates/simbiguity-physics/src/impact.rs::IMPACT_THRESHOLD",
+        "crates/simbiguity-physics/src/impact.rs::Impact",
+        "crates/simbiguity-physics/src/impact.rs::ImpactKind",
+        "crates/simbiguity-physics/src/impact.rs::MAX_IMPACTS",
         "crates/simbiguity-physics/src/integrate.rs::Integrator",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/joints.rs::JointKind",
@@ -36144,8 +36135,11 @@
         "crates/simbiguity-physics/src/collide.rs::find_pairs_broadphase",
         "crates/simbiguity-physics/src/collide.rs::find_pairs_brute",
         "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts",
         "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision",
+        "crates/simbiguity-physics/src/collide.rs::resolve_ground_collision_with_impacts",
         "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision",
+        "crates/simbiguity-physics/src/collide.rs::resolve_particle_collision_with_impacts",
         "crates/simbiguity-physics/src/integrate.rs::step_explicit_euler",
         "crates/simbiguity-physics/src/integrate.rs::step_symplectic_euler",
         "crates/simbiguity-physics/src/integrate.rs::step_velocity_verlet_part1",
@@ -36542,16 +36536,20 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::set_breeze",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_snapshot_restore_replay_is_bit_identical",
         "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
+        "crates/simbiguity-physics/src/collide_tests.rs::ball_floor_impact_recorded_on_landing",
         "crates/simbiguity-physics/src/collide_tests.rs::balls_in_box_overlap_and_momentum",
         "crates/simbiguity-physics/src/collide_tests.rs::bounce_drop",
         "crates/simbiguity-physics/src/collide_tests.rs::broadphase_equivalence",
+        "crates/simbiguity-physics/src/collide_tests.rs::cradle_impacts_per_pass",
         "crates/simbiguity-physics/src/collide_tests.rs::elastic_collision_one_kg_into_three_kg_bounces_back_at_minus_one",
         "crates/simbiguity-physics/src/collide_tests.rs::equal_masses_elastic_head_on",
         "crates/simbiguity-physics/src/collide_tests.rs::fast_ball_tunnels_through_stationary_ball",
         "crates/simbiguity-physics/src/collide_tests.rs::friction_stopping_distance_independent_of_radius_and_speed",
+        "crates/simbiguity-physics/src/collide_tests.rs::head_on_balls_record_one_impact",
         "crates/simbiguity-physics/src/collide_tests.rs::newtons_cradle",
         "crates/simbiguity-physics/src/collide_tests.rs::perfectly_inelastic_collision",
         "crates/simbiguity-physics/src/collide_tests.rs::pull_just_above_mu_mg_slides_without_stick_slip",
+        "crates/simbiguity-physics/src/collide_tests.rs::resting_stack_records_no_impacts",
         "crates/simbiguity-physics/src/collide_tests.rs::stop_distance_matches_v_squared_over_two_mu_g",
         "crates/simbiguity-physics/src/collide_tests.rs::test_ground_friction_slide_case",
         "crates/simbiguity-physics/src/contact_tests.rs::elastic_pair",
@@ -36640,6 +36638,7 @@
         "crates/simbiguity-physics/src/simulation.rs::World::state",
         "crates/simbiguity-physics/src/simulation.rs::World::step",
         "crates/simbiguity-physics/src/softbody_tests.rs::world_contacts_energy_and_surface_embedding",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::time",
         "crates/simbiguity-physics/src/world_builders.rs::World",
@@ -36693,6 +36692,7 @@
         "crates/simbiguity-physics/src/world.rs::World::ground_fields",
         "crates/simbiguity-physics/src/world.rs::World::ground_material",
         "crates/simbiguity-physics/src/world.rs::World::hands",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
         "crates/simbiguity-physics/src/world.rs::World::integrator",
         "crates/simbiguity-physics/src/world.rs::World::joints",
@@ -36709,6 +36709,7 @@
         "crates/simbiguity-physics/src/world.rs::World::statics",
         "crates/simbiguity-physics/src/world.rs::World::step",
         "crates/simbiguity-physics/src/world.rs::World::time",
+        "crates/simbiguity-physics/src/world.rs::impacts",
         "crates/simbiguity-physics/src/world.rs::time"
       ],
       "name": "World"
@@ -37039,6 +37040,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/forces.rs::Gravity",
+        "crates/simbiguity-physics/src/impact.rs::MAX_IMPACTS",
         "crates/simbiguity-physics/src/integrate.rs::Integrator",
         "crates/simbiguity-physics/src/solver.rs::ContactCache",
         "crates/simbiguity-physics/src/solver.rs::RigidSettings",
@@ -37059,6 +37061,7 @@
         "crates/simbiguity-physics/src/world.rs::World::ground_fields",
         "crates/simbiguity-physics/src/world.rs::World::ground_material",
         "crates/simbiguity-physics/src/world.rs::World::hands",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::input_queue",
         "crates/simbiguity-physics/src/world.rs::World::integrator",
         "crates/simbiguity-physics/src/world.rs::World::joints",
@@ -37071,13 +37074,15 @@
         "crates/simbiguity-physics/src/world.rs::World::springs",
         "crates/simbiguity-physics/src/world.rs::World::statics",
         "crates/simbiguity-physics/src/world.rs::World::time",
+        "crates/simbiguity-physics/src/world.rs::impacts",
         "crates/simbiguity-physics/src/world.rs::time"
       ],
       "inherentMethod": true,
       "name": "World::new",
       "namedMethods": [
         "default",
-        "new"
+        "new",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-physics/src/world.rs::World::particles": {
@@ -37224,7 +37229,7 @@
         "crates/simbiguity-physics/src/world.rs::World"
       ],
       "imports": [
-        "crates/simbiguity-physics/src/collide.rs::resolve_collisions",
+        "crates/simbiguity-physics/src/collide.rs::resolve_collisions_with_impacts",
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
         "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/world.rs::Particle::position",
@@ -37236,6 +37241,7 @@
         "crates/simbiguity-physics/src/world.rs::World::gravity",
         "crates/simbiguity-physics/src/world.rs::World::ground",
         "crates/simbiguity-physics/src/world.rs::World::hands",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::joints",
         "crates/simbiguity-physics/src/world.rs::World::particles",
         "crates/simbiguity-physics/src/world.rs::World::rigid",
@@ -37243,6 +37249,7 @@
         "crates/simbiguity-physics/src/world.rs::World::ropes",
         "crates/simbiguity-physics/src/world.rs::World::statics",
         "crates/simbiguity-physics/src/world.rs::World::time",
+        "crates/simbiguity-physics/src/world.rs::impacts",
         "crates/simbiguity-physics/src/world.rs::time"
       ],
       "inherentMethod": true,
@@ -37260,7 +37267,7 @@
         "process_inputs",
         "push",
         "queued_body_pushes",
-        "resolve_collisions",
+        "resolve_collisions_with_impacts",
         "step",
         "step_continuum_subsystems",
         "step_with_ropes",
@@ -37271,6 +37278,7 @@
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::step",
         "crates/simbiguity-physics/src/world.rs::time"
@@ -37286,11 +37294,13 @@
         "crates/simbiguity-physics/src/world.rs::World::grain_sets",
         "crates/simbiguity-physics/src/world.rs::World::ground_fields",
         "crates/simbiguity-physics/src/world.rs::World::hands",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::joints",
         "crates/simbiguity-physics/src/world.rs::World::rigid",
         "crates/simbiguity-physics/src/world.rs::World::ropes",
         "crates/simbiguity-physics/src/world.rs::World::soft_bodies",
         "crates/simbiguity-physics/src/world.rs::World::statics",
+        "crates/simbiguity-physics/src/world.rs::impacts",
         "crates/simbiguity-physics/src/world.rs::time"
       ],
       "inherentMethod": true,
@@ -37318,6 +37328,7 @@
       "filePath": "crates/simbiguity-physics/src/world.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-physics/src/world.rs::World::impacts",
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world.rs::World::step",
         "crates/simbiguity-physics/src/world.rs::World::time"
@@ -42107,6 +42118,8 @@
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/rigid_tests.rs",
+        "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
@@ -42114,6 +42127,12 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/constraints.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid/shape.rs",
         "crates/simbiguity-physics/src/world.rs"
@@ -42137,6 +42156,9 @@
         "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/constraints.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
@@ -42784,6 +42806,7 @@
     },
     "crates/simbiguity-physics/src/impact.rs": {
       "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
@@ -42794,6 +42817,15 @@
         "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide_tests.rs",
+        "crates/simbiguity-physics/src/collide_tests.rs",
+        "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
         "crates/simbiguity-physics/src/collide_tests.rs",
@@ -42802,6 +42834,12 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world.rs"
       ],
       "imports": [
@@ -43014,6 +43052,7 @@
         "crates/simbiguity-physics/src/ground_field.rs",
         "crates/simbiguity-physics/src/hands.rs",
         "crates/simbiguity-physics/src/hands_tests.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/joint_rows.rs",
@@ -43150,6 +43189,11 @@
         "crates/simbiguity-physics/src/hands.rs",
         "crates/simbiguity-physics/src/hands/pick.rs",
         "crates/simbiguity-physics/src/hands_tests.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/integrate.rs",
@@ -44082,6 +44126,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
+        "crates/simbiguity-physics/src/collide.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/error.rs",
@@ -44093,6 +44139,7 @@
         "crates/simbiguity-physics/src/granular.rs",
         "crates/simbiguity-physics/src/ground_field.rs",
         "crates/simbiguity-physics/src/hands.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/mechanisms.rs",
@@ -44109,11 +44156,9 @@
     },
     "crates/simbiguity-physics/src/world_builders.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
@@ -44135,11 +44180,9 @@
     },
     "crates/simbiguity-physics/src/world_energy.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
@@ -44150,11 +44193,9 @@
     },
     "crates/simbiguity-physics/src/world_forces.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
@@ -44199,11 +44240,9 @@
     },
     "crates/simbiguity-physics/src/world_integrate.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
@@ -44251,11 +44290,9 @@
     },
     "crates/simbiguity-physics/src/world_scenes.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
@@ -44297,11 +44334,9 @@
     },
     "crates/simbiguity-physics/src/world_unit_tests.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [

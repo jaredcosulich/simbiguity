@@ -16,9 +16,8 @@
 //! path, which strips out the moments the operating system took the core
 //! away (noise only ever makes a frame slower, never faster).
 
-use simbiguity_physics_view::smooth::Smooth;
-
 use crate::cpu_clock::CpuStopwatch;
+pub use crate::walk_path_scenes::WalkScene;
 
 /// Frames in one walk: ten seconds at 60 Hz.
 pub const FRAMES: usize = 600;
@@ -66,39 +65,44 @@ fn merge_walks_until_settled<E>(
     Ok(best)
 }
 
+/// Runs [`WARMUP_FRAMES`] untimed frames to warm caches, allocator arenas,
+/// and the CPU frequency governor before frame 0 is measured.
+fn warm_up_scene<S: WalkScene>() -> Result<(), String> {
+    let mut warmup = S::build().map_err(|e| format!("{}: {e}", S::NAME))?;
+    for _ in 0..WARMUP_FRAMES {
+        warmup
+            .step_frame(1.0 / 60.0)
+            .map_err(|e| format!("{}: {e}", S::NAME))?;
+        std::hint::black_box(warmup.encode_frame(SIZE.0, SIZE.1).len());
+    }
+    Ok(())
+}
+
+/// Runs one fresh walk of `S`, recording per-frame minimum CPU costs into `best`.
+fn measure_single_walk<S: WalkScene>(best: &mut [f64]) -> Result<(), String> {
+    let mut view = S::build().map_err(|e| format!("{}: {e}", S::NAME))?;
+    for slot in best.iter_mut() {
+        let clock = CpuStopwatch::start();
+        view.step_frame(1.0 / 60.0)
+            .map_err(|e| format!("{}: {e}", S::NAME))?;
+        let words = view.encode_frame(SIZE.0, SIZE.1).len();
+        let cost = clock.elapsed_us();
+        std::hint::black_box(words);
+        *slot = slot.min(cost);
+    }
+    Ok(())
+}
+
 /// Each frame's CPU cost in microseconds, the least over `walks` walks.
-pub fn frame_costs(walks: usize) -> Result<Vec<f64>, String> {
+pub fn frame_costs<S: WalkScene>(walks: usize) -> Result<Vec<f64>, String> {
     // Stay on performance cores like the bench fixtures do: a frame that
     // migrates to an efficiency core mid-walk costs more CPU time and would
     // read as a stutter the code did not cause.
     crate::cpu_clock::prefer_performance_cores();
-    // Warm caches, allocator arenas, and the CPU frequency governor before
-    // timing frame 0 (the test thread may have just woken from a long mutex wait).
-    let mut warmup = Smooth::new().map_err(|e| format!("smoothness scene: {e:?}"))?;
-    for _ in 0..WARMUP_FRAMES {
-        warmup
-            .frame(1.0 / 60.0)
-            .map_err(|e| format!("physics step: {e:?}"))?;
-        std::hint::black_box(warmup.encode(SIZE.0, SIZE.1).len());
-    }
-    merge_walks_until_settled(
-        walks,
-        MAX_SETTLE_ROUNDS,
-        |best| {
-            let mut view = Smooth::new().map_err(|e| format!("smoothness scene: {e:?}"))?;
-            for slot in best.iter_mut() {
-                let clock = CpuStopwatch::start();
-                view.frame(1.0 / 60.0)
-                    .map_err(|e| format!("physics step: {e:?}"))?;
-                let words = view.encode(SIZE.0, SIZE.1).len();
-                let cost = clock.elapsed_us();
-                std::hint::black_box(words);
-                *slot = slot.min(cost);
-            }
-            Ok(())
-        },
-        || std::thread::sleep(std::time::Duration::from_millis(25)),
-    )
+    warm_up_scene::<S>()?;
+    merge_walks_until_settled(walks, MAX_SETTLE_ROUNDS, measure_single_walk::<S>, || {
+        std::thread::sleep(std::time::Duration::from_millis(25))
+    })
 }
 
 /// The `p`-quantile (0..=1) of `values`, nearest rank.
@@ -123,6 +127,13 @@ pub fn p99_ratio(costs: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use simbiguity_physics_view::breakage::Breakage;
+    use simbiguity_physics_view::granular::GranularDemo;
+    use simbiguity_physics_view::hands::Hands;
+    use simbiguity_physics_view::mechanisms::Mechanisms;
+    use simbiguity_physics_view::smooth::Smooth;
+    use simbiguity_physics_view::softbody::SoftBodies;
+
     use super::*;
 
     /// The nearest-rank quantile of 1..=100 is the value at that rank:
@@ -165,6 +176,14 @@ mod tests {
         assert_eq!(p99_ratio(&[]), f64::INFINITY);
     }
 
+    fn print_walk_ratio_summary(name: &str, costs: &[f64], ratio: f64, budget: f64) {
+        println!(
+            "{name}: p99 / median = {ratio:.3} (median = {:.1} us, p99 = {:.1} us, budget <= {budget:.2})",
+            quantile(costs, 0.5),
+            quantile(costs, 0.99),
+        );
+    }
+
     /// The walk-path budget: walking the Smoothness scene at 1440p with
     /// TAA on and the camera drifting, the slowest frame in a hundred
     /// costs at most 1.5 typical frames (target ≤ 1.5). Every frame does
@@ -176,10 +195,176 @@ mod tests {
         // Measure only while no other xtask test is compiling.
         let _quiet = crate::test_support::one_heavy_test_at_a_time();
         assert_eq!(P99_RATIO_BUDGET, 1.5);
-        let costs = frame_costs(3).unwrap();
+        let costs = frame_costs::<Smooth>(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
         let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(Smooth::NAME, &costs, ratio, P99_RATIO_BUDGET);
         assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// The walk-path budget for the Mechanisms scene (door, lamp and
+    /// clockwork bench active): p99 / median <= 1.5.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn mechanisms_walk_p99_frame_ratio() {
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
+        let costs = frame_costs::<Mechanisms>(3).unwrap();
+        assert_eq!(costs.len(), FRAMES);
+        let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(Mechanisms::NAME, &costs, ratio, P99_RATIO_BUDGET);
+        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// The walk-path budget for the Breakage scene (live fracture and
+    /// shard motion): p99 / median <= 1.5.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn breakage_walk_p99_frame_ratio() {
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
+        let costs = frame_costs::<Breakage>(3).unwrap();
+        assert_eq!(costs.len(), FRAMES);
+        let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(Breakage::NAME, &costs, ratio, P99_RATIO_BUDGET);
+        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// The walk-path budget for the Granular Materials scene (live hourglass
+    /// sand flow): p99 / median <= 1.5.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn granular_walk_p99_frame_ratio() {
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
+        let costs = frame_costs::<GranularDemo>(3).unwrap();
+        assert_eq!(costs.len(), FRAMES);
+        let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(GranularDemo::NAME, &costs, ratio, P99_RATIO_BUDGET);
+        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// The walk-path budget for the Soft Bodies scene (rubber ball bounce):
+    /// p99 / median <= 1.5.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn softbody_walk_p99_frame_ratio() {
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
+        let costs = frame_costs::<SoftBodies>(3).unwrap();
+        assert_eq!(costs.len(), FRAMES);
+        let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(SoftBodies::NAME, &costs, ratio, P99_RATIO_BUDGET);
+        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// The walk-path budget for the Hands scene (tilted puzzle box and
+    /// rolling marble): p99 / median <= 1.5.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn hands_walk_p99_frame_ratio() {
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
+        let costs = frame_costs::<Hands>(3).unwrap();
+        assert_eq!(costs.len(), FRAMES);
+        let ratio = p99_ratio(&costs);
+        print_walk_ratio_summary(Hands::NAME, &costs, ratio, P99_RATIO_BUDGET);
+        assert!(ratio <= P99_RATIO_BUDGET, "p99 / median = {ratio:.3}");
+    }
+
+    /// `warm_up_scene` and `measure_single_walk` drive any `WalkScene`
+    /// implementation through warmup and per-frame minimum cost recording,
+    /// propagating scene build/step errors with the scene name prefix.
+    #[test]
+    fn warm_up_and_measure_single_walk_drive_generic_scene_and_propagate_errors() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        static STEPS: AtomicUsize = AtomicUsize::new(0);
+        static ENCODES: AtomicUsize = AtomicUsize::new(0);
+
+        struct StubScene {
+            buf: [u32; 4],
+        }
+        impl WalkScene for StubScene {
+            const NAME: &'static str = "stub-scene";
+            fn build() -> Result<Self, String> {
+                Ok(Self { buf: [1, 2, 3, 4] })
+            }
+            fn step_frame(&mut self, _real_dt: f64) -> Result<(), String> {
+                STEPS.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            }
+            fn encode_frame(&mut self, _width: u32, _height: u32) -> &[u32] {
+                ENCODES.fetch_add(1, Ordering::Relaxed);
+                &self.buf
+            }
+        }
+
+        struct FailingBuildScene;
+        impl WalkScene for FailingBuildScene {
+            const NAME: &'static str = "broken-build";
+            fn build() -> Result<Self, String> {
+                Err("init failed".into())
+            }
+            fn step_frame(&mut self, _real_dt: f64) -> Result<(), String> {
+                Ok(())
+            }
+            fn encode_frame(&mut self, _width: u32, _height: u32) -> &[u32] {
+                &[]
+            }
+        }
+
+        struct FailingStepScene;
+        impl WalkScene for FailingStepScene {
+            const NAME: &'static str = "broken-step";
+            fn build() -> Result<Self, String> {
+                Ok(Self)
+            }
+            fn step_frame(&mut self, _real_dt: f64) -> Result<(), String> {
+                Err("step failed".into())
+            }
+            fn encode_frame(&mut self, _width: u32, _height: u32) -> &[u32] {
+                &[]
+            }
+        }
+
+        STEPS.store(0, Ordering::Relaxed);
+        ENCODES.store(0, Ordering::Relaxed);
+        warm_up_scene::<StubScene>().unwrap();
+        assert_eq!(STEPS.load(Ordering::Relaxed), WARMUP_FRAMES);
+        assert_eq!(ENCODES.load(Ordering::Relaxed), WARMUP_FRAMES);
+
+        let mut best = vec![f64::INFINITY; 5];
+        measure_single_walk::<StubScene>(&mut best).unwrap();
+        assert_eq!(STEPS.load(Ordering::Relaxed), WARMUP_FRAMES + 5);
+        assert_eq!(ENCODES.load(Ordering::Relaxed), WARMUP_FRAMES + 5);
+        assert!(best.iter().all(|c| c.is_finite() && *c >= 0.0));
+
+        let build_err = warm_up_scene::<FailingBuildScene>().unwrap_err();
+        assert!(build_err.contains("broken-build") && build_err.contains("init failed"));
+
+        let step_err = measure_single_walk::<FailingStepScene>(&mut best).unwrap_err();
+        assert!(step_err.contains("broken-step") && step_err.contains("step failed"));
+    }
+
+    /// Every `simbiguity-physics-view` `WalkScene` implementation builds,
+    /// steps one frame, and encodes non-empty draw words cleanly.
+    #[test]
+    fn all_physics_view_walk_scenes_build_step_and_encode() {
+        fn check_scene<S: WalkScene>(expected_name: &str) {
+            assert_eq!(S::NAME, expected_name);
+            let mut scene = S::build().expect("scene builds");
+            scene.step_frame(1.0 / 60.0).expect("scene steps");
+            let words = scene.encode_frame(320, 180);
+            assert!(!words.is_empty(), "{} encoded zero words", S::NAME);
+        }
+
+        check_scene::<Smooth>("smoothness");
+        check_scene::<Mechanisms>("mechanisms");
+        check_scene::<Breakage>("breakage");
+        check_scene::<GranularDemo>("granular");
+        check_scene::<SoftBodies>("softbody");
+        check_scene::<Hands>("hands");
     }
 
     /// `merge_walks_until_settled` strips a transient noisy round via per-frame

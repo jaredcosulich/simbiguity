@@ -9,6 +9,7 @@ import {
   isSoftwareAdapterInfo,
   runCloudsParityAndCostInBrowser,
 } from "../../scripts/shader-parity/clouds-bench.js";
+import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MAX_CLOUDS_BACKEND_FLIP = 0.02;
@@ -70,7 +71,19 @@ describe("Volumetric clouds WebGPU parity and pass cost", () => {
     assert.equal(b.cloudWidth, 960);
     assert.equal(b.cloudHeight, 540);
     assert.ok(Number.isFinite(b.wallMs) && b.wallMs > 0, `invalid wallMs=${b.wallMs}`);
-    if (!res.software && Number.isFinite(b.gpuMs)) {
+  });
+
+  // Hardware-GPU pass budget for clouds_pass_cost: enforces <= 3 ms on hardware GPUs and skips on software adapters.
+  it("clouds_pass_cost_hardware_budget", { timeout: 480_000 }, async (t) => {
+    const res = await getSharedCloudsRun();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    if (!requireHardwareAdapter(t, res.software)) return;
+    const b = res.bench;
+    assert.ok(b, "1080p clouds benchmark payload missing");
+    if (Number.isFinite(b.gpuMs)) {
       assert.ok(
         b.gpuMs <= ADVISORY_CLOUDS_PASS_MS,
         `hardware 1080p clouds pass ${b.gpuMs.toFixed(3)} ms > ${ADVISORY_CLOUDS_PASS_MS} ms`,

@@ -1239,73 +1239,71 @@ describe("flagship scorecard live Chromium acceptance", () => {
     verifyHardwareWalkFrameBudget(t, attempt);
   });
 
+  let sharedProbesWalkPromise = null;
+  function getSharedProbesWalkScorecard() {
+    if (!sharedProbesWalkPromise) {
+      sharedProbesWalkPromise = withTempScorecardOut("flagship-probes-walk-", (outPath) =>
+        runBrowserBench(
+          [
+            "--walk", "0.6",
+            "--walk-query", "?gi=probes",
+            "--allow-software-walk",
+            "--no-gate",
+            "--scorecard-out", outPath,
+          ],
+          REPO_ROOT,
+        ),
+      );
+    }
+    return sharedProbesWalkPromise;
+  }
+
   // Target acceptance test flagship_walk_black_frames: runs the scripted load still walk stop look and toggle walk sequence in headless Chromium and verifies zero black frames and zero WebGPU uncaptured errors.
   it("flagship_walk_black_frames", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-picture-"));
-    try {
-      const outPath = path.join(dir, "scorecard.json");
-      const sc = await runBrowserBench(
-        [
-          "--walk", "0.6",
-          "--walk-query", "?gi=probes",
-          "--allow-software-walk",
-          "--no-gate",
-          "--scorecard-out", outPath,
-        ],
-        REPO_ROOT,
-      );
-      const pic = sc.axes.picture;
-      assert.ok(pic.frameCount >= 8, `expected >= 8 captured canvas frames, got ${pic.frameCount}`);
-      assert.equal(pic.blackFrameCount, 0, `expected 0 black frames, got ${pic.blackFrameCount}`);
-      assert.equal(pic.uncapturedErrorCount, 0, `expected 0 WebGPU uncaptured errors, got ${pic.uncapturedErrorCount}`);
-      assert.ok(pic.minMeanLuminance > 0.05, `expected minMeanLuminance > 0.05, got ${pic.minMeanLuminance}`);
-      for (const phase of ["load", "still", "walk", "stop", "look", "toggle-walk", "toggle-stop"]) {
-        assert.ok(pic.phases.includes(phase), `expected capture phase ${phase} in [${pic.phases.join(", ")}]`);
-      }
-      if (!sc.adapter.software) {
-        assert.equal(pic.frozenFrameCount, 0, `expected 0 frozen frames on hardware GPU, got ${pic.frozenFrameCount}`);
-        assert.ok(
-          pic.sharpnessRatio >= SCORECARD_TARGETS.pictureMinSharpnessRatio,
-          `expected sharpnessRatio >= 0.5, got ${pic.sharpnessRatio}`,
-        );
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+    const sc = await getSharedProbesWalkScorecard();
+    const pic = sc.axes.picture;
+    assert.ok(pic.frameCount >= 8, `expected >= 8 captured canvas frames, got ${pic.frameCount}`);
+    assert.equal(pic.blackFrameCount, 0, `expected 0 black frames, got ${pic.blackFrameCount}`);
+    assert.equal(pic.uncapturedErrorCount, 0, `expected 0 WebGPU uncaptured errors, got ${pic.uncapturedErrorCount}`);
+    assert.ok(pic.minMeanLuminance > 0.05, `expected minMeanLuminance > 0.05, got ${pic.minMeanLuminance}`);
+    for (const phase of ["load", "still", "walk", "stop", "look", "toggle-walk", "toggle-stop"]) {
+      assert.ok(pic.phases.includes(phase), `expected capture phase ${phase} in [${pic.phases.join(", ")}]`);
     }
   });
 
-  // Advisory acceptance test flagship_walk_render_scale_p50: records per-frame render scale during a scripted walk and verifies walking floor and hardware sharpness target.
+  // Hardware-GPU picture checks for flagship_walk_black_frames: enforces zero frozen frames and sharpness >= 0.5 on hardware GPUs and skips on software adapters.
+  it("flagship_walk_black_frames_hardware_budget", async (t) => {
+    const sc = await getSharedProbesWalkScorecard();
+    if (!requireHardwareAdapter(t, sc.adapter.software)) return;
+    const pic = sc.axes.picture;
+    assert.equal(pic.frozenFrameCount, 0, `expected 0 frozen frames on hardware GPU, got ${pic.frozenFrameCount}`);
+    assert.ok(
+      pic.sharpnessRatio >= SCORECARD_TARGETS.pictureMinSharpnessRatio,
+      `expected sharpnessRatio >= 0.5, got ${pic.sharpnessRatio}`,
+    );
+  });
+
+  // Advisory acceptance test flagship_walk_render_scale_p50: records per-frame render scale during a scripted walk and verifies the walking floor.
   it("flagship_walk_render_scale_p50", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-walk-scale-"));
-    try {
-      const outPath = path.join(dir, "scorecard.json");
-      const sc = await runBrowserBench(
-        [
-          "--walk", "0.6",
-          "--walk-query", "?gi=probes",
-          "--allow-software-walk",
-          "--no-gate",
-          "--scorecard-out", outPath,
-        ],
-        REPO_ROOT,
-      );
-      assert.ok(
-        typeof sc.axes.usability.walkRenderScaleP50 === "number",
-        "expected numeric walkRenderScaleP50 from scripted walk",
-      );
-      assert.ok(
-        sc.axes.usability.walkRenderScaleMin >= 0.75,
-        `walkRenderScaleMin ${sc.axes.usability.walkRenderScaleMin} dropped below 0.75 walking floor`,
-      );
-      if (!sc.adapter.software) {
-        assert.ok(
-          sc.axes.usability.walkRenderScaleP50 >= 0.85,
-          `hardware walkRenderScaleP50 ${sc.axes.usability.walkRenderScaleP50} fell below 0.85 target`,
-        );
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    const sc = await getSharedProbesWalkScorecard();
+    assert.ok(
+      typeof sc.axes.usability.walkRenderScaleP50 === "number",
+      "expected numeric walkRenderScaleP50 from scripted walk",
+    );
+    assert.ok(
+      sc.axes.usability.walkRenderScaleMin >= 0.75,
+      `walkRenderScaleMin ${sc.axes.usability.walkRenderScaleMin} dropped below 0.75 walking floor`,
+    );
+  });
+
+  // Hardware-GPU render scale target for flagship_walk_render_scale_p50: enforces >= 0.85 p50 on hardware GPUs and skips on software adapters.
+  it("flagship_walk_render_scale_p50_hardware_budget", async (t) => {
+    const sc = await getSharedProbesWalkScorecard();
+    if (!requireHardwareAdapter(t, sc.adapter.software)) return;
+    assert.ok(
+      sc.axes.usability.walkRenderScaleP50 >= 0.85,
+      `hardware walkRenderScaleP50 ${sc.axes.usability.walkRenderScaleP50} fell below 0.85 target`,
+    );
   });
 });
 

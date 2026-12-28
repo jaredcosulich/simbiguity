@@ -129,6 +129,65 @@ describe("hardware budget static guard", () => {
       findSilentHardwareGuardsInSource(nonAssertGuardFixture, "fixture/non-assert.test.js"),
       [],
     );
+
+    const softwarePositiveFixture = [
+      'it("silent_software_budget", () => {',
+      "  if (!report.adapter.software) {",
+      "    assert.ok(entry.interactionP95Ms <= 16.7, 'too slow');",
+      "  }",
+      "});",
+    ].join("\n");
+    assert.deepEqual(
+      findSilentHardwareGuardsInSource(softwarePositiveFixture, "fixture/bad-software.test.js"),
+      ["fixture/bad-software.test.js:2"],
+    );
+
+    const softwareEqFalseFixture = [
+      'it("silent_software_eq_false", () => {',
+      "  if (bench.software === false && Number.isFinite(bench.gpuMs)) assert.ok(bench.gpuMs <= 3.0);",
+      "});",
+    ].join("\n");
+    assert.deepEqual(
+      findSilentHardwareGuardsInSource(softwareEqFalseFixture, "fixture/bad-software-eq.test.js"),
+      ["fixture/bad-software-eq.test.js:2"],
+    );
+
+    const softwareHelperNegativeFixture = [
+      'it("split_software_budget", (t) => {',
+      "  if (!requireHardwareAdapter(t, report.adapter.software)) return;",
+      "  assert.ok(entry.interactionP95Ms <= 16.7, 'too slow');",
+      "});",
+    ].join("\n");
+    assert.deepEqual(
+      findSilentHardwareGuardsInSource(softwareHelperNegativeFixture, "fixture/good-software-helper.test.js"),
+      [],
+    );
+
+    const softwareElseSkipFixture = [
+      'it("else_skip_software", (t) => {',
+      "  if (!report.adapter.software) {",
+      "    assert.ok(entry.interactionP95Ms <= 16.7);",
+      "  } else {",
+      "    t.skip('requires hardware WebGPU adapter');",
+      "  }",
+      "});",
+    ].join("\n");
+    assert.deepEqual(
+      findSilentHardwareGuardsInSource(softwareElseSkipFixture, "fixture/good-software-else.test.js"),
+      [],
+    );
+
+    const softwarePositiveBranchFixture = [
+      'it("software_refusal_check", () => {',
+      "  if (report.adapter.software) {",
+      "    assert.ok(report.refused);",
+      "  }",
+      "});",
+    ].join("\n");
+    assert.deepEqual(
+      findSilentHardwareGuardsInSource(softwarePositiveBranchFixture, "fixture/good-software-pos.test.js"),
+      [],
+    );
   });
 
   // Verifies comments, string literals, template literals, and regex literals containing isFallbackAdapter do not trigger false positives while preserving accurate line numbers.

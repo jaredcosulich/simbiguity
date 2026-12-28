@@ -133,6 +133,7 @@ fn body_uses_timing(body: &str) -> bool {
         || code.contains("check_step_cost_ratio(")
         || code.contains("FramePacingStats::record(")
         || code.contains("frame_costs(")
+        || code.contains("frame_costs::<")
 }
 
 fn body_asserts_averaged_frame_time(body: &str) -> bool {

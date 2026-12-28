@@ -3097,6 +3097,7 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-physics-view/src/smooth.rs::__file_root__",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-texture/src/stone.rs::marble",
         "crates/simbiguity-texture/src/wood.rs::Species",
@@ -3130,6 +3131,7 @@
         "quantile",
         "run_single",
         "setup_deterministic_ball_pit",
+        "smooth",
         "step",
         "to_string",
         "unwrap",
@@ -5949,7 +5951,7 @@
         "xtask/src/bench_fixtures.rs::bench_with_setup",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
         "xtask/src/cpu_clock.rs::start",
-        "xtask/src/walk_path.rs::frame_costs"
+        "xtask/src/walk_path.rs::measure_single_walk"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs::Clock",
@@ -40547,7 +40549,8 @@
     "xtask/src/walk_path.rs::SIZE": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/walk_path.rs::frame_costs"
+        "xtask/src/walk_path.rs::measure_single_walk",
+        "xtask/src/walk_path.rs::warm_up_scene"
       ],
       "imports": [],
       "name": "SIZE"
@@ -40555,7 +40558,7 @@
     "xtask/src/walk_path.rs::WARMUP_FRAMES": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/walk_path.rs::frame_costs"
+        "xtask/src/walk_path.rs::warm_up_scene"
       ],
       "imports": [],
       "name": "WARMUP_FRAMES"
@@ -40566,29 +40569,42 @@
         "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "xtask/src/cpu_clock.rs::CpuStopwatch",
         "xtask/src/cpu_clock.rs::prefer_performance_cores",
         "xtask/src/walk_path.rs::MAX_SETTLE_ROUNDS",
-        "xtask/src/walk_path.rs::SIZE",
-        "xtask/src/walk_path.rs::WARMUP_FRAMES",
-        "xtask/src/walk_path.rs::merge_walks_until_settled"
+        "xtask/src/walk_path.rs::measure_single_walk",
+        "xtask/src/walk_path.rs::merge_walks_until_settled",
+        "xtask/src/walk_path.rs::warm_up_scene",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
       ],
       "name": "frame_costs",
       "namedMethods": [
-        "black_box",
-        "elapsed_us",
-        "encode",
-        "frame",
         "from_millis",
+        "prefer_performance_cores",
+        "sleep"
+      ]
+    },
+    "xtask/src/walk_path.rs::measure_single_walk": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::frame_costs"
+      ],
+      "imports": [
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/walk_path.rs::SIZE",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
+      ],
+      "name": "measure_single_walk",
+      "namedMethods": [
+        "black_box",
+        "build",
+        "elapsed_us",
+        "encode_frame",
         "iter_mut",
         "len",
         "map_err",
         "min",
-        "new",
-        "prefer_performance_cores",
-        "sleep",
-        "start"
+        "start",
+        "step_frame"
       ]
     },
     "xtask/src/walk_path.rs::merge_walks_until_settled": {
@@ -40634,6 +40650,917 @@
         "to_vec",
         "total_cmp"
       ]
+    },
+    "xtask/src/walk_path.rs::warm_up_scene": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::frame_costs"
+      ],
+      "imports": [
+        "xtask/src/walk_path.rs::SIZE",
+        "xtask/src/walk_path.rs::WARMUP_FRAMES",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
+      ],
+      "name": "warm_up_scene",
+      "namedMethods": [
+        "black_box",
+        "build",
+        "encode_frame",
+        "len",
+        "map_err",
+        "step_frame"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Breakage": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Breakage"
+    },
+    "xtask/src/walk_path_scenes.rs::Breakage::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/breakage.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "Breakage::build",
+      "namedMethods": [
+        "map_err",
+        "new",
+        "seek_steps",
+        "set_paused"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Breakage::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "Breakage::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Breakage::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Breakage::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err",
+        "orbit"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::GranularDemo": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/granular.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "GranularDemo"
+    },
+    "xtask/src/walk_path_scenes.rs::GranularDemo::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/granular.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "GranularDemo::build",
+      "namedMethods": [
+        "map_err",
+        "new",
+        "set_paused"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "GranularDemo::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "GranularDemo::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Hands": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Hands::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands/controls.rs::Preset",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Hands"
+    },
+    "xtask/src/walk_path_scenes.rs::Hands::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/hands.rs::Hands",
+        "crates/simbiguity-physics-view/src/hands/controls.rs::Preset",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "Hands::build",
+      "namedMethods": [
+        "map_err",
+        "new",
+        "preset"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Hands::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "Hands::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Hands::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Hands::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Mechanisms": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
+        "crates/simbiguity-physics-view/src/mechanisms/controls.rs::Action",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Mechanisms"
+    },
+    "xtask/src/walk_path_scenes.rs::Mechanisms::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms",
+        "crates/simbiguity-physics-view/src/mechanisms/controls.rs::Action",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "Mechanisms::build",
+      "namedMethods": [
+        "act",
+        "map_err",
+        "new"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "Mechanisms::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Mechanisms::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Smooth": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Smooth::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Smooth"
+    },
+    "xtask/src/walk_path_scenes.rs::Smooth::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "Smooth::build",
+      "namedMethods": [
+        "map_err",
+        "new"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Smooth::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "Smooth::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::Smooth::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "Smooth::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::SoftBodies": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "SoftBodies"
+    },
+    "xtask/src/walk_path_scenes.rs::SoftBodies::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build"
+      ],
+      "name": "SoftBodies::build",
+      "namedMethods": [
+        "map_err",
+        "new"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame"
+      ],
+      "name": "SoftBodies::encode_frame",
+      "namedMethods": [
+        "encode"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::WalkScene",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "SoftBodies::step_frame",
+      "namedMethods": [
+        "frame",
+        "map",
+        "map_err"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs::WalkScene": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::frame_costs",
+        "xtask/src/walk_path.rs::measure_single_walk",
+        "xtask/src/walk_path.rs::warm_up_scene",
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::SoftBodies"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene::step_frame"
+      ],
+      "name": "WalkScene"
+    },
+    "xtask/src/walk_path_scenes.rs::WalkScene::build": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::build",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::build",
+        "xtask/src/walk_path_scenes.rs::Hands::build",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::build",
+        "xtask/src/walk_path_scenes.rs::Smooth::build",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::build"
+      ],
+      "name": "WalkScene::build"
+    },
+    "xtask/src/walk_path_scenes.rs::WalkScene::encode_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::encode_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::encode_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::encode_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::encode_frame"
+      ],
+      "name": "WalkScene::encode_frame"
+    },
+    "xtask/src/walk_path_scenes.rs::WalkScene::step_frame": {
+      "filePath": "xtask/src/walk_path_scenes.rs",
+      "importedBy": [
+        "xtask/src/walk_path_scenes.rs::Breakage",
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame",
+        "xtask/src/walk_path_scenes.rs::WalkScene"
+      ],
+      "imports": [
+        "xtask/src/walk_path_scenes.rs::Breakage::step_frame",
+        "xtask/src/walk_path_scenes.rs::GranularDemo::step_frame",
+        "xtask/src/walk_path_scenes.rs::Hands::step_frame",
+        "xtask/src/walk_path_scenes.rs::Mechanisms::step_frame",
+        "xtask/src/walk_path_scenes.rs::Smooth::step_frame",
+        "xtask/src/walk_path_scenes.rs::SoftBodies::step_frame"
+      ],
+      "name": "WalkScene::step_frame"
     },
     "xtask/src/wasm_size_reduction.rs::HOUSE_WASM_BASELINE_BUDGET_BYTES": {
       "filePath": "xtask/src/wasm_size_reduction.rs",
@@ -43937,6 +44864,7 @@
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/gjk.rs",
@@ -45099,6 +46027,7 @@
         "xtask/src/tours.rs",
         "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
+        "xtask/src/walk_path_scenes.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
         "xtask/src/webgpu_pack.rs",
@@ -45277,6 +46206,7 @@
         "xtask/src/tours.rs",
         "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
+        "xtask/src/walk_path_scenes.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
         "xtask/src/webgpu_pack.rs",
@@ -48438,6 +49368,11 @@
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs"
       ],
       "imports": [
@@ -48499,10 +49434,40 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "crates/simbiguity-physics-view/src/breakage.rs",
+        "crates/simbiguity-physics-view/src/granular.rs",
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/cpu_clock.rs",
-        "xtask/src/test_support.rs"
+        "xtask/src/test_support.rs",
+        "xtask/src/test_support.rs",
+        "xtask/src/test_support.rs",
+        "xtask/src/test_support.rs",
+        "xtask/src/test_support.rs",
+        "xtask/src/test_support.rs",
+        "xtask/src/walk_path_scenes.rs"
+      ]
+    },
+    "xtask/src/walk_path_scenes.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/walk_path.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/breakage.rs",
+        "crates/simbiguity-physics-view/src/granular.rs",
+        "crates/simbiguity-physics-view/src/hands.rs",
+        "crates/simbiguity-physics-view/src/hands/controls.rs",
+        "crates/simbiguity-physics-view/src/mechanisms.rs",
+        "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+        "crates/simbiguity-physics-view/src/smooth.rs",
+        "crates/simbiguity-physics-view/src/softbody.rs"
       ]
     },
     "xtask/src/wasm_size_reduction.rs": {

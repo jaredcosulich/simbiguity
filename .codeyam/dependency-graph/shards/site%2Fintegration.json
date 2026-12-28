@@ -157,7 +157,8 @@
       "importedBy": [],
       "imports": [
         "scripts/shader-parity/clouds-bench.js::isSoftwareAdapterInfo",
-        "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser"
+        "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser",
+        "site/integration/hardware-adapter.js::requireHardwareAdapter"
       ],
       "name": "__file_root__"
     },
@@ -166,7 +167,7 @@
       "importedBy": [],
       "imports": [
         "scripts/browser-bench/args.js::parseCliArgs",
-        "scripts/browser-bench/demo-health-metrics.js::DEMO_HEALTH_THRESHOLDS",
+        "scripts/browser-bench/demo-health-metrics.js::__file_root__",
         "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
         "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
         "scripts/browser-bench/demo-health-metrics.js::parseInteractionSpec",
@@ -175,13 +176,11 @@
         "scripts/browser-bench/demo-health-probe.js::collectDomReadouts",
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
         "scripts/browser-bench/demo-health-probe.js::driveDemoInteraction",
-        "scripts/browser-bench/demo-health.js::computeLuminanceVariance",
-        "scripts/browser-bench/demo-health.js::evaluateDemoPicture",
-        "scripts/browser-bench/demo-health.js::findBrokenReadouts",
-        "scripts/browser-bench/demo-health.js::isBlankFrame",
+        "scripts/browser-bench/demo-health.js::__file_root__",
         "scripts/browser-bench/demo-health.js::parseDemoHealthArgs",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
-        "site/demos/gaits/scene-view.js::formatPaddockHud"
+        "site/demos/gaits/scene-view.js::formatPaddockHud",
+        "site/integration/hardware-adapter.js::requireHardwareAdapter"
       ],
       "name": "__file_root__"
     },
@@ -317,9 +316,13 @@
         "scripts/browser-bench/png-decode.js::decodePngRgba",
         "scripts/browser-bench/png-encode.js::downsampleRgba",
         "scripts/browser-bench/png-encode.js::encodePngRgba",
+        "scripts/browser-bench/pr-gallery-issues.js::collectDemoIssues",
+        "scripts/browser-bench/pr-gallery-issues.js::isDemoFailing",
+        "scripts/browser-bench/pr-gallery-issues.js::isDemoSkipped",
         "scripts/browser-bench/pr-gallery-template.js::buildGalleryFilterScript",
         "scripts/browser-bench/pr-gallery-template.js::escapeMarkdownCell",
         "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs",
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterRatio",
         "scripts/browser-bench/pr-gallery-template.js::fmtDiffPct",
         "scripts/browser-bench/pr-gallery-template.js::fmtMs",
         "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
@@ -465,6 +468,8 @@
     "site/integration/hardware-adapter.js::requireHardwareAdapter": {
       "filePath": "site/integration/hardware-adapter.js",
       "importedBy": [
+        "site/integration/clouds-parity.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/integration/indirect-performance.test.js::__file_root__",
@@ -1178,7 +1183,8 @@
     "site/integration/clouds-parity.test.js": {
       "importedBy": [],
       "imports": [
-        "scripts/shader-parity/clouds-bench.js"
+        "scripts/shader-parity/clouds-bench.js",
+        "site/integration/hardware-adapter.js"
       ]
     },
     "site/integration/demo-health.test.js": {
@@ -1188,7 +1194,8 @@
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/demo-health.js",
-        "site/demos/gaits/scene-view.js"
+        "site/demos/gaits/scene-view.js",
+        "site/integration/hardware-adapter.js"
       ]
     },
     "site/integration/determinism.test.js": {
@@ -1270,6 +1277,7 @@
         "scripts/browser-bench/health-gallery-runner.js",
         "scripts/browser-bench/png-decode.js",
         "scripts/browser-bench/png-encode.js",
+        "scripts/browser-bench/pr-gallery-issues.js",
         "scripts/browser-bench/pr-gallery-template.js",
         "scripts/browser-bench/pr-gallery.js"
       ]
@@ -1303,6 +1311,8 @@
     },
     "site/integration/hardware-adapter.js": {
       "importedBy": [
+        "site/integration/clouds-parity.test.js",
+        "site/integration/demo-health.test.js",
         "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/indirect-performance.test.js",

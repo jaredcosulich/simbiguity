@@ -62973,6 +62973,238 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-circuits-wasm/src/tests.rs:659"
+    },
+    {
+      "id": "plan-1-416c-generic-walk-over-every-physics",
+      "text": "1. Generic walk over every physics-view scene",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:59.482183192+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "xtask/src/walk_path_scenes.rs is present in the working tree with WalkScene trait and all 6 scene impls; all 6 walk budgets pass <= 1.50 (1.015-1.121).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/walk_path.rs:97",
+      "reviewReason": "xtask/src/walk_path.rs adds generic frame_costs<S: WalkScene> and the 5 new xtask_perf tests, but xtask/src/walk_path_scenes.rs (WalkScene trait and 6 scene impls) is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "walk_path::tests::all_physics_view_walk_scenes_build_step_and_encode"
+        },
+        {
+          "kind": "test",
+          "value": "walk_path::tests::warm_up_and_measure_single_walk_drive_generic_scene_and_propagate_errors"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/walk_path_scenes.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/walk_path.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-416c-inventory-the-new-timing-tests",
+      "text": "2. Inventory the new timing tests",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/timing-inventory.toml:7)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/timing-inventory.toml:7"
+    },
+    {
+      "id": "plan-3-416c-stutter-figure-in-the-health-report",
+      "text": "3. Stutter figure in the health report and the PR comparison",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:32:29.208475126+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "scripts/browser-bench/demo-health-entry.js is present in the working tree with countLongFrames, computeHitchRatio, resolveLongFrameCount, and normalizeDemoEntry, re-exported from demo-health-metrics.js and tested in demo-health.test.js and gpu-pr-gallery.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/pr-gallery-compare.js:116",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › computes long frame counts hitch ratios and worst hitch summary fields"
+        },
+        {
+          "kind": "test",
+          "value": "test › compareHealth classifies stutter rows diagnostic tags and unchanged baselines"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/demo-health-entry.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/demo-health-metrics.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/pr-gallery-compare.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-416c-split-the-gaits-hardware-budget-and",
+      "text": "4. Split the gaits hardware budget and widen the guard",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/demo-health.test.js:564)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:564"
+    },
+    {
+      "id": "plan-value-416c-walk-path-p99-frame-ratio",
+      "text": "Test `walk_path_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:202)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "walk_path_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:202"
+    },
+    {
+      "id": "plan-value-416c-mechanisms-walk-p99-frame-ratio",
+      "text": "Test `mechanisms_walk_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:216)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "mechanisms_walk_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:216"
+    },
+    {
+      "id": "plan-value-416c-breakage-walk-p99-frame-ratio",
+      "text": "Test `breakage_walk_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:230)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "breakage_walk_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:230"
+    },
+    {
+      "id": "plan-value-416c-granular-walk-p99-frame-ratio",
+      "text": "Test `granular_walk_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:244)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "granular_walk_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:244"
+    },
+    {
+      "id": "plan-value-416c-softbody-walk-p99-frame-ratio",
+      "text": "Test `softbody_walk_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:258)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "softbody_walk_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:258"
+    },
+    {
+      "id": "plan-value-416c-hands-walk-p99-frame-ratio",
+      "text": "Test `hands_walk_p99_frame_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/walk_path.rs:272)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "hands_walk_p99_frame_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/walk_path.rs:272"
+    },
+    {
+      "id": "plan-value-416c-no-silent-hardware-budget-guards",
+      "text": "Test `no_silent_hardware_budget_guards` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-28T18:31:14.366385427+00:00",
+      "resolvedInFeature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/hardware-adapter.js:9)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches",
+        "test": "no_silent_hardware_budget_guards"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/hardware-adapter.js:9"
     }
   ]
 }

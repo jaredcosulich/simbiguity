@@ -13183,6 +13183,16 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
+    "description": "Builds one sorted PR-vs-main gallery comparison row including load, p95, hitch-ratio, long-frame, and pixel-diff fields.",
+    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "name": "buildComparisonRow",
+    "tags": [
+      "browser-bench",
+      "pr-gallery"
+    ],
+    "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
     "description": "Builds baseline and all in-memory fault-injected composite.frag shader sources for P0 parity verification.",
     "filePath": "scripts/shader-parity/composite-mutations.js",
     "name": "buildCompositeParityVariants",
@@ -13370,7 +13380,7 @@
   },
   {
     "description": "Synthesizes an RGBA diff thumbnail highlighting pixels whose luminance changed above threshold in red over dimmed grayscale.",
-    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "filePath": "scripts/browser-bench/pr-gallery-diff.js",
     "name": "buildDiffThumbnailRgba",
     "tags": [
       "browser-bench",
@@ -13397,6 +13407,16 @@
       "demo"
     ],
     "testFile": "site/demos/fireflies/state.test.js"
+  },
+  {
+    "description": "Builds a failed demo health entry with empty timing and picture fields when measuring a demo throws an error.",
+    "filePath": "scripts/browser-bench/demo-health.js",
+    "name": "buildFailedDemoEntry",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
   },
   {
     "description": "Builds camera, preset, mode, seed, exposure, tier, and bake control prototype methods for the Flagship WASM wrapper class.",
@@ -24600,7 +24620,7 @@
   },
   {
     "description": "Classifies a measured demo entry as pass, advisory, or fail with human-readable issue summaries.",
-    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
     "name": "classifyDemoEntry",
     "tags": [
       "browser-bench",
@@ -25678,7 +25698,7 @@
   },
   {
     "description": "Collects normalized issue strings from a demo health entry covering readiness, picture failures, errors, and broken readouts.",
-    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "filePath": "scripts/browser-bench/pr-gallery-issues.js",
     "name": "collectDemoIssues",
     "tags": [
       "browser-bench",
@@ -26641,6 +26661,16 @@
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
+    "description": "Orders PR gallery comparison rows by status severity, prioritizing flagship-room, worst p95 ratio, and worst hitch-ratio factor.",
+    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "name": "compareGalleryRows",
+    "tags": [
+      "browser-bench",
+      "pr-gallery"
+    ],
+    "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
     "description": "Invokes xtask webgpu-prototype compare-flip to evaluate FLIP error and mean sRGB of a GPU RGBA8 render against CPU PhotoRenderer.",
     "filePath": "scripts/webgpu-prototype/runner.js",
     "name": "compareGpuFrameWithCpu",
@@ -27040,6 +27070,16 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Computes a demo's p99/p50 hitch ratio from raw measurements, honoring an explicit positive hitchRatio when supplied.",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
+    "name": "computeHitchRatio",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Copies two interleaved linear HDR RGB Float32Arrays into house-wasm linear memory and invokes house_photo_noise_estimate.",
     "filePath": "site/js/house-bridge-io.js",
     "name": "computeHousePhotoNoise",
@@ -27082,7 +27122,7 @@
   },
   {
     "description": "Computes population variance of Rec.709 luminance over an RGBA image buffer.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "computeLuminanceVariance",
     "tags": [
       "browser-bench",
@@ -28939,6 +28979,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Counts finite rAF interval samples strictly exceeding factor times medianMs (default 2x) to detect frame hitches.",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
+    "name": "countLongFrames",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
   },
   {
     "description": "Runs a closure and returns the number of heap allocations made by the current thread alongside its return value.",
@@ -41149,7 +41199,7 @@
   },
   {
     "description": "Evaluates captured demo frames for blank variance, black frames, frozen frames, speckle, and WebGPU uncaptured errors.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "evaluateDemoPicture",
     "tags": [
       "browser-bench",
@@ -42211,6 +42261,16 @@
     "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
+    "description": "Reads a demo's hitchRatio or derives p99/p50 from interaction intervals for PR stutter comparison.",
+    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "name": "extractHitchRatio",
+    "tags": [
+      "browser-bench",
+      "pr-gallery"
+    ],
+    "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
     "description": "Extracts repo-relative importer file paths from a parsed dependency-graph shard for a given file path",
     "filePath": "scripts/node-test-select.js",
     "name": "extractImporterFiles",
@@ -42219,6 +42279,16 @@
       "node-tests"
     ],
     "testFile": "site/js/node-test-select.test.js"
+  },
+  {
+    "description": "Extracts a rounded non-negative longFrameCount from a demo health entry, returning null when absent.",
+    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "name": "extractLongFrameCount",
+    "tags": [
+      "browser-bench",
+      "pr-gallery"
+    ],
+    "testFile": "site/integration/gpu-pr-gallery.test.js"
   },
   {
     "description": "Extracts `(maxDispXz, maxHeight, foamStrength)` from an encoded ocean command buffer.",
@@ -45155,7 +45225,7 @@
   },
   {
     "description": "Scans demo DOM readout entries for [object Object], NaN, and undefined tokens.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "findBrokenReadouts",
     "tags": [
       "browser-bench",
@@ -48384,6 +48454,16 @@
     "description": "Formats a before/after millisecond comparison with optional ratio multiplier or diagnostic label.",
     "filePath": "scripts/browser-bench/pr-gallery-template.js",
     "name": "fmtBeforeAfterMs",
+    "tags": [
+      "browser-bench",
+      "pr-gallery"
+    ],
+    "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
+    "description": "Formats a before/after hitch ratio comparison string with optional change factor and diagnostic suffix.",
+    "filePath": "scripts/browser-bench/pr-gallery-template.js",
+    "name": "fmtBeforeAfterRatio",
     "tags": [
       "browser-bench",
       "pr-gallery"
@@ -59548,7 +59628,7 @@
   },
   {
     "description": "Detects blank or flat RGBA frames whose luminance variance falls below the minimum threshold.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "isBlankFrame",
     "tags": [
       "browser-bench",
@@ -59607,7 +59687,7 @@
   },
   {
     "description": "Reports whether a non-skipped demo health entry failed readiness, picture, error, or readout checks.",
-    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "filePath": "scripts/browser-bench/pr-gallery-issues.js",
     "name": "isDemoFailing",
     "tags": [
       "browser-bench",
@@ -59627,7 +59707,7 @@
   },
   {
     "description": "Reports whether a demo health entry was marked skipped.",
-    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "filePath": "scripts/browser-bench/pr-gallery-issues.js",
     "name": "isDemoSkipped",
     "tags": [
       "browser-bench",
@@ -70158,6 +70238,12 @@
     "testFile": "crates/simbiguity-audio/src/impulse.rs"
   },
   {
+    "description": "Runs one fresh walk of `S`, recording per-frame minimum CPU costs into `best`.",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "measure_single_walk",
+    "testFile": "xtask/src/walk_path.rs"
+  },
+  {
     "description": "Fits the fluvial log-slope vs log-drainage-area scaling exponent across interior channel cells by ordinary least squares.",
     "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
     "name": "measure_slope_area_exponent",
@@ -73233,7 +73319,7 @@
   },
   {
     "description": "Normalizes raw per-demo sweep measurements, computes derived FPS and load seconds, and attaches status classification.",
-    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
     "name": "normalizeDemoEntry",
     "tags": [
       "browser-bench",
@@ -73254,7 +73340,7 @@
   },
   {
     "description": "Normalizes raw RGBA or PNG-encoded capture frames for demo picture evaluation.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "normalizeFrameInput",
     "tags": [
       "browser-bench",
@@ -81498,7 +81584,7 @@
   },
   {
     "description": "Computes the fraction of pixels whose Rec.709 luminance differs by more than threshold between two RGBA buffers.",
-    "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+    "filePath": "scripts/browser-bench/pr-gallery-diff.js",
     "name": "pixelDiffFraction",
     "tags": [
       "browser-bench",
@@ -98895,6 +98981,16 @@
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
+    "description": "Resolves a demo entry's long-frame count from an explicit count or by counting raw intervals against the median.",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
+    "name": "resolveLongFrameCount",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Resolves a normalized site path or extensionless demo directory path to its canonical key in sw-manifest.json.",
     "filePath": "site/js/sw-core.js",
     "name": "resolveManifestPath",
@@ -100738,7 +100834,7 @@
   },
   {
     "description": "Rounds finite numbers to a fixed number of decimal places or returns null for non-finite inputs.",
-    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
     "name": "round",
     "tags": [
       "browser-bench",
@@ -100823,7 +100919,7 @@
   },
   {
     "description": "Rounds finite picture-metric numbers to a fixed number of decimal places or returns null.",
-    "filePath": "scripts/browser-bench/demo-health.js",
+    "filePath": "scripts/browser-bench/demo-health-eval.js",
     "name": "roundMetric",
     "tags": [
       "browser-bench",
@@ -114189,6 +114285,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Aggregates normalized demo health entries into summary counts, worst p95 and hitch-ratio slugs, and failure regressions.",
+    "filePath": "scripts/browser-bench/demo-health-metrics.js",
+    "name": "summarizeNormalizedDemos",
+    "tags": [
+      "browser-bench",
+      "demo-health"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Summarizes max absolute and relative errors for a P1 shader target against Rust f64 ground truth.",
     "filePath": "scripts/shader-parity/p1-runner.js",
     "name": "summarizeP1Target",
@@ -123255,6 +123361,12 @@
       "dbm"
     ],
     "testFile": "crates/simbiguity-lightning/src/dbm/mod.rs"
+  },
+  {
+    "description": "Runs [`WARMUP_FRAMES`] untimed frames to warm caches, allocator arenas, and the CPU frequency governor before frame 0 is measured.",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "warm_up_scene",
+    "testFile": "xtask/src/walk_path.rs"
   },
   {
     "description": "Pre-runs the mass-spring and series RLC engines with strided plot sampling so the analogies demo opens with displaced motion and populated waveforms.",

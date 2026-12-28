@@ -108,20 +108,24 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
         // One frame of the Smoothness walk path (steps + encode, 1440p, TAA,
         // camera drifting). Its p99 / median ratio is the budget
         // `walk_path::P99_RATIO_BUDGET`, checked by a test and reported here.
-        "smoothness_walk_path_frame" => crate::walk_path::frame_costs(3).ok().map(|costs| {
-            let ratio = crate::walk_path::p99_ratio(&costs);
-            if ratio > crate::walk_path::P99_RATIO_BUDGET {
-                eprintln!(
-                    "{name}: p99 / median = {ratio:.2}, over the {} budget",
-                    crate::walk_path::P99_RATIO_BUDGET
-                );
-            }
-            BenchResult {
-                name: name.to_string(),
-                median_us: crate::walk_path::quantile(&costs, 0.5),
-                p95_us: crate::walk_path::quantile(&costs, 0.95),
-            }
-        }),
+        "smoothness_walk_path_frame" => {
+            crate::walk_path::frame_costs::<simbiguity_physics_view::smooth::Smooth>(3)
+                .ok()
+                .map(|costs| {
+                    let ratio = crate::walk_path::p99_ratio(&costs);
+                    if ratio > crate::walk_path::P99_RATIO_BUDGET {
+                        eprintln!(
+                            "{name}: p99 / median = {ratio:.2}, over the {} budget",
+                            crate::walk_path::P99_RATIO_BUDGET
+                        );
+                    }
+                    BenchResult {
+                        name: name.to_string(),
+                        median_us: crate::walk_path::quantile(&costs, 0.5),
+                        p95_us: crate::walk_path::quantile(&costs, 0.95),
+                    }
+                })
+        }
         other => crate::stencil_bench::run_single(other),
     }
 }

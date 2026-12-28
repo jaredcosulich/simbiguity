@@ -6,7 +6,8 @@ import path from "node:path";
 
 export const HARDWARE_ADAPTER_SKIP_REASON = "requires hardware WebGPU adapter";
 
-const NEGATED_FALLBACK_RE = /(?:!\s*[^|&]*\bisFallbackAdapter\b|\bisFallbackAdapter\s*===?\s*false\b)/;
+const NEGATED_FALLBACK_RE =
+  /(?:!\s*[^|&]*(?:\bisFallbackAdapter\b|(?:\.|\?\.)\s*software\b)|(?:\bisFallbackAdapter\b|(?:\.|\?\.)\s*software\b)\s*===?\s*false\b)/;
 const ASSERT_CALL_RE = /\bassert(?:\.\w+)?\s*\(/;
 const SKIP_CALL_RE = /(?:\.\s*skip\s*\(|\brequireHardwareAdapter\s*\()/;
 
@@ -210,8 +211,9 @@ function resolveFileLabel(filePath, repoRoot) {
 }
 
 /**
- * Scans a single JS test source string for `if (!<expr>isFallbackAdapter)` blocks
- * containing `assert` calls without an `else` branch that skips the test.
+ * Scans a single JS test source string for `if (!<expr>isFallbackAdapter)` or
+ * `if (!<expr>.software)` blocks containing `assert` calls without an `else`
+ * branch that skips the test.
  */
 export function findSilentHardwareGuardsInSource(source, fileLabel) {
   const stripped = stripCommentsAndStrings(source);

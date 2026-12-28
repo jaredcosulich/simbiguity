@@ -144,6 +144,7 @@ mod timing_survey;
 mod tours;
 mod tours_parse;
 mod walk_path;
+mod walk_path_scenes;
 #[cfg(test)]
 mod wasm_size_reduction;
 mod webgpu_bvh;

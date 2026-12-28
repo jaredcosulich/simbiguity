@@ -13,11 +13,11 @@
 //! the scene's absolute luminance and the screen shows what an eye in that
 //! state would make of it.
 
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::float::{self, log10, pow10};
+use simbiguity_math::Vec3;
 
 use crate::brdf::illuminance;
 use crate::scene::{Scene, Shading};
-use crate::vision::{log10, pow10};
 
 /// Bins in a [`LuminanceHistogram`]: 256 bins across 26 photographic stops
 /// gives ~0.10-stop resolution (≤ 3.6 % worst-case quantisation error).

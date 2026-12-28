@@ -48,7 +48,7 @@
 //!   dark adaptation of the eye", J. Gen. Physiol. 1937 (cones settle in
 //!   about 7 minutes, rods in 20 to 30).
 
-use simbiguity_math::float;
+use simbiguity_math::float::{self, log10};
 
 use crate::blackbody::{cie_xyz_bar, planck_relative};
 
@@ -340,16 +340,6 @@ pub fn pixels_per_degree(height_px: f64, fov_y: f64) -> f64 {
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-/// `log₁₀ x` from the natural log (the engine has no `libm`).
-pub(crate) fn log10(x: f64) -> f64 {
-    float::ln(x) / core::f64::consts::LN_10
-}
-
-/// `10ˣ` from the natural exponential.
-pub(crate) fn pow10(x: f64) -> f64 {
-    float::exp(x * core::f64::consts::LN_10)
 }
 
 /// Solves `a w = b` for a 3 × 3 `a` by Cramer's rule (zero for a singular
@@ -687,14 +677,5 @@ mod tests {
         let a = [[2.0, 0.0, 0.0], [0.0, 3.0, 0.0], [0.0, 0.0, 4.0]];
         assert_eq!(solve3(a, [2.0, 6.0, 12.0]), [1.0, 2.0, 3.0]);
         assert_eq!(solve3([[1.0; 3]; 3], [1.0; 3]), [0.0; 3]);
-    }
-
-    /// `log10` and `pow10` undo each other, and match the textbook values
-    /// log₁₀ 1000 = 3 and 10⁻² = 0.01.
-    #[test]
-    fn log10_and_pow10_are_inverses() {
-        assert!(close(log10(1000.0), 3.0, 1e-12));
-        assert!(close(pow10(-2.0), 0.01, 1e-15));
-        assert!(close(pow10(log10(0.158)), 0.158, 1e-12));
     }
 }

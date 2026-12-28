@@ -17,7 +17,7 @@
 //! path is. A low sun's path is long, so most of the blue is gone: sunsets
 //! are red.
 
-use simbiguity_math::float::{exp, powf, sin_cos};
+use simbiguity_math::float::{exp, pow10, powf, sin_cos};
 
 use crate::error::{in_range, SkyError};
 
@@ -154,7 +154,7 @@ pub fn twilight_fade(elevation: f64) -> f64 {
     } else if elevation >= 0.0 {
         1.0
     } else {
-        exp(elevation / TWILIGHT_DEGREES_PER_DECADE * core::f64::consts::LN_10)
+        pow10(elevation / TWILIGHT_DEGREES_PER_DECADE)
     }
 }
 

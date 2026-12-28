@@ -5,10 +5,11 @@
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
-use simbiguity_math::{float, Vec2, Vec3};
+use simbiguity_math::float::{self, log10, pow10};
+use simbiguity_math::{Vec2, Vec3};
 
 use crate::error::{require_non_negative, require_positive, QuakesError};
-use crate::magnitude::{log10, pow10, QuakeEvent};
+use crate::magnitude::QuakeEvent;
 
 /// Crustal seismic velocity and attenuation parameters.
 #[derive(Debug, Clone, Copy, PartialEq)]

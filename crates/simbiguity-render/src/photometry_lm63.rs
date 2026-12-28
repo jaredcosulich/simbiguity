@@ -184,9 +184,9 @@ fn format_sig4(v: f64) -> String {
     if !v.is_finite() || v <= 0.0 {
         return String::from("0");
     }
-    let exp = float::floor(float::ln(v) / core::f64::consts::LN_10) as i32;
+    let exp = float::floor(float::log10(v)) as i32;
     let decimals = (3 - exp).clamp(0, 8) as usize;
-    let factor = float::exp((decimals as f64) * core::f64::consts::LN_10);
+    let factor = float::pow10(decimals as f64);
     let rounded = float::round(v * factor) / factor;
     let mut s = String::new();
     let _ = write!(s, "{rounded:.*}", decimals);

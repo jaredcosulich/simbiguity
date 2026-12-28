@@ -6,7 +6,8 @@ use alloc::vec::Vec;
 use core::f64::consts::{LN_10, LOG10_E};
 
 use simbiguity_core::Rng;
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::float::{self, log10, pow10};
+use simbiguity_math::Vec3;
 
 use crate::error::{require_non_negative, require_positive, QuakesError};
 
@@ -68,18 +69,6 @@ pub struct PowerLawFit {
     pub span: f64,
     /// Number of valid positive-`y` points included in the regression.
     pub points_used: usize,
-}
-
-/// Base-10 logarithm computed deterministically via [`simbiguity_math::float::ln`].
-#[inline]
-pub(crate) fn log10(x: f64) -> f64 {
-    float::ln(x) / LN_10
-}
-
-/// `10^x` computed deterministically via [`simbiguity_math::float::exp`].
-#[inline]
-pub(crate) fn pow10(x: f64) -> f64 {
-    float::exp(x * LN_10)
 }
 
 /// Computes scalar seismic moment `M0 = mu * A * D` in N·m (Aki 1966).

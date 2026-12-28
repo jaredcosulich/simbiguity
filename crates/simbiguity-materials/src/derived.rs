@@ -4,7 +4,7 @@
 
 use crate::{in_range, Material, MaterialError, Transmission, OCTAVE_BANDS_HZ};
 use simbiguity_colour::metals::metal_by_id;
-use simbiguity_math::float::{ln, powf, sqrt};
+use simbiguity_math::float::{ln, log10, powf, sqrt};
 
 const PI: f64 = core::f64::consts::PI;
 
@@ -264,11 +264,6 @@ pub fn transmission_loss_db(m: &Material, frequency_hz: f64) -> Result<f64, Mate
     Ok(20.0 * log10(surface_density * f) - 47.0)
 }
 
-/// Base-10 logarithm from the deterministic natural log: `log10 x = ln x / ln 10`.
-fn log10(x: f64) -> f64 {
-    ln(x) / core::f64::consts::LN_10
-}
-
 /// Beverloo's law mass discharge rate `W` (kg/s) for dry grains flowing out of
 /// a circular horizontal orifice of diameter `orifice_diameter` (`D`, metres):
 ///
@@ -374,15 +369,6 @@ mod tests {
         assert!((at_1k - at_500 - 20.0 * 2f64.log10()).abs() < 1e-9);
         assert!(transmission_loss_db(find("marble").unwrap(), 500.0).is_err());
         assert!(transmission_loss_db(glass, 10.0).is_err());
-    }
-
-    /// Our deterministic log10 agrees with the platform's to rounding, on
-    /// powers of ten and in between.
-    #[test]
-    fn log10_matches_std() {
-        for x in [1.0, 10.0, 1000.0, 5000.0, 0.01, 2.0] {
-            assert!((log10(x) - x.log10()).abs() < 1e-12, "{x}");
-        }
     }
 
     /// Beer–Lambert absorption coefficients `σ_a = -ln(c) / d` are higher in

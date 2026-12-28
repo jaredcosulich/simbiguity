@@ -86,8 +86,13 @@ pub mod softbody;
 pub mod solver;
 pub mod surface;
 pub mod world;
+mod world_builders;
+mod world_energy;
+mod world_forces;
 mod world_hands;
+mod world_integrate;
 mod world_joints;
+mod world_scenes;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod xpbd;
 #[cfg(feature = "cloth")]
@@ -171,3 +176,5 @@ mod rope_tests;
 mod softbody_tests;
 #[cfg(test)]
 mod world_tests;
+#[cfg(test)]
+mod world_unit_tests;

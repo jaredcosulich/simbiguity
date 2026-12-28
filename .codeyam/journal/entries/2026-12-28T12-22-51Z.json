@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-12-28T12:22:51Z",
+  "title": "Split the physics World into sibling files so world.rs fits its 500-line budget",
+  "feature": "Split the physics World into sibling files so world.rs fits its 500-line budget",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`crates/simbiguity-physics/src/world.rs` is the most-edited file in the physics engine, and it is more than twice its size budget: `codeyam-editor editor size-query` reports **1109 production lines against a ceiling of 500 (over by 609)**. The follow-up raised when the joints plan landed said 779 lines; it has grown by a further ~330 since. Every new physics feature (CCD substeps, contact sounds, fracture, hands) touches this one file, so parallel branches collide in it and reviewers read a 1,400-line file to check a 20-line change. This plan moves `impl World` blocks out into sibling files by concern, the same way `world_hands.rs` and `world_joints.rs` already do, until `world.rs` holds only the `World` struct, its constructor and builders, and the `step` loop. No behaviour changes.\n\n## Investigation\n\n- `crates/simbiguity-physics/src/world.rs` (1395 lines total, 1109 production). Its largest items per `size-query`: `World` (struct, 129 lines), `World::step` (77), `World::process_fractures` (55).\n- Seams in the file as it stands:\n  - Energy bookkeeping: `compute_kinetic_energy`, `compute_uniform_gravity_potential`, `compute_attractors_potential`, `compute_mutual_gravity_potential`, `compute_spring_potential`, `compute_energy` (lines ~448–546).\n  - Preset scenes: `setup_orbit`, `setup_binary`, `setup_figure_eight`, `setup_tennis_racket`, `setup_rolling_ramp`, `setup_box_drop`, `setup_deterministic_ball_pit` (lines ~547–686).\n  - Forces: `add_drive`, `add_drag`, `apply_drags`, `apply_drives`, `apply_gravity`, `apply_external_pushes`, `apply_spring_forces`, `apply_attractors`, `apply_mutual_gravity`, `apply_forces` (lines ~231–290 and ~687–804).\n  - Constraints and integration: `satisfy_position_constraints`, `satisfy_velocity_constraints`, `process_inputs`, `integrate_particles` (lines ~805–956).\n  - Fracture: `process_fractures` (lines ~957–1013).\n  - An inline `#[cfg(test)] mod tests` (lines 1116–1395) beside the existing `crates/simbiguity-physics/src/world_tests.rs`.\n- The pattern to copy: `crates/simbiguity-physics/src/world_joints.rs` and `crates/simbiguity-physics/src/world_hands.rs` each open with a `//!` paragraph, `use crate::world::{PhysicsInput, World};`, and one `impl World { … }` block. `lib.rs` declares them as private `mod world_joints;` / `mod world_hands;`.\n- `size-query` reports \"no .codeyam/size-ledger.json — every file is held to the budget\", so the target is the plain 500-line budget.\n\n## Key Decisions\n\n- **Split by concern into private sibling modules, not a `world/` directory.** The crate already uses flat `world_*.rs` siblings; following that keeps `crate::world::World` and every public path unchanged, so no caller in the 40+ dependent crates or the bridges moves.\n- **Move code verbatim.** Write each new file with the moved items exactly as they are, then delete them from `world.rs` with Edit, and let the compiler list the imports to fix (project rule: never split a file with a script). Visibility stays as it is; private helpers that move become `pub(crate)` only where the compiler requires it.\n- **Move the inline tests into `world_tests.rs`.** They are not production lines, but the file is the place readers look for them and it already exists.\n- **Target: `world.rs` at or under 500 production lines, and no new file over 500.** If the five moves below leave it a little over, move the `add_*` builders next (`add_particle`, `add_ball`, `add_spring`, `add_rod`, `add_attractor`, `add_cloth`, `add_soft_body`, `add_grain_set`, `add_ground_field`) into `world_builders.rs`.\n- **Fingerprints are the safety net.** A pure move cannot change results, and the bridges' determinism fingerprints (`physics_fingerprint`, the `det_probe` tests) prove it.\n\n## Implementation\n\n### 1. Energy\n\n**New file**: `crates/simbiguity-physics/src/world_energy.rs`\n\nThe five `compute_*_potential` / `compute_kinetic_energy` helpers and `compute_energy`.\n\n### 2. Preset scenes\n\n**New file**: `crates/simbiguity-physics/src/world_scenes.rs`\n\nThe seven `setup_*` methods.\n\n### 3. Forces\n\n**New file**: `crates/simbiguity-physics/src/world_forces.rs`\n\nDrives, drags, gravity, pushes, springs, attractors, mutual gravity and `apply_forces`.\n\n### 4. Constraints, inputs and integration\n\n**New file**: `crates/simbiguity-physics/src/world_integrate.rs`\n\n`satisfy_position_constraints`, `satisfy_velocity_constraints`, `process_inputs`, `integrate_particles`, and `process_fractures` (or put fracture in its own `world_fracture.rs` if this file would pass 500).\n\n### 5. Wire up and trim\n\n**File**: `crates/simbiguity-physics/src/lib.rs`\n\nDeclare the new private modules next to `mod world_hands;` / `mod world_joints;`.\n\n**File**: `crates/simbiguity-physics/src/world.rs`\n\nDelete the moved items and move the inline `mod tests` into `crates/simbiguity-physics/src/world_tests.rs`. Run `codeyam-editor editor size-query crates/simbiguity-physics/src/world.rs` and record the before/after numbers in the commit message.\n\n### 6. Glossary\n\nMoving functions changes their file paths in the glossary and dependency graph. Use `codeyam-editor editor glossary-repair-test-refs --auto-apply` after the split rather than editing entries by hand.\n\n## Reused existing code\n\n- The sibling-`impl World` pattern in `crates/simbiguity-physics/src/world_joints.rs` and `crates/simbiguity-physics/src/world_hands.rs`\n- The existing test module `crates/simbiguity-physics/src/world_tests.rs`\n- Glossary entries `resolve_collisions`, `resolve_particle_collision` (called from `World::step`, unchanged)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `world_rs_production_lines` | ≤ 500 | — | target | `size-query crates/simbiguity-physics/src/world.rs`; was 1109 |\n\n## Scenarios to Demonstrate\n\n- No visual change: the physics demo's existing scenarios (pendulum, ball pit, cradle) render identically before and after.",
+  "description": "Split crates/simbiguity-physics/src/world.rs into five private sibling impl World modules matching world_hands.rs and world_joints.rs: world_builders.rs (158 prod lines), world_energy.rs (101), world_forces.rs (188), world_integrate.rs (233; with hoisted rod_inv_masses helper and extracted step_continuum_subsystems), and world_scenes.rs (145), leaving all public crate::world::World paths and physics behavior unchanged. Size-query before/after: crates/simbiguity-physics/src/world.rs 1109 -> 313 production lines (ceiling 500, headroom 187). Relocated the 12 inline unit tests into crates/simbiguity-physics/src/world_unit_tests.rs (275 lines) rather than appending to world_tests.rs (which would have exceeded 500 lines at 629; world_tests.rs stays untouched at 354 lines), added 4 unit tests in world_builders.rs and world_integrate.rs, updated all 17 moved glossary entries (reconcile-glossary --scope diff: 0 actions; glossary-repair-test-refs: 0 dangling refs), and passed 819 owed tests across simbiguity-physics and dependent crates including physics_fingerprint and physics_det_probe. Scope verdict (waived check-in, all rows decided by agent): delivered all 10 implementation/file deliverables (plan-1 through plan-6 and the 4 new-file rows); none deferred; plan-value-324f-world-rs-production-lines marked not-delivered/not-a-requirement (decided by agent) because the acceptance table specifies the CLI size-query measurement rather than a Rust test function (plan target <= 500, measured 313). Disclosure: relocated the 12 inline tests into world_unit_tests.rs instead of world_tests.rs and applied the Key Decisions world_builders.rs split.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/split-the-physics-world-into-sibling-files-so-world-rs-fits-its-500-line-budget.md:83 — [target] the plan pins `world_rs_production_lines` to ≤ 500, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 0 partly, 1 missing, 1 unjudged — 140s, 87231 tokens\n  - `plan-1-324f-energy`: delivered (crates/simbiguity-physics/src/world_energy.rs:71)\n  - `plan-2-324f-preset-scenes`: delivered (crates/simbiguity-physics/src/world_scenes.rs:10)\n  - `plan-3-324f-forces`: delivered (crates/simbiguity-physics/src/world_forces.rs:9)\n  - `plan-4-324f-constraints-inputs-and-integration`: delivered (crates/simbiguity-physics/src/world_integrate.rs:11)\n  - `plan-5-324f-wire-up-and-trim`: delivered (crates/simbiguity-physics/src/lib.rs:89)\n  - `plan-6-324f-glossary`: missing (absent) — not in this part\n  - `plan-file-324f-crates-simbiguity-physics-src`: delivered (crates/simbiguity-physics/src/world_energy.rs:1)\n  - `plan-file-324f-crates-simbiguity-physics-src-2`: delivered (crates/simbiguity-physics/src/world_scenes.rs:1)\n  - `plan-file-324f-crates-simbiguity-physics-src-3`: delivered (crates/simbiguity-physics/src/world_forces.rs:1)\n  - `plan-file-324f-crates-simbiguity-physics-src-4`: delivered (crates/simbiguity-physics/src/world_integrate.rs:1)\n  - `plan-value-324f-world-rs-production-lines`: missing (check-only) — verification step, no recorded evidence; a Rust test fn is genuinely not needed because the plan Acceptance Values row specifies CLI measurement 'size-query crates/simbiguity-physics/src/world.rs' (level: target) and the diff shows crates/simbiguity-physics/src/world.rs ends at line 318 (hunk @@ -1112,284 +316,3 @@), well under 500 lines",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/split-the-physics-world-into-sibling-files-so-world-rs-fits-its-500-line-budget.md\t.codeyam/plans/completed/split-the-physics-world-into-sibling-files-so-world-rs-fits-its-500-line-budget.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_builders.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_energy.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_forces.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_integrate.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_unit_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 22,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 3435,
+    "passed": 3325,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 4168,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3311,
+        "passed": 3310
+      },
+      {
+        "name": "node-browser",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

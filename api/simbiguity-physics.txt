@@ -146,6 +146,7 @@ collide.rs: pub fn find_pairs_brute(particles: &[Particle]) -> Vec<(usize, usize
 collide.rs: pub fn build_spatial_grid(particles: &[Particle], cell_size: f64) -> Vec<((i32, i32, i32), usize)>
 collide.rs: pub fn find_cell_overlaps(entries: &[((i32, i32, i32), usize)], particles: &[Particle]) -> Vec<(usize, usize)>
 collide.rs: pub fn find_pairs_broadphase(particles: &[Particle]) -> Vec<(usize, usize)>
+collide.rs: pub use crate::impact::{record_impact, Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS}
 collide.rs: pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impulse: &mut f64)
 collide.rs: pub fn apply_normal_impulse(p: &mut Particle, g: &Ground) -> f64
 collide.rs: pub fn apply_friction_impulse(p: &mut Particle, g: &Ground, dt: f64, gravity_len: f64, j_normal: f64) -> f64
@@ -448,6 +449,17 @@ hands.rs: impl Hand :: pub fn pointer_for(&self, target: Vec3) -> Vec3
 hands.rs: impl Hand :: pub fn set_precision(&mut self, on: bool, wanted: Vec3)
 hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: usize, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
 hands.rs: impl Hand :: pub fn release(&mut self) -> Option<Grip>
+impact.rs: pub const MAX_IMPACTS: usize = 32
+impact.rs: pub const IMPACT_THRESHOLD: f64 = 1e-4
+impact.rs: pub enum ImpactKind
+impact.rs: ImpactKind :: BallBall = 0
+impact.rs: ImpactKind :: BallFloor = 1
+impact.rs: pub struct Impact
+impact.rs: struct Impact :: pub impulse: f64
+impact.rs: struct Impact :: pub speed: f64
+impact.rs: struct Impact :: pub position: Vec3
+impact.rs: struct Impact :: pub kind: ImpactKind
+impact.rs: pub fn record_impact(impacts: &mut Vec<Impact>, impact: Impact)
 impulse.rs: pub const SLIP_SPEED_THRESHOLD: f64 = 1e-3
 integrate.rs: pub enum Integrator
 integrate.rs: Integrator :: ExplicitEuler
@@ -521,6 +533,7 @@ lib.rs: pub mod gjk
 lib.rs: pub mod granular
 lib.rs: pub mod ground_field
 lib.rs: pub mod hands
+lib.rs: pub mod impact
 lib.rs: pub mod integrate
 lib.rs: pub mod joints
 lib.rs: pub mod locks
@@ -536,6 +549,7 @@ lib.rs: pub mod world
 lib.rs: pub mod xpbd
 lib.rs: pub use character::{CharacterController, CharacterInput, CharacterSettings}
 lib.rs: pub use cloth::{Cloth, ClothMaterial, Collider}
+lib.rs: pub use collide::{Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS}
 lib.rs: pub use constraints::{Ground, Rod}
 lib.rs: pub use energy::Energy
 lib.rs: pub use error::PhysicsError
@@ -934,7 +948,9 @@ world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>
 world.rs: struct World :: pub ropes: alloc::vec::Vec<crate::rope::Rope>
 world.rs: struct World :: pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>
+world.rs: struct World :: pub impacts: alloc::vec::Vec<crate::collide::Impact>
 world.rs: impl World :: pub fn time(&self) -> f64
+world.rs: impl World :: pub fn impacts(&self) -> &[crate::collide::Impact]
 world.rs: impl World :: pub fn new() -> Self
 world.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError>
 world.rs: impl World :: pub fn apply(&mut self, input: PhysicsInput)

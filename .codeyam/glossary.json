@@ -2148,6 +2148,17 @@
     ]
   },
   {
+    "description": "Isolated Physics page Sound toggle button and steel-balls-on-oak-floor material caption sub-component.",
+    "filePath": "site/demos/physics/components/sound-control.js",
+    "name": "SoundControl",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "ui"
+    ],
+    "testFile": "site/demos/physics/components/sound-control.test.js"
+  },
+  {
     "description": "Acoustics demo sound: lazily starts WebAudio, rebuilds room reverbs, ticks the clock and drops a book.",
     "filePath": "site/demos/acoustics/components/sound-player.js",
     "name": "SoundPlayer",
@@ -7873,6 +7884,17 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "WASM export synthesizing a Hertz-contact strike between two catalog material indices from mass, radius, and closing speed.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_contact_strike",
+    "tags": [
+      "physics-impact-sound",
+      "audio",
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM C-ABI export that synthesizes an anchor escapement tick via clockwork::tick_sound, stores the samples in the shared audio buffer, and returns the sample count.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_contact_tick",
@@ -11623,6 +11645,17 @@
       "demo"
     ],
     "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
+    "description": "Wires the Physics page Sound toggle button and material caption inside a container element and returns a sync helper.",
+    "filePath": "site/demos/physics/components/sound-control.js",
+    "name": "bindSoundControl",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "ui"
+    ],
+    "testFile": "site/demos/physics/components/sound-control.test.js"
   },
   {
     "description": "Binds pointerdown/pointermove/pointerup painting on the 2D landscape canvas so clicks and drags release rabbits/foxes or paint/erase refuges. @param {HTMLCanvasElement | null} canvas @param {{ getState: () => any, getSim: () => any, draw: () => void }} hooks",
@@ -30278,6 +30311,17 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Creates the lazy-loaded gesture-gated impact sound controller for the Physics page with per-frame voice capping and stereo panning.",
+    "filePath": "site/demos/physics/sound.js",
+    "name": "createPhysicsSoundController",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "audio"
+    ],
+    "testFile": "site/demos/physics/sound.test.js"
+  },
+  {
     "description": "Creates Group 0 and all seven Group 1 bind-group layouts and matching GPUPipelineLayouts.",
     "filePath": "site/js/wgpu-pipelines.js",
     "name": "createPipelineLayouts",
@@ -33158,6 +33202,20 @@
     ],
     "untestabilityReason": {
       "justification": "Constructs browser WebAudio AudioContext or webkitAudioContext; unit tests inject makeContext and browser scenarios exercise the real constructor.",
+      "kind": "platform-glue"
+    }
+  },
+  {
+    "description": "Constructs a browser AudioContext or webkitAudioContext when the Physics page Sound toggle is first activated.",
+    "filePath": "site/demos/physics/sound.js",
+    "name": "defaultMakeContext",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "audio"
+    ],
+    "untestabilityReason": {
+      "justification": "Wraps browser global AudioContext and webkitAudioContext constructor",
       "kind": "platform-glue"
     }
   },
@@ -73340,6 +73398,17 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Returns the shared fitted oak floor plate geometry, strike coordinates, and loss factor used by drop_sound and strike_sound.",
+    "filePath": "crates/simbiguity-audio-wasm/src/strike.rs",
+    "name": "oak_floor_plate",
+    "tags": [
+      "physics-impact-sound",
+      "audio",
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/strike.rs"
+  },
+  {
     "description": "The tap-the-table object at an index: its catalog material, simplified shape, strike point, mass and contact radius.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "object",
@@ -75897,6 +75966,17 @@
       "contact-sounds"
     ],
     "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
+    "description": "Maps a world x-coordinate to a clamped stereo pan value in [-1, 1] for the active Physics preset.",
+    "filePath": "site/demos/physics/sound.js",
+    "name": "panForImpact",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "audio"
+    ],
+    "testFile": "site/demos/physics/sound.test.js"
   },
   {
     "description": "Maps the marble's position along the puzzle box (in cm) to a stereo pan value in [-1, 1].",
@@ -80085,6 +80165,26 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics-wasm/src/hands.rs"
+  },
+  {
+    "description": "WASM export returning the number of packed f64 values (5 per impact) recorded during the most recent physics_advance step.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_impacts_len",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to the packed [impulse, speed, x, y, kind] f64 impact buffer from the most recent physics_advance step.",
+    "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+    "name": "physics_impacts_ptr",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
   },
   {
     "description": "Returns the byte length of the thread-local last error string.",
@@ -90867,6 +90967,16 @@
     "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
+    "description": "Records a finite above-threshold Impact into a fixed-capacity buffer of at most MAX_IMPACTS entries, replacing the weakest when full.",
+    "filePath": "crates/simbiguity-physics/src/impact.rs",
+    "name": "record_impact",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impact.rs"
+  },
+  {
     "description": "Records rigid-body impact events and writes converged contact impulses back into the contact cache.",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "record_impacts_and_cache",
@@ -98799,6 +98909,16 @@
     }
   },
   {
+    "description": "Resolves all particle-particle and particle-ground contacts while recording the step's strongest above-resting impacts into a fixed buffer.",
+    "filePath": "crates/simbiguity-physics/src/collide.rs",
+    "name": "resolve_collisions_with_impacts",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
+  },
+  {
     "description": "CPU reference TAA and temporal-upscaler frame resolver matching taa.frag and taa.wgsl.",
     "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
     "name": "resolve_frame",
@@ -98815,6 +98935,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Resolves one particle against the ground plane and optionally records an audible BallFloor impact when closing speed exceeds resting drift.",
+    "filePath": "crates/simbiguity-physics/src/collide.rs",
+    "name": "resolve_ground_collision_with_impacts",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
     "description": "Resolves the effective Material for a ray hit across scene objects and flattened outdoor TraceScene materials.",
@@ -98910,6 +99040,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Resolves one overlapping ball-ball contact and optionally records an audible BallBall impact when closing speed exceeds resting drift.",
+    "filePath": "crates/simbiguity-physics/src/collide.rs",
+    "name": "resolve_particle_collision_with_impacts",
+    "tags": [
+      "physics-impact-sound",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
     "description": "Resolves a CLI path argument relative to the workspace root unless already absolute.",
@@ -104627,6 +104767,17 @@
     "testFile": "site/js/home/featured.test.js"
   },
   {
+    "description": "Filters invalid impacts and returns up to maxVoices entries ordered by descending impulse magnitude.",
+    "filePath": "site/demos/physics/sound.js",
+    "name": "selectLoudestImpacts",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "audio"
+    ],
+    "testFile": "site/demos/physics/sound.test.js"
+  },
+  {
     "description": "Resolves changed repo-relative paths through transitive dependency-graph importers and direct heuristics to the minimal affected site test files",
     "filePath": "scripts/node-test-select.js",
     "name": "selectNodeTestFiles",
@@ -109062,6 +109213,17 @@
     "testFile": "site/demos/softbodies/softbodies.test.js"
   },
   {
+    "description": "Uniformly compresses a synthesized strike waveform with a monotonic peak knee so faster impacts stay strictly louder without clipping.",
+    "filePath": "crates/simbiguity-audio-wasm/src/strike.rs",
+    "name": "soft_limit",
+    "tags": [
+      "physics-impact-sound",
+      "audio",
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/strike.rs"
+  },
+  {
     "description": "The soft-step terms for a solver pass: the spring's when pulling drift back, none for the relax pass.",
     "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
     "name": "soft_terms",
@@ -109608,6 +109770,28 @@
       "parallel-startup"
     ],
     "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
+    "description": "Formats the Physics page Sound button label for enabled and disabled states.",
+    "filePath": "site/demos/physics/components/sound-control.js",
+    "name": "soundButtonLabel",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "ui"
+    ],
+    "testFile": "site/demos/physics/components/sound-control.test.js"
+  },
+  {
+    "description": "Formats the steel-balls-on-oak-floor acoustic caption text for sound on and off states.",
+    "filePath": "site/demos/physics/components/sound-control.js",
+    "name": "soundCaptionText",
+    "tags": [
+      "physics-impact-sound",
+      "physics",
+      "ui"
+    ],
+    "testFile": "site/demos/physics/components/sound-control.test.js"
   },
   {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",
@@ -113159,6 +113343,17 @@
     "testFile": "crates/simbiguity-lightning/src/strike.rs"
   },
   {
+    "description": "Synthesizes a deterministic Hertz-contact strike waveform from striker and struck material ids, effective mass, radius, and closing speed.",
+    "filePath": "crates/simbiguity-audio-wasm/src/strike.rs",
+    "name": "strike_sound",
+    "tags": [
+      "physics-impact-sound",
+      "audio",
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/strike.rs"
+  },
+  {
     "description": "Reads a whole quoted manifest string value, refusing trailing text.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "string",
@@ -116143,6 +116338,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
+    "description": "Shared Hertz-contact modal synthesis kernel exciting primary and optional secondary ringing bodies before peak limiting.",
+    "filePath": "crates/simbiguity-audio-wasm/src/strike.rs",
+    "name": "synthesize_strike_raw",
+    "tags": [
+      "physics-impact-sound",
+      "audio",
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/strike.rs"
   },
   {
     "description": "Time for a mode to fade 60 dB from its frequency and loss factor, T60 = 6.908/(pi f eta).",

@@ -222,6 +222,31 @@ pub extern "C" fn physics_positions_ptr(h: u32) -> *const f64 {
     ptr
 }
 
+/// Number of `f64` values in the impact buffer from the last
+/// [`physics_advance`] (5 per impact: impulse N·s, closing speed m/s, x, y,
+/// kind `0` = ball–ball or `1` = ball–floor). Zero for a bad handle.
+#[no_mangle]
+pub extern "C" fn physics_impacts_len(h: u32) -> i32 {
+    let mut len = 0;
+    with_session(h, |s| {
+        len = s.impacts_buf.len() as i32;
+        OK
+    });
+    len
+}
+
+/// Address of the impact buffer from the last [`physics_advance`], containing
+/// [`physics_impacts_len`] `f64` values (5 per impact). Null for a bad handle.
+#[no_mangle]
+pub extern "C" fn physics_impacts_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        ptr = s.impacts_buf.as_ptr();
+        OK
+    });
+    ptr
+}
+
 /// Size of the total linear momentum |Σ m·v| of the unpinned particles, in
 /// kg·m/s. With no outside forces it should stay constant.
 #[no_mangle]
@@ -740,5 +765,39 @@ mod tests_driven_oscillator {
         // invalid push index (ignored by apply_external_pushes)
         assert_eq!(physics_push(h, 9999, 1.0, 0.0, 0.0), 0);
         physics_free(h);
+    }
+
+    /// Verifies `physics_impacts_len` and `physics_impacts_ptr` expose packed
+    /// 5-float impact records `[impulse, speed, x, y, kind]` after a collision
+    /// step and safely return 0 / null for an invalid handle.
+    #[test]
+    fn physics_impacts_exports_expose_step_impacts_and_reject_bad_handle() {
+        assert_eq!(physics_impacts_len(0), 0);
+        assert!(physics_impacts_ptr(0).is_null());
+
+        let h = physics_new_cradle();
+        assert_ne!(h, 0);
+        let mut saw_impact = false;
+        for _ in 0..120 {
+            assert_eq!(physics_advance(h, 1.0 / 60.0), OK);
+            let len = physics_impacts_len(h);
+            assert_eq!(len % 5, 0);
+            if len > 0 {
+                let ptr = physics_impacts_ptr(h);
+                assert!(!ptr.is_null());
+                // SAFETY: `len` floats live in the session's `impacts_buf`.
+                let slice = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
+                assert!(slice[0] > 0.0, "impulse should be positive");
+                assert!(slice[1] > 0.0, "speed should be positive");
+                assert_eq!(slice[4], 0.0, "cradle impact kind should be BallBall (0)");
+                saw_impact = true;
+                break;
+            }
+        }
+        assert!(
+            saw_impact,
+            "expected at least one impact during cradle pass"
+        );
+        assert_eq!(physics_free(h), OK);
     }
 }

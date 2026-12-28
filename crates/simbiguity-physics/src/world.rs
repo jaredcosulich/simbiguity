@@ -184,12 +184,21 @@ pub struct World {
     /// Brittle fracture events emitted during the most recent [`World::step`].
     #[cfg(feature = "fracture")]
     pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>,
+    /// Strongest particle–particle and particle–floor impacts recorded during
+    /// the most recent [`World::step`], pre-allocated to [`crate::collide::MAX_IMPACTS`].
+    pub impacts: alloc::vec::Vec<crate::collide::Impact>,
 }
 
 impl World {
     /// Simulated time elapsed since the world was created, in seconds.
     pub fn time(&self) -> f64 {
         self.time
+    }
+
+    /// Strongest particle–particle and particle–floor impacts from the most
+    /// recent [`World::step`] (at most [`crate::collide::MAX_IMPACTS`]).
+    pub fn impacts(&self) -> &[crate::collide::Impact] {
+        &self.impacts
     }
 
     /// Creates an empty world with Earth gravity (0, −9.81, 0) m/s², no
@@ -229,6 +238,7 @@ impl World {
             ropes: alloc::vec::Vec::new(),
             #[cfg(feature = "fracture")]
             fracture_events: alloc::vec::Vec::new(),
+            impacts: alloc::vec::Vec::with_capacity(crate::collide::MAX_IMPACTS),
         }
     }
 
@@ -239,6 +249,7 @@ impl World {
         }
         #[cfg(feature = "fracture")]
         self.fracture_events.clear();
+        self.impacts.clear();
 
         let body_pushes = self.queued_body_pushes();
         let active_pushes = self.process_inputs();
@@ -253,11 +264,12 @@ impl World {
 
         self.integrate_particles(dt, &old_diffs, &active_pushes);
 
-        crate::collide::resolve_collisions(
+        crate::collide::resolve_collisions_with_impacts(
             &mut self.particles,
             &self.ground,
             dt,
             self.gravity.acceleration.length(),
+            Some(&mut self.impacts),
         );
 
         #[cfg(feature = "cloth")]

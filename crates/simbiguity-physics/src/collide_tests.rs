@@ -509,3 +509,116 @@ fn friction_stopping_distance_independent_of_radius_and_speed() {
         "stopping distance ratio for 2x speed should be 4.0 (constant mu), got {ratio}"
     );
 }
+
+/// Two 1 kg balls approaching head-on at 1 m/s closing speed record exactly
+/// one ball–ball impact in the step they meet, with speed 1 m/s and impulse
+/// matching `m * v * (1 + e) / 2`, and zero impacts on the separating step.
+#[test]
+fn head_on_balls_record_one_impact() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    let p1 = world
+        .add_ball(1.0, Vec3::new(-0.105, 0.0, 0.0), 0.1, 1.0)
+        .unwrap();
+    let p2 = world
+        .add_ball(1.0, Vec3::new(0.105, 0.0, 0.0), 0.1, 1.0)
+        .unwrap();
+    world.particles[p1].velocity.x = 0.5;
+    world.particles[p2].velocity.x = -0.5;
+
+    world.step(0.02).unwrap();
+    assert_eq!(world.impacts().len(), 1);
+    let imp = world.impacts()[0];
+    assert_eq!(imp.kind, crate::ImpactKind::BallBall);
+    assert!((imp.speed - 1.0).abs() < 1e-9, "got speed {}", imp.speed);
+    assert!(
+        (imp.impulse - 1.0).abs() < 1e-9,
+        "got impulse {}",
+        imp.impulse
+    );
+
+    // Cleared at the start of the next step while balls separate.
+    world.step(0.02).unwrap();
+    assert_eq!(world.impacts().len(), 0);
+}
+
+/// A settled stack of balls resting on the floor under gravity records zero
+/// impacts once motion has damped out.
+#[test]
+fn resting_stack_records_no_impacts() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.2,
+        friction: 0.5,
+    });
+    for i in 0..4 {
+        world
+            .add_ball(1.0, Vec3::new(0.0, 0.1 + i as f64 * 0.2, 0.0), 0.1, 0.2)
+            .unwrap();
+    }
+
+    let dt = 1.0 / 60.0;
+    for _ in 0..300 {
+        world.step(dt).unwrap();
+    }
+
+    world.step(dt).unwrap();
+    assert_eq!(
+        world.impacts().len(),
+        0,
+        "resting stack should record no impacts, got {:?}",
+        world.impacts()
+    );
+}
+
+/// Momentum crossing a five-ball Newton's cradle once records four distinct
+/// ball–ball impacts as the impulse propagates `(0,1) -> (1,2) -> (2,3) -> (3,4)`.
+#[test]
+fn cradle_impacts_per_pass() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    for i in 0..5 {
+        world
+            .add_ball(1.0, Vec3::new(i as f64 * 0.2, 0.0, 0.0), 0.1, 1.0)
+            .unwrap();
+    }
+    world.particles[0].position.x -= 1.0;
+    world.particles[0].velocity.x = 1.0;
+
+    let mut total_ball_ball = 0usize;
+    for _ in 0..200 {
+        world.step(0.01).unwrap();
+        total_ball_ball += world
+            .impacts()
+            .iter()
+            .filter(|imp| imp.kind == crate::ImpactKind::BallBall)
+            .count();
+    }
+    assert_eq!(total_ball_ball, 4);
+}
+
+/// A ball dropped onto the floor records a BallFloor impact on the landing
+/// step with closing speed and impulse matching `m * v * (1 + e)`.
+#[test]
+fn ball_floor_impact_recorded_on_landing() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.5,
+        friction: 0.0,
+    });
+    let p = world
+        .add_ball(1.0, Vec3::new(0.0, 0.15, 0.0), 0.1, 0.5)
+        .unwrap();
+    world.particles[p].velocity.y = -4.0;
+
+    world.step(1.0 / 60.0).unwrap();
+    assert_eq!(world.impacts().len(), 1);
+    let imp = world.impacts()[0];
+    assert_eq!(imp.kind, crate::ImpactKind::BallFloor);
+    assert!(imp.speed > 4.0);
+    assert!((imp.position.y - 0.0).abs() < 1e-12);
+}

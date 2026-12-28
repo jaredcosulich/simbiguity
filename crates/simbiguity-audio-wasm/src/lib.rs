@@ -44,6 +44,7 @@ pub mod raster;
 pub mod render;
 pub mod state;
 pub mod status;
+mod strike;
 pub mod world;
 
 pub use world::{
@@ -348,6 +349,33 @@ pub extern "C" fn audio_contact_tick() -> i32 {
     with(|s| store(s, contact::tick_sound()))
 }
 
+/// Hertz-contact strike of `striker_material` hitting `struck_material`
+/// (material indices from `audio_material_id_*`) with effective `mass` kg,
+/// contact `radius` m and closing `speed` m/s. Returns the number of samples
+/// at `audio_samples_ptr`.
+#[no_mangle]
+pub extern "C" fn audio_contact_strike(
+    striker_material: u32,
+    struck_material: u32,
+    mass: f64,
+    radius: f64,
+    speed: f64,
+) -> i32 {
+    let mats = materials();
+    let (Some(&striker), Some(&struck)) = (
+        mats.get(striker_material as usize),
+        mats.get(struck_material as usize),
+    ) else {
+        return refuse(AudioError::InvalidParameter("material index"));
+    };
+    with(|s| {
+        store(
+            s,
+            contact::strike_sound(striker, struck, mass, radius, speed),
+        )
+    })
+}
+
 /// A book pushed across the oak table at `speed` m/s until friction stops
 /// it; the table's grain is seeded by `seed`. Returns the number of samples.
 #[no_mangle]
@@ -613,5 +641,28 @@ mod tests {
         assert!(audio_contact_roll(-10.0, 11) > 0);
         assert!(audio_contact_roll_end() < 0.1);
         assert!(audio_contact_roll(90.0, 11) < 0);
+    }
+
+    /// `audio_contact_strike` resolves material indices, writes the same
+    /// samples as `contact::strike_sound`, and refuses bad indices or speeds.
+    #[test]
+    fn contact_strike_through_the_export() {
+        let steel = material_index("steel") as u32;
+        let oak = material_index("oak") as u32;
+
+        let n_ball = audio_contact_strike(steel, steel, 0.5, 0.1, 2.0);
+        assert_eq!(n_ball as usize, (0.35 * SAMPLE_RATE) as usize);
+        let want_ball = contact::strike_sound("steel", "steel", 0.5, 0.1, 2.0).unwrap();
+        assert_eq!(with(|s| s.samples.clone()), want_ball);
+
+        let n_floor = audio_contact_strike(steel, oak, 1.0, 0.1, 3.0);
+        assert_eq!(n_floor as usize, (0.35 * SAMPLE_RATE) as usize);
+        let want_floor = contact::strike_sound("steel", "oak", 1.0, 0.1, 3.0).unwrap();
+        assert_eq!(with(|s| s.samples.clone()), want_floor);
+
+        assert!(audio_contact_strike(9999, oak, 1.0, 0.1, 2.0) < 0);
+        assert!(audio_contact_strike(steel, 9999, 1.0, 0.1, 2.0) < 0);
+        assert!(audio_contact_strike(steel, oak, 1.0, 0.1, 0.0) < 0);
+        assert!(audio_contact_strike(steel, oak, 1.0, 0.1, -1.0) < 0);
     }
 }

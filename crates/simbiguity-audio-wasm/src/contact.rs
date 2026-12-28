@@ -23,6 +23,7 @@ use simbiguity_audio::modal::{drive_moving, modes, Ends, Mode, Shape, Solid};
 use simbiguity_audio::{AudioError, SAMPLE_RATE};
 use simbiguity_math::float::sin;
 
+use crate::strike::{synthesize_strike_raw, ModalBody};
 use crate::G;
 
 /// Names of the objects, in index order.
@@ -36,10 +37,10 @@ pub(crate) const MAX_MODES: usize = 24;
 const DROP_SECONDS: f64 = 1.5;
 /// Fraction of the approach speed an object bounces back with, for the
 /// impulse `m·v·(1 + e)`.
-const RESTITUTION: f64 = 0.5;
+pub(crate) const RESTITUTION: f64 = 0.5;
 /// The loudest sample handed to the page; louder mixes are scaled down to
 /// it, quieter ones are left alone so a rug stays quieter than oak.
-const PEAK: f32 = 0.9;
+pub(crate) const PEAK: f32 = 0.9;
 
 struct Object {
     solid: &'static str,
@@ -186,7 +187,12 @@ pub(crate) fn limit(mut s: Vec<f32>) -> Vec<f32> {
 
 /// `value` if it is a finite number in `lo..=hi`, otherwise refused as the
 /// bad parameter `what`. Every scene checks its inputs with it.
-fn checked_in(value: f64, lo: f64, hi: f64, what: &'static str) -> Result<f64, AudioError> {
+pub(crate) fn checked_in(
+    value: f64,
+    lo: f64,
+    hi: f64,
+    what: &'static str,
+) -> Result<f64, AudioError> {
     if value.is_finite() && (lo..=hi).contains(&value) {
         Ok(value)
     } else {
@@ -226,14 +232,24 @@ pub fn drop_sound(obj: u32, surf: u32, height: f64) -> Result<Vec<f32>, AudioErr
         striker,
         struck: Solid::from_catalog(s.contact)?,
     };
-    let hit = hit(&collision, RESTITUTION)?;
-    let body = modes(&s.shape, &s.body_solid()?, s.strike, MAX_MODES)?;
-    let mut out = strike(&body, &hit, DROP_SECONDS, SAMPLE_RATE)?;
-    if o.rings {
-        let own = modes(&o.shape, &striker, o.strike, MAX_MODES)?;
-        mix_into(&mut out, &strike(&own, &hit, DROP_SECONDS, SAMPLE_RATE)?, 0);
-    }
-    Ok(limit(out))
+    let body_solid = s.body_solid()?;
+    let primary = ModalBody {
+        shape: &s.shape,
+        solid: &body_solid,
+        strike: s.strike,
+    };
+    let secondary = o.rings.then_some(ModalBody {
+        shape: &o.shape,
+        solid: &striker,
+        strike: o.strike,
+    });
+    Ok(limit(synthesize_strike_raw(
+        &collision,
+        RESTITUTION,
+        &primary,
+        secondary.as_ref(),
+        DROP_SECONDS,
+    )?))
 }
 
 /// A door latch clicking shut — and equally a ratchet pawl clicking over a
@@ -283,6 +299,7 @@ pub fn latch_sound() -> Result<Vec<f32>, AudioError> {
 }
 
 pub use crate::clockwork::tick_sound;
+pub use crate::strike::strike_sound;
 
 /// A book pushed across the oak table at `speed` m/s, slowing to a stop
 /// under friction (μ = 0.4), its paper scraping the oak's grain.

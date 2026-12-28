@@ -292,6 +292,19 @@ double physics_hands_readout(uint32_t h, uint32_t i);
 /* Turns the hand `radians` about the line of sight. */
 int32_t physics_hands_tilt(uint32_t h, double radians);
 
+/*
+ * Number of `f64` values in the impact buffer from the last
+ * [`physics_advance`] (5 per impact: impulse N·s, closing speed m/s, x, y,
+ * kind `0` = ball–ball or `1` = ball–floor). Zero for a bad handle.
+ */
+int32_t physics_impacts_len(uint32_t h);
+
+/*
+ * Address of the impact buffer from the last [`physics_advance`], containing
+ * [`physics_impacts_len`] `f64` values (5 per impact). Null for a bad handle.
+ */
+const double* physics_impacts_ptr(uint32_t h);
+
 /* Length in bytes of the last error message. */
 uint32_t physics_last_error_len(void);
 

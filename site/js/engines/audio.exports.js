@@ -9,6 +9,7 @@ export const EXPORTS = Object.freeze([
   "audio_contact_roll",
   "audio_contact_roll_end",
   "audio_contact_slide",
+  "audio_contact_strike",
   "audio_contact_tick",
   "audio_det_probe",
   "audio_det_replay",

@@ -1618,6 +1618,31 @@
       ],
       "name": "physics_free"
     },
+    "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_len": {
+      "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics-wasm/src/session.rs::with_session",
+        "crates/simbiguity-physics-wasm/src/status.rs::OK"
+      ],
+      "name": "physics_impacts_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_ptr": {
+      "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics-wasm/src/session.rs::with_session",
+        "crates/simbiguity-physics-wasm/src/status.rs::OK"
+      ],
+      "name": "physics_impacts_ptr",
+      "namedMethods": [
+        "as_ptr",
+        "null"
+      ]
+    },
     "crates/simbiguity-physics-wasm/src/lib.rs::physics_momentum": {
       "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
       "importedBy": [
@@ -2697,6 +2722,7 @@
         "crates/simbiguity-physics-wasm/src/session.rs::Session::frame_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::results",
@@ -2757,6 +2783,7 @@
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::commands",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::frame_buf",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::results",
@@ -2764,6 +2791,7 @@
         "crates/simbiguity-physics-wasm/src/session.rs::Session::time",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::view",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::world",
+        "crates/simbiguity-physics/src/impact.rs::MAX_IMPACTS",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::new",
@@ -2773,8 +2801,19 @@
       "name": "Session::from_world_with_view",
       "namedMethods": [
         "new",
-        "refresh_buffers"
+        "refresh_buffers",
+        "with_capacity"
       ]
+    },
+    "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf": {
+      "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-wasm/src/session.rs::Session",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view",
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::refresh_buffers"
+      ],
+      "imports": [],
+      "name": "Session::impacts_buf"
     },
     "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf": {
       "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
@@ -2793,6 +2832,7 @@
         "crates/simbiguity-physics-wasm/src/session.rs::Session::from_world_with_view"
       ],
       "imports": [
+        "crates/simbiguity-physics-wasm/src/session.rs::Session::impacts_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::positions_buf",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::results",
         "crates/simbiguity-physics-wasm/src/session.rs::Session::world"
@@ -2802,6 +2842,8 @@
       "namedMethods": [
         "clear",
         "compute_energy",
+        "from",
+        "impacts",
         "len",
         "push",
         "reserve",
@@ -2967,6 +3009,8 @@
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_advance",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_commands_ptr",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_encode",
+        "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_len",
+        "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_ptr",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_momentum",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_particle_count",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_positions_ptr",
@@ -3749,6 +3793,8 @@
         "crates/simbiguity-physics-wasm/src/hands.rs::physics_hands_tilt",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_advance",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_commands_ptr",
+        "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_len",
+        "crates/simbiguity-physics-wasm/src/lib.rs::physics_impacts_ptr",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_momentum",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_particle_count",
         "crates/simbiguity-physics-wasm/src/lib.rs::physics_positions_ptr",
@@ -4307,6 +4353,7 @@
         "crates/simbiguity-physics-wasm/src/status.rs",
         "crates/simbiguity-physics-wasm/src/status.rs",
         "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/impact.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs"

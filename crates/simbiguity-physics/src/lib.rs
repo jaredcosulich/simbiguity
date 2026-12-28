@@ -67,6 +67,7 @@ pub mod granular;
 #[cfg(feature = "granular")]
 pub mod ground_field;
 pub mod hands;
+pub mod impact;
 mod impulse;
 pub mod integrate;
 mod joint_rows;
@@ -109,6 +110,7 @@ mod xpbd_packed;
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
 #[cfg(feature = "cloth")]
 pub use cloth::{Cloth, ClothMaterial, Collider};
+pub use collide::{Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS};
 pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;

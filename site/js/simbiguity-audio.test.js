@@ -53,6 +53,7 @@ function fakeBridge(overrides = {}) {
     audio_contact_drop: log("audio_contact_drop", 3),
     audio_contact_latch: log("audio_contact_latch", 3),
     audio_contact_tick: log("audio_contact_tick", 3),
+    audio_contact_strike: log("audio_contact_strike", 3),
     audio_contact_slide: log("audio_contact_slide", 3),
     audio_contact_roll: log("audio_contact_roll", 3),
     audio_contact_roll_end: () => 0.25,
@@ -143,6 +144,21 @@ describe("AcousticsBridge", () => {
   it("throws when a contact sound is refused", () => {
     const { w } = fakeBridge({ audio_contact_drop: () => -2 });
     assert.throws(() => new AcousticsBridge(w).contactDrop(9, 0, 0.5), AudioBridgeError);
+  });
+
+  // contactStrike resolves material ids or numeric indices to WASM indices and throws on refusal.
+  it("forwards contactStrike with material names or indices and throws on error", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    assert.deepEqual(Array.from(bridge.contactStrike("brick", "wool-carpet", 1.0, 0.1, 2.5)), [0.5, -0.25, 0.125]);
+    assert.equal(bridge.contactStrike(0, 1, 0.5, 0.05, 1.2).length, 3);
+    assert.deepEqual(calls, [
+      ["audio_contact_strike", 0, 1, 1.0, 0.1, 2.5],
+      ["audio_contact_strike", 0, 1, 0.5, 0.05, 1.2],
+    ]);
+
+    const failing = fakeBridge({ audio_contact_strike: () => -2 });
+    assert.throws(() => new AcousticsBridge(failing.w).contactStrike("brick", "brick", 1, 0.1, 0), AudioBridgeError);
   });
 
   // rt60 asks for Sabine by default and Eyring when told; 1 and 0 cross the

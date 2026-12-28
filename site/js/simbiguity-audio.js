@@ -106,6 +106,18 @@ export class AcousticsBridge {
   /** An anchor escapement ticking: steel pallet striking a brass escape-wheel tooth. */
   contactTick() { return this.samples(this.status(this.w.audio_contact_tick())); }
 
+  /**
+   * Hertz-contact strike of `striker` hitting `struck` (material ids from
+   * `materials()`, or numeric indices) with effective `mass` kg, contact
+   * `radius` m and closing `speed` m/s.
+   */
+  contactStrike(striker, struck, mass, radius, speed) {
+    const resolve = (m) => (typeof m === "number" ? m : this.ids.indexOf(m));
+    const a = resolve(striker);
+    const b = resolve(struck);
+    return this.samples(this.status(this.w.audio_contact_strike(a >>> 0, b >>> 0, mass, radius, speed)));
+  }
+
   /** A book pushed across an oak table at `speed` m/s. */
   contactSlide(speed, seed) { return this.samples(this.status(this.w.audio_contact_slide(speed, seed))); }
 

@@ -53,7 +53,8 @@ export function startPhysicsLoop(
     getState,
     readouts,
     onFirstFrame,
-    energyChart = null
+    energyChart = null,
+    sound = null
 ) {
     let frameCount = 0;
     let lastFpsTime = performance.now();
@@ -93,10 +94,21 @@ export function startPhysicsLoop(
                 }
 
                 const state = getState();
+                const collectSound = Boolean(sound?.isEnabled?.() && typeof physics.impacts === 'function');
+                const frameImpacts = collectSound ? [] : null;
                 if (state.t === null || state.t === undefined) {
                     const { dt, substepsPerFrame } = presetStepConfig(state.preset);
                     const stepDt = dt * (state.timeScale || 1.0);
-                    for (let s = 0; s < substepsPerFrame; s++) physics.step(stepDt);
+                    for (let s = 0; s < substepsPerFrame; s++) {
+                        physics.step(stepDt);
+                        if (frameImpacts) {
+                            const stepImpacts = physics.impacts();
+                            for (let i = 0; i < stepImpacts.length; i++) frameImpacts.push(stepImpacts[i]);
+                        }
+                    }
+                }
+                if (frameImpacts && frameImpacts.length > 0) {
+                    sound.onImpacts(frameImpacts, state.preset);
                 }
 
                 readouts.update(physics.time, physics.stepTimeMs, physics.momentum);

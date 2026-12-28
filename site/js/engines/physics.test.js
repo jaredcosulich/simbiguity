@@ -184,6 +184,8 @@ describe("physicsFromExports and World", () => {
       physics_texture_pixels_len: () => 4,
       physics_encode: () => 2,
       physics_commands_ptr: () => 384,
+      physics_impacts_len: () => 10,
+      physics_impacts_ptr: () => 400,
       physics_free: (h) => { log.push(["free", h]); return 0; },
     });
     new Float64Array(w.memory.buffer, 64, 6).set([1, 2, 3, 4, 5, 6]);
@@ -193,6 +195,10 @@ describe("physicsFromExports and World", () => {
     new Float32Array(w.memory.buffer, 320, 2).set([0.1, 0.9]);
     new Uint8Array(w.memory.buffer, 352, 4).set([12, 34, 56, 255]);
     new Uint32Array(w.memory.buffer, 384, 2).set([99, 100]);
+    new Float64Array(w.memory.buffer, 400, 10).set([
+      1.2, 2.4, 0.2, 0.0, 0,
+      3.5, 4.1, -1.5, 0.0, 1,
+    ]);
 
     const { World } = physicsFromExports(w);
     const world = World.create("pendulum");
@@ -203,6 +209,10 @@ describe("physicsFromExports and World", () => {
     assert.equal(world.stepTimeMs, 0.4);
     assert.equal(world.particleCount, 2);
     assert.deepEqual(world.positions(), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(world.impacts(), [
+      { impulse: 1.2, speed: 2.4, x: 0.2, y: 0.0, kind: 0 },
+      { impulse: 3.5, speed: 4.1, x: -1.5, y: 0.0, kind: 1 },
+    ]);
     assert.deepEqual(world.energy(), { kinetic: 1.1, gravity: 2.2, spring: 3.3, total: 6.6 });
 
     world.setIntegrator(Integrator.SYMPLECTIC_EULER);

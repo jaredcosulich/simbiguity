@@ -296,6 +296,38 @@ pub(super) fn smooth(level: &MgLevel, x: &[f64], b: &[f64], out: &mut [f64], ome
         smooth_3d_rows(level, x, b, out, omega);
         return;
     }
+    if non_periodic && nz == 1 && level.uniform_interior && nx >= 4 && ny >= 3 {
+        let s1 = nx;
+        let s2 = nx * ny;
+        let four = F64x2::splat(4.0);
+        let ov_four = F64x2::splat(omega * 0.25);
+        for j in 0..ny {
+            let row = j * nx;
+            let interior_end = if j > 0 && j + 1 < ny { nx - 2 } else { 0 };
+            let mut i = 0;
+            while i < nx {
+                if i == 1 && interior_end > 1 {
+                    while i < interior_end {
+                        let c = row + i;
+                        let xc = F64x2::load(&x[c..]);
+                        let ax = four * xc
+                            - F64x2::load(&x[c - 1..])
+                            - F64x2::load(&x[c + 1..])
+                            - F64x2::load(&x[c - s1..])
+                            - F64x2::load(&x[c + s1..]);
+                        (xc + ov_four * (F64x2::load(&b[c..]) - ax)).store(&mut out[c..c + 2]);
+                        i += 2;
+                    }
+                    continue;
+                }
+                let c = row + i;
+                let ax = ax_cell_non_periodic(level, x, c, s1, s2, false);
+                out[c] = x[c] + omega * level.inv_diag[c] * (b[c] - ax);
+                i += 1;
+            }
+        }
+        return;
+    }
     apply_level(level, x, out);
     let n = level.inv_diag.len();
     let ov = F64x2::splat(omega);
@@ -365,6 +397,40 @@ fn residual(level: &MgLevel, x: &[f64], b: &[f64], res: &mut [f64]) {
     if non_periodic && nz > 1 && nx >= 4 && ny >= 3 && nz >= 3 && level.row_uniform.len() == ny * nz
     {
         residual_3d_rows(level, x, b, res);
+        return;
+    }
+    #[cfg(any(not(target_arch = "wasm32"), target_feature = "simd128"))]
+    if non_periodic && nz == 1 && level.uniform_interior && nx >= 4 && ny >= 3 {
+        let s1 = nx;
+        let s2 = nx * ny;
+        let four = F64x2::splat(4.0);
+        for j in 0..ny {
+            let row = j * nx;
+            let interior_end = if j > 0 && j + 1 < ny { nx - 2 } else { 0 };
+            let mut i = 0;
+            while i < nx {
+                if i == 1 && interior_end > 1 {
+                    while i < interior_end {
+                        let c = row + i;
+                        let ax = four * F64x2::load(&x[c..])
+                            - F64x2::load(&x[c - 1..])
+                            - F64x2::load(&x[c + 1..])
+                            - F64x2::load(&x[c - s1..])
+                            - F64x2::load(&x[c + s1..]);
+                        (F64x2::load(&b[c..]) - ax).store(&mut res[c..c + 2]);
+                        i += 2;
+                    }
+                    continue;
+                }
+                let c = row + i;
+                res[c] = if level.inv_diag[c] != 0.0 {
+                    b[c] - ax_cell_non_periodic(level, x, c, s1, s2, false)
+                } else {
+                    0.0
+                };
+                i += 1;
+            }
+        }
         return;
     }
     apply_level(level, x, res);

@@ -432,3 +432,21 @@ pub(crate) const fn build_elastic_table() -> [(&'static str, f64, f64, f64); ELA
 }
 
 pub(crate) const ELASTIC_TABLE: [(&str, f64, f64, f64); ELASTIC_COUNT] = build_elastic_table();
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `count_tex` and `count_opt` at runtime so coverage verifies
+    /// their counts match the compile-time table dimensions.
+    #[test]
+    fn compact_table_counts_match_compiled_constants() {
+        let tex_fn: fn() -> usize = count_tex;
+        let opt_fn: fn() -> usize = count_opt;
+        let tex = core::hint::black_box(tex_fn)();
+        let opt = core::hint::black_box(opt_fn)();
+        assert_eq!(tex, TEX_COUNT);
+        assert_eq!(opt, OPT_COUNT);
+        assert!(tex > 0 && opt > 0);
+    }
+}

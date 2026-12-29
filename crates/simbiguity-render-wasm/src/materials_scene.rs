@@ -562,5 +562,8 @@ mod tests {
             photo_preset_scene(PRESET_MULTISCATTER, 1.0, 1).nodes.len(),
             ms.nodes.len()
         );
+
+        let temper = temper_default_scene();
+        assert!(!temper.nodes.is_empty());
     }
 }

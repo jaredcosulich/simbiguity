@@ -725,14 +725,14 @@ mod tests {
         let h = render_materials_new(1.0, 1);
         assert_eq!(render_photo_scene(h, PRESET_SKY), OK);
         assert_eq!(render_photo_begin(h, 8, 8), OK);
-        while render_photo_progress(h) < 1.0 {
+        while render_photo_progress(h) < 8.0 {
             assert!(render_photo_step(h, 10.0) >= 1);
         }
         let len = render_photo_pixels_len(h) as usize;
         // SAFETY: view `h` is alive and holds an `8 × 8 × 4` RGBA8 photo buffer.
         let px = unsafe { core::slice::from_raw_parts(render_photo_pixels_ptr(h), len) };
-        // Hero spectral mode draws per-pixel hero wavelengths at 1 spp, so all
-        // pixels are opaque mid-tone sky with slight spectral MC variance.
+        // Accumulate >= 8 hero-spectral spp so every pixel averages across the
+        // spectrum even under slow instrumented builds (1 spp can draw green).
         let mut r_sum = 0u32;
         for chunk in px.chunks_exact(4) {
             assert_eq!(chunk[3], 255);

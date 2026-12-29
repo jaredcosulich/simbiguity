@@ -349,5 +349,9 @@ mod tests {
         let expected = dry.mu * dry.density * GRAVITY * 2.0 * 0.8
             + dry.density * GRAVITY * 15.0 * 15.0 / dry.xi;
         assert!((tau - expected).abs() < 1e-6);
+
+        let arrest: fn(f64, f64) -> bool = will_arrest;
+        assert!(core::hint::black_box(arrest)(0.3, 0.2));
+        assert!(!core::hint::black_box(arrest)(0.3, 0.5));
     }
 }

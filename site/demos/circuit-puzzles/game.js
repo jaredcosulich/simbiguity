@@ -2,6 +2,7 @@ import { boot } from "../../js/boot.js";
 import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadCircuitsView } from "../../js/engines/circuits-view.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import { bindLevelSelect, updateLevelSelectUI, updateLevelHintUI } from "./components/level-select.js";
 import { bindControls } from "./components/controls.js";
 import { GameState } from "./game-state.js";
@@ -129,16 +130,18 @@ async function main() {
   bindSwapCellAction(swapFreshCell);
   handleHash(currentLevel, loadLevelCallback);
 
-  let last = performance.now();
-  const loop = (now) => {
-    if (view) {
-      view.advance(Math.min(0.25, (now - last) / 1000));
-      draw();
-    }
-    last = now;
+  if (!isSoftwareExecutor(gl)) {
+    let last = performance.now();
+    const loop = (now) => {
+      if (view) {
+        view.advance(Math.min(0.25, (now - last) / 1000));
+        draw();
+      }
+      last = now;
+      requestAnimationFrame(loop);
+    };
     requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+  }
   markReadyAfterFirstFrame();
 }
 

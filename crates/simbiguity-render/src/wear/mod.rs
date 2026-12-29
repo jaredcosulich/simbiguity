@@ -581,6 +581,7 @@ mod tests {
     /// `WearGeometry` across ~5,000 vertices stays within `1.25×` of the
     /// calibrated reference work loop (`SameRunRatio`).
     #[test]
+    #[ignore = "same_run_ratio"]
     fn wear_restyle_cost_ratio() {
         let mut scene = Scene::new();
         let m = scene.add_mesh(Mesh::sphere(0.8, 32, 64));

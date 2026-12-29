@@ -15,7 +15,8 @@
 use simbiguity_math::float::{asin, atan2, sin_cos};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Bulb, BulbSpectrum, Fabric, LightSource, Luminaire, Material, Mesh, Scene, Shade, SkyIbl,
+    Bulb, BulbSpectrum, Fabric, IesId, LightShape, LightSource, Luminaire, Material, Mesh, Scene,
+    Shade, SkyIbl,
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
@@ -23,6 +24,32 @@ use crate::surface_weather_scenes::{
     add_cyl, add_placed, add_shadow, add_sphere, add_sun_light, add_unit_cube, cat_mat, scene_with,
 };
 pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET};
+
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+pub(crate) fn add_sphere_ies(
+    s: &mut Scene,
+    position: Vec3,
+    radius: f64,
+    lumens: f64,
+    range: f64,
+    color: [f32; 3],
+    ies: Option<IesId>,
+) -> usize {
+    let idx = s.lights.len();
+    s.lights.push(LightSource::Area {
+        position,
+        shape: LightShape::Sphere {
+            radius: radius.max(1e-4),
+        },
+        lumens,
+        range,
+        color,
+        axis: -Vec3::Y,
+        ies,
+    });
+    idx
+}
 
 /// Preset `20`: polished brass sphere reflecting the sky outdoors (Sky IBL +
 /// direct sun + contact shadows).
@@ -81,12 +108,12 @@ fn outdoor_preetham_ibl(elevation_deg: f64, azimuth_deg: f64, turbidity: f64) ->
         .normalize()
         .unwrap_or(Vec3::Y);
     let sky = PreethamSky::new(elevation_deg, azimuth_deg, turbidity).ok();
-    let ibl = SkyIbl::from_radiance(
+    let mut ibl = SkyIbl::from_radiance(
         24,
         |d| eval_preetham_radiance(sky.as_ref(), sun_dir, d, [0.92, 0.84, 0.70]),
         2001,
-    )
-    .with_outdoor(true);
+    );
+    ibl.outdoor = true;
     (ibl, sun_dir)
 }
 
@@ -168,12 +195,6 @@ pub fn area_lights_scene() -> Scene {
     };
     let shade_ies = s.add_ies_profile(pendant_lum.profile());
 
-    let floor_mat = cat_mat("slate", true, 6, 0.28);
-    let wall_mat = cat_mat("lime-plaster", false, 7, 0.90);
-    let brass = cat_mat("brass", true, 8, 0.22);
-    let steel = cat_mat("steel", true, 9, 0.18);
-    let matte = cat_mat("lime-plaster", false, 10, 0.88);
-
     let softbox_color = [0.80, 0.90, 1.0];
     const AREA_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.02, 0.5], [8.0, 0.04, 6.0], 0, 0),
@@ -189,11 +210,11 @@ pub fn area_lights_scene() -> Scene {
     let (bulb_tint, bulb_em) = pendant_lum.bulb_emissive_pair(0.045, s.ev100);
     let (shade_tint, shade_em) = pendant_lum.shade_emissive_pair(s.ev100);
     let mats = [
-        floor_mat,
-        wall_mat,
-        brass,
-        steel,
-        matte,
+        cat_mat("slate", true, 6, 0.28),
+        cat_mat("lime-plaster", false, 7, 0.90),
+        cat_mat("brass", true, 8, 0.22),
+        cat_mat("steel", true, 9, 0.18),
+        cat_mat("lime-plaster", false, 10, 0.88),
         Material::emissive(softbox_color, 1.0, 38.0),
         Material::emissive(bulb_tint, 0.35, bulb_em),
         Material::emissive(shade_tint, 0.92, shade_em),
@@ -222,17 +243,14 @@ pub fn area_lights_scene() -> Scene {
     ));
 
     // 2. Centre: shaded pendant lamp with derived IES drum-shade distribution.
-    let pendant_pos = Vec3::new(0.0, 1.42, 0.0);
-    let pendant_idx = s.lights.len();
-    s.lights.push(
-        LightSource::sphere(
-            pendant_pos,
-            0.05,
-            pendant_lum.output_lumens(),
-            6.0,
-            [1.0; 3],
-        )
-        .with_ies(shade_ies, -Vec3::Y),
+    let pendant_idx = add_sphere_ies(
+        &mut s,
+        Vec3::new(0.0, 1.42, 0.0),
+        0.05,
+        pendant_lum.output_lumens(),
+        6.0,
+        [1.0; 3],
+        Some(shade_ies),
     );
     s.set_light_spectrum(pendant_idx, &pendant_lum.light_spectrum());
 

@@ -34,6 +34,18 @@ pub enum Action {
     BreakSashCord,
     /// Haul the four-fall block and tackle to lift the 40 kg crate.
     HaulTackle,
+    /// Turn the 21:9 gear pair's crank one full revolution.
+    CrankGears,
+    /// Wind the 20-tooth ratchet forward one turn against its 5 N·m load.
+    WindRatchet,
+    /// Lift the ratchet's pawl so the 5 N·m back-torque runs it back.
+    ReleasePawl,
+    /// Try the right key in the five-lever lock.
+    TryRightKey,
+    /// Try the wrong key (1 mm high on lever 3) in the five-lever lock.
+    TryWrongKey,
+    /// Start the seconds-pendulum anchor escapement clock ticking.
+    StartClock,
 }
 
 impl Action {
@@ -49,6 +61,12 @@ impl Action {
             Action::LiftSash,
             Action::BreakSashCord,
             Action::HaulTackle,
+            Action::CrankGears,
+            Action::WindRatchet,
+            Action::ReleasePawl,
+            Action::TryRightKey,
+            Action::TryWrongKey,
+            Action::StartClock,
         ]
         .get(n as usize)
         .copied()
@@ -78,6 +96,18 @@ pub enum Preset {
     SashBroken,
     /// The four-fall block and tackle lifting the 40 kg crate with a quarter of the weight (98.1 N).
     BlockAndTackle,
+    /// The 21:9 gear pair after one crank turn (follower at 2.333 turns).
+    GearsTurning,
+    /// The 20-tooth ratchet wound one turn and held against 5 N·m back-torque.
+    RatchetHeld,
+    /// The five-lever lock tried with the wrong key: bolt stopped by lever 3.
+    WrongKeyStopped,
+    /// The seconds-pendulum clock ticking steadily every 1.000 s.
+    ClockTicking,
+    /// The 20-tooth ratchet after its pawl is lifted and the 5 N·m load runs it back.
+    RatchetReleased,
+    /// The five-lever lock opened by the right key with all 5 gates aligned.
+    RightKeyOpen,
 }
 
 impl Preset {
@@ -94,6 +124,12 @@ impl Preset {
             Preset::SashRaised,
             Preset::SashBroken,
             Preset::BlockAndTackle,
+            Preset::GearsTurning,
+            Preset::RatchetHeld,
+            Preset::WrongKeyStopped,
+            Preset::ClockTicking,
+            Preset::RatchetReleased,
+            Preset::RightKeyOpen,
         ]
         .get(n as usize)
         .copied()
@@ -131,6 +167,34 @@ pub struct Readouts {
     pub tackle_tension: f64,
     /// Height the 40 kg crate has been lifted, cm.
     pub tackle_cm: f64,
+    /// Driver gear turns.
+    pub gear_driver_turns: f64,
+    /// Follower gear turns.
+    pub gear_follower_turns: f64,
+    /// Follower turns per driver turn (textbook 21/9 = 2.333333).
+    pub gear_ratio: f64,
+    /// Teeth clicked past on the 20-tooth ratchet.
+    pub ratchet_clicks: f64,
+    /// Ratchet slip under 5 N·m back-torque, mrad.
+    pub ratchet_slip_mrad: f64,
+    /// 1 if the ratchet pawl is engaged, 0 if lifted.
+    pub ratchet_pawl_engaged: f64,
+    /// Radians the ratchet ran back after lifting the pawl.
+    pub ratchet_released_rad: f64,
+    /// Five-lever lock bolt travel, mm.
+    pub lock_bolt_mm: f64,
+    /// 1 if the five-lever lock bolt is thrown open, 0 otherwise.
+    pub lock_thrown: f64,
+    /// 1-based lever number blocking the lock stump (0 if none).
+    pub lock_blocked_lever: f64,
+    /// Millimetres the blocking lever stands out of its gate.
+    pub lock_blocked_mm: f64,
+    /// Escapement ticks counted.
+    pub clock_ticks: f64,
+    /// Mean seconds between clock ticks.
+    pub clock_interval_s: f64,
+    /// Seconds-pendulum length, metres.
+    pub clock_length_m: f64,
 }
 
 impl Mechanisms {
@@ -220,6 +284,12 @@ impl Mechanisms {
                     TACKLE_PULL_TIME,
                 );
             }
+            Action::CrankGears => self.clockwork.crank_gears(),
+            Action::WindRatchet => self.clockwork.wind_ratchet(),
+            Action::ReleasePawl => self.clockwork.release_pawl(),
+            Action::TryRightKey => self.clockwork.try_lock_key(false),
+            Action::TryWrongKey => self.clockwork.try_lock_key(true),
+            Action::StartClock => self.clockwork.start_clock(),
         }
     }
 
@@ -274,6 +344,32 @@ impl Mechanisms {
                 self.act(Action::HaulTackle);
                 self.run_for(1.0)?;
             }
+            Preset::GearsTurning => {
+                self.act(Action::CrankGears);
+                self.run_for(1.5)?;
+            }
+            Preset::RatchetHeld => {
+                self.act(Action::WindRatchet);
+                self.run_for(3.0)?;
+            }
+            Preset::WrongKeyStopped => {
+                self.act(Action::TryWrongKey);
+                self.run_for(2.0)?;
+            }
+            Preset::ClockTicking => {
+                self.act(Action::StartClock);
+                self.run_for(16.0)?;
+            }
+            Preset::RatchetReleased => {
+                self.act(Action::WindRatchet);
+                self.run_for(3.0)?;
+                self.act(Action::ReleasePawl);
+                self.run_for(0.5)?;
+            }
+            Preset::RightKeyOpen => {
+                self.act(Action::TryRightKey);
+                self.run_for(2.0)?;
+            }
         }
         Ok(())
     }
@@ -286,6 +382,7 @@ impl Mechanisms {
             .normalize()
             .unwrap_or(Vec3::Y);
         let lamp = simbiguity_math::float::acos(lamp_down.dot(Vec3::Y).clamp(-1.0, 1.0));
+        let cw = self.clockwork.readouts();
         Readouts {
             time: self.world.time(),
             door_deg: j[DOOR].coordinate(b).to_degrees(),
@@ -305,6 +402,20 @@ impl Mechanisms {
             },
             tackle_tension: self.world.rope_tension(RopeId(TACKLE_ROPE)),
             tackle_cm: j[TACKLE_CRATE].coordinate(b) * 100.0,
+            gear_driver_turns: cw.gear_driver_turns,
+            gear_follower_turns: cw.gear_follower_turns,
+            gear_ratio: cw.gear_ratio,
+            ratchet_clicks: cw.ratchet_clicks,
+            ratchet_slip_mrad: cw.ratchet_slip_mrad,
+            ratchet_pawl_engaged: cw.ratchet_pawl_engaged,
+            ratchet_released_rad: cw.ratchet_released_rad,
+            lock_bolt_mm: cw.lock_bolt_mm,
+            lock_thrown: cw.lock_thrown,
+            lock_blocked_lever: cw.lock_blocked_lever,
+            lock_blocked_mm: cw.lock_blocked_mm,
+            clock_ticks: cw.clock_ticks,
+            clock_interval_s: cw.clock_interval_s,
+            clock_length_m: cw.clock_length_m,
         }
     }
 }
@@ -313,7 +424,7 @@ impl Mechanisms {
 mod tests {
     use super::*;
 
-    /// The browser numbers actions 0–8 in the order the page's buttons
+    /// The browser numbers actions 0–14 in the order the page's buttons
     /// list them; any other number is refused rather than guessed.
     #[test]
     fn actions_are_numbered_for_the_browser() {
@@ -321,10 +432,16 @@ mod tests {
         assert_eq!(Action::from_index(1), Some(Action::ToggleLock));
         assert_eq!(Action::from_index(4), Some(Action::BumpLamp));
         assert_eq!(Action::from_index(8), Some(Action::HaulTackle));
-        assert_eq!(Action::from_index(9), None);
+        assert_eq!(Action::from_index(9), Some(Action::CrankGears));
+        assert_eq!(Action::from_index(10), Some(Action::WindRatchet));
+        assert_eq!(Action::from_index(11), Some(Action::ReleasePawl));
+        assert_eq!(Action::from_index(12), Some(Action::TryRightKey));
+        assert_eq!(Action::from_index(13), Some(Action::TryWrongKey));
+        assert_eq!(Action::from_index(14), Some(Action::StartClock));
+        assert_eq!(Action::from_index(15), None);
     }
 
-    /// Presets are numbered 0–9 to match the page's URL names; an unknown
+    /// Presets are numbered 0–15 to match the page's URL names; an unknown
     /// number is refused.
     #[test]
     fn presets_are_numbered_for_the_browser() {
@@ -332,7 +449,13 @@ mod tests {
         assert_eq!(Preset::from_index(3), Some(Preset::Unlocked));
         assert_eq!(Preset::from_index(5), Some(Preset::LampSwinging));
         assert_eq!(Preset::from_index(9), Some(Preset::BlockAndTackle));
-        assert_eq!(Preset::from_index(10), None);
+        assert_eq!(Preset::from_index(10), Some(Preset::GearsTurning));
+        assert_eq!(Preset::from_index(11), Some(Preset::RatchetHeld));
+        assert_eq!(Preset::from_index(12), Some(Preset::WrongKeyStopped));
+        assert_eq!(Preset::from_index(13), Some(Preset::ClockTicking));
+        assert_eq!(Preset::from_index(14), Some(Preset::RatchetReleased));
+        assert_eq!(Preset::from_index(15), Some(Preset::RightKeyOpen));
+        assert_eq!(Preset::from_index(16), None);
     }
 
     /// The room as built reads: time 0, door shut and free, drawer in,

@@ -141,7 +141,10 @@
       "importedBy": [
         "site/demos/acoustics/demo.js::main",
         "site/demos/flagship-room/sound.js::createFlagshipSoundController",
+        "site/demos/hands/sound.js::createHandsSoundController",
         "site/demos/house/sound.js::createHouseSoundController",
+        "site/demos/mechanisms/sound.js::createMechanismsSoundController",
+        "site/demos/physics/sound.js::createPhysicsSoundController",
         "site/demos/walk/sound.js::bindWalkSound"
       ],
       "imports": [
@@ -564,6 +567,7 @@
         "site/js/engines/fluids.js::fluidsFromExports",
         "site/js/engines/frame.js::frameHostFromExports",
         "site/js/engines/glaciers.js::glaciersFromExports",
+        "site/js/engines/glaciers.test.js::__file_root__",
         "site/js/engines/groundwater.js::groundwaterFromExports",
         "site/js/engines/hemodynamics.js::hemodynamicsFromExports",
         "site/js/engines/house.js::houseFromExports",
@@ -877,8 +881,8 @@
     "site/js/engines/ciphers.js::loadCiphers": {
       "filePath": "site/js/engines/ciphers.js",
       "importedBy": [
-        "site/demos/ciphers/ciphers.test.js::__file_root__",
         "site/demos/ciphers/demo.js::main",
+        "site/integration/ciphers-wasm.test.js::__file_root__",
         "site/js/engines/ciphers.test.js::__file_root__"
       ],
       "imports": [
@@ -887,6 +891,14 @@
         "site/js/engines/ciphers.js::ciphersApi"
       ],
       "name": "loadCiphers"
+    },
+    "site/js/engines/ciphers.js::readCiphersF64Output": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readCiphersF64Output"
     },
     "site/js/engines/ciphers.js::readCiphersOutput": {
       "filePath": "site/js/engines/ciphers.js",
@@ -913,6 +925,7 @@
         "site/js/engines/ciphers.js::__file_root__",
         "site/js/engines/ciphers.js::ciphersFromExports",
         "site/js/engines/ciphers.js::loadCiphers",
+        "site/js/engines/ciphers.js::readCiphersF64Output",
         "site/js/engines/ciphers.js::readCiphersOutput",
         "site/js/engines/ciphers.js::withCiphersString"
       ],
@@ -941,7 +954,6 @@
     "site/js/engines/circuits-view.js::__file_root__": {
       "filePath": "site/js/engines/circuits-view.js",
       "importedBy": [
-        "site/demos/circuit-puzzles/game.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
@@ -1803,6 +1815,7 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/glaciers.js::__file_root__",
         "site/js/engines/glaciers.js::glaciersFromExports",
         "site/js/engines/glaciers.js::loadGlaciers"
@@ -3155,6 +3168,53 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/engines/optics-lenses.js::LENS_BENCHES": {
+      "filePath": "site/js/engines/optics-lenses.js",
+      "importedBy": [
+        "site/js/engines/optics-lenses.js::createLensesBench",
+        "site/js/engines/optics-lenses.js::decodeLensesEval",
+        "site/js/engines/optics-lenses.test.js::__file_root__",
+        "site/js/engines/optics.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "LENS_BENCHES"
+    },
+    "site/js/engines/optics-lenses.js::createLensesBench": {
+      "filePath": "site/js/engines/optics-lenses.js",
+      "importedBy": [
+        "site/js/engines/optics-lenses.test.js::__file_root__",
+        "site/js/engines/optics.js::wrapBridge"
+      ],
+      "imports": [
+        "site/js/engines/optics-lenses.js::LENS_BENCHES",
+        "site/js/engines/optics-lenses.js::decodeLensesEval"
+      ],
+      "name": "createLensesBench"
+    },
+    "site/js/engines/optics-lenses.js::decodeLensesEval": {
+      "filePath": "site/js/engines/optics-lenses.js",
+      "importedBy": [
+        "site/js/engines/optics-lenses.js::createLensesBench",
+        "site/js/engines/optics-lenses.test.js::__file_root__",
+        "site/js/engines/optics.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/optics-lenses.js::LENS_BENCHES"
+      ],
+      "name": "decodeLensesEval"
+    },
+    "site/js/engines/optics-lenses.test.js::__file_root__": {
+      "filePath": "site/js/engines/optics-lenses.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/optics-lenses.js::LENS_BENCHES",
+        "site/js/engines/optics-lenses.js::createLensesBench",
+        "site/js/engines/optics-lenses.js::decodeLensesEval",
+        "site/js/engines/optics.js::__file_root__",
+        "site/js/engines/optics.js::opticsFromExports"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/engines/optics-scene.js::encodeBasinCode": {
       "filePath": "site/js/engines/optics-scene.js",
       "importedBy": [
@@ -3204,9 +3264,14 @@
     "site/js/engines/optics.js::__file_root__": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
+        "site/demos/lenses/controls.js::pressedBenches",
+        "site/demos/lenses/state.js::stateFromHash",
+        "site/js/engines/optics-lenses.test.js::__file_root__",
         "site/js/engines/optics.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/optics-lenses.js::LENS_BENCHES",
+        "site/js/engines/optics-lenses.js::decodeLensesEval",
         "site/js/engines/optics-scene.js::encodeBasinCode",
         "site/js/engines/optics-scene.js::renderCausticFrame",
         "site/js/engines/optics-scene.js::uploadCausticMeshes",
@@ -3248,7 +3313,8 @@
     "site/js/engines/optics.js::loadOptics": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
-        "site/demos/caustics/demo.js::__file_root__"
+        "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/lenses/demo.js::main"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -3260,6 +3326,7 @@
     "site/js/engines/optics.js::opticsFromExports": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
+        "site/js/engines/optics-lenses.test.js::__file_root__",
         "site/js/engines/optics.test.js::__file_root__"
       ],
       "imports": [
@@ -3276,6 +3343,7 @@
         "site/js/engines/optics.js::opticsFromExports"
       ],
       "imports": [
+        "site/js/engines/optics-lenses.js::createLensesBench",
         "site/js/engines/optics-scene.js::encodeBasinCode",
         "site/js/engines/optics-scene.js::renderCausticFrame",
         "site/js/engines/optics-scene.js::uploadCausticMeshes",
@@ -5422,7 +5490,6 @@
     "site/js/engines/wasm-url.js::preferSimd": {
       "filePath": "site/js/engines/wasm-url.js",
       "importedBy": [
-        "site/js/early-start.js::runEarlyStart",
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
         "site/js/engines/bridge.js::loadBridge",
@@ -5446,7 +5513,6 @@
     "site/js/engines/wasm-url.js::wasmUrlFor": {
       "filePath": "site/js/engines/wasm-url.js",
       "importedBy": [
-        "site/js/early-start.js::earlyStartPlan",
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
         "site/js/home/prefetch-frame.js::scheduleFrameHostPrefetch"
@@ -6532,7 +6598,10 @@
       "importedBy": [
         "site/demos/acoustics/demo.js",
         "site/demos/flagship-room/sound.js",
+        "site/demos/hands/sound.js",
         "site/demos/house/sound.js",
+        "site/demos/mechanisms/sound.js",
+        "site/demos/physics/sound.js",
         "site/demos/walk/sound.js",
         "site/js/engines/engines.test.js"
       ],
@@ -6773,6 +6842,7 @@
       "importedBy": [
         "site/demos/ciphers/ciphers.test.js",
         "site/demos/ciphers/demo.js",
+        "site/integration/ciphers-wasm.test.js",
         "site/js/engines/ciphers.test.js"
       ],
       "imports": [
@@ -7412,6 +7482,20 @@
         "site/js/engines/neurons.js"
       ]
     },
+    "site/js/engines/optics-lenses.js": {
+      "importedBy": [
+        "site/js/engines/optics-lenses.test.js",
+        "site/js/engines/optics.js"
+      ],
+      "imports": []
+    },
+    "site/js/engines/optics-lenses.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/optics-lenses.js",
+        "site/js/engines/optics.js"
+      ]
+    },
     "site/js/engines/optics-scene.js": {
       "importedBy": [
         "site/js/engines/optics.js"
@@ -7427,10 +7511,15 @@
     "site/js/engines/optics.js": {
       "importedBy": [
         "site/demos/caustics/demo.js",
+        "site/demos/lenses/controls.js",
+        "site/demos/lenses/demo.js",
+        "site/demos/lenses/state.js",
+        "site/js/engines/optics-lenses.test.js",
         "site/js/engines/optics.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
+        "site/js/engines/optics-lenses.js",
         "site/js/engines/optics-scene.js",
         "site/js/engines/optics.exports.js"
       ]
@@ -7952,7 +8041,6 @@
     },
     "site/js/engines/wasm-url.js": {
       "importedBy": [
-        "site/js/early-start.js",
         "site/js/engines/bridge.js",
         "site/js/home/prefetch-frame.js"
       ],

@@ -45,6 +45,7 @@ pub(crate) fn falloff(p: [f64; 3], centre: [f64; 3], radius: f64) -> f64 {
 /// Traces back from `p` for one step along `u`, with a midpoint (second
 /// order Runge–Kutta) step: look up the velocity half a step back, then
 /// take the whole step with it.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn backtrace(grid: &Grid, u: &[Vec<f64>; 3], p: [f64; 3], dt: f64) -> [f64; 3] {
     let v0 = grid.velocity_at(u, p);
     let mid = [
@@ -56,12 +57,39 @@ fn backtrace(grid: &Grid, u: &[Vec<f64>; 3], p: [f64; 3], dt: f64) -> [f64; 3] {
     [p[0] - dt * v1[0], p[1] - dt * v1[1], p[2] - dt * v1[2]]
 }
 
+/// Finishes a 2D RK2 midpoint backtrace from known initial velocity `v0`,
+/// skipping the first bilinear lookup when `v0` sits on grid nodes/faces.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+fn finish_backtrace_2d_x2(
+    grid: &Grid,
+    u: &[Vec<f64>; 3],
+    p: [F64x2; 3],
+    v0: [F64x2; 2],
+    dt: f64,
+) -> [F64x2; 3] {
+    let zero = F64x2::splat(0.0);
+    if (v0[0].eq(zero) & v0[1].eq(zero)).all() {
+        return p;
+    }
+    let half_dt = F64x2::splat(0.5 * dt);
+    let mid = [p[0] - half_dt * v0[0], p[1] - half_dt * v0[1]];
+    let v1 = grid.velocity_xy_x2(u, mid);
+    let dtv = F64x2::splat(dt);
+    [p[0] - dtv * v1[0], p[1] - dtv * v1[1], p[2]]
+}
+
 /// Two-lane SIMD [`backtrace`], bit-identical to calling [`backtrace`] on each
 /// lane independently.
-#[inline]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
 fn backtrace_x2(grid: &Grid, u: &[Vec<f64>; 3], p: [F64x2; 3], dt: f64) -> [F64x2; 3] {
-    let v0 = grid.velocity_at_x2(u, p);
+    if grid.dims()[2] == 1 {
+        let v0 = grid.velocity_xy_x2(u, [p[0], p[1]]);
+        return finish_backtrace_2d_x2(grid, u, p, v0, dt);
+    }
     let zero = F64x2::splat(0.0);
+    let v0 = grid.velocity_at_x2(u, p);
     if (v0[0].eq(zero) & v0[1].eq(zero) & v0[2].eq(zero)).all() {
         return p;
     }
@@ -77,7 +105,8 @@ fn backtrace_x2(grid: &Grid, u: &[Vec<f64>; 3], p: [F64x2; 3], dt: f64) -> [F64x
 }
 
 /// Advects a single cell `(ijk, c)` of `q`, leaving solid cells unchanged.
-#[inline]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
 fn advect_cell(
     grid: &Grid,
     u: &[Vec<f64>; 3],
@@ -96,7 +125,8 @@ fn advect_cell(
 }
 
 /// Advects a single cell `(ijk, c)` of two cell-centred fields simultaneously.
-#[inline]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
 fn advect_pair_cell(
     grid: &Grid,
     u: &[Vec<f64>; 3],
@@ -235,16 +265,28 @@ fn advect_pair_into_range(
     out0: &mut [f64],
     out1: &mut [f64],
 ) {
-    let [nx, ny, _nz] = grid.dims();
+    let [nx, ny, nz] = grid.dims();
     let h = grid.spacing();
     let solids = grid.solids();
     let base_cell = k_range.start * nx * ny;
+    let fast_2d = nz == 1 && !grid.periodic(0) && !grid.periodic(1);
+    let half = F64x2::splat(0.5);
+    let uniform_q1 = q[1]
+        .first()
+        .copied()
+        .filter(|&v| q[1].iter().all(|&x| x == v));
+    if let Some(v1) = uniform_q1 {
+        out1.fill(v1);
+    }
     for k in k_range {
         let pz = F64x2::splat((k as f64 + 0.5) * h);
         for j in 0..ny {
             let py = F64x2::splat((j as f64 + 0.5) * h);
             let row = nx * (j + ny * k);
             let local_row = row - base_cell;
+            let u0_row = j * (nx + 1);
+            let u1_row0 = j * nx;
+            let u1_row1 = (j + 1) * nx;
             let mut i = 0;
             while i + 2 <= nx {
                 let c = row + i;
@@ -258,10 +300,22 @@ fn advect_pair_into_range(
                     out1[lc + 1] = q[1][c + 1];
                 } else if !s0 && !s1 {
                     let px = F64x2::new((i as f64 + 0.5) * h, ((i + 1) as f64 + 0.5) * h);
-                    let from = backtrace_x2(grid, u, [px, py, pz], dt);
-                    let [v0, v1] = grid.sample_cell_pair_x2(q[0], q[1], from);
-                    v0.store(&mut out0[lc..lc + 2]);
-                    v1.store(&mut out1[lc..lc + 2]);
+                    let from = if fast_2d {
+                        let vx = half * F64x2::load(&u[0][u0_row + i..])
+                            + half * F64x2::load(&u[0][u0_row + i + 1..]);
+                        let vy = half * F64x2::load(&u[1][u1_row0 + i..])
+                            + half * F64x2::load(&u[1][u1_row1 + i..]);
+                        finish_backtrace_2d_x2(grid, u, [px, py, pz], [vx, vy], dt)
+                    } else {
+                        backtrace_x2(grid, u, [px, py, pz], dt)
+                    };
+                    if uniform_q1.is_some() {
+                        grid.sample_cell_x2(q[0], from).store(&mut out0[lc..lc + 2]);
+                    } else {
+                        let [v0, v1] = grid.sample_cell_pair_x2(q[0], q[1], from);
+                        v0.store(&mut out0[lc..lc + 2]);
+                        v1.store(&mut out1[lc..lc + 2]);
+                    }
                 } else {
                     for off in 0..2 {
                         let [v0, v1] =
@@ -364,11 +418,14 @@ fn advect_faces_into_range(
     out: &mut [f64],
 ) {
     let d = grid.face_dims(a);
+    let [nx, ny, nz] = grid.dims();
     let h = grid.spacing();
     let ox = if a == 0 { 0.0 } else { 0.5 };
     let oy = if a == 1 { 0.0 } else { 0.5 };
     let oz = if a == 2 { 0.0 } else { 0.5 };
     let base_face = k_range.start * d[0] * d[1];
+    let fast_2d = nz == 1 && !grid.periodic(0) && !grid.periodic(1);
+    let qtr = F64x2::splat(0.25);
     for k in k_range {
         let pz = F64x2::splat((k as f64 + oz) * h);
         for j in 0..d[1] {
@@ -379,7 +436,27 @@ fn advect_faces_into_range(
             while i + 2 <= d[0] {
                 let lf = local_row + i;
                 let px = F64x2::new((i as f64 + ox) * h, ((i + 1) as f64 + ox) * h);
-                let from = backtrace_x2(grid, u, [px, py, pz], dt);
+                let from = if fast_2d && a == 0 && i >= 1 && i + 1 < nx {
+                    let vx = F64x2::load(&u[0][row + i..]);
+                    let r0 = j * nx + i;
+                    let r1 = (j + 1) * nx + i;
+                    let vy = qtr * F64x2::load(&u[1][r0 - 1..])
+                        + qtr * F64x2::load(&u[1][r0..])
+                        + qtr * F64x2::load(&u[1][r1 - 1..])
+                        + qtr * F64x2::load(&u[1][r1..]);
+                    finish_backtrace_2d_x2(grid, u, [px, py, pz], [vx, vy], dt)
+                } else if fast_2d && a == 1 && j >= 1 && j < ny {
+                    let vy = F64x2::load(&u[1][row + i..]);
+                    let r0 = (j - 1) * (nx + 1) + i;
+                    let r1 = j * (nx + 1) + i;
+                    let vx = qtr * F64x2::load(&u[0][r0..])
+                        + qtr * F64x2::load(&u[0][r0 + 1..])
+                        + qtr * F64x2::load(&u[0][r1..])
+                        + qtr * F64x2::load(&u[0][r1 + 1..]);
+                    finish_backtrace_2d_x2(grid, u, [px, py, pz], [vx, vy], dt)
+                } else {
+                    backtrace_x2(grid, u, [px, py, pz], dt)
+                };
                 grid.sample_face_x2(a, &u[a], from)
                     .store(&mut out[lf..lf + 2]);
                 i += 2;

@@ -203,6 +203,13 @@ pub fn photo_preset_scene(preset: u32, distance: f64, lights: u32) -> Scene {
     )
 }
 
+fn temper_default_scene() -> Scene {
+    metal_temper_scene(DEFAULT_METAL_INDEX, DEFAULT_FILM_THICKNESS_NM)
+}
+fn spectroscope_sf11_scene() -> Scene {
+    spectroscope_scene("sf11")
+}
+
 /// Like [`photo_preset_scene`], passing the interactive glass sliders
 /// `(ior, roughness, tint)` for [`PRESET_GLASS`].
 pub fn photo_preset_scene_with_glass(
@@ -213,38 +220,53 @@ pub fn photo_preset_scene_with_glass(
     roughness: f64,
     tint: f64,
 ) -> Scene {
-    match preset {
-        PRESET_MIS => mis_scene(),
-        PRESET_SKY => sky_scene(),
-        PRESET_GLASS => glass_of_water_scene(ior, roughness, tint),
-        PRESET_BOTTLE => bottle_scene(),
-        PRESET_FROSTED => frosted_window_scene(),
-        PRESET_PRISM => prism_scene(),
-        PRESET_UNDERWATER => underwater_scene(),
-        PRESET_CLEARCOAT => clearcoat_scene(),
-        PRESET_SHEEN => sheen_scene(),
-        PRESET_ANISO => aniso_scene(),
-        PRESET_MULTISCATTER => multiscatter_scene(),
-        PRESET_METALS => metals_scene(),
-        PRESET_TEMPER => metal_temper_scene(DEFAULT_METAL_INDEX, DEFAULT_FILM_THICKNESS_NM),
-        PRESET_THINFILM => thin_film_scene(),
-        PRESET_TARNISH => brass_tarnish_scene(),
-        PRESET_MARBLE => marble_bust_scene(),
-        PRESET_CANDLE => candle_scene(),
-        PRESET_BACKLIT => backlit_skin_scene(),
-        PRESET_MILK => milk_vs_water_scene(),
-        PRESET_SKY_BRASS => sky_brass_scene(),
-        PRESET_AREA_LIGHTS => area_lights_scene(),
-        PRESET_WET_STREET => wet_street_scene(),
-        PRESET_STREET_BEFORE => street_rain_scene(StreetRainPhase::Before),
-        PRESET_STREET_DURING => street_rain_scene(StreetRainPhase::During),
-        PRESET_STREET_AFTER => street_rain_scene(StreetRainPhase::AfterOneHour),
-        PRESET_NIGHT_PUDDLE => night_puddle_scene(),
-        PRESET_FIRST_SNOW => first_snow_scene(),
-        PRESET_RAIN_WINDOW => rain_window_scene(),
-        PRESET_SPECTROSCOPE => spectroscope_scene("sf11"),
-        _ => materials_scene(distance, lights),
+    if preset == PRESET_GLASS {
+        return glass_of_water_scene(ior, roughness, tint);
     }
+    if (PRESET_STREET_BEFORE..=PRESET_STREET_AFTER).contains(&preset) {
+        let phase = match preset {
+            PRESET_STREET_BEFORE => StreetRainPhase::Before,
+            PRESET_STREET_DURING => StreetRainPhase::During,
+            _ => StreetRainPhase::AfterOneHour,
+        };
+        return street_rain_scene(phase);
+    }
+    const TABLE: [Option<fn() -> Scene>; 30] = [
+        None,
+        Some(mis_scene),
+        Some(sky_scene),
+        None,
+        Some(bottle_scene),
+        Some(frosted_window_scene),
+        Some(prism_scene),
+        Some(underwater_scene),
+        Some(clearcoat_scene),
+        Some(sheen_scene),
+        Some(aniso_scene),
+        Some(multiscatter_scene),
+        Some(metals_scene),
+        Some(temper_default_scene),
+        Some(thin_film_scene),
+        Some(brass_tarnish_scene),
+        Some(marble_bust_scene),
+        Some(candle_scene),
+        Some(backlit_skin_scene),
+        Some(milk_vs_water_scene),
+        Some(sky_brass_scene),
+        Some(area_lights_scene),
+        Some(wet_street_scene),
+        None,
+        None,
+        None,
+        Some(night_puddle_scene),
+        Some(first_snow_scene),
+        Some(rain_window_scene),
+        Some(spectroscope_sf11_scene),
+    ];
+    if let Some(Some(build)) = TABLE.get(preset as usize) {
+        return build();
+    }
+    materials_scene(distance, lights)
 }
 
 /// Shared studio room shell: plaster floor and back wall.
@@ -266,13 +288,10 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
 pub fn clearcoat_scene() -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
     let raw_oak = cat_raw("oak", 0.65);
-    add_sphere_pair(
-        &mut s,
-        0.32,
-        0.58,
-        raw_oak,
-        raw_oak.with_clearcoat(1.0, 0.11),
-    );
+    let mut coated_oak = raw_oak;
+    coated_oak.clearcoat = 1.0;
+    coated_oak.clearcoat_roughness = 0.11;
+    add_sphere_pair(&mut s, 0.32, 0.58, raw_oak, coated_oak);
     let bulb = add_sphere(&mut s, 0.035, 12, 16);
     crate::metal_scenes::add_point_lamps(&mut s, bulb, &[([0.0, 1.25, 0.65], 1100.0, TUNGSTEN)]);
     s
@@ -287,10 +306,14 @@ pub fn sheen_scene() -> Scene {
     let backdrop = cat_raw("slate", 0.92);
     let cushion = add_sphere(&mut s, 0.38, 32, 48);
     let bulb = add_sphere(&mut s, 0.03, 12, 16);
-    let velvet = cat_raw("velvet", 0.90).with_sheen([0.92, 0.34, 0.40], 0.35);
-    let satin = cat_raw("satin", 0.42)
-        .with_sheen([0.65, 0.78, 1.0], 0.30)
-        .with_anisotropy(0.60, 0.0);
+    let mut velvet = cat_raw("velvet", 0.90);
+    velvet.sheen_color = [0.92, 0.34, 0.40];
+    velvet.sheen_roughness = 0.35;
+    let mut satin = cat_raw("satin", 0.42);
+    satin.sheen_color = [0.65, 0.78, 1.0];
+    satin.sheen_roughness = 0.30;
+    satin.anisotropy = 0.60;
+    satin.anisotropy_rotation = 0.0;
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
         ([0.0, 1.5, -1.0], [8.0, 3.0, 0.04], 0, 0),
@@ -354,12 +377,12 @@ pub fn aniso_scene() -> Scene {
     ));
     let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
-    let brushed_h = cat_raw("brushed-steel", 0.36)
-        .with_anisotropy(0.85, 0.0)
-        .with_multiscatter(true);
-    let brushed_v = cat_raw("brushed-steel", 0.36)
-        .with_anisotropy(0.85, core::f32::consts::FRAC_PI_2)
-        .with_multiscatter(true);
+    let mut brushed_h = cat_raw("brushed-steel", 0.36);
+    brushed_h.anisotropy = 0.85;
+    brushed_h.anisotropy_rotation = 0.0;
+    brushed_h.multiscatter = true;
+    let mut brushed_v = brushed_h;
+    brushed_v.anisotropy_rotation = core::f32::consts::FRAC_PI_2;
     let grip = cat_raw("rubber", 0.55);
 
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
@@ -394,8 +417,11 @@ pub fn aniso_scene() -> Scene {
 pub fn multiscatter_scene() -> Scene {
     let mut s = studio_room(4.6, 10.0);
     s.enable_energy_lut();
-    let single = cat_raw("gold", 0.95).with_multiscatter(false);
-    add_sphere_pair(&mut s, 0.34, 0.56, single, single.with_multiscatter(true));
+    let mut single = cat_raw("gold", 0.95);
+    single.multiscatter = false;
+    let mut multi = single;
+    multi.multiscatter = true;
+    add_sphere_pair(&mut s, 0.34, 0.56, single, multi);
     let bulb = add_sphere(&mut s, 0.035, 12, 16);
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
         ([0.0, 1.35, 0.85], 2200.0, [1.0, 0.96, 0.90]),
@@ -536,5 +562,8 @@ mod tests {
             photo_preset_scene(PRESET_MULTISCATTER, 1.0, 1).nodes.len(),
             ms.nodes.len()
         );
+
+        let temper = temper_default_scene();
+        assert!(!temper.nodes.is_empty());
     }
 }

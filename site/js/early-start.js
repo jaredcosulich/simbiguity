@@ -2,8 +2,14 @@
 // `.wasm` compilation, executor modulepreloads, and WebGL2 shader fetches the
 // moment the HTML arrives, before the demo's full JS module graph finishes.
 
-import { preferSimd, wasmUrlFor } from "./engines/wasm-url.js";
-
+// Keep this module strictly dependency-free so it executes on the first keep-alive
+// RTT without waiting on a second module fetch.
+const SIMD_PROBE = new Uint8Array([
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b,
+  0x03, 0x02, 0x01, 0x00, 0x0a, 0x16, 0x01, 0x14, 0x00, 0xfd, 0x0c,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0b,
+]);
+let cachedSimd;
 const earlyModules = new Map();
 const earlyTexts = new Map();
 
@@ -66,7 +72,10 @@ export function earlyStartPlan(manifest, env = {}) {
   for (const rawUrl of Array.isArray(manifest.wasm) ? manifest.wasm : []) {
     if (typeof rawUrl !== "string" || rawUrl.length === 0 || seenWasm.has(rawUrl)) continue;
     seenWasm.add(rawUrl);
-    const preferred = String(wasmUrlFor(rawUrl, useSimd));
+    const m = useSimd ? rawUrl.match(/^([^?#]*?)(\.wasm)([?#].*)?$/) : null;
+    const preferred = m && !m[1].endsWith(".simd")
+      ? `${m[1]}.simd.wasm${m[3] ?? ""}`
+      : rawUrl;
     wasm.push({
       key: rawUrl,
       url: preferred,
@@ -126,21 +135,15 @@ async function compileSingleUrl(url, { fetchImpl, compileStreaming, compileBytes
   return await compileBytes(bytes);
 }
 
-/**
- * Starts streaming compilation for one planned WASM entry, falling back to its
- * scalar sibling URL if the SIMD build is absent or fails.
- */
+/** Starts streaming compilation for one planned WASM entry, falling back to scalar on error. */
 export async function compileEarlyWasm(entry, deps = {}) {
   const fetchImpl = deps.fetch ?? globalThis.fetch;
-  const compileStreaming =
-    deps.compileStreaming !== undefined
-      ? deps.compileStreaming
-      : typeof WebAssembly === "object" && typeof WebAssembly.compileStreaming === "function"
-        ? (p) => WebAssembly.compileStreaming(p)
-        : null;
-  const compileBytes =
-    deps.compileBytes ?? ((bytes) => WebAssembly.compile(bytes));
-
+  const compileStreaming = deps.compileStreaming !== undefined
+    ? deps.compileStreaming
+    : typeof WebAssembly === "object" && typeof WebAssembly.compileStreaming === "function"
+      ? (p) => WebAssembly.compileStreaming(p)
+      : null;
+  const compileBytes = deps.compileBytes ?? ((bytes) => WebAssembly.compile(bytes));
   try {
     return await compileSingleUrl(entry.url, { fetchImpl, compileStreaming, compileBytes });
   } catch (err) {
@@ -151,13 +154,7 @@ export async function compileEarlyWasm(entry, deps = {}) {
   }
 }
 
-/**
- * Takes and removes the pre-started `WebAssembly.Module` promise for `url`,
- * returning `null` if nothing was started early for that URL.
- * @param {string | URL} url
- * @param {string} [base]
- * @returns {Promise<WebAssembly.Module> | null}
- */
+/** Takes and removes the pre-started `WebAssembly.Module` promise for `url`, or `null`. */
 export function takeEarlyModule(url, base) {
   const key = normalizeUrl(url, base);
   const promise = earlyModules.get(key) ?? null;
@@ -165,13 +162,7 @@ export function takeEarlyModule(url, base) {
   return promise;
 }
 
-/**
- * Takes and removes the pre-started text fetch promise for `url`,
- * returning `null` if nothing was started early for that URL.
- * @param {string | URL} url
- * @param {string} [base]
- * @returns {Promise<string> | null}
- */
+/** Takes and removes the pre-started text fetch promise for `url`, or `null`. */
 export function takeEarlyText(url, base) {
   const key = normalizeUrl(url, base);
   const promise = earlyTexts.get(key) ?? null;
@@ -225,16 +216,25 @@ function applyExecutorPlan(plan, { doc, fetchImpl, shaderBase, base }) {
   }
 }
 
-/**
- * Executes a planned early start against a browser-like environment: starts
- * streaming WASM compiles immediately, probes hardware WebGPU availability when
- * `manifest.executor === "auto"` (so SwiftShader/WebGL2 browsers never download
- * unused WebGPU modules and still prefetch GLSL shaders), injects executor
- * `<link rel="modulepreload">` tags, and records `simbiguity:early-start`.
- */
+/** Executes a planned early start: streaming WASM compiles, WebGPU probe, preloads, and mark. */
 export function runEarlyStart(manifest, opts = {}) {
   const search = opts.search ?? globalThis.location?.search ?? "";
-  const simd = opts.simd !== undefined ? opts.simd : preferSimd();
+  let simd = opts.simd;
+  if (simd === undefined) {
+    const flag = typeof search === "string" && search.length > 1
+      ? new URLSearchParams(search.startsWith("?") ? search : `?${search}`).get("simd")
+      : null;
+    if (flag === "0") {
+      simd = false;
+    } else {
+      if (cachedSimd === undefined) {
+        cachedSimd = typeof WebAssembly === "object"
+          && typeof WebAssembly.validate === "function"
+          && WebAssembly.validate(SIMD_PROBE);
+      }
+      simd = cachedSimd;
+    }
+  }
   const navGpu = globalThis.navigator?.gpu;
   const gpu = opts.gpu !== undefined ? opts.gpu : Boolean(navGpu);
   const base = opts.base ?? globalThis.location?.href ?? import.meta.url;

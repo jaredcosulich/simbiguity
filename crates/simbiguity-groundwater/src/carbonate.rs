@@ -14,11 +14,9 @@
 //!   via 1D Newton iteration on $\ln[\text{H}^+]$, with optional Davies
 //!   activity coefficients.
 
-use simbiguity_math::float;
+use simbiguity_math::float::{self, log10, pow10};
 
 use crate::error::{check_finite, check_positive, GroundwaterError};
-
-const LN_10: f64 = core::f64::consts::LN_10;
 
 /// Temperature-dependent equilibrium constants for the carbonate system at a
 /// given temperature (mol/L units; $K_H$ in $\text{mol L}^{-1}\text{atm}^{-1}$).
@@ -52,7 +50,7 @@ impl CarbonateConstants {
             });
         }
         let t = temp_c + 273.15;
-        let log10_t = float::ln(t) / LN_10;
+        let log10_t = log10(t);
         let inv_t = 1.0 / t;
         let inv_t2 = inv_t * inv_t;
 
@@ -205,7 +203,7 @@ pub fn calcite_solubility_open_system(
         }
     }
 
-    let ph = -float::ln((gamma_1 * h).max(1e-30)) / LN_10;
+    let ph = -log10((gamma_1 * h).max(1e-30));
     Ok(CarbonateSpeciation {
         ca_mol_l: ca,
         ca_mmol_l: ca * 1000.0,
@@ -234,9 +232,4 @@ fn davies_gammas(i: f64, a_dh: f64) -> (f64, f64) {
     let g1 = pow10(-a_dh * factor);
     let g2 = pow10(-4.0 * a_dh * factor);
     (g1, g2)
-}
-
-#[inline]
-fn pow10(x: f64) -> f64 {
-    float::exp(x * LN_10)
 }

@@ -1,6 +1,7 @@
 //! What the Hands page's panel shows ([`Readouts`]), measured from the
 //! physics, in the order of the browser ABI's slots ([`Readouts::slot`]).
 
+use simbiguity_math::float::asin;
 use simbiguity_math::Vec3;
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::Hand;
@@ -37,12 +38,17 @@ pub struct Readouts {
     pub pin_depth_mm: f64,
     /// 1 in precision mode.
     pub precision: f64,
+    /// Puzzle box tilt along its long side, degrees (0 = level; positive raises +X).
+    pub box_tilt_deg: f64,
+    /// Marble speed relative to the puzzle box floor, cm/s.
+    pub marble_speed_cm_s: f64,
 }
 
 impl Readouts {
     /// The value in browser ABI slot `i`: 0 time, 1 body held, 2 strain,
     /// 3 sag, 4 book, 5 marble, 6 wardrobe lift, 7 wardrobe dragged,
-    /// 8 door, 9 drawer, 10 pin depth, 11 precision. `None` past the end.
+    /// 8 door, 9 drawer, 10 pin depth, 11 precision, 12 box tilt,
+    /// 13 marble speed. `None` past the end.
     pub fn slot(&self, i: u32) -> Option<f64> {
         let slots = [
             self.time,
@@ -57,6 +63,8 @@ impl Readouts {
             self.drawer_cm,
             self.pin_depth_mm,
             self.precision,
+            self.box_tilt_deg,
+            self.marble_speed_cm_s,
         ];
         slots.get(i as usize).copied()
     }
@@ -83,8 +91,28 @@ impl Hands {
             drawer_cm: j[DRAWER_JOINT].coordinate(b) * 100.0,
             pin_depth_mm: pin_depth_mm(&b[PIN]),
             precision: if hand.precision.is_some() { 1.0 } else { 0.0 },
+            box_tilt_deg: box_tilt_deg(&b[BOX_FLOOR]),
+            marble_speed_cm_s: marble_speed_cm_s(&b[BOX_FLOOR], &b[MARBLE]),
         }
     }
+}
+
+/// The puzzle box's tilt along its long (local +X) side, in degrees
+/// (0 when level; positive raises the +X end, matching `Preset::BoxTilted`).
+pub(super) fn box_tilt_deg(box_floor: &RigidBody) -> f64 {
+    let long_axis = box_floor.orientation.rotate(Vec3::X);
+    asin(long_axis.y.clamp(-1.0, 1.0)).to_degrees()
+}
+
+/// The marble's speed relative to the puzzle box floor at the marble's
+/// position, in cm/s. Measuring relative to the box keeps lifting a level
+/// box from reading as rolling.
+pub(super) fn marble_speed_cm_s(box_floor: &RigidBody, marble: &RigidBody) -> f64 {
+    let box_vel_at_marble = box_floor.linear_velocity
+        + box_floor
+            .angular_velocity
+            .cross(marble.position - box_floor.position);
+    (marble.linear_velocity - box_vel_at_marble).length() * 100.0
 }
 
 /// The body `hand` holds (−1 for none) and how far, in millimetres, the
@@ -129,6 +157,8 @@ mod tests {
             drawer_cm: 9.0,
             pin_depth_mm: 10.0,
             precision: 11.0,
+            box_tilt_deg: 12.0,
+            marble_speed_cm_s: 13.0,
         }
     }
 
@@ -138,10 +168,10 @@ mod tests {
     #[test]
     fn slot_order_matches_the_browser_abi() {
         let r = readouts();
-        for i in 0..12 {
+        for i in 0..14 {
             assert_eq!(r.slot(i), Some(f64::from(i)));
         }
-        assert_eq!(r.slot(12), None);
+        assert_eq!(r.slot(14), None);
         assert_eq!(r.slot(u32::MAX), None);
     }
 
@@ -200,5 +230,92 @@ mod tests {
         assert!((pin_depth_mm(&pin_at(inside)) - 33.0).abs() < 1e-9);
         let short = at_mouth + Vec3::new(0.0, 0.0, 0.01);
         assert!((pin_depth_mm(&pin_at(short)) + 10.0).abs() < 1e-9);
+    }
+
+    /// A level puzzle box reads 0°; tilting it around Z reads the signed
+    /// tilt angle in degrees (positive raises +X, negative raises −X).
+    #[test]
+    fn box_tilt_deg_reads_level_and_tilted_angles() {
+        let mut floor = box_at(Vec3::ZERO);
+        assert!(box_tilt_deg(&floor).abs() < 1e-9);
+        floor.orientation = Quat::from_axis_angle(Vec3::Z, 15f64.to_radians());
+        assert!((box_tilt_deg(&floor) - 15.0).abs() < 1e-9);
+        floor.orientation = Quat::from_axis_angle(Vec3::Z, -20f64.to_radians());
+        assert!((box_tilt_deg(&floor) + 20.0).abs() < 1e-9);
+    }
+
+    /// The `box-tilted` preset tilts the puzzle box about 15° and exposes
+    /// that angle in ABI slot 12.
+    #[test]
+    fn box_tilted_preset_reads_its_tilt() {
+        let mut h = Hands::new().expect("room");
+        h.preset(crate::hands::Preset::BoxTilted)
+            .expect("played out");
+        let r = h.readouts();
+        assert!(
+            (r.box_tilt_deg - 15.0).abs() <= 1.0,
+            "expected box_tilt_deg ~15 ± 1°, got {}°",
+            r.box_tilt_deg
+        );
+        assert_eq!(r.slot(12), Some(r.box_tilt_deg));
+    }
+
+    /// At rest in a level box after settling, the marble's speed is near
+    /// zero (within 0.1 cm/s) and the box reads 0° tilt.
+    #[test]
+    fn marble_at_rest_reads_no_speed() {
+        let mut h = Hands::new().expect("room");
+        h.run_for(0.5).expect("settled");
+        let r = h.readouts();
+        assert!(
+            r.box_tilt_deg.abs() < 0.1,
+            "expected level box, got {}°",
+            r.box_tilt_deg
+        );
+        assert!(
+            (r.marble_speed_cm_s - 0.0).abs() <= 0.1,
+            "expected marble speed 0 ± 0.1 cm/s at rest, got {} cm/s",
+            r.marble_speed_cm_s
+        );
+        assert_eq!(r.slot(13), Some(r.marble_speed_cm_s));
+    }
+
+    /// Lifting the box and marble together reads zero relative speed;
+    /// rolling relative to the floor reports the relative speed in cm/s.
+    #[test]
+    fn marble_speed_is_relative_to_the_box_floor() {
+        let mut floor = box_at(Vec3::ZERO);
+        let mut marble = box_at(Vec3::new(0.02, 0.02, 0.0));
+        floor.linear_velocity = Vec3::new(0.0, 0.5, 0.0);
+        marble.linear_velocity = Vec3::new(0.0, 0.5, 0.0);
+        assert!(marble_speed_cm_s(&floor, &marble) < 1e-9);
+
+        marble.linear_velocity = Vec3::new(-0.08, 0.5, 0.0);
+        assert!((marble_speed_cm_s(&floor, &marble) - 8.0).abs() < 1e-9);
+    }
+
+    /// Shortly after the puzzle box is tilted, the marble accelerates past
+    /// the 1 cm/s roll trigger threshold.
+    #[test]
+    fn tilted_box_accelerates_marble_above_roll_threshold() {
+        let mut h = Hands::new().expect("room");
+        let grip = h.world.bodies[BOX_FLOOR].position;
+        h.take(BOX_FLOOR, grip).expect("grabbed box");
+        let up = grip + Vec3::new(0.0, 0.15, 0.0);
+        let tilt = Quat::from_axis_angle(Vec3::Z, 15f64.to_radians());
+        let eye = h.camera.eye();
+        h.world.apply(simbiguity_physics::PhysicsInput::MoveHand {
+            hand: 0,
+            eye,
+            wanted: up,
+            turn: tilt,
+        });
+        h.run_for(0.25).expect("stepped");
+        let r = h.readouts();
+        assert!(
+            r.marble_speed_cm_s > 1.0,
+            "expected marble speed > 1 cm/s while rolling, got {} cm/s",
+            r.marble_speed_cm_s
+        );
     }
 }

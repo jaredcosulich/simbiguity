@@ -35,9 +35,15 @@ import {
   summarizeGalleryCounts,
 } from "../../scripts/browser-bench/pr-gallery.js";
 import {
+  collectDemoIssues,
+  isDemoFailing,
+  isDemoSkipped,
+} from "../../scripts/browser-bench/pr-gallery-issues.js";
+import {
   buildGalleryFilterScript,
   escapeMarkdownCell,
   fmtBeforeAfterMs,
+  fmtBeforeAfterRatio,
   fmtDiffPct,
   fmtMs,
   renderDemoCardHtml,
@@ -293,6 +299,146 @@ describe("compareHealth", () => {
     const after = { demos: [makeHealthyDemo("flagship-room"), makeHealthyDemo("pendulum")] };
     const counts = summarizeGalleryCounts(compareHealth(before, after));
     assert.equal(counts.newFailures, 0);
+    assert.equal(counts.stutter, 0);
+  });
+
+  // Verifies compareHealth flags stutter rows when hitch ratio doubles and long frames rise, labels non-hardware runs diagnostic, suppresses software timing, and reports zero stutter for unchanged baselines.
+  it("compareHealth classifies stutter rows diagnostic tags and unchanged baselines", () => {
+    const before = {
+      demos: [
+        makeHealthyDemo("steady", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 17.0,
+          interactionP99Ms: 18.0,
+          hitchRatio: 1.13,
+          longFrameCount: 0,
+        }),
+        makeHealthyDemo("hitch-new", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 18.0,
+          interactionP99Ms: 24.0,
+          hitchRatio: 1.5,
+          longFrameCount: 1,
+        }),
+        makeHealthyDemo("no-extra-long", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 18.0,
+          interactionP99Ms: 24.0,
+          hitchRatio: 1.5,
+          longFrameCount: 2,
+        }),
+        makeHealthyDemo("slower-wins", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 16.7,
+          interactionP99Ms: 20.0,
+          hitchRatio: 1.25,
+          longFrameCount: 0,
+        }),
+      ],
+    };
+    const after = {
+      demos: [
+        makeHealthyDemo("steady", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 17.0,
+          interactionP99Ms: 18.0,
+          hitchRatio: 1.13,
+          longFrameCount: 0,
+        }),
+        makeHealthyDemo("hitch-new", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 20.0,
+          interactionP99Ms: 48.0,
+          hitchRatio: 3.0,
+          longFrameCount: 3,
+        }),
+        makeHealthyDemo("no-extra-long", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 19.0,
+          interactionP99Ms: 48.0,
+          hitchRatio: 3.0,
+          longFrameCount: 2,
+        }),
+        makeHealthyDemo("slower-wins", {
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 34.0,
+          interactionP99Ms: 48.0,
+          hitchRatio: 3.0,
+          longFrameCount: 4,
+        }),
+      ],
+    };
+
+    const hwRows = compareHealth(before, after, { gpuMode: "hardware" });
+    const bySlug = new Map(hwRows.map((r) => [r.slug, r]));
+    assert.equal(bySlug.get("steady").status, "unchanged");
+    assert.equal(bySlug.get("hitch-new").status, "stutter");
+    assert.equal(bySlug.get("hitch-new").hitchRatioFactor, 2);
+    assert.equal(bySlug.get("hitch-new").longFrameDelta, 2);
+    assert.equal(bySlug.get("hitch-new").diagnosticStutter, false);
+    assert.equal(bySlug.get("no-extra-long").status, "unchanged");
+    assert.equal(bySlug.get("slower-wins").status, "slower");
+
+    const counts = summarizeGalleryCounts(hwRows);
+    assert.equal(counts.stutter, 1);
+    assert.equal(counts.slower, 1);
+    assert.equal(counts.unchanged, 2);
+
+    const webglRows = compareHealth(before, after, { gpuMode: "webgl-only" });
+    const webglHitch = webglRows.find((r) => r.slug === "hitch-new");
+    assert.equal(webglHitch.status, "stutter");
+    assert.equal(webglHitch.diagnosticStutter, true);
+
+    const swRows = compareHealth(before, after, { gpuMode: "software" });
+    assert.equal(swRows.find((r) => r.slug === "hitch-new").status, "unchanged");
+    assert.equal(swRows.find((r) => r.slug === "hitch-new").diagnosticStutter, true);
+
+    // Unchanged commit compared with itself yields 0 stutter rows.
+    const sameRows = compareHealth(before, before, { gpuMode: "hardware" });
+    assert.equal(summarizeGalleryCounts(sameRows).stutter, 0);
+  });
+
+  // Verifies isDemoSkipped, isDemoFailing, and collectDemoIssues directly across skipped, healthy, picture-failure, and broken-readout entries.
+  it("classifies skipped failing and issue lists directly via pr-gallery-issues helpers", () => {
+    assert.equal(isDemoSkipped(null), false);
+    assert.equal(isDemoSkipped({ skipped: true }), true);
+    assert.equal(isDemoSkipped({ status: "skipped" }), true);
+    assert.equal(isDemoSkipped(makeHealthyDemo("waves")), false);
+
+    assert.equal(isDemoFailing(null), false);
+    assert.equal(isDemoFailing({ skipped: true, status: "fail" }), false);
+    assert.equal(isDemoFailing(makeHealthyDemo("waves")), false);
+    assert.equal(isDemoFailing(makeHealthyDemo("waves", { ready: false })), true);
+    assert.equal(isDemoFailing(makeHealthyDemo("waves", { error: "boom" })), true);
+    assert.equal(
+      isDemoFailing(makeHealthyDemo("waves", { brokenReadouts: [{ token: "NaN" }] })),
+      true,
+    );
+
+    assert.deepEqual(collectDemoIssues(null), []);
+    assert.deepEqual(
+      collectDemoIssues({ skipped: true, skipReason: "skipped: no webgpu" }),
+      ["skipped: no webgpu"],
+    );
+    const issues = collectDemoIssues({
+      ready: false,
+      error: "crash",
+      picture: {
+        blankFrameCount: 1,
+        blackFrameCount: 2,
+        frozenFrameCount: 1,
+        uncapturedErrorCount: 1,
+        ok: false,
+      },
+      brokenReadouts: [{ selector: "#fps", snippet: "NaN ms" }],
+    });
+    assert.ok(issues.some((i) => i.includes("ready")));
+    assert.ok(issues.includes("crash"));
+    assert.ok(issues.some((i) => i.includes("1 blank frame")));
+    assert.ok(issues.some((i) => i.includes("2 black frame")));
+    assert.ok(issues.some((i) => i.includes("1 frozen frame")));
+    assert.ok(issues.some((i) => i.includes("uncapturederror")));
+    assert.ok(issues.some((i) => i.includes("broken readout (#fps: NaN ms)")));
   });
 });
 
@@ -366,8 +512,18 @@ describe("renderGalleryHtml and renderSummaryMarkdown", () => {
     assert.equal(fmtMs(null), "—");
     assert.equal(fmtBeforeAfterMs(10, 20, { ratio: 2 }), "10.0 ms → 20.0 ms (2.00×)");
     assert.equal(fmtBeforeAfterMs(10, 20, { diagnostic: true }), "10.0 ms → 20.0 ms (diagnostic)");
+    assert.equal(fmtBeforeAfterRatio(null, null), "—");
+    assert.equal(fmtBeforeAfterRatio(null, 2.5), "2.50×");
+    assert.equal(fmtBeforeAfterRatio(1.5, null), "1.50× → —");
+    assert.equal(fmtBeforeAfterRatio(1.5, 3.0, { factor: 2 }), "1.50× → 3.00× (2.00×)");
+    assert.equal(
+      fmtBeforeAfterRatio(1.5, 3.0, { factor: 2, diagnostic: true }),
+      "1.50× → 3.00× (2.00×) (diagnostic)",
+    );
     assert.equal(fmtDiffPct(0.125), "12.5%");
     assert.equal(statusPillLabel("new-failure"), "New failure");
+    assert.equal(statusPillLabel("stutter"), "Stutter");
+    assert.equal(statusPillLabel("stutter", { diagnosticStutter: true }), "Stutter (diagnostic)");
     assert.equal(statusPillLabel("unchanged"), "Unchanged");
     assert.match(resolveGpuHeader({ gpuMode: "software" }), /software \/ not comparable/);
     assert.match(resolveGpuHeader({ gpuMode: "webgl-only" }), /webgl-only/);
@@ -400,6 +556,20 @@ describe("renderGalleryHtml and renderSummaryMarkdown", () => {
     assert.ok(md.includes("after only — no baseline"));
     assert.ok(md.includes("software / not comparable"));
     assert.ok(md.includes("https://example.invalid/runs/1#artifacts"));
+
+    const stutterRows = compareHealth(
+      { demos: [makeHealthyDemo("granular", { interactionP50Ms: 16, interactionP99Ms: 24, longFrameCount: 0 })] },
+      { demos: [makeHealthyDemo("granular", { interactionP50Ms: 16, interactionP99Ms: 64, longFrameCount: 3 })] },
+      { gpuMode: "webgl-only" },
+    );
+    const stutterHtml = renderGalleryHtml(stutterRows, { hasBaseline: true, gpuMode: "webgl-only" });
+    assert.ok(stutterHtml.includes("Stutter (diagnostic)"));
+    assert.ok(stutterHtml.includes('data-filter="stutter"'));
+    assert.ok(stutterHtml.includes("1.50× → 4.00× (2.67×) (diagnostic)"));
+    const stutterMd = renderSummaryMarkdown(stutterRows, { hasBaseline: true, gpuMode: "webgl-only" });
+    assert.ok(stutterMd.includes("**Stutter:** 1"));
+    assert.ok(stutterMd.includes("| Demo | Status | Load | Interaction p95 | Hitch ratio | Diff | Issues |"));
+    assert.ok(stutterMd.includes("Stutter (diagnostic)"));
   });
 });
 

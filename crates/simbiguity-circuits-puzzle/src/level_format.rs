@@ -16,6 +16,8 @@
 //! Lines starting with `#` are comments. Keeping levels as text means a
 //! learner can read, edit and write their own.
 
+use crate::cell_spec::{parse_cell_keys, parse_part_values};
+pub use crate::cell_spec::{parse_chemistry, CellSpec};
 use crate::PartKind;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -54,6 +56,8 @@ pub struct LevelFixedPart {
     /// A second value where a part needs one: a bulb's rated power in watts
     /// (0 means the default of 3 W).
     pub v2: f64,
+    /// Optional battery cell chemistry and state of charge (when `chem` was given).
+    pub cell: Option<CellSpec>,
 }
 
 /// A wire as a path of grid points; each neighbouring pair of points is one wire segment.
@@ -76,6 +80,8 @@ pub struct LevelSolutionPart {
     pub rot: i32,
     /// The part's value, with the same meaning as [`LevelFixedPart::v1`].
     pub v1: f64,
+    /// Optional battery cell chemistry and state of charge (when `chem` was given).
+    pub cell: Option<CellSpec>,
 }
 
 /// One puzzle level, as read from its text file.
@@ -93,12 +99,25 @@ pub struct Level {
     pub fixed_parts: Vec<LevelFixedPart>,
     /// The parts the player may place, and how many of each.
     pub palette: Vec<(PartKind, usize)>,
+    /// Optional cell specification for each corresponding entry in `palette`.
+    pub palette_cells: Vec<Option<CellSpec>>,
     /// The goals, as text understood by [`crate::CircuitGoal::parse`].
     pub goals: Vec<String>,
     /// The wires of a known-good answer, used to prove the level is solvable.
     pub solution_wires: Vec<LevelSolutionWire>,
     /// The parts of a known-good answer.
     pub solution_parts: Vec<LevelSolutionPart>,
+}
+
+impl Level {
+    /// Returns the cell specification from the level's `palette battery ...`
+    /// entry, if the palette supplies a battery cell with a chemistry.
+    pub fn palette_battery_cell(&self) -> Option<CellSpec> {
+        self.palette
+            .iter()
+            .zip(self.palette_cells.iter())
+            .find_map(|((kind, _), cell)| (*kind == PartKind::Battery).then_some(*cell).flatten())
+    }
 }
 
 /// Turns a part name from a level file (`battery`, `bulb`, `resistor`, `switch`,
@@ -114,8 +133,9 @@ pub fn parse_part_kind(s: &str) -> Result<PartKind, LevelError> {
     }
 }
 
-/// Reads the words of a `fixed <kind> <x> <y> rot <deg> <name> <v1> <name> <v2>` line.
-/// The two values are optional and default to 0.
+/// Reads the words of a `fixed <kind> <x> <y> rot <deg> [key val ...]` line.
+/// The numeric values are optional and default to 0; battery lines may also
+/// include `chem <name>`, `ah <capacity>`, and `soc <0..=1>`.
 pub fn parse_fixed_part(parts: &[&str]) -> Result<LevelFixedPart, LevelError> {
     if parts.len() < 6 {
         return Err(LevelError::ParseError);
@@ -133,8 +153,9 @@ pub fn parse_fixed_part(parts: &[&str]) -> Result<LevelFixedPart, LevelError> {
         .get(5)
         .and_then(|s| s.parse().ok())
         .ok_or(LevelError::ParseError)?;
-    let v1 = parts.get(7).and_then(|s| s.parse().ok()).unwrap_or(0.0);
-    let v2 = parts.get(9).and_then(|s| s.parse().ok()).unwrap_or(0.0);
+    let trailing = parts.get(6..).unwrap_or(&[]);
+    let cell = parse_cell_keys(kind, trailing)?;
+    let (v1, v2) = parse_part_values(trailing);
     Ok(LevelFixedPart {
         kind,
         x,
@@ -142,11 +163,23 @@ pub fn parse_fixed_part(parts: &[&str]) -> Result<LevelFixedPart, LevelError> {
         rot,
         v1,
         v2,
+        cell,
     })
 }
 
-/// Reads the words of a `palette <kind> <count>` line: how many of a part the player may use.
+/// Reads the words of a `palette <kind> <count> [chem <name> ah <cap> soc <0..=1>]`
+/// line: how many of a part the player may use. Battery entries may include cell
+/// keys, which are validated here.
 pub fn parse_palette_entry(parts: &[&str]) -> Result<(PartKind, usize), LevelError> {
+    let (kind, count, _) = parse_palette_entry_with_cell(parts)?;
+    Ok((kind, count))
+}
+
+/// Like [`parse_palette_entry`], also returning any optional [`CellSpec`] attached
+/// to a `palette battery` line.
+pub fn parse_palette_entry_with_cell(
+    parts: &[&str],
+) -> Result<(PartKind, usize, Option<CellSpec>), LevelError> {
     if parts.len() < 3 {
         return Err(LevelError::ParseError);
     }
@@ -155,13 +188,16 @@ pub fn parse_palette_entry(parts: &[&str]) -> Result<(PartKind, usize), LevelErr
         .get(2)
         .and_then(|s| s.parse().ok())
         .ok_or(LevelError::ParseError)?;
-    Ok((kind, count))
+    let trailing = parts.get(3..).unwrap_or(&[]);
+    let cell = parse_cell_keys(kind, trailing)?;
+    Ok((kind, count, cell))
 }
 
-/// Reads the words of a `solution part <kind> <x> <y> rot <deg> <name> <v1>` line.
-/// The value is optional and defaults to 0.
+/// Reads the words of a `solution part <kind> <x> <y> rot <deg> [key val ...]` line.
+/// The value is optional and defaults to 0; battery lines may include `chem`, `ah`
+/// and `soc`.
 pub fn parse_solution_part(parts: &[&str]) -> Result<LevelSolutionPart, LevelError> {
-    if parts.len() < 6 {
+    if parts.len() < 7 {
         return Err(LevelError::ParseError);
     }
     let kind = parse_part_kind(parts[2])?;
@@ -177,17 +213,20 @@ pub fn parse_solution_part(parts: &[&str]) -> Result<LevelSolutionPart, LevelErr
         .get(6)
         .and_then(|s| s.parse().ok())
         .ok_or(LevelError::ParseError)?;
-    let v1 = parts.get(8).and_then(|s| s.parse().ok()).unwrap_or(0.0);
+    let trailing = parts.get(7..).unwrap_or(&[]);
+    let cell = parse_cell_keys(kind, trailing)?;
+    let (v1, _) = parse_part_values(trailing);
     Ok(LevelSolutionPart {
         kind,
         x,
         y,
         rot,
         v1,
+        cell,
     })
 }
 
-/// Loads one of the built-in levels by number, `"1"` to `"8"`.
+/// Loads one of the built-in levels by number, `"1"` to `"9"`.
 /// The level files are compiled into the crate, so no file system is needed.
 pub fn load_level(id: &str) -> Result<Level, LevelError> {
     let content = match id {
@@ -199,6 +238,7 @@ pub fn load_level(id: &str) -> Result<Level, LevelError> {
         "6" => include_str!("../levels/level_6.txt"),
         "7" => include_str!("../levels/level_7.txt"),
         "8" => include_str!("../levels/level_8.txt"),
+        "9" => include_str!("../levels/level_9.txt"),
         _ => return Err(LevelError::ParseError),
     };
     parse_level(content)
@@ -216,6 +256,7 @@ pub fn parse_level(content: &str) -> Result<Level, LevelError> {
         grid: (10, 10),
         fixed_parts: Vec::new(),
         palette: Vec::new(),
+        palette_cells: Vec::new(),
         goals: Vec::new(),
         solution_wires: Vec::new(),
         solution_parts: Vec::new(),
@@ -270,10 +311,10 @@ pub fn parse_level(content: &str) -> Result<Level, LevelError> {
                 );
             }
             "palette" => {
-                level.palette.push(
-                    parse_palette_entry(&parts)
-                        .map_err(|_| LevelError::MissingValue { line: line.into() })?,
-                );
+                let (kind, count, cell) = parse_palette_entry_with_cell(&parts)
+                    .map_err(|_| LevelError::MissingValue { line: line.into() })?;
+                level.palette.push((kind, count));
+                level.palette_cells.push(cell);
             }
             "goal" => {
                 if parts.len() < 2 {
@@ -498,5 +539,127 @@ mod tests {
             parse_solution_part(&["solution", "part", "wire", "0", "0", "rot", "bad"]),
             Err(LevelError::ParseError)
         );
+    }
+
+    /// Parses valid `chem`/`ah`/`soc` keys on `fixed`, `palette`, and
+    /// `solution part` battery lines, and rejects unknown chemistry, bad `soc`,
+    /// non-positive `ah`, orphan `soc`/`ah`, or cell keys on non-battery parts.
+    #[test]
+    fn parse_cell_keys_on_fixed_palette_and_solution_lines() {
+        use simbiguity_circuits::Chemistry;
+
+        let fixed = parse_fixed_part(&[
+            "fixed", "battery", "0", "0", "rot", "0", "emf", "1.5", "chem", "alkaline", "ah",
+            "1.2", "soc", "0",
+        ])
+        .unwrap();
+        assert_eq!(
+            fixed.cell,
+            Some(CellSpec {
+                chemistry: Chemistry::AlkalineAa,
+                capacity_ah: 1.2,
+                soc: 0.0,
+            })
+        );
+        assert_eq!(fixed.v1, 1.5);
+
+        let (kind, count, cell) = parse_palette_entry_with_cell(&[
+            "palette", "battery", "1", "chem", "alkaline", "ah", "1.2", "soc", "1",
+        ])
+        .unwrap();
+        assert_eq!(kind, PartKind::Battery);
+        assert_eq!(count, 1);
+        assert_eq!(
+            cell,
+            Some(CellSpec {
+                chemistry: Chemistry::AlkalineAa,
+                capacity_ah: 1.2,
+                soc: 1.0,
+            })
+        );
+
+        let sol = parse_solution_part(&[
+            "solution", "part", "battery", "0", "0", "rot", "0", "chem", "nimh", "soc", "0.8",
+        ])
+        .unwrap();
+        assert_eq!(
+            sol.cell,
+            Some(CellSpec {
+                chemistry: Chemistry::NimhAa,
+                capacity_ah: Chemistry::NimhAa.typical_capacity_ah(),
+                soc: 0.8,
+            })
+        );
+
+        // Reject invalid chemistry, out-of-range soc, non-positive ah, orphan keys, non-battery.
+        assert_eq!(
+            parse_fixed_part(&[
+                "fixed", "battery", "0", "0", "rot", "0", "chem", "potato", "soc", "0"
+            ]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&[
+                "fixed", "battery", "0", "0", "rot", "0", "chem", "alkaline", "soc", "1.5"
+            ]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&[
+                "fixed", "battery", "0", "0", "rot", "0", "chem", "alkaline", "soc", "-0.01"
+            ]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_palette_entry_with_cell(&[
+                "palette", "battery", "1", "chem", "alkaline", "ah", "0"
+            ]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_solution_part(&["solution", "part", "battery", "0", "0", "rot", "0", "soc", "1"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&[
+                "fixed", "bulb", "1", "0", "rot", "90", "chem", "alkaline", "soc", "0"
+            ]),
+            Err(LevelError::ParseError)
+        );
+    }
+
+    /// Built-in level 9 loads with a fixed flat alkaline cell (`soc == 0`), a
+    /// fresh palette cell (`soc == 1`), both required goals, and its swap
+    /// reference solution.
+    #[test]
+    fn load_level_nine_parses_flat_and_fresh_cells() {
+        use simbiguity_circuits::Chemistry;
+
+        let level = load_level("9").expect("level 9 loads");
+        assert_eq!(level.title, "The torch is dead");
+        let fixed_bat = level
+            .fixed_parts
+            .iter()
+            .find(|p| p.kind == PartKind::Battery)
+            .expect("fixed battery");
+        assert_eq!(
+            fixed_bat.cell,
+            Some(CellSpec {
+                chemistry: Chemistry::AlkalineAa,
+                capacity_ah: 1.2,
+                soc: 0.0,
+            })
+        );
+        assert_eq!(
+            level.palette_battery_cell(),
+            Some(CellSpec {
+                chemistry: Chemistry::AlkalineAa,
+                capacity_ah: 1.2,
+                soc: 1.0,
+            })
+        );
+        assert!(level.goals.iter().any(|g| g == "lit_bulbs 1"));
+        assert!(level.goals.iter().any(|g| g == "no_issue battery_drained"));
+        assert_eq!(level.solution_parts.len(), 1);
     }
 }

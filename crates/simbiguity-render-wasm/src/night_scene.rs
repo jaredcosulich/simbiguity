@@ -138,15 +138,16 @@ pub fn average_luminance(lux: f64, lamp: bool) -> f64 {
 /// colour chart wall and camera sightline clear of kit geometry.
 #[inline(always)]
 pub(crate) fn bedroom_preset() -> RoomPreset {
-    RoomPreset::bedroom(606)
-        .with_keep_out(Aabb {
-            min: Vec3::new(-0.85, 0.85, -1.96),
-            max: Vec3::new(0.85, 1.95, -1.15),
-        })
-        .with_keep_out(Aabb {
-            min: Vec3::new(-0.85, 0.60, -1.15),
-            max: Vec3::new(0.85, 2.00, 2.40),
-        })
+    let mut p = RoomPreset::bedroom(606);
+    p.keep_out.push(Aabb {
+        min: Vec3::new(-0.85, 0.85, -1.96),
+        max: Vec3::new(0.85, 1.95, -1.15),
+    });
+    p.keep_out.push(Aabb {
+        min: Vec3::new(-0.85, 0.60, -1.15),
+        max: Vec3::new(0.85, 2.00, 2.40),
+    });
+    p
 }
 
 /// The room with `lux` of moonlight and the lamp on or off, its night

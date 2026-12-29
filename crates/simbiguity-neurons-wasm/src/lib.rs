@@ -73,10 +73,13 @@ unsafe fn commit_result(res: RunResult) -> i32 {
     }
 }
 
+/// Browser ABI version spoken by this bridge (`neurons_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 /// Browser ABI version spoken by this bridge (`1`).
 #[no_mangle]
 pub extern "C" fn neurons_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 /// Pointer to the UTF-8 error message from the last failed call.

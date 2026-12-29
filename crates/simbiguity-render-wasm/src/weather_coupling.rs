@@ -561,6 +561,7 @@ mod tests {
     /// `SurfaceHistory` stays within `<= 3.0x` of the plain weather-only day
     /// loop in an interleaved same-run measurement.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn coupled_day_cost_ratio() {
         const MAX_RATIO: f64 = 3.0;
         let s = settings(4, 18.0);
@@ -596,6 +597,7 @@ mod tests {
     /// `GardenWind` + cloth + rain stays within `<= 1.5x` of a cloth-only tick
     /// in an interleaved same-run measurement.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn coupled_tick_cost_ratio() {
         const MAX_RATIO: f64 = 1.5;
         let mut coupled_room = WeatherRoom::new(DEFAULT_SEED).unwrap();

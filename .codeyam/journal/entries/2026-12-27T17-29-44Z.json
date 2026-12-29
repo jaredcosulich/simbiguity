@@ -1,0 +1,116 @@
+{
+  "timestamp": "2026-12-27T17:29:44Z",
+  "title": "GPU budget tests skip on a software adapter instead of passing unchecked",
+  "feature": "GPU budget tests skip on a software adapter instead of passing unchecked",
+  "type": "bugfix",
+  "userRequest": "## Summary\n\n`indirect_frame_ms_p95` in `site/integration/indirect-performance.test.js` reports green on CI without checking its frame-time budget. CI renders on a software GPU (SwiftShader). The `<= 16.7 ms` assertion sits inside `if (!res.telemetry.isFallbackAdapter) { … }`, and there is no `t.skip(...)` on the other branch. So on every software adapter the test passes as if the budget held. The same shape appears six more times in `site/integration/webgpu-restir-gi.test.js`. The flagship scorecard had the same bug and was fixed in `flagship-scorecard-tests-skip-on-a-software-gpu-instead-of-passing-green` (completed 2026-12-23). That fix did not reach these two files, and nothing stops the pattern from coming back. This plan splits every hardware-only budget into its own test that calls `t.skip(\"requires hardware WebGPU adapter\")` on a fallback adapter, and adds a static check that fails on the pattern anywhere under `site/`.\n\n## Investigation\n\n- **`site/integration/indirect-performance.test.js:246`**, inside `it(\"indirect_frame_ms_p95\", …)` (line 223): the functional assertions run first (live rAF samples, positive p95, the quality readout, the ceiling tint, the chandelier fade, a non-black mid-fade frame). Then `if (!res.telemetry.isFallbackAdapter) { assert.ok(res.p95Ms <= 16.7, …) }`. On SwiftShader the test passes without the budget ever being checked. `runIndirectBrowserSuite` caches its browser run (`cachedIndirectBrowserRun`, line 61), so splitting the budget into a second `it()` costs no extra browser launch.\n- **`site/integration/webgpu-restir-gi.test.js`** has the same guard in six tests:\n  - `gi_gpu_ms_flagship_default` (line 250): GI ≤ 4.0 ms\n  - `flagship_frame_ms_default_webgpu` (281): frame ≤ 50 ms\n  - `flagship_ready_s_default_webgpu` (305): ready ≤ 5 s\n  - `gi_frame_cost_webgpu` (325): GI ≤ 4.0 ms\n  - `gi_gpu_ms_flagship_walking_rung` (377): ≤ 8.0 ms\n  - `gi_gpu_ms_flagship_full_quality` (404): ≤ 25 ms\n- **The established fix** is in `site/integration/flagship-scorecard.test.js`. `verifyHardwareFirstPictureBudget` and `verifyHardwareWalkFrameBudget` call `t.skip(\"requires hardware WebGPU adapter\")` and return `false` on a software adapter. Unit tests at lines 985 and 1047 pin that helper behaviour.\n- **The pending proposal** `flagship-scorecard-acceptance-tests-pass-green-on-swiftshader-without-running-hardware-budgets` (evidence fnd-de69ed582e57, fnd-0ea0bf4c51aa) names this exact site as its second sighting. Its theme is `fixed-pending-confirmation` for the flagship half only.\n\n## Key Decisions\n\n- **Split rather than skip the whole test.** Calling `t.skip` at the end of `indirect_frame_ms_p95` would hide the functional checks that do run on SwiftShader. Each test becomes two: the functional checks keep the original name, and a new `<name>_hardware_budget` test reads the cached result, skips on a fallback adapter, and asserts the budget otherwise. Test names in the registry stay stable for the functional half.\n- **One shared helper.** Add `requireHardwareAdapter(t, isFallback)` in a small module under `site/integration/` (new). It calls `t.skip(\"requires hardware WebGPU adapter\")` and returns `false`. Both files use it, and later tests will too. The flagship-scorecard helpers keep their own wrappers but call it.\n- **Prevent recurrence with a static check.** A node test scans `site/**/*.test.js` for an `if (!<expr>isFallbackAdapter…)` block that contains `assert` with no `t.skip` in the same test. It is fast, needs no browser, and runs in the default node partition.\n\n## Implementation\n\n### 1. Shared skip helper\n\n**New file**: `site/integration/hardware-adapter.js`\n\nExports `requireHardwareAdapter(t, isFallback)`.\n\n### 2. Split the indirect budget\n\n**File**: `site/integration/indirect-performance.test.js`\n\nRemove the guarded block from `indirect_frame_ms_p95`. Add `it(\"indirect_frame_ms_p95_hardware_budget\", …)`: it reads `runIndirectBrowserSuite()`, skips when unavailable or on a fallback adapter, then asserts `p95Ms <= 16.7`. Keep the `// Verifies …` description comment convention.\n\n### 3. Split the six ReSTIR budgets\n\n**File**: `site/integration/webgpu-restir-gi.test.js`\n\nApply the same split to the six tests above. Each budget moves into a `*_hardware_budget` test that uses the helper and the same cached batch/result.\n\n### 4. Static guard\n\n**New file**: `site/js/hardware-budget-guards.test.js`\n\nFails, naming file and line, for any guarded-assert-without-skip in `site/**/*.test.js`. Includes fixture strings for a positive and a negative case.\n\n## Reused existing code\n\n- `verifyHardwareFirstPictureBudget` and `verifyHardwareWalkFrameBudget` in `site/integration/flagship-scorecard.test.js` (the pattern being generalised)\n- `runIndirectBrowserSuite` and its `cachedIndirectBrowserRun` cache in `site/integration/indirect-performance.test.js`\n\n## Reproduction Test\n\nAny test that guards a budget assertion behind `isFallbackAdapter` without skipping reports green on SwiftShader.\n\n**Target**: `site/js/hardware-budget-guards.test.js` (new). Run with `codeyam-editor editor refresh-tests --test no_silent_hardware_budget_guards`.\n\n```js\n// A hardware-only budget hidden behind an isFallbackAdapter check, with no t.skip, reports green on CI's software GPU without checking anything; this scan keeps that false green out of every site test.\nit(\"no_silent_hardware_budget_guards\", () => {\n  const offenders = findSilentHardwareGuards(listSiteTestFiles(repoRoot));\n  assert.deepEqual(offenders, [], `guarded budgets without t.skip:\\n${offenders.join(\"\\n\")}`);\n});\n```\n\nStatus: PROPOSED. Confirm it is red at execution. Expected failure: 7 offenders are listed, `site/integration/indirect-performance.test.js:246` plus six lines in `site/integration/webgpu-restir-gi.test.js`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `no_silent_hardware_budget_guards` | 0 | — | required | offenders after the fix, 7 before |\n\n## Scenarios to Demonstrate\n\n- On SwiftShader, `indirect_frame_ms_p95` passes its functional checks and `indirect_frame_ms_p95_hardware_budget` shows as skipped, not passed.\n- On a hardware adapter, both run, and a 20 ms p95 fails the budget test.",
+  "description": "Added shared WebGPU hardware-adapter gating helper requireHardwareAdapter and static scanner in site/integration/hardware-adapter.js, routed flagship-scorecard wrappers through it, split all seven hardware-only timing budgets in site/integration/indirect-performance.test.js and site/integration/webgpu-restir-gi.test.js into dedicated *_hardware_budget tests that skip with 'requires hardware WebGPU adapter' on software fallback adapters while keeping functional checks running under the original names, and added site/js/hardware-budget-guards.test.js with unit tests and the no_silent_hardware_budget_guards static check (proven fault-pinning via prove-red). Scope verdict: delivered all 7 cycle deliverables (plan-1-b7cd-shared-skip-helper, plan-2-b7cd-split-the-indirect-budget, plan-3-b7cd-split-the-six-restir-budgets, plan-4-b7cd-static-guard, plan-file-b7cd-site-integration-hardware, plan-file-b7cd-site-js-hardware-budget-guards, plan-value-b7cd-no-silent-hardware-budget-guards); none deferred. All 7 deliverables are marked decided by agent under the waived review check-in (not user-confirmed); live execution on a physical hardware WebGPU GPU is environment-limited on this SwiftShader-only host and covered via unit tests.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing — 48s, 37259 tokens\n  - `plan-1-b7cd-shared-skip-helper`: delivered (site/integration/hardware-adapter.js:17)\n  - `plan-2-b7cd-split-the-indirect-budget`: delivered (site/integration/indirect-performance.test.js:250)\n  - `plan-3-b7cd-split-the-six-restir-budgets`: delivered (site/integration/webgpu-restir-gi.test.js:292)\n  - `plan-4-b7cd-static-guard`: delivered (site/js/hardware-budget-guards.test.js:59)\n  - `plan-file-b7cd-site-integration-hardware`: delivered (site/integration/hardware-adapter.js:1)\n  - `plan-file-b7cd-site-js-hardware-budget-guards`: delivered (site/js/hardware-budget-guards.test.js:1)\n  - `plan-value-b7cd-no-silent-hardware-budget-guards`: delivered (site/js/hardware-budget-guards.test.js:195)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/gpu-budget-tests-skip-on-a-software-adapter-instead-of-passing-unchecked.md\t.codeyam/plans/completed/gpu-budget-tests-skip-on-a-software-adapter-instead-of-passing-unchecked.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/flagship-scorecard.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/indirect-performance.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-restir-gi.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/gpu-budget-tests-skip-on-a-software-adapter-instead-of-passing-unchecked.json",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/hardware-adapter.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/hardware-budget-guards.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 12,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 239,
+    "passed": 140,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10199,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 148,
+        "passed": 140
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

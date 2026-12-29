@@ -730,3 +730,23 @@ fn load_3d_demos_filters_to_3d_manifests_only() {
     assert_eq!(slugs, vec!["house", "sea"]);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// Every gallery card's image is a real, non-empty file: a manifest thumbnail
+/// with no PNG behind it renders as a broken image on the home page.
+#[test]
+fn every_manifest_thumbnail_exists() {
+    let root = crate::repo_root();
+    let missing: Vec<String> = load_demos(&root)
+        .expect("demos load")
+        .iter()
+        .map(crate::readme_demos::resolved_thumbnail)
+        .filter(|t| {
+            !fs::metadata(root.join("site/demos").join(t))
+                .map(|m| m.is_file() && m.len() > 0)
+                .unwrap_or(false)
+        })
+        .collect();
+    assert!(missing.is_empty(), "missing thumbnails: {missing:?}");
+    crate::readme_demos::check_manifest_thumbnails(&root)
+        .expect("every manifest thumbnail must exist on disk");
+}

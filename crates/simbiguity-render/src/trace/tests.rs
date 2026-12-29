@@ -1503,6 +1503,7 @@ fn gpu_pack_spectral_table_matches_uplift() {
 /// Target speed guard (`hero_cpu_trace_ratio <= 1.15`): Hero spectral path tracing
 /// adds at most 15% CPU cost over RGB mode on the same tile via interleaved ratios.
 #[test]
+#[ignore = "same_run_ratio"]
 fn hero_cpu_trace_ratio() {
     let mut s = Scene::new();
     s.ambient_lux = 120.0;

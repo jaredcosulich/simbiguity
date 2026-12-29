@@ -8,11 +8,16 @@
 //! computed at compile time directly from [`crate::catalog::MATERIALS`], so
 //! there is only one source of truth.
 
+#[path = "compact_tables.rs"]
+mod compact_tables;
+
 use crate::catalog::MATERIALS;
 use crate::modifiers::{apply_finish, apply_wetness};
-use crate::{in_range, Finish, MaterialError, Phase, Surface, DEFAULT_DIELECTRIC_IOR};
-
-const NONE_IDX: u8 = u8::MAX;
+use crate::{in_range, Finish, MaterialError, Phase, Surface};
+use compact_tables::{
+    from_real, from_real3, unpack_ior, unpack_unit, unpack_unit3, ELASTIC_TABLE, GEOLOGY_TABLE,
+    NONE_IDX, TABLES,
+};
 
 /// Compact optical transmission values projected from [`crate::Transmission`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,7 +87,7 @@ pub struct OpticalMaterial {
     pub albedo: [f64; 3],
     /// Base perceptual roughness (`0..=1`).
     pub roughness: f64,
-    /// Index of refraction (defaults to [`DEFAULT_DIELECTRIC_IOR`]).
+    /// Index of refraction (defaults to [`crate::DEFAULT_DIELECTRIC_IOR`]).
     pub ior: f64,
     /// Optional procedural texture recipe key in `simbiguity-texture`.
     pub texture: Option<&'static str>,
@@ -126,46 +131,6 @@ impl OpticalMaterial {
     }
 }
 
-#[derive(Clone, Copy)]
-struct CompactOpticalRow {
-    id: &'static str,
-    phase: Phase,
-    metal: bool,
-    has_look: bool,
-    trans_idx: u8,
-    layers_idx: u8,
-    sss_idx: u8,
-    porous_idx: u8,
-    albedo: [f64; 3],
-    roughness: f64,
-    ior: f64,
-    texture: Option<&'static str>,
-    optical_constants: Option<&'static str>,
-}
-
-const EMPTY_ROW: CompactOpticalRow = CompactOpticalRow {
-    id: "",
-    phase: Phase::Solid,
-    metal: false,
-    has_look: false,
-    trans_idx: NONE_IDX,
-    layers_idx: NONE_IDX,
-    sss_idx: NONE_IDX,
-    porous_idx: NONE_IDX,
-    albedo: [0.0; 3],
-    roughness: 0.0,
-    ior: DEFAULT_DIELECTRIC_IOR,
-    texture: None,
-    optical_constants: None,
-};
-
-const EMPTY_TRANS: OpticalTransmission = OpticalTransmission {
-    factor: 0.0,
-    attenuation_color: [1.0; 3],
-    attenuation_distance: 1.0,
-    dispersion: None,
-};
-
 const EMPTY_LAYERS: OpticalLayers = OpticalLayers {
     clearcoat: 0.0,
     clearcoat_roughness: 0.0,
@@ -175,271 +140,67 @@ const EMPTY_LAYERS: OpticalLayers = OpticalLayers {
     anisotropy_rotation: 0.0,
 };
 
-const EMPTY_SSS: OpticalSubsurface = OpticalSubsurface {
-    mean_free_path: [0.0; 3],
-    single_scatter_albedo: [0.0; 3],
-    g: 0.0,
-};
-
-const EMPTY_POROUS: OpticalPorous = OpticalPorous {
-    porosity: 0.0,
-    sorptivity: 0.0,
-    saturated_moisture: 0.0,
-};
-
-const fn count_trans() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if let Some(look) = MATERIALS[i].look {
-            if look.transmission.is_some() {
-                c += 1;
-            }
-        }
-        i += 1;
-    }
-    c
-}
-
-const fn count_layers() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if let Some(look) = MATERIALS[i].look {
-            if look.layers.is_some() {
-                c += 1;
-            }
-        }
-        i += 1;
-    }
-    c
-}
-
-const fn count_sss() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if let Some(look) = MATERIALS[i].look {
-            if look.subsurface.is_some() {
-                c += 1;
-            }
-        }
-        i += 1;
-    }
-    c
-}
-
-const fn count_porous() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if MATERIALS[i].porous.is_some() {
-            c += 1;
-        }
-        i += 1;
-    }
-    c
-}
-
-const fn count_geology() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if MATERIALS[i].geology.is_some() {
-            c += 1;
-        }
-        i += 1;
-    }
-    c
-}
-
-const fn count_elastic() -> usize {
-    let mut c = 0;
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        if MATERIALS[i].mechanics.elastic.is_some() {
-            c += 1;
-        }
-        i += 1;
-    }
-    c
-}
-
-const MAT_COUNT: usize = MATERIALS.len();
-const TRANS_COUNT: usize = count_trans();
-const LAYERS_COUNT: usize = count_layers();
-const SSS_COUNT: usize = count_sss();
-const POROUS_COUNT: usize = count_porous();
-const GEOLOGY_COUNT: usize = count_geology();
-const ELASTIC_COUNT: usize = count_elastic();
-
-struct BuiltTables {
-    rows: [CompactOpticalRow; MAT_COUNT],
-    trans: [OpticalTransmission; TRANS_COUNT],
-    layers: [OpticalLayers; LAYERS_COUNT],
-    sss: [OpticalSubsurface; SSS_COUNT],
-    porous: [OpticalPorous; POROUS_COUNT],
-}
-
-const fn build_optical_tables() -> BuiltTables {
-    let mut rows = [EMPTY_ROW; MAT_COUNT];
-    let mut trans = [EMPTY_TRANS; TRANS_COUNT];
-    let mut layers = [EMPTY_LAYERS; LAYERS_COUNT];
-    let mut sss = [EMPTY_SSS; SSS_COUNT];
-    let mut porous = [EMPTY_POROUS; POROUS_COUNT];
-    let mut ti = 0usize;
-    let mut li = 0usize;
-    let mut si = 0usize;
-    let mut pi = 0usize;
-    let mut i = 0usize;
-    while i < MAT_COUNT {
-        let m = &MATERIALS[i];
-        let mut row = EMPTY_ROW;
-        row.id = m.id;
-        row.phase = m.phase;
-        row.metal = m.metal;
-        if let Some(look) = m.look {
-            row.has_look = true;
-            row.albedo = look.albedo.value;
-            row.roughness = look.roughness.value;
-            row.ior = match look.ior {
-                Some(c) => c.value,
-                None => DEFAULT_DIELECTRIC_IOR,
-            };
-            row.texture = look.texture;
-            row.optical_constants = look.optical_constants;
-            if let Some(tr) = look.transmission {
-                trans[ti] = OpticalTransmission {
-                    factor: tr.factor.value,
-                    attenuation_color: tr.attenuation_color.value,
-                    attenuation_distance: tr.attenuation_distance.value,
-                    dispersion: match tr.dispersion {
-                        Some(d) => Some(d.value),
-                        None => None,
-                    },
-                };
-                row.trans_idx = ti as u8;
-                ti += 1;
-            }
-            if let Some(ly) = look.layers {
-                let (cc, ccr) = match ly.clearcoat {
-                    Some(c) => (c.strength.value, c.roughness.value),
-                    None => (0.0, 0.0),
-                };
-                let (sc, sr) = match ly.sheen {
-                    Some(s) => (s.color.value, s.roughness.value),
-                    None => ([0.0; 3], 0.0),
-                };
-                let (an, ar) = match ly.anisotropy {
-                    Some(a) => (a.strength.value, a.direction.value),
-                    None => (0.0, 0.0),
-                };
-                layers[li] = OpticalLayers {
-                    clearcoat: cc,
-                    clearcoat_roughness: ccr,
-                    sheen_color: sc,
-                    sheen_roughness: sr,
-                    anisotropy: an,
-                    anisotropy_rotation: ar,
-                };
-                row.layers_idx = li as u8;
-                li += 1;
-            }
-            if let Some(ss) = look.subsurface {
-                sss[si] = OpticalSubsurface {
-                    mean_free_path: ss.mean_free_path.value,
-                    single_scatter_albedo: ss.single_scatter_albedo.value,
-                    g: ss.g.value,
-                };
-                row.sss_idx = si as u8;
-                si += 1;
-            }
-        }
-        if let Some(p) = m.porous {
-            porous[pi] = OpticalPorous {
-                porosity: p.porosity.value,
-                sorptivity: p.sorptivity.value,
-                saturated_moisture: p.saturated_moisture.value,
-            };
-            row.porous_idx = pi as u8;
-            pi += 1;
-        }
-        rows[i] = row;
-        i += 1;
-    }
-    BuiltTables {
-        rows,
-        trans,
-        layers,
-        sss,
-        porous,
-    }
-}
-
-const TABLES: BuiltTables = build_optical_tables();
-
-const fn build_geology_table() -> [(&'static str, f64, f64); GEOLOGY_COUNT] {
-    let mut out = [("", 0.0, 0.0); GEOLOGY_COUNT];
-    let mut gi = 0usize;
-    let mut i = 0usize;
-    while i < MAT_COUNT {
-        if let Some(g) = MATERIALS[i].geology {
-            out[gi] = (MATERIALS[i].id, g.erodibility.value, g.talus_angle.value);
-            gi += 1;
-        }
-        i += 1;
-    }
-    out
-}
-
-const GEOLOGY_TABLE: [(&str, f64, f64); GEOLOGY_COUNT] = build_geology_table();
-
-const fn build_elastic_table() -> [(&'static str, f64, f64, f64); ELASTIC_COUNT] {
-    let mut out = [("", 0.0, 0.0, 0.0); ELASTIC_COUNT];
-    let mut ei = 0usize;
-    let mut i = 0usize;
-    while i < MAT_COUNT {
-        if let Some(el) = MATERIALS[i].mechanics.elastic {
-            out[ei] = (
-                MATERIALS[i].id,
-                el.youngs_modulus.value,
-                MATERIALS[i].mechanics.density.value,
-                el.loss_factor.value,
-            );
-            ei += 1;
-        }
-        i += 1;
-    }
-    out
-}
-
-const ELASTIC_TABLE: [(&str, f64, f64, f64); ELASTIC_COUNT] = build_elastic_table();
-
 /// Looks up the compact optical and porosity view of catalog material `id`,
 /// avoiding linking the full mechanics/thermal/acoustic/citation tables into
 /// renderer-only WebAssembly binaries.
 pub fn find_optical(id: &str) -> Result<OpticalMaterial, MaterialError> {
-    for row in &TABLES.rows {
-        if row.id == id {
-            return Ok(OpticalMaterial {
-                id: row.id,
-                phase: row.phase,
-                metal: row.metal,
-                has_look: row.has_look,
-                albedo: row.albedo,
-                roughness: row.roughness,
-                ior: row.ior,
-                texture: row.texture,
-                optical_constants: row.optical_constants,
-                transmission: (row.trans_idx != NONE_IDX)
-                    .then(|| TABLES.trans[usize::from(row.trans_idx)]),
-                layers: (row.layers_idx != NONE_IDX)
-                    .then(|| TABLES.layers[usize::from(row.layers_idx)]),
-                subsurface: (row.sss_idx != NONE_IDX).then(|| TABLES.sss[usize::from(row.sss_idx)]),
-                porous: (row.porous_idx != NONE_IDX)
-                    .then(|| TABLES.porous[usize::from(row.porous_idx)]),
-            });
+    for (&entry_id, &row) in TABLES.ids.iter().zip(TABLES.rows.iter()) {
+        if entry_id != id {
+            continue;
         }
+        let phase = match row.flags & 3 {
+            1 => Phase::Liquid,
+            2 => Phase::Gas,
+            _ => Phase::Solid,
+        };
+        return Ok(OpticalMaterial {
+            id: entry_id,
+            phase,
+            metal: (row.flags & 4) != 0,
+            has_look: (row.flags & 8) != 0,
+            albedo: unpack_unit3(row.albedo),
+            roughness: unpack_unit(row.roughness),
+            ior: unpack_ior(row.ior),
+            texture: (row.tex_idx != NONE_IDX).then(|| TABLES.tex[usize::from(row.tex_idx)]),
+            optical_constants: (row.opt_idx != NONE_IDX)
+                .then(|| TABLES.opt[usize::from(row.opt_idx)]),
+            transmission: (row.trans_idx != NONE_IDX).then(|| {
+                let t = TABLES.trans[usize::from(row.trans_idx)];
+                OpticalTransmission {
+                    factor: unpack_unit(t.factor),
+                    attenuation_color: unpack_unit3(t.attenuation_color),
+                    attenuation_distance: from_real(t.attenuation_distance),
+                    dispersion: (t.dispersion > 0.0).then(|| from_real(t.dispersion)),
+                }
+            }),
+            layers: (row.layers_idx != NONE_IDX).then(|| {
+                let l = TABLES.layers[usize::from(row.layers_idx)];
+                OpticalLayers {
+                    clearcoat: unpack_unit(l.clearcoat),
+                    clearcoat_roughness: unpack_unit(l.clearcoat_roughness),
+                    sheen_color: unpack_unit3(l.sheen_color),
+                    sheen_roughness: unpack_unit(l.sheen_roughness),
+                    anisotropy: from_real(l.anisotropy),
+                    anisotropy_rotation: from_real(l.anisotropy_rotation),
+                }
+            }),
+            subsurface: (row.sss_idx != NONE_IDX).then(|| {
+                let s = TABLES.sss[usize::from(row.sss_idx)];
+                OpticalSubsurface {
+                    mean_free_path: from_real3(s.mean_free_path),
+                    single_scatter_albedo: unpack_unit3(s.single_scatter_albedo),
+                    g: from_real(s.g),
+                }
+            }),
+            porous: (row.porous_idx != NONE_IDX).then(|| {
+                let p = TABLES.porous[usize::from(row.porous_idx)];
+                OpticalPorous {
+                    porosity: unpack_unit(p.porosity),
+                    sorptivity: from_real(p.sorptivity),
+                    saturated_moisture: unpack_unit(p.saturated_moisture),
+                }
+            }),
+        });
     }
     Err(MaterialError::UnknownMaterial)
 }
@@ -449,7 +210,7 @@ pub fn find_optical(id: &str) -> Result<OpticalMaterial, MaterialError> {
 pub fn find_geology(id: &str) -> Result<(f64, f64), MaterialError> {
     for &(gid, erodibility, talus) in &GEOLOGY_TABLE {
         if gid == id {
-            return Ok((erodibility, talus));
+            return Ok((from_real(erodibility), from_real(talus)));
         }
     }
     Err(MaterialError::UnknownMaterial)
@@ -463,10 +224,8 @@ pub fn find_elastic_mechanics(id: &str) -> Result<(f64, f64, f64), MaterialError
             return Ok((youngs_modulus, density, loss_factor));
         }
     }
-    for row in &TABLES.rows {
-        if row.id == id {
-            return Err(MaterialError::NoData("elastic"));
-        }
+    if catalog_index(id).is_some() {
+        return Err(MaterialError::NoData("elastic"));
     }
     Err(MaterialError::UnknownMaterial)
 }
@@ -476,33 +235,30 @@ pub const fn catalog_len() -> usize {
     MATERIALS.len()
 }
 
-const CATALOG_IDS: [&str; MATERIALS.len()] = {
-    let mut out = [""; MATERIALS.len()];
-    let mut i = 0;
-    while i < MATERIALS.len() {
-        out[i] = MATERIALS[i].id;
-        i += 1;
-    }
-    out
-};
-
 /// Returns the catalog id at `index` inside [`crate::catalog::all`], without
 /// linking the full material table into WebAssembly binaries.
 pub fn catalog_id(index: usize) -> Option<&'static str> {
-    CATALOG_IDS.get(index).copied()
+    TABLES.ids.get(index).copied()
 }
 
 /// Returns the stable index of material `id` inside [`crate::catalog::all`],
 /// without linking the full material table into WebAssembly binaries.
 pub fn catalog_index(id: &str) -> Option<usize> {
-    CATALOG_IDS.iter().position(|&entry| entry == id)
+    TABLES.ids.iter().position(|&entry| entry == id)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::compact_tables::{
+        build_elastic_table, build_geology_table, build_optical_tables, count_elastic,
+        count_geology, count_layers, count_porous, count_sss, count_trans, BuiltTables,
+        ELASTIC_COUNT, GEOLOGY_COUNT, LAYERS_COUNT, MAT_COUNT, POROUS_COUNT, SSS_COUNT,
+        TRANS_COUNT,
+    };
     use super::*;
     use crate::catalog;
     use crate::modifiers::Finish;
+    use crate::DEFAULT_DIELECTRIC_IOR;
 
     /// Verifies `find_optical`, `find_geology`, `find_elastic_mechanics`, and
     /// `OpticalMaterial::surface` agree with the full `MATERIALS` catalog on

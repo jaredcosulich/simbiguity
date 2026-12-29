@@ -15,11 +15,15 @@ export function bindBoardInteraction(canvas, state, w, getSelectedKind, getRot, 
         const ptrZ = w.circuits_view_mem_alloc(4);
         
         if (tag > 0) {
-            // Part was clicked, remove it
+            // Part was clicked: swap battery when Battery is selected on a battery cell, otherwise remove
             if (w.circuits_view_puzzle_part_cell(state.levelHandle, tag, ptrX, ptrZ) === 1) {
                 const viewX = new Int32Array(w.memory.buffer, ptrX, 1)[0];
                 const viewZ = new Int32Array(w.memory.buffer, ptrZ, 1)[0];
-                w.circuits_view_puzzle_remove(state.levelHandle, viewX, viewZ);
+                if (getSelectedKind() === 1 && w.circuits_view_part_kind(state.levelHandle, tag - 1) === 1) {
+                    w.circuits_view_puzzle_place(state.levelHandle, 1, viewX, viewZ, getRot());
+                } else {
+                    w.circuits_view_puzzle_remove(state.levelHandle, viewX, viewZ);
+                }
                 state.check();
                 updateUICallback();
             }

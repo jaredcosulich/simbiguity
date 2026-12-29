@@ -1,0 +1,151 @@
+{
+  "timestamp": "2026-12-27T16:56:52Z",
+  "title": "Hands demo grab pin visibility and tolerant picking",
+  "feature": "The Hands demo's grab pin is visible and easy to pick at the default zoom",
+  "type": "feature",
+  "userRequest": "## Summary\n\nIn the Hands demo, the grab pin is a 6 mm × 10 cm rod drawn at true size, seen from a camera 3.9 m away. At the default zoom it is one or two pixels wide. A learner cannot see it or aim at it, and can only tell what the hand holds from the readout (obs-efb332490080). Picking is ray-exact, so the hard-to-see pin is also hard to hit. This plan makes the pin visible and easy to grab at the default view. The pin is drawn with a highlight marker sized in screen terms, and picking accepts a small screen-space tolerance around movable objects. The physics keeps the pin's true 6 mm radius.\n\n## Investigation\n\n- **Pin geometry:** `PIN_RADIUS = 0.003` and `PIN_HALF = 0.047` (`crates/simbiguity-physics-view/src/hands.rs`, around line 84). The pin is drawn at that size in `crates/simbiguity-physics-view/src/hands/room.rs` (around lines 299–310).\n- **Camera:** the default distance is 3.9 m (`hands.rs`, around line 136). With a 45° field of view, the 6 mm pin spans about 1–2 px at typical canvas widths. This is estimated, not measured; confirm it at execution with a capture.\n- **Picking:** `pick_movable` (`hands.rs`, around line 208) delegates to `crates/simbiguity-physics/src/hands/pick.rs` (around line 46), which is an exact ray–shape test with no tolerance.\n- **Grip marker:** a 0.02 m marker (`room.rs`, around line 313) appears only once something is held.\n- **Tests:** `pin_in_keyhole_goes_in` (`crates/simbiguity-physics-view/src/hands/controls.rs`, around line 273), plus the JS tests in `site/demos/hands/`.\n\n## Key Decisions\n\n- **Make it visible, not larger in the physics.** Thickening the pin's collider would change the keyhole puzzle the pin exists for.\n- **A screen-sized halo or outline on movable objects at rest.** It covers small objects that a learner can grab, drawn so that it stays at least about 8 px at any zoom. It does not show while an object is held; the grip marker covers that.\n- **Picking tolerance in screen space.** Accept a pick within a few pixels of a movable object's silhouette by testing the ray against an inflated proxy, whose radius is set from the pixel tolerance at the object's depth. Pick the nearest such object along the ray. The tolerance applies only to movable objects, so a slightly-off click on the table still hits the table.\n- **The default camera stays as it is.** Moving it closer would crop the room that the other tasks use.\n\n## Implementation\n\n### 1. Screen-sized highlight for small movable objects\n\n**File**: `crates/simbiguity-physics-view/src/hands/room.rs`\n\nWhen drawing each movable object at rest, add an outline or halo mesh whose world size is set from the camera distance, so it subtends a fixed minimum pixel width.\n\n### 2. Tolerant picking\n\n**Files**: `crates/simbiguity-physics-view/src/hands.rs`, `crates/simbiguity-physics/src/hands/pick.rs`\n\nAdd a pick-tolerance parameter in radians of view angle. `pick_movable` tests each movable object's ray distance against `radius + depth * tolerance`.\n\n### 3. Tests\n\n**File**: `crates/simbiguity-physics-view/src/hands/controls.rs`\n\n- A pointer-down at the pin's projected centre picks the pin.\n- A pointer-down 3 px off the pin still picks it.\n- A pointer-down 3 px off a point on the table's top still picks the table.\n- Update the demo capture for the default view.\n\n## Reused existing code\n\n- `pick_movable` in `crates/simbiguity-physics-view/src/hands.rs`\n- The pick routine in `crates/simbiguity-physics/src/hands/pick.rs`\n- The grip-marker drawing in `crates/simbiguity-physics-view/src/hands/room.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `pointer_three_pixels_off_the_pin_still_picks_it` | 1 | — | required | the pin is the picked body |\n| `pin_highlight_spans_at_least_eight_pixels` | ≥ 8 | — | target | at the default camera, 960 px canvas |\n\n## Scenarios to Demonstrate\n\n- Default view: the pin is clearly visible on the table.\n- Hover or click near the pin: it is picked.\n- The pin held: the grip marker shows and the halo does not.",
+  "description": "Made the Hands demo grab pin clearly visible and easy to pick at the default zoom while preserving its true 6 mm physics radius: added screen-sized translucent cyan rest highlights for small free movable props in hands/highlight.rs (hidden while held) and screen-space angular picking tolerance for movable bodies via RigidBody::ray_cast_inflated and World::pick_with_tolerance, plus unit and acceptance tests and Hands demo captures. Disclosure: split rigid/shape.rs and rigid/ray_cast.rs out of rigid.rs to stay under the 500-line file-size budget and extracted hands/highlight.rs from hands/room.rs. Scope verdict — delivered (all 5 decided by agent under waived check-in): plan-1-348d-screen-sized-highlight-for-small, plan-2-348d-tolerant-picking, plan-3-348d-tests, plan-value-348d-pointer-three-pixels-off-the, and plan-value-348d-pin-highlight-spans-at-least; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 111s, 47605 tokens\n  - `plan-1-348d-screen-sized-highlight-for-small`: delivered (crates/simbiguity-physics-view/src/hands/highlight.rs:68)\n  - `plan-2-348d-tolerant-picking`: delivered (crates/simbiguity-physics/src/hands/pick.rs:62)\n  - `plan-3-348d-tests`: delivered (crates/simbiguity-physics-view/src/hands/controls.rs:293)\n  - `plan-value-348d-pointer-three-pixels-off-the`: delivered (crates/simbiguity-physics-view/src/hands/controls.rs:312)\n  - `plan-value-348d-pin-highlight-spans-at-least`: delivered (crates/simbiguity-physics-view/src/hands/controls.rs:373)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-hands-demo-s-grab-pin-is-visible-and-easy-to-pick-at-the-default-zoom.md\t.codeyam/plans/completed/the-hands-demo-s-grab-pin-is-visible-and-easy-to-pick-at-the-default-zoom.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/controls.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands/pick.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-hands-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hands-default-view-with-grab-pin-highlight.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/hands-grab-pin-held-in-keyhole.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/highlight.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid/ray_cast.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid/shape.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 35,
+    "dependencyGraph": 18
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Hands - Default View with Grab Pin Highlight",
+      "screenshotPath": "hands-default-view-with-grab-pin-highlight--desktop.png"
+    },
+    {
+      "name": "Hands - Grab Pin Held in Keyhole",
+      "screenshotPath": "hands-grab-pin-held-in-keyhole--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 466,
+    "passed": 365,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 9836,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 375,
+        "passed": 365
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

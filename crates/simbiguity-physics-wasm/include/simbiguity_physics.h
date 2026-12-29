@@ -284,12 +284,26 @@ int32_t physics_hands_push(uint32_t h, double delta);
 /*
  * Readouts: `[time s, body held (−1 none), strain %, sag mm, book cm,
  * marble cm, wardrobe lift mm, wardrobe dragged cm, door °, drawer
- * cm, pin depth mm, precision 0/1]`; NaN past the end.
+ * cm, pin depth mm, precision 0/1, box tilt °, marble speed cm/s]`;
+ * NaN past the end.
  */
 double physics_hands_readout(uint32_t h, uint32_t i);
 
 /* Turns the hand `radians` about the line of sight. */
 int32_t physics_hands_tilt(uint32_t h, double radians);
+
+/*
+ * Number of `f64` values in the impact buffer from the last
+ * [`physics_advance`] (5 per impact: impulse N·s, closing speed m/s, x, y,
+ * kind `0` = ball–ball or `1` = ball–floor). Zero for a bad handle.
+ */
+int32_t physics_impacts_len(uint32_t h);
+
+/*
+ * Address of the impact buffer from the last [`physics_advance`], containing
+ * [`physics_impacts_len`] `f64` values (5 per impact). Null for a bad handle.
+ */
+const double* physics_impacts_ptr(uint32_t h);
 
 /* Length in bytes of the last error message. */
 uint32_t physics_last_error_len(void);
@@ -298,8 +312,9 @@ uint32_t physics_last_error_len(void);
 const uint8_t* physics_last_error_ptr(void);
 
 /*
- * Does action `which`: 0 push the door, 1 lock / solve the lock,
- * 2 pull / push the drawer, 3 throw the lever, 4 bump the lamp.
+ * Does action `which` (0–14, see [`Action::from_index`]): door, lock,
+ * drawer, lever, lamp, Atwood, sash, sash-break, tackle, crank gears,
+ * wind ratchet, release pawl, right key, wrong key, start clock.
  */
 int32_t physics_mech_act(uint32_t h, uint32_t which);
 
@@ -348,18 +363,14 @@ uint32_t physics_mech_new(void);
 /* Pauses (`on` non-zero) or resumes the simulation. */
 int32_t physics_mech_pause(uint32_t h, uint32_t on);
 
-/*
- * Jumps to preset `which` (see [`Preset`]): 0 start, 1 door closing,
- * 2 locked and pushed, 3 unlocked and pushed, 4 drawer out, 5 lamp
- * swinging.
- */
+/* Jumps to preset `which` (0–15, see [`Preset::from_index`]). */
 int32_t physics_mech_preset(uint32_t h, uint32_t which);
 
 /*
- * Readouts: `[time s, door °, locked 0/1, drawer cm, lever °, lamp °,
- * bodies asleep, atwood accel m/s², atwood tension N, sash cm,
- * sash tension N, sash parted 0/1, tackle tension N, tackle cm]`;
- * NaN past the end.
+ * Readouts: slots 0–13 for room joints & ropes, and slots 14–27 for
+ * the clockwork bench (gear turns & ratio, ratchet clicks/slip/pawl/runback,
+ * five-lever lock bolt/thrown/blocker, and escapement ticks/interval/length);
+ * NaN past slot 27.
  */
 double physics_mech_readout(uint32_t h, uint32_t i);
 
@@ -447,9 +458,10 @@ uint32_t physics_new_cloth_scene(uint32_t kind);
 uint32_t physics_new_cradle(void);
 
 /*
- * Demo: a double pendulum, two 1 kg bobs on 2 m rods released from
- * horizontal, with the tip nudged `offset` metres along x. Tiny offsets
- * grow into completely different swings: chaos. Returns a handle, or `0`.
+ * Demo: two double pendulums sharing a pivot, each with two 1 kg bobs on 2 m
+ * rods released 45° above horizontal, with the twin's lower rod rotated by
+ * `offset` radians about its middle bob. Tiny angular offsets grow into
+ * completely different swings: chaos. Returns a handle, or `0`.
  */
 uint32_t physics_new_double_pendulum(double offset);
 
@@ -543,6 +555,13 @@ const double* physics_results_ptr(uint32_t h);
 int32_t physics_set_camera(uint32_t h, double yaw_deg, double pitch_deg, double distance);
 
 /*
+ * Sets the incoming ball's initial x-velocity (m/s) in a Newton's cradle
+ * session so high speeds can demonstrate discrete-step tunnelling. Returns
+ * [`crate::status::OK`], or `-2` for a non-finite or non-positive speed.
+ */
+int32_t physics_set_cradle_speed(uint32_t h, double speed);
+
+/*
  * Changes the drag coefficient `c` (kg/s) of the session's first drag; more
  * damping makes the resonance peak lower and wider.
  */
@@ -565,6 +584,13 @@ int32_t physics_set_friction(uint32_t h, double f);
  * explicit Euler. Returns [`status::OK`], or `-2` for an unknown kind.
  */
 int32_t physics_set_integrator(uint32_t h, uint32_t kind);
+
+/*
+ * Sets a pendulum session's initial release angle in degrees from straight
+ * down (e.g. `5` for a small swing, `90` for horizontal) and zeros its bob
+ * velocity. Returns [`crate::status::OK`], or `-2` for a non-finite angle.
+ */
+int32_t physics_set_pendulum_angle(uint32_t h, double angle_deg);
 
 /*
  * Sets the bounciness `r` (0 = dead stop, 1 = perfect bounce) of the

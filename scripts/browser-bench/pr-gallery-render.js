@@ -8,6 +8,7 @@ import {
   escapeHtml,
   escapeMarkdownCell,
   fmtBeforeAfterMs,
+  fmtBeforeAfterRatio,
   fmtDiffPct,
   renderDemoCardHtml,
   renderScorecardPanelHtml,
@@ -87,6 +88,7 @@ export function renderGalleryHtml(rows, meta = {}) {
     <div class="stat good"><b>${counts.healthy}</b><span>Healthy</span></div>
     <div class="stat ${counts.newFailures > 0 ? "bad" : ""}"><b>${counts.newFailures}</b><span>New failures</span></div>
     <div class="stat ${counts.slower > 0 ? "warn" : ""}"><b>${counts.slower}</b><span>Slower (≥1.5× &amp; +4 ms)</span></div>
+    <div class="stat ${counts.stutter > 0 ? "warn" : ""}"><b>${counts.stutter}</b><span>Stutter (≥2× hitch)</span></div>
     <div class="stat"><b>${counts.fixed}</b><span>Fixed</span></div>
     <div class="stat"><b>${counts.skipped}</b><span>Skipped</span></div>
     <div class="stat"><b>${counts.total}</b><span>Total demos</span></div>
@@ -94,9 +96,10 @@ export function renderGalleryHtml(rows, meta = {}) {
   ${renderScorecardPanelHtml(meta)}
   <div class="filters" role="group" aria-label="Filter demos by status">
     <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (${counts.total})</button>
-    <button type="button" class="filter-btn" data-filter="flagged" aria-pressed="false">Flagged (${counts.newFailures + counts.slower})</button>
+    <button type="button" class="filter-btn" data-filter="flagged" aria-pressed="false">Flagged (${counts.newFailures + counts.slower + counts.stutter})</button>
     <button type="button" class="filter-btn" data-filter="new-failure" aria-pressed="false">New failures (${counts.newFailures})</button>
     <button type="button" class="filter-btn" data-filter="slower" aria-pressed="false">Slower (${counts.slower})</button>
+    <button type="button" class="filter-btn" data-filter="stutter" aria-pressed="false">Stutter (${counts.stutter})</button>
     <button type="button" class="filter-btn" data-filter="skipped" aria-pressed="false">Skipped (${counts.skipped})</button>
   </div>
   <section class="gallery-list" id="gallery-list">
@@ -113,7 +116,7 @@ ${buildGalleryFilterScript()}
 
 function renderMarkdownRow(row) {
   const issueText = row.issues.length > 0 ? row.issues.join("; ") : "—";
-  return `| \`${escapeMarkdownCell(row.slug)}\` | ${escapeMarkdownCell(statusPillLabel(row.status))} | ${escapeMarkdownCell(fmtBeforeAfterMs(row.beforeLoadMs, row.afterLoadMs, { diagnostic: row.diagnosticTiming }))} | ${escapeMarkdownCell(fmtBeforeAfterMs(row.beforeP95Ms, row.afterP95Ms, { ratio: row.p95Ratio, diagnostic: row.diagnosticTiming }))} | ${escapeMarkdownCell(fmtDiffPct(row.pixelDiffFraction))} | ${escapeMarkdownCell(issueText)} |`;
+  return `| \`${escapeMarkdownCell(row.slug)}\` | ${escapeMarkdownCell(statusPillLabel(row.status, { diagnosticStutter: row.diagnosticStutter }))} | ${escapeMarkdownCell(fmtBeforeAfterMs(row.beforeLoadMs, row.afterLoadMs, { diagnostic: row.diagnosticTiming }))} | ${escapeMarkdownCell(fmtBeforeAfterMs(row.beforeP95Ms, row.afterP95Ms, { ratio: row.p95Ratio, diagnostic: row.diagnosticTiming }))} | ${escapeMarkdownCell(fmtBeforeAfterRatio(row.beforeHitchRatio, row.afterHitchRatio, { factor: row.hitchRatioFactor, diagnostic: row.diagnosticStutter }))} | ${escapeMarkdownCell(fmtDiffPct(row.pixelDiffFraction))} | ${escapeMarkdownCell(issueText)} |`;
 }
 
 /**
@@ -149,6 +152,7 @@ export function renderSummaryMarkdown(rows, meta = {}) {
     `**Healthy:** ${counts.healthy}`,
     `**New failures:** ${counts.newFailures}`,
     `**Slower:** ${counts.slower}`,
+    `**Stutter:** ${counts.stutter}`,
     `**Fixed:** ${counts.fixed}`,
     `**Skipped:** ${counts.skipped}`,
     `**Total:** ${counts.total}`,
@@ -163,25 +167,27 @@ export function renderSummaryMarkdown(rows, meta = {}) {
   }
   lines.push("");
 
-  const flagged = safeRows.filter((r) => r.status === "new-failure" || r.status === "slower");
+  const flagged = safeRows.filter(
+    (r) => r.status === "new-failure" || r.status === "slower" || r.status === "stutter",
+  );
   if (flagged.length > 0) {
     lines.push("### Flagged demos");
     lines.push("");
-    lines.push("| Demo | Status | Load | Interaction p95 | Diff | Issues |");
-    lines.push("|---|---|---:|---:|---:|---|");
+    lines.push("| Demo | Status | Load | Interaction p95 | Hitch ratio | Diff | Issues |");
+    lines.push("|---|---|---:|---:|---:|---:|---|");
     for (const row of flagged) {
       lines.push(renderMarkdownRow(row));
     }
     lines.push("");
   } else {
-    lines.push("No new failures or significant interaction slowdowns detected.");
+    lines.push("No new failures, slowdowns, or stutters detected.");
     lines.push("");
   }
 
   lines.push(`<details><summary>All ${safeRows.length} demos</summary>`);
   lines.push("");
-  lines.push("| Demo | Status | Load | Interaction p95 | Diff | Issues |");
-  lines.push("|---|---|---:|---:|---:|---|");
+  lines.push("| Demo | Status | Load | Interaction p95 | Hitch ratio | Diff | Issues |");
+  lines.push("|---|---|---:|---:|---:|---:|---|");
   for (const row of safeRows) {
     lines.push(renderMarkdownRow(row));
   }

@@ -15,7 +15,9 @@ mod tests {
     use std::path::Path;
 
     use crate::bridge_exports::{
-        check_all, discover_bridges, parse_exports_js, rust_exports, BridgeInfo,
+        check_abi_compatibility, check_all, discover_bridges, parse_abi_record, parse_exports_js,
+        parse_js_abi_version, render_abi_record, rust_abi_signatures, rust_abi_version,
+        rust_exports, AbiRecord, BridgeInfo,
     };
     use crate::repo_root;
 
@@ -192,6 +194,170 @@ mod tests {
             differences.len(),
             0,
             "exports differ between Rust, JS and docs: {differences:?}"
+        );
+    }
+
+    /// Every bridge crate defines `pub const ABI_VERSION: u32 = N;` and returns
+    /// that constant from `<engine>_abi_version()` rather than a bare literal,
+    /// so build rules can read every bridge's version uniformly.
+    #[test]
+    fn every_bridge_defines_abi_version_constant() {
+        let mut issues = Vec::new();
+        for bridge in bridges() {
+            match rust_abi_version(&bridge) {
+                Ok(info) => {
+                    if !info.fn_returns_const {
+                        issues.push(format!(
+                            "{}: `{}_abi_version()` must return `ABI_VERSION` (defined in {}), not a bare literal",
+                            bridge.engine, bridge.engine, info.const_rel_path
+                        ));
+                    }
+                }
+                Err(e) => issues.push(e),
+            }
+        }
+        assert_eq!(
+            issues.len(),
+            0,
+            "bridges without readable ABI_VERSION constant:\n  {}",
+            issues.join("\n  ")
+        );
+    }
+
+    /// Removing or changing any `extern "C"` export recorded in
+    /// `api/browser-abi/<engine>.txt` fails the build unless the bridge's
+    /// `ABI_VERSION` has been raised above the recorded version.
+    #[test]
+    fn removed_exports_raise_the_abi_version() {
+        let root = repo_root();
+        let mut violations = Vec::new();
+        for bridge in bridges() {
+            let record_path = bridge.abi_record_path(&root);
+            let Ok(text) = fs::read_to_string(&record_path) else {
+                violations.push(format!(
+                    "{}: missing api/browser-abi/{}.txt — run `cargo run -p xtask -- exports`",
+                    bridge.engine, bridge.engine
+                ));
+                continue;
+            };
+            let recorded = match parse_abi_record(&text) {
+                Ok(r) => r,
+                Err(e) => {
+                    violations.push(format!("api/browser-abi/{}.txt: {e}", bridge.engine));
+                    continue;
+                }
+            };
+            let rust_ver = match rust_abi_version(&bridge) {
+                Ok(v) => v,
+                Err(e) => {
+                    violations.push(e);
+                    continue;
+                }
+            };
+            let source_sigs = rust_abi_signatures(&bridge.crate_dir)
+                .expect("bridge source is readable for ABI signatures");
+            if let Err(msg) = check_abi_compatibility(
+                &recorded,
+                rust_ver.version,
+                &source_sigs,
+                &bridge,
+                &rust_ver.const_rel_path,
+            ) {
+                violations.push(msg);
+            }
+        }
+        assert_eq!(
+            violations.len(),
+            0,
+            "browser ABI version bump required:\n{}",
+            violations.join("\n\n")
+        );
+    }
+
+    /// Every `api/browser-abi/<engine>.txt` record exists, matches the bridge's
+    /// current `ABI_VERSION`, and lists every current `extern "C"` signature so
+    /// new exports cannot slip in unrecorded.
+    #[test]
+    fn abi_record_is_current() {
+        let root = repo_root();
+        let mut stale = Vec::new();
+        for bridge in bridges() {
+            let record_path = bridge.abi_record_path(&root);
+            let Ok(actual) = fs::read_to_string(&record_path) else {
+                stale.push(format!(
+                    "api/browser-abi/{}.txt is missing — run `cargo run -p xtask -- exports`",
+                    bridge.engine
+                ));
+                continue;
+            };
+            let rust_ver = match rust_abi_version(&bridge) {
+                Ok(v) => v,
+                Err(e) => {
+                    stale.push(e);
+                    continue;
+                }
+            };
+            let source_sigs = rust_abi_signatures(&bridge.crate_dir)
+                .expect("bridge source is readable for ABI signatures");
+            let expected = render_abi_record(&AbiRecord {
+                abi_version: rust_ver.version,
+                signatures: source_sigs,
+            });
+            if actual != expected {
+                stale.push(format!(
+                    "api/browser-abi/{}.txt is out of date — run `cargo run -p xtask -- exports`",
+                    bridge.engine
+                ));
+            }
+        }
+        assert_eq!(
+            stale.len(),
+            0,
+            "stale or missing browser ABI records:\n  {}",
+            stale.join("\n  ")
+        );
+    }
+
+    /// Each JS module's `export const ABI_VERSION = N` under
+    /// `site/js/engines/<engine>.js` equals its Rust bridge's `ABI_VERSION`.
+    #[test]
+    fn js_module_speaks_its_bridges_abi_version() {
+        let root = repo_root();
+        let mut mismatches = Vec::new();
+        for bridge in bridges() {
+            let rust_ver = match rust_abi_version(&bridge) {
+                Ok(v) => v,
+                Err(e) => {
+                    mismatches.push(e);
+                    continue;
+                }
+            };
+            let module_path = bridge.module_js_path(&root);
+            let Ok(js_text) = fs::read_to_string(&module_path) else {
+                mismatches.push(format!(
+                    "missing site/js/engines/{}.js for bridge `{}`",
+                    bridge.module_stem, bridge.engine
+                ));
+                continue;
+            };
+            match parse_js_abi_version(&js_text) {
+                Ok(js_ver) if js_ver != rust_ver.version => {
+                    mismatches.push(format!(
+                        "{}: site/js/engines/{}.js has ABI_VERSION = {js_ver}, but {} has ABI_VERSION = {}",
+                        bridge.engine, bridge.module_stem, rust_ver.const_rel_path, rust_ver.version
+                    ));
+                }
+                Err(e) => {
+                    mismatches.push(format!("site/js/engines/{}.js: {e}", bridge.module_stem));
+                }
+                Ok(_) => {}
+            }
+        }
+        assert_eq!(
+            mismatches.len(),
+            0,
+            "JS module ABI_VERSION differs from Rust bridge:\n  {}",
+            mismatches.join("\n  ")
         );
     }
 }

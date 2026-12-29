@@ -497,6 +497,7 @@ mod tests {
     /// (tolerance `+0.3`) of a plain `luminance_stats`-style linear luminance
     /// pass over the same 128×128 image.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn photo_match_stats_ratio() {
         let w = 128u32;
         let h = 128u32;

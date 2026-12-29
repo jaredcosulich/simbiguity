@@ -1,4 +1,5 @@
 import { EXPERIMENTS } from '../demos/circuit-lab/experiments.js';
+import { readProbeValues } from '../demos/circuit-lab/readouts.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -13,90 +14,79 @@ async function getCircuit() {
   return new Circuit();
 }
 
-async function runExp(name, params, simTime = 0.5) {
+async function runExp(name, params, simTime = 0.06) {
   const sim = await getCircuit();
-  // To avoid modifying `experiments.js`, we just create nodes automatically until there are 10
-  // because `circuits_new` does not create any nodes (not even 0) by default, but the layout requires them.
-  for (let i = 0; i < 20; i++) sim.node();
-  
   const setupData = EXPERIMENTS[name].setup(sim, params);
   const stepSize = setupData.sampleTime || 1e-4;
-  let remaining = simTime;
-  let peak = -Infinity;
-  let minAmp = Infinity;
-  let maxAmp = -Infinity;
-  
-  while(remaining > 0) {
-    sim.step(stepSize);
-    remaining -= stepSize;
-    const reads = setupData.readouts();
-    if(reads["Peak Out (V)"] > peak) peak = reads["Peak Out (V)"];
-    
-    // For RLC sweep & RC tests: calculate amplitude
-    const current = reads["Current Amp (A)"] || 0;
-    if (current < minAmp) minAmp = current;
-    if (current > maxAmp) maxAmp = current;
+  const steps = setupData.isDc
+    ? Math.max(1, setupData.warmupSteps || 0)
+    : Math.max(setupData.warmupSteps || 0, Math.ceil(simTime / stepSize));
+
+  let lastStep = null;
+  for (let i = 0; i < steps; i++) {
+    lastStep = sim.step(stepSize);
   }
-  
-  const final = setupData.readouts();
+
+  const s1 = readProbeValues(setupData.probes[0]);
+  const s2 = readProbeValues(setupData.probes[1]);
+  const final = setupData.readouts(lastStep, [s1, s2]);
   sim.free();
-  return { final, peak, amplitude: (maxAmp - minAmp) / 2 };
+  return {
+    final,
+    peak: final["Peak Out (V)"] ?? 0,
+    amplitude: final["Current Amp (A)"] ?? 0,
+  };
 }
 
 describe("EXPERIMENTS", () => {
-  // checks led blow condition
-  it.skip("LED R=160", async () => {
-    // misses plan value: observed Blown: true, Issue: 'bulb 2 blew: it drew more than 2× its rated power'
+  // LED powered from 5 V with 160 ohms settles at 20 mA and ~1.8 V forward drop without blowing.
+  it("led_current_at_160_ohms", async () => {
     const res = await runExp("led", { r: 160 });
-    assert.ok(Math.abs(res.final["Current (A)"] - 0.020) <= 0.0001);
-    assert.ok(Math.abs(res.final["Vf (V)"] - 1.800) <= 0.005);
+    assert.equal(res.final["Blown"], false);
+    assert.ok(Math.abs(res.final["Current (A)"] - 0.020) <= 0.0001, `expected ~0.020 A, got ${res.final["Current (A)"]}`);
+    assert.ok(Math.abs(res.final["Vf (V)"] - 1.800) <= 0.005, `expected ~1.800 V, got ${res.final["Vf (V)"]}`);
   });
 
-  // checks led blown true
+  // LED powered from 5 V with 47 ohms exceeds its rated current and blows with an engine issue message.
   it("LED R=47", async () => {
     const res = await runExp("led", { r: 47 });
     assert.equal(res.final["Blown"], true);
     assert.ok(res.final["Issue"].length > 0);
   });
 
-  // checks rectifier peak
-  it.skip("rectifier", async () => {
-    // misses plan value: observed peak 0.00 (3.75e-28)
+  // The half-wave rectifier output peak is the 10 V sine minus one diode drop, read from the running transient.
+  it("rectifier_output_peak", async () => {
     const res = await runExp("rectifier", {});
-    assert.ok(Math.abs(res.peak - 9.29) <= 0.02);
+    assert.ok(Math.abs(res.peak - 9.29) <= 0.02, `expected ~9.29 V, got ${res.peak}`);
   });
 
-  // checks rlc amplitude
-  it.skip("rlc at 1591.5 Hz", async () => {
-    // misses plan value: observed amplitude 0
+  // Series RLC at resonance 1591.5 Hz reaches 0.100 A current amplitude in steady state.
+  it("rlc_current_amplitude_at_resonance", async () => {
     const res = await runExp("rlc", { freq: 1591.5 });
-    assert.ok(Math.abs(res.amplitude - 0.100) <= 0.002);
+    assert.ok(Math.abs(res.amplitude - 0.100) <= 0.002, `expected ~0.100 A, got ${res.amplitude}`);
   });
 
-  // checks rc amplitude
-  it.skip("rc at 159.15 Hz", async () => {
-    // misses plan value: observed output amp 0, lag 0
+  // RC low-pass filter at its 159.15 Hz corner frequency attenuates to 0.707 V with 45 deg phase lag.
+  it("rc_lowpass_amplitude_and_lag_at_corner", async () => {
     const res = await runExp("rc", { freq: 159.15 });
-    assert.ok(Math.abs(res.final["Output Amp (V)"] - 0.707) <= 0.01);
-    assert.ok(Math.abs(res.final["Phase Lag"] - 45) <= 2);
+    assert.ok(Math.abs(res.final["Output Amp (V)"] - 0.707) <= 0.01, `expected ~0.707 V, got ${res.final["Output Amp (V)"]}`);
+    assert.ok(Math.abs(res.final["Phase Lag"] - 45) <= 2, `expected ~45 deg, got ${res.final["Phase Lag"]}`);
   });
-  
-  // checks ladder source current
-  it.skip("ladder", async () => {
-    // misses plan value: observed 5.562305898749054
+
+  // 1000-rung 1 ohm resistor ladder driven by 1 V draws 1/phi = 0.618034 A from the source.
+  it("ladder_source_current_is_one_over_phi", async () => {
     const res = await runExp("ladder", {});
-    assert.ok(Math.abs(res.final["Source Current (A)"] - 0.618034) <= 1e-6);
+    assert.ok(Math.abs(res.final["Source Current (A)"] - 0.618034) <= 1e-6, `expected ~0.618034 A, got ${res.final["Source Current (A)"]}`);
   });
 });
 
 describe("Reproduction Tests", () => {
-  // checks rlc sweep peak
-  it.skip("rlc_sweep_peaks_at_1591_hz", async () => {
-    // misses plan value: observed amplitude 0
+  // Sweeping series RLC drive frequency around resonance peaks within 2 percent of 1591.5 Hz.
+  it("rlc_sweep_peaks_at_1591_hz", async () => {
     let peakFreq = 0;
     let peakAmp = -1;
     for (let f of [1500, 1550, 1591.5, 1600, 1650]) {
-      const res = await runExp("rlc", { freq: f }, 0.1);
+      const res = await runExp("rlc", { freq: f }, 0.02);
       if (res.amplitude > peakAmp) {
         peakAmp = res.amplitude;
         peakFreq = f;

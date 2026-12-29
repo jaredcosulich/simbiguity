@@ -224,10 +224,13 @@ fn pack_animal(animal: &Animal, terrain_kind: u32, history: &[[f64; 8]]) -> i32 
     write_out_buf(out)
 }
 
+/// Browser ABI version spoken by this bridge (`locomotion_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 /// Browser ABI version spoken by this bridge (`1`).
 #[no_mangle]
 pub extern "C" fn locomotion_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 /// Pointer to the UTF-8 error message from the last failed call.

@@ -159,7 +159,8 @@
     "crates/simbiguity-optics/src/caustics.rs::CausticMap": {
       "filePath": "crates/simbiguity-optics/src/caustics.rs",
       "importedBy": [
-        "crates/simbiguity-optics-wasm/src/lib.rs::render_pool_frames",
+        "crates/simbiguity-optics-wasm/src/pool_render.rs::render_floor_frame",
+        "crates/simbiguity-optics-wasm/src/pool_render.rs::render_pool_frames",
         "crates/simbiguity-optics/src/caustics.rs::caustic_channel_with_scratch",
         "crates/simbiguity-optics/src/caustics.rs::caustic_irradiance",
         "crates/simbiguity-optics/src/caustics.rs::caustic_irradiance_grid",
@@ -1458,6 +1459,9 @@
     "crates/simbiguity-optics/src/error.rs::OpticsError": {
       "filePath": "crates/simbiguity-optics/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_anamorphic",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
         "crates/simbiguity-optics-wasm/src/lib.rs::optics_err_msg",
         "crates/simbiguity-optics/examples/optics_quickstart.rs::main",
         "crates/simbiguity-optics/examples/optics_quickstart.rs::run",
@@ -1711,6 +1715,8 @@
     "crates/simbiguity-optics/src/lens.rs::NEAR_POINT": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
         "crates/simbiguity-optics/src/lens.rs::magnifier",
         "crates/simbiguity-optics/src/lens.rs::reading_glasses"
       ],
@@ -1720,6 +1726,8 @@
     "crates/simbiguity-optics/src/lens.rs::ThinLens": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles",
         "crates/simbiguity-optics/examples/optics_quickstart.rs::run",
         "crates/simbiguity-optics/src/lens.rs::ThinLens::from_power",
         "crates/simbiguity-optics/src/lens.rs::ThinLens::new",
@@ -1858,7 +1866,10 @@
     },
     "crates/simbiguity-optics/src/lens.rs::defocus_blur": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles"
+      ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-optics/src/error.rs::OpticsError",
@@ -1873,7 +1884,9 @@
     },
     "crates/simbiguity-optics/src/lens.rs::distance_glasses": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles"
+      ],
       "imports": [
         "crates/simbiguity-optics/src/error.rs::OpticsError",
         "crates/simbiguity-optics/src/error.rs::positive"
@@ -1914,7 +1927,9 @@
     },
     "crates/simbiguity-optics/src/lens.rs::magnifier": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_magnifier"
+      ],
       "imports": [
         "crates/simbiguity-optics/src/error.rs::OpticsError",
         "crates/simbiguity-optics/src/error.rs::positive",
@@ -1924,7 +1939,9 @@
     },
     "crates/simbiguity-optics/src/lens.rs::reading_glasses": {
       "filePath": "crates/simbiguity-optics/src/lens.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_spectacles"
+      ],
       "imports": [
         "crates/simbiguity-optics/src/error.rs::OpticsError",
         "crates/simbiguity-optics/src/error.rs::positive",
@@ -2168,6 +2185,12 @@
     "crates/simbiguity-optics/src/mirror.rs::CylinderMirror": {
       "filePath": "crates/simbiguity-optics/src/mirror.rs",
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs::anamorphic_round_trip_max_px_error",
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs::compute_table_bounds",
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs::cylinder_surface_point",
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs::invert_cylinder_table_point",
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs::render_anamorphic_views",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs::eval_anamorphic",
         "crates/simbiguity-optics/src/lib.rs::__file_root__",
         "crates/simbiguity-optics/src/mirror.rs::CylinderMirror::new"
       ],
@@ -3689,7 +3712,7 @@
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
-        "crates/simbiguity-optics-wasm/src/lib.rs",
+        "crates/simbiguity-optics-wasm/src/pool_render.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
@@ -3727,6 +3750,7 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics-wasm/src/lib.rs",
         "crates/simbiguity-optics/examples/optics_quickstart.rs",
         "crates/simbiguity-optics/src/aperture.rs",
@@ -3757,6 +3781,12 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics/examples/optics_quickstart.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
@@ -3846,6 +3876,9 @@
         "crates/simbiguity-optics/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-optics-wasm/src/lenses.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/anamorphic.rs",
+        "crates/simbiguity-optics-wasm/src/lenses/eval.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",
         "crates/simbiguity-optics/src/lib.rs",

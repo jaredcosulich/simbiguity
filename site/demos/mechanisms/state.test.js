@@ -36,9 +36,30 @@ describe("stateFromHash", () => {
 describe("PRESET", () => {
   // The numbers match Rust's `Preset::from_index` order, which is how
   // the engine knows which moment the page asked for.
-  it("numbers the presets 0 to 9 in the engine's order", () => {
-    assert.deepEqual(Object.values(PRESET), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it("numbers the presets 0 to 15 in the engine order", () => {
+    assert.deepEqual(
+      Object.values(PRESET),
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    );
     assert.equal(PRESET["lamp-swinging"], 5);
     assert.equal(PRESET["block-and-tackle"], 9);
+    assert.equal(PRESET["gears-turning"], 10);
+    assert.equal(PRESET["ratchet-held"], 11);
+    assert.equal(PRESET["wrong-key-stopped"], 12);
+    assert.equal(PRESET["clock-ticking"], 13);
+    assert.equal(PRESET["ratchet-released"], 14);
+    assert.equal(PRESET["right-key-open"], 15);
+  });
+
+  // Clockwork preset URLs parse cleanly with their pause flag.
+  it("reads clockwork presets from the URL hash", () => {
+    assert.deepEqual(stateFromHash("#preset=gears-turning&paused=1"), {
+      preset: "gears-turning",
+      paused: true,
+    });
+    assert.deepEqual(stateFromHash("#preset=clock-ticking&paused=1"), {
+      preset: "clock-ticking",
+      paused: true,
+    });
   });
 });

@@ -145,6 +145,7 @@ fn fluids_room_hash_unchanged_from_golden() {
 /// versus direct `project_with_preconditioner` on a 32³ grid to guard against
 /// single-thread dispatch overhead regressions.
 #[test]
+#[ignore = "same_run_ratio"]
 fn serial_executor_overhead_ratio() {
     let mut b = Boundaries::closed();
     b.y[1] = Boundary::Open;

@@ -8,6 +8,7 @@ import {
   EXPORTS,
   ciphersFromExports,
   loadCiphers,
+  readCiphersF64Output,
   readCiphersOutput,
   withCiphersString,
 } from "./ciphers.js";
@@ -26,6 +27,15 @@ function makeFakeCiphersExports(overrides = {}) {
     const bytes = new TextEncoder().encode(text);
     new Uint8Array(mem, outPtr, bytes.length).set(bytes);
     outLen = bytes.length;
+  };
+
+  const setF64Output = (values, offset = 1024) => {
+    outPtr = offset;
+    const view = new DataView(mem, outPtr, values.length * 8);
+    for (let i = 0; i < values.length; i++) {
+      view.setFloat64(i * 8, values[i], true);
+    }
+    outLen = values.length * 8;
   };
 
   const w = {
@@ -56,6 +66,8 @@ function makeFakeCiphersExports(overrides = {}) {
       return 1;
     },
     ciphers_english_fit: () => 0.87,
+    ciphers_letter_frequencies: () => { setF64Output([0.5, 0.5]); },
+    ciphers_english_frequencies: () => { setF64Output([0.08167, 0.01492]); },
     ciphers_index_of_coincidence: () => 0.066,
     ciphers_estimate_key_length: () => 5,
     ciphers_recover_key: (_p, len) => {
@@ -75,7 +87,7 @@ function makeFakeCiphersExports(overrides = {}) {
   for (const name of EXPORTS) {
     if (typeof w[name] !== "function") w[name] = () => 0;
   }
-  return { w: Object.assign(w, overrides), allocated, freed, setOutput };
+  return { w: Object.assign(w, overrides), allocated, freed, setOutput, setF64Output };
 }
 
 // Verifies loadCiphers is defined as a function export on the ciphers engine wrapper.
@@ -109,6 +121,19 @@ test("readCiphersOutput decodes empty and non-empty output buffers", () => {
   assert.equal(readCiphersOutput(w), "PLAIN");
 });
 
+// Verifies readCiphersF64Output decodes empty, aligned, and unaligned little-endian f64 buffers.
+test("readCiphersF64Output decodes empty aligned and unaligned buffers", () => {
+  const { w, setF64Output } = makeFakeCiphersExports();
+  assert.deepEqual(readCiphersF64Output(w), []);
+
+  setF64Output([0.08167, 0.12702, 0.0], 1024);
+  assert.deepEqual(readCiphersF64Output(w), [0.08167, 0.12702, 0.0]);
+
+  // Unaligned byte offset (not a multiple of 8) must still decode cleanly via DataView.
+  setF64Output([2 / 3, 1 / 3], 1027);
+  assert.deepEqual(readCiphersF64Output(w), [2 / 3, 1 / 3]);
+});
+
 // Verifies ciphersFromExports binds bridge.exports (not undefined wasm), exposes bridge, and runs all cipher calls.
 test("ciphersFromExports exposes bridge and exercises all cipher methods and errors", () => {
   const { w, allocated, freed } = makeFakeCiphersExports();
@@ -121,6 +146,8 @@ test("ciphersFromExports exposes bridge and exercises all cipher methods and err
   assert.equal(api.encipher_keyword("HELLO", "KEY"), "RIJVS");
   assert.equal(api.decipher_keyword("RIJVS", "KEY"), "HELLO");
   assert.equal(api.english_fit("HELLO"), 0.87);
+  assert.deepEqual(api.letterFrequencies("AB"), [0.5, 0.5]);
+  assert.deepEqual(api.englishFrequencies(), [0.08167, 0.01492]);
   assert.equal(api.index_of_coincidence("HELLO"), 0.066);
   assert.equal(api.estimate_key_length("HELLO"), 5);
   assert.equal(api.recover_key("RIJVS"), "KEY");

@@ -50,13 +50,59 @@ pub fn pick(
     dir: Vec3,
     max_distance: f64,
 ) -> Option<Pick> {
+    pick_with_tolerance(bodies, statics, origin, dir, max_distance, 0.0)
+}
+
+/// Like [`pick`], but allows a screen-space angular `tolerance` (radians)
+/// around movable (`!kinematic`) bodies: each movable body is tested with
+/// its silhouette inflated by `depth * tolerance`. An exact hit on any
+/// movable body always wins; otherwise the nearest movable body hit within
+/// `tolerance` in front of any occluding wall or fixed body is returned.
+/// Static walls and kinematic bodies are never inflated.
+pub fn pick_with_tolerance(
+    bodies: &[RigidBody],
+    statics: &[StaticBody],
+    origin: Vec3,
+    dir: Vec3,
+    max_distance: f64,
+    tolerance: f64,
+) -> Option<Pick> {
     let dir = dir.normalize()?;
-    if !origin.is_finite() || max_distance.is_nan() || max_distance <= 0.0 {
+    if !origin.is_finite()
+        || max_distance.is_nan()
+        || max_distance <= 0.0
+        || !tolerance.is_finite()
+        || tolerance < 0.0
+    {
         return None;
     }
     let ray = Ray::new(origin, dir);
-    let hits = body_hits(bodies, &ray, max_distance).chain(static_hits(statics, &ray));
-    nearest(hits, max_distance)
+    let exact = nearest(
+        body_hits(bodies, &ray, max_distance).chain(static_hits(statics, &ray)),
+        max_distance,
+    );
+    if tolerance == 0.0 {
+        return exact;
+    }
+    if let Some(Pick::Body { index, .. }) = exact {
+        if !bodies[index].kinematic {
+            return exact;
+        }
+    }
+    let limit = exact.map_or(max_distance, |p| p.distance().min(max_distance));
+    let tolerant = bodies
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| !b.kinematic)
+        .filter_map(|(index, b)| {
+            let (distance, point) = b.ray_cast_inflated(&ray, limit, tolerance)?;
+            Some(Pick::Body {
+                index,
+                point,
+                distance,
+            })
+        });
+    nearest(tolerant, limit).or(exact)
 }
 
 /// Every body the ray passes through within `max_distance`, in body order.
@@ -220,5 +266,82 @@ mod tests {
             distance: 2.5,
         };
         assert_eq!(s.distance(), 2.5);
+    }
+
+    /// A ray that grazes just outside a small movable body picks it when
+    /// `tolerance` covers the angular offset, and returns a point on the
+    /// body's true surface.
+    #[test]
+    fn pick_with_tolerance_catches_near_miss_on_movable_body() {
+        let pin = RigidBody::new_sphere(0.03, 0.003, Vec3::new(0.0, 0.0, 2.0)).expect("pin");
+        let dir = Vec3::new(0.008, 0.0, 2.0);
+        assert_eq!(
+            pick(core::slice::from_ref(&pin), &[], Vec3::ZERO, dir, 5.0),
+            None
+        );
+        match pick_with_tolerance(&[pin], &[], Vec3::ZERO, dir, 5.0, 0.005) {
+            Some(Pick::Body { index, point, .. }) => {
+                assert_eq!(index, 0);
+                assert!(
+                    (point - Vec3::new(0.0, 0.0, 2.0)).length() <= 0.0035,
+                    "point should be on the sphere's true surface: {point:?}"
+                );
+            }
+            other => panic!("expected tolerant hit on body 0, got {other:?}"),
+        }
+    }
+
+    /// An exact hit on a movable body always wins over an inflated neighbor
+    /// in front of it, so aiming at a small object inside a container is
+    /// never stolen by a nearby wall.
+    #[test]
+    fn pick_with_tolerance_prefers_exact_movable_hit() {
+        let rim = RigidBody::new_box(0.1, Vec3::new(0.01, 0.01, 0.01), Vec3::new(0.02, 0.0, 1.5))
+            .expect("rim");
+        let marble = RigidBody::new_sphere(0.02, 0.012, Vec3::new(0.0, 0.0, 2.0)).expect("marble");
+        let p = pick_with_tolerance(&[rim, marble], &[], Vec3::ZERO, Vec3::Z, 5.0, 0.02);
+        assert!(matches!(p, Some(Pick::Body { index: 1, .. })));
+    }
+
+    /// A static wall or kinematic body in front of a movable body occludes
+    /// it even under tolerance, and kinematic bodies themselves are never
+    /// inflated.
+    #[test]
+    fn pick_with_tolerance_respects_occlusion_and_never_inflates_kinematic() {
+        let movable = RigidBody::new_sphere(0.1, 0.01, Vec3::new(0.0, 0.0, 2.0)).expect("ball");
+        let dir = Vec3::new(0.02, 0.0, 2.0);
+        let occluded = pick_with_tolerance(&[movable], &[wall_at(1.0)], Vec3::ZERO, dir, 5.0, 0.02);
+        assert!(matches!(occluded, Some(Pick::Static { index: 0, .. })));
+
+        let table = RigidBody::new_kinematic(
+            crate::rigid::Shape::Box {
+                half_extents: Vec3::new(0.05, 0.05, 0.05),
+            },
+            Vec3::new(0.0, 0.0, 2.0),
+        )
+        .expect("table");
+        let miss_table = Vec3::new(0.06, 0.0, 2.0);
+        assert_eq!(
+            pick_with_tolerance(&[table], &[], Vec3::ZERO, miss_table, 5.0, 0.05),
+            None
+        );
+    }
+
+    /// Negative or non-finite tolerances are rejected and return `None`.
+    #[test]
+    fn pick_with_tolerance_rejects_invalid_tolerance() {
+        let b = [box_at(1.0)];
+        assert_eq!(
+            pick_with_tolerance(&b, &[], Vec3::ZERO, Vec3::Z, 5.0, -0.01),
+            None
+        );
+        assert_eq!(
+            pick_with_tolerance(&b, &[], Vec3::ZERO, Vec3::Z, 5.0, f64::NAN),
+            None
+        );
+        assert_eq!(
+            pick_with_tolerance(&b, &[], Vec3::ZERO, Vec3::Z, 5.0, f64::INFINITY),
+            None
+        );
     }
 }

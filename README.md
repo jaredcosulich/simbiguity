@@ -11,23 +11,92 @@ animation library. Every engine shares the same small set of contracts, so they
 compose: a circuit can drive a motor that spins a rigid body, all stepped in
 lockstep on one clock.
 
-## Crates (planned)
+## Crates
+
+<!-- crates:start -->
+### Foundation
 
 | Crate | Purpose |
 |---|---|
-| `simbiguity-math` | Vectors, matrices, quaternions, linear solvers |
-| `simbiguity-core` | `Simulation` trait, fixed-timestep clock, seeded RNG, snapshot/restore |
-| `simbiguity-circuits` | Circuit solver: DC, then transient and AC |
-| `simbiguity-physics` | Particles, springs, pendulums, orbits, collisions, triangle-mesh colliders, a first-person character controller |
-| `simbiguity-waves` | Vibrating strings, organ pipes and a 2D ripple tank, with audio out |
-| `simbiguity-audio` | Room acoustics: Sabine/Eyring reverberation, sound through walls and doors, impulse responses |
-| `simbiguity-fluids` | Smoke, steam and air currents: Stam's stable fluids with buoyancy |
-| `simbiguity-markets` | Order books, agent-based traders, price models |
-| `simbiguity-anim` | Easing, tweens, timelines, keyframes, spring motion |
-| `simbiguity-render` | Renderer-agnostic scene and draw-command data |
-| `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
-| `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
-| `simbiguity-props` | Procedural architectural mouldings, furniture, fixtures, clutter and room shells at real dimensions |
+| [`simbiguity-colour`](crates/simbiguity-colour) | Colour as physics: spectra, standard illuminants and black bodies, the CIE 1931 observer, ΔE 2000, measured historical pigments and Kubelka–Munk paint mixing. |
+| [`simbiguity-geometry`](crates/simbiguity-geometry) | Zero-dependency, no_std shared geometry for simbiguity: one triangle mesh, bounding boxes, rays, transforms, a BVH, measurements and the .sbmesh decoder, accepted by every engine and the renderer. |
+| [`simbiguity-materials`](crates/simbiguity-materials) | One cited catalog of real materials for simbiguity: how oak, brick, brass or wool look, slide, hold heat and soak up sound, with a source for every number. |
+| [`simbiguity-math`](crates/simbiguity-math) | Zero-dependency, no_std math for simbiguity: vectors, quaternions, matrices, a dense linear solver and deterministic float functions. |
+| [`simbiguity-signals`](crates/simbiguity-signals) | Signal processing foundation: sampling and aliasing, RBJ biquad and zero-phase filters, Welch power spectra, trial epoching and averaging, cross-correlation, coherence, phase locking, and robust scaling. |
+
+### Runtime
+
+| Crate | Purpose |
+|---|---|
+| [`simbiguity-core`](crates/simbiguity-core) | Shared contracts for simbiguity engines: the Simulation trait, snapshots, a fixed-timestep clock, a seeded RNG and a lockstep runner. |
+
+### Engine
+
+| Crate | Purpose |
+|---|---|
+| [`simbiguity-aeolian`](crates/simbiguity-aeolian) | Wind-blown sand and snow transport: Bagnold threshold friction velocity and cube-law saltation flux, Werner cellular slab hopping, 15-degree lee shadow zones, and angle-of-repose avalanching for ripples, barchan dunes, and snow drifts. |
+| [`simbiguity-audio`](crates/simbiguity-audio) | Room acoustics and spatial audio computed from the room: Sabine and Eyring reverberation, sound through walls and doorways, distance, and impulse responses. |
+| [`simbiguity-aurora`](crates/simbiguity-aurora) | Polar aurora and magnetospheric curtains: exact magnetic dipole field, symplectic energy-conserving Boris charged-particle pusher, loss-cone pitch-angle trapping, altitude-stratified Chapman spectral emission (557.7 nm O, 630.0 nm O with collisional quenching, 427.8 nm N2+), and Kelvin-Helmholtz folding aurora curtain dynamics. |
+| [`simbiguity-avalanche`](crates/simbiguity-avalanche) | Depth-averaged Voellmy-Salm and Savage-Hutter shallow granular flow over 3D terrain: slab fracture release, Coulomb friction, turbulent drag, Rankine active/passive earth pressure, basal snowpack entrainment, runout arrest, and coupled powder-snow clouds. |
+| [`simbiguity-bioelectric`](crates/simbiguity-bioelectric) | Bioelectric fields: EEG scalp potentials, MEG magnetic fields (Sarvas), ECG limb leads (Einthoven), and the non-unique inverse problem. |
+| [`simbiguity-chemistry`](crates/simbiguity-chemistry) | A deterministic reaction-rate engine: half-lives, Arrhenius temperature dependence and light-dose fading, for ink that browns, paper that scorches and paint that fades. |
+| [`simbiguity-ciphers`](crates/simbiguity-ciphers) | Classical ciphers: Caesar shift, keyword substitution, Vigenere and frequency analysis. |
+| [`simbiguity-circuits`](crates/simbiguity-circuits) | A DC circuit engine for education: batteries, resistors, bulbs, switches and wires, solved by Modified Nodal Analysis, with diagnostics a learner can understand. |
+| [`simbiguity-epidemics`](crates/simbiguity-epidemics) | Epidemic spread on contact networks and populations: deterministic SIR and SEIR compartments, exact Kermack-McKendrick final size and herd immunity threshold, seeded stochastic Gillespie SIR, Erdős-Rényi / Barabási-Albert / Watts-Strogatz contact networks, and vaccination, isolation and distancing interventions. |
+| [`simbiguity-evolution`](crates/simbiguity-evolution) | Evolution & Peppered Moth: Population genetics: Hardy-Weinberg, Wright-Fisher drift, Kimura selection, mutation-selection balance, spatial clines, and peppered moth camouflage |
+| [`simbiguity-films`](crates/simbiguity-films) | Soap Films and Bubbles: Soap-film drainage to black film, Airy interference colours, catenoid minimal surfaces, Plateau's laws, and 2D von Neumann foam coarsening |
+| [`simbiguity-flocks`](crates/simbiguity-flocks) | A deterministic collective motion engine: topological Reynolds boids (starlings, sardines, midges), predator flash-expansion, obstacle and wind responses, and the Vicsek phase-transition model. |
+| [`simbiguity-fluids`](crates/simbiguity-fluids) | A deterministic stable-fluids solver for smoke, steam and air currents: semi-Lagrangian advection, implicit viscosity, a pressure projection and buoyancy. |
+| [`simbiguity-glaciers`](crates/simbiguity-glaciers) | Shallow-ice glacier dynamics over arbitrary terrain: Glen's flow law (n = 3) with Cuffey & Paterson temperature-dependent rate factor, elevation mass balance around the equilibrium-line altitude (ELA), Weertman basal sliding, and glacial abrasion. |
+| [`simbiguity-groundwater`](crates/simbiguity-groundwater) | Subsurface hydrology and karst speleogenesis: 2D Darcy aquifer flow with wells and springs, Plummer & Busenberg carbonate equilibrium, Dreybrodt-Palmer dissolution kinetics, cubic-law karst conduit breakthrough, and stalactite/stalagmite speleothem growth. |
+| [`simbiguity-hemodynamics`](crates/simbiguity-hemodynamics) | A deterministic hemodynamics engine: the canonical fMRI hemodynamic response function, the four-state Balloon-Windkessel model and Otto Frank's arterial windkessel. |
+| [`simbiguity-hurricanes`](crates/simbiguity-hurricanes) | Hurricanes: Coriolis, gradient-wind balance, the Holland eyewall, potential intensity, landfall decay and storm surge over a 3D ocean |
+| [`simbiguity-ice`](crates/simbiguity-ice) | Floating lake and sea ice covers: freshwater 4 °C density maximum and autumn turnover, UNESCO EOS-80 seawater freezing and brine rejection, Stefan/Anderson/Lebedev ice growth with snow insulation and flooding, Gold's safe-load rule, and 2D wind-driven ice drift with pressure ridges and leads. |
+| [`simbiguity-lava`](crates/simbiguity-lava) | Cooling Bingham gravity-current lava flow over terrain: depth-averaged Jeffreys/Bingham viscous flow with yield stress, Giordano et al. (2008) temperature-dependent viscosity, crystal suspension stiffening, radiative and conductive cooling, and crust growth. |
+| [`simbiguity-learn`](crates/simbiguity-learn) | Small, deterministic learning machines: least squares, ridge, logistic regression, linear and attentive probes, k-means++, residual vector quantisation, PCA, masked reconstruction, two-layer MLP, cross-validation and scaling laws. |
+| [`simbiguity-life`](crates/simbiguity-life) | A deterministic ecological and Mendelian genetics engine: Lotka–Volterra predator–prey cycles, a three-species logistic garden food chain with extinction thresholds, exact Punnett-square ratios, seeded offspring crosses, and Pearson chi-squared goodness-of-fit. |
+| [`simbiguity-lightning`](crates/simbiguity-lightning) | 2D and 3D dielectric breakdown model (DBM) for lightning bolts, Lichtenberg figures, strike-point selection, rolling-sphere protection, and thunder timing. |
+| [`simbiguity-locomotion`](crates/simbiguity-locomotion) | A deterministic legged-locomotion engine: inverted-pendulum walking, spring-loaded inverted pendulum (SLIP) running, coupled central pattern generators (CPGs), Froude-number gait switching, and two-link leg inverse kinematics. |
+| [`simbiguity-moisture`](crates/simbiguity-moisture) | A deterministic moisture transport engine: capillary sorptivity, nonlinear Richards diffusion, Magnus evaporation, and advected solute staining (coffee rings) in porous sheets. |
+| [`simbiguity-morphogenesis`](crates/simbiguity-morphogenesis) | Turing reaction-diffusion coat patterns: Gray-Scott, Schnakenberg and Gierer-Meinhardt kinetics on periodic planes, cylinders, tapering tails and growing domains, paired with linear-stability dispersion analysis. |
+| [`simbiguity-neurons`](crates/simbiguity-neurons) | A deterministic excitable-cell engine: leaky integrate-and-fire, Hodgkin-Huxley squid axon with Q10 temperature dependence, passive and active compartmental cables, myelinated saltatory conduction, and alpha-synapse networks. |
+| [`simbiguity-optics`](crates/simbiguity-optics) | Geometric optics: where lenses, pinholes and mirrors form images, how big, how bright and how sharp. |
+| [`simbiguity-orbits`](crates/simbiguity-orbits) | Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Hohmann transfers & resonances: integrate the solar system with symplectic leapfrog, Yoshida4, and Wisdom-Holman integrators, watch Mercury sweep equal areas, fly a Hohmann transfer to Mars, park Trojans at Jupiter's L4/L5, and watch Pluto's 3:2 resonance protect it from Neptune |
+| [`simbiguity-perception`](crates/simbiguity-perception) | A deterministic perception and psychophysics engine: Weber-Fechner and Stevens laws, signal detection theory, psychometric functions and Levitt staircases, ex-Gaussian reaction times with Donders/Hick laws, and V1 cortical retinotopy. |
+| [`simbiguity-physics`](crates/simbiguity-physics) | A deterministic 3D physics engine for point masses, springs, and constraints. |
+| [`simbiguity-plants`](crates/simbiguity-plants) | A deterministic botanical growth and foliar optics engine: space colonisation (Runions et al. 2007), shadow-voxel light competition (Palubicki et al. 2009), phototropism, Leonardo's pipe model, golden-angle phyllotaxis, and PROSPECT-style seasonal leaf colour from pigment absorption spectra. |
+| [`simbiguity-puzzle`](crates/simbiguity-puzzle) | Deterministic puzzle levels, goal checking against any Simulation, and snapshot-based undo/redo. |
+| [`simbiguity-quakes`](crates/simbiguity-quakes) | Earthquake fault mechanics and seismic waves: single spring-block stick-slip, Olami-Feder-Christensen (OFC) cellular fault self-organized criticality, Burridge-Knopoff velocity-weakening block chains, Hanks-Kanamori moment magnitude, Aki b-value MLE, S-P epicentre triangulation, and analytic P/S ground-shaking attenuation. |
+| [`simbiguity-rhythms`](crates/simbiguity-rhythms) | A deterministic coupled-oscillator and neural-rhythm engine: Kuramoto phase networks, two-oscillator Adler locking and beating, Wilson-Cowan excitatory-inhibitory populations, and the Jansen-Rit cortical column alpha rhythm. |
+| [`simbiguity-rivers`](crates/simbiguity-rivers) | 2D shallow-water river and flood engine with Audusse hydrostatic reconstruction, HLL fluxes, Manning friction, and wetting and drying. |
+| [`simbiguity-sky`](crates/simbiguity-sky) | Where the sun is for any date, time and place, how bright and what colour daylight is after the atmosphere, and the colour of the clear sky. |
+| [`simbiguity-snow`](crates/simbiguity-snow) | Snowfall accumulation, snowpack densification, energy-balance melting, frost, and Stefan's law lake ice growth, zero-dependency and #![no_std]. |
+| [`simbiguity-stigmergy`](crates/simbiguity-stigmergy) | Ant foraging and Physarum slime-mould transport networks through stigmergy: shared diffusing/evaporating trail fields, Deneubourg double-bridge ant colonies, Jones motorised slime-mould agents, and Tero tube-adaptation shortest-path flow networks. |
+| [`simbiguity-surf`](crates/simbiguity-surf) | Coastal surf-zone hydrodynamics: exact gravity-wave dispersion and shoaling, Snell refraction, Iribarren breaker classification, McCowan and Battjes–Janssen wave breaking, Longuet-Higgins & Stewart radiation stress, wave setup, longshore and rip currents, and swash-zone wetness. |
+| [`simbiguity-terrain`](crates/simbiguity-terrain) | Deterministic landscape evolution engine: tectonic uplift, Braun-Willett implicit stream-power river incision, priority-flood lakes, D8 and multiple-flow-direction accumulation, hillslope diffusion, talus slumping, layered bedrock, and shallow-water pipe storm gullies. |
+| [`simbiguity-thermal`](crates/simbiguity-thermal) | A deterministic heat engine: objects and rooms as thermal masses joined by conduction, convection and radiation, the thermal twin of an RC circuit. |
+| [`simbiguity-turbid`](crates/simbiguity-turbid) | Light transport in turbid media: diffusion theory, seeded Monte Carlo photon tracing, modified Beer-Lambert fNIRS spectroscopy, and cited biological chromophore spectra. |
+| [`simbiguity-waves`](crates/simbiguity-waves) | A deterministic wave engine: vibrating strings, air columns in pipes and a 2D ripple tank, with audio out. |
+| [`simbiguity-weather`](crates/simbiguity-weather) | The weather outside through a day: cloud cover, rain, wind and gusts, temperature and humidity, deterministic from a seed or scripted. |
+| [`simbiguity-wildfire`](crates/simbiguity-wildfire) | Deterministic surface wildfire spread engine: Rothermel (1972) spread rates for Anderson 13 and Scott & Burgan 40 fuel models, Anderson (1983) elliptical expansion, Finney (2002) minimum-travel-time propagation, and Byram fireline intensity and flame length. |
+| [`simbiguity-wind`](crates/simbiguity-wind) | 3D mass-consistent wind field over terrain: logarithmic boundary layer, Sherman variational projection over hills, aerodynamic roughness, and Kaimal frozen turbulence. |
+
+### Presentation
+
+| Crate | Purpose |
+|---|---|
+| [`simbiguity-anim`](crates/simbiguity-anim) | Zero-dependency, no_std animation math for simbiguity: easing curves, tweens, keyframe tracks, timelines and springs. No renderer; usable anywhere. |
+| [`simbiguity-plot`](crates/simbiguity-plot) | Time-series charts and 2D plotting compiled to simbiguity-render draw commands. |
+| [`simbiguity-props`](crates/simbiguity-props) | Zero-dependency, no_std procedural prop kit for simbiguity: real-dimension furniture, architectural mouldings, lighting fixtures, clutter and period rooms built from catalog materials with seeded imperfection. |
+| [`simbiguity-reference`](crates/simbiguity-reference) | Zero-dependency, no_std perceptual image comparison (FLIP), CPU live shading, and path-traced reference rendering for simbiguity. |
+| [`simbiguity-render`](crates/simbiguity-render) | Zero-dependency, no_std, renderer-agnostic 3D for simbiguity: meshes, materials, lights, an orbit camera and picking rays, compiled into a flat draw-command buffer any backend can replay. |
+| [`simbiguity-texture`](crates/simbiguity-texture) | Zero-dependency, no_std procedural textures for simbiguity: tileable seeded noise, normal maps from height maps, and a material library (oak, walnut, floorboards, plaster, damask wallpaper, brass). |
+<!-- crates:end -->
+
+Each engine also has a `-wasm` browser bridge (see the
+[browser API guide](site/docs/browser-api.md)), and `*-view` crates pair an
+engine with `simbiguity-render`; the umbrella crate `simbiguity` re-exports
+them behind Cargo features below.
 
 How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
@@ -143,12 +212,15 @@ double as the reference for how your own project can embed the engines.
   with the light's size, by similar triangles
   ([`crates/simbiguity-render/src/shadow.rs`](crates/simbiguity-render/src/shadow.rs)).
   Needs a browser that can render into floating-point images.
-- [Sun and sky](site/demos/sun/) — one room lit by the real sun for a chosen place, day
-  and time. The new engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
+- [Sun and sky](site/demos/sun/) — one room lit by the real sun and night sky for a chosen place, day
+  and time. The engine [`crates/simbiguity-sky`](crates/simbiguity-sky) works out where
   the sun is (NOAA's solar calculator), how bright and what colour its beam is after the
-  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction) and the colour of the
-  clear sky (the Preetham model); the renderer only receives the numbers. Compare London's
-  noon sun in June and December to see the seasons, or Tromsø for the polar night.
+  atmosphere (Kasten–Young air mass, Rayleigh and haze extinction), the colour of the
+  clear sky (the Preetham model), and after sunset the Moon's position, phase and bright-limb
+  orientation together with the Yale bright stars; the renderer draws them through the
+  window from plain numbers. Compare London's noon sun in June and December to see the
+  seasons, Tromsø for the polar night, or December 2025's full moon, evening crescent and
+  moonless starfield.
   Needs a browser that can render into floating-point images.
 - [Weather through the day](site/demos/weather/) — the same room with weather outside, now one coupled world where independent engines are
   coupled by a fixed schedule ([`weather_coupling.rs`](crates/simbiguity-render-wasm/src/weather_coupling.rs)).
@@ -182,6 +254,13 @@ double as the reference for how your own project can embed the engines.
   d = 1.9·√(fλ) is the sharpest. By moonlight there is nothing to see
   ([`crates/simbiguity-optics/src/aperture.rs`](crates/simbiguity-optics/src/aperture.rs),
   projected by [`crates/simbiguity-render/src/projector.rs`](crates/simbiguity-render/src/projector.rs)).
+- [Lenses and mirrors](site/demos/lenses/) — move a magnifying glass over engraved text to watch the virtual, upright image flip and blur
+  past its focal length (`1/u + 1/v = 1/f`), prescribe `+3 D` reading or `−2 D` distance
+  spectacles for a long- or short-sighted eye, and stand a shiny cylinder on an anamorphic
+  smear to see the picture made whole
+  ([`crates/simbiguity-optics/src/lens.rs`](crates/simbiguity-optics/src/lens.rs),
+  [`crates/simbiguity-optics/src/mirror.rs`](crates/simbiguity-optics/src/mirror.rs);
+  bridge: [`crates/simbiguity-optics-wasm/src/lenses.rs`](crates/simbiguity-optics-wasm/src/lenses.rs)).
 - [Indirect light](site/demos/indirect/) — a foyer with red wallpaper under a chandelier,
   where most of the light has bounced at least once. A grid of irradiance probes traces
   rays through the room every frame and stores the bounce light it finds, so the white
@@ -473,6 +552,14 @@ npm install -g @codeyam-editor/codeyam-editor@latest
 codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
+
+### Git hooks
+
+Run once after cloning to install the local pre-push guard that blocks unfinalized pushes to `main` (it chains cleanly alongside codeyam's managed hook without setting `core.hooksPath`):
+
+```sh
+sh scripts/install-git-hooks.sh
+```
 
 <!-- codeyam:scenario-gallery:start d=34e8f0bd9704 -->
 ## Scenario gallery

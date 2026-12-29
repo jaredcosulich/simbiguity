@@ -91,6 +91,7 @@ pub mod moon;
 pub mod night;
 pub mod preetham;
 pub mod stars;
+pub mod stars_compact;
 pub mod sun;
 pub mod tides;
 

@@ -22,7 +22,9 @@ fn lamp_glass(color: [f32; 3]) -> Material {
 /// plaster walls, and an east wall pierced by a wide sunlit window opening.
 fn build_sofa_room_shell(s: &mut Scene, cube: MeshId) {
     let white_wall = cat_raw_tinted("paper", 0.90, [0.98, 0.97, 0.96]);
-    let floor = cat_raw("walnut", 0.10).with_clearcoat(0.25, 0.06);
+    let mut floor = cat_raw("walnut", 0.10);
+    floor.clearcoat = 0.25;
+    floor.clearcoat_roughness = 0.06;
     const X0: f32 = FOYER.min.x as f32;
     const X1: f32 = FOYER.max.x as f32;
     const Z0: f32 = FOYER.min.z as f32;
@@ -46,8 +48,9 @@ fn build_sofa_room_shell(s: &mut Scene, cube: MeshId) {
 /// Places the crimson sofa against the west white wall, terracotta sunlit rug,
 /// walnut side table, and polished brass reflection orb.
 fn build_sofa_furnishings(s: &mut Scene, cube: MeshId) {
-    let red_sofa =
-        cat_raw_tinted("paper", 0.86, [0.92, 0.07, 0.06]).with_sheen([0.85, 0.20, 0.18], 0.5);
+    let mut red_sofa = cat_raw_tinted("paper", 0.86, [0.92, 0.07, 0.06]);
+    red_sofa.sheen_color = [0.85, 0.20, 0.18];
+    red_sofa.sheen_roughness = 0.5;
     let sofa_wood = cat_raw("walnut", 0.35);
     let brass = cat_raw("brass", 0.22);
     let rug = cat_raw_tinted("paper", 0.92, [0.94, 0.35, 0.12]);

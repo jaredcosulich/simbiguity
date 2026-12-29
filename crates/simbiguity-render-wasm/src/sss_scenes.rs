@@ -115,9 +115,20 @@ const SSS_SPECS: [SssSpec; 6] = [
 #[inline(never)]
 fn sss_preset(idx: usize) -> Material {
     let s = &SSS_SPECS[idx];
-    cat_raw(s.id, s.rough)
-        .with_ior(s.ior)
-        .with_subsurface_params(s.mfp, s.albedo, s.aniso, s.scale)
+    let mut m = cat_raw(s.id, s.rough);
+    m.ior = s.ior;
+    m.subsurface = simbiguity_render::Subsurface {
+        mfp: s.mfp,
+        single_scatter_albedo: s.albedo,
+        g: s.aniso,
+        scale: s.scale,
+    };
+    m
+}
+
+fn with_thick(mut m: Material, t: f32) -> Material {
+    m.thickness = t;
+    m
 }
 
 /// Measured Jensen et al. (2001) Carrara marble subsurface material.
@@ -205,7 +216,8 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
 #[inline(never)]
 pub fn marble_bust_scene() -> Scene {
     let mut s = sss_studio(4.7, 6.0);
-    let mut chalky = cat_raw("marble", 0.24).with_ior(1.572);
+    let mut chalky = cat_raw("marble", 0.24);
+    chalky.ior = 1.572;
     chalky.subsurface = simbiguity_render::Subsurface::NONE;
     let marble = marble_sss();
 
@@ -269,8 +281,8 @@ pub fn candle_scene() -> Scene {
 
     let mats = [
         cat_raw("brass", 0.24),
-        wax.with_thickness(0.016),
-        wax.with_thickness(0.008),
+        with_thick(wax, 0.016),
+        with_thick(wax, 0.008),
         cat_raw_tinted("cotton", 0.95, [0.08, 0.07, 0.06]),
         Material::emissive([1.0, 0.52, 0.10], 0.5, 1400.0),
         Material::emissive([1.0, 0.92, 0.68], 0.5, 3200.0),
@@ -338,42 +350,73 @@ pub fn backlit_skin_scene() -> Scene {
     let ear_lobe = add_sphere(&mut s, 0.052, 20, 28);
 
     let hx = -0.18;
-    let skin_mats = [
-        skin.with_thickness(0.034),
-        skin.with_thickness(0.022),
-        skin.with_thickness(0.0065),
-        skin.with_thickness(0.024),
-        skin.with_thickness(0.0080),
+    let meshes = [wrist, palm, ear_helix, ear_core, ear_lobe];
+    const STATIC_PARTS: &[([f32; 3], [f32; 3], u8, f32)] = &[
+        ([-0.18, 0.08, 0.0], [1.15, 1.0, 0.55], 0, 0.034),
+        ([-0.18, 0.26, 0.0], [1.05, 1.12, 0.28], 1, 0.022),
+        ([0.34, 0.33, 0.0], [0.75, 1.35, 0.15], 2, 0.0065),
+        ([0.315, 0.32, 0.018], [0.68, 1.15, 0.26], 3, 0.024),
+        ([0.32, 0.19, 0.005], [0.85, 1.0, 0.24], 4, 0.0080),
     ];
-    const STATIC_PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
-        ([-0.18, 0.08, 0.0], [1.15, 1.0, 0.55], 0, 0),
-        ([-0.18, 0.26, 0.0], [1.05, 1.12, 0.28], 1, 1),
-        ([0.34, 0.33, 0.0], [0.75, 1.35, 0.15], 2, 2),
-        ([0.315, 0.32, 0.018], [0.68, 1.15, 0.26], 3, 3),
-        ([0.32, 0.19, 0.005], [0.85, 1.0, 0.24], 4, 4),
-    ];
-    add_placed(
-        &mut s,
-        &[wrist, palm, ear_helix, ear_core, ear_lobe],
-        &skin_mats,
-        Vec3::ZERO,
-        STATIC_PARTS,
-    );
-    // Four fingers fanned gently upward + thumb so light streams between them
-    let digits = [
-        (finger, -0.095, 0.455, 0.0, 0.14, 0.92, 0.92, 0.65, 0.0085),
-        (finger, -0.032, 0.490, 0.0, 0.04, 0.92, 1.05, 0.65, 0.0085),
-        (finger, 0.032, 0.480, 0.0, -0.05, 0.92, 0.98, 0.65, 0.0085),
-        (finger, 0.092, 0.440, 0.0, -0.16, 0.92, 0.80, 0.65, 0.0085),
-        (thumb, -0.165, 0.29, 0.01, 0.68, 0.95, 1.0, 0.72, 0.010),
-    ];
-    for (mesh_id, fx, fy, fz, rot_z, sx, sy, sz, thick) in digits {
+    for &(p, sc, mi, thick) in STATIC_PARTS {
         s.add_node(
-            mesh_id,
-            Mat4::translation(Vec3::new(hx + fx, fy, fz))
-                * crate::surface_weather_scenes::rot_axis(Vec3::Z, rot_z)
-                * Mat4::scale(Vec3::new(sx, sy, sz)),
-            skin.with_thickness(thick),
+            meshes[mi as usize],
+            Mat4::translation(Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])))
+                * Mat4::scale(Vec3::new(
+                    f64::from(sc[0]),
+                    f64::from(sc[1]),
+                    f64::from(sc[2]),
+                )),
+            with_thick(skin, thick),
+        );
+    }
+    // Four fingers fanned gently upward + thumb so light streams between them
+    type DigitSpec = ([f32; 3], f32, [f32; 3], f32, bool);
+    const DIGITS: &[DigitSpec] = &[
+        (
+            [-0.095, 0.455, 0.0],
+            0.14,
+            [0.92, 0.92, 0.65],
+            0.0085,
+            false,
+        ),
+        (
+            [-0.032, 0.490, 0.0],
+            0.04,
+            [0.92, 1.05, 0.65],
+            0.0085,
+            false,
+        ),
+        (
+            [0.032, 0.480, 0.0],
+            -0.05,
+            [0.92, 0.98, 0.65],
+            0.0085,
+            false,
+        ),
+        (
+            [0.092, 0.440, 0.0],
+            -0.16,
+            [0.92, 0.80, 0.65],
+            0.0085,
+            false,
+        ),
+        ([-0.165, 0.29, 0.01], 0.68, [0.95, 1.0, 0.72], 0.010, true),
+    ];
+    for &(p, rot_z, sc, thick, is_thumb) in DIGITS {
+        s.add_node(
+            if is_thumb { thumb } else { finger },
+            Mat4::translation(Vec3::new(
+                hx + f64::from(p[0]),
+                f64::from(p[1]),
+                f64::from(p[2]),
+            )) * crate::surface_weather_scenes::rot_axis(Vec3::Z, f64::from(rot_z))
+                * Mat4::scale(Vec3::new(
+                    f64::from(sc[0]),
+                    f64::from(sc[1]),
+                    f64::from(sc[2]),
+                )),
+            with_thick(skin, thick),
         );
     }
 
@@ -417,7 +460,7 @@ pub fn milk_vs_water_scene() -> Scene {
     let stripe_b = cat_raw_tinted("porcelain", 0.55, [0.19, 0.56, 0.96]);
     let tumbler_glass = cat_glass("glass", 0.02, 1.52, [0.94, 0.99, 0.96], 0.20);
     let water = cat_glass("water", 0.02, 1.333, [0.65, 0.93, 0.96], 1.0);
-    let milk = milk_sss().with_thickness(0.028);
+    let milk = with_thick(milk_sss(), 0.028);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([-0.34, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 0),

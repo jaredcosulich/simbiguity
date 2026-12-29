@@ -1,9 +1,11 @@
 //! Built-in physics demo constructors (`physics_new_*`) and driven-oscillator
 //! parameter setters for `simbiguity-physics-wasm`.
 
+use simbiguity_math::float::{cos, sin};
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::{constraints::Ground, error::PhysicsError, World};
 use simbiguity_physics_view::PhysicsView;
+use simbiguity_render::Material;
 
 use crate::session::{insert, insert_or_fail, with_session, Session};
 use crate::status::OK;
@@ -34,6 +36,51 @@ fn create_pendulum() -> Result<Session, PhysicsError> {
 #[no_mangle]
 pub extern "C" fn physics_new_pendulum() -> u32 {
     insert_or_fail(create_pendulum())
+}
+
+/// Sets a pendulum session's initial release angle in degrees from straight
+/// down (e.g. `5` for a small swing, `90` for horizontal) and zeros its bob
+/// velocity. Returns [`crate::status::OK`], or `-2` for a non-finite angle.
+#[no_mangle]
+pub extern "C" fn physics_set_pendulum_angle(h: u32, angle_deg: f64) -> i32 {
+    if !angle_deg.is_finite() {
+        return crate::status::fail(-2, "pendulum angle must be finite".into());
+    }
+    with_session(h, |s| {
+        if let (Some(rod), Some(pivot)) = (s.world.rods.first(), s.world.particles.first()) {
+            let pivot_pos = pivot.position;
+            let len = rod.length;
+            let bob_idx = rod.p2;
+            if let Some(bob) = s.world.particles.get_mut(bob_idx) {
+                let rad = angle_deg.to_radians();
+                bob.position = Vec3::new(
+                    pivot_pos.x + len * sin(rad),
+                    pivot_pos.y - len * cos(rad),
+                    pivot_pos.z,
+                );
+                bob.velocity = Vec3::ZERO;
+            }
+            s.refresh_buffers();
+        }
+        OK
+    })
+}
+
+/// Sets the incoming ball's initial x-velocity (m/s) in a Newton's cradle
+/// session so high speeds can demonstrate discrete-step tunnelling. Returns
+/// [`crate::status::OK`], or `-2` for a non-finite or non-positive speed.
+#[no_mangle]
+pub extern "C" fn physics_set_cradle_speed(h: u32, speed: f64) -> i32 {
+    if !speed.is_finite() || speed <= 0.0 {
+        return crate::status::fail(-2, "cradle speed must be finite and positive".into());
+    }
+    with_session(h, |s| {
+        if let Some(striker) = s.world.particles.first_mut() {
+            striker.velocity.x = speed;
+            s.refresh_buffers();
+        }
+        OK
+    })
 }
 
 fn create_spring_mass() -> Result<Session, PhysicsError> {
@@ -163,22 +210,53 @@ pub extern "C" fn physics_new_figure_eight() -> u32 {
 
 pub(crate) fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsError> {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
-    world.add_particle(1.0, Vec3::new(2.0, 5.0, 0.0), false)?;
-    world.add_particle(1.0, Vec3::new(4.0 + offset, 5.0, 0.0), false)?;
+    // Release both rods 45° above horizontal (135° from straight down) so the
+    // pair carries enough energy for a 1e-9 rad nudge to diverge past 0.1 rad
+    // well within 30 s at 240 Hz while still agreeing to < 1e-6 rad at 1 s.
+    let release = core::f64::consts::FRAC_PI_4;
+    let pivot = Vec3::new(0.0, 5.0, 0.0);
+    let mid = Vec3::new(2.0 * cos(release), 5.0 + 2.0 * sin(release), 0.0);
+    let tip_a = Vec3::new(mid.x + 2.0 * cos(release), mid.y + 2.0 * sin(release), 0.0);
+    // Pendulum A: pivot (0), middle bob (1), lower bob (2).
+    world.add_particle(1.0, pivot, true)?;
+    world.add_particle(1.0, mid, false)?;
+    world.add_particle(1.0, tip_a, false)?;
     world.add_rod(0, 1, 2.0)?;
     world.add_rod(1, 2, 2.0)?;
+
+    // Twin B: pivot (3), middle bob (4), lower bob (5), with its lower rod
+    // rotated by `offset` radians about its middle bob so the nudge is
+    // perpendicular to the rod rather than absorbed by the length constraint.
+    let tip_b = Vec3::new(
+        mid.x + 2.0 * cos(release + offset),
+        mid.y + 2.0 * sin(release + offset),
+        0.0,
+    );
+    world.add_particle(1.0, pivot, true)?;
+    world.add_particle(1.0, mid, false)?;
+    world.add_particle(1.0, tip_b, false)?;
+    world.add_rod(3, 4, 2.0)?;
+    world.add_rod(4, 5, 2.0)?;
+
     // Aim at the pivot from far enough back that the tip's whole 4 m reach
     // stays in the picture, however wildly the pendulum swings.
     let mut view = PhysicsView::new();
     view.camera.target = Vec3::new(0.0, 5.0, 0.0);
     view.camera.distance = 14.0;
+    let twin_bob = Material::debug_pbr([0.38, 0.80, 1.0], 0.30, 0.05).with_alpha(0.48);
+    let twin_rod = Material::debug_pbr([0.45, 0.84, 1.0], 0.35, 0.05).with_alpha(0.42);
+    view.set_particle_material(3, twin_rod);
+    view.set_particle_material(4, twin_bob);
+    view.set_particle_material(5, twin_bob);
+    view.set_rod_material(2, twin_rod);
+    view.set_rod_material(3, twin_rod);
     Ok(Session::from_world_with_view(world, view))
 }
 
-/// Demo: a double pendulum, two 1 kg bobs on 2 m rods released from
-/// horizontal, with the tip nudged `offset` metres along x. Tiny offsets
-/// grow into completely different swings: chaos. Returns a handle, or `0`.
+/// Demo: two double pendulums sharing a pivot, each with two 1 kg bobs on 2 m
+/// rods released 45° above horizontal, with the twin's lower rod rotated by
+/// `offset` radians about its middle bob. Tiny angular offsets grow into
+/// completely different swings: chaos. Returns a handle, or `0`.
 #[no_mangle]
 pub extern "C" fn physics_new_double_pendulum(offset: f64) -> u32 {
     insert_or_fail(create_double_pendulum(offset))

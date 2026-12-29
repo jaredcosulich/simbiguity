@@ -42,6 +42,45 @@ pub fn write_manifest(root: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
+/// Return the thumbnail path relative to `site/demos/` for a demo, applying the
+/// default `<slug>/thumb.png` when `thumbnail` is omitted from `demo.toml`.
+pub fn resolved_thumbnail(demo: &DemoMeta) -> String {
+    demo.thumbnail
+        .clone()
+        .unwrap_or_else(|| format!("{}/thumb.png", demo.slug))
+}
+
+/// Verify that every demo returned by [`load_demos`] has its resolved thumbnail
+/// file present (and non-empty) on disk under `site/demos/`, naming each missing
+/// slug and expected path deterministically.
+pub fn check_manifest_thumbnails(root: &Path) -> Result<(), String> {
+    let demos = load_demos(root)?;
+    let demos_dir = root.join("site/demos");
+    let mut missing: Vec<String> = demos
+        .iter()
+        .filter_map(|demo| {
+            let rel = resolved_thumbnail(demo);
+            let exists_non_empty = fs::metadata(demos_dir.join(&rel))
+                .map(|m| m.is_file() && m.len() > 0)
+                .unwrap_or(false);
+            if exists_non_empty {
+                None
+            } else {
+                Some(format!("{} (expected site/demos/{})", demo.slug, rel))
+            }
+        })
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    missing.sort();
+    Err(format!(
+        "manifest thumbnail{} missing on disk: {}",
+        if missing.len() == 1 { "" } else { "s" },
+        missing.join(", ")
+    ))
+}
+
 /// Verify `site/demos/manifest.json` matches `site/demos/*/demo.toml`,
 /// failing with the regeneration command if missing or stale.
 pub fn check_manifest(root: &Path) -> Result<(), String> {
@@ -80,14 +119,7 @@ fn sort_demos_for_manifest(demos: &[DemoMeta]) -> Vec<&DemoMeta> {
 fn push_manifest_entry(out: &mut String, demo: &DemoMeta) {
     let title = demo.manifest_title.as_deref().unwrap_or(&demo.title);
     let description = demo.description.as_deref().unwrap_or(&demo.blurb);
-    let default_thumb;
-    let thumbnail = match demo.thumbnail.as_deref() {
-        Some(t) => t,
-        None => {
-            default_thumb = format!("{}/thumb.png", demo.slug);
-            &default_thumb
-        }
-    };
+    let thumbnail = resolved_thumbnail(demo);
 
     out.push_str("  {\n    \"slug\": ");
     push_json_string(out, &demo.slug);
@@ -98,7 +130,7 @@ fn push_manifest_entry(out: &mut String, demo: &DemoMeta) {
     out.push_str(",\n    \"capabilities\": ");
     push_json_string_array(out, &demo.capabilities);
     out.push_str(",\n    \"thumbnail\": ");
-    push_json_string(out, thumbnail);
+    push_json_string(out, &thumbnail);
     if let Some(interaction) = demo.interaction.as_deref() {
         out.push_str(",\n    \"interaction\": ");
         push_json_string(out, interaction);

@@ -16,18 +16,19 @@
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-lab/experiments.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/circuit-lab/experiments.js::v"
-      ],
+      "imports": [],
       "name": "buildLayout"
     },
-    "site/demos/circuit-lab/experiments.js::v": {
+    "site/demos/circuit-lab/experiments.js::n0": {
       "filePath": "site/demos/circuit-lab/experiments.js",
-      "importedBy": [
-        "site/demos/circuit-lab/experiments.js::buildLayout"
+      "importedBy": [],
+      "imports": [
+        "site/demos/circuit-lab/readouts.js::amplitudeOverPeriod",
+        "site/demos/circuit-lab/readouts.js::peakOverPeriod",
+        "site/demos/circuit-lab/readouts.js::phaseLagDegrees",
+        "site/demos/circuit-lab/readouts.js::readProbeValues"
       ],
-      "imports": [],
-      "name": "v"
+      "name": "n0"
     },
     "site/demos/circuit-lab/experiments.test.js::__file_root__": {
       "filePath": "site/demos/circuit-lab/experiments.test.js",
@@ -79,6 +80,7 @@
         "site/demos/circuit-lab/components/scope-view.js::ScopeView",
         "site/demos/circuit-lab/experiments.js::__file_root__",
         "site/demos/circuit-lab/lab.js::formatLabReadouts",
+        "site/demos/circuit-lab/readouts.js::readProbeValues",
         "site/demos/circuit-lab/readouts.js::resolveExperimentName",
         "site/demos/circuit-lab/state.js::readState",
         "site/demos/circuit-lab/state.js::writeState",
@@ -95,6 +97,15 @@
       "imports": [],
       "name": "EXPERIMENT_ALIASES"
     },
+    "site/demos/circuit-lab/readouts.js::amplitudeOverPeriod": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/experiments.js::n0",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "amplitudeOverPeriod"
+    },
     "site/demos/circuit-lab/readouts.js::formatReadouts": {
       "filePath": "site/demos/circuit-lab/readouts.js",
       "importedBy": [
@@ -107,6 +118,46 @@
       ],
       "imports": [],
       "name": "formatReadouts"
+    },
+    "site/demos/circuit-lab/readouts.js::interpolatedCrossing": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/readouts.js::phaseLagDegrees"
+      ],
+      "imports": [],
+      "name": "interpolatedCrossing"
+    },
+    "site/demos/circuit-lab/readouts.js::peakOverPeriod": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/experiments.js::n0",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "peakOverPeriod"
+    },
+    "site/demos/circuit-lab/readouts.js::phaseLagDegrees": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/experiments.js::n0",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-lab/readouts.js::interpolatedCrossing",
+        "site/demos/circuit-lab/scope.js::findTrigger"
+      ],
+      "name": "phaseLagDegrees"
+    },
+    "site/demos/circuit-lab/readouts.js::readProbeValues": {
+      "filePath": "site/demos/circuit-lab/readouts.js",
+      "importedBy": [
+        "site/demos/circuit-lab/experiments.js::n0",
+        "site/demos/circuit-lab/lab.js::main",
+        "site/demos/circuit-lab/readouts.test.js::__file_root__",
+        "site/integration/circuit-lab-experiments.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readProbeValues"
     },
     "site/demos/circuit-lab/readouts.js::resolveExperimentName": {
       "filePath": "site/demos/circuit-lab/readouts.js",
@@ -125,7 +176,11 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-lab/lab.js::formatLabReadouts",
+        "site/demos/circuit-lab/readouts.js::amplitudeOverPeriod",
         "site/demos/circuit-lab/readouts.js::formatReadouts",
+        "site/demos/circuit-lab/readouts.js::peakOverPeriod",
+        "site/demos/circuit-lab/readouts.js::phaseLagDegrees",
+        "site/demos/circuit-lab/readouts.js::readProbeValues",
         "site/demos/circuit-lab/readouts.js::resolveExperimentName"
       ],
       "name": "__file_root__"
@@ -134,6 +189,7 @@
       "filePath": "site/demos/circuit-lab/scope.js",
       "importedBy": [
         "site/demos/circuit-lab/components/scope-view.js::ScopeView",
+        "site/demos/circuit-lab/readouts.js::phaseLagDegrees",
         "site/demos/circuit-lab/scope.test.js::__file_root__"
       ],
       "imports": [],
@@ -185,7 +241,9 @@
         "site/demos/circuit-lab/lab.js",
         "site/integration/circuit-lab-experiments.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/circuit-lab/readouts.js"
+      ]
     },
     "site/demos/circuit-lab/experiments.test.js": {
       "importedBy": [],
@@ -221,11 +279,15 @@
     "site/demos/circuit-lab/readouts.js": {
       "importedBy": [
         "site/demos/circuit-lab/components/experiment-controls.js",
+        "site/demos/circuit-lab/experiments.js",
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-lab/readouts.test.js",
+        "site/integration/circuit-lab-experiments.test.js",
         "site/js/demo-clock.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/circuit-lab/scope.js"
+      ]
     },
     "site/demos/circuit-lab/readouts.test.js": {
       "importedBy": [],
@@ -237,6 +299,7 @@
     "site/demos/circuit-lab/scope.js": {
       "importedBy": [
         "site/demos/circuit-lab/components/scope-view.js",
+        "site/demos/circuit-lab/readouts.js",
         "site/demos/circuit-lab/scope.test.js"
       ],
       "imports": []

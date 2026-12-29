@@ -91,7 +91,8 @@ pub fn spectroscope_scene(glass_id: &str) -> Scene {
     let baffle_mesh = add_unit_cube(&mut s);
     let slit_mesh = crate::surface_weather_scenes::add_cyl(&mut s, 0.0035, 0.30, 16);
 
-    let glass_mat = cat_raw(glass_id, 0.0).with_transmission(1.0);
+    let mut glass_mat = cat_raw(glass_id, 0.0);
+    glass_mat.transmission = 1.0;
     let prism_xf = Mat4::translation(Vec3::new(0.0, y_mid, h))
         * crate::surface_weather_scenes::rot_axis(Vec3::X, -core::f64::consts::FRAC_PI_2);
     s.add_node(prism_mesh, prism_xf, glass_mat);

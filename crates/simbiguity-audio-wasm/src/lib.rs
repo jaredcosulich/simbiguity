@@ -37,12 +37,14 @@
 //! natively.
 
 pub mod catalog;
+mod clockwork;
 pub mod contact;
 mod determinism;
 pub mod raster;
 pub mod render;
 pub mod state;
 pub mod status;
+mod strike;
 pub mod world;
 
 pub use world::{
@@ -52,7 +54,6 @@ pub use world::{
 };
 
 use std::cell::RefCell;
-use std::string::ToString;
 
 use simbiguity_audio::{impact_sound, impulse_response, AudioError, Impact, SAMPLE_RATE};
 use status::{fail, ERR_PARAM, OK};
@@ -74,10 +75,27 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
+#[inline(never)]
 fn refuse(e: AudioError) -> i32 {
-    fail(ERR_PARAM, e.to_string())
+    let mut msg = std::string::String::new();
+    match e {
+        AudioError::InvalidParameter(what) => {
+            msg.push_str("invalid parameter: ");
+            msg.push_str(what);
+        }
+        AudioError::Material(what) => {
+            msg.push_str("material problem: ");
+            msg.push_str(what);
+        }
+        AudioError::NoSuchRoom => msg.push_str("there is no room with that index"),
+        AudioError::NoAbsorption => msg.push_str(
+            "the room absorbs no sound, so it would ring forever: give a surface some absorption",
+        ),
+    }
+    fail(ERR_PARAM, msg)
 }
 
+#[inline(never)]
 fn result(r: Result<(), AudioError>) -> i32 {
     match r {
         Ok(()) => OK,
@@ -297,6 +315,7 @@ pub extern "C" fn audio_render_rt60(width: u32, height: u32) -> i32 {
 
 /// Keeps a generated sound as the shared samples and returns its length, or
 /// refuses the error: the one place every sample-producing export ends.
+#[inline(never)]
 fn store(s: &mut State, r: Result<Vec<f32>, AudioError>) -> i32 {
     match r {
         Ok(samples) => {
@@ -315,10 +334,46 @@ pub extern "C" fn audio_contact_drop(object: u32, surface: u32, height: f64) -> 
     with(|s| store(s, contact::drop_sound(object, surface, height)))
 }
 
-/// A door latch clicking shut. Returns the number of samples.
+/// A door latch clicking shut (or a ratchet pawl clicking over a tooth).
+/// Returns the number of samples.
 #[no_mangle]
 pub extern "C" fn audio_contact_latch() -> i32 {
     with(|s| store(s, contact::latch_sound()))
+}
+
+/// An anchor escapement ticking: a steel pallet striking a brass escape-wheel
+/// tooth, followed by the softer opposite-pallet catch. Returns the number of
+/// samples.
+#[no_mangle]
+pub extern "C" fn audio_contact_tick() -> i32 {
+    with(|s| store(s, contact::tick_sound()))
+}
+
+/// Hertz-contact strike of `striker_material` hitting `struck_material`
+/// (material indices from `audio_material_id_*`) with effective `mass` kg,
+/// contact `radius` m and closing `speed` m/s. Returns the number of samples
+/// at `audio_samples_ptr`.
+#[no_mangle]
+pub extern "C" fn audio_contact_strike(
+    striker_material: u32,
+    struck_material: u32,
+    mass: f64,
+    radius: f64,
+    speed: f64,
+) -> i32 {
+    let mats = materials();
+    let (Some(&striker), Some(&struck)) = (
+        mats.get(striker_material as usize),
+        mats.get(struck_material as usize),
+    ) else {
+        return refuse(AudioError::InvalidParameter("material index"));
+    };
+    with(|s| {
+        store(
+            s,
+            contact::strike_sound(striker, struck, mass, radius, speed),
+        )
+    })
 }
 
 /// A book pushed across the oak table at `speed` m/s until friction stops
@@ -554,6 +609,15 @@ mod tests {
         assert_eq!(audio_contact_latch() as usize, (0.8 * SAMPLE_RATE) as usize);
     }
 
+    /// The escapement tick export writes 0.15 s of samples matching `tick_sound`.
+    #[test]
+    fn contact_tick_through_the_export() {
+        let n = audio_contact_tick();
+        assert_eq!(n as usize, (0.15 * SAMPLE_RATE) as usize);
+        let want = contact::tick_sound().unwrap_or_default();
+        assert_eq!(with(|s| s.samples.clone()), want);
+    }
+
     /// A book slid at 1 m/s stops after `v/(μg)` = 1/(0.4 × 9.81) = 0.255 s,
     /// plus 0.3 s of the table ringing out; a 50 m/s shove is refused.
     #[test]
@@ -577,5 +641,28 @@ mod tests {
         assert!(audio_contact_roll(-10.0, 11) > 0);
         assert!(audio_contact_roll_end() < 0.1);
         assert!(audio_contact_roll(90.0, 11) < 0);
+    }
+
+    /// `audio_contact_strike` resolves material indices, writes the same
+    /// samples as `contact::strike_sound`, and refuses bad indices or speeds.
+    #[test]
+    fn contact_strike_through_the_export() {
+        let steel = material_index("steel") as u32;
+        let oak = material_index("oak") as u32;
+
+        let n_ball = audio_contact_strike(steel, steel, 0.5, 0.1, 2.0);
+        assert_eq!(n_ball as usize, (0.35 * SAMPLE_RATE) as usize);
+        let want_ball = contact::strike_sound("steel", "steel", 0.5, 0.1, 2.0).unwrap();
+        assert_eq!(with(|s| s.samples.clone()), want_ball);
+
+        let n_floor = audio_contact_strike(steel, oak, 1.0, 0.1, 3.0);
+        assert_eq!(n_floor as usize, (0.35 * SAMPLE_RATE) as usize);
+        let want_floor = contact::strike_sound("steel", "oak", 1.0, 0.1, 3.0).unwrap();
+        assert_eq!(with(|s| s.samples.clone()), want_floor);
+
+        assert!(audio_contact_strike(9999, oak, 1.0, 0.1, 2.0) < 0);
+        assert!(audio_contact_strike(steel, 9999, 1.0, 0.1, 2.0) < 0);
+        assert!(audio_contact_strike(steel, oak, 1.0, 0.1, 0.0) < 0);
+        assert!(audio_contact_strike(steel, oak, 1.0, 0.1, -1.0) < 0);
     }
 }

@@ -15,12 +15,9 @@
 //! $(1 - \phi / \phi_{\max})^{-2.5}$ and raising the Bingham yield stress
 //! $\tau_y(\phi)$ (Dragoni 1989; Pinkerton & Stevenson 1992).
 
-use simbiguity_math::float::{clamp_f64, exp, sqrt};
+use simbiguity_math::float::{clamp_f64, exp, pow10, sqrt};
 
 pub use crate::params::{LavaKind, LavaParams};
-
-/// Natural logarithm of 10 (`ln(10)`), used to evaluate `10^x = exp(x * ln(10))`.
-const LN_10: f64 = core::f64::consts::LN_10;
 
 /// Maximum effective viscosity cap in Pa·s when lava is completely solidified.
 pub const MAX_VISCOSITY_PA_S: f64 = 1.0e12;
@@ -71,7 +68,7 @@ pub fn vft_melt_viscosity(temp_k: f64, params: &LavaParams) -> f64 {
     if log10_mu >= 12.0 {
         return MAX_VISCOSITY_PA_S;
     }
-    let mu = exp(log10_mu * LN_10);
+    let mu = pow10(log10_mu);
     clamp_f64(mu, 1.0e-3, MAX_VISCOSITY_PA_S)
 }
 

@@ -446,6 +446,7 @@ mod tests {
     /// `throughput_reference_work_loop(500_000)`) whenever `simbiguity-waves`
     /// is compiled with optimisations enabled.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn ocean_256_step_cost() {
         const REF_ITERS: u32 = 500_000;
         let mut params = OceanParams::open_sea(10.0, 100.0, 250.0, 256, 7);

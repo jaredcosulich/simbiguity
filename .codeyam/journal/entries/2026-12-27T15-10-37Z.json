@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-27T15:10:37Z",
+  "title": "Perf-history tests read the newest release in releases.json, not next.jsonl",
+  "feature": "Perf-history tests read the newest release in releases.json, not next.jsonl",
+  "type": "fix",
+  "userRequest": "## Summary\n\n`main` is red because two perf-history tests read `site/status/history/next.jsonl`, and the v0.6.0 release deleted that file as designed. `speed_realism_history_fetch_kb_10_releases` and `speed_realism_section_render_ms` in `site/status/perf-history.test.js` load it with `fs.readFileSync` to get one release's worth of real demo rows, then fail with `ENOENT`. The release contract is that `next.jsonl` exists only between a reference-Mac sweep and the next release: `cargo xtask release` turns it into `v<version>.jsonl` and removes it. So the tests must read the newest file that `releases.json` names, never `next.jsonl` by name. This fix still holds after the next release and after the next sweep.\n\n## Investigation\n\nEvidence gathered 2026-12-26 (UTC):\n\n- **CI run 51870783960 on `main` (commit 41290218), job `site`, both attempts** (jobs 160367333571 and 160392894193): `not ok 3 - speed_realism_history_fetch_kb_10_releases` and `not ok 3 - speed_realism_section_render_ms`, each with `ENOENT: no such file or directory, open '.../site/status/history/next.jsonl'`. Attempt 2 also hit an unrelated timing flake (`photo_mode_idle_cost_while_moving`), which the queued plan `ci-timing-ratios-that-survive-runner-noise-and-a-timeout-on-every-job` covers. That plan names this ENOENT as out of scope.\n- **Release commit 41290218** (`release: snapshot performance history for v0.6.0`) is exactly `rename site/status/history/{next.jsonl => v0.6.0.jsonl}` plus `releases.json` going from `[..., \"v0.5.0\", \"next\"]` to `[..., \"v0.5.0\", \"v0.6.0\"]`. The tree now has `releases.json`, `v0.3.0.jsonl` … `v0.6.0.jsonl` and no `next.jsonl`.\n- **The rename is the contract, not an accident.** `promote_next_snapshot` in `xtask/src/perf_history_io.rs:320` writes `<tag>.jsonl` with the header's `release` set to the tag, calls `fs::remove_file(&next_path)`, and drops `\"next\"` from the index (`index.retain(|entry| entry != \"next\")`). `release_tags_only_a_clean_checked_version` in `xtask/src/release_tests.rs` asserts `!dir.join(\"site/status/history/next.jsonl\").exists()` after a release. `snapshot_with_inputs` in `xtask/src/perf_history.rs` writes `next.jsonl` again and re-adds `\"next\"` to the index only on the next `cargo xtask perf-history snapshot` sweep. The originating plan (`.codeyam/plans/completed/perf--speed-and-realism-by-release-on-the-status-page-per-demo-load-interaction-p95-and-flip-sparklines-from-v0-3-0-on.md`) says the same: \"`next.jsonl` is the current build. A sweep on the reference Mac overwrites it.\"\n- **The two failing tests** read the file directly:\n  - `site/status/perf-history.test.js:256` (`speed_realism_history_fetch_kb_10_releases`) reads `history/next.jsonl`, then renames each copy with `realText.replace('\"release\":\"next\"', …)`. Against a frozen `v0.6.0.jsonl` that string replace silently does nothing. That does not change the byte count much, but it shows the test was written assuming `next`.\n  - `site/status/perf-history.test.js:402` (`speed_realism_section_render_ms`) reads `history/next.jsonl` on its first line and spreads its header into 10 synthetic releases.\n  - Nothing else in `site/` or `scripts/` reads `next.jsonl` by name. `site/status/speed-realism-section.js:23` only maps the id `\"next\"` to the label \"now\".\n- **Why the release did not catch it:** `cargo xtask release` commits the promotion and pushes it directly to `main`. It runs no site tests, so CI on `main` was the first thing to run these tests against the post-release tree.\n- `speed_realism_section_shows_flip_for_every_floored_demo` in the same file already goes through the history index rather than a hardcoded filename, and it passes.\n\n## Key Decisions\n\n- **Read the newest entry of `releases.json`, not `next.jsonl`.** The last id in `site/status/history/releases.json` is `next` between a sweep and a release, and `vX.Y.Z` right after a release. Either way it names a committed file holding the most recent real per-demo rows, which is what both tests need as a size and shape sample. This works in both states, so the next release does not break it again.\n- **Do not make the release create a fresh `next.jsonl`.** The status page labels `next` as \"now\". A copied or empty `next.jsonl` would show the previous release's numbers as current measurements, or would fail `parseJsonl`. A sweep on the reference Mac is the only legitimate producer, and the release deliberately leaves the file absent until then.\n- **Assertions and budgets are unchanged.** The 40 KB fetch budget and the 50 ms render budget stay exactly as they are. Only the source of the sample rows changes, so test expectations are untouched.\n- **Rewrite the header `release` value with a regex, not a literal `\"next\"` replace,** so that each of the 10 synthetic copies really carries its own id whichever file was the sample.\n- **Declined:** a new guard that forbids reading `next.jsonl` by name. Both readers are fixed here through one shared helper, the repo rule already checks that every `releases.json` entry has a file, and a lint for one filename would be a premature abstraction.\n\n## Implementation\n\n### 1. One helper that loads the newest committed history file\n\n**File**: `site/status/perf-history.test.js`\n\nAdd a small module-local helper next to the existing `__dirname` / `SITE_DIR` constants. It reads `history/releases.json`, takes the last id, asserts that `history/<id>.jsonl` exists (the failure message names the id and the file, so a broken index fails clearly), and returns `{ id, text }`.\n\n### 2. Point both failing tests at it\n\n**File**: `site/status/perf-history.test.js`\n\n- `speed_realism_history_fetch_kb_10_releases`: replace the `next.jsonl` read with the helper. Build each synthetic file with `text.replace(/\"release\":\"[^\"]*\"/, `\"release\":\"${id}\"`)` so each header carries its own id.\n- `speed_realism_section_render_ms`: replace the `next.jsonl` read with the helper and keep the rest of the test as it is.\n- Update the `//` description comment above each `it()` so it says the sample is \"the newest committed release in releases.json\". The audit parses these comments.\n\n## Reused existing code\n\n- `loadHistory` and `parseJsonl` from `site/status/perf-history.js` (the code under test; unchanged)\n- `promote_next_snapshot` in `xtask/src/perf_history_io.rs` and `snapshot_with_inputs` in `xtask/src/perf_history.rs`, which define the next.jsonl lifecycle the fix follows (unchanged)\n- `release_tags_only_a_clean_checked_version` in `xtask/src/release_tests.rs`, which pins that a release removes `next.jsonl`\n- Nothing equivalent exists today: no test helper in `site/status/` resolves the newest history file. Both readers hardcode `next.jsonl`.\n\n## Reproduction Test\n\nThe two existing tests are already the red reproduction on the current tree. No new test is needed, and their assertions are not changed.\n\n**Target**: `site/status/perf-history.test.js`. Run with `codeyam-editor editor refresh-tests --test speed_realism_history_fetch_kb_10_releases` and `codeyam-editor editor refresh-tests --test speed_realism_section_render_ms`.\n\n- `speed_realism_history_fetch_kb_10_releases`: red today with `ENOENT … site/status/history/next.jsonl`.\n- `speed_realism_section_render_ms`: red today with the same ENOENT.\n\nStatus: PROPOSED. Confirm red at execution. The expected failure is `ENOENT: no such file or directory, open '.../site/status/history/next.jsonl'` in both tests. Both go green once they read the newest `releases.json` entry (`v0.6.0` today).\n\nTo prove the fix holds in both lifecycle states, also run the file once with a temporary, uncommitted `next.jsonl` that is a copy of `v0.6.0.jsonl` with `\"release\":\"next\"` and `\"next\"` appended to `releases.json`, then revert it.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `speed_realism_history_fetch_kb_10_releases` | ≤ 40 | — | target | KB for 10 synthetic releases built from the newest committed file; budget unchanged |\n| `speed_realism_section_render_ms` | ≤ 50 | — | advisory | ms to render 10 releases; budget unchanged |\n\n## Scenarios to Demonstrate\n\n- Post-release tree (today): `releases.json` ends in `v0.6.0`, there is no `next.jsonl`, and both tests pass\n- Post-sweep tree: `releases.json` ends in `next` and `next.jsonl` exists, and both tests pass (local temporary check, not committed)\n- Broken index: the last `releases.json` entry has no file, and the helper fails with a message naming the missing id\n- The `site` job on `main` goes green on these two tests",
+  "description": "Fixed post-release ENOENT failures in site/status/perf-history.test.js by adding a shared loadNewestHistoryRelease(historyDir) helper that reads site/status/history/releases.json, validates a non-empty array with a non-empty last release id, asserts history/<id>.jsonl exists with a message naming both the id and path, and returns { id, text }. Updated speed_realism_history_fetch_kb_10_releases (rewriting synthetic headers via regex rather than literal \"next\") and speed_realism_section_render_ms plus their description comments to use the helper, added unit tests covering post-release, post-sweep next, broken-index, and invalid-index states, proved both reproduction tests red via prove-red (fault-pinning), and verified a temporary post-sweep next.jsonl state before reverting it. Scope verdict: delivered all 6 deliverables for this cycle (plan-1-c689-one-helper-that-loads-the-newest, plan-2-c689-point-both-failing-tests-at-it, plan-test-c689-speed-realism-history-fetch-kb, plan-test-c689-speed-realism-section-render-ms, plan-value-c689-speed-realism-history-fetch-kb, plan-value-c689-speed-realism-section-render-ms); none deferred. All 6 deliverable resolutions are marked decided by agent under the waived review check-in and were not confirmed interactively by the user.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/perf-history-tests-read-the-newest-release-in-releases-json-not-next-jsonl.md:74 — [target] the plan pins `speed_realism_history_fetch_kb_10_releases` to ≤ 40, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 0 partly, 0 missing — 66s, 27613 tokens\n  - `plan-1-c689-one-helper-that-loads-the-newest`: delivered (site/status/perf-history.test.js:11)\n  - `plan-2-c689-point-both-failing-tests-at-it`: delivered (site/status/perf-history.test.js:277)\n  - `plan-test-c689-speed-realism-history-fetch-kb`: delivered (site/status/perf-history.test.js:276)\n  - `plan-test-c689-speed-realism-section-render-ms`: delivered (site/status/perf-history.test.js:422)\n  - `plan-value-c689-speed-realism-history-fetch-kb`: delivered (site/status/perf-history.test.js:275)\n  - `plan-value-c689-speed-realism-section-render-ms`: delivered (site/status/perf-history.test.js:437)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf-history-tests-read-the-newest-release-in-releases-json-not-next-jsonl.md\t.codeyam/plans/completed/perf-history-tests-read-the-newest-release-in-releases-json-not-next-jsonl.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/perf-history.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/perf-history-tests-read-the-newest-release-in-releases-json-not-next-jsonl.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 8,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 446,
+    "passed": 345,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10556,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 355,
+        "passed": 345
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

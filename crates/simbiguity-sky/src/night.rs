@@ -26,7 +26,7 @@
 //! little. Together that is about a thousandth of a lux,
 //! [`NIGHT_GLOW_LUX`].
 
-use simbiguity_math::float::{exp, ln, sin_cos};
+use simbiguity_math::float::{ln, pow10, sin_cos};
 
 use crate::atmosphere::{air_mass, SOLAR_ILLUMINANCE};
 use crate::error::SkyError;
@@ -55,11 +55,6 @@ pub const MOON_B_MINUS_V: f64 = 0.92;
 /// figure (see Leinert et al., *The 1997 reference of diffuse night sky
 /// brightness*, A&AS 127, 1, 1998, for the parts).
 pub const NIGHT_GLOW_LUX: f64 = 0.001;
-
-/// `10^x`.
-fn pow10(x: f64) -> f64 {
-    exp(x * core::f64::consts::LN_10)
-}
 
 /// The illuminance, lux, that a source of apparent magnitude `magnitude`
 /// gives on a surface facing it.
@@ -256,14 +251,6 @@ mod tests {
         close(magnitude_to_lux(SUN_MAGNITUDE), SOLAR_ILLUMINANCE, 1e-6);
         let ratio = magnitude_to_lux(SUN_MAGNITUDE) / magnitude_to_lux(SUN_MAGNITUDE + 5.0);
         close(ratio, 100.0, 1e-9);
-    }
-
-    /// `pow10` is ten to a power: 10² = 100, 10⁰ = 1, 10⁻¹ = 0.1.
-    #[test]
-    fn pow10_is_ten_to_the_power() {
-        close(pow10(2.0), 100.0, 1e-12);
-        close(pow10(0.0), 1.0, 1e-15);
-        close(pow10(-1.0), 0.1, 1e-15);
     }
 
     /// Krisciunas and Schaefer's formula: −12.73 at full moon; at first

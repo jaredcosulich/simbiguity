@@ -6,10 +6,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::wasm_budget::parse_budget_entries;
+use crate::wasm_budget_allowances::{
+    apply_allowances_to_entries, apply_allowances_to_source, load_allowances,
+};
 
 /// Lists `*.txt` budget files directly under `dir`, sorted by filename,
 /// failing if the directory has no budget files.
-fn list_budget_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn list_budget_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|e| format!("reading {}: {e}", dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -43,7 +46,8 @@ pub fn default_budget_path(root: &Path) -> PathBuf {
 }
 
 /// Reads budget text from either a directory of per-bundle `*.txt` files
-/// (sorted by filename) or a single legacy budget file.
+/// (sorted by filename, with any per-feature allowances under `allowances/`
+/// added into each artifact's effective budget) or a single legacy budget file.
 pub fn load_budget_source(path: &Path) -> Result<String, String> {
     if path.is_dir() {
         let mut combined = String::new();
@@ -55,7 +59,8 @@ pub fn load_budget_source(path: &Path) -> Result<String, String> {
                 combined.push('\n');
             }
         }
-        Ok(combined)
+        let allowances = load_allowances(path)?;
+        apply_allowances_to_source(&combined, &allowances)
     } else if path.is_file() {
         fs::read_to_string(path).map_err(|e| format!("reading {}: {e}", path.display()))
     } else {
@@ -64,7 +69,8 @@ pub fn load_budget_source(path: &Path) -> Result<String, String> {
 }
 
 /// Loads and parses `<artifact> <bytes>` entries from either a per-bundle
-/// directory (`site/pkg-budget/`) or a single budget file.
+/// directory (`site/pkg-budget/`, applying any per-feature allowances under
+/// `allowances/`) or a single budget file.
 pub fn load_budget_entries(path: &Path) -> Result<Vec<(String, u64)>, String> {
     if path.is_dir() {
         let mut all = Vec::new();
@@ -75,7 +81,8 @@ pub fn load_budget_entries(path: &Path) -> Result<Vec<(String, u64)>, String> {
                 parse_budget_entries(&text).map_err(|e| format!("{}: {e}", file.display()))?;
             all.extend(entries);
         }
-        Ok(all)
+        let allowances = load_allowances(path)?;
+        apply_allowances_to_entries(all, &allowances)
     } else if path.is_file() {
         let text =
             fs::read_to_string(path).map_err(|e| format!("reading {}: {e}", path.display()))?;

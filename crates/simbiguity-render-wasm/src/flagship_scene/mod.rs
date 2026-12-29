@@ -197,12 +197,12 @@ fn build_flagship_room_inner(
     prebake_probes: bool,
 ) -> FlagshipRoom {
     let mut scene = Scene::new();
-    Look::teaching(LookFlags {
+    let mut look = Look::teaching(LookFlags {
         probes: false,
         ..LookFlags::ALL
-    })
-    .with_render_scale(0.85)
-    .apply_to_scene(&mut scene);
+    });
+    look.governor.set_scale(0.85);
+    look.apply_to_scene(&mut scene);
     let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
     let ies = FlagshipIes {
@@ -245,36 +245,23 @@ fn build_flagship_room_inner(
     let curtain_pos = [ROOM_SIZE.x * 0.5, 1.55, 0.55];
     let acoustic_layout = encode_flagship_acoustic_layout(seed, &absorbers, clock_pos, curtain_pos);
 
-    let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
-    let mut room = FlagshipRoom {
+    let mut room = FlagshipRoom::new_base(
         scene,
         colliders,
-        cloth,
-        cloth_mesh,
         prop_count,
-        triangle_count,
         preset,
-        mode: FlagshipViewMode::Room,
+        FlagshipViewMode::Room,
         seed,
-        sky_node: None,
-        time_s: 0.0,
-        vertex_buf: Vec::new(),
         ies,
-        preset_fixtures,
-        lighting_cache: PresetLightingCache::default(),
-        base_lights: Vec::new(),
-        base_ambient_lux: 0.0,
-        base_ev100: 4.0,
-        parked_baked: None,
-        uvs_packed_res: None,
-        refl_dirty_faces: 0,
-        materials: cache,
-        scanned_slots,
-        acoustic_layout,
-        lived_in: LivedIn::DEFAULT,
-        wear_inputs: None,
-        wear_geometry: None,
-    };
+        4.0,
+        cache,
+    );
+    room.cloth = cloth;
+    room.cloth_mesh = cloth_mesh;
+    room.preset_fixtures = preset_fixtures;
+    room.scanned_slots = scanned_slots;
+    room.acoustic_layout = acoustic_layout;
+    room.lived_in = LivedIn::DEFAULT;
     room.write_cloth();
 
     // Compute room traffic paths from the doorway to chair, writing table and
@@ -491,18 +478,8 @@ impl FlagshipRoom {
     }
 
     fn write_cloth(&mut self) {
-        let (Some(cloth), Some(mesh_id)) = (&self.cloth, self.cloth_mesh) else {
-            return;
-        };
-        cloth.write_vertices(&mut self.vertex_buf);
-        if let Some(m) = self.scene.meshes.get_mut(mesh_id.0 as usize) {
-            m.vertices.clear();
-            m.vertices.extend_from_slice(&self.vertex_buf);
-            for v in self.vertex_buf.chunks_exact(6) {
-                m.vertices
-                    .extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
-            }
-            self.scene.bump_mesh_version(mesh_id);
+        if let (Some(cloth), Some(mesh_id)) = (&self.cloth, self.cloth_mesh) {
+            layout::write_double_sided_cloth(&mut self.scene, cloth, mesh_id, &mut self.vertex_buf);
         }
     }
 }

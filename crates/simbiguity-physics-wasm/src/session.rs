@@ -22,6 +22,7 @@ pub struct Session {
     pub(crate) step_time_ms: f64,
     pub(crate) results: [f64; 4],
     pub(crate) positions_buf: Vec<f64>,
+    pub(crate) impacts_buf: Vec<f64>,
 }
 
 impl Session {
@@ -43,13 +44,15 @@ impl Session {
             step_time_ms: 0.0,
             results: [0.0; 4],
             positions_buf: Vec::new(),
+            impacts_buf: Vec::with_capacity(simbiguity_physics::MAX_IMPACTS * 5),
         };
         s.refresh_buffers();
         s
     }
 
-    /// Recomputes the `[KE, PE_g, PE_s, total]` energy summary and flat
-    /// `[x, y, z, ...]` particle position buffer from `self.world`.
+    /// Recomputes the `[KE, PE_g, PE_s, total]` energy summary, flat
+    /// `[x, y, z, ...]` particle position buffer, and flat
+    /// `[impulse, speed, x, y, kind, ...]` impact buffer from `self.world`.
     pub(crate) fn refresh_buffers(&mut self) {
         let e = self.world.compute_energy();
         self.results = [
@@ -64,6 +67,14 @@ impl Session {
             self.positions_buf.push(p.position.x);
             self.positions_buf.push(p.position.y);
             self.positions_buf.push(p.position.z);
+        }
+        self.impacts_buf.clear();
+        for imp in self.world.impacts() {
+            self.impacts_buf.push(imp.impulse);
+            self.impacts_buf.push(imp.speed);
+            self.impacts_buf.push(imp.position.x);
+            self.impacts_buf.push(imp.position.y);
+            self.impacts_buf.push(f64::from(imp.kind as u8));
         }
     }
 }

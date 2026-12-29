@@ -48,6 +48,12 @@ int32_t circuits_add_capacitor(uint32_t h, uint32_t a, uint32_t b, double farads
 int32_t circuits_add_cell(uint32_t h, uint32_t plus, uint32_t minus, uint32_t chemistry, double capacity_ah);
 
 /*
+ * A battery that runs down starting at state of charge `soc` (`0..=1`),
+ * with `+` at node `plus`; returns its component id.
+ */
+int32_t circuits_add_cell_at(uint32_t h, uint32_t plus, uint32_t minus, uint32_t chemistry, double capacity_ah, double soc);
+
+/*
  * A diode between nodes `a` and `b`: a part that lets current through
  * easily one way and almost not at all the other. Returns its component id.
  * `is` is its saturation current (amps) and `n` its emission coefficient,

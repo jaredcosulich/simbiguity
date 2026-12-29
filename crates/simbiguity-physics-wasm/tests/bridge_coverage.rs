@@ -24,11 +24,12 @@ use simbiguity_physics_wasm::{
     physics_new_figure_eight, physics_new_orbit, physics_new_pendulum, physics_new_projectile,
     physics_new_rolling_ramp, physics_new_sliding_block, physics_new_spring_mass,
     physics_new_tennis_racket, physics_particle_count, physics_positions_ptr, physics_push,
-    physics_results_ptr, physics_set_camera, physics_set_driven_oscillator_c,
-    physics_set_driven_oscillator_omega, physics_set_friction, physics_set_integrator,
-    physics_set_restitution, physics_set_time_scale, physics_step_time_ms, physics_texture_count,
-    physics_texture_height, physics_texture_pixels_len, physics_texture_pixels_ptr,
-    physics_texture_srgb, physics_texture_width, physics_time,
+    physics_results_ptr, physics_set_camera, physics_set_cradle_speed,
+    physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega, physics_set_friction,
+    physics_set_integrator, physics_set_pendulum_angle, physics_set_restitution,
+    physics_set_time_scale, physics_step_time_ms, physics_texture_count, physics_texture_height,
+    physics_texture_pixels_len, physics_texture_pixels_ptr, physics_texture_srgb,
+    physics_texture_width, physics_time,
 };
 
 fn read_last_error() -> String {
@@ -77,7 +78,7 @@ fn core_presets_assets_cloth_and_determinism_exports() {
 
     let dp = physics_new_double_pendulum(0.05);
     assert_ne!(dp, 0);
-    assert_eq!(physics_particle_count(dp), 3);
+    assert_eq!(physics_particle_count(dp), 6);
     assert_eq!(physics_free(dp), OK);
     let dp0 = physics_new_double_pendulum(0.0);
     assert_ne!(dp0, 0);
@@ -120,6 +121,19 @@ fn core_presets_assets_cloth_and_determinism_exports() {
 
     assert_eq!(physics_set_time_scale(h, 0.5), OK);
     assert_eq!(physics_set_time_scale(0, 0.5), OK);
+    assert_eq!(physics_set_pendulum_angle(h, 5.0), OK);
+    assert_eq!(physics_set_pendulum_angle(h, 90.0), OK);
+    assert_eq!(physics_set_pendulum_angle(h, f64::NAN), -2);
+    assert!(read_last_error().contains("pendulum angle"));
+    let cr = physics_new_cradle();
+    assert_ne!(cr, 0);
+    assert_eq!(physics_set_cradle_speed(cr, 60.0), OK);
+    assert_eq!(physics_set_cradle_speed(cr, 0.0), -2);
+    assert_eq!(physics_set_cradle_speed(cr, -1.0), -2);
+    assert_eq!(physics_set_cradle_speed(cr, f64::INFINITY), -2);
+    assert!(read_last_error().contains("cradle speed"));
+    assert_eq!(physics_free(cr), OK);
+    assert_eq!(physics_set_cradle_speed(cr, 10.0), ERR_HANDLE);
     assert_eq!(physics_set_restitution(h, 0.7), OK);
     assert_eq!(physics_set_friction(h, 0.3), OK);
     assert_eq!(physics_set_camera(h, 30.0, 20.0, 12.0), OK);
@@ -223,6 +237,8 @@ fn core_presets_assets_cloth_and_determinism_exports() {
     assert_eq!(physics_set_friction(h, 0.5), ERR_HANDLE);
     assert_eq!(physics_set_driven_oscillator_omega(h, 1.0), ERR_HANDLE);
     assert_eq!(physics_set_driven_oscillator_c(h, 0.1), ERR_HANDLE);
+    assert_eq!(physics_set_pendulum_angle(h, 45.0), ERR_HANDLE);
+    assert_eq!(physics_set_cradle_speed(h, 5.0), ERR_HANDLE);
     assert!(read_last_error().contains("invalid handle"));
 }
 

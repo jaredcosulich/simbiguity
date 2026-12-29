@@ -368,6 +368,7 @@ fn sandbox_core_cell_and_metadata_lookup() {
         y: 6,
         rot: 0,
         v1: 470.0,
+        cell: None,
     });
 
     assert_eq!(sandbox_core::part_cell(&session, 0), Some((1, 2)));
@@ -408,6 +409,7 @@ fn sandbox_core_electrical_issues_and_view() {
         y: 0,
         rot: 90,
         v1: 9.0,
+        cell: None,
     });
     session.place_part(LevelSolutionPart {
         kind: PartKind::Bulb,
@@ -415,6 +417,7 @@ fn sandbox_core_electrical_issues_and_view() {
         y: 0,
         rot: 90,
         v1: 9.0,
+        cell: None,
     });
     session.place(LevelSolutionWire {
         points: vec![(0, 0), (1, 0)],

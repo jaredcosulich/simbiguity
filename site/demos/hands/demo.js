@@ -3,8 +3,9 @@ import { loadPhysics } from "../../js/engines/physics.js";
 import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasPixel, canvasSize } from "../circuit-3d/pointer.js";
-import { bindControls, showReadouts, syncPause } from "./controls.js";
+import { bindControls, showReadouts, syncPause, syncSound } from "./controls.js";
 import { handsApi } from "./hands.js";
+import { createHandsSoundController } from "./sound.js";
 import { stateFromHash } from "./state.js";
 
 async function main() {
@@ -23,6 +24,10 @@ async function main() {
   room.preset(state.preset);
   room.pause(state.paused);
   syncPause(document, state.paused);
+  const sound = createHandsSoundController({
+    getReadouts: () => room.readouts(),
+  });
+  syncSound(document, false);
   const pixel = (e) => {
     const [x, y] = canvasPixel(canvas.getBoundingClientRect(), canvas.width, canvas.height, e.clientX, e.clientY);
     return [x, y, canvas.width, canvas.height];
@@ -34,11 +39,15 @@ async function main() {
       room.pause(state.paused);
       syncPause(document, state.paused);
     },
+    onSound: () => {
+      void sound.toggle().then((on) => syncSound(document, on));
+    },
   });
 
   startFrameLoop((dt, scale) => {
     room.frame(dt);
     showReadouts(document, room.readouts());
+    sound.frame();
     const dpr = window.devicePixelRatio * scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (room.idle(w, h)) return false;

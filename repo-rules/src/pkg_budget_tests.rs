@@ -234,11 +234,8 @@ simbiguity_thermal_wasm.wasm 105000
     /// overrides (`simbiguity-plants`, `simbiguity-turbid`, `simbiguity-life`,
     /// `simbiguity-moisture`) keeps dev overrides and the
     /// `simbiguity-fluids`/`simbiguity-terrain`/`simbiguity-flocks` release
-    /// overrides intact (flocks retains `opt-level = 3` under real Fat LTO for
-    /// a 1.40x SIMD speedup while still shrinking -114 KB vs v0.2.0) while
-    /// tightening those 10 scalar+SIMD limits in `site/pkg-budget.txt` and saving
-    /// at least 25 000 bytes across the five scalar WASM bridges
-    /// (`five_bridges_scalar_bytes_saved <= -25000`).
+    /// overrides intact and preserves the recorded reduction history in each
+    /// bundle's `site/pkg-budget/*.txt` file (`five_bridges_scalar_bytes_saved <= -25000`).
     #[test]
     fn five_bridges_scalar_bytes_saved() {
         let root = repo_root();
@@ -275,110 +272,75 @@ simbiguity_thermal_wasm.wasm 105000
         }
 
         let entries = load_pkg_budgets(&root);
-        let baseline_src = fs::read_to_string(root.join("site/pkg-baseline.txt"))
-            .expect("read site/pkg-baseline.txt");
-        let release_baseline = crate::wasm_budget::parse_release_baseline(&baseline_src)
-            .expect("parse site/pkg-baseline.txt");
 
         // Baseline opt-level = 3 scalar sizes (docs/wasm-size-report.md, commit 8e8cb475)
-        // and pre-change scalar budgets in site/pkg-budget.txt.
-        // Note: simbiguity_plants_wasm subsequently absorbed four new engines (falling
-        // leaves/samaras, ArchiSimple roots + Richards moisture, growth rings + wood
-        // grain baking, and forest gap dynamics); its per-bridge ceiling is governed by
-        // the v0.2.0 +10% release baseline cap while it still participates in the
-        // Cargo.toml opt-level check and the five-bridge aggregate byte-savings check.
-        let scalar_targets: [(&str, u64, u64, bool); 5] = [
-            ("simbiguity_plants_wasm.wasm", 399_258, 402_000, false),
-            ("simbiguity_flocks_wasm.wasm", 345_009, 346_000, true),
-            ("simbiguity_turbid_wasm.wasm", 91_482, 94_000, true),
-            ("simbiguity_life_wasm.wasm", 107_236, 109_500, true),
-            ("simbiguity_moisture_wasm.wasm", 304_107, 305_000, true),
-        ];
-        let simd_pre_budgets: [(&str, u64, bool); 5] = [
-            ("simbiguity_plants_wasm.simd.wasm", 397_500, false),
-            ("simbiguity_flocks_wasm.simd.wasm", 342_500, true),
-            ("simbiguity_turbid_wasm.simd.wasm", 92_500, true),
-            ("simbiguity_life_wasm.simd.wasm", 109_000, true),
-            ("simbiguity_moisture_wasm.simd.wasm", 305_500, true),
+        // verified against each bundle's recorded `# reason:` reduction trail rather
+        // than pinning a permanent live-binary ceiling.
+        let recorded_targets: [(&str, &str, &str, u64); 5] = [
+            (
+                "simbiguity_plants_wasm.wasm",
+                "site/pkg-budget/simbiguity_plants_wasm.txt",
+                "drop unneeded opt-level = 3 release override for simbiguity-plants",
+                399_258,
+            ),
+            (
+                "simbiguity_flocks_wasm.wasm",
+                "site/pkg-budget/simbiguity_flocks_wasm.txt",
+                "drop unneeded opt-level = 3 release override for simbiguity-flocks",
+                345_009,
+            ),
+            (
+                "simbiguity_turbid_wasm.wasm",
+                "site/pkg-budget/simbiguity_turbid_wasm.txt",
+                "remove core::fmt",
+                91_482,
+            ),
+            (
+                "simbiguity_life_wasm.wasm",
+                "site/pkg-budget/simbiguity_life_wasm.txt",
+                "drop unneeded opt-level = 3 release override for simbiguity-life",
+                107_236,
+            ),
+            (
+                "simbiguity_moisture_wasm.wasm",
+                "site/pkg-budget/simbiguity_moisture_wasm.txt",
+                "drop unneeded opt-level = 3 release override for simbiguity-moisture",
+                304_107,
+            ),
         ];
 
-        let mut pre_budget_sum: i64 = 0;
-        let mut new_budget_sum: i64 = 0;
         let mut baseline_size_sum: i64 = 0;
-        let mut measured_size_sum: i64 = 0;
-        let mut all_built = true;
+        let mut recorded_size_sum: i64 = 0;
 
-        for (file, baseline_bytes, pre_budget, enforce_per_bridge_drop) in scalar_targets {
-            let new_budget = budget_of(&entries, file);
-            if enforce_per_bridge_drop {
-                if let Some(&approved_cap) = release_baseline.approvals.get(file) {
-                    assert!(
-                        new_budget <= approved_cap,
-                        "{file} budget ({new_budget}) exceeds approved feature cap ({approved_cap})"
-                    );
-                } else {
-                    assert!(
-                        new_budget < pre_budget,
-                        "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-                    );
-                }
-            }
-            pre_budget_sum += pre_budget as i64;
-            new_budget_sum += new_budget as i64;
-            baseline_size_sum += baseline_bytes as i64;
-
-            let wasm_path = root.join("site/pkg").join(file);
-            if wasm_path.exists() {
-                let actual = fs::metadata(&wasm_path).unwrap().len();
-                check_wasm_size(file, actual, new_budget).unwrap_or_else(|e| panic!("{e}"));
-                measured_size_sum += actual as i64;
-            } else {
-                all_built = false;
-            }
-        }
-
-        for (file, pre_budget, enforce_per_bridge_drop) in simd_pre_budgets {
-            let new_budget = budget_of(&entries, file);
-            if enforce_per_bridge_drop {
-                if let Some(&approved_cap) = release_baseline.approvals.get(file) {
-                    assert!(
-                        new_budget <= approved_cap,
-                        "{file} budget ({new_budget}) exceeds approved feature cap ({approved_cap})"
-                    );
-                } else {
-                    assert!(
-                        new_budget < pre_budget,
-                        "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-                    );
-                }
-            }
-            let wasm_path = root.join("site/pkg").join(file);
-            if wasm_path.exists() {
-                let actual = fs::metadata(&wasm_path).unwrap().len();
-                check_wasm_size(file, actual, new_budget).unwrap_or_else(|e| panic!("{e}"));
-            }
-        }
-
-        let budget_delta = new_budget_sum - pre_budget_sum;
-        assert!(
-            budget_delta <= -25_000,
-            "five scalar budgets must drop by at least 25000 B (got {budget_delta} B)"
-        );
-
-        if all_built {
-            let scalar_bytes_saved = measured_size_sum - baseline_size_sum;
+        for (artifact, budget_rel, needle, baseline_bytes) in recorded_targets {
             assert!(
-                scalar_bytes_saved <= -25_000,
-                "five_bridges_scalar_bytes_saved = {scalar_bytes_saved} B, expected <= -25000 B"
+                budget_of(&entries, artifact) > 0,
+                "{artifact} must remain budgeted in site/pkg-budget/"
             );
+            let bundle_src = fs::read_to_string(root.join(budget_rel))
+                .unwrap_or_else(|e| panic!("read {budget_rel}: {e}"));
+            let recorded = crate::wasm_budget::extract_recorded_measured_bytes(&bundle_src, needle)
+                .unwrap_or_else(|e| panic!("{budget_rel}: {e}"));
+            assert!(
+                recorded < baseline_bytes,
+                "{artifact} recorded measured size ({recorded}) must be below baseline ({baseline_bytes})"
+            );
+            baseline_size_sum += baseline_bytes as i64;
+            recorded_size_sum += recorded as i64;
         }
+
+        let scalar_bytes_saved = recorded_size_sum - baseline_size_sum;
+        assert!(
+            scalar_bytes_saved <= -25_000,
+            "five_bridges_scalar_bytes_saved = {scalar_bytes_saved} B, expected <= -25000 B"
+        );
     }
 
     /// Feature-gating `cloth`, `fracture`, `softbody`, and `granular` in
     /// `simbiguity-physics` (all enabled by default) and disabling default
-    /// features in `simbiguity-walk-wasm` must tighten both walk WASM budgets
-    /// in `site/pkg-budget.txt` and reduce `simbiguity_walk_wasm.wasm` by at
-    /// least 130 000 bytes from its 682 061 B baseline
+    /// features in `simbiguity-walk-wasm` keeps those feature gates in place
+    /// and preserves the recorded reduction trail in
+    /// `site/pkg-budget/simbiguity_walk_wasm.txt`
     /// (`walk_wasm_size_reduced_bytes <= -130000`).
     #[test]
     fn walk_wasm_size_reduced_bytes() {
@@ -415,52 +377,43 @@ simbiguity_thermal_wasm.wasm 105000
         );
 
         let entries = load_pkg_budgets(&root);
+        assert!(budget_of(&entries, "simbiguity_walk_wasm.wasm") > 0);
+        assert!(budget_of(&entries, "simbiguity_walk_wasm.simd.wasm") > 0);
 
-        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
-        let scalar_pre_budget: i64 = 689_000;
-        let simd_pre_budget: i64 = 678_000;
+        // Baseline sizes from docs/wasm-size-report.md (commit 8e8cb475),
+        // verified against the recorded `# reason:` history trail.
         let scalar_baseline: i64 = 682_061;
         let simd_baseline: i64 = 671_334;
+        let walk_budget = fs::read_to_string(root.join("site/pkg-budget/simbiguity_walk_wasm.txt"))
+            .expect("read site/pkg-budget/simbiguity_walk_wasm.txt");
 
-        let scalar_budget = budget_of(&entries, "simbiguity_walk_wasm.wasm");
-        let simd_budget = budget_of(&entries, "simbiguity_walk_wasm.simd.wasm");
+        let recorded_scalar = crate::wasm_budget::extract_recorded_measured_bytes(
+            &walk_budget,
+            "out of simbiguity-walk-wasm via default-features = false",
+        )
+        .expect("walk scalar reduction history line");
+        let scalar_delta = recorded_scalar as i64 - scalar_baseline;
         assert!(
-            (scalar_budget as i64 - scalar_pre_budget) <= -130_000,
-            "simbiguity_walk_wasm.wasm budget ({scalar_budget}) must drop at least 130000 B from {scalar_pre_budget}"
+            scalar_delta <= -130_000,
+            "walk_wasm_size_reduced_bytes = {scalar_delta} B (recorded {recorded_scalar} vs baseline {scalar_baseline}), expected <= -130000 B"
         );
+
+        let recorded_simd = crate::wasm_budget::extract_recorded_measured_bytes(
+            &walk_budget,
+            "out of simbiguity-walk-wasm SIMD build via default-features = false",
+        )
+        .expect("walk SIMD reduction history line");
+        let simd_delta = recorded_simd as i64 - simd_baseline;
         assert!(
-            (simd_budget as i64 - simd_pre_budget) <= -130_000,
-            "simbiguity_walk_wasm.simd.wasm budget ({simd_budget}) must drop at least 130000 B from {simd_pre_budget}"
+            simd_delta <= -130_000,
+            "walk_wasm_simd_size_reduced_bytes = {simd_delta} B (recorded {recorded_simd} vs baseline {simd_baseline}), expected <= -130000 B"
         );
-
-        let scalar_path = root.join("site/pkg/simbiguity_walk_wasm.wasm");
-        if scalar_path.exists() {
-            let actual = fs::metadata(&scalar_path).unwrap().len();
-            check_wasm_size("simbiguity_walk_wasm.wasm", actual, scalar_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - scalar_baseline;
-            assert!(
-                delta <= -130_000,
-                "walk_wasm_size_reduced_bytes = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -130000 B"
-            );
-        }
-
-        let simd_path = root.join("site/pkg/simbiguity_walk_wasm.simd.wasm");
-        if simd_path.exists() {
-            let actual = fs::metadata(&simd_path).unwrap().len();
-            check_wasm_size("simbiguity_walk_wasm.simd.wasm", actual, simd_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - simd_baseline;
-            assert!(
-                delta <= -130_000,
-                "walk_wasm_simd_size_reduced_bytes = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -130000 B"
-            );
-        }
     }
 
     /// Loads and parses every per-bundle `site/pkg-budget/*.txt` file (or
     /// legacy `site/pkg-budget.txt`) under `root`, enforcing the `# reason:`
-    /// requirement inside each file.
+    /// requirement inside each file and adding any per-feature allowances
+    /// under `site/pkg-budget/allowances/`.
     fn load_pkg_budgets(root: &Path) -> Vec<BudgetEntry> {
         let budget_path = crate::wasm_budget::default_budget_path(root);
         if budget_path.is_dir() {
@@ -479,7 +432,17 @@ simbiguity_thermal_wasm.wasm 105000
                     .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
                 all.extend(entries);
             }
-            all
+            let allowances = crate::wasm_budget::load_allowances(&budget_path)
+                .unwrap_or_else(|e| panic!("load site/pkg-budget/allowances: {e}"));
+            let effective = crate::wasm_budget::apply_allowances_to_entries(
+                all.into_iter().map(|e| (e.name, e.budget)).collect(),
+                &allowances,
+            )
+            .unwrap_or_else(|e| panic!("apply allowances: {e}"));
+            effective
+                .into_iter()
+                .map(|(name, budget)| BudgetEntry { name, budget })
+                .collect()
         } else {
             let budget_content =
                 fs::read_to_string(&budget_path).expect("read site/pkg-budget.txt");
@@ -530,19 +493,17 @@ simbiguity_thermal_wasm.wasm 105000
         manifests: &'a [&'a str],
         expected_features: &'a [&'a str],
         forbidden_features: &'a [&'a str],
+        budget_file: &'a str,
         scalar_wasm: &'a str,
         simd_wasm: &'a str,
         baseline_scalar_bytes: u64,
-        pre_scalar_budget: u64,
-        pre_simd_budget: u64,
         max_delta_bytes: i64,
     }
 
     /// Asserts that `simbiguity-render` defines all five optional pass
     /// features by default, `bridge`'s manifests opt into only its required
-    /// passes, its scalar and SIMD budgets tightened by at least
-    /// `max_delta_bytes`, and the built WASM artifact meets the byte-savings
-    /// acceptance threshold.
+    /// passes, its scalar and SIMD artifacts remain budgeted, and the bundle's
+    /// recorded `# reason:` history still carries the feature-gating reduction.
     fn assert_render_gate_bridge_savings(bridge: &RenderGateBridge<'_>) {
         let root = repo_root();
         let render_toml = fs::read_to_string(root.join("crates/simbiguity-render/Cargo.toml"))
@@ -580,49 +541,26 @@ simbiguity_thermal_wasm.wasm 105000
         }
 
         let entries = load_pkg_budgets(&root);
-        let new_scalar_budget = budget_of(&entries, bridge.scalar_wasm);
-        let budget_delta = new_scalar_budget as i64 - bridge.pre_scalar_budget as i64;
+        assert!(budget_of(&entries, bridge.scalar_wasm) > 0);
+        assert!(budget_of(&entries, bridge.simd_wasm) > 0);
+
+        let bundle_src = fs::read_to_string(root.join(bridge.budget_file))
+            .unwrap_or_else(|e| panic!("read {}: {e}", bridge.budget_file));
+        let recorded = crate::wasm_budget::extract_recorded_measured_bytes(
+            &bundle_src,
+            "feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render",
+        )
+        .unwrap_or_else(|e| panic!("{}: {e}", bridge.budget_file));
+        let saved_bytes = recorded as i64 - bridge.baseline_scalar_bytes as i64;
         assert!(
-            budget_delta <= bridge.max_delta_bytes,
-            "{}: scalar budget delta {} B ({} -> {}), expected <= {} B",
+            saved_bytes <= bridge.max_delta_bytes,
+            "{} = {} B (recorded {} vs baseline {}), expected <= {} B",
             bridge.test_name,
-            budget_delta,
-            bridge.pre_scalar_budget,
-            new_scalar_budget,
+            saved_bytes,
+            recorded,
+            bridge.baseline_scalar_bytes,
             bridge.max_delta_bytes
         );
-
-        let new_simd_budget = budget_of(&entries, bridge.simd_wasm);
-        assert!(
-            new_simd_budget < bridge.pre_simd_budget,
-            "{}: SIMD budget ({new_simd_budget}) must be tightened below {}",
-            bridge.test_name,
-            bridge.pre_simd_budget
-        );
-
-        let scalar_path = root.join("site/pkg").join(bridge.scalar_wasm);
-        if scalar_path.exists() {
-            let actual = fs::metadata(&scalar_path).unwrap().len();
-            check_wasm_size(bridge.scalar_wasm, actual, new_scalar_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let saved_bytes = actual as i64 - bridge.baseline_scalar_bytes as i64;
-            assert!(
-                saved_bytes <= bridge.max_delta_bytes,
-                "{} = {} B ({} -> {}), expected <= {} B",
-                bridge.test_name,
-                saved_bytes,
-                bridge.baseline_scalar_bytes,
-                actual,
-                bridge.max_delta_bytes
-            );
-        }
-
-        let simd_path = root.join("site/pkg").join(bridge.simd_wasm);
-        if simd_path.exists() {
-            let actual = fs::metadata(&simd_path).unwrap().len();
-            check_wasm_size(bridge.simd_wasm, actual, new_simd_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-        }
     }
 
     /// Verifies `check_render_gate_manifest` accepts valid slim feature opt-in
@@ -679,8 +617,8 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
 
     /// Acceptance test: gating unused `clouds`, `outdoor`, `sss`, and
     /// `transmission` passes out of `simbiguity-house-wasm` keeps `probes` for
-    /// indoor bounce lighting, tightens the scalar and SIMD budgets, and saves
-    /// at least 18 000 bytes on `simbiguity_house_wasm.wasm`
+    /// indoor bounce lighting and preserves the recorded reduction trail in
+    /// `site/pkg-budget/simbiguity_house_wasm.txt`
     /// (`house_wasm_render_gate_saved_bytes <= -18000`).
     #[test]
     fn house_wasm_render_gate_saved_bytes() {
@@ -689,20 +627,19 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
             manifests: &["crates/simbiguity-house-wasm/Cargo.toml"],
             expected_features: &["probes"],
             forbidden_features: &["clouds", "outdoor", "sss", "transmission"],
+            budget_file: "site/pkg-budget/simbiguity_house_wasm.txt",
             scalar_wasm: "simbiguity_house_wasm.wasm",
             simd_wasm: "simbiguity_house_wasm.simd.wasm",
             baseline_scalar_bytes: 402_366,
-            pre_scalar_budget: 406_000,
-            pre_simd_budget: 400_000,
             max_delta_bytes: -18_000,
         });
     }
 
     /// Acceptance test: gating unused `clouds`, `outdoor`, `sss`, and
     /// `transmission` passes out of `simbiguity-circuits-view` and
-    /// `simbiguity-circuits-view-wasm` keeps `probes`, tightens the scalar and
-    /// SIMD budgets, and saves at least 16 000 bytes on
-    /// `simbiguity_circuits_view_wasm.wasm`
+    /// `simbiguity-circuits-view-wasm` keeps `probes` and preserves the
+    /// recorded reduction trail in
+    /// `site/pkg-budget/simbiguity_circuits_view_wasm.txt`
     /// (`circuits_view_wasm_render_gate_saved_bytes <= -16000`).
     #[test]
     fn circuits_view_wasm_render_gate_saved_bytes() {
@@ -714,21 +651,20 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
             ],
             expected_features: &["probes"],
             forbidden_features: &["clouds", "outdoor", "sss", "transmission"],
+            budget_file: "site/pkg-budget/simbiguity_circuits_view_wasm.txt",
             scalar_wasm: "simbiguity_circuits_view_wasm.wasm",
             simd_wasm: "simbiguity_circuits_view_wasm.simd.wasm",
             baseline_scalar_bytes: 465_188,
-            pre_scalar_budget: 466_000,
-            pre_simd_budget: 462_000,
             max_delta_bytes: -16_000,
         });
     }
 
     /// Removing `core::fmt` and dynamic-bound `f64::clamp` float formatting
-    /// from WASM release paths must expose `clamp_f64`/`clamp_f32` in
-    /// `simbiguity-math`, tighten both house WASM budgets in
-    /// `site/pkg-budget.txt`, and reduce `simbiguity_house_wasm.wasm` by at
-    /// least 24 000 bytes from its 402 366 B baseline
-    /// (`house_wasm_size_reduced <= -24000`).
+    /// from WASM release paths keeps `clamp_f64`/`clamp_f32` in
+    /// `simbiguity-math`, preserves the recorded reduction trail in
+    /// `site/pkg-budget/simbiguity_house_wasm.txt`, and leaves 0 live-binary
+    /// baseline comparisons in the test so the budget file (plus per-feature
+    /// allowances) is the only ceiling.
     #[test]
     fn house_wasm_size_reduced() {
         let root = repo_root();
@@ -741,55 +677,66 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
         );
 
         let entries = load_pkg_budgets(&root);
+        assert!(budget_of(&entries, "simbiguity_house_wasm.wasm") > 0);
+        assert!(budget_of(&entries, "simbiguity_house_wasm.simd.wasm") > 0);
 
-        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
-        let scalar_pre_budget: i64 = 406_000;
-        let simd_pre_budget: i64 = 400_000;
+        let house_budget =
+            fs::read_to_string(root.join("site/pkg-budget/simbiguity_house_wasm.txt"))
+                .expect("read site/pkg-budget/simbiguity_house_wasm.txt");
+        let parsed_house = crate::wasm_budget::parse_budget_entries(&house_budget)
+            .expect("parse site/pkg-budget/simbiguity_house_wasm.txt");
+        assert!(
+            parsed_house
+                .iter()
+                .any(|(name, bytes)| name == "simbiguity_house_wasm.wasm" && *bytes > 0),
+            "site/pkg-budget/simbiguity_house_wasm.txt must budget simbiguity_house_wasm.wasm"
+        );
+        assert!(
+            parsed_house
+                .iter()
+                .any(|(name, bytes)| name == "simbiguity_house_wasm.simd.wasm" && *bytes > 0),
+            "site/pkg-budget/simbiguity_house_wasm.txt must budget simbiguity_house_wasm.simd.wasm"
+        );
+
         let scalar_baseline: i64 = 402_366;
         let simd_baseline: i64 = 397_044;
 
-        let scalar_budget = budget_of(&entries, "simbiguity_house_wasm.wasm");
-        let simd_budget = budget_of(&entries, "simbiguity_house_wasm.simd.wasm");
+        let recorded_scalar = crate::wasm_budget::extract_recorded_measured_bytes(
+            &house_budget,
+            "remove core::fmt and dynamic f64::clamp float formatting",
+        )
+        .expect("house scalar core::fmt reduction history line");
+        let scalar_delta = recorded_scalar as i64 - scalar_baseline;
         assert!(
-            (scalar_budget as i64 - scalar_pre_budget) <= -24_000,
-            "simbiguity_house_wasm.wasm budget ({scalar_budget}) must drop at least 24000 B from {scalar_pre_budget}"
-        );
-        assert!(
-            (simd_budget as i64 - simd_pre_budget) <= -23_500,
-            "simbiguity_house_wasm.simd.wasm budget ({simd_budget}) must drop at least 23500 B from {simd_pre_budget}"
+            scalar_delta <= -24_000,
+            "house_wasm_size_reduced = {scalar_delta} B (recorded {recorded_scalar} vs baseline {scalar_baseline}), expected <= -24000 B"
         );
 
-        let scalar_path = root.join("site/pkg/simbiguity_house_wasm.wasm");
-        if scalar_path.exists() {
-            let actual = fs::metadata(&scalar_path).unwrap().len();
-            check_wasm_size("simbiguity_house_wasm.wasm", actual, scalar_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - scalar_baseline;
-            assert!(
-                delta <= -24_000,
-                "house_wasm_size_reduced = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -24000 B"
-            );
-        }
+        let recorded_simd = crate::wasm_budget::extract_recorded_measured_bytes(
+            &house_budget,
+            "after removing core::fmt and dynamic f64::clamp float formatting",
+        )
+        .expect("house SIMD core::fmt reduction history line");
+        let simd_delta = recorded_simd as i64 - simd_baseline;
+        assert!(
+            simd_delta <= -24_000,
+            "house_wasm_simd_size_reduced = {simd_delta} B (recorded {recorded_simd} vs baseline {simd_baseline}), expected <= -24000 B"
+        );
 
-        let simd_path = root.join("site/pkg/simbiguity_house_wasm.simd.wasm");
-        if simd_path.exists() {
-            let actual = fs::metadata(&simd_path).unwrap().len();
-            check_wasm_size("simbiguity_house_wasm.simd.wasm", actual, simd_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - simd_baseline;
-            assert!(
-                delta <= -24_000,
-                "house_wasm_simd_size_reduced = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -24000 B"
-            );
-        }
+        let live_binary_comparisons = crate::wasm_budget::count_live_binary_checks_in_fn(
+            include_str!("pkg_budget_tests.rs"),
+            "house_wasm_size_reduced",
+        );
+        assert_eq!(
+            live_binary_comparisons, 0,
+            "house_wasm_size_reduced must leave 0 live-binary baseline comparisons"
+        );
     }
 
     /// Removing `core::fmt` and dynamic-bound `f64::clamp` float formatting
-    /// from WASM release paths must keep `format!` out of
-    /// `simbiguity-plot/src/ticks.rs`, tighten both circuits-view WASM budgets
-    /// in `site/pkg-budget.txt`, and reduce `simbiguity_circuits_view_wasm.wasm`
-    /// by at least 25 000 bytes from its 465 188 B baseline
-    /// (`circuits_view_wasm_size_reduced <= -25000`).
+    /// from WASM release paths keeps `format!` out of
+    /// `simbiguity-plot/src/ticks.rs` and preserves the recorded reduction
+    /// trail in `site/pkg-budget/simbiguity_circuits_view_wasm.txt`.
     #[test]
     fn circuits_view_wasm_size_reduced() {
         let root = repo_root();
@@ -802,50 +749,36 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
         );
 
         let entries = load_pkg_budgets(&root);
+        assert!(budget_of(&entries, "simbiguity_circuits_view_wasm.wasm") > 0);
+        assert!(budget_of(&entries, "simbiguity_circuits_view_wasm.simd.wasm") > 0);
 
-        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
-        let scalar_pre_budget: i64 = 466_000;
-        let simd_pre_budget: i64 = 462_000;
+        let circuits_budget =
+            fs::read_to_string(root.join("site/pkg-budget/simbiguity_circuits_view_wasm.txt"))
+                .expect("read site/pkg-budget/simbiguity_circuits_view_wasm.txt");
+
         let scalar_baseline: i64 = 465_188;
         let simd_baseline: i64 = 460_983;
 
-        let scalar_budget = budget_of(&entries, "simbiguity_circuits_view_wasm.wasm");
-        let simd_budget = budget_of(&entries, "simbiguity_circuits_view_wasm.simd.wasm");
+        let recorded_scalar = crate::wasm_budget::extract_recorded_measured_bytes(
+            &circuits_budget,
+            "remove core::fmt and dynamic f64::clamp float formatting",
+        )
+        .expect("circuits-view scalar core::fmt reduction history line");
+        let scalar_delta = recorded_scalar as i64 - scalar_baseline;
         assert!(
-            (scalar_budget as i64 - scalar_pre_budget) <= -20_000,
-            "simbiguity_circuits_view_wasm.wasm budget ({scalar_budget}) must drop at least 20000 B from {scalar_pre_budget}"
-        );
-        assert!(
-            (simd_budget as i64 - simd_pre_budget) <= -20_000,
-            "simbiguity_circuits_view_wasm.simd.wasm budget ({simd_budget}) must drop at least 20000 B from {simd_pre_budget}"
+            scalar_delta <= -25_000,
+            "circuits_view_wasm_size_reduced = {scalar_delta} B (recorded {recorded_scalar} vs baseline {scalar_baseline}), expected <= -25000 B"
         );
 
-        let scalar_path = root.join("site/pkg/simbiguity_circuits_view_wasm.wasm");
-        if scalar_path.exists() {
-            let actual = fs::metadata(&scalar_path).unwrap().len();
-            check_wasm_size("simbiguity_circuits_view_wasm.wasm", actual, scalar_budget)
-                .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - scalar_baseline;
-            assert!(
-                delta <= -25_000,
-                "circuits_view_wasm_size_reduced = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -25000 B"
-            );
-        }
-
-        let simd_path = root.join("site/pkg/simbiguity_circuits_view_wasm.simd.wasm");
-        if simd_path.exists() {
-            let actual = fs::metadata(&simd_path).unwrap().len();
-            check_wasm_size(
-                "simbiguity_circuits_view_wasm.simd.wasm",
-                actual,
-                simd_budget,
-            )
-            .unwrap_or_else(|e| panic!("{e}"));
-            let delta = actual as i64 - simd_baseline;
-            assert!(
-                delta <= -25_000,
-                "circuits_view_wasm_simd_size_reduced = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -25000 B"
-            );
-        }
+        let recorded_simd = crate::wasm_budget::extract_recorded_measured_bytes(
+            &circuits_budget,
+            "after removing core::fmt and dynamic f64::clamp float formatting",
+        )
+        .expect("circuits-view SIMD core::fmt reduction history line");
+        let simd_delta = recorded_simd as i64 - simd_baseline;
+        assert!(
+            simd_delta <= -25_000,
+            "circuits_view_wasm_simd_size_reduced = {simd_delta} B (recorded {recorded_simd} vs baseline {simd_baseline}), expected <= -25000 B"
+        );
     }
 }

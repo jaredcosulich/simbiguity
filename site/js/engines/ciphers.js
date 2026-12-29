@@ -49,6 +49,20 @@ export function readCiphersOutput(wasm) {
   return theDecoder.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
 }
 
+/** Decodes little-endian IEEE 754 `f64` values from the ciphers output buffer. */
+export function readCiphersF64Output(wasm) {
+  const ptr = wasm.ciphers_out_ptr();
+  const len = wasm.ciphers_out_len();
+  if (len === 0) return [];
+  const count = Math.floor(len / 8);
+  const view = new DataView(wasm.memory.buffer, ptr, count * 8);
+  const out = new Array(count);
+  for (let i = 0; i < count; i++) {
+    out[i] = view.getFloat64(i * 8, true);
+  }
+  return out;
+}
+
 function ciphersApi(bridge) {
   const wasm = bridge.exports;
 
@@ -86,6 +100,16 @@ function ciphersApi(bridge) {
     },
     english_fit(text) {
       return withCiphersString(wasm, text, (ptr, len) => wasm.ciphers_english_fit(ptr, len));
+    },
+    letterFrequencies(text) {
+      return withCiphersString(wasm, text, (ptr, len) => {
+        wasm.ciphers_letter_frequencies(ptr, len);
+        return readCiphersF64Output(wasm);
+      });
+    },
+    englishFrequencies() {
+      wasm.ciphers_english_frequencies();
+      return readCiphersF64Output(wasm);
     },
     index_of_coincidence(text) {
       return withCiphersString(wasm, text, (ptr, len) => wasm.ciphers_index_of_coincidence(ptr, len));

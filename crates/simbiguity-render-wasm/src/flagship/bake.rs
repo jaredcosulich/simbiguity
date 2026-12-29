@@ -108,7 +108,7 @@ pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100: f64) -> i32 {
     with_view_i32_f64(handle, ev100, |v, ev| {
         if ev.is_finite() {
             v.room.scene.ev100 = ev;
-            v.look = v.look.with_auto_exposure(AutoExposure::from_ev100(ev));
+            v.look.auto_exposure = AutoExposure::from_ev100(ev);
             v.bump_scene_revision();
             v.refresh_readouts();
         }

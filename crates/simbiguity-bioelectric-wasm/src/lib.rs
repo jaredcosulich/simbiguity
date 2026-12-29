@@ -63,10 +63,13 @@ unsafe fn clear_err() {
     LAST_ERR.clear();
 }
 
+/// Browser ABI version spoken by this bridge (`bioelectric_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 /// Bridge ABI version checked by `site/js/engines/bioelectric.js` on load.
 #[no_mangle]
 pub extern "C" fn bioelectric_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 /// Pointer to the flat `f64` output buffer from the most recent evaluation.

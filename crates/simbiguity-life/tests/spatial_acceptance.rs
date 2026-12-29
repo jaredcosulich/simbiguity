@@ -230,6 +230,7 @@ fn refuge_raises_minimum_prey() {
 /// parallel test contention lands evenly on both sides.
 /// Measured x86_64 baseline: ~1.35× (`MAX_RATIO = 3.0`, ~2.2× headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn spatial_256x256_step() {
     let grid = HabitatGrid::new(256, 256, 1.0).unwrap();
     let habitat = vec![HabitatCell::uniform(1.0); grid.len()];

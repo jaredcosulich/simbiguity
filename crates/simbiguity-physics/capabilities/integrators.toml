@@ -5,7 +5,7 @@ model = "Newton's second law for point masses, F = ma, stepped forward in time b
 assumptions = [
     "Every body is a point: it has mass and position but no size or spin.",
     "Forces are constant across one time step, so a smaller step is a better answer.",
-    "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits.",
+    { text = "Explicit Euler adds energy on every step (undamped_spring_energy_grows_under_euler shows it); prefer symplectic Euler or Verlet for anything that oscillates or orbits.", breaks = "world_tests::undamped_spring_energy_grows_under_euler", watch = "demos/physics/#preset=spring&integrator=explicit" },
 ]
 valid_range = "Time steps well below the fastest motion's period: the tests use 1/1000 s to 1/100 s; a non-positive or non-finite step is refused."
 references = [

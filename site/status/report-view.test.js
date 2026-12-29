@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   TEST_STATUSES,
+  assumptionCoverage,
+  assumptionCoverageLine,
   capabilitiesByCrate,
   capabilityLabel,
   commitUrl,
@@ -21,6 +23,7 @@ import {
   rustPath,
   sourceUrl,
   summarize,
+  watchUrl,
 } from "./report-view.js";
 
 const REPO = "https://github.com/example/simbiguity";
@@ -535,5 +538,78 @@ describe("modelCardSummary", () => {
   // A model with nothing to expand gives no summary line, so no empty disclosure.
   it("is null when only the model is given", () => {
     assert.equal(modelCardSummary({ model: "m", assumptions: [], references: [] }), null);
+  });
+});
+
+describe("watchUrl", () => {
+  // Resolves a relative demo watch path against the status page directory.
+  it("resolves relative watch paths under site parent", () => {
+    assert.equal(
+      watchUrl("demos/physics/#preset=pendulum&angle=90"),
+      "../demos/physics/#preset=pendulum&angle=90",
+    );
+  });
+
+  // Strips a leading slash so the URL stays relative to the status page.
+  it("strips leading slash from watch path", () => {
+    assert.equal(watchUrl("/demos/physics/#preset=cradle"), "../demos/physics/#preset=cradle");
+  });
+
+  // Returns null when no watch path is provided.
+  it("returns null when watch is missing or empty", () => {
+    assert.equal(watchUrl(null), null);
+    assert.equal(watchUrl(undefined), null);
+    assert.equal(watchUrl(""), null);
+  });
+});
+
+describe("assumptionCoverage", () => {
+  // Prefers precomputed totals when present on the report.
+  it("reads precomputed totals from report.totals", () => {
+    assert.deepEqual(
+      assumptionCoverage({ totals: { assumptionsWithBreaks: 8, assumptionsTotal: 615 } }),
+      { withBreaks: 8, total: 615 },
+    );
+  });
+
+  // Falls back to counting plain and structured assumptions across capabilities when totals are absent.
+  it("counts structured assumptions with breaks when totals are omitted", () => {
+    const report = {
+      capabilities: [
+        {
+          assumptions: [
+            "Plain string.",
+            { text: "With edge.", breaks: "world_tests::pendulum_large_angle", watch: "demos/physics/" },
+            { text: "No edge.", breaks: null, watch: null },
+          ],
+        },
+        {
+          assumptions: [{ text: "Second edge.", breaks: "collide_tests::tunnel", watch: null }],
+        },
+      ],
+    };
+    assert.deepEqual(assumptionCoverage(report), { withBreaks: 2, total: 4 });
+  });
+
+  // Returns zeroes for an empty or missing report.
+  it("returns zero counts for empty reports", () => {
+    assert.deepEqual(assumptionCoverage({}), { withBreaks: 0, total: 0 });
+    assert.deepEqual(assumptionCoverage(null), { withBreaks: 0, total: 0 });
+  });
+});
+
+describe("assumptionCoverageLine", () => {
+  // Formats the human-readable assumption coverage headline.
+  it("formats the coverage summary line", () => {
+    assert.equal(
+      assumptionCoverageLine({ totals: { assumptionsWithBreaks: 8, assumptionsTotal: 615 } }),
+      "Assumptions with a breaks test: 8 of 615",
+    );
+  });
+
+  // Returns null when the report has zero assumptions.
+  it("returns null when total assumptions is zero", () => {
+    assert.equal(assumptionCoverageLine({ totals: { assumptionsWithBreaks: 0, assumptionsTotal: 0 } }), null);
+    assert.equal(assumptionCoverageLine({}), null);
   });
 });

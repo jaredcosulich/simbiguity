@@ -30,15 +30,16 @@ const MEADOW_TINT: [f32; 3] = [0.20, 0.34, 0.14];
 /// swing volume and interior camera sightline clear of kit geometry.
 #[inline(always)]
 pub(crate) fn sitting_room_preset(seed: u32) -> RoomPreset {
-    RoomPreset::sitting_room(u64::from(seed).max(1))
-        .with_keep_out(Aabb {
-            min: Vec3::new(1.15, 0.02, -1.15),
-            max: Vec3::new(1.80, 2.45, -0.15),
-        })
-        .with_keep_out(Aabb {
-            min: Vec3::new(-0.95, 0.90, 0.25),
-            max: Vec3::new(0.25, 2.00, 1.35),
-        })
+    let mut p = RoomPreset::sitting_room(u64::from(seed).max(1));
+    p.keep_out.push(Aabb {
+        min: Vec3::new(1.15, 0.02, -1.15),
+        max: Vec3::new(1.80, 2.45, -0.15),
+    });
+    p.keep_out.push(Aabb {
+        min: Vec3::new(-0.95, 0.90, 0.25),
+        max: Vec3::new(0.25, 2.00, 1.35),
+    });
+    p
 }
 
 pub(crate) fn meadow_grid(cx: f64, y: f64, cz: f64, span: f64, cells: u32) -> Mesh {
@@ -90,13 +91,12 @@ pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
         Vec3::new(0.02, 3.0, 4.0),
         sky_mat,
     ));
-    let stone_base = cache
+    let mut stone = cache
         .material_triplanar(&mut scene, "sandstone", Finish::Raw, 0.0, 1)
-        .unwrap_or_else(|_| catalog_material("sandstone", Finish::Raw, 0.0, 1))
-        .with_roughness(0.85);
-    let stone_flat = stone_base
-        .with_weather(MaterialWeather::for_catalog("sandstone", 1.0).with_puddle_capacity(0.65));
-    let stone_wall = stone_base.with_weather(MaterialWeather::for_catalog("sandstone", 1.0));
+        .unwrap_or_else(|_| catalog_material("sandstone", Finish::Raw, 0.0, 1));
+    stone.roughness = 0.85;
+    stone.weather = MaterialWeather::for_catalog("sandstone", 1.0);
+    let wall_puddle = stone.weather.puddle_capacity;
     const OUTDOOR: &[([f32; 3], [f32; 3], bool)] = &[
         ([2.2, 0.77, 0.0], [0.3, 0.06, 1.6], true),
         ([2.75, -0.03, 0.0], [1.4, 0.06, 4.0], true),
@@ -104,12 +104,13 @@ pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
     ];
     let mut outdoor_nodes = Vec::with_capacity(OUTDOOR.len());
     for &(c, sz, horizontal) in OUTDOOR {
+        stone.weather.puddle_capacity = if horizontal { 0.65 } else { wall_puddle };
         let id = add_block(
             &mut scene,
             slab,
             Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
             Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
-            if horizontal { stone_flat } else { stone_wall },
+            stone,
         );
         outdoor_nodes.push(id);
     }
@@ -135,13 +136,10 @@ pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
     );
     let rain_mesh = scene.add_mesh(rain.mesh());
     scene.dynamic_meshes.push(rain_mesh);
-    scene.add_node(
-        rain_mesh,
-        Mat4::IDENTITY,
-        cat_raw_tinted("water", 0.05, [0.3, 0.34, 0.38])
-            .with_transmission(0.0)
-            .with_alpha(0.7),
-    );
+    let mut rain_mat = cat_raw_tinted("water", 0.05, [0.3, 0.34, 0.38]);
+    rain_mat.transmission = 0.0;
+    rain_mat.alpha = 0.7;
+    scene.add_node(rain_mesh, Mat4::IDENTITY, rain_mat);
 
     let meadow = cat_raw_tinted("linen", 0.96, MEADOW_TINT);
     let meadow_mesh = scene.add_mesh(meadow_grid(1500.0, -0.1, 0.0, 28_000.0, 32));
@@ -178,7 +176,8 @@ pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
 /// Attaches the raised garden soil bed and Beer-Lambert meadow grass strip
 /// (`x ∈ [3.4, 11.4] m`, `z ∈ [-4, 4] m`) outside the retaining wall.
 fn attach_garden_strip(scene: &mut Scene, slab: MeshId, seed: u32) {
-    let garden_soil = cat_raw("soil", 0.94).with_weather(MaterialWeather::for_catalog("soil", 1.0));
+    let mut garden_soil = cat_raw("soil", 0.94);
+    garden_soil.weather = MaterialWeather::for_catalog("soil", 1.0);
     let _soil_node = add_block(
         scene,
         slab,
@@ -210,9 +209,11 @@ fn attach_garden_strip(scene: &mut Scene, slab: MeshId, seed: u32) {
     let grass_transforms = scatter_meadow(&meadow_spec, |_, _| GARDEN_GROUND_Y, &[]);
     let initial_bend =
         std::vec![128u32 | (128u32 << 8) | (255u32 << 24); GARDEN_GRID_COLS * GARDEN_GRID_ROWS];
+    let mut grass_mat = Material::textured(Maps::NONE, 0.58, 0.0);
+    grass_mat.transmission_diffuse = 0.32;
     scene.grass = Some(GrassLayer {
         mesh: grass_mesh,
-        material: Material::textured(Maps::NONE, 0.58, 0.0).with_transmission_diffuse(0.32),
+        material: grass_mat,
         origin_xz: GARDEN_ORIGIN_XZ,
         span_xz: GARDEN_SPAN_XZ,
         max_bend: 0.85,

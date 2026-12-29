@@ -12,6 +12,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -27,6 +28,7 @@ jobs:
 
   site:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +55,7 @@ jobs:
   rust-tests:
     needs: [site]
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +81,12 @@ jobs:
   browser:
     needs: [site]
     runs-on: ubuntu-latest
+    # 4-way sharded (~30 min/shard; unsharded worst observed pass was 111 min); 60 min/shard caps genuine hangs without killing slow-runner passes.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -118,10 +127,12 @@ jobs:
         env:
           SHADOW_PARITY_REQUIRED: "1"
           WEBGPU_PARITY_REQUIRED: "1"
+          BROWSER_SHARD: ${{ matrix.shard }}
         run: sh scripts/check-all.sh browser
 
   budgets:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -133,6 +144,7 @@ jobs:
 
   timing-ratio-arm64:
     runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -255,6 +267,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [lint, rust-tests, site, browser, budgets]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

@@ -537,3 +537,127 @@ fn bridge_bulb_kelvin_and_lumens_for_ideal_bulb_and_errors() {
     assert!(circuits_bulb_lumens(shorted.h, shorted.bulb).is_nan());
     circuits_free(shorted.h);
 }
+
+/// Wires a flat cell (10% SoC) across a 1.6 V bench supply through a 1 ohm
+/// charging resistor and returns `(handle, cell_id)`.
+fn bench_charger(chemistry: u32, capacity_ah: f64) -> (u32, u32) {
+    let h = circuits_new();
+    let gnd = circuits_node(h) as u32;
+    let sup_plus = circuits_node(h) as u32;
+    let cell_plus = circuits_node(h) as u32;
+    assert!(circuits_add_battery(h, sup_plus, gnd, 1.6) >= 0);
+    assert!(circuits_add_resistor(h, sup_plus, cell_plus, 1.0) >= 0);
+    let cell = circuits_add_cell_at(h, cell_plus, gnd, chemistry, capacity_ah, 0.1);
+    assert!(cell >= 0);
+    (h, cell as u32)
+}
+
+/// Placing a cell with `circuits_add_cell_at` starts it at the requested state
+/// of charge (`0.1`, `0.0`, `1.0`) and refuses values outside `0..=1`, NaN,
+/// infinities, and unknown chemistry codes with `ERR_KIND`.
+#[test]
+fn bridge_add_cell_at_starts_at_requested_soc_and_refuses_bad_soc() {
+    let h = circuits_new();
+    let plus = circuits_node(h) as u32;
+    let minus = circuits_node(h) as u32;
+
+    let flat = circuits_add_cell_at(h, plus, minus, 1, 2.0, 0.1);
+    assert!(flat >= 0);
+    assert!(close(circuits_state_of_charge(h, flat as u32), 0.1));
+
+    let empty = circuits_add_cell_at(h, plus, minus, 0, 2.5, 0.0);
+    assert!(empty >= 0);
+    assert!(close(circuits_state_of_charge(h, empty as u32), 0.0));
+
+    let full = circuits_add_cell_at(h, plus, minus, 1, 2.0, 1.0);
+    assert!(full >= 0);
+    assert!(close(circuits_state_of_charge(h, full as u32), 1.0));
+
+    for bad_soc in [1.5, -0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(
+            circuits_add_cell_at(h, plus, minus, 1, 2.0, bad_soc),
+            status::ERR_KIND
+        );
+        assert!(last_error().contains("state of charge must be between 0 and 1"));
+    }
+
+    assert_eq!(
+        circuits_add_cell_at(h, plus, minus, 99, 2.0, 0.5),
+        status::ERR_KIND
+    );
+    assert!(last_error().contains("unknown chemistry 99"));
+    circuits_free(h);
+}
+
+/// A flat NiMH AA (started at 10% SoC) across a 1.6 V bench supply through a
+/// 1 ohm resistor climbs well above 10% state of charge after 1 h simulated.
+#[test]
+fn nimh_on_supply_charges() {
+    let (h, cell) = bench_charger(1, 2.0);
+    for _ in 0..120 {
+        let issues = circuits_step(h, 30.0);
+        assert!(
+            !issue_kinds(h, issues).contains(&11),
+            "NiMH cell should accept charge without ChargeRefused"
+        );
+    }
+    let soc = circuits_state_of_charge(h, cell);
+    assert!(soc > 0.1, "expected NiMH SoC > 0.1 after 1 h, got {soc}");
+    circuits_free(h);
+}
+
+/// A flat alkaline AA (started at 10% SoC) across a 1.6 V bench supply through
+/// a 1 ohm resistor stays at 0.1 state of charge after 1 h simulated.
+#[test]
+fn alkaline_on_supply_holds_charge() {
+    let (h, cell) = bench_charger(0, 2.5);
+    for _ in 0..120 {
+        circuits_step(h, 30.0);
+    }
+    let soc = circuits_state_of_charge(h, cell);
+    assert!(
+        (soc - 0.1).abs() < 1e-9,
+        "expected alkaline SoC to remain 0.1, got {soc}"
+    );
+    circuits_free(h);
+}
+
+/// A flat alkaline AA across a 1.6 V bench supply emits exactly one
+/// `ChargeRefused` issue (kind 11) pointing at the alkaline cell.
+#[test]
+fn alkaline_on_supply_reports_refused() {
+    let (h, cell) = bench_charger(0, 2.5);
+    let count = circuits_step(h, 30.0);
+    let refused: Vec<u32> = (0..count.max(0) as u32)
+        .filter(|&i| circuits_issue_kind(h, i) == 11)
+        .collect();
+    assert_eq!(refused.len(), 1, "expected exactly one ChargeRefused issue");
+    assert_eq!(circuits_issue_part(h, refused[0]), cell as i32);
+    assert!(circuits_issue_message(h, refused[0]) > 0);
+    assert!(!out_string().is_empty());
+    circuits_free(h);
+}
+
+/// As the NiMH cell charges on the 1.6 V supply through 1 ohm, its terminal
+/// voltage rises and its charging current magnitude falls after 1 h.
+#[test]
+fn nimh_charging_current_falls() {
+    let (h, cell) = bench_charger(1, 2.0);
+    assert!(circuits_step(h, 1.0) >= 0);
+    let start_charge_amps = -row(h, cell)[1];
+    assert!(
+        start_charge_amps > 0.0,
+        "expected positive charging current at start, got {start_charge_amps}"
+    );
+    for _ in 0..120 {
+        assert!(circuits_step(h, 30.0) >= 0);
+    }
+    let end_charge_amps = -row(h, cell)[1];
+    assert!(end_charge_amps > 0.0);
+    let ratio = end_charge_amps / start_charge_amps;
+    assert!(
+        ratio < 1.0,
+        "expected charging current ratio < 1 after 1 h, got {ratio} ({end_charge_amps} / {start_charge_amps})"
+    );
+    circuits_free(h);
+}

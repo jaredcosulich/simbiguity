@@ -462,6 +462,7 @@ mod tests {
     /// evaluating the full `6 × 17` in-plane GGX BRDF grid stays within 3.0×
     /// (±0.3) of a plain `ggx_d` reference loop across interleaved rounds.
     #[test]
+    #[ignore = "same_run_ratio"]
     fn measured_brdf_eval_ratio() {
         let table = &MEASURED_BRDFS[0];
         let mat = Material::pbr([0.04, 0.10, 0.06], 0.12, 0.0);

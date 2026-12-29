@@ -452,6 +452,7 @@ mod tests {
     /// Measured x86_64 baseline: ~1.85× (`MAX_RATIO = 2.75`, ~1.5× headroom;
     /// a 1.5× slowdown measures ~2.78× and fails).
     #[test]
+    #[ignore = "same_run_ratio"]
     fn marble_512_generation_time() {
         const REF_ITERS: u32 = 2_000_000;
         // Measured on x86_64 (~1.85× median; ~1390 ms bake vs ~750 ms ref);

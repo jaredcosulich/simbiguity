@@ -1,0 +1,188 @@
+{
+  "timestamp": "2026-12-28T18:38:16Z",
+  "title": "Steady demo animation: walk-path stutter budgets for all 6 physics-view scenes, PR gallery stutter reporting, and widened .software guard",
+  "feature": "perf -- Steady demo animation: the walk-path stutter budget covers every physics demo, and the gallery reports new hitches",
+  "type": "feature",
+  "userRequest": "## Summary\n\nDemo animations should stay steady, and the only check that can fail on a stutter today covers one scene. `walk_path_p99_frame_ratio` (`xtask/src/walk_path.rs`) walks the Smoothness scene and fails when the slowest frame in a hundred costs more than 1.5 typical frames. Every other demo has no stutter check that can go red. The real-GPU gallery sweep records per-demo frame intervals, but only as an advisory. And two hardware frame-time tests check their budget only when `adapter.software` is false, so on CI's software GPU they pass without checking anything. This plan does three things. It extends the deterministic walk budget from one scene to every `simbiguity-physics-view` demo, Mechanisms (the new clockwork bench) included. It records a stutter figure for each demo in the gallery report, so a regression is visible in the PR comment. And it makes the software-adapter guard scan catch `.software` checks as well as `isFallbackAdapter` ones. This closes the open \"4. Budgets\" item from `smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets` (proposal `finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an`, flagged as only partly done at `xtask/src/walk_path.rs:33`).\n\n## Investigation\n\n- **The one enforced budget.** `xtask/src/walk_path.rs` measures the CPU cost of each frame (fixed physics steps plus `encode(2560, 1440)`) over a 600-frame walk of `Smooth`. Each frame's cost is the least of several walks (`merge_walks_until_settled`, up to `MAX_SETTLE_ROUNDS` extra rounds). It asserts `p99_ratio(&costs) <= P99_RATIO_BUDGET` (1.5). CPU time and the minimum across walks make it hold on any machine. It is `#[ignore = \"xtask_perf\"]`, inventoried in `xtask/timing-inventory.toml`, run by `scripts/check-xtask-perf.sh`, and that runs in CI's `rust-tests` job through `scripts/check-all.sh` (`run_rust_tests`).\n- **The same scene API across physics-view.** `Smooth` (`smooth.rs`), `Mechanisms` (`mechanisms.rs`), `Breakage` (`breakage.rs`), `GranularDemo` (`granular.rs`), `SoftBodies` (`softbody.rs`) and `Hands` (`hands.rs`) in `crates/simbiguity-physics-view/src/` all expose `new() -> Result<_, PhysicsError>`, `frame(&mut self, real_dt: f64)` and `encode(&mut self, width, height) -> &[u32]`. `xtask/Cargo.toml` already depends on `simbiguity-physics-view`. Only `frame`'s return type differs (`GranularDemo` returns `usize`, the others `u32`).\n- **The gallery sweep cannot enforce milliseconds on CI's hardware.** `scripts/browser-bench/demo-health.js` records rAF intervals while it drives each demo for 3 s and reports `interactionP50Ms`/`P95Ms`/`P99Ms`/`MaxMs`. `scripts/browser-bench/demo-health-metrics.js` marks a demo `advisory` above `interactionP95AdvisoryMs: 33` and never fails on timing. `scripts/browser-bench/pr-gallery-compare.js` labels a row `slower` at a p95 ratio of 1.5 or more (and at least 4 ms more) against main's gallery, but `pr-gallery.js` exits non-zero only when the gallery fails to build.\n- **Evidence from the `gpu-gallery` artifacts** (downloaded 2026-12-27 from runs 51813331576 `main` @66f76f22, 51797258697 @fc5460af, 51840034503 @ac49b9ea and 51773876717 @1cfc06c0). The runner is `macos-latest`, `ANGLE Metal Renderer: Apple Paravirtual device`, mode `webgl-only` (no WebGPU adapter).\n  - All 79 demos are `advisory` in every run. p50 intervals sit on vsync multiples (16.67, 33.33, 50, 66.66 ms) and 3 s gives only 35–144 samples, so p99 is close to the max.\n  - Run-to-run noise for identical demos is large. Comparing per-demo p95 between main and each of the other three runs gives ratios from 0.47 to 2.0. Between 1 and 6 demos cross the existing 1.5× `slower` line with no relevant code change. Single demos swing widely: circuit-3d p99 is 583 / 400 / 117 / 450 ms, and flagship-room p99 is 100 / 67 / 817 / 83 ms.\n  - Some demos hitch in every run: sandbox (p99 2083–2283 ms) and materials (p99 533–750 ms).\n- **Hardware budgets that pass unchecked on software.** `site/integration/demo-health.test.js`, `gaits_interaction_frame_ms_p95`, asserts `<= 16.7` only inside `if (!report.adapter.software)`. `site/integration/gpu-sim-parity.test.js` does the same in `gpu_ocean_1024_step_cost`, `gpu_smoke3d_128_step_ms` and `fluids_gpu_frame_ms_p95` (`if (!bench.software ...)`). The guard added by `gpu-budget-tests-skip-on-a-software-adapter-instead-of-passing-unchecked` (`site/js/hardware-budget-guards.test.js`) only matches `isFallbackAdapter`, so it misses all four. The gpu-sim-parity three belong to the sibling plan `gpu-simulation-parity-tests-finish-under-load-hold-the-chromium-lock-and-skip-unasserted-software-benchmarks`. This plan depends on that one.\n\n## Key Decisions\n\n- **The enforced budget stays deterministic CPU time, not browser wall time.** The artifact evidence shows that browser intervals on the paravirtual runner vary up to 2× between runs of the same code. Any wall-clock gate there would fail random PRs. The walk-path method (CPU stopwatch, minimum over walks, a p99/median ratio) already holds on any host, so it is the one this plan extends.\n- **One walk table, not one copy per scene.** Make the walk generic over a small `WalkScene` trait in `xtask/src/walk_path.rs` (`new`, `frame(dt)`, `encode(w, h)`). Each scene gets its own `#[test]` that reuses `frame_costs` and `merge_walks_until_settled` unchanged. Each test is named in the timing inventory as `RealtimeBudget`-style ignored `xtask_perf` work, the same as `walk_path_p99_frame_ratio`.\n- **The 1.5 budget is shared, and per-scene exceptions need measured evidence.** Every scene starts at `P99_RATIO_BUDGET`. A scene whose serial p99/median exceeds 1.5 on two hosts (this machine and a fleet VM) is a real stutter to report in the journal and fix. Loosen it only when a per-frame cost is periodic by design (for example a clockwork escapement whose tick does more work). In that case the test's `//` comment names the cause and the measured ratio, and the budget for that one scene goes no higher than the measured value plus 10%.\n- **The gallery gets a stutter figure, reported but not gating.** Add `hitchRatio = interactionP99Ms / interactionP50Ms` and `longFrameCount` (intervals above 2× the median) per demo. Add a `stutter` row status when the PR's hitch ratio is at least 2× main's *and* its long-frame count rose. The PR comment then names a new hitch, but the job does not fail, because the evidence above says it cannot do so honestly. The status is labeled as \"diagnostic\" whenever `gpuMode` is not `hardware`, matching how `diagnosticTiming` already works.\n- **Hardware frame budgets skip on software and never pass silently.** Split `gaits_interaction_frame_ms_p95` the same way the completed plan split its tests. The functional checks keep the name, and `gaits_interaction_frame_ms_p95_hardware_budget` calls `requireHardwareAdapter` (`site/integration/hardware-adapter.js`). Extend the guard scanner to treat a negated `.software` condition guarding an `assert` with no `t.skip` the same as `isFallbackAdapter`.\n- **Out of scope:** the sandbox and materials hitches themselves. The new per-scene budgets and the gallery stutter figure will name them. Fixing a specific demo's stutter is a follow-up per demo.\n\n## Implementation\n\n### 1. Generic walk over every physics-view scene\n\n**File**: `xtask/src/walk_path.rs`\n\nIntroduce `WalkScene` and implement it for `Smooth`, `Mechanisms`, `Breakage`, `GranularDemo`, `SoftBodies` and `Hands`. Make `frame_costs` generic over the scene. Keep `quantile`, `p99_ratio`, `merge_walks_until_settled` and their existing tests as they are. Add one ignored `xtask_perf` test per new scene (`mechanisms_walk_p99_frame_ratio`, `breakage_walk_p99_frame_ratio`, `granular_walk_p99_frame_ratio`, `softbody_walk_p99_frame_ratio`, `hands_walk_p99_frame_ratio`). Each takes `one_heavy_test_at_a_time` and asserts `p99_ratio <= P99_RATIO_BUDGET`. Confirm at build time that each scene animates without input during the walk. A scene that sits still measures nothing useful, so drive it with its existing scripted motion, if it has one, before timing. If the file grows past ~300 lines, move the scene impls to `xtask/src/walk_path_scenes.rs` (new).\n\n### 2. Inventory the new timing tests\n\n**File**: `xtask/timing-inventory.toml`\n\nAdd one entry per new test, with the same kind and notes as `walk_path_p99_frame_ratio`. The queued plan `timing-ratio-tests-run-serially-in-the-realtime-budget-runner-not-in-the-default-cargo-run` adds an inventory/attribute agreement rule. These entries must satisfy it.\n\n### 3. Stutter figure in the health report and the PR comparison\n\n**File**: `scripts/browser-bench/demo-health-metrics.js`\n\nIn `normalizeDemoEntry`, compute `hitchRatio` and `longFrameCount` from the recorded intervals (pass the long-frame count through from `demo-health.js`, which has the raw intervals). Add both to the summary, as `worstHitchRatio` and its slug.\n\n**File**: `scripts/browser-bench/pr-gallery-compare.js`\n\nAdd a `stutter` status to `classifyRowStatus` and `STATUS_SORT_ORDER`, using the thresholds above in `GALLERY_THRESHOLDS`, and count it in the summary counts. Show the before/after hitch ratio in the row.\n\n**File**: `scripts/browser-bench/demo-health.js`\n\nReturn `longFrameCount` from the interval samples beside the existing p50/p95/p99.\n\n### 4. Split the gaits hardware budget and widen the guard\n\n**File**: `site/integration/demo-health.test.js`\n\nMove the `<= 16.7` assertion out of `gaits_interaction_frame_ms_p95` into `gaits_interaction_frame_ms_p95_hardware_budget`. Cache the sweep result between the two so the browser runs once.\n\n**File**: `site/js/hardware-budget-guards.test.js`\n\nMake the scanner also flag negated `.software` conditions (`!x.software`, `x.software === false`) that guard an `assert` with no `t.skip` or `requireHardwareAdapter`. Add positive and negative fixture strings. Its zero-offender assertion must stay green after step 4 and the sibling plan.\n\n## Reused existing code\n\n- `frame_costs`, `merge_walks_until_settled`, `p99_ratio`, `quantile` and `P99_RATIO_BUDGET` in `xtask/src/walk_path.rs`\n- `CpuStopwatch` and `prefer_performance_cores` in `xtask/src/cpu_clock.rs`\n- `one_heavy_test_at_a_time` in `xtask/src/test_support.rs`\n- `Smooth` in `crates/simbiguity-physics-view/src/smooth.rs`, `Mechanisms` in `crates/simbiguity-physics-view/src/mechanisms.rs`, `Breakage` in `crates/simbiguity-physics-view/src/breakage.rs`, `GranularDemo` in `crates/simbiguity-physics-view/src/granular.rs`, `SoftBodies` in `crates/simbiguity-physics-view/src/softbody.rs`, `Hands` in `crates/simbiguity-physics-view/src/hands.rs`\n- `requireHardwareAdapter` in `site/integration/hardware-adapter.js`\n- `compareHealth`, `classifyRowStatus` and `GALLERY_THRESHOLDS` in `scripts/browser-bench/pr-gallery-compare.js`\n- `DEMO_HEALTH_THRESHOLDS` and `normalizeDemoEntry` in `scripts/browser-bench/demo-health-metrics.js`\n- No per-demo stutter metric exists today. Survey of `scripts/browser-bench/` and `site/js/frame-pacer.js`: the pacer publishes p50/p95/p99 intervals, but nothing compares p99 with the median or counts long frames.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `walk_path_p99_frame_ratio` | ≤ 1.5 | — | target | unchanged, Smoothness scene |\n| `mechanisms_walk_p99_frame_ratio` | ≤ 1.5 | — | target | clockwork bench; exception rule in Key Decisions |\n| `breakage_walk_p99_frame_ratio` | ≤ 1.5 | — | target | |\n| `granular_walk_p99_frame_ratio` | ≤ 1.5 | — | target | |\n| `softbody_walk_p99_frame_ratio` | ≤ 1.5 | — | target | |\n| `hands_walk_p99_frame_ratio` | ≤ 1.5 | — | target | |\n| `no_silent_hardware_budget_guards` | 0 | — | required | offenders, now including `.software` guards |\n\n## Scenarios to Demonstrate\n\n- `sh scripts/check-xtask-perf.sh walk_p99_frame_ratio` runs all six walk budgets and prints each p99/median.\n- A scene slowed on purpose every 50th frame (local only, not committed) fails its walk budget, which proves the check catches a real hitch.\n- A PR gallery comment shows a `stutter` row for a demo whose hitch ratio doubled, and shows no `stutter` rows when the gallery is compared with main for an unchanged commit.\n- On SwiftShader, `gaits_interaction_frame_ms_p95_hardware_budget` reports skipped, not passed.",
+  "description": "Extended the deterministic 600-frame walk-path stutter budget (p99/median <= 1.50) across all six simbiguity-physics-view demos via a generic WalkScene trait in xtask/src/walk_path_scenes.rs and generic frame_costs<S: WalkScene> (with warm_up_scene and measure_single_walk helpers) in xtask/src/walk_path.rs, inventoried all 5 new xtask_perf tests in xtask/timing-inventory.toml, and updated repo-rules/src/timing_budget.rs to recognize generic frame_costs::<...> callers. Measured serial walk ratios all pass <= 1.50 without exceptions: Smooth 1.044 (median 115.5 us, p99 120.7 us), Mechanisms 1.101 (3112.3 / 3426.3 us), Breakage 1.121 (1273.8 / 1428.4 us), GranularDemo 1.023 (13187.3 / 13486.1 us), SoftBodies 1.015 (4946.4 / 5019.7 us), and Hands 1.069 (1671.8 / 1787.4 us); a local every-50th-frame 3 ms hitch injection on Breakage failed at 3.414 before being reverted. Added countLongFrames (>2x median), computeHitchRatio (p99/p50), per-demo hitchRatio/longFrameCount, and summary worstHitchRatio/worstHitchSlug to demo health reports, and added the non-gating stutter row status (hitchRatioFactor >= 2.0 and longFrameDelta >= 1), diagnosticStutter tagging ('Stutter (diagnostic)' whenever gpuMode !== 'hardware'), fmtBeforeAfterRatio, counts, and filters to PR gallery comparison and rendering. Widened site/integration/hardware-adapter.js NEGATED_FALLBACK_RE to flag negated .software guards and split hardware-only budget assertions using cached browser runs and requireHardwareAdapter in demo-health.test.js (gaits_interaction_frame_ms_p95_hardware_budget), clouds-parity.test.js (clouds_pass_cost_hardware_budget), and flagship-scorecard.test.js (flagship_walk_black_frames_hardware_budget, flagship_walk_render_scale_p50_hardware_budget) so no_silent_hardware_budget_guards passes with 0 offenders. Scope verdict (11 this-cycle deliverables): all 11 delivered, none deferred (all 11 marked decided by agent under the waived review check-in: plan-1-416c-generic-walk-over-every-physics, plan-2-416c-inventory-the-new-timing-tests, plan-3-416c-stutter-figure-in-the-health-report, plan-4-416c-split-the-gaits-hardware-budget-and, and all 7 acceptance value rows). Disclosures: Breakage::build advances 120 steps past the one-time impact shatter/settle transition and orbits each frame for steady-state measurement; pure helpers were split into demo-health-entry.js, demo-health-eval.js, pr-gallery-diff.js, and pr-gallery-issues.js to keep every production file under 300 lines; 3 additional .software-guarded hardware budget tests in clouds-parity.test.js and flagship-scorecard.test.js were split alongside gaits to keep the repo-wide guard at 0 offenders; and 3 inherited REGISTRY_HAS_PHANTOM_TEST entries for moved ciphers WASM tests were resolved in .codeyam/test-registry.json.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 10 delivered, 1 partly, 0 missing — 263s, 138728 tokens\n  - `plan-1-416c-generic-walk-over-every-physics`: partly (xtask/src/walk_path.rs:97) — xtask/src/walk_path.rs adds generic frame_costs<S: WalkScene> and the 5 new xtask_perf tests, but xtask/src/walk_path_scenes.rs (WalkScene trait and 6 scene impls) is not in this part\n  - `plan-2-416c-inventory-the-new-timing-tests`: delivered (xtask/timing-inventory.toml:7)\n  - `plan-3-416c-stutter-figure-in-the-health-report`: delivered (scripts/browser-bench/pr-gallery-compare.js:116)\n  - `plan-4-416c-split-the-gaits-hardware-budget-and`: delivered (site/integration/demo-health.test.js:564)\n  - `plan-value-416c-walk-path-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:202)\n  - `plan-value-416c-mechanisms-walk-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:216)\n  - `plan-value-416c-breakage-walk-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:230)\n  - `plan-value-416c-granular-walk-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:244)\n  - `plan-value-416c-softbody-walk-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:258)\n  - `plan-value-416c-hands-walk-p99-frame-ratio`: delivered (xtask/src/walk_path.rs:272)\n  - `plan-value-416c-no-silent-hardware-budget-guards`: delivered (site/integration/hardware-adapter.js:9)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-metrics.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-compare.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-render.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-template.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/clouds-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/demo-health.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/flagship-scorecard.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/gpu-pr-gallery.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/hardware-adapter.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/hardware-budget-guards.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/walk_path.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/perf--steady-demo-animation-the-walk-path-stutter-budget-covers-every-physics-demo-and-the-gallery-reports-new-hitches.md",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-entry.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/demo-health-eval.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-diff.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/pr-gallery-issues.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/walk_path_scenes.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 28,
+    "dependencyGraph": 15
+  },
+  "testResults": {
+    "total": 183,
+    "passed": 65,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 2511,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 70,
+        "passed": 65
+      },
+      {
+        "name": "node-browser",
+        "total": 11,
+        "passed": 10
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

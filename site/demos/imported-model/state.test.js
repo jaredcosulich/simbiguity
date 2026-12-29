@@ -35,6 +35,13 @@ describe("hashFromState", () => {
       assert.deepEqual(stateFromHash(hashFromState({ model })), { model });
     }
   });
+
+  // The real Blender export model is listed in MODELS and round-trips through the URL hash.
+  it("round-trips the real Blender export model", () => {
+    assert.ok(MODELS.includes("blender_attenuation"));
+    assert.equal(hashFromState({ model: "blender_attenuation" }), "#model=blender_attenuation");
+    assert.deepEqual(stateFromHash("#model=blender_attenuation"), { model: "blender_attenuation" });
+  });
 });
 
 describe("logLines", () => {

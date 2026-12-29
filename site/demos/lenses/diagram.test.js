@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  blitRgba,
+  drawArrowHead,
+  drawDiagram,
+  objectDistanceFromPointer,
+} from "./diagram.js";
+import { OBJECT_MAX_M, OBJECT_MIN_M } from "./state.js";
+
+function makeFakeContext() {
+  const ops = [];
+  return {
+    ops,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    font: "",
+    textAlign: "",
+    save() { ops.push(["save"]); },
+    restore() { ops.push(["restore"]); },
+    fillRect(x, y, w, h) { ops.push(["fillRect", x, y, w, h]); },
+    setLineDash(d) { ops.push(["setLineDash", d]); },
+    beginPath() { ops.push(["beginPath"]); },
+    moveTo(x, y) { ops.push(["moveTo", x, y]); },
+    lineTo(x, y) { ops.push(["lineTo", x, y]); },
+    closePath() { ops.push(["closePath"]); },
+    stroke() { ops.push(["stroke"]); },
+    fill() { ops.push(["fill"]); },
+    arc(x, y, r) { ops.push(["arc", x, y, r]); },
+    fillText(text, x, y) { ops.push(["fillText", text, x, y]); },
+    putImageData(img, x, y) { ops.push(["putImageData", img.width, img.height, x, y]); },
+  };
+}
+
+describe("objectDistanceFromPointer", () => {
+  // Maps pointer x coordinates linearly to clamped object distances in metres.
+  it("maps pointer x to clamped object distance", () => {
+    const rect = { left: 100, width: 400 };
+    const bounds = { xMin: -0.2, xMax: 0.2 };
+    assert.equal(objectDistanceFromPointer(200, rect, bounds), 0.1);
+    assert.equal(objectDistanceFromPointer(0, rect, bounds), OBJECT_MAX_M);
+    assert.equal(objectDistanceFromPointer(500, rect, bounds), OBJECT_MIN_M);
+  });
+});
+
+describe("drawArrowHead", () => {
+  // Draws a closed three-vertex triangle and fills it on the canvas context.
+  it("draws a filled triangular arrowhead", () => {
+    const ctx = makeFakeContext();
+    drawArrowHead(ctx, 0, 0, 10, 0, 8);
+    assert.equal(ctx.ops.filter(([k]) => k === "lineTo").length, 2);
+    assert.ok(ctx.ops.some(([k]) => k === "closePath"));
+    assert.ok(ctx.ops.some(([k]) => k === "fill"));
+  });
+});
+
+describe("drawDiagram", () => {
+  // Strokes solid, dashed, and arrowed segments and renders all marker labels.
+  it("strokes segments and renders markers for every optical bench", () => {
+    const ctx = makeFakeContext();
+    const canvas = { clientWidth: 400, clientHeight: 220, width: 0, height: 0, getContext: () => ctx };
+    drawDiagram(
+      canvas,
+      {
+        bench: "magnifier",
+        bounds: { xMin: -0.25, xMax: 0.25, yMin: -0.1, yMax: 0.1 },
+        segments: [
+          { x1: -0.2, y1: 0, x2: 0.2, y2: 0, kind: 0, style: 0 },
+          { x1: -0.04, y1: 0, x2: -0.04, y2: 0.02, kind: 2, style: 2 },
+          { x1: 0, y1: 0.02, x2: -0.2, y2: 0.08, kind: 8, style: 1 },
+        ],
+        markers: [
+          { x: -0.05, y: 0, kind: 0, value: 0.05 },
+          { x: 0.05, y: 0, kind: 1, value: 0.05 },
+          { x: 0, y: 0, kind: 2, value: 0 },
+          { x: -0.04, y: 0.02, kind: 3, value: 0.04 },
+          { x: -0.2, y: 0.08, kind: 4, value: 0 },
+          { x: 0.1, y: 0, kind: 5, value: 0 },
+          { x: 0.1, y: 0, kind: 6, value: 1 },
+          { x: 0.1, y: 0, kind: 7, value: 0.1 },
+        ],
+      },
+      { dpr: 2, dark: true },
+    );
+    assert.equal(canvas.width, 800);
+    assert.equal(canvas.height, 440);
+    const labels = ctx.ops.filter(([k]) => k === "fillText").map(([, t]) => t);
+    assert.ok(labels.includes("F"));
+    assert.ok(labels.includes("F′"));
+    assert.ok(labels.includes("Lens"));
+    assert.ok(labels.includes("Object"));
+    assert.ok(labels.includes("Virtual image"));
+    assert.ok(labels.includes("Sharp focus"));
+    assert.ok(labels.includes("Table smear"));
+    assert.ok(ctx.ops.some(([k]) => k === "setLineDash"));
+  });
+});
+
+describe("blitRgba", () => {
+  // Resizes the target canvas and puts an ImageData copy of the RGBA buffer.
+  it("resizes canvas and blits RGBA buffer via ImageData", () => {
+    const prevImageData = globalThis.ImageData;
+    globalThis.ImageData = class FakeImageData {
+      constructor(data, width, height) {
+        this.data = data;
+        this.width = width;
+        this.height = height;
+      }
+    };
+    try {
+      const ctx = makeFakeContext();
+      const canvas = { width: 0, height: 0, getContext: () => ctx };
+      const buf = new Uint8ClampedArray(2 * 3 * 4).fill(128);
+      blitRgba(canvas, buf, 2, 3);
+      assert.equal(canvas.width, 2);
+      assert.equal(canvas.height, 3);
+      assert.deepEqual(ctx.ops[0], ["putImageData", 2, 3, 0, 0]);
+    } finally {
+      globalThis.ImageData = prevImageData;
+    }
+  });
+});

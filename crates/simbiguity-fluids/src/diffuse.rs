@@ -36,12 +36,13 @@ use crate::poisson::{conjugate_gradient_with_scratch, CgScratch, SolveStats};
 #[derive(Debug, Clone)]
 pub struct Stencil {
     diag: Vec<f64>,
-    /// Start index into `off_cols`/`off_vals` for each row (`len = rows + 1`).
+    inv_diag: Vec<f64>,
+    /// Shared off-diagonal coefficient (`-c`).
+    neg_c: f64,
+    /// Start index into `off_cols` for each row (`len = rows + 1`).
     off_starts: Vec<u32>,
     /// Flat off-diagonal column indices across all rows.
     off_cols: Vec<u32>,
-    /// Flat off-diagonal values paired with `off_cols`.
-    off_vals: Vec<f64>,
     /// The part of `b` coming from fixed neighbours.
     fixed_rhs: Vec<f64>,
     /// Rows that are not solved (held at their current value).
@@ -53,9 +54,9 @@ pub struct Stencil {
 impl PartialEq for Stencil {
     fn eq(&self, other: &Self) -> bool {
         self.diag == other.diag
+            && self.neg_c == other.neg_c
             && self.off_starts == other.off_starts
             && self.off_cols == other.off_cols
-            && self.off_vals == other.off_vals
             && self.fixed_rhs == other.fixed_rhs
             && self.held == other.held
     }
@@ -63,16 +64,17 @@ impl PartialEq for Stencil {
 
 impl Stencil {
     /// `out = A·x`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn apply(&self, x: &[f64], out: &mut [f64]) {
         let cols = &self.off_cols;
-        let vals = &self.off_vals;
         let starts = &self.off_starts;
+        let neg_c = self.neg_c;
         for (r, o) in out.iter_mut().enumerate() {
             let mut s = self.diag[r] * x[r];
             let lo = starts[r] as usize;
             let hi = starts[r + 1] as usize;
-            for k in lo..hi {
-                s += vals[k] * x[cols[k] as usize];
+            for &col in &cols[lo..hi] {
+                s += neg_c * x[col as usize];
             }
             *o = s;
         }
@@ -80,6 +82,13 @@ impl Stencil {
 
     /// Solves `A x = field + fixed` in place, starting from `field`.
     pub fn solve(&self, field: &mut [f64], tolerance: f64, max_iterations: u32) -> SolveStats {
+        if self.neg_c == 0.0 {
+            return SolveStats {
+                iterations: 0,
+                residual: 0.0,
+                converged: true,
+            };
+        }
         let n = field.len();
         let mut b_guard = self.b_scratch.borrow_mut();
         b_guard[..n].copy_from_slice(field);
@@ -90,11 +99,12 @@ impl Stencil {
             }
         }
         let mut cg = self.cg_scratch.borrow_mut();
+        let inv_diag = &self.inv_diag;
         conjugate_gradient_with_scratch(
             |x, out| self.apply(x, out),
             |r, out| {
                 for i in 0..r.len() {
-                    out[i] = r[i] / self.diag[i];
+                    out[i] = r[i] * inv_diag[i];
                 }
             },
             b,
@@ -107,6 +117,7 @@ impl Stencil {
 
     /// The implicit viscosity system for velocity component `a`, with
     /// `c = ν·dt/h²`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn for_velocity(grid: &Grid, a: usize, c: f64) -> Stencil {
         let d = grid.face_dims(a);
         let n = grid.dims();
@@ -115,7 +126,6 @@ impl Stencil {
         let mut diag = vec![1.0; count];
         let mut off_starts = Vec::with_capacity(count + 1);
         let mut off_cols = Vec::with_capacity(count * 6);
-        let mut off_vals = Vec::with_capacity(count * 6);
         let mut fixed_rhs = vec![0.0; count];
         let mut held = vec![true; count];
         let periodic_alias = grid.periodic(a);
@@ -155,7 +165,6 @@ impl Stencil {
                     match kinds[col] {
                         Face::Free => {
                             off_cols.push(col as u32);
-                            off_vals.push(-c);
                         }
                         Face::Fixed(v) => fixed_rhs[f] += c * v,
                     }
@@ -163,11 +172,13 @@ impl Stencil {
             }
         }
         off_starts.push(off_cols.len() as u32);
+        let inv_diag = diag.iter().map(|&d| 1.0 / d).collect();
         Stencil {
             diag,
+            inv_diag,
+            neg_c: -c,
             off_starts,
             off_cols,
-            off_vals,
             fixed_rhs,
             held,
             cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
@@ -177,13 +188,13 @@ impl Stencil {
 
     /// The implicit diffusion system for a cell-centred scalar, with
     /// `c = κ·dt/h²`. Nothing diffuses into solids or out through walls.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn for_cells(grid: &Grid, c: f64) -> Stencil {
         let n = grid.dims();
         let count = grid.cell_count();
         let mut diag = vec![1.0; count];
         let mut off_starts = Vec::with_capacity(count + 1);
         let mut off_cols = Vec::with_capacity(count * 6);
-        let mut off_vals = Vec::with_capacity(count * 6);
         let fixed_rhs = vec![0.0; count];
         let mut held = vec![true; count];
         for cell in 0..count {
@@ -212,16 +223,17 @@ impl Stencil {
                     }
                     diag[cell] += c;
                     off_cols.push(grid.cell(q[0], q[1], q[2]) as u32);
-                    off_vals.push(-c);
                 }
             }
         }
         off_starts.push(off_cols.len() as u32);
+        let inv_diag = diag.iter().map(|&d| 1.0 / d).collect();
         Stencil {
             diag,
+            inv_diag,
+            neg_c: -c,
             off_starts,
             off_cols,
-            off_vals,
             fixed_rhs,
             held,
             cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),

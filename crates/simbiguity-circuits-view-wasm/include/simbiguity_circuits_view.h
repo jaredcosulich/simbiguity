@@ -175,7 +175,7 @@ int32_t circuits_view_puzzle_level_count(void);
 int32_t circuits_view_puzzle_level_title(uint32_t i);
 
 /*
- * Loads built-in level `id_ptr` (a NUL-terminated string, `"1"` to `"8"`)
+ * Loads built-in level `id_ptr` (a NUL-terminated string, `"1"` to `"9"`)
  * with an empty board and returns its handle, or `0` if there is no such level.
  */
 uint32_t circuits_view_puzzle_load(const char* id_ptr);

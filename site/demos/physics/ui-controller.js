@@ -1,13 +1,14 @@
 import { parseState, formatState, onlyWindChanged } from './state.js';
 import { WebGL2Executor } from '../../js/webgl2-executor.js';
 import { loadPhysics } from '../../js/engines/physics.js';
-import { createDemoWorld, integratorCode } from './physics.js';
+import { createDemoWorld, applyDemoParams, advanceWorldToTime } from './physics.js';
 import { PhysicsHeader } from './components/header.js';
 import { SimulationView } from './components/simulation-view.js';
 import { PhysicsControls } from './components/controls.js';
 import { PhysicsReadouts } from './components/readouts.js';
 import { EnergyChart } from './components/energy-chart.js';
 import { startPhysicsLoop } from './loop.js';
+import { createPhysicsSoundController } from './sound.js';
 
 export async function setupUI() {
     if (document.body?.dataset) document.body.dataset.ready = 'false';
@@ -29,7 +30,8 @@ export async function setupUI() {
     mainEl.appendChild(panel);
 
     let state = parseState(window.location.hash);
-    const { container: controlsContainer, sync: syncControls } = PhysicsControls(
+    const sound = createPhysicsSoundController();
+    const { container: controlsContainer, sync: syncControls, syncSound } = PhysicsControls(
         state,
         (newState) => {
             window.location.hash = formatState(newState);
@@ -40,8 +42,14 @@ export async function setupUI() {
         () => {
             navigator.clipboard.writeText(window.location.href);
             alert('URL copied to clipboard');
+        },
+        () => {
+            void sound.toggle().then((active) => {
+                syncSound(active);
+            });
         }
     );
+    syncSound(false);
     panel.appendChild(controlsContainer);
 
     const readouts = PhysicsReadouts();
@@ -69,11 +77,8 @@ export async function setupUI() {
             physics.free();
         }
         physics = createDemoWorld(World, state.preset);
-        physics.setIntegrator(integratorCode(state.integrator));
-        physics.setTimeScale(state.timeScale);
-        physics.setRestitution(state.restitution);
-        physics.setFriction(state.friction);
-        if (state.wind !== null) physics.setWind(state.wind);
+        applyDemoParams(physics, state);
+        advanceWorldToTime(physics, state.preset, state.t);
     }
 
     window.addEventListener('hashchange', syncUI);
@@ -89,6 +94,7 @@ export async function setupUI() {
             loadingBadge.remove();
             if (document.body?.dataset) document.body.dataset.ready = 'true';
         },
-        energyChart
+        energyChart,
+        sound
     );
 }

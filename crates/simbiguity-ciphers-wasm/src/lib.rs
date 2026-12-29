@@ -11,11 +11,14 @@ use simbiguity_ciphers::{analysis, frequency, keyword, shift};
 
 mod determinism;
 
+/// Browser ABI version spoken by this bridge (`ciphers_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
 // C-compatible ABI version, verified by JS `loadBridge`
 /// ABI version
 #[no_mangle]
 pub extern "C" fn ciphers_abi_version() -> u32 {
-    1
+    ABI_VERSION
 }
 
 // Memory allocator for JS to pass strings
@@ -121,6 +124,43 @@ pub unsafe extern "C" fn ciphers_english_fit(text_ptr: *const u8, text_len: usiz
     frequency::english_fit(text)
 }
 
+fn write_frequencies_to_out_buf(freqs: &[f64; 26]) {
+    unsafe {
+        OUT_BUF.clear();
+        for &f in freqs {
+            OUT_BUF.extend_from_slice(&f.to_le_bytes());
+        }
+    }
+}
+
+/// Writes the 26 ASCII letter frequencies (A–Z) of `text` as little-endian `f64`
+/// values into the output buffer, or all zeros when `text` has no ASCII letters.
+#[no_mangle]
+pub unsafe extern "C" fn ciphers_letter_frequencies(text_ptr: *const u8, text_len: usize) {
+    let text = if text_len == 0 {
+        ""
+    } else {
+        str::from_utf8_unchecked(slice::from_raw_parts(text_ptr, text_len))
+    };
+    let counts = frequency::letter_counts(text);
+    let total: usize = counts.iter().sum();
+    let mut freqs = [0.0f64; 26];
+    if total > 0 {
+        let denom = total as f64;
+        for i in 0..26 {
+            freqs[i] = (counts[i] as f64) / denom;
+        }
+    }
+    write_frequencies_to_out_buf(&freqs);
+}
+
+/// Writes the 26 reference English letter frequencies (A–Z) as little-endian
+/// `f64` values into the output buffer.
+#[no_mangle]
+pub extern "C" fn ciphers_english_frequencies() {
+    write_frequencies_to_out_buf(&frequency::ENGLISH_FREQUENCIES);
+}
+
 /// Index of coincidence
 #[no_mangle]
 pub unsafe extern "C" fn ciphers_index_of_coincidence(text_ptr: *const u8, text_len: usize) -> f64 {
@@ -216,4 +256,77 @@ pub extern "C" fn ciphers_fingerprint() -> u64 {
         fp.f64s(fits);
     }
     fp.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static OUT_BUF_LOCK: Mutex<()> = Mutex::new(());
+
+    fn read_out_f64s() -> alloc::vec::Vec<f64> {
+        let (ptr, len) = unsafe { (ciphers_out_ptr(), ciphers_out_len()) };
+        let bytes = unsafe { slice::from_raw_parts(ptr, len) };
+        let (chunks, rem) = bytes.as_chunks::<8>();
+        assert!(
+            rem.is_empty(),
+            "output buffer byte length must be a multiple of 8"
+        );
+        chunks.iter().map(|c| f64::from_le_bytes(*c)).collect()
+    }
+
+    /// Proves that `ciphers_english_frequencies` writes all 26 Lewand (2000)
+    /// English letter frequencies into the bridge output buffer with zero
+    /// absolute difference from `simbiguity_ciphers::frequency::ENGLISH_FREQUENCIES`.
+    #[test]
+    fn english_table_over_the_bridge() {
+        let _guard = OUT_BUF_LOCK.lock().unwrap();
+        ciphers_english_frequencies();
+        let got = read_out_f64s();
+        assert_eq!(got.len(), 26);
+        let max_diff = got
+            .iter()
+            .zip(frequency::ENGLISH_FREQUENCIES.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f64, f64::max);
+        assert_eq!(max_diff, 0.0);
+    }
+
+    /// Proves that `ciphers_letter_frequencies` computes exact normalized
+    /// ASCII letter fractions for `"AAB"` (A = 2/3 ≈ 0.6667, B = 1/3, rest 0).
+    #[test]
+    fn letter_frequencies_of_aab() {
+        let _guard = OUT_BUF_LOCK.lock().unwrap();
+        let text = "AAB";
+        unsafe { ciphers_letter_frequencies(text.as_ptr(), text.len()) };
+        let got = read_out_f64s();
+        assert_eq!(got.len(), 26);
+        assert!(
+            (got[0] - 0.6667).abs() < 1e-4,
+            "expected A ≈ 0.6667, got {}",
+            got[0]
+        );
+        assert!((got[0] - (2.0 / 3.0)).abs() < 1e-12);
+        assert!((got[1] - (1.0 / 3.0)).abs() < 1e-12);
+        for (i, &v) in got.iter().enumerate().skip(2) {
+            assert_eq!(v, 0.0, "letter index {i} should be 0.0");
+        }
+    }
+
+    /// Proves that `ciphers_letter_frequencies` writes 26 zeros without
+    /// dividing by zero for empty strings and text with no ASCII letters.
+    #[test]
+    fn letter_frequencies_of_empty_and_non_alpha_text() {
+        let _guard = OUT_BUF_LOCK.lock().unwrap();
+        for sample in ["", "12345 !@#$%\n\t—"] {
+            unsafe { ciphers_letter_frequencies(sample.as_ptr(), sample.len()) };
+            let got = read_out_f64s();
+            assert_eq!(got.len(), 26);
+            assert!(
+                got.iter().all(|&v| v == 0.0 && !v.is_nan()),
+                "expected all zeros for {sample:?}, got {got:?}"
+            );
+        }
+    }
 }

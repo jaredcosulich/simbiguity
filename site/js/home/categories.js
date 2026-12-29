@@ -18,6 +18,7 @@ export const SUBJECT_BY_SLUG = Object.freeze({
   // Light & rendering
   "flagship-room": "Light & rendering",
   obscura: "Light & rendering",
+  lenses: "Light & rendering",
   night: "Light & rendering",
   air: "Light & rendering",
   camera: "Light & rendering",

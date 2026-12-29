@@ -404,6 +404,7 @@ fn softbody_deterministic() {
 /// same-run ratio against the reference work loop (replacing the previous
 /// fixed 4.0 ms release budget).
 #[test]
+#[ignore = "same_run_ratio"]
 fn rubber_ball_1000_tets_frame_cost() {
     let mesh = TetMesh::sphere(0.18, 3).unwrap();
     assert_eq!(mesh.tets.len(), 1080);

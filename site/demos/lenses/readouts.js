@@ -1,0 +1,96 @@
+// readouts.js — formats the optical numbers returned by Rust into clear
+// equations (`1/u + 1/v = 1/f`), magnification, image kind, prescription in
+// dioptres and blur circle. Pure apart from `writeReadouts`.
+
+/** Formats a distance in metres cleanly as cm or m. */
+export function fmtLen(m) {
+  if (!Number.isFinite(m)) return "∞";
+  const sign = m < 0 ? "−" : "";
+  const abs = Math.abs(m);
+  if (abs < 0.01) return `${sign}${(abs * 1000).toFixed(1)} mm`;
+  if (abs < 1.0) return `${sign}${(abs * 100).toFixed(1)} cm`;
+  return `${sign}${abs.toFixed(2)} m`;
+}
+
+/** Formats lens power in signed dioptres (e.g. "+3.0 D", "−2.0 D"). */
+export function fmtDioptres(d) {
+  if (!Number.isFinite(d)) return "0 D";
+  if (Math.abs(d) < 0.005) return "0.0 D";
+  const sign = d > 0 ? "+" : "−";
+  return `${sign}${Math.abs(d).toFixed(1)} D`;
+}
+
+/** Formats the thin-lens equation `1/u + 1/v = 1/f` with numbers filled in. */
+export function formatThinLensEquation(u, v, f, atInfinity) {
+  const invU = (1 / u).toFixed(1);
+  const invF = (1 / f).toFixed(1);
+  if (atInfinity || !Number.isFinite(v)) {
+    return `1/${u.toFixed(3)} + 0 = 1/${f.toFixed(3)} (${invU} + 0 = ${invF} D)`;
+  }
+  const invV = 1 / v;
+  const vSign = invV >= 0 ? "+" : "−";
+  const vStr = v < 0 ? `(−${Math.abs(v).toFixed(3)})` : v.toFixed(3);
+  return `1/${u.toFixed(3)} + 1/${vStr} = 1/${f.toFixed(3)} (${invU} ${vSign} ${Math.abs(invV).toFixed(1)} = ${invF} D)`;
+}
+
+/**
+ * Formats all readout rows for a decoded `LensesBench.eval()` result. Pure.
+ */
+export function readoutText(r) {
+  if (r.bench === "magnifier") {
+    const kind = r.atInfinity
+      ? "At infinity (relaxed eye)"
+      : `${r.isReal ? "Real" : "Virtual"}, ${r.isInverted ? "inverted" : "upright"}`;
+    const mag = r.atInfinity
+      ? `${r.magRelaxed.toFixed(1)}× relaxed / ${r.magNearPoint.toFixed(1)}× near`
+      : `${r.magnification >= 0 ? "+" : "−"}${Math.abs(r.magnification).toFixed(2)}× (${r.magRelaxed.toFixed(1)}× loupe)`;
+    const blur =
+      r.blurM < 1e-5 ? "0 mm — sharp" : `${(r.blurM * 1000).toFixed(1)} mm — blurred`;
+    return {
+      equation: formatThinLensEquation(r.objectDistanceM, r.imageDistanceM, r.focalLengthM, r.atInfinity),
+      distances: `u ${fmtLen(r.objectDistanceM)} · v ${fmtLen(r.imageDistanceM)} · f ${fmtLen(r.focalLengthM)}`,
+      magnification: mag,
+      kind,
+      power: `${fmtDioptres(r.powerDioptres)} converging lens`,
+      blur,
+    };
+  }
+
+  if (r.bench === "spectacles") {
+    const isDist = r.submode > 0.5;
+    const task = isDist ? "distant sign (∞)" : "book page (25 cm)";
+    const label = isDist ? "distance glasses" : "reading glasses";
+    const eq = isDist
+      ? `P = −1/${r.eyePointM.toFixed(2)} = ${fmtDioptres(r.powerDioptres)}`
+      : `P = 1/0.25 − 1/${r.eyePointM.toFixed(2)} = ${fmtDioptres(r.powerDioptres)}`;
+    const blur = r.worn
+      ? "0 mm — sharp on retina"
+      : `${(r.blurM * 1000).toFixed(2)} mm retinal blur — uncorrected`;
+    return {
+      equation: eq,
+      distances: `${isDist ? "Far point" : "Near point"} ${fmtLen(r.eyePointM)} · ${task}`,
+      magnification: r.worn ? "Focused at retina" : isDist ? "Focuses in front of retina" : "Focuses behind retina",
+      kind: r.worn ? "Corrected (virtual image placed in range)" : "Uncorrected bare eye",
+      power: `${fmtDioptres(r.powerDioptres)} ${label}`,
+      blur,
+    };
+  }
+
+  // Anamorphic cylinder
+  return {
+    equation: "r = d − 2(d·n)n → table y = 0",
+    distances: `Cylinder R = ${fmtLen(r.focalLengthM)}, eye ${fmtLen(r.eyePointM)} away`,
+    magnification: `${r.magnification.toFixed(2)}× radial stretch on table`,
+    kind: "Virtual, upright, restored in cylinder",
+    power: `Smear band ${fmtLen(r.objectDistanceM)} deep`,
+    blur: "Exact specular reflection",
+  };
+}
+
+/** Writes each `readoutText` entry into `#r-<key>` inside `doc`. */
+export function writeReadouts(doc, text) {
+  for (const [key, value] of Object.entries(text)) {
+    const el = doc.getElementById(`r-${key}`);
+    if (el) el.textContent = value;
+  }
+}

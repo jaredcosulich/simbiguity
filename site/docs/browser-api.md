@@ -102,11 +102,14 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 
 ## Versions
 
-Each bridge exports `<engine>_abi_version()`, returning a whole number (all
-bridges are at **1**). It goes up by one whenever an export is renamed,
-removed or changes meaning; adding a new export does not change it. Each
-engine module states the version it speaks as `ABI_VERSION` and refuses to
-load any other, with a message like:
+Each bridge exports `<engine>_abi_version()`, returning a whole number. Each
+bridge's current version is listed in the reference tables below (bridges are at
+**1** unless noted otherwise) and in every release's
+`browser-api-versions.json`. It goes up by one whenever an export is renamed,
+removed or changes meaning; adding a new export does not change it. The build
+enforces this rule: removing or changing a recorded export signature without
+raising `ABI_VERSION` fails the build. Each engine module states the version it
+speaks as `ABI_VERSION` and refuses to load any other, with a message like:
 
 > simbiguity_physics_wasm.wasm speaks physics browser API version 2, but this
 > physics.js speaks version 1. Download both files from the same release.
@@ -206,6 +209,8 @@ Keep each engine on the same fixed `dt` so their clocks agree.
 Every version tag (`v*`) publishes a GitHub release with:
 
 - each bridge's `.wasm`, as its own file;
+- `browser-api-versions.json`: every bridge's engine name, `.wasm` filename and
+  current `abiVersion` (also included inside the zip);
 - `simbiguity-browser-<tag>.zip`: the `pkg/` and `js/` folders laid out as
   above (the engine modules, the wrappers they use, the executor and its
   shaders), ready to copy into a project.
@@ -222,7 +227,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 |---|---|
 | status | `physics_abi_version`, `physics_last_error_len`, `physics_last_error_ptr` |
 | determinism | `physics_det_probe`, `physics_det_replay`, `physics_fingerprint` |
-| world | `physics_advance`, `physics_commands_ptr`, `physics_encode`, `physics_free`, `physics_mesh_count`, `physics_mesh_indices_len`, `physics_mesh_indices_ptr`, `physics_mesh_surface_len`, `physics_mesh_surface_ptr`, `physics_mesh_vertices_len`, `physics_mesh_vertices_ptr`, `physics_momentum`, `physics_new_ball_pit`, `physics_new_binary`, `physics_new_box_drop`, `physics_new_chain`, `physics_new_cloth`, `physics_new_cloth_scene`, `physics_new_cradle`, `physics_new_double_pendulum`, `physics_new_driven_oscillator`, `physics_new_figure_eight`, `physics_new_orbit`, `physics_new_pendulum`, `physics_new_projectile`, `physics_new_rolling_ramp`, `physics_new_sliding_block`, `physics_new_spring_mass`, `physics_new_tennis_racket`, `physics_particle_count`, `physics_positions_ptr`, `physics_push`, `physics_results_ptr`, `physics_set_camera`, `physics_set_driven_oscillator_c`, `physics_set_driven_oscillator_omega`, `physics_set_friction`, `physics_set_integrator`, `physics_set_restitution`, `physics_set_time_scale`, `physics_set_wind`, `physics_step_time_ms`, `physics_texture_count`, `physics_texture_height`, `physics_texture_pixels_len`, `physics_texture_pixels_ptr`, `physics_texture_srgb`, `physics_texture_width`, `physics_time` |
+| world | `physics_advance`, `physics_commands_ptr`, `physics_encode`, `physics_free`, `physics_impacts_len`, `physics_impacts_ptr`, `physics_mesh_count`, `physics_mesh_indices_len`, `physics_mesh_indices_ptr`, `physics_mesh_surface_len`, `physics_mesh_surface_ptr`, `physics_mesh_vertices_len`, `physics_mesh_vertices_ptr`, `physics_momentum`, `physics_new_ball_pit`, `physics_new_binary`, `physics_new_box_drop`, `physics_new_chain`, `physics_new_cloth`, `physics_new_cloth_scene`, `physics_new_cradle`, `physics_new_double_pendulum`, `physics_new_driven_oscillator`, `physics_new_figure_eight`, `physics_new_orbit`, `physics_new_pendulum`, `physics_new_projectile`, `physics_new_rolling_ramp`, `physics_new_sliding_block`, `physics_new_spring_mass`, `physics_new_tennis_racket`, `physics_particle_count`, `physics_positions_ptr`, `physics_push`, `physics_results_ptr`, `physics_set_camera`, `physics_set_cradle_speed`, `physics_set_driven_oscillator_c`, `physics_set_driven_oscillator_omega`, `physics_set_friction`, `physics_set_integrator`, `physics_set_pendulum_angle`, `physics_set_restitution`, `physics_set_time_scale`, `physics_set_wind`, `physics_step_time_ms`, `physics_texture_count`, `physics_texture_height`, `physics_texture_pixels_len`, `physics_texture_pixels_ptr`, `physics_texture_srgb`, `physics_texture_width`, `physics_time` |
 | smooth (frame-pacing demo) | `physics_smooth_commands_ptr`, `physics_smooth_encode`, `physics_smooth_frame`, `physics_smooth_free`, `physics_smooth_idle`, `physics_smooth_mesh_count`, `physics_smooth_mesh_indices_len`, `physics_smooth_mesh_indices_ptr`, `physics_smooth_mesh_vertices_len`, `physics_smooth_mesh_vertices_ptr`, `physics_smooth_new`, `physics_smooth_readout`, `physics_smooth_set`, `physics_smooth_set_lens`, `physics_smooth_set_render_scale` |
 | mech (mechanisms demo: door, drawer, lever, lamp on joints) | `physics_mech_act`, `physics_mech_commands_ptr`, `physics_mech_encode`, `physics_mech_frame`, `physics_mech_free`, `physics_mech_idle`, `physics_mech_mesh_count`, `physics_mech_mesh_indices_len`, `physics_mech_mesh_indices_ptr`, `physics_mech_mesh_vertices_len`, `physics_mech_mesh_vertices_ptr`, `physics_mech_new`, `physics_mech_pause`, `physics_mech_preset`, `physics_mech_readout` |
 | hands (hands demo: pick up, carry, tilt and push with human strength) | `physics_hands_commands_ptr`, `physics_hands_encode`, `physics_hands_frame`, `physics_hands_free`, `physics_hands_idle`, `physics_hands_mesh_count`, `physics_hands_mesh_indices_len`, `physics_hands_mesh_indices_ptr`, `physics_hands_mesh_vertices_len`, `physics_hands_mesh_vertices_ptr`, `physics_hands_new`, `physics_hands_pause`, `physics_hands_pointer_down`, `physics_hands_pointer_move`, `physics_hands_pointer_up`, `physics_hands_precision`, `physics_hands_preset`, `physics_hands_push`, `physics_hands_readout`, `physics_hands_tilt` |
@@ -263,7 +268,7 @@ each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 | determinism | `circuits_det_probe`, `circuits_det_replay`, `circuits_fingerprint` |
 | memory | `circuits_mem_alloc`, `circuits_mem_free`, `circuits_out_len`, `circuits_out_ptr` |
 | circuit | `circuits_bulb_brightness`, `circuits_bulb_kelvin`, `circuits_bulb_lumens`, `circuits_free`, `circuits_has_solution`, `circuits_new`, `circuits_node`, `circuits_replace_bulb`, `circuits_results_len`, `circuits_results_ptr`, `circuits_set_integrator`, `circuits_set_value`, `circuits_solve`, `circuits_state_of_charge`, `circuits_step`, `circuits_toggle` |
-| parts | `circuits_add_battery`, `circuits_add_bjt`, `circuits_add_bulb`, `circuits_add_capacitor`, `circuits_add_cell`, `circuits_add_diode`, `circuits_add_inductor`, `circuits_add_led`, `circuits_add_opamp`, `circuits_add_resistor`, `circuits_add_signal`, `circuits_add_switch`, `circuits_add_tungsten_bulb`, `circuits_add_vcvs`, `circuits_add_wire` |
+| parts | `circuits_add_battery`, `circuits_add_bjt`, `circuits_add_bulb`, `circuits_add_capacitor`, `circuits_add_cell`, `circuits_add_cell_at`, `circuits_add_diode`, `circuits_add_inductor`, `circuits_add_led`, `circuits_add_opamp`, `circuits_add_resistor`, `circuits_add_signal`, `circuits_add_switch`, `circuits_add_tungsten_bulb`, `circuits_add_vcvs`, `circuits_add_wire` |
 | issues | `circuits_issue_kind`, `circuits_issue_message`, `circuits_issue_part` |
 | probes | `circuits_sim_add_probe`, `circuits_sim_probe_samples_len`, `circuits_sim_probe_samples_ptr`, `circuits_sim_time` |
 | plot | `circuits_plot_commands_len`, `circuits_plot_commands_ptr`, `circuits_plot_draw`, `circuits_plot_labels_len`, `circuits_plot_labels_ptr`, `circuits_plot_mesh_count`, `circuits_plot_mesh_indices_len`, `circuits_plot_mesh_indices_ptr`, `circuits_plot_mesh_vertices_len`, `circuits_plot_mesh_vertices_ptr`, `circuits_plot_push`, `circuits_plot_push2` |
@@ -330,7 +335,7 @@ kelvin, or `0` for CIE daylight (D65).
 | determinism | `audio_det_probe`, `audio_det_replay`, `audio_fingerprint` |
 | room | `audio_material_count`, `audio_material_id_len`, `audio_material_id_ptr`, `audio_reset`, `audio_set_door`, `audio_set_listener`, `audio_set_room`, `audio_set_source` |
 | sound | `audio_hear`, `audio_heard_ptr`, `audio_impact`, `audio_impulse`, `audio_rt60`, `audio_sample_rate`, `audio_samples_ptr` |
-| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide` |
+| contact sounds | `audio_contact_drop`, `audio_contact_latch`, `audio_contact_roll`, `audio_contact_roll_end`, `audio_contact_slide`, `audio_contact_strike`, `audio_contact_tick` |
 | world soundscape | `audio_world_bank_count`, `audio_world_bank_len`, `audio_world_bank_ptr`, `audio_world_events_ptr`, `audio_world_ir_count`, `audio_world_ir_len`, `audio_world_ir_ptr`, `audio_world_layout_buf`, `audio_world_load`, `audio_world_set_portal`, `audio_world_step` |
 | pictures | `audio_image_height`, `audio_image_ptr`, `audio_image_width`, `audio_render_plan`, `audio_render_rt60` |
 
@@ -422,7 +427,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
 | determinism | `ciphers_det_probe`, `ciphers_det_replay`, `ciphers_fingerprint` |
-| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |
+| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_english_frequencies`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_letter_frequencies`, `ciphers_recover_key` |
 
 ### life: `simbiguity_life_wasm.wasm`, `engines/life.js`
 
@@ -512,7 +517,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `optics_abi_version`, `optics_last_error_len`, `optics_last_error_ptr`, `optics_out_len`, `optics_out_ptr`, `optics_rgba_len`, `optics_rgba_ptr` |
 | determinism | `optics_det_probe`, `optics_det_replay`, `optics_fingerprint` |
-| simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_set_lens`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
+| simulation | `optics_caustics_eval_spectral`, `optics_caustics_orbit`, `optics_caustics_poke_at`, `optics_caustics_set_basin`, `optics_caustics_set_camera`, `optics_caustics_set_dispersion`, `optics_caustics_set_lens`, `optics_caustics_zoom`, `optics_fresnel_transmittance`, `optics_lenses_eval`, `optics_lenses_free`, `optics_lenses_new`, `optics_lenses_set_anamorphic`, `optics_lenses_set_bench`, `optics_lenses_set_magnifier`, `optics_lenses_set_spectacles`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
 | drawing | `optics_caustics_cmd_len`, `optics_caustics_cmd_ptr`, `optics_caustics_mesh_count`, `optics_caustics_mesh_indices_len`, `optics_caustics_mesh_indices_ptr`, `optics_caustics_mesh_surface_len`, `optics_caustics_mesh_surface_ptr`, `optics_caustics_mesh_vertices_len`, `optics_caustics_mesh_vertices_ptr`, `optics_caustics_render_frame`, `optics_caustics_texture_count`, `optics_caustics_texture_height`, `optics_caustics_texture_len`, `optics_caustics_texture_ptr`, `optics_caustics_texture_srgb`, `optics_caustics_texture_width` |
 
 ### rivers: `simbiguity_rivers_wasm.wasm`, `engines/rivers.js`
@@ -637,6 +642,8 @@ kelvin, or `0` for CIE daylight (D65).
 | drawing | `frame_apply`, `frame_commands_ptr`, `frame_encode`, `frame_free`, `frame_input_ptr`, `frame_new` |
 
 ### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`
+
+ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `frame` wire encoder).
 
 | Group | Exports |
 |---|---|

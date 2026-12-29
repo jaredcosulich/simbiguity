@@ -98,6 +98,14 @@ fn scaled_mat(maps: Maps, u: f32, v: f32, metallic: f32) -> Material {
     )
 }
 
+#[inline(never)]
+fn coated_mat(maps: Maps, u: f32, v: f32, c: f32, cr: f32) -> Material {
+    let mut m = scaled_mat(maps, u, v, 0.0);
+    m.clearcoat = c.clamp(0.0, 1.0);
+    m.clearcoat_roughness = cr.clamp(0.0, 1.0);
+    m
+}
+
 /// Which hero subject the aging view frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -438,15 +446,7 @@ fn bake_weathered_iron(
 
 /// Adds an oak armchair centred at `origin` (standing on `y = origin.y`).
 #[inline(never)]
-fn add_chair(
-    s: &mut Scene,
-    slab: MeshId,
-    cyl: MeshId,
-    origin: Vec3,
-    frame_mat: Material,
-    seat_mat: Material,
-    arm_mat: Material,
-) {
+fn add_chair(s: &mut Scene, slab: MeshId, cyl: MeshId, origin: Vec3, mats: &[Material; 3]) {
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([-0.22, 0.46, -0.20], [0.052, 0.92, 0.052], 0, 0),
         ([0.22, 0.46, -0.20], [0.052, 0.92, 0.052], 0, 0),
@@ -460,28 +460,18 @@ fn add_chair(
         ([-0.225, 0.665, 0.24], [0.068, 0.048, 0.08], 0, 2),
         ([0.225, 0.665, 0.24], [0.068, 0.048, 0.08], 0, 2),
     ];
-    add_placed(s, &[slab], &[frame_mat, seat_mat, arm_mat], origin, PARTS);
-    // Two rounded armrests (high curvature → varnish wears through first!).
-    for &ax in &[-0.225, 0.225] {
+    add_placed(s, &[slab], mats, origin, PARTS);
+    for ax in [-0.225, 0.225] {
         let arm_xf = Mat4::translation(origin + Vec3::new(ax, 0.665, 0.02))
             * crate::surface_weather_scenes::rot_axis(Vec3::X, core::f64::consts::FRAC_PI_2)
             * Mat4::scale(Vec3::new(0.044, 0.48, 0.032));
-        s.add_node(cyl, arm_xf, arm_mat);
+        s.add_node(cyl, arm_xf, mats[2]);
     }
 }
 
 /// Adds a brass table lamp standing on `origin` (`y = origin.y`).
-#[allow(clippy::too_many_arguments)]
 #[inline(never)]
-fn add_lamp(
-    s: &mut Scene,
-    cyl: MeshId,
-    ball: MeshId,
-    origin: Vec3,
-    handled_brass: Material,
-    crevice_brass: Material,
-    shade_mat: Material,
-) {
+fn add_lamp(s: &mut Scene, cyl: MeshId, ball: MeshId, origin: Vec3, mats: &[Material; 3]) {
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.015, 0.0], [0.13, 0.03, 0.13], 0, 0),
         ([0.0, 0.042, 0.0], [0.095, 0.026, 0.095], 0, 1),
@@ -492,13 +482,26 @@ fn add_lamp(
         ([0.0, 0.49, 0.0], [0.16, 0.20, 0.16], 0, 2),
         ([0.0, 0.61, 0.0], [0.09, 0.09, 0.09], 1, 0),
     ];
-    add_placed(
-        s,
-        &[cyl, ball],
-        &[handled_brass, crevice_brass, shade_mat],
-        origin,
-        PARTS,
-    );
+    add_placed(s, &[cyl, ball], mats, origin, PARTS);
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn add_pan_part(
+    s: &mut Scene,
+    mesh: MeshId,
+    base: Mat4,
+    pos: Vec3,
+    axis: Vec3,
+    ang: f64,
+    sz: Vec3,
+    mat: &Material,
+) {
+    let mut xf = base * Mat4::translation(pos);
+    if ang != 0.0 {
+        xf = xf * crate::surface_weather_scenes::rot_axis(axis, ang);
+    }
+    s.add_node(mesh, xf * Mat4::scale(sz), *mat);
 }
 
 /// Adds a cast-iron skillet resting at `origin` (`y = origin.y`), tilted
@@ -510,37 +513,46 @@ fn add_pan(
     cyl: MeshId,
     origin: Vec3,
     tilt_rad: f64,
-    floor_mat: Material,
-    rim_mat: Material,
+    mats: &[Material; 2],
 ) {
     let base_xf =
         Mat4::translation(origin) * crate::surface_weather_scenes::rot_axis(Vec3::X, tilt_rad);
-    // Heavy flat base disc.
-    s.add_node(
+    add_pan_part(
+        s,
         cyl,
-        base_xf
-            * Mat4::translation(Vec3::new(0.0, 0.012, 0.0))
-            * Mat4::scale(Vec3::new(0.155, 0.024, 0.155)),
-        floor_mat,
+        base_xf,
+        Vec3::new(0.0, 0.012, 0.0),
+        Vec3::Y,
+        0.0,
+        Vec3::new(0.155, 0.024, 0.155),
+        &mats[0],
     );
-    // Raised skillet rim built from 12 thick bevelled wall segments so the bowl reads clearly.
     let segs = 12usize;
     let rim_r = 0.148;
     for i in 0..segs {
         let a = core::f64::consts::TAU * (i as f64) / (segs as f64);
         let (sa, ca) = float::sin_cos(a);
-        let seg_xf = base_xf
-            * Mat4::translation(Vec3::new(rim_r * sa, 0.042, rim_r * ca))
-            * crate::surface_weather_scenes::rot_axis(Vec3::Y, a)
-            * Mat4::scale(Vec3::new(0.086, 0.056, 0.022));
-        s.add_node(slab, seg_xf, rim_mat);
+        add_pan_part(
+            s,
+            slab,
+            base_xf,
+            Vec3::new(rim_r * sa, 0.042, rim_r * ca),
+            Vec3::Y,
+            a,
+            Vec3::new(0.086, 0.056, 0.022),
+            &mats[1],
+        );
     }
-    // Forged handle extending right (+x) with slight upward cant.
-    let handle_xf = base_xf
-        * Mat4::translation(Vec3::new(0.245, 0.058, 0.0))
-        * crate::surface_weather_scenes::rot_axis(Vec3::Z, 0.14)
-        * Mat4::scale(Vec3::new(0.21, 0.016, 0.044));
-    s.add_node(slab, handle_xf, rim_mat);
+    add_pan_part(
+        s,
+        slab,
+        base_xf,
+        Vec3::new(0.245, 0.058, 0.0),
+        Vec3::Z,
+        0.14,
+        Vec3::new(0.21, 0.016, 0.044),
+        &mats[1],
+    );
 }
 
 #[inline(never)]
@@ -550,7 +562,7 @@ fn bake_pan_mats(
     size: u32,
     age_years: f64,
     env: Environment,
-) -> Result<(Maps, Material, Material, u64), TextureError> {
+) -> Result<(Maps, [Material; 2], u64), TextureError> {
     let (floor, hash) =
         bake_weathered_iron(s, seed, size, age_years, env, [0.0, 1.0, 0.0], -4.0, 0.65)?;
     let (rim, _) = bake_weathered_iron(
@@ -565,8 +577,10 @@ fn bake_pan_mats(
     )?;
     Ok((
         floor,
-        Material::textured(floor, 1.0, 1.0),
-        Material::textured(rim, 1.0, 1.0),
+        [
+            Material::textured(floor, 1.0, 1.0),
+            Material::textured(rim, 1.0, 1.0),
+        ],
         hash,
     ))
 }
@@ -606,15 +620,14 @@ fn build_aging_room_props(
             wear,
             uv_fade,
         )?;
-        oak_mats[i] = Material::textured(maps, 1.0, 0.0).with_clearcoat(c, cr);
+        oak_mats[i] = coated_mat(maps, 1.0, 1.0, c, cr);
         if i == 0 {
             frame_maps = maps;
             hash_oak = h;
         }
     }
-    let [frame_mat, seat_mat, arm_mat] = oak_mats;
 
-    let mut brass_mats = [Material::textured(Maps::NONE, 1.0, 1.0); 2];
+    let mut lamp_mats = [Material::textured(Maps::NONE, 1.0, 1.0); 3];
     let mut brass_h_maps = Maps::NONE;
     let mut hash_brass = 0u64;
     for (i, (off, n, ao, wear)) in [
@@ -626,17 +639,21 @@ fn build_aging_room_props(
     {
         let (maps, h) =
             bake_weathered_brass(s, seed.wrapping_add(off), prop_size, cfg, n, ao, wear)?;
-        brass_mats[i] = scaled_mat(maps, 2.0, 2.0, 1.0).with_multiscatter(true);
+        let mut m = scaled_mat(maps, 2.0, 2.0, 1.0);
+        m.multiscatter = true;
+        lamp_mats[i] = m;
         if i == 0 {
             brass_h_maps = maps;
             hash_brass = h;
         }
     }
-    let [handled_brass, crevice_brass] = brass_mats;
     let linen_b = bake_with_height(s, Preset::Linen, seed, prop_size, 0.008)?;
-    let shade_mat = scaled_mat(linen_b.maps, 4.0, 2.0, 0.0).with_sheen([0.85, 0.80, 0.72], 0.45);
+    let mut shade_mat = scaled_mat(linen_b.maps, 4.0, 2.0, 0.0);
+    shade_mat.sheen_color = [0.85, 0.80, 0.72];
+    shade_mat.sheen_roughness = 0.45;
+    lamp_mats[2] = shade_mat;
 
-    let (iron_floor_maps, iron_floor, iron_rim, hash_iron) =
+    let (iron_floor_maps, iron_mats, hash_iron) =
         bake_pan_mats(s, seed, prop_size, cfg.age_years, cfg.env)?;
 
     const SIDE_TABLE: &[([f32; 3], [f32; 3], u8)] = &[
@@ -646,35 +663,10 @@ fn build_aging_room_props(
         ([0.02, 0.14, 0.14], [0.045, 0.28, 0.045], 0),
         ([0.88, 0.14, 0.14], [0.045, 0.28, 0.045], 0),
     ];
-    add_boxes(s, slab, &[frame_mat], SIDE_TABLE);
-
-    add_chair(
-        s,
-        slab,
-        cyl,
-        Vec3::new(-0.55, 0.0, -0.10),
-        frame_mat,
-        seat_mat,
-        arm_mat,
-    );
-    add_lamp(
-        s,
-        cyl,
-        ball,
-        Vec3::new(0.24, 0.30, -0.12),
-        handled_brass,
-        crevice_brass,
-        shade_mat,
-    );
-    add_pan(
-        s,
-        slab,
-        cyl,
-        Vec3::new(0.68, 0.32, 0.02),
-        0.34,
-        iron_floor,
-        iron_rim,
-    );
+    add_boxes(s, slab, &oak_mats[..1], SIDE_TABLE);
+    add_chair(s, slab, cyl, Vec3::new(-0.55, 0.0, -0.10), &oak_mats);
+    add_lamp(s, cyl, ball, Vec3::new(0.24, 0.30, -0.12), &lamp_mats);
+    add_pan(s, slab, cyl, Vec3::new(0.68, 0.32, 0.02), 0.34, &iron_mats);
 
     push_baked(baked, Preset::Oak, seed, frame_maps, 0.5, hash_oak);
     push_baked(baked, Preset::Brass, seed, brass_h_maps, 0.25, hash_brass);
@@ -709,16 +701,8 @@ fn build_aging_pan_comparison(
         bench_mat,
     );
     for (env, x) in [(Environment::DryRoom, -0.34), (right_env, 0.24)] {
-        let (floor, floor_mat, rim_mat, hash) = bake_pan_mats(s, seed, size, cfg.age_years, env)?;
-        add_pan(
-            s,
-            slab,
-            cyl,
-            Vec3::new(x, 0.30, 0.04),
-            0.42,
-            floor_mat,
-            rim_mat,
-        );
+        let (floor, mats, hash) = bake_pan_mats(s, seed, size, cfg.age_years, env)?;
+        add_pan(s, slab, cyl, Vec3::new(x, 0.30, 0.04), 0.42, &mats);
         push_baked(baked, Preset::Rust, seed, floor, 0.25, hash);
     }
     Ok(())
@@ -741,34 +725,26 @@ fn build_aging_shelf(
         age_years: cfg.age_years.max(15.0),
         ..cfg
     };
-    let (top_maps, top_c, top_cr, hash_top) = bake_weathered_oak(
-        s,
-        &wood::Species::WALNUT,
-        seed,
-        size,
-        shelf_cfg,
-        [0.0, 1.0, 0.0],
-        0.0,
-        0.0,
-        false,
-    )?;
-    let (side_maps, side_c, side_cr, hash_side) = bake_weathered_oak(
-        s,
-        &wood::Species::WALNUT,
-        seed,
-        size,
-        shelf_cfg,
-        [0.0, 0.0, 1.0],
-        0.0,
-        0.0,
-        false,
-    )?;
-    let top_mat = scaled_mat(top_maps, 2.0, 0.7, 0.0).with_clearcoat(top_c, top_cr);
-    let side_mat = scaled_mat(side_maps, 2.0, 0.3, 0.0).with_clearcoat(side_c, side_cr);
-
+    let mut mats = [Material::textured(Maps::NONE, 1.0, 0.0); 4];
+    for (slot, n, v_scale) in [(1usize, [0.0, 1.0, 0.0], 0.7), (0, [0.0, 0.0, 1.0], 0.3)] {
+        let (maps, c, cr, hash) = bake_weathered_oak(
+            s,
+            &wood::Species::WALNUT,
+            seed,
+            size,
+            shelf_cfg,
+            n,
+            0.0,
+            0.0,
+            false,
+        )?;
+        mats[slot] = coated_mat(maps, 2.0, v_scale, c, cr);
+        push_baked(baked, Preset::Walnut, seed, maps, 0.5, hash);
+    }
     let leather_b = bake_with_height(s, Preset::Leather, seed, size, 0.008)?;
-    let book_mat = Material::textured(leather_b.maps, 1.0, 0.0);
+    mats[2] = Material::textured(leather_b.maps, 1.0, 0.0);
     let (brass_maps, _) = bake_weathered_brass(s, seed, size, cfg, [0.0, 0.5, 0.85], 0.45, 0.7)?;
+    mats[3] = Material::textured(brass_maps, 1.0, 1.0);
     const SHELF_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.62, -0.10], [0.92, 0.08, 0.34], 0, 0),
         ([0.0, 0.662, -0.10], [0.918, 0.008, 0.338], 0, 1),
@@ -778,20 +754,7 @@ fn build_aging_shelf(
         ([-0.18, 0.76, -0.11], [0.05, 0.19, 0.16], 0, 2),
         ([0.22, 0.74, -0.09], [0.055, 0.15, 0.055], 1, 3),
     ];
-    add_placed(
-        s,
-        &[slab, cyl],
-        &[
-            side_mat,
-            top_mat,
-            book_mat,
-            Material::textured(brass_maps, 1.0, 1.0),
-        ],
-        Vec3::ZERO,
-        SHELF_NODES,
-    );
-    push_baked(baked, Preset::Walnut, seed, top_maps, 0.5, hash_top);
-    push_baked(baked, Preset::Walnut, seed, side_maps, 0.5, hash_side);
+    add_placed(s, &[slab, cyl], &mats, Vec3::ZERO, SHELF_NODES);
     Ok(())
 }
 
@@ -833,7 +796,8 @@ pub fn build_aging_scene(
     let floor_b = bake_with_height(&mut s, Preset::Floorboards, seed, prop_size, 0.0)?;
     let wall_b = bake_with_height(&mut s, Preset::Plaster, seed, prop_size, 0.0)?;
     let floor_mat = scaled_mat(floor_b.maps, 2.0, 2.0, 0.0);
-    let wall_mat = scaled_mat(wall_b.maps, 3.0, 2.0, 0.0).with_tint([0.92, 0.90, 0.86]);
+    let mut wall_mat = scaled_mat(wall_b.maps, 3.0, 2.0, 0.0);
+    wall_mat.color = [0.92, 0.90, 0.86];
     const ROOM_WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.025, 0.0], [4.4, 0.05, 4.4], 0, 0),
         ([0.0, 1.3, -1.35], [4.4, 2.7, 0.05], 0, 1),
@@ -890,23 +854,22 @@ pub fn build_parallax_scene(
     let ball = add_sphere(&mut s, 0.11, 32, 48);
     let bulb_mesh = add_sphere(&mut s, 0.025, 12, 16);
 
-    let marble = bake_with_height(&mut s, Preset::Marble, seed, size, 0.042)?;
-    let granite = bake_with_height(&mut s, Preset::Granite, seed, size, 0.042)?;
-
-    let marble_mat = scaled_mat(marble.maps, 1.5, 1.5, 0.0).with_clearcoat(0.35, 0.09);
-    let granite_mat = scaled_mat(granite.maps, 1.5, 1.5, 0.0).with_clearcoat(0.25, 0.14);
-
-    let plinth = cat_raw_tinted("slate", 0.9, [0.35, 0.35, 0.40]);
+    let mut baked = Vec::new();
+    let mut slab_mats = [cat_raw_tinted("slate", 0.9, [0.35, 0.35, 0.40]); 3];
+    for (i, (preset, c, cr)) in [(Preset::Marble, 0.35, 0.09), (Preset::Granite, 0.25, 0.14)]
+        .into_iter()
+        .enumerate()
+    {
+        let b = bake_with_height(&mut s, preset, seed, size, 0.042)?;
+        slab_mats[i] = coated_mat(b.maps, 1.5, 1.5, c, cr);
+        baked.push(b);
+    }
     const SLABS: &[([f32; 3], [f32; 3], u8)] = &[
         ([-0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 0),
         ([0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 1),
         ([0.0, -0.05, 0.0], [2.6, 0.05, 1.8], 2),
     ];
-    add_boxes(&mut s, slab, &[marble_mat, granite_mat, plinth], SLABS);
-
-    let mut baked = Vec::new();
-    baked.push(marble);
-    baked.push(granite);
+    add_boxes(&mut s, slab, &slab_mats, SLABS);
 
     // Five material spheres along the back edge showcasing the remaining new
     // procedural recipes: slate, leather, linen, brushed steel and rust.
@@ -922,7 +885,8 @@ pub fn build_parallax_scene(
         let x = -0.68 + 0.34 * (i as f64);
         let mut mat = scaled_mat(b.maps, 2.5, 1.5, metallic);
         if aniso > 0.0 {
-            mat = mat.with_anisotropy(aniso, 0.0).with_multiscatter(true);
+            mat.anisotropy = aniso;
+            mat.multiscatter = true;
         }
         s.add_node(ball, Mat4::translation(Vec3::new(x, 0.135, -0.32)), mat);
         baked.push(b);

@@ -1,0 +1,55 @@
+{
+  "provenAt": "2026-12-27T15:14:40Z",
+  "slug": "site-build-atomics-check-reads-the-whole-disassembly-instead-of-grep-q-ending-the-llvm-broken-pipe-noise",
+  "paths": [],
+  "runScope": [
+    "scripts/build-site-mt.sh",
+    "repo-rules/src/shell_script_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "scripts/build-site-mt.sh",
+      "find": "cmba_atomics=\"$(\"$cmba_objdump\" -d \"$cmba_file\" | grep -c 'memory\\.atomic\\.' || true)\"",
+      "replace": "if ! \"$cmba_objdump\" -d \"$cmba_file\" | grep -q 'memory\\.atomic\\.'; then"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 25,
+      "buildSecs": 7,
+      "testsSecs": 0
+    },
+    "withFix": {
+      "wallSecs": 25,
+      "buildSecs": 0,
+      "testsSecs": 0
+    }
+  },
+  "tests": {
+    "build_scripts_never_pipe_into_grep_q": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-27T15:14:40Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "scripts/build-site-mt.sh",
+            "find": "cmba_atomics=\"$(\"$cmba_objdump\" -d \"$cmba_file\" | grep -c 'memory\\.atomic\\.' || true)\"",
+            "replace": "if ! \"$cmba_objdump\" -d \"$cmba_file\" | grep -q 'memory\\.atomic\\.'; then"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "build_scripts_never_pipe_into_grep_q"
+    ]
+  }
+}

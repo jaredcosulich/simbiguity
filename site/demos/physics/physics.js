@@ -27,3 +27,33 @@ export function createDemoWorld(World, preset = "pendulum", offset = 1e-9, m = 1
   }
   return World.create("pendulum");
 }
+
+/** Returns the simulation timestep and substeps per frame for a preset. */
+export function presetStepConfig(preset) {
+  if (preset === "double_pendulum") return { dt: 1 / 240, substepsPerFrame: 4 };
+  return { dt: 1 / 60, substepsPerFrame: 1 };
+}
+
+/** Applies URL/UI state parameters (angle, speed, integrator, material, wind) to a PhysicsWorld. */
+export function applyDemoParams(physics, state) {
+  if (state.preset === "pendulum" && state.angle !== null && state.angle !== undefined) {
+    physics.setPendulumAngle(state.angle);
+  }
+  if (state.preset === "cradle" && state.speed !== null && state.speed !== undefined) {
+    physics.setCradleSpeed(state.speed);
+  }
+  physics.setIntegrator(integratorCode(state.integrator));
+  physics.setTimeScale(state.timeScale);
+  physics.setRestitution(state.restitution);
+  physics.setFriction(state.friction);
+  if (state.wind !== null && state.wind !== undefined) physics.setWind(state.wind);
+}
+
+/** Pre-steps a world to simulation time `t` seconds using its preset timestep. */
+export function advanceWorldToTime(physics, preset, t) {
+  if (!physics || typeof t !== "number" || !Number.isFinite(t) || t <= 0) return 0;
+  const { dt } = presetStepConfig(preset);
+  const steps = Math.round(t / dt);
+  for (let i = 0; i < steps; i++) physics.step(dt);
+  return steps;
+}

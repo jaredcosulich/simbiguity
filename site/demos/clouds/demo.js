@@ -1,6 +1,6 @@
 import { loadWeather } from "../../js/engines/weather.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { pickExecutor } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import {
   PRESETS,
@@ -29,6 +29,7 @@ import { createCloudSceneController } from "./scene-3d.js";
 
 let engine = null;
 let scene3d = null;
+let scene3dSoftware = false;
 let state = parseHash(window.location.hash);
 let activeDrag = null;
 let rafId = 0;
@@ -262,6 +263,7 @@ async function init3dViewport() {
     const exec = await pickExecutor(canvas, {
       webglAttributes: { antialias: false, preserveDrawingBuffer: true },
     });
+    scene3dSoftware = isSoftwareExecutor(exec);
     const cloudScene = engine.createCloudScene();
     scene3d = createCloudSceneController({ canvas, cloudScene, exec });
 
@@ -287,7 +289,7 @@ async function init3dViewport() {
 }
 
 function startCloudDriftLoop() {
-  if (!scene3d || rafId) return;
+  if (!scene3d || rafId || scene3dSoftware) return;
   let last = performance.now();
   const schedule = (delayMs) => {
     rafId = window.setTimeout(() => {

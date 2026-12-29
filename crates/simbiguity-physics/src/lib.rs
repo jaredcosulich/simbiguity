@@ -67,6 +67,7 @@ pub mod granular;
 #[cfg(feature = "granular")]
 pub mod ground_field;
 pub mod hands;
+pub mod impact;
 mod impulse;
 pub mod integrate;
 mod joint_rows;
@@ -86,8 +87,13 @@ pub mod softbody;
 pub mod solver;
 pub mod surface;
 pub mod world;
+mod world_builders;
+mod world_energy;
+mod world_forces;
 mod world_hands;
+mod world_integrate;
 mod world_joints;
+mod world_scenes;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod xpbd;
 #[cfg(feature = "cloth")]
@@ -104,6 +110,7 @@ mod xpbd_packed;
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
 #[cfg(feature = "cloth")]
 pub use cloth::{Cloth, ClothMaterial, Collider};
+pub use collide::{Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS};
 pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;
@@ -171,3 +178,5 @@ mod rope_tests;
 mod softbody_tests;
 #[cfg(test)]
 mod world_tests;
+#[cfg(test)]
+mod world_unit_tests;

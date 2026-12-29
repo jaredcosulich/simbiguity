@@ -56,6 +56,12 @@ void ciphers_encipher_shift(const uint8_t* text_ptr, uintptr_t text_len, uint8_t
 /* English fit */
 double ciphers_english_fit(const uint8_t* text_ptr, uintptr_t text_len);
 
+/*
+ * Writes the 26 reference English letter frequencies (A–Z) as little-endian
+ * `f64` values into the output buffer.
+ */
+void ciphers_english_frequencies(void);
+
 /* Estimate key length */
 uint32_t ciphers_estimate_key_length(const uint8_t* text_ptr, uintptr_t text_len);
 
@@ -74,6 +80,12 @@ void ciphers_free(uint8_t* ptr, uintptr_t capacity);
 
 /* Index of coincidence */
 double ciphers_index_of_coincidence(const uint8_t* text_ptr, uintptr_t text_len);
+
+/*
+ * Writes the 26 ASCII letter frequencies (A–Z) of `text` as little-endian `f64`
+ * values into the output buffer, or all zeros when `text` has no ASCII letters.
+ */
+void ciphers_letter_frequencies(const uint8_t* text_ptr, uintptr_t text_len);
 
 /* Out len */
 uintptr_t ciphers_out_len(void);

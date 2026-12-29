@@ -375,3 +375,250 @@ fn test_apply_rigid_friction_impulse() {
     assert!(max_impulse > 0.0);
     assert!(b.linear_velocity.x < 1.0); // should be slowed down
 }
+
+/// Breaks test for discrete-step collision detection: when a ball moves less
+/// than its diameter per step (`v*dt <= 2r`) it strikes a stationary ball and
+/// transfers momentum, whereas at `v = 60 m/s` (`dt = 1/60 s`, moving 1.0 m
+/// vs 0.2 m diameter) it tunnels cleanly past without disturbing the target.
+#[test]
+fn fast_ball_tunnels_through_stationary_ball() {
+    let run = |speed: f64| {
+        let mut world = World::new();
+        world.gravity.acceleration = Vec3::ZERO;
+        let striker = world
+            .add_ball(1.0, Vec3::new(-0.3, 0.0, 0.0), 0.1, 1.0)
+            .unwrap();
+        let target = world
+            .add_ball(1.0, Vec3::new(0.0, 0.0, 0.0), 0.1, 1.0)
+            .unwrap();
+        world.particles[striker].velocity.x = speed;
+        let dt = 1.0 / 60.0;
+        let steps = ((0.8 / speed) / dt).ceil().max(2.0) as usize;
+        for _ in 0..steps {
+            world.step(dt).unwrap();
+        }
+        (
+            world.particles[striker].position.x,
+            world.particles[target].position.x,
+            world.particles[target].velocity.x,
+        )
+    };
+
+    let (slow_striker_x, slow_target_x, slow_target_vx) = run(6.0);
+    assert!(
+        slow_target_vx > 5.0 && slow_striker_x < slow_target_x,
+        "slow ball should collide: striker_x={slow_striker_x}, target_x={slow_target_x}, target_vx={slow_target_vx}"
+    );
+
+    let (fast_striker_x, fast_target_x, fast_target_vx) = run(60.0);
+    assert!(
+        fast_striker_x > 0.5 && fast_target_vx.abs() < 1e-12 && fast_target_x.abs() < 1e-12,
+        "fast ball should tunnel past stationary target: striker_x={fast_striker_x}, target_x={fast_target_x}, target_vx={fast_target_vx}"
+    );
+}
+
+/// Breaks test for single-coefficient Coulomb friction (`mu_s == mu_k`):
+/// pulling a resting 1 kg block at `0.99 * mu * m * g` keeps it motionless,
+/// while pulling at `1.01 * mu * m * g` starts it sliding immediately at the
+/// tiny net acceleration `0.01 * mu * g` with no static-to-kinetic breakaway jump.
+#[test]
+fn pull_just_above_mu_mg_slides_without_stick_slip() {
+    let mu = 0.2;
+    let g = 9.81;
+    let threshold = mu * g;
+    let dt = 1e-3;
+
+    let run = |force_x: f64| {
+        let mut world = World::new();
+        world.gravity.acceleration = Vec3::new(0.0, -g, 0.0);
+        world.ground = Some(Ground {
+            y: 0.0,
+            restitution: 0.0,
+            friction: mu,
+        });
+        let p = world
+            .add_ball(1.0, Vec3::new(0.0, 0.1, 0.0), 0.1, 0.0)
+            .unwrap();
+        for _ in 0..1000 {
+            world.apply(crate::PhysicsInput::Push {
+                index: p,
+                force: Vec3::new(force_x, 0.0, 0.0),
+            });
+            world.step(dt).unwrap();
+        }
+        (world.particles[p].position.x, world.particles[p].velocity.x)
+    };
+
+    let (x_below, v_below) = run(0.99 * threshold);
+    assert!(
+        x_below.abs() < 1e-9 && v_below.abs() < 1e-9,
+        "below mu*mg block should stay stuck: x={x_below}, v={v_below}"
+    );
+
+    let (x_above, v_above) = run(1.01 * threshold);
+    let expected_a = 0.01 * threshold;
+    let expected_v = expected_a * 1.0;
+    let expected_x = 0.5 * expected_a * 1.0;
+    assert!(
+        v_above > 0.0 && (v_above - expected_v).abs() < expected_v * 0.05,
+        "just above mu*mg velocity should match smooth 0.01*mu*g*t without stick-slip jump: got v={v_above}, expected {expected_v}"
+    );
+    assert!(
+        (x_above - expected_x).abs() < expected_x * 0.05,
+        "just above mu*mg displacement should match 0.5*a*t^2: got x={x_above}, expected {expected_x}"
+    );
+}
+
+/// Breaks test for area- and speed-independent Coulomb friction: balls with a
+/// 10x radius ratio (100x cross-sectional area) stop at the exact same
+/// distance, and doubling the initial speed multiplies stopping distance by
+/// exactly 4 (`v^2 / (2*mu*g)`), with no velocity-dependent drag or Stribeck curve.
+#[test]
+fn friction_stopping_distance_independent_of_radius_and_speed() {
+    let slide_distance = |radius: f64, v0: f64| {
+        let mut world = World::new();
+        world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+        world.ground = Some(Ground {
+            y: 0.0,
+            restitution: 0.0,
+            friction: 0.4,
+        });
+        let p = world
+            .add_ball(1.0, Vec3::new(0.0, radius, 0.0), radius, 0.0)
+            .unwrap();
+        world.particles[p].velocity.x = v0;
+        let dt = 1e-3;
+        for _ in 0..4000 {
+            world.step(dt).unwrap();
+        }
+        assert_eq!(world.particles[p].velocity.x, 0.0);
+        world.particles[p].position.x
+    };
+
+    let d_small = slide_distance(0.05, 4.0);
+    let d_large = slide_distance(0.50, 4.0);
+    let d_fast = slide_distance(0.05, 8.0);
+
+    assert!(
+        (d_small - d_large).abs() < 1e-9,
+        "stopping distance changed with radius: small={d_small}, large={d_large}"
+    );
+    let ratio = d_fast / d_small;
+    assert!(
+        (ratio - 4.0).abs() < 0.01,
+        "stopping distance ratio for 2x speed should be 4.0 (constant mu), got {ratio}"
+    );
+}
+
+/// Two 1 kg balls approaching head-on at 1 m/s closing speed record exactly
+/// one ball–ball impact in the step they meet, with speed 1 m/s and impulse
+/// matching `m * v * (1 + e) / 2`, and zero impacts on the separating step.
+#[test]
+fn head_on_balls_record_one_impact() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    let p1 = world
+        .add_ball(1.0, Vec3::new(-0.105, 0.0, 0.0), 0.1, 1.0)
+        .unwrap();
+    let p2 = world
+        .add_ball(1.0, Vec3::new(0.105, 0.0, 0.0), 0.1, 1.0)
+        .unwrap();
+    world.particles[p1].velocity.x = 0.5;
+    world.particles[p2].velocity.x = -0.5;
+
+    world.step(0.02).unwrap();
+    assert_eq!(world.impacts().len(), 1);
+    let imp = world.impacts()[0];
+    assert_eq!(imp.kind, crate::ImpactKind::BallBall);
+    assert!((imp.speed - 1.0).abs() < 1e-9, "got speed {}", imp.speed);
+    assert!(
+        (imp.impulse - 1.0).abs() < 1e-9,
+        "got impulse {}",
+        imp.impulse
+    );
+
+    // Cleared at the start of the next step while balls separate.
+    world.step(0.02).unwrap();
+    assert_eq!(world.impacts().len(), 0);
+}
+
+/// A settled stack of balls resting on the floor under gravity records zero
+/// impacts once motion has damped out.
+#[test]
+fn resting_stack_records_no_impacts() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.2,
+        friction: 0.5,
+    });
+    for i in 0..4 {
+        world
+            .add_ball(1.0, Vec3::new(0.0, 0.1 + i as f64 * 0.2, 0.0), 0.1, 0.2)
+            .unwrap();
+    }
+
+    let dt = 1.0 / 60.0;
+    for _ in 0..300 {
+        world.step(dt).unwrap();
+    }
+
+    world.step(dt).unwrap();
+    assert_eq!(
+        world.impacts().len(),
+        0,
+        "resting stack should record no impacts, got {:?}",
+        world.impacts()
+    );
+}
+
+/// Momentum crossing a five-ball Newton's cradle once records four distinct
+/// ball–ball impacts as the impulse propagates `(0,1) -> (1,2) -> (2,3) -> (3,4)`.
+#[test]
+fn cradle_impacts_per_pass() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    for i in 0..5 {
+        world
+            .add_ball(1.0, Vec3::new(i as f64 * 0.2, 0.0, 0.0), 0.1, 1.0)
+            .unwrap();
+    }
+    world.particles[0].position.x -= 1.0;
+    world.particles[0].velocity.x = 1.0;
+
+    let mut total_ball_ball = 0usize;
+    for _ in 0..200 {
+        world.step(0.01).unwrap();
+        total_ball_ball += world
+            .impacts()
+            .iter()
+            .filter(|imp| imp.kind == crate::ImpactKind::BallBall)
+            .count();
+    }
+    assert_eq!(total_ball_ball, 4);
+}
+
+/// A ball dropped onto the floor records a BallFloor impact on the landing
+/// step with closing speed and impulse matching `m * v * (1 + e)`.
+#[test]
+fn ball_floor_impact_recorded_on_landing() {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.5,
+        friction: 0.0,
+    });
+    let p = world
+        .add_ball(1.0, Vec3::new(0.0, 0.15, 0.0), 0.1, 0.5)
+        .unwrap();
+    world.particles[p].velocity.y = -4.0;
+
+    world.step(1.0 / 60.0).unwrap();
+    assert_eq!(world.impacts().len(), 1);
+    let imp = world.impacts()[0];
+    assert_eq!(imp.kind, crate::ImpactKind::BallFloor);
+    assert!(imp.speed > 4.0);
+    assert!((imp.position.y - 0.0).abs() < 1e-12);
+}

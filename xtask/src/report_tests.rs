@@ -293,7 +293,14 @@ fn to_json_writes_the_shape_the_page_reads() {
 fn to_json_carries_the_model_card() {
     let mut carded = capability("Pendulum", &[]);
     carded.model = Some("A point mass on a rigid rod.".into());
-    carded.assumptions = vec!["No air resistance.".into()];
+    carded.assumptions = vec![
+        repo_rules::capabilities::Assumption::plain("No air resistance."),
+        repo_rules::capabilities::Assumption {
+            text: "Small swings only.".into(),
+            breaks: Some("world_tests::pendulum_large_angle".into()),
+            watch: Some("demos/physics/#preset=pendulum&angle=90".into()),
+        },
+    ];
     carded.valid_range = Some("Any amplitude.".into());
     carded.references = vec![Reference {
         title: "OpenStax 15.4".into(),
@@ -307,7 +314,14 @@ fn to_json_carries_the_model_card() {
     let json = to_json(&report, &build());
     for needle in [
         "\"model\": \"A point mass on a rigid rod.\"",
-        "\"assumptions\": [\"No air resistance.\"]",
+        "\"text\": \"No air resistance.\"",
+        "\"breaks\": null",
+        "\"watch\": null",
+        "\"text\": \"Small swings only.\"",
+        "\"breaks\": \"world_tests::pendulum_large_angle\"",
+        "\"watch\": \"demos/physics/#preset=pendulum&angle=90\"",
+        "\"assumptionsTotal\": 2",
+        "\"assumptionsWithBreaks\": 1",
         "\"validRange\": \"Any amplitude.\"",
         "\"title\": \"OpenStax 15.4\"",
         "\"url\": \"https://openstax.org/x\"",
@@ -317,6 +331,14 @@ fn to_json_carries_the_model_card() {
     ] {
         assert!(json.contains(needle), "missing {needle} in\n{json}");
     }
+}
+
+/// `check_manifest_links` succeeds against the real workspace root once all
+/// `proves`, `breaks`, and `watch` links resolve cleanly.
+#[test]
+fn site_report_check_manifest_links_passes_on_workspace() {
+    let root = crate::paths::repo_root();
+    assert_eq!(crate::site_report_cmd::check_manifest_links(&root), Ok(()));
 }
 
 /// An empty report serializes its empty arrays (`"crates": []`,

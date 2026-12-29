@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { TILT_STEP, WHEEL_STEP, bindControls, keyAction, showReadouts, syncPause, wheelPush } from "./controls.js";
+import { TILT_STEP, WHEEL_STEP, bindControls, keyAction, showReadouts, syncPause, syncSound, wheelPush } from "./controls.js";
 
 /** A fake element that records attributes and listeners. */
 function el(dataset = {}) {
@@ -12,15 +12,16 @@ function el(dataset = {}) {
   return e;
 }
 
-/** A fake page: two preset buttons, the pause switch and two readouts. */
-function fakePage({ pause = true } = {}) {
+/** A fake page: two preset buttons, pause and sound switches, and two readouts. */
+function fakePage({ pause = true, sound = true } = {}) {
   const presets = [el({ preset: "book-lifted" }), el({ preset: "drawer-out" })];
   const readouts = [el({ readout: "held" }), el({ readout: "missing" })];
   const pauseButton = pause ? el() : null;
+  const soundButton = sound ? el() : null;
   const root = el();
   root.querySelectorAll = (sel) => (sel === "[data-preset]" ? presets : sel === "[data-readout]" ? readouts : []);
-  root.querySelector = (sel) => (sel === "#pause" ? pauseButton : null);
-  return { root, presets, readouts, pause: pauseButton };
+  root.querySelector = (sel) => (sel === "#pause" ? pauseButton : sel === "#sound" ? soundButton : null);
+  return { root, presets, readouts, pause: pauseButton, sound: soundButton };
 }
 
 /** A fake room recording every call. */
@@ -31,6 +32,7 @@ function fakeRoom() {
     calls,
     down: rec("down"), move: rec("move"), up: rec("up"),
     push: rec("push"), tilt: rec("tilt"), precision: rec("precision"),
+    preset: rec("preset"),
   };
 }
 
@@ -88,23 +90,42 @@ describe("bindControls", () => {
     ]);
   });
 
-  // Preset buttons report their name; the pause switch reports itself.
-  it("reports presets and pause", () => {
-    const { root, presets, pause } = fakePage();
-    const seen = [];
-    bindControls(root, el(), fakeRoom(), () => [], { onPreset: (n) => seen.push(n), onPause: () => seen.push("pause") });
+  // Preset buttons report their name; pause and sound switches report themselves.
+  it("reports presets, pause and sound", () => {
+    const { root, presets, pause, sound } = fakePage();
+    const room = fakeRoom();
+    bindControls(root, el(), room, () => [], {
+      onPreset: (n) => room.preset(n),
+      onPause: () => syncPause(root, true),
+      onSound: () => syncSound(root, true),
+    });
     presets[1].fire("click");
     pause.fire("click");
-    assert.deepEqual(seen, ["drawer-out", "pause"]);
+    sound.fire("click");
+    assert.deepEqual(room.calls, [["preset", "drawer-out"]]);
+    assert.equal(pause.attrs["aria-pressed"], "true");
+    assert.equal(sound.attrs["aria-pressed"], "true");
   });
 
-  // A page without a pause switch still binds.
-  it("tolerates a missing pause switch", () => {
-    const { root, presets } = fakePage({ pause: false });
-    const seen = [];
-    bindControls(root, el(), fakeRoom(), () => [], { onPreset: (n) => seen.push(n), onPause: () => {} });
+  // A page without pause or sound switches still binds.
+  it("tolerates missing pause and sound switches", () => {
+    const { root, presets } = fakePage({ pause: false, sound: false });
+    const room = fakeRoom();
+    bindControls(root, el(), room, () => [], { onPreset: (n) => room.preset(n), onPause: () => {} });
     presets[0].fire("click");
-    assert.deepEqual(seen, ["book-lifted"]);
+    assert.deepEqual(room.calls, [["preset", "book-lifted"]]);
+  });
+});
+
+describe("syncSound", () => {
+  // The sound switch shows its state as aria-pressed and tolerates a missing button.
+  it("shows whether sound is on", () => {
+    const { root, sound } = fakePage();
+    syncSound(root, true);
+    assert.equal(sound.attrs["aria-pressed"], "true");
+    syncSound(root, false);
+    assert.equal(sound.attrs["aria-pressed"], "false");
+    syncSound(fakePage({ sound: false }).root, true);
   });
 });
 

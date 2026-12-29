@@ -153,18 +153,19 @@
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs::all",
         "crates/simbiguity-materials/src/catalog.rs::find",
-        "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::catalog_len",
-        "crates/simbiguity-materials/src/compact.rs::count_elastic",
-        "crates/simbiguity-materials/src/compact.rs::count_geology",
-        "crates/simbiguity-materials/src/compact.rs::count_layers",
-        "crates/simbiguity-materials/src/compact.rs::count_porous",
-        "crates/simbiguity-materials/src/compact.rs::count_sss",
-        "crates/simbiguity-materials/src/compact.rs::count_trans"
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_elastic_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_elastic",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_geology",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_layers",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_opt",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_porous",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_sss",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_tex",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_trans"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::ABS_BRICK",
@@ -1207,377 +1208,11 @@
       ],
       "name": "SOAP"
     },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::TABLES",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::LAYERS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::POROUS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::SSS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::TRANS_COUNT"
-      ],
-      "name": "BuiltTables"
-    },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_layers",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::LAYERS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers"
-      ],
-      "name": "BuiltTables::layers"
-    },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_porous",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::POROUS_COUNT"
-      ],
-      "name": "BuiltTables::porous"
-    },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT"
-      ],
-      "name": "BuiltTables::rows"
-    },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::SSS_COUNT"
-      ],
-      "name": "BuiltTables::sss"
-    },
-    "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::TRANS_COUNT"
-      ],
-      "name": "BuiltTables::trans"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::catalog_id",
-        "crates/simbiguity-materials/src/compact.rs::catalog_index"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id"
-      ],
-      "name": "CATALOG_IDS",
-      "namedMethods": [
-        "len"
-      ]
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::layers_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::porous_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::sss_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::trans_idx",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture",
-        "crates/simbiguity-materials/src/lib.rs::Phase"
-      ],
-      "name": "CompactOpticalRow"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo"
-      ],
-      "name": "CompactOpticalRow::albedo"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look"
-      ],
-      "name": "CompactOpticalRow::has_look"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::catalog_index",
-        "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics",
-        "crates/simbiguity-materials/src/compact.rs::find_geology",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id"
-      ],
-      "name": "CompactOpticalRow::id"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior"
-      ],
-      "name": "CompactOpticalRow::ior"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::layers_idx": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [],
-      "name": "CompactOpticalRow::layers_idx"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal"
-      ],
-      "name": "CompactOpticalRow::metal"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants"
-      ],
-      "name": "CompactOpticalRow::optical_constants"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
-        "crates/simbiguity-materials/src/lib.rs::Phase"
-      ],
-      "name": "CompactOpticalRow::phase"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::porous_idx": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [],
-      "name": "CompactOpticalRow::porous_idx"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness"
-      ],
-      "name": "CompactOpticalRow::roughness"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::sss_idx": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [],
-      "name": "CompactOpticalRow::sss_idx"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture"
-      ],
-      "name": "CompactOpticalRow::texture"
-    },
-    "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::trans_idx": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [],
-      "name": "CompactOpticalRow::trans_idx"
-    },
-    "crates/simbiguity-materials/src/compact.rs::ELASTIC_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_TABLE",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_elastic"
-      ],
-      "name": "ELASTIC_COUNT"
-    },
-    "crates/simbiguity-materials/src/compact.rs::ELASTIC_TABLE": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table"
-      ],
-      "name": "ELASTIC_TABLE"
-    },
     "crates/simbiguity-materials/src/compact.rs::EMPTY_LAYERS": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface"
       ],
       "imports": [
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
@@ -1590,150 +1225,13 @@
       ],
       "name": "EMPTY_LAYERS"
     },
-    "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous::porosity",
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous::saturated_moisture",
-        "crates/simbiguity-materials/src/compact.rs::OpticalPorous::sorptivity"
-      ],
-      "name": "EMPTY_POROUS"
-    },
-    "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::layers_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::porous_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::sss_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::trans_idx",
-        "crates/simbiguity-materials/src/compact.rs::NONE_IDX",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture",
-        "crates/simbiguity-materials/src/lib.rs::DEFAULT_DIELECTRIC_IOR",
-        "crates/simbiguity-materials/src/lib.rs::Phase"
-      ],
-      "name": "EMPTY_ROW"
-    },
-    "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::g",
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::mean_free_path",
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::single_scatter_albedo"
-      ],
-      "name": "EMPTY_SSS"
-    },
-    "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::attenuation_color",
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::attenuation_distance",
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::dispersion",
-        "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::factor"
-      ],
-      "name": "EMPTY_TRANS"
-    },
-    "crates/simbiguity-materials/src/compact.rs::GEOLOGY_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_TABLE",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_geology"
-      ],
-      "name": "GEOLOGY_COUNT"
-    },
-    "crates/simbiguity-materials/src/compact.rs::GEOLOGY_TABLE": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::find_geology"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table"
-      ],
-      "name": "GEOLOGY_TABLE"
-    },
-    "crates/simbiguity-materials/src/compact.rs::LAYERS_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_layers"
-      ],
-      "name": "LAYERS_COUNT"
-    },
-    "crates/simbiguity-materials/src/compact.rs::MAT_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
-      ],
-      "name": "MAT_COUNT",
-      "namedMethods": [
-        "len"
-      ]
-    },
-    "crates/simbiguity-materials/src/compact.rs::NONE_IDX": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
-      ],
-      "imports": [],
-      "name": "NONE_IDX"
-    },
     "crates/simbiguity-materials/src/compact.rs::OpticalLayers": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
         "crates/simbiguity-materials/src/compact.rs::EMPTY_LAYERS",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1753,7 +1251,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::anisotropy"
@@ -1765,7 +1263,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::anisotropy_rotation"
@@ -1777,7 +1275,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::clearcoat"
@@ -1789,7 +1287,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::clearcoat_roughness"
@@ -1801,7 +1299,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::sheen_color"
@@ -1813,7 +1311,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalLayers::sheen_roughness"
@@ -1825,17 +1323,6 @@
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
         "crates/simbiguity-materials/src/compact.rs::EMPTY_LAYERS",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::anisotropy",
@@ -1874,84 +1361,52 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::albedo"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::has_look"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_elastic_table",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::catalog_index",
         "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics",
         "crates/simbiguity-materials/src/compact.rs::find_geology",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::id"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::ior"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_layers",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers"
       ],
       "name": "OpticalMaterial::layers"
@@ -1959,47 +1414,30 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::metal"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::optical_constants"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
         "crates/simbiguity-materials/src/lib.rs::Phase"
       ],
       "name": "OpticalMaterial::phase"
@@ -2007,15 +1445,10 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_porous",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
         "crates/simbiguity-materials/src/compact.rs::OpticalPorous"
       ],
       "name": "OpticalMaterial::porous"
@@ -2023,25 +1456,17 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::roughness"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::subsurface": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_sss",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
@@ -2055,12 +1480,6 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
         "crates/simbiguity-materials/src/compact.rs::EMPTY_LAYERS",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::anisotropy",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::anisotropy_rotation",
@@ -2091,24 +1510,16 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture"
-      ],
+      "imports": [],
       "name": "OpticalMaterial::texture"
     },
     "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::transmission": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
-        "crates/simbiguity-materials/src/compact.rs::count_trans",
         "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
@@ -2119,12 +1530,9 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalPorous": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2137,9 +1545,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalPorous::porosity": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS",
         "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalPorous::porosity"
@@ -2147,9 +1554,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalPorous::saturated_moisture": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS",
         "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalPorous::saturated_moisture"
@@ -2157,9 +1563,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalPorous::sorptivity": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS",
         "crates/simbiguity-materials/src/compact.rs::OpticalPorous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalPorous::sorptivity"
@@ -2167,12 +1572,9 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::subsurface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2185,10 +1587,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::g": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS",
         "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::build_geology_table",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalSubsurface::g"
@@ -2196,9 +1596,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::mean_free_path": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS",
         "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalSubsurface::mean_free_path"
@@ -2206,9 +1605,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::single_scatter_albedo": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS",
         "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalSubsurface::single_scatter_albedo"
@@ -2216,12 +1614,9 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalTransmission": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::transmission",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2235,9 +1630,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::attenuation_color": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalTransmission::attenuation_color"
@@ -2245,9 +1639,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::attenuation_distance": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalTransmission::attenuation_distance"
@@ -2255,9 +1648,8 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::dispersion": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalTransmission::dispersion"
@@ -2265,123 +1657,106 @@
     "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::factor": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [],
       "name": "OpticalTransmission::factor"
     },
-    "crates/simbiguity-materials/src/compact.rs::POROUS_COUNT": {
+    "crates/simbiguity-materials/src/compact.rs::catalog_id": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_id",
+        "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_porous"
+        "crates/simbiguity-materials/src/compact_tables.rs::TABLES"
       ],
-      "name": "POROUS_COUNT"
+      "name": "catalog_id",
+      "namedMethods": [
+        "copied",
+        "get"
+      ]
     },
-    "crates/simbiguity-materials/src/compact.rs::SSS_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_sss"
-      ],
-      "name": "SSS_COUNT"
-    },
-    "crates/simbiguity-materials/src/compact.rs::TABLES": {
+    "crates/simbiguity-materials/src/compact.rs::catalog_index": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics",
-        "crates/simbiguity-materials/src/compact.rs::find_optical"
+        "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "name": "TABLES"
-    },
-    "crates/simbiguity-materials/src/compact.rs::TRANS_COUNT": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/compact.rs::count_trans"
-      ],
-      "name": "TRANS_COUNT"
-    },
-    "crates/simbiguity-materials/src/compact.rs::build_elastic_table": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_TABLE"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id"
-      ],
-      "name": "build_elastic_table"
-    },
-    "crates/simbiguity-materials/src/compact.rs::build_geology_table": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_TABLE"
-      ],
-      "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalSubsurface::g"
+        "crates/simbiguity-materials/src/compact_tables.rs::TABLES"
       ],
-      "name": "build_geology_table"
+      "name": "catalog_index",
+      "namedMethods": [
+        "iter",
+        "position"
+      ]
     },
-    "crates/simbiguity-materials/src/compact.rs::build_optical_tables": {
+    "crates/simbiguity-materials/src/compact.rs::catalog_len": {
       "filePath": "crates/simbiguity-materials/src/compact.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::TABLES"
+        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::AcousticLayout::validate",
+        "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::layers_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::porous_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::sss_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::trans_idx",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_LAYERS",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_POROUS",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_SSS",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_TRANS",
-        "crates/simbiguity-materials/src/compact.rs::LAYERS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::MAT_COUNT",
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
+      ],
+      "name": "catalog_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics": {
+      "filePath": "crates/simbiguity-materials/src/compact.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
+        "crates/simbiguity-materials/src/compact.rs::catalog_index",
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_TABLE",
+        "crates/simbiguity-materials/src/error.rs::MaterialError"
+      ],
+      "name": "find_elastic_mechanics",
+      "namedMethods": [
+        "is_some"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact.rs::find_geology": {
+      "filePath": "crates/simbiguity-materials/src/compact.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-terrain/src/layers.rs::RockKind::geology",
+        "crates/simbiguity-terrain/src/layers.rs::RockLayer::from_material_id"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_TABLE",
+        "crates/simbiguity-materials/src/compact_tables.rs::from_real",
+        "crates/simbiguity-materials/src/error.rs::MaterialError"
+      ],
+      "name": "find_geology"
+    },
+    "crates/simbiguity-materials/src/compact.rs::find_optical": {
+      "filePath": "crates/simbiguity-materials/src/compact.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/lib.rs::__file_root__",
+        "crates/simbiguity-moisture/src/sheet.rs::Sheet::from_catalog",
+        "crates/simbiguity-props/src/lib.rs::check_material",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs::simulate_street_weather",
+        "crates/simbiguity-render/src/catalog_material.rs::render_material",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache::build_material",
+        "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity",
+        "crates/simbiguity-render/src/texture_recipe.rs::TextureRecipe",
+        "crates/simbiguity-render/src/texture_recipe.rs::TextureRecipe::from_catalog_id",
+        "crates/simbiguity-snow-wasm/src/presets.rs::material_albedo_lum",
+        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh"
+      ],
+      "imports": [
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::anisotropy",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::anisotropy_rotation",
@@ -2389,6 +1764,7 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::clearcoat_roughness",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::sheen_color",
         "crates/simbiguity-materials/src/compact.rs::OpticalLayers::sheen_roughness",
+        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
@@ -2415,62 +1791,939 @@
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::attenuation_distance",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::dispersion",
         "crates/simbiguity-materials/src/compact.rs::OpticalTransmission::factor",
-        "crates/simbiguity-materials/src/compact.rs::POROUS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::SSS_COUNT",
-        "crates/simbiguity-materials/src/compact.rs::TRANS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::NONE_IDX",
+        "crates/simbiguity-materials/src/compact_tables.rs::TABLES",
+        "crates/simbiguity-materials/src/compact_tables.rs::from_real",
+        "crates/simbiguity-materials/src/compact_tables.rs::from_real3",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit3",
+        "crates/simbiguity-materials/src/error.rs::MaterialError",
+        "crates/simbiguity-materials/src/lib.rs::Phase"
+      ],
+      "name": "find_optical",
+      "namedMethods": [
+        "from",
+        "iter",
+        "then",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::TABLES",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::ids",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::opt",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::rows",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::sss",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::tex",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::trans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::LAYERS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::OPT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::POROUS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::SSS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::TEX_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::TRANS_COUNT"
+      ],
+      "name": "BuiltTables"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::ids": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT"
+      ],
+      "name": "BuiltTables::ids"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_layers"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::LAYERS_COUNT"
+      ],
+      "name": "BuiltTables::layers"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::opt": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::OPT_COUNT"
+      ],
+      "name": "BuiltTables::opt"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables",
+        "crates/simbiguity-materials/src/compact_tables.rs::count_porous"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::POROUS_COUNT"
+      ],
+      "name": "BuiltTables::porous"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::rows": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT"
+      ],
+      "name": "BuiltTables::rows"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::sss": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::SSS_COUNT"
+      ],
+      "name": "BuiltTables::sss"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::tex": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::TEX_COUNT"
+      ],
+      "name": "BuiltTables::tex"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::trans": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::TRANS_COUNT"
+      ],
+      "name": "BuiltTables::trans"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy_rotation",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactLayers"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactLayers::anisotropy"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy_rotation": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactLayers::anisotropy_rotation"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactLayers::clearcoat"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat_roughness": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactLayers::clearcoat_roughness"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_color": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactLayers::sheen_color"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_roughness": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactLayers::sheen_roughness"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::rows",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::flags",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::layers_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::opt_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::porous_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::sss_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::tex_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::trans_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactOpticalRow"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::albedo": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactOpticalRow::albedo"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::flags": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::flags"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::ior": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactOpticalRow::ior"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::layers_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::layers_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::opt_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::opt_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::porous_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::porous_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::roughness": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactOpticalRow::roughness"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::sss_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::sss_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::tex_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::tex_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::trans_idx": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [],
+      "name": "CompactOpticalRow::trans_idx"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::porosity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::saturated_moisture",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::sorptivity",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactPorous"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::porosity": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactPorous::porosity"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::saturated_moisture": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactPorous::saturated_moisture"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::sorptivity": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactPorous::sorptivity"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactSss": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::sss",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::mean_free_path",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::single_scatter_albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactSss"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactSss::g"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::mean_free_path": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactSss::mean_free_path"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::single_scatter_albedo": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactSss::single_scatter_albedo"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::trans",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_distance",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::dispersion",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::factor",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactTrans"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_color": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactTrans::attenuation_color"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_distance": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactTrans::attenuation_distance"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::dispersion": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "CompactTrans::dispersion"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::factor": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "CompactTrans::factor"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_TABLE",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_elastic_table"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_elastic"
+      ],
+      "name": "ELASTIC_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_TABLE": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_elastic_table"
+      ],
+      "name": "ELASTIC_TABLE"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy_rotation",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit"
+      ],
+      "name": "EMPTY_COMPACT_LAYERS"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::porosity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::saturated_moisture",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::sorptivity",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit"
+      ],
+      "name": "EMPTY_POROUS"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::flags",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::layers_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::opt_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::porous_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::sss_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::tex_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::trans_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::NONE_IDX",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit",
         "crates/simbiguity-materials/src/lib.rs::DEFAULT_DIELECTRIC_IOR"
       ],
-      "name": "build_optical_tables"
+      "name": "EMPTY_ROW"
     },
-    "crates/simbiguity-materials/src/compact.rs::catalog_id": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::material_id",
-        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS"
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::mean_free_path",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::single_scatter_albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit"
       ],
-      "name": "catalog_id",
-      "namedMethods": [
-        "copied",
-        "get"
-      ]
+      "name": "EMPTY_SSS"
     },
-    "crates/simbiguity-materials/src/compact.rs::catalog_index": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CATALOG_IDS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id"
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_distance",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::dispersion",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::factor",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit"
       ],
-      "name": "catalog_index",
-      "namedMethods": [
-        "iter",
-        "position"
-      ]
+      "name": "EMPTY_TRANS"
     },
-    "crates/simbiguity-materials/src/compact.rs::catalog_len": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/acoustic_layout/mod.rs::AcousticLayout::validate",
-        "crates/simbiguity-materials/src/lib.rs::__file_root__"
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_TABLE",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_geology"
+      ],
+      "name": "GEOLOGY_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_TABLE": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::find_geology"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table"
+      ],
+      "name": "GEOLOGY_TABLE"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::LAYERS_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_layers"
+      ],
+      "name": "LAYERS_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::ids",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::rows",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_elastic_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
       ],
-      "name": "catalog_len",
+      "name": "MAT_COUNT",
       "namedMethods": [
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_elastic": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::NONE_IDX": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_COUNT"
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW"
+      ],
+      "imports": [],
+      "name": "NONE_IDX"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::OPT_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::opt",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_opt"
+      ],
+      "name": "OPT_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::POROUS_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_porous"
+      ],
+      "name": "POROUS_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::Real": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy_rotation",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::sorptivity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::mean_free_path",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_distance",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::dispersion",
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_TABLE",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::from_real",
+        "crates/simbiguity-materials/src/compact_tables.rs::from_real3",
+        "crates/simbiguity-materials/src/compact_tables.rs::to_real",
+        "crates/simbiguity-materials/src/compact_tables.rs::to_real3"
+      ],
+      "imports": [],
+      "name": "Real"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::SSS_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::sss",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_sss"
+      ],
+      "name": "SSS_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::TABLES": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::catalog_id",
+        "crates/simbiguity-materials/src/compact.rs::catalog_index",
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "name": "TABLES"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::TEX_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::tex",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_tex"
+      ],
+      "name": "TEX_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::TRANS_COUNT": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::trans",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::count_trans"
+      ],
+      "name": "TRANS_COUNT"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::Unit": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::porosity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::saturated_moisture",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::single_scatter_albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::factor",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit3",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit",
+        "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit3"
+      ],
+      "imports": [],
+      "name": "Unit"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::build_elastic_table": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_TABLE"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT"
+      ],
+      "name": "build_elastic_table"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_TABLE"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g",
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::Real",
+        "crates/simbiguity-materials/src/compact_tables.rs::to_real"
+      ],
+      "name": "build_geology_table"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::TABLES"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::ids",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::opt",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::rows",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::sss",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::tex",
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::trans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::anisotropy_rotation",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::clearcoat_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactLayers::sheen_roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::flags",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::layers_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::opt_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::porous_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::roughness",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::sss_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::tex_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactOpticalRow::trans_idx",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::porosity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::saturated_moisture",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactPorous::sorptivity",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::g",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::mean_free_path",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactSss::single_scatter_albedo",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_color",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::attenuation_distance",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::dispersion",
+        "crates/simbiguity-materials/src/compact_tables.rs::CompactTrans::factor",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::LAYERS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::MAT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::OPT_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::POROUS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::SSS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::TEX_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::TRANS_COUNT",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_flags",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_ior",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_unit3",
+        "crates/simbiguity-materials/src/compact_tables.rs::to_real",
+        "crates/simbiguity-materials/src/compact_tables.rs::to_real3",
+        "crates/simbiguity-materials/src/lib.rs::DEFAULT_DIELECTRIC_IOR"
+      ],
+      "name": "build_optical_tables",
+      "namedMethods": [
+        "is_some"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::count_elastic": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::ELASTIC_COUNT"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
@@ -2481,10 +2734,10 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_geology": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::count_geology": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_COUNT"
+        "crates/simbiguity-materials/src/compact_tables.rs::GEOLOGY_COUNT"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
@@ -2495,15 +2748,14 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_layers": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::count_layers": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::LAYERS_COUNT"
+        "crates/simbiguity-materials/src/compact_tables.rs::LAYERS_COUNT"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers"
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::layers"
       ],
       "name": "count_layers",
       "namedMethods": [
@@ -2511,15 +2763,28 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_porous": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::count_opt": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::POROUS_COUNT"
+        "crates/simbiguity-materials/src/compact_tables.rs::OPT_COUNT"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
+      ],
+      "name": "count_opt",
+      "namedMethods": [
+        "is_some",
+        "len"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::count_porous": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::POROUS_COUNT"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous"
+        "crates/simbiguity-materials/src/compact_tables.rs::BuiltTables::porous"
       ],
       "name": "count_porous",
       "namedMethods": [
@@ -2527,14 +2792,13 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_sss": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::count_sss": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::SSS_COUNT"
+        "crates/simbiguity-materials/src/compact_tables.rs::SSS_COUNT"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::subsurface"
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
       ],
       "name": "count_sss",
       "namedMethods": [
@@ -2542,14 +2806,27 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::count_trans": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::count_tex": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::TRANS_COUNT"
+        "crates/simbiguity-materials/src/compact_tables.rs::TEX_COUNT"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::transmission"
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
+      ],
+      "name": "count_tex",
+      "namedMethods": [
+        "is_some",
+        "len"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::count_trans": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::TRANS_COUNT"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
       ],
       "name": "count_trans",
       "namedMethods": [
@@ -2557,95 +2834,123 @@
         "len"
       ]
     },
-    "crates/simbiguity-materials/src/compact.rs::find_elastic_mechanics": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::from_real": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog"
+        "crates/simbiguity-materials/src/compact.rs::find_geology",
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::ELASTIC_TABLE",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::TABLES",
-        "crates/simbiguity-materials/src/error.rs::MaterialError"
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
       ],
-      "name": "find_elastic_mechanics"
+      "name": "from_real"
     },
-    "crates/simbiguity-materials/src/compact.rs::find_geology": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::from_real3": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-terrain/src/layers.rs::RockKind::geology",
-        "crates/simbiguity-terrain/src/layers.rs::RockLayer::from_material_id"
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::GEOLOGY_TABLE",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/error.rs::MaterialError"
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
       ],
-      "name": "find_geology"
+      "name": "from_real3"
     },
-    "crates/simbiguity-materials/src/compact.rs::find_optical": {
-      "filePath": "crates/simbiguity-materials/src/compact.rs",
+    "crates/simbiguity-materials/src/compact_tables.rs::pack_flags": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-moisture/src/sheet.rs::Sheet::from_catalog",
-        "crates/simbiguity-props/src/lib.rs::check_material",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/street.rs::simulate_street_weather",
-        "crates/simbiguity-render/src/catalog_material.rs::render_material",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
-        "crates/simbiguity-render/src/material_cache.rs::MaterialCache::build_material",
-        "crates/simbiguity-render/src/surface_weather/material.rs::catalog_porosity",
-        "crates/simbiguity-render/src/texture_recipe.rs::TextureRecipe",
-        "crates/simbiguity-render/src/texture_recipe.rs::TextureRecipe::from_catalog_id",
-        "crates/simbiguity-snow-wasm/src/presets.rs::material_albedo_lum",
-        "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh"
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::layers",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::porous",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::rows",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::sss",
-        "crates/simbiguity-materials/src/compact.rs::BuiltTables::trans",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::albedo",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::has_look",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::id",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::ior",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::layers_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::metal",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::porous_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::roughness",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::sss_idx",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::texture",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::trans_idx",
-        "crates/simbiguity-materials/src/compact.rs::NONE_IDX",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::albedo",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::has_look",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::id",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::ior",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::layers",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::metal",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::optical_constants",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::porous",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::roughness",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::subsurface",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::texture",
-        "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::transmission",
-        "crates/simbiguity-materials/src/compact.rs::TABLES",
-        "crates/simbiguity-materials/src/error.rs::MaterialError"
+        "crates/simbiguity-materials/src/lib.rs::Phase"
       ],
-      "name": "find_optical",
-      "namedMethods": [
-        "from",
-        "then"
-      ]
+      "name": "pack_flags"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::pack_ior": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "pack_ior"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::pack_unit": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_COMPACT_LAYERS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_POROUS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_SSS",
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_TRANS",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "pack_unit"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::pack_unit3": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "pack_unit3"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::to_real": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_geology_table",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "to_real"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::to_real3": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Real"
+      ],
+      "name": "to_real3"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::unpack_ior": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "unpack_ior"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "unpack_unit"
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs::unpack_unit3": {
+      "filePath": "crates/simbiguity-materials/src/compact_tables.rs",
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs::find_optical"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/compact_tables.rs::Unit"
+      ],
+      "name": "unpack_unit3"
     },
     "crates/simbiguity-materials/src/derived.rs::PI": {
       "filePath": "crates/simbiguity-materials/src/derived.rs",
@@ -2833,16 +3138,6 @@
       ],
       "name": "irwin_strength"
     },
-    "crates/simbiguity-materials/src/derived.rs::log10": {
-      "filePath": "crates/simbiguity-materials/src/derived.rs",
-      "importedBy": [
-        "crates/simbiguity-materials/src/derived.rs::transmission_loss_db"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::ln"
-      ],
-      "name": "log10"
-    },
     "crates/simbiguity-materials/src/derived.rs::mass": {
       "filePath": "crates/simbiguity-materials/src/derived.rs",
       "importedBy": [
@@ -2923,11 +3218,11 @@
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/derived.rs::log10",
         "crates/simbiguity-materials/src/error.rs::MaterialError",
         "crates/simbiguity-materials/src/error.rs::in_range",
         "crates/simbiguity-materials/src/lib.rs::Material",
-        "crates/simbiguity-materials/src/lib.rs::OCTAVE_BANDS_HZ"
+        "crates/simbiguity-materials/src/lib.rs::OCTAVE_BANDS_HZ",
+        "crates/simbiguity-math/src/float.rs::log10"
       ],
       "name": "transmission_loss_db",
       "namedMethods": [
@@ -2975,6 +3270,7 @@
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::build_material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::floorboards",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache::floorboards_inner",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::material_triplanar",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::pine_floorboards",
@@ -3309,8 +3605,8 @@
     "crates/simbiguity-materials/src/lib.rs::DEFAULT_DIELECTRIC_IOR": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
-        "crates/simbiguity-materials/src/compact.rs::build_optical_tables"
+        "crates/simbiguity-materials/src/compact_tables.rs::EMPTY_ROW",
+        "crates/simbiguity-materials/src/compact_tables.rs::build_optical_tables"
       ],
       "imports": [],
       "name": "DEFAULT_DIELECTRIC_IOR"
@@ -3755,11 +4051,16 @@
         "crates/simbiguity-moisture/src/material.rs::SheetMaterial::from_material",
         "crates/simbiguity-physics/src/softbody.rs::SoftBodyMaterial",
         "crates/simbiguity-physics/src/softbody.rs::SoftBodyMaterial::from_material",
+        "crates/simbiguity/examples/room_with_a_falling_book.rs::RoomPalette",
+        "crates/simbiguity/examples/room_with_a_falling_book.rs::RoomPalette::oak",
+        "crates/simbiguity/examples/room_with_a_falling_book.rs::RoomPalette::paper",
+        "crates/simbiguity/examples/room_with_a_falling_book.rs::RoomPalette::wool",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError::Material",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError::fmt",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::WorldError::from",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::look",
+        "crates/simbiguity/examples/room_with_a_falling_book.rs::paper_on_oak_friction",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4122,12 +4423,11 @@
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow",
-        "crates/simbiguity-materials/src/compact.rs::CompactOpticalRow::phase",
-        "crates/simbiguity-materials/src/compact.rs::EMPTY_ROW",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::phase",
         "crates/simbiguity-materials/src/compact.rs::OpticalMaterial::surface",
+        "crates/simbiguity-materials/src/compact.rs::find_optical",
+        "crates/simbiguity-materials/src/compact_tables.rs::pack_flags",
         "crates/simbiguity-materials/src/lib.rs::Material",
         "crates/simbiguity-materials/src/lib.rs::Material::phase",
         "crates/simbiguity-materials/src/modifiers.rs::Material",
@@ -4746,7 +5046,9 @@
         "crates/simbiguity-physics-view/src/hands/room.rs::build_scene",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::draw_granular",
-        "crates/simbiguity-physics-view/src/lib.rs::PhysicsView::update",
+        "crates/simbiguity-physics-view/src/mechanisms/clockwork/meshes.rs::add_bench_statics",
+        "crates/simbiguity-physics-view/src/mechanisms/clockwork/scene.rs::ClockworkBench",
+        "crates/simbiguity-physics-view/src/mechanisms/clockwork/scene.rs::ClockworkBench::place",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Mechanisms::place_dynamic",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Mechanisms::place_ropes_and_weights",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_room",
@@ -4765,6 +5067,12 @@
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_shelf_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::build_wire_scene",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs::rigid_material_for",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PARTICLE_SPECS",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::build_palette",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_cloth_grid",
+        "crates/simbiguity-physics-view/src/world_draw.rs::PhysicsView::draw_particles_and_bodies",
+        "crates/simbiguity-physics-view/src/world_draw.rs::cached_material",
         "crates/simbiguity-physics/src/contact_tests.rs::iron_key_on_paper_slip",
         "crates/simbiguity-physics/src/contact_tests.rs::sliding_block_stops_by_kinetic_friction",
         "crates/simbiguity-physics/src/contact_tests.rs::steel_incline",
@@ -4834,19 +5142,18 @@
         "crates/simbiguity-render-wasm/src/models_material.rs::resolve_model_part_material",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::build",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_glass",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_raw",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_raw_tinted",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room",
         "crates/simbiguity-render-wasm/src/world_cottage.rs::build_cottage_lamp_and_clutter",
-        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs::build_cottage_exterior",
+        "crates/simbiguity-render-wasm/src/world_cottage_ext.rs::push_ext_part",
         "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/catalog_material.rs::render_material",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::build_material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::floorboards",
+        "crates/simbiguity-render/src/material_cache.rs::MaterialCache::floorboards_inner",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::material",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::material_triplanar",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache::pine_floorboards",
@@ -5446,6 +5753,7 @@
         "crates/simbiguity-materials/src/compact.rs",
         "crates/simbiguity-materials/src/compact.rs",
         "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -5594,6 +5902,9 @@
       "declaredBy": [
         "crates/simbiguity-materials/src/lib.rs"
       ],
+      "declaresModules": [
+        "crates/simbiguity-materials/src/compact_tables.rs"
+      ],
       "importedBy": [
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
@@ -5628,6 +5939,16 @@
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
         "crates/simbiguity-materials/src/error.rs",
         "crates/simbiguity-materials/src/error.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -5637,6 +5958,28 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs"
+      ]
+    },
+    "crates/simbiguity-materials/src/compact_tables.rs": {
+      "declaredBy": [
+        "crates/simbiguity-materials/src/compact.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs"
       ]
     },
     "crates/simbiguity-materials/src/derived.rs": {
@@ -5682,6 +6025,7 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
@@ -5772,6 +6116,8 @@
         "crates/simbiguity-materials/src/catalog_subsurface.rs",
         "crates/simbiguity-materials/src/compact.rs",
         "crates/simbiguity-materials/src/compact.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
+        "crates/simbiguity-materials/src/compact_tables.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
         "crates/simbiguity-materials/src/derived.rs",
@@ -5946,6 +6292,8 @@
         "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-physics-view/src/mechanisms/clockwork/meshes.rs",
+        "crates/simbiguity-physics-view/src/mechanisms/clockwork/scene.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
@@ -5965,6 +6313,7 @@
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
         "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+        "crates/simbiguity-physics-view/src/world_draw.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
         "crates/simbiguity-physics/src/ccd_scenes.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",

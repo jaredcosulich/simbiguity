@@ -9,7 +9,10 @@
 use std::fs;
 use std::path::Path;
 
-use crate::ci_workflow::{extract_ci_run_commands, parse_ci_workflow, CiJob, CiWorkflow};
+use crate::ci_workflow::{
+    extract_ci_run_commands, parse_ci_workflow, parse_yaml_inline_list, strip_matching_quotes,
+    CiJob, CiWorkflow,
+};
 use crate::shell_script::{
     extract_stage_commands, invoked_repo_script_with_arg, strip_exec_prefix,
 };
@@ -107,6 +110,24 @@ fn check_job_runners_and_hygiene(jobs: &[CiJob], issues: &mut Vec<String>) {
     }
 }
 
+fn check_browser_job(browser: &CiJob, issues: &mut Vec<String>) {
+    if !browser
+        .step_names
+        .iter()
+        .any(|s| s == CHROMIUM_SETUP_STEP_NAME)
+    {
+        issues.push("job `browser` missing Chromium setup step".into());
+    }
+    for key in ["SHADOW_PARITY_REQUIRED", "WEBGPU_PARITY_REQUIRED"] {
+        if !browser.env_keys.iter().any(|k| k == key) {
+            issues.push(format!("job `browser` missing env var `{key}`"));
+        }
+    }
+    if !browser.matrix_shards.is_empty() && !browser.env_keys.iter().any(|k| k == "BROWSER_SHARD") {
+        issues.push("matrixed job `browser` missing env var `BROWSER_SHARD`".into());
+    }
+}
+
 fn check_stage_and_package_jobs(wf: &CiWorkflow, issues: &mut Vec<String>) {
     let find_job = |id: &str| wf.jobs.iter().find(|j| j.id == id);
 
@@ -132,18 +153,7 @@ fn check_stage_and_package_jobs(wf: &CiWorkflow, issues: &mut Vec<String>) {
     }
 
     if let Some(browser) = find_job("browser") {
-        if !browser
-            .step_names
-            .iter()
-            .any(|s| s == CHROMIUM_SETUP_STEP_NAME)
-        {
-            issues.push("job `browser` missing Chromium setup step".into());
-        }
-        for key in ["SHADOW_PARITY_REQUIRED", "WEBGPU_PARITY_REQUIRED"] {
-            if !browser.env_keys.iter().any(|k| k == key) {
-                issues.push(format!("job `browser` missing env var `{key}`"));
-            }
-        }
+        check_browser_job(browser, issues);
     }
 
     match find_job("package") {
@@ -192,4 +202,100 @@ pub fn find_ci_parallel_layout_issues(root: &Path, ci_yaml: &str) -> Result<Vec<
     }
 
     Ok(issues)
+}
+
+/// Extracts top-level `on:` trigger events and their configured `branches:`
+/// filters (inline `[main]` or multiline `- main` lists) from a GitHub Actions
+/// workflow YAML file.
+pub fn extract_ci_on_branch_triggers(ci_yaml: &str) -> Vec<(String, Vec<String>)> {
+    let mut triggers: Vec<(String, Vec<String>)> = Vec::new();
+    let mut in_on = false;
+    let mut in_branches_list: Option<usize> = None;
+
+    for raw in ci_yaml.lines() {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let indent = raw.len() - raw.trim_start().len();
+        if indent == 0 {
+            in_on = trimmed == "on:";
+            in_branches_list = None;
+            continue;
+        }
+        if !in_on {
+            continue;
+        }
+        if let Some(list_indent) = in_branches_list {
+            if indent > list_indent {
+                if let Some(item) = trimmed.strip_prefix("- ") {
+                    let branch = strip_matching_quotes(item).to_string();
+                    if !branch.is_empty() {
+                        if let Some((_, branches)) = triggers.last_mut() {
+                            branches.push(branch);
+                        }
+                    }
+                }
+                continue;
+            }
+            in_branches_list = None;
+        }
+        if indent == 2 {
+            if let Some(event) = trimmed.strip_suffix(':') {
+                triggers.push((event.trim().to_string(), Vec::new()));
+            }
+        } else if indent == 4 {
+            if let Some(val) = trimmed.strip_prefix("branches:") {
+                let inline = parse_yaml_inline_list(val);
+                if inline.is_empty() {
+                    in_branches_list = Some(indent);
+                } else if let Some((_, branches)) = triggers.last_mut() {
+                    branches.extend(inline);
+                }
+            }
+        }
+    }
+
+    triggers
+}
+
+/// Counts how many of the two required CodeYam finalize verification commands
+/// (`verify-no-deferred-finalize` and `verify-full-finalize`) appear across
+/// `run:` steps extracted by [`extract_ci_run_commands`].
+pub fn count_codeyam_finalize_gates(ci_yaml: &str) -> usize {
+    let cmds = extract_ci_run_commands(ci_yaml);
+    let has_no_deferred = cmds
+        .iter()
+        .any(|c| c.contains("verify-no-deferred-finalize"));
+    let has_full_finalize = cmds.iter().any(|c| c.contains("verify-full-finalize"));
+    usize::from(has_no_deferred) + usize::from(has_full_finalize)
+}
+
+/// Audits `.github/workflows/codeyam-protection.yml` to verify that it triggers
+/// on both `pull_request` and `push` targeting `main`, and runs both
+/// `verify-no-deferred-finalize` and `verify-full-finalize`.
+pub fn find_codeyam_protection_issues(ci_yaml: &str) -> Vec<String> {
+    let mut issues = Vec::new();
+    let triggers = extract_ci_on_branch_triggers(ci_yaml);
+    for event in ["pull_request", "push"] {
+        let targets_main = triggers
+            .iter()
+            .any(|(ev, branches)| ev == event && branches.iter().any(|b| b == "main"));
+        if !targets_main {
+            issues.push(format!(
+                "codeyam-protection.yml must trigger on `{event}` targeting `main`"
+            ));
+        }
+    }
+
+    let cmds = extract_ci_run_commands(ci_yaml);
+    for required in ["verify-no-deferred-finalize", "verify-full-finalize"] {
+        if !cmds.iter().any(|c| c.contains(required)) {
+            issues.push(format!(
+                "codeyam-protection.yml must run `codeyam-editor editor {required}`"
+            ));
+        }
+    }
+
+    issues
 }

@@ -92,7 +92,9 @@ fn pendulum_large_angle() {
     world.add_rod(anchor, bob, 1.0).unwrap();
 
     let dt = 1.0 / 240.0;
-    let period = 2.006_f64 * 1.1803_f64; // 2.368
+    let t0 = 2.006_f64;
+    let period = t0 * 1.1803_f64; // 2.368
+    assert!((period / t0 - 1.18).abs() <= 0.02);
     let steps = (period / dt).round() as usize;
     for _ in 0..steps {
         world.step(dt).unwrap();
@@ -119,6 +121,56 @@ fn rod_length() {
     let p1 = world.particles[anchor].position;
     let p2 = world.particles[bob].position;
     assert!(((p2 - p1).length() - 1.0).abs() < 1e-6);
+}
+
+/// Breaks test for rod length invariance: at fine steps (`dt = 1/240 s`) a
+/// 4-link hanging chain holds each 1 m rod within 1e-4 m, whereas at a large
+/// time step (`dt = 0.2 s`) the 10-iteration projection along the previous
+/// step's direction leaves noticeable rod-length drift (> 0.05 m).
+#[test]
+fn rod_length_drifts_at_large_dt() {
+    let make_chain = || {
+        let mut w = World::new();
+        w.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true).unwrap();
+        for i in 1..5 {
+            w.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)
+                .unwrap();
+            w.add_rod(i - 1, i, 1.0).unwrap();
+        }
+        w
+    };
+    let max_rod_error = |w: &World| {
+        w.rods
+            .iter()
+            .map(|r| {
+                let len = (w.particles[r.p2].position - w.particles[r.p1].position).length();
+                (len - r.length).abs()
+            })
+            .fold(0.0_f64, f64::max)
+    };
+
+    let mut fine = make_chain();
+    let mut fine_peak = 0.0_f64;
+    for _ in 0..120 {
+        fine.step(1.0 / 240.0).unwrap();
+        fine_peak = fine_peak.max(max_rod_error(&fine));
+    }
+
+    let mut coarse = make_chain();
+    let mut coarse_peak = 0.0_f64;
+    for _ in 0..5 {
+        coarse.step(0.2).unwrap();
+        coarse_peak = coarse_peak.max(max_rod_error(&coarse));
+    }
+
+    assert!(
+        fine_peak < 1e-4,
+        "fine dt rod drift unexpectedly large: {fine_peak}"
+    );
+    assert!(
+        coarse_peak > 0.05,
+        "expected large dt rod length to drift past 0.05 m, got {coarse_peak}"
+    );
 }
 
 /// A ball dropped from 1 m onto ground with restitution 0.5 leaves the ground

@@ -62,14 +62,40 @@ pub(crate) fn resolve_prop_material(
             mat.maps = tex_mat.maps;
         }
     }
-    mat = mat.with_tint(tint);
+    mat.color = [
+        (mat.color[0] * tint[0]).clamp(0.0, 1.0),
+        (mat.color[1] * tint[1]).clamp(0.0, 1.0),
+        (mat.color[2] * tint[2]).clamp(0.0, 1.0),
+    ];
     if mat.is_transmissive() && tint != [1.0, 1.0, 1.0] {
-        mat = mat.with_attenuation(tint, 0.03);
+        mat.attenuation_color = tint.map(|c| c.clamp(0.0, 1.0));
+        mat.attenuation_distance = 0.03;
     }
     if emissive > 0.0 {
-        mat = mat.with_emissive(emissive);
+        mat.emissive = emissive;
     }
     mat
+}
+
+#[inline(never)]
+pub(crate) fn resolve_part(
+    cache: &mut MaterialCache,
+    scene: &mut Scene,
+    part: &simbiguity_props::PropPart,
+    triplanar: bool,
+    is_floor: bool,
+) -> Material {
+    resolve_prop_material(
+        cache,
+        scene,
+        part.material,
+        part.finish,
+        part.tint,
+        part.seed,
+        part.emissive,
+        triplanar,
+        is_floor,
+    )
 }
 
 /// Uploads every visual part of `prop` (placed by `tf`) into `scene` and
@@ -127,6 +153,33 @@ pub(super) fn place_prop(
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) type Coord = f64;
+#[cfg(target_arch = "wasm32")]
+pub(super) type Coord = f32;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) const COORD_PI: Coord = core::f64::consts::PI;
+#[cfg(target_arch = "wasm32")]
+pub(super) const COORD_PI: Coord = core::f32::consts::PI;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) const COORD_FRAC_PI_2: Coord = core::f64::consts::FRAC_PI_2;
+#[cfg(target_arch = "wasm32")]
+pub(super) const COORD_FRAC_PI_2: Coord = core::f32::consts::FRAC_PI_2;
+
+#[inline]
+pub(super) fn coord_to_f64(v: Coord) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        f64::from(v)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        v
+    }
+}
+
 /// Shared prop placement helper keeping WASM codegen compact across
 /// flagship room and showcase scene builders.
 pub(super) struct Placer<'a> {
@@ -140,16 +193,21 @@ pub(super) struct Placer<'a> {
 impl Placer<'_> {
     /// Places `prop` at `pos` rotated by `yaw` (rad); `flags`: bit 0 = triplanar, bit 1 = colliders.
     #[inline(never)]
-    pub(super) fn add(&mut self, prop: Prop, pos: [f64; 3], yaw: f64, flags: u8) {
+    pub(super) fn add(&mut self, prop: Prop, pos: [Coord; 3], yaw: Coord, flags: u8) {
         if let Some(abs) = self.absorbers.as_deref_mut() {
             accumulate_prop_absorbers(abs, &prop);
         }
+        let p = Vec3::new(
+            coord_to_f64(pos[0]),
+            coord_to_f64(pos[1]),
+            coord_to_f64(pos[2]),
+        );
         let tf = if yaw == 0.0 {
-            Transform::from_position(Vec3::new(pos[0], pos[1], pos[2]))
+            Transform::from_position(p)
         } else {
             Transform {
-                position: Vec3::new(pos[0], pos[1], pos[2]),
-                rotation: Quat::from_axis_angle(Vec3::Y, yaw),
+                position: p,
+                rotation: Quat::from_axis_angle(Vec3::Y, coord_to_f64(yaw)),
                 ..Transform::IDENTITY
             }
         };
@@ -170,13 +228,47 @@ impl Placer<'_> {
     pub(super) fn add_res(
         &mut self,
         res: Result<Prop, simbiguity_props::PropError>,
-        pos: [f64; 3],
-        yaw: f64,
+        pos: [Coord; 3],
+        yaw: Coord,
         flags: u8,
     ) {
         if let Ok(p) = res {
             self.add(p, pos, yaw, flags);
         }
+    }
+
+    #[inline(never)]
+    pub(super) fn add0(&mut self, prop: Prop, pos: [Coord; 3]) {
+        self.add(prop, pos, 0.0, 0);
+    }
+
+    #[inline(never)]
+    pub(super) fn add_res0(
+        &mut self,
+        res: Result<Prop, simbiguity_props::PropError>,
+        pos: [Coord; 3],
+    ) {
+        self.add_res(res, pos, 0.0, 0);
+    }
+}
+
+/// Writes double-sided vertices for `cloth` into `mesh_id` on `scene`.
+#[inline(never)]
+pub(crate) fn write_double_sided_cloth(
+    scene: &mut Scene,
+    cloth: &Cloth,
+    mesh_id: MeshId,
+    vertex_buf: &mut Vec<f32>,
+) {
+    cloth.write_vertices(vertex_buf);
+    if let Some(m) = scene.meshes.get_mut(mesh_id.0 as usize) {
+        m.vertices.clear();
+        m.vertices.extend_from_slice(vertex_buf);
+        for v in vertex_buf.chunks_exact(6) {
+            m.vertices
+                .extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
+        }
+        scene.bump_mesh_version(mesh_id);
     }
 }
 
@@ -250,7 +342,7 @@ pub(super) fn place_room_architecture(
     };
     p.add_res(room::room_shell(&room_spec, seed), [0.0; 3], 0.0, 3);
 
-    const WALL_COLS: &[([f32; 3], [f32; 3])] = &[
+    const WALL_COLS: &[([Coord; 3], [Coord; 3])] = &[
         ([0.0, 1.5, -2.28], [5.2, 3.0, 0.16]),
         ([0.0, 1.5, 2.28], [5.2, 3.0, 0.16]),
         ([-2.48, 1.5, 0.0], [0.16, 3.0, 4.8]),
@@ -259,14 +351,14 @@ pub(super) fn place_room_architecture(
     let _ = hy;
     for &(c, sz) in WALL_COLS {
         let wall_box = TriMesh::cuboid(Vec3::new(
-            f64::from(sz[0]),
-            f64::from(sz[1]),
-            f64::from(sz[2]),
+            coord_to_f64(sz[0]),
+            coord_to_f64(sz[1]),
+            coord_to_f64(sz[2]),
         ))
         .transformed(&Transform::from_position(Vec3::new(
-            f64::from(c[0]),
-            f64::from(c[1]),
-            f64::from(c[2]),
+            coord_to_f64(c[0]),
+            coord_to_f64(c[1]),
+            coord_to_f64(c[2]),
         )));
         if let Ok(mc) = MeshCollider::new(wall_box) {
             p.colliders.push(mc);
@@ -285,14 +377,14 @@ pub(super) fn place_room_architecture(
     p.absorbers = Some(absorbers);
     p.add_res(
         room::window(win_spec, seed + 3),
-        [hx, 1.60, -0.15],
-        -core::f64::consts::FRAC_PI_2,
+        [hx as Coord, 1.60, -0.15],
+        -COORD_FRAC_PI_2,
         3,
     );
     p.absorbers = None;
     p.add_res(
         room::door(DoorSpec::default(), seed + 7),
-        [-1.35, 0.0, -hz],
+        [-1.35, 0.0, -(hz as Coord)],
         0.0,
         3,
     );
@@ -309,38 +401,33 @@ pub(super) fn place_furniture_and_books(
     absorbers: &mut Vec<Absorber>,
     seed: u64,
 ) -> usize {
-    let (hx, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.z * 0.5);
-    let mut rug_count = 0usize;
-    if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
-        let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
-        let mut rug_placer = Placer {
-            scene,
-            cache,
-            colliders,
-            count: 0,
-            absorbers: None,
-        };
-        rug_placer.add(
-            r,
-            [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
-            imp.yaw,
-            0,
-        );
-        rug_count = rug_placer.count;
-    }
-
+    let (hx, hz) = ((ROOM_SIZE.x * 0.5) as Coord, (ROOM_SIZE.z * 0.5) as Coord);
     let mut p = Placer {
         scene,
         cache,
         colliders,
-        count: rug_count,
-        absorbers: Some(absorbers),
+        count: 0,
+        absorbers: None,
     };
+    if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
+        let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
+        p.add(
+            r,
+            [
+                (0.32 + imp.offset_xz[0]) as Coord,
+                0.0,
+                (-0.08 + imp.offset_xz[1]) as Coord,
+            ],
+            imp.yaw as Coord,
+            0,
+        );
+    }
+    p.absorbers = Some(absorbers);
 
     p.add_res(
         furniture::table(1.36, 0.72, TABLE_HEIGHT, seed + 17),
         [1.22, 0.0, -0.15],
-        -core::f64::consts::FRAC_PI_2,
+        -COORD_FRAC_PI_2,
         3,
     );
 
@@ -349,11 +436,11 @@ pub(super) fn place_furniture_and_books(
     p.add(
         ch,
         [
-            0.48 + chair_imp.offset_xz[0],
+            (0.48 + chair_imp.offset_xz[0]) as Coord,
             0.0,
-            -0.08 + chair_imp.offset_xz[1],
+            (-0.08 + chair_imp.offset_xz[1]) as Coord,
         ],
-        core::f64::consts::FRAC_PI_2 + 0.18 + chair_imp.yaw,
+        (core::f64::consts::FRAC_PI_2 + 0.18 + chair_imp.yaw) as Coord,
         3,
     );
     let shelf_x = -hx + 0.18;
@@ -361,21 +448,21 @@ pub(super) fn place_furniture_and_books(
     p.add_res(
         furniture::shelf(1.20, 0.32, 2.04, 4, true, seed + 29),
         [shelf_x, 0.0, shelf_z],
-        core::f64::consts::FRAC_PI_2,
+        COORD_FRAC_PI_2,
         3,
     );
-    let usable_bottom = 0.085;
+    let usable_bottom: Coord = 0.085;
     let span = (2.04 - 0.042 - 0.026) - usable_bottom;
     for level in 0..4 {
         let shelf_top = if level == 0 {
             usable_bottom
         } else {
-            usable_bottom + span * (level as f64) / 5.0 + 0.013
+            usable_bottom + span * (level as Coord) / 5.0 + 0.013
         };
         p.add_res(
             clutter::book_row(1.10, 0.24, seed + 31 + level as u64 * 17),
             [shelf_x + 0.02, shelf_top, shelf_z],
-            core::f64::consts::FRAC_PI_2,
+            COORD_FRAC_PI_2,
             0,
         );
     }
@@ -395,8 +482,8 @@ pub(super) fn place_furniture_and_books(
     );
     p.add_res(
         room::fireplace(seed + 103).map(|fp| fp.to_prop()),
-        [0.0, 0.0, hz - FIREPLACE_DEPTH * 0.5],
-        core::f64::consts::PI,
+        [0.0, 0.0, hz - (FIREPLACE_DEPTH as Coord) * 0.5],
+        COORD_PI,
         3,
     );
     p.count

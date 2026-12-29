@@ -1,6 +1,7 @@
 import { BreezeControl } from './breeze-control.js';
+import { SoundControl } from './sound-control.js';
 
-export function PhysicsControls(state, onStateChange, onReset, onShare) {
+export function PhysicsControls(state, onStateChange, onReset, onShare, onSound = null) {
     const container = document.createElement('div');
     container.id = 'controls';
     container.innerHTML = `
@@ -8,6 +9,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
         <select id="preset">
           <option value="pendulum">Pendulum</option>
           <option value="spring">Spring-mass</option>
+          <option value="driven_oscillator">Driven oscillator</option>
           <option value="projectile">Projectile</option>
           <option value="chain">Chain</option>
           <option value="double_pendulum">Double pendulum</option>
@@ -45,6 +47,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
         <button id="reset-btn" type="button">Reset</button>
         <button id="share-btn" type="button">Share</button>
       </div>
+      <span id="sound-slot"></span>
     `;
 
     const presetSelect = container.querySelector('#preset');
@@ -79,6 +82,8 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
     
     container.querySelector('#reset-btn').onclick = onReset;
     container.querySelector('#share-btn').onclick = onShare;
+    const soundControl = SoundControl(onSound);
+    container.querySelector('#sound-slot').replaceWith(soundControl.container);
 
     return { 
       container, 
@@ -89,6 +94,7 @@ export function PhysicsControls(state, onStateChange, onReset, onShare) {
           restitutionInput.value = newState.restitution;
           frictionInput.value = newState.friction;
           breeze.sync(newState);
-      }
+      },
+      syncSound: soundControl.sync,
     };
 }

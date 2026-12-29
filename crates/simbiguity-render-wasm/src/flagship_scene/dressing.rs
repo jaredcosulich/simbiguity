@@ -88,7 +88,9 @@ fn fallback_scanned_prop(id: &str, seed: u64) -> Prop {
         });
     }
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(mesh, mat, Finish::Polished, seed).with_tint(tint));
+    let mut part = PropPart::new(mesh, mat, Finish::Polished, seed);
+    part.tint = tint;
+    prop.push_part(part);
     prop
 }
 

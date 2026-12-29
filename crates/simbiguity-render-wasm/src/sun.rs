@@ -8,11 +8,12 @@
 
 use std::boxed::Box;
 
+use simbiguity_render::sky_dome::SkyDome;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, NodeId, OrbitCamera, Scene};
 use simbiguity_sky::DayTimes;
 
 use crate::status::{fail, BridgeSlot, ViewTable, ERR_INDEX, OK};
-use crate::sun_scene::{apply, sun_room, sun_sky, SunSettings, SunSky};
+use crate::sun_scene::{apply_with_dome, sun_room_with_dome, sun_sky, SunSettings, SunSky};
 
 /// Values `render_sun_readouts` reports, in order (see [`SunView::readouts`]).
 pub const SU_READOUT_COUNT: usize = 22;
@@ -28,6 +29,8 @@ pub struct SunView {
     pub settings: SunSettings,
     /// The sun and sky for those settings.
     pub sky: SunSky,
+    /// Shared night-sky dome handles (stars and phase-shaded Moon disc).
+    pub sky_dome: SkyDome,
     sky_node: Option<NodeId>,
     buf: FrameBuf,
     out: CommandBuffer,
@@ -36,20 +39,23 @@ pub struct SunView {
 impl SunView {
     /// The room lit for `settings`; an error message if the sky crate
     /// refuses them.
+    #[inline(never)]
     pub fn new(settings: SunSettings) -> Result<SunView, std::string::String> {
         let settings = settings.clamped();
-        let (mut scene, sky_node) = sun_room();
+        let (mut scene, sky_node, sky_dome) = sun_room_with_dome();
         let sky =
             sun_sky(settings).map_err(|_| std::string::String::from("invalid sky settings"))?;
-        apply(&mut scene, sky_node, &sky);
+        apply_with_dome(&mut scene, sky_node, &sky_dome, &sky);
         let mut camera =
             crate::materials_camera::orbit_cam_f32([0.0, 0.6, 0.05], [0.0, 24.0, 1.85, 0.8, 2.0]);
         camera.fov_y = 75f64.to_radians();
+        camera.min_pitch = -0.28;
         Ok(SunView {
             scene,
             camera,
             settings,
             sky,
+            sky_dome,
             sky_node,
             buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
@@ -61,7 +67,7 @@ impl SunView {
         let settings = settings.clamped();
         let sky =
             sun_sky(settings).map_err(|_| std::string::String::from("invalid sky settings"))?;
-        apply(&mut self.scene, self.sky_node, &sky);
+        apply_with_dome(&mut self.scene, self.sky_node, &self.sky_dome, &sky);
         self.settings = settings;
         self.sky = sky;
         Ok(())

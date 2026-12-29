@@ -133,6 +133,28 @@ export class PhysicsWorld {
     return Array.from(this.bridge.f64(this.bridge.exports.physics_positions_ptr(this.handle), n * 3));
   }
 
+  /**
+   * Strongest impacts recorded during the most recent `step`, each
+   * `{ impulse, speed, x, y, kind }` where `kind` is `0` (ball–ball) or `1` (ball–floor).
+   */
+  impacts() {
+    const w = this.bridge.exports;
+    const len = this.bridge.check(w.physics_impacts_len(this.handle));
+    if (len <= 0) return [];
+    const raw = this.bridge.f64(w.physics_impacts_ptr(this.handle), len);
+    const out = [];
+    for (let i = 0; i + 4 < raw.length; i += 5) {
+      out.push({
+        impulse: raw[i],
+        speed: raw[i + 1],
+        x: raw[i + 2],
+        y: raw[i + 3],
+        kind: raw[i + 4],
+      });
+    }
+    return out;
+  }
+
   /** Energy readouts in joules, summed over the world's particles. */
   energy() {
     const [kinetic, gravity, spring, total] = this.bridge.f64(this.bridge.exports.physics_results_ptr(this.handle), 4);
@@ -142,6 +164,8 @@ export class PhysicsWorld {
   setIntegrator(kind) { this.bridge.check(this.bridge.exports.physics_set_integrator(this.handle, kind)); }
   setDrivenOscillatorOmega(omega) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_omega(this.handle, omega)); }
   setDrivenOscillatorC(c) { this.bridge.check(this.bridge.exports.physics_set_driven_oscillator_c(this.handle, c)); }
+  setPendulumAngle(angleDeg) { this.bridge.check(this.bridge.exports.physics_set_pendulum_angle(this.handle, angleDeg)); }
+  setCradleSpeed(speed) { this.bridge.check(this.bridge.exports.physics_set_cradle_speed(this.handle, speed)); }
   setTimeScale(scale) { this.bridge.check(this.bridge.exports.physics_set_time_scale(this.handle, scale)); }
 
   /** Sets a breeze of `speed` m/s along +z through any cloth in the world. */

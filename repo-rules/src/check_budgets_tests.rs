@@ -706,4 +706,180 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    /// Ensures `scripts/check-budget-allowances.sh` remains valid POSIX sh
+    /// syntax so sourcing it from `scripts/check-budgets.sh` works under dash.
+    #[test]
+    fn test_check_budget_allowances_sh_is_valid_posix_sh() {
+        let output = Command::new("sh")
+            .arg("-n")
+            .arg(repo_root().join("scripts/check-budget-allowances.sh"))
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            output.status.success(),
+            "scripts/check-budget-allowances.sh failed sh -n: {}",
+            combined_output(&output)
+        );
+    }
+
+    /// Verifies `scripts/check-budgets.sh` adds parallel per-feature allowance
+    /// files into the effective budget (passing at base + allowances where base
+    /// alone fails), names the counted allowance files on over-budget failure,
+    /// runs the ratchet against the effective budget, rejects malformed and
+    /// orphan allowances naming their paths, and leaves zero temp files in
+    /// `TMPDIR` on both success and failure.
+    #[test]
+    fn test_check_budgets_adds_parallel_allowances_and_reports_errors() {
+        let dir =
+            std::env::temp_dir().join(format!("check-budgets-{}-allowances", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let budget_dir = dir.join("pkg-budget");
+        let allow_dir = budget_dir.join("allowances/simbiguity_house_wasm.simd.wasm");
+        let tmp_dir = dir.join("tmp");
+        fs::create_dir_all(&allow_dir).unwrap();
+        fs::create_dir_all(&tmp_dir).unwrap();
+
+        fs::write(
+            budget_dir.join("simbiguity_house_wasm.txt"),
+            "# reason: scalar\nsimbiguity_house_wasm.wasm 344000\n# reason: simd\nsimbiguity_house_wasm.simd.wasm 358000\n",
+        )
+        .unwrap();
+        let build_script = dir.join("build-site.sh");
+        fs::write(
+            &build_script,
+            "#!/usr/bin/env sh\nbridges=\"simbiguity-house-wasm\"\nsimd_file=\"${stem}.simd.wasm\"\n",
+        )
+        .unwrap();
+
+        fs::write(dir.join("simbiguity_house_wasm.wasm"), vec![0u8; 340_000]).unwrap();
+        // Combined growth of +5000 B fails against base 358000 alone.
+        fs::write(
+            dir.join("simbiguity_house_wasm.simd.wasm"),
+            vec![0u8; 363_000],
+        )
+        .unwrap();
+
+        let base_fail = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh without allowances");
+        assert!(!base_fail.status.success());
+        assert!(combined_output(&base_fail).contains("exceeds budget (358000)"));
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+
+        // Two parallel branches add +2000 and +3000 allowance files; combined 363000 now passes.
+        let allow_a = allow_dir.join("branch-a.txt");
+        let allow_b = allow_dir.join("branch-b.txt");
+        fs::write(&allow_a, "+2000 branch A prop geometry\n").unwrap();
+        fs::write(&allow_b, "+3000 branch B probe lighting\n").unwrap();
+
+        let pass_out = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh with allowances");
+        assert!(
+            pass_out.status.success(),
+            "combined base + allowances must pass: {}",
+            combined_output(&pass_out)
+        );
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+
+        // 1 byte over effective budget (363001 > 363000) fails naming both counted allowance files.
+        fs::write(
+            dir.join("simbiguity_house_wasm.simd.wasm"),
+            vec![0u8; 363_001],
+        )
+        .unwrap();
+        let over_out = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh over effective budget");
+        let over_msg = combined_output(&over_out);
+        assert!(!over_out.status.success());
+        assert!(over_msg.contains("exceeds budget (363000"), "{over_msg}");
+        assert!(over_msg.contains("branch-a.txt"), "{over_msg}");
+        assert!(over_msg.contains("branch-b.txt"), "{over_msg}");
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+
+        // Ratchet uses effective budget (363000): 340000 B has >4% headroom over effective budget.
+        fs::write(
+            dir.join("simbiguity_house_wasm.simd.wasm"),
+            vec![0u8; 340_000],
+        )
+        .unwrap();
+        let ratchet_out = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh ratchet check");
+        let ratchet_msg = combined_output(&ratchet_out);
+        assert!(!ratchet_out.status.success());
+        assert!(
+            ratchet_msg.contains("budget (363000) has excess headroom"),
+            "{ratchet_msg}"
+        );
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+
+        // Malformed allowance is rejected naming its file path.
+        fs::write(
+            dir.join("simbiguity_house_wasm.simd.wasm"),
+            vec![0u8; 363_000],
+        )
+        .unwrap();
+        let bad_file = allow_dir.join("broken.txt");
+        fs::write(&bad_file, "2000 missing plus sign\n").unwrap();
+        let bad_out = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh malformed allowance");
+        let bad_msg = combined_output(&bad_out);
+        assert!(!bad_out.status.success());
+        assert!(bad_msg.contains("Malformed allowance file"), "{bad_msg}");
+        assert!(bad_msg.contains("broken.txt"), "{bad_msg}");
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+        fs::remove_file(&bad_file).unwrap();
+
+        // Orphan allowance targeting unknown artifact is rejected naming its path.
+        let orphan_dir = budget_dir.join("allowances/simbiguity_ghost_wasm.wasm");
+        fs::create_dir_all(&orphan_dir).unwrap();
+        fs::write(orphan_dir.join("orphan.txt"), "+1000 ghost bridge\n").unwrap();
+        let orphan_out = Command::new("sh")
+            .env("TMPDIR", &tmp_dir)
+            .arg(check_budgets_script())
+            .arg(&budget_dir)
+            .arg(&dir)
+            .arg(&build_script)
+            .output()
+            .expect("run check-budgets.sh orphan allowance");
+        let orphan_msg = combined_output(&orphan_out);
+        assert!(!orphan_out.status.success());
+        assert!(
+            orphan_msg.contains("Allowance for unknown budget artifact simbiguity_ghost_wasm.wasm"),
+            "{orphan_msg}"
+        );
+        assert!(orphan_msg.contains("orphan.txt"), "{orphan_msg}");
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

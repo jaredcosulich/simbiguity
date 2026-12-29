@@ -4,6 +4,7 @@
 /** The models the page can show, each an `.sbmesh` under site/models/. */
 export const MODELS = Object.freeze([
   "chair",
+  "blender_attenuation",
   "boulder_01",
   "boulder_02",
   "ceramic_vase",

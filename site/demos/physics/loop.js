@@ -1,12 +1,16 @@
 import { createMeshUploader } from './mesh-upload.js';
+import { presetStepConfig } from './physics.js';
 import { flushAndAwaitFence } from '../../js/gl-pace.js';
 import { isSoftwareExecutor } from '../../js/engines/bridge.js';
 
 /** Formats log10 angular separation between the two double pendulums' lower bobs. */
 export function computeDoublePendulumLogDiff(pos) {
+    if (!pos || pos.length < 18) return null;
     const angle1 = Math.atan2(pos[7] - pos[4], pos[6] - pos[3]);
     const angle2 = Math.atan2(pos[16] - pos[13], pos[15] - pos[12]);
     let diff = Math.abs(angle1 - angle2);
+    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+    if (!Number.isFinite(diff)) return null;
     if (diff === 0) diff = 1e-16;
     return Math.log10(diff).toFixed(2);
 }
@@ -49,7 +53,8 @@ export function startPhysicsLoop(
     getState,
     readouts,
     onFirstFrame,
-    energyChart = null
+    energyChart = null,
+    sound = null
 ) {
     let frameCount = 0;
     let lastFpsTime = performance.now();
@@ -88,7 +93,23 @@ export function startPhysicsLoop(
                     canvas.height = targetH;
                 }
 
-                physics.step(1 / 60);
+                const state = getState();
+                const collectSound = Boolean(sound?.isEnabled?.() && typeof physics.impacts === 'function');
+                const frameImpacts = collectSound ? [] : null;
+                if (state.t === null || state.t === undefined) {
+                    const { dt, substepsPerFrame } = presetStepConfig(state.preset);
+                    const stepDt = dt * (state.timeScale || 1.0);
+                    for (let s = 0; s < substepsPerFrame; s++) {
+                        physics.step(stepDt);
+                        if (frameImpacts) {
+                            const stepImpacts = physics.impacts();
+                            for (let i = 0; i < stepImpacts.length; i++) frameImpacts.push(stepImpacts[i]);
+                        }
+                    }
+                }
+                if (frameImpacts && frameImpacts.length > 0) {
+                    sound.onImpacts(frameImpacts, state.preset);
+                }
 
                 readouts.update(physics.time, physics.stepTimeMs, physics.momentum);
                 const e = physics.energy();
@@ -115,7 +136,6 @@ export function startPhysicsLoop(
                     executor.execute(commands, canvas.width, canvas.height);
                 }
 
-                const state = getState();
                 if (state.preset === 'double_pendulum') {
                     readouts.updateChaosAngle(computeDoublePendulumLogDiff(physics.positions()));
                 } else {

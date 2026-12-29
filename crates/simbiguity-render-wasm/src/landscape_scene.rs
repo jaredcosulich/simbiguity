@@ -293,22 +293,17 @@ pub(crate) fn init_terrain_and_rock_sets(
     let rock_radius = ((rock_bounds.max - rock_bounds.min).length() * 0.5).max(0.5);
     let granite_mat = cat_raw("granite", 0.86);
     let slate_mat = cat_mat("slate", false, 1, 0.88);
-    let granite_atlas = scene.add_texture(Impostor::bake_atlas_texture(
-        &rock_lod1,
-        &granite_mat,
-        8,
-        16,
-    ));
-    let slate_atlas =
-        scene.add_texture(Impostor::bake_atlas_texture(&rock_lod1, &slate_mat, 8, 16));
     let lod0_id = scene.add_mesh(rock_lod0);
-    let lod1_id = scene.add_mesh(rock_lod1);
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
+    let mut atlases = [simbiguity_render::TextureId(0); 2];
+    for (slot, mat) in atlases.iter_mut().zip([&granite_mat, &slate_mat]) {
+        *slot = scene.add_texture(Impostor::bake_atlas_texture(&rock_lod1, mat, 8, 16));
+    }
+    let lod1_id = scene.add_mesh(rock_lod1);
 
-    for (transforms, material, atlas) in [
-        (ta, granite_mat, granite_atlas),
-        (tb, slate_mat, slate_atlas),
-    ] {
+    for (transforms, material, atlas) in
+        [(ta, granite_mat, atlases[0]), (tb, slate_mat, atlases[1])]
+    {
         scene.add_instance_set(InstanceSet {
             mesh: lod0_id,
             material,

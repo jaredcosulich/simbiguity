@@ -7,7 +7,8 @@
 //! GitHub-hosted runners with timing suites isolated on their own runner.
 
 pub use crate::ci_workflow_audit::{
-    count_ci_script_invocations, find_ci_parallel_layout_issues, is_free_github_runner,
+    count_ci_script_invocations, count_codeyam_finalize_gates, extract_ci_on_branch_triggers,
+    find_ci_parallel_layout_issues, find_codeyam_protection_issues, is_free_github_runner,
     CHROMIUM_SETUP_STEP_NAME, REQUIRED_STAGE_JOBS,
 };
 
@@ -35,6 +36,10 @@ pub struct CiJob {
     pub env_keys: Vec<String>,
     /// Step display names from `name:` entries in this job.
     pub step_names: Vec<String>,
+    /// Optional `strategy.fail-fast` setting when declared on this job.
+    pub fail_fast: Option<bool>,
+    /// Matrix shard identifiers declared under `strategy.matrix.shard`.
+    pub matrix_shards: Vec<String>,
 }
 
 /// Parsed top-level structure of a GitHub Actions workflow file.
@@ -46,7 +51,7 @@ pub struct CiWorkflow {
     pub jobs: Vec<CiJob>,
 }
 
-fn strip_matching_quotes(raw_val: &str) -> &str {
+pub(crate) fn strip_matching_quotes(raw_val: &str) -> &str {
     let val = raw_val.trim();
     if val.len() >= 2
         && ((val.starts_with('"') && val.ends_with('"'))
@@ -62,7 +67,7 @@ fn parse_yaml_scalar(raw_val: &str) -> String {
     strip_matching_quotes(raw_val).to_string()
 }
 
-fn parse_yaml_inline_list(raw_val: &str) -> Vec<String> {
+pub(crate) fn parse_yaml_inline_list(raw_val: &str) -> Vec<String> {
     let val = raw_val.trim();
     if val.is_empty() {
         return Vec::new();
@@ -150,6 +155,9 @@ enum TopSection {
 struct JobParseState {
     in_env: Option<usize>,
     in_needs_list: Option<usize>,
+    in_strategy: Option<usize>,
+    in_matrix: Option<usize>,
+    in_shard_list: Option<usize>,
 }
 
 fn parse_concurrency_line(concurrency: &mut CiConcurrency, trimmed: &str) {
@@ -193,7 +201,77 @@ fn consume_indented_job_block(
         }
         state.in_needs_list = None;
     }
+    if let Some(strategy_indent) = state.in_strategy {
+        if indent > strategy_indent {
+            consume_strategy_line(job, state, trimmed, indent);
+            return true;
+        }
+        state.in_strategy = None;
+        state.in_matrix = None;
+        state.in_shard_list = None;
+    }
     false
+}
+
+fn consume_strategy_line(job: &mut CiJob, state: &mut JobParseState, trimmed: &str, indent: usize) {
+    if let Some(shard_indent) = state.in_shard_list {
+        if indent > shard_indent {
+            if let Some(item) = trimmed.strip_prefix("- ") {
+                let shard = parse_yaml_scalar(item);
+                if !shard.is_empty() {
+                    job.matrix_shards.push(shard);
+                }
+            }
+            return;
+        }
+        state.in_shard_list = None;
+    }
+    if let Some(matrix_indent) = state.in_matrix {
+        if indent > matrix_indent {
+            if let Some(val) = trimmed.strip_prefix("shard:") {
+                let items = parse_yaml_inline_list(val);
+                if items.is_empty() {
+                    state.in_shard_list = Some(indent);
+                } else {
+                    job.matrix_shards.extend(items);
+                }
+            }
+            return;
+        }
+        state.in_matrix = None;
+    }
+    if let Some(val) = trimmed.strip_prefix("fail-fast:") {
+        match parse_yaml_scalar(val).as_str() {
+            "true" => job.fail_fast = Some(true),
+            "false" => job.fail_fast = Some(false),
+            _ => {}
+        }
+    } else if trimmed == "matrix:" {
+        state.in_matrix = Some(indent);
+    }
+}
+
+fn parse_job_header_line(
+    job: &mut CiJob,
+    state: &mut JobParseState,
+    key_part: &str,
+    indent: usize,
+) {
+    if let Some(val) = key_part.strip_prefix("runs-on:") {
+        let parsed = parse_yaml_scalar(val);
+        if !parsed.is_empty() {
+            job.runs_on = Some(parsed);
+        }
+    } else if let Some(val) = key_part.strip_prefix("needs:") {
+        let items = parse_yaml_inline_list(val);
+        if items.is_empty() {
+            state.in_needs_list = Some(indent);
+        } else {
+            job.needs.extend(items);
+        }
+    } else if key_part == "strategy:" {
+        state.in_strategy = Some(indent);
+    }
 }
 
 fn parse_job_body_line(
@@ -223,19 +301,7 @@ fn parse_job_body_line(
     }
     let key_part = trimmed.strip_prefix("- ").map_or(trimmed, str::trim_start);
     if indent == 4 {
-        if let Some(val) = key_part.strip_prefix("runs-on:") {
-            let parsed = parse_yaml_scalar(val);
-            if !parsed.is_empty() {
-                job.runs_on = Some(parsed);
-            }
-        } else if let Some(val) = key_part.strip_prefix("needs:") {
-            let items = parse_yaml_inline_list(val);
-            if items.is_empty() {
-                state.in_needs_list = Some(indent);
-            } else {
-                job.needs.extend(items);
-            }
-        }
+        parse_job_header_line(job, state, key_part, indent);
     }
     if key_part == "env:" {
         state.in_env = Some(indent);
@@ -313,3 +379,7 @@ pub fn parse_ci_workflow(ci_yaml: &str) -> CiWorkflow {
 #[cfg(test)]
 #[path = "ci_workflow_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ci_workflow_shard_tests.rs"]
+mod shard_tests;

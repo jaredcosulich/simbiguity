@@ -94,13 +94,17 @@
         "crates/simbiguity-fluids/src/advect.rs::backtrace",
         "crates/simbiguity-fluids/src/advect.rs::backtrace_x2",
         "crates/simbiguity-fluids/src/advect.rs::face_position",
+        "crates/simbiguity-fluids/src/advect.rs::finish_backtrace_2d_x2",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "advect_faces_into_range",
       "namedMethods": [
+        "dims",
         "face_dims",
+        "load",
         "new",
+        "periodic",
         "sample_face",
         "sample_face_x2",
         "spacing",
@@ -226,14 +230,25 @@
       "imports": [
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_cell",
         "crates/simbiguity-fluids/src/advect.rs::backtrace_x2",
+        "crates/simbiguity-fluids/src/advect.rs::finish_backtrace_2d_x2",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "advect_pair_into_range",
       "namedMethods": [
+        "all",
+        "copied",
         "dims",
+        "fill",
+        "filter",
+        "first",
+        "is_some",
+        "iter",
+        "load",
         "new",
+        "periodic",
         "sample_cell_pair_x2",
+        "sample_cell_x2",
         "solids",
         "spacing",
         "splat",
@@ -304,15 +319,18 @@
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range"
       ],
       "imports": [
+        "crates/simbiguity-fluids/src/advect.rs::finish_backtrace_2d_x2",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "backtrace_x2",
       "namedMethods": [
         "all",
+        "dims",
         "eq",
         "splat",
-        "velocity_at_x2"
+        "velocity_at_x2",
+        "velocity_xy_x2"
       ]
     },
     "crates/simbiguity-fluids/src/advect.rs::face_position": {
@@ -346,6 +364,25 @@
         "sum"
       ]
     },
+    "crates/simbiguity-fluids/src/advect.rs::finish_backtrace_2d_x2": {
+      "filePath": "crates/simbiguity-fluids/src/advect.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range",
+        "crates/simbiguity-fluids/src/advect.rs::backtrace_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "finish_backtrace_2d_x2",
+      "namedMethods": [
+        "all",
+        "eq",
+        "splat",
+        "velocity_xy_x2"
+      ]
+    },
     "crates/simbiguity-fluids/src/diffuse.rs::Stencil": {
       "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
       "importedBy": [
@@ -367,9 +404,10 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::held",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::inv_diag",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
         "crates/simbiguity-fluids/src/grid.rs::Face",
@@ -388,9 +426,9 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::diag",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals"
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts"
       ],
       "inherentMethod": true,
       "name": "Stencil::apply",
@@ -436,8 +474,7 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::apply",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::eq",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve"
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity"
       ],
       "imports": [],
       "name": "Stencil::diag"
@@ -451,9 +488,9 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::diag",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::fixed_rhs",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::held",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals"
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts"
       ],
       "name": "Stencil::eq"
     },
@@ -481,9 +518,10 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::diag",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::fixed_rhs",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::held",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::inv_diag",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/cg.rs::CgScratch"
       ],
@@ -494,9 +532,12 @@
         "cell",
         "cell_count",
         "cell_ijk",
+        "collect",
         "dims",
         "is_solid",
+        "iter",
         "len",
+        "map",
         "new",
         "periodic",
         "push",
@@ -516,9 +557,10 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::diag",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::fixed_rhs",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::held",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::inv_diag",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_starts",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals",
         "crates/simbiguity-fluids/src/grid.rs::Boundary",
         "crates/simbiguity-fluids/src/grid.rs::Face",
         "crates/simbiguity-fluids/src/grid.rs::Grid",
@@ -530,13 +572,16 @@
         "active",
         "axis",
         "boundaries",
+        "collect",
         "dims",
         "face",
         "face_dims",
         "face_ijk",
         "face_kinds",
         "from",
+        "iter",
         "len",
+        "map",
         "new",
         "periodic",
         "push",
@@ -555,6 +600,30 @@
       ],
       "imports": [],
       "name": "Stencil::held"
+    },
+    "crates/simbiguity-fluids/src/diffuse.rs::Stencil::inv_diag": {
+      "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve"
+      ],
+      "imports": [],
+      "name": "Stencil::inv_diag"
+    },
+    "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c": {
+      "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::apply",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::eq",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve"
+      ],
+      "imports": [],
+      "name": "Stencil::neg_c"
     },
     "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_cols": {
       "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
@@ -580,18 +649,6 @@
       "imports": [],
       "name": "Stencil::off_starts"
     },
-    "crates/simbiguity-fluids/src/diffuse.rs::Stencil::off_vals": {
-      "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::apply",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::eq",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity"
-      ],
-      "imports": [],
-      "name": "Stencil::off_vals"
-    },
     "crates/simbiguity-fluids/src/diffuse.rs::Stencil::solve": {
       "filePath": "crates/simbiguity-fluids/src/diffuse.rs",
       "importedBy": [
@@ -601,9 +658,10 @@
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::apply",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::b_scratch",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::cg_scratch",
-        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::diag",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::fixed_rhs",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::held",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::inv_diag",
+        "crates/simbiguity-fluids/src/diffuse.rs::Stencil::neg_c",
         "crates/simbiguity-math/src/cg.rs::SolveStats",
         "crates/simbiguity-math/src/cg.rs::conjugate_gradient_with_scratch"
       ],
@@ -2037,6 +2095,7 @@
         "crates/simbiguity-fluids/src/advect.rs::backtrace",
         "crates/simbiguity-fluids/src/advect.rs::backtrace_x2",
         "crates/simbiguity-fluids/src/advect.rs::face_position",
+        "crates/simbiguity-fluids/src/advect.rs::finish_backtrace_2d_x2",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_cells",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",

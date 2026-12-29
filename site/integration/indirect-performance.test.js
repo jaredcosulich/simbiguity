@@ -12,6 +12,7 @@ import { regionMeanRgb, verifyWebGpuGiBatch } from "../../scripts/realism/restir
 import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
 import { WEBGPU_HEADLESS_ARGS } from "../../scripts/webgpu-prototype/webgpu-harness.js";
+import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -219,7 +220,7 @@ function runIndirectBrowserSuite() {
 }
 
 describe("Indirect Light live frame pacing and GPU validation acceptance", () => {
-  // Verifies target indirect_frame_ms_p95: live default foyer measures frame intervals, stays <= 16.7 ms on hardware GPUs, and fades smoothly on chandelier switch.
+  // Verifies target indirect_frame_ms_p95: live default foyer measures frame intervals, populates readouts, and fades smoothly on chandelier switch.
   it("indirect_frame_ms_p95", { timeout: 360_000 }, async (t) => {
     const res = await runIndirectBrowserSuite();
     if (!res.available) {
@@ -243,12 +244,20 @@ describe("Indirect Light live frame pacing and GPU validation acceptance", () =>
       res.midFadeSample.meanLuminance >= 0.05,
       `mid-fade frame flashed black (${res.midFadeSample.meanLuminance.toFixed(3)}) after chandelier toggle`,
     );
-    if (!res.telemetry.isFallbackAdapter) {
-      assert.ok(
-        res.p95Ms <= 16.7,
-        `hardware indirect default view p95 ${res.p95Ms.toFixed(2)} ms exceeded 16.7 ms 60 fps target`,
-      );
+  });
+
+  // Verifies hardware budget for indirect_frame_ms_p95: live default foyer p95 stays <= 16.7 ms on a hardware WebGPU adapter and skips on software fallback.
+  it("indirect_frame_ms_p95_hardware_budget", { timeout: 360_000 }, async (t) => {
+    const res = await runIndirectBrowserSuite();
+    if (!res.available) {
+      t.skip(`Headless browser unavailable: ${res.reason}`);
+      return;
     }
+    if (!requireHardwareAdapter(t, res.telemetry.isFallbackAdapter)) return;
+    assert.ok(
+      res.p95Ms <= 16.7,
+      `hardware indirect default view p95 ${res.p95Ms.toFixed(2)} ms exceeded 16.7 ms 60 fps target`,
+    );
   });
 
   // Verifies target indirect_gpu_validation_errors: zero GPU validation or uncaptured errors and zero black lit frames across orbit, chandelier toggle, and resize.

@@ -20,9 +20,16 @@ thread_local! {
 }
 
 /// Records `message` as the last error and returns `code`.
+#[inline(never)]
 pub(crate) fn fail(code: i32, message: String) -> i32 {
     LAST_ERROR.with(|e| *e.borrow_mut() = message);
     code
+}
+
+/// Records static message `msg` as the last error and returns `code`.
+#[inline(never)]
+pub(crate) fn fail_str(code: i32, msg: &str) -> i32 {
+    fail(code, String::from(msg))
 }
 
 /// The version of this bridge's browser API. It goes up by one whenever an export is renamed, removed, or changes meaning, so a JavaScript wrapper can refuse to run against a bridge it does not understand.

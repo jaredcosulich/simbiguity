@@ -1,142 +1,16 @@
 //! Rigid bodies: solid objects that both move and spin, and never bend.
 
+mod ray_cast;
+mod shape;
+
+pub use shape::Shape;
+
 use crate::contacts::ConvexCore;
 use crate::error::PhysicsError;
 use crate::joint_rows::solve3;
-use alloc::vec::Vec;
-use core::f64::consts::PI;
-use simbiguity_geometry::{Aabb, Ray};
+use simbiguity_geometry::Aabb;
 use simbiguity_materials::{Finish, DEFAULT_KINETIC_RATIO};
 use simbiguity_math::{Quat, Vec3};
-
-/// The solid a rigid body is made of, in the body's own frame (centred on
-/// its centre of mass).
-#[derive(Debug, Clone, PartialEq)]
-pub enum Shape {
-    /// A ball of radius `r`.
-    Sphere {
-        /// Radius, in metres.
-        r: f64,
-    },
-    /// A box reaching `half_extents` from its centre along each axis.
-    Box {
-        /// Half the box's width, height and depth along its own axes, in
-        /// metres.
-        half_extents: Vec3,
-    },
-    /// A capsule: every point within `r` of the segment from
-    /// `(0, −half_height, 0)` to `(0, half_height, 0)`. Bottles, rolled
-    /// rugs and table legs.
-    Capsule {
-        /// Half the length of the core segment along the body's Y axis, m
-        /// (0 makes a sphere).
-        half_height: f64,
-        /// Radius around the segment, in metres.
-        r: f64,
-    },
-    /// The convex hull of `points` (centred on their average). For props
-    /// imported as meshes: a vase, a chair seat, a rock.
-    Hull {
-        /// The hull's corner points in the body's frame, in metres.
-        points: Vec<Vec3>,
-    },
-}
-
-impl Shape {
-    /// The shape's core corners in its own frame and the radius around
-    /// them (see [`ConvexCore`]).
-    pub fn local_core(&self) -> (Vec<Vec3>, f64) {
-        match self {
-            Shape::Sphere { r } => (alloc::vec![Vec3::ZERO], *r),
-            Shape::Box { half_extents: h } => {
-                let mut pts = Vec::with_capacity(8);
-                for x in [-1.0, 1.0] {
-                    for y in [-1.0, 1.0] {
-                        for z in [-1.0, 1.0] {
-                            pts.push(Vec3::new(h.x * x, h.y * y, h.z * z));
-                        }
-                    }
-                }
-                (pts, 0.0)
-            }
-            Shape::Capsule { half_height, r } => (
-                alloc::vec![
-                    Vec3::new(0.0, -*half_height, 0.0),
-                    Vec3::new(0.0, *half_height, 0.0)
-                ],
-                *r,
-            ),
-            Shape::Hull { points } => (points.clone(), 0.0),
-        }
-    }
-
-    /// Volume, m³. A hull uses its bounding box (an overestimate; see the
-    /// rigid-body contacts model card).
-    pub fn volume(&self) -> f64 {
-        match self {
-            Shape::Sphere { r } => 4.0 / 3.0 * PI * r * r * r,
-            Shape::Box { half_extents: h } => 8.0 * h.x * h.y * h.z,
-            Shape::Capsule { half_height, r } => {
-                PI * r * r * 2.0 * half_height + 4.0 / 3.0 * PI * r * r * r
-            }
-            Shape::Hull { points } => {
-                let h = half_extents_of(points);
-                8.0 * h.x * h.y * h.z
-            }
-        }
-    }
-
-    /// The half-size of the smallest box (in the body frame) around it.
-    pub fn half_extents(&self) -> Vec3 {
-        match self {
-            Shape::Sphere { r } => Vec3::new(*r, *r, *r),
-            Shape::Box { half_extents } => *half_extents,
-            Shape::Capsule { half_height, r } => Vec3::new(*r, half_height + r, *r),
-            Shape::Hull { points } => half_extents_of(points),
-        }
-    }
-
-    /// The shape's thinnest dimension, metres: a sheet of paper's
-    /// thickness, a coin's, a pin's diameter. Anything moving further than
-    /// this in one step could pass through a sheet as thin as itself
-    /// between two looks (see [`crate::ccd`]).
-    pub fn thinnest(&self) -> f64 {
-        let h = self.half_extents();
-        2.0 * h.x.min(h.y).min(h.z)
-    }
-
-    /// The diagonal of the moment of inertia for a body of `mass`, kg·m².
-    fn inertia(&self, mass: f64) -> Vec3 {
-        match self {
-            Shape::Sphere { r } => {
-                let i = 0.4 * mass * r * r;
-                Vec3::new(i, i, i)
-            }
-            Shape::Box { .. } | Shape::Hull { .. } => {
-                // A hull is given the inertia of its bounding box.
-                let d = self.half_extents() * 2.0;
-                Vec3::new(
-                    mass / 12.0 * (d.y * d.y + d.z * d.z),
-                    mass / 12.0 * (d.x * d.x + d.z * d.z),
-                    mass / 12.0 * (d.x * d.x + d.y * d.y),
-                )
-            }
-            Shape::Capsule { half_height, r } => {
-                // A cylinder of length 2h plus two hemispherical caps,
-                // sharing the mass by volume.
-                let (h, r) = (*half_height, *r);
-                let vc = PI * r * r * 2.0 * h;
-                let vs = 4.0 / 3.0 * PI * r * r * r;
-                let mc = mass * vc / (vc + vs);
-                let ms = mass - mc;
-                let axial = mc * r * r / 2.0 + ms * 0.4 * r * r;
-                let across =
-                    mc * (h * h / 3.0 + r * r / 4.0) + ms * (0.4 * r * r + h * h + 0.75 * h * r);
-                Vec3::new(across, axial, across)
-            }
-        }
-    }
-}
 
 /// One step `h` (seconds) of a torque-free body's spin, ω̇ = −I⁻¹(ω × Iω),
 /// in its own frame, where the inertia is diagonal (`inv` holds 1/I for
@@ -193,16 +67,6 @@ pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
 /// Most Newton steps [`implicit_gyroscopic`] takes. It converges
 /// quadratically, so three or four are typical even for a tumbling key.
 pub const GYRO_NEWTON_STEPS: usize = 8;
-
-fn half_extents_of(points: &[Vec3]) -> Vec3 {
-    let mut h = Vec3::ZERO;
-    for p in points {
-        h.x = h.x.max(p.x.abs());
-        h.y = h.y.max(p.y.abs());
-        h.z = h.z.max(p.z.abs());
-    }
-    h
-}
 
 /// Seconds a body must stay nearly still before it may fall asleep.
 pub const TIME_TO_SLEEP: f64 = 0.5;
@@ -439,36 +303,6 @@ impl RigidBody {
         self.wake();
         self.linear_velocity += j * self.inv_mass;
         self.angular_velocity += self.apply_inv_inertia_world((p - self.position).cross(j));
-    }
-
-    /// How far along `ray` its surface is, if the ray hits it.
-    ///
-    /// *Sphere tracing*: the distance from the ray's tip to the shape is a
-    /// safe step (nothing of the shape is nearer), so step by it until it
-    /// is under a tenth of a millimetre. It needs nothing but a distance,
-    /// so it works for every shape.
-    pub fn ray_cast(&self, ray: &Ray, max_distance: f64) -> Option<f64> {
-        let core = self.core();
-        let speed = ray.dir.length();
-        if speed.is_nan() || speed <= 0.0 {
-            return None;
-        }
-        let mut t = 0.0;
-        for _ in 0..64 {
-            let tip = ray.at(t);
-            let gap = match crate::gjk::proximity(&core.points, core::slice::from_ref(&tip)) {
-                crate::gjk::Proximity::Separated { distance, .. } => distance - core.radius,
-                crate::gjk::Proximity::Overlapping { .. } => -core.radius,
-            };
-            if gap < 1e-4 {
-                return Some(t);
-            }
-            t += gap / speed;
-            if t * speed > max_distance {
-                return None;
-            }
-        }
-        None
     }
 
     /// Kinetic energy, joules: ½mv² + ½ω·Iω.

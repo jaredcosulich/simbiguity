@@ -81,7 +81,9 @@ describe("handsApi", () => {
     assert.equal(room.idle(64, 40), true);
     const r = room.readouts();
     assert.equal(r.door, READOUT.door * 10);
-    assert.equal(Object.keys(r).length, 12);
+    assert.equal(r.boxTilt, READOUT.boxTilt * 10);
+    assert.equal(r.marbleSpeed, READOUT.marbleSpeed * 10);
+    assert.equal(Object.keys(r).length, 14);
   });
 
   // A failed status throws with the message Rust left in memory; a room

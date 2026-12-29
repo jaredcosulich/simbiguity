@@ -90,7 +90,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
@@ -110,7 +110,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
@@ -170,7 +170,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
@@ -192,7 +192,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
@@ -249,7 +249,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::pow10",
         "crates/simbiguity-sky/src/atmosphere.rs::TWILIGHT_DEGREES_PER_DECADE"
       ],
       "name": "twilight_fade",
@@ -271,7 +271,8 @@
         "crates/simbiguity-sky/src/stars.rs::Star::position_at",
         "crates/simbiguity-sky/src/stars.rs::Star::proper_motion_place",
         "crates/simbiguity-sky/src/stars.rs::parse_line",
-        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000"
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/stars_compact.rs::decode_record"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::Equatorial::declination",
@@ -308,7 +309,9 @@
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
         "crates/simbiguity-sky/src/stars.rs::VisibleStar",
-        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal"
+        "crates/simbiguity-sky/src/stars.rs::VisibleStar::horizontal",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star",
+        "crates/simbiguity-sky/src/stars_compact.rs::visible_star_positions"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::Horizontal::altitude",
@@ -395,7 +398,8 @@
       "importedBy": [
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
-        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::Equatorial",
@@ -419,7 +423,8 @@
         "crates/simbiguity-sky/src/coords.rs::apparent_sidereal_time",
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
-        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon"
+        "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
       ],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::julian_centuries",
@@ -528,7 +533,7 @@
     "crates/simbiguity-sky/src/error.rs::SkyError": {
       "filePath": "crates/simbiguity-sky/src/error.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_scene",
+        "crates/simbiguity-render-wasm/src/sun_room.rs::sun_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl",
         "crates/simbiguity-sky-wasm/src/lib.rs::set_error",
@@ -1884,10 +1889,10 @@
         "crates/simbiguity-sky/src/night.rs::moonlight"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::pow10",
         "crates/simbiguity-sky/src/atmosphere.rs::SOLAR_ILLUMINANCE",
         "crates/simbiguity-sky/src/night.rs::Moonlight::magnitude",
-        "crates/simbiguity-sky/src/night.rs::SUN_MAGNITUDE",
-        "crates/simbiguity-sky/src/night.rs::pow10"
+        "crates/simbiguity-sky/src/night.rs::SUN_MAGNITUDE"
       ],
       "name": "magnitude_to_lux"
     },
@@ -1978,16 +1983,6 @@
       ],
       "name": "night_sky_jd"
     },
-    "crates/simbiguity-sky/src/night.rs::pow10": {
-      "filePath": "crates/simbiguity-sky/src/night.rs",
-      "importedBy": [
-        "crates/simbiguity-sky/src/night.rs::magnitude_to_lux"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::exp"
-      ],
-      "name": "pow10"
-    },
     "crates/simbiguity-sky/src/preetham.rs::MIN_COS_VIEW": {
       "filePath": "crates/simbiguity-sky/src/preetham.rs",
       "importedBy": [
@@ -2005,7 +2000,7 @@
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs::eval_preetham_radiance",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs::outdoor_preetham_ibl",
-        "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl",
+        "crates/simbiguity-render-wasm/src/sun_room.rs::room_sky_ibl",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs::MatSpec::build_clouded_sky",
@@ -2510,9 +2505,6 @@
     "crates/simbiguity-sky/src/stars.rs::Star": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::stars",
-        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/stars.rs::VisibleStar",
         "crates/simbiguity-sky/src/stars.rs::VisibleStar::star",
@@ -2747,9 +2739,6 @@
     "crates/simbiguity-sky/src/stars.rs::bright_stars": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::from_config",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::mesh_version",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs::add_bright_star_background",
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/stars.rs::Star"
@@ -2845,7 +2834,8 @@
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
         "crates/simbiguity-sky/src/stars.rs::Star",
-        "crates/simbiguity-sky/src/stars.rs::Star::position_at"
+        "crates/simbiguity-sky/src/stars.rs::Star::position_at",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::asin",
@@ -2863,9 +2853,7 @@
     },
     "crates/simbiguity-sky/src/stars.rs::stars_above_horizon": {
       "filePath": "crates/simbiguity-sky/src/stars.rs",
-      "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
         "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
@@ -2884,6 +2872,75 @@
         "iter",
         "position_at",
         "then_some"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars_compact.rs::COMPACT_CATALOG": {
+      "filePath": "crates/simbiguity-sky/src/stars_compact.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
+      ],
+      "imports": [],
+      "name": "COMPACT_CATALOG"
+    },
+    "crates/simbiguity-sky/src/stars_compact.rs::RECORD_BYTES": {
+      "filePath": "crates/simbiguity-sky/src/stars_compact.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
+      ],
+      "imports": [],
+      "name": "RECORD_BYTES"
+    },
+    "crates/simbiguity-sky/src/stars_compact.rs::decode_record": {
+      "filePath": "crates/simbiguity-sky/src/stars_compact.rs",
+      "importedBy": [
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Equatorial"
+      ],
+      "name": "decode_record",
+      "namedMethods": [
+        "from",
+        "from_le_bytes"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star": {
+      "filePath": "crates/simbiguity-sky/src/stars_compact.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_sky_dome.rs::apply_sky_dome",
+        "crates/simbiguity-render-wasm/src/sun_sky_dome.rs::collect_window_stars",
+        "crates/simbiguity-sky/src/stars_compact.rs::visible_star_positions"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/coords.rs::equatorial_to_horizontal",
+        "crates/simbiguity-sky/src/coords.rs::greenwich_sidereal_time",
+        "crates/simbiguity-sky/src/stars.rs::precess_from_j2000",
+        "crates/simbiguity-sky/src/stars_compact.rs::COMPACT_CATALOG",
+        "crates/simbiguity-sky/src/stars_compact.rs::RECORD_BYTES",
+        "crates/simbiguity-sky/src/stars_compact.rs::decode_record",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "for_each_visible_star",
+      "namedMethods": [
+        "chunks_exact",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-sky/src/stars_compact.rs::visible_star_positions": {
+      "filePath": "crates/simbiguity-sky/src/stars_compact.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs::Horizontal",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star",
+        "crates/simbiguity-sky/src/sun.rs::Place"
+      ],
+      "name": "visible_star_positions",
+      "namedMethods": [
+        "new",
+        "push"
       ]
     },
     "crates/simbiguity-sky/src/sun.rs::DAYS_PER_CENTURY": {
@@ -3016,11 +3073,13 @@
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene::place",
         "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs::compute_sky_lighting",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::SunSky::place",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors_dyn",
         "crates/simbiguity-sky-wasm/src/determinism.rs::probe",
@@ -3042,6 +3101,8 @@
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
         "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
+        "crates/simbiguity-sky/src/stars_compact.rs::for_each_visible_star",
+        "crates/simbiguity-sky/src/stars_compact.rs::visible_star_positions",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
@@ -3348,7 +3409,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
@@ -3721,7 +3782,7 @@
       "importedBy": [
         "crates/simbiguity-aeolian-wasm/src/scene.rs::apply_sky_and_lights",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs::apply_alpine_lighting",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs::apply_alpine_lighting",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs::apply_alpine_lighting",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-lava-wasm/src/presets.rs::apply_volcanic_lighting",
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
@@ -3750,6 +3811,7 @@
     "crates/simbiguity-sky/src/sun.rs::solar_position_jd": {
       "filePath": "crates/simbiguity-sky/src/sun.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/sky.rs::sync_night_sky_to_scene",
         "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_sky_with_ibl",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors_dyn",
         "crates/simbiguity-sky/src/night.rs::night_sky_jd",
@@ -5452,10 +5514,10 @@
         "crates/simbiguity-avalanche-wasm/src/lighting.rs",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs",
         "crates/simbiguity-avalanche-wasm/src/lighting.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
@@ -5520,6 +5582,7 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-sky/src/error.rs",
         "crates/simbiguity-sky/src/error.rs"
       ]
@@ -5551,6 +5614,10 @@
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
@@ -5585,6 +5652,7 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/sun_room.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-sky-wasm/src/lib.rs",
         "crates/simbiguity-sky/examples/sky_quickstart.rs",
@@ -5613,6 +5681,7 @@
         "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/tides.rs"
       ],
@@ -5646,6 +5715,7 @@
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs",
@@ -5782,6 +5852,7 @@
         "crates/simbiguity-avalanche-wasm/src/lighting.rs",
         "crates/simbiguity-render-wasm/src/landscape_scene.rs",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sun_room.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
         "crates/simbiguity-sky/src/lib.rs",
@@ -5808,8 +5879,6 @@
         "crates/simbiguity-sky/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-fireflies-wasm/src/scene.rs",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-fireflies-wasm/src/sky.rs",
         "crates/simbiguity-fireflies-wasm/src/sky.rs",
         "crates/simbiguity-orbits-wasm/src/scene_geometry.rs",
@@ -5817,7 +5886,10 @@
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
-        "crates/simbiguity-sky/src/night.rs"
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -5840,6 +5912,27 @@
         "is_nan"
       ]
     },
+    "crates/simbiguity-sky/src/stars_compact.rs": {
+      "declaredBy": [
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
+        "crates/simbiguity-render-wasm/src/sun_sky_dome.rs",
+        "crates/simbiguity-sky/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/coords.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs"
+      ]
+    },
     "crates/simbiguity-sky/src/sun.rs": {
       "declaredBy": [
         "crates/simbiguity-sky/src/lib.rs"
@@ -5854,9 +5947,10 @@
         "crates/simbiguity-fireflies-wasm/src/presets.rs",
         "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-fireflies-wasm/src/sky.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
-        "crates/simbiguity-glaciers-wasm/src/presets.rs",
+        "crates/simbiguity-fireflies-wasm/src/sky.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
+        "crates/simbiguity-glaciers-wasm/src/lighting.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
@@ -5921,6 +6015,8 @@
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
+        "crates/simbiguity-sky/src/stars_compact.rs",
         "crates/simbiguity-sky/src/tides.rs",
         "crates/simbiguity-sky/src/tides.rs",
         "crates/simbiguity-sky/src/tides.rs",

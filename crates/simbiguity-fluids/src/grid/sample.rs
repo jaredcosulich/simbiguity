@@ -55,7 +55,8 @@ impl Grid {
 
     /// Two-lane SIMD sampling of two cell-centred fields at the same positions
     /// `p`, computing the interpolation bounds once.
-    #[inline]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn sample_cell_pair_x2(&self, q0: &[f64], q1: &[f64], p: [F64x2; 3]) -> [F64x2; 2] {
         let hv = F64x2::splat(self.h);
         let half = F64x2::splat(0.5);
@@ -75,22 +76,41 @@ impl Grid {
         }
     }
 
-    /// Two-lane SIMD [`Self::velocity_at`], bit-identical to calling
-    /// [`Self::velocity_at`] on each lane independently. Computes `p / h` and
-    /// shared staggered-grid axis bounds once across all three components.
-    #[inline(never)]
-    pub fn velocity_at_x2(&self, u: &[Vec<f64>; 3], p: [F64x2; 3]) -> [F64x2; 3] {
+    /// Two-lane SIMD 2D velocity interpolation (`u[0]` and `u[1]` only) for
+    /// `nz == 1` advection backtraces where `u[2]` has no effect.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn velocity_xy_x2(&self, u: &[Vec<f64>; 3], p: [F64x2; 2]) -> [F64x2; 2] {
         let hv = F64x2::splat(self.h);
         let half = F64x2::splat(0.5);
-        let [nx, ny, nz] = self.n;
+        let [nx, ny, _] = self.n;
         let gx = p[0] / hv;
         let gy = p[1] / hv;
         let bx_f = self.axis_bounds_from_g_x2(0, nx + 1, gx);
         let bx_c = self.axis_bounds_from_g_x2(0, nx, gx - half);
         let by_f = self.axis_bounds_from_g_x2(1, ny + 1, gy);
         let by_c = self.axis_bounds_from_g_x2(1, ny, gy - half);
+        [
+            Self::bilerp_2d_x2(&u[0], nx + 1, bx_f, by_c),
+            Self::bilerp_2d_x2(&u[1], nx, bx_c, by_f),
+        ]
+    }
+
+    /// Two-lane SIMD [`Self::velocity_at`], bit-identical to calling
+    /// [`Self::velocity_at`] on each lane independently. Computes `p / h` and
+    /// shared staggered-grid axis bounds once across all three components.
+    #[inline(never)]
+    pub fn velocity_at_x2(&self, u: &[Vec<f64>; 3], p: [F64x2; 3]) -> [F64x2; 3] {
+        let [nx, ny, nz] = self.n;
         if nz > 1 {
+            let hv = F64x2::splat(self.h);
+            let half = F64x2::splat(0.5);
+            let gx = p[0] / hv;
+            let gy = p[1] / hv;
             let gz = p[2] / hv;
+            let bx_f = self.axis_bounds_from_g_x2(0, nx + 1, gx);
+            let bx_c = self.axis_bounds_from_g_x2(0, nx, gx - half);
+            let by_f = self.axis_bounds_from_g_x2(1, ny + 1, gy);
+            let by_c = self.axis_bounds_from_g_x2(1, ny, gy - half);
             let bz_f = self.axis_bounds_from_g_x2(2, nz + 1, gz);
             let bz_c = self.axis_bounds_from_g_x2(2, nz, gz - half);
             [
@@ -99,19 +119,8 @@ impl Grid {
                 Self::trilerp_3d_x2(&u[2], nx, ny, bx_c, by_c, bz_f),
             ]
         } else {
-            let zero_b = AxisBoundsX2 {
-                a0: 0,
-                a1: 0,
-                b0: 0,
-                b1: 0,
-                t: F64x2::splat(0.0),
-            };
-            let _ = zero_b;
-            [
-                Self::bilerp_2d_x2(&u[0], nx + 1, bx_f, by_c),
-                Self::bilerp_2d_x2(&u[1], nx, bx_c, by_f),
-                Self::bilerp_2d_x2(&u[2], nx, bx_c, by_c),
-            ]
+            let [vx, vy] = self.velocity_xy_x2(u, [p[0], p[1]]);
+            [vx, vy, self.sample_cell_x2(&u[2], p)]
         }
     }
 
@@ -226,7 +235,8 @@ impl Grid {
     }
 
     /// Two-lane SIMD trilinear interpolation matching [`Self::sample`] bit for bit.
-    #[inline]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn sample_x2(&self, field: &[f64], len: [usize; 3], offset: [f64; 3], p: [F64x2; 3]) -> F64x2 {
         let hv = F64x2::splat(self.h);
         let bx = self.axis_bounds_from_g_x2(0, len[0], p[0] / hv - F64x2::splat(offset[0]));

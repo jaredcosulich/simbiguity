@@ -1,0 +1,143 @@
+{
+  "timestamp": "2026-12-27T17:23:41Z",
+  "title": "A real Blender export runs through the glTF importer as a pinned fixture",
+  "feature": "A real Blender export runs through the glTF importer as a pinned fixture",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe glTF importer (`cargo xtask import-mesh`) has only ever read files that this repo generated itself (obs-ca90392c55b1). The three sample models in `assets/models/` (cube, chair and skinned) are written by `xtask/src/glb_write.rs` because \"this machine has no Blender\". Every importer test builds its glTF in memory the same way. So nothing shows that a real Blender export survives the importer. That leaves Blender's quirks untested: its Y-up conversion node, its `KHR_materials_*` extensions, multiple primitives per mesh, interleaved or sparse accessors, and its `asset.generator` string. The demo shows synthetic models only. This plan adds a small, licence-clean, real Blender-exported `.glb` as a committed fixture, plus a file-reading importer test that pins what it produces, and it shows that model in the importer demo.\n\n## Investigation\n\n- **The importer:** `xtask/src/import_mesh.rs` converts a glTF scene graph to `.sbmesh` and skips unsupported features with warnings. The parser is `xtask/src/gltf.rs`.\n- **The samples:** `assets/models/cube.glb` (about 1.7 KB), `assets/models/chair.glb` (about 26 KB) and `assets/models/skinned.glb` (about 2.8 KB). The header of `xtask/src/glb_write.rs` explains that they are generated in code.\n- **The tests:** `xtask/src/import_mesh_tests.rs` and `xtask/src/main_tests.rs` (around lines 94–140) use in-memory `glb_write` documents only.\n- **Real models arrive through another path that keeps no glTF:** `xtask/src/import_cc0_models.rs` fetches Poly Haven CC0 glTF into `site/models/*.sbmesh`. It records provenance in `.import.txt` files and in a manifest with licence and SHA-256, but the source glTF is not kept. So that path never pins importer behaviour on a real export either.\n- **Constraints:** the package size limit in `repo-rules/src/publish_files.rs`, and asset ownership rules in `repo-rules/src/test_ownership_tests.rs`.\n\n## Key Decisions\n\n- **Source a real Blender export; do not fake one.** The build machine has no Blender, so it fetches a small CC0 model whose `asset.generator` names the Khronos glTF Blender I/O exporter. Candidates are the Khronos glTF-Sample-Assets entries marked CC0 or CC-BY 4.0 that were exported from Blender, or a Poly Haven model's glTF. Keep it under about 100 KB, and record the URL, licence, generator string and SHA-256 next to it. If no fetch is possible from the build machine, stop and report it. Do not substitute a generated file, which would repeat the gap this plan closes.\n- **Pin observed values, not guessed ones.** Run the importer on the fixture once, read off the vertex count, triangle count, material slots and warnings, and pin those numbers. The table below gives the shape of the checks, not values to hard-code before they are observed.\n- **The importer changes only if the fixture exposes a bug.** If a real export trips the importer (for example a missing Y-up handling or an unhandled extension), fix it in this plan, because that is the point of the fixture. Report each such fix in the plan's Review.\n\n## Implementation\n\n### 1. The fixture\n\n**New file**: `assets/models/blender/<name>.glb`\n\n**New file**: `assets/models/blender/<name>.import.txt`\n\nThe `.import.txt` holds the source URL, licence, `asset.generator`, Blender version and SHA-256, in the same shape as the CC0 pipeline's provenance files.\n\n### 2. File-reading importer test\n\n**File**: `xtask/src/import_mesh_tests.rs`\n\n- `blender_export_imports_with_pinned_counts`: reads the fixture from disk, imports it, and asserts the vertex, triangle and material counts, the up axis (the bounding box's tallest extent is on +Y), and that the warning list matches the exact expected list.\n- A second test asserts that the provenance file's SHA-256 matches the bytes.\n\n### 3. Show it\n\n**Files**: the importer demo under `site/` that lists imported models\n\nAdd the Blender model beside the synthetic ones, labelled as a real Blender export.\n\n## Reused existing code\n\n- `xtask/src/import_mesh.rs` and `xtask/src/gltf.rs`\n- The provenance format of `xtask/src/import_cc0_models.rs` (`.import.txt`)\n- The existing tests in `xtask/src/import_mesh_tests.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `blender_export_imports_with_pinned_counts` | ≥ 1 | — | required | materials imported; pin exact counts once observed |\n| `blender_fixture_provenance_matches_bytes` | 0 | — | required | SHA-256 mismatches |\n\n## Scenarios to Demonstrate\n\n- The importer demo shows the Blender model upright, with its materials.\n- The import report lists the real-export warnings, if any.",
+  "description": "Committed an unmodified real Blender glTF export (Khronos AttenuationTest, Khronos glTF Blender I/O v1.5.17, CC-BY-4.0) at assets/models/blender/attenuation_test.glb with its provenance sidecar attenuation_test.import.txt, added file-reading importer and SHA-256 provenance tests in xtask/src/import_mesh_blender_tests.rs (calling tests::blender_fixture_dir in xtask/src/import_mesh_tests.rs so import_mesh_tests.rs stays at 500 lines), and surfaced blender_attenuation in the Models from Blender demo with a captured scenario and hash round-trip test. Scope verdict: delivered all 5 cycle deliverables (plan-1-29c8-the-fixture, plan-2-29c8-file-reading-importer-test, plan-3-29c8-show-it, plan-value-29c8-blender-export-imports-with, plan-value-29c8-blender-fixture-provenance — all decided by agent under the waived check-in); none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 0 missing — 96s, 30222 tokens\n  - `plan-1-29c8-the-fixture`: delivered (assets/models/blender/attenuation_test.import.txt:1)\n  - `plan-2-29c8-file-reading-importer-test`: delivered (xtask/src/import_mesh_blender_tests.rs:20)\n  - `plan-3-29c8-show-it`: delivered (site/demos/imported-model/index.html:87)\n  - `plan-value-29c8-blender-export-imports-with`: delivered (xtask/src/import_mesh_blender_tests.rs:35)\n  - `plan-value-29c8-blender-fixture-provenance`: delivered (xtask/src/import_mesh_blender_tests.rs:88)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-real-blender-export-runs-through-the-gltf-importer-as-a-pinned-fixture.md\t.codeyam/plans/completed/a-real-blender-export-runs-through-the-gltf-importer-as-a-pinned-fixture.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_mesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_mesh_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/models-from-blender-real-blender-export.json",
+      "status": "added"
+    },
+    {
+      "path": "assets/models/blender/attenuation_test.glb",
+      "status": "added"
+    },
+    {
+      "path": "assets/models/blender/attenuation_test.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/blender_attenuation.import.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/models/blender_attenuation.sbmesh",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/import_mesh_blender_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 3,
+    "testCache": 17,
+    "dependencyGraph": 7
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Models from Blender - Real Blender Export",
+      "screenshotPath": "models-from-blender-real-blender-export--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 149,
+    "passed": 57,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10199,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 40,
+        "passed": 39
+      },
+      {
+        "name": "node-browser",
+        "total": 18,
+        "passed": 18
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -4,15 +4,25 @@
 //
 // Usage:
 //   node scripts/node-test-select.js <changed-file...>
+//   node scripts/node-test-select.js --within <allowed-test...> -- <changed-file...>
 //   node scripts/node-test-select.js --pattern <test-name...>
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  crateBridgeNameForPath,
+  parseWithinCliArgs,
+  selectWithinPartitionTests,
+} from "./node-test-partition.js";
+
+export { crateBridgeNameForPath };
+
 const SHADER_TEST_FILES = [
   "site/js/shader-limits.test.js",
   "site/js/water-shader.test.js",
+  "site/integration/caustics-parity.test.js",
   "site/integration/clouds-parity.test.js",
   "site/integration/gpu-sim-parity.test.js",
   "site/integration/p0-shader-parity.test.js",
@@ -164,13 +174,12 @@ function extractImporterFiles(shard, relFile) {
   return importers;
 }
 
-// Resolves changed repo-relative paths to the minimal set of affected site test files.
-export function selectNodeTestFiles(changedPaths, repoRoot) {
+function collectGraphSelectedTests(normalizedChanged, repoRoot) {
   const shardsDir = path.join(repoRoot, ".codeyam", "dependency-graph", "shards");
   const shardCache = new Map();
   const visited = new Set();
   const queue = [];
-  const selected = new Set();
+  const graphSelected = new Set();
 
   const enqueue = (relPath) => {
     const norm = normalizeRelPath(relPath, repoRoot);
@@ -179,19 +188,17 @@ export function selectNodeTestFiles(changedPaths, repoRoot) {
     queue.push(norm);
   };
 
-  for (const raw of changedPaths) {
-    const norm = normalizeRelPath(raw, repoRoot);
-    if (!norm) continue;
+  for (const norm of normalizedChanged) {
     enqueue(norm);
     for (const directTest of directTestsForChangedPath(norm, repoRoot)) {
-      selected.add(directTest);
+      graphSelected.add(directTest);
     }
   }
 
   while (queue.length > 0) {
     const current = queue.shift();
     if (isRunnableSiteTest(current, repoRoot)) {
-      selected.add(current);
+      graphSelected.add(current);
     }
     const shard = loadShard(shardsDir, current, shardCache);
     for (const importerFile of extractImporterFiles(shard, current)) {
@@ -199,16 +206,52 @@ export function selectNodeTestFiles(changedPaths, repoRoot) {
     }
   }
 
-  if (selected.size === 0) {
-    return collectAllSiteTestFiles(repoRoot);
-  }
-  return [...selected].sort();
+  return graphSelected;
 }
 
-/** CLI entry point for `--pattern` and changed-file test selection modes. */
+// Resolves changed repo-relative paths to the minimal set of affected site test files.
+export function selectNodeTestFiles(changedPaths, repoRoot, options = {}) {
+  const hasWithin = Boolean(options && Array.isArray(options.within));
+  const withinList = hasWithin
+    ? [...new Set(options.within.map((f) => normalizeRelPath(f, repoRoot)).filter(Boolean))].sort()
+    : null;
+  if (hasWithin && withinList.length === 0) {
+    return [];
+  }
+
+  const normalizedChanged = changedPaths
+    .map((raw) => normalizeRelPath(raw, repoRoot))
+    .filter(Boolean);
+  const graphSelected = collectGraphSelectedTests(normalizedChanged, repoRoot);
+
+  if (hasWithin) {
+    return selectWithinPartitionTests({
+      graphSelected,
+      normalizedChanged,
+      withinList,
+      withinSet: new Set(withinList),
+      repoRoot,
+      normalizePath: normalizeRelPath,
+      escapeRegexFn: escapeRegex,
+    });
+  }
+
+  if (graphSelected.size === 0) {
+    return collectAllSiteTestFiles(repoRoot);
+  }
+  return [...graphSelected].sort();
+}
+
+/** CLI entry point for `--pattern`, `--within`, and changed-file test selection modes. */
 export function runNodeTestSelectCli(argv, repoRoot) {
   if (argv[0] === "--pattern") {
     return buildTestNamePattern(argv.slice(1));
+  }
+  const withinParsed = parseWithinCliArgs(argv);
+  if (withinParsed) {
+    return selectNodeTestFiles(withinParsed.changed, repoRoot, {
+      within: withinParsed.within,
+    }).join(" ");
   }
   return selectNodeTestFiles(argv, repoRoot).join(" ");
 }

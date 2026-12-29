@@ -61,6 +61,7 @@ pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32,
                 y: z,
                 rot,
                 v1: sandbox_core::default_part_value(k),
+                cell: None,
             });
         }
         update_view(slot);

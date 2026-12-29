@@ -146,6 +146,7 @@ collide.rs: pub fn find_pairs_brute(particles: &[Particle]) -> Vec<(usize, usize
 collide.rs: pub fn build_spatial_grid(particles: &[Particle], cell_size: f64) -> Vec<((i32, i32, i32), usize)>
 collide.rs: pub fn find_cell_overlaps(entries: &[((i32, i32, i32), usize)], particles: &[Particle]) -> Vec<(usize, usize)>
 collide.rs: pub fn find_pairs_broadphase(particles: &[Particle]) -> Vec<(usize, usize)>
+collide.rs: pub use crate::impact::{record_impact, Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS}
 collide.rs: pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impulse: &mut f64)
 collide.rs: pub fn apply_normal_impulse(p: &mut Particle, g: &Ground) -> f64
 collide.rs: pub fn apply_friction_impulse(p: &mut Particle, g: &Ground, dt: f64, gravity_len: f64, j_normal: f64) -> f64
@@ -407,7 +408,8 @@ hands/pick.rs: Pick :: Body
 hands/pick.rs: Pick :: Static
 hands/pick.rs: impl Pick :: pub fn distance(&self) -> f64
 hands/pick.rs: pub fn pick(bodies: &[RigidBody], statics: &[StaticBody], origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
-hands.rs: pub use pick::{pick, Pick}
+hands/pick.rs: pub fn pick_with_tolerance(bodies: &[RigidBody], statics: &[StaticBody], origin: Vec3, dir: Vec3, max_distance: f64, tolerance: f64) -> Option<Pick>
+hands.rs: pub use pick::{pick, pick_with_tolerance, Pick}
 hands.rs: pub const ONE_HAND_FORCE: f64 = 100.0
 hands.rs: pub const TWO_HAND_LIFT: f64 = 250.0
 hands.rs: pub const WRIST_TORQUE: f64 = 10.0
@@ -447,6 +449,17 @@ hands.rs: impl Hand :: pub fn pointer_for(&self, target: Vec3) -> Vec3
 hands.rs: impl Hand :: pub fn set_precision(&mut self, on: bool, wanted: Vec3)
 hands.rs: impl Hand :: pub fn grab(&mut self, bodies: &mut [RigidBody], body: usize, at: Vec3, jointed: bool) -> Result<(), PhysicsError>
 hands.rs: impl Hand :: pub fn release(&mut self) -> Option<Grip>
+impact.rs: pub const MAX_IMPACTS: usize = 32
+impact.rs: pub const IMPACT_THRESHOLD: f64 = 1e-4
+impact.rs: pub enum ImpactKind
+impact.rs: ImpactKind :: BallBall = 0
+impact.rs: ImpactKind :: BallFloor = 1
+impact.rs: pub struct Impact
+impact.rs: struct Impact :: pub impulse: f64
+impact.rs: struct Impact :: pub speed: f64
+impact.rs: struct Impact :: pub position: Vec3
+impact.rs: struct Impact :: pub kind: ImpactKind
+impact.rs: pub fn record_impact(impacts: &mut Vec<Impact>, impact: Impact)
 impulse.rs: pub const SLIP_SPEED_THRESHOLD: f64 = 1e-3
 integrate.rs: pub enum Integrator
 integrate.rs: Integrator :: ExplicitEuler
@@ -520,6 +533,7 @@ lib.rs: pub mod gjk
 lib.rs: pub mod granular
 lib.rs: pub mod ground_field
 lib.rs: pub mod hands
+lib.rs: pub mod impact
 lib.rs: pub mod integrate
 lib.rs: pub mod joints
 lib.rs: pub mod locks
@@ -535,6 +549,7 @@ lib.rs: pub mod world
 lib.rs: pub mod xpbd
 lib.rs: pub use character::{CharacterController, CharacterInput, CharacterSettings}
 lib.rs: pub use cloth::{Cloth, ClothMaterial, Collider}
+lib.rs: pub use collide::{Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS}
 lib.rs: pub use constraints::{Ground, Rod}
 lib.rs: pub use energy::Energy
 lib.rs: pub use error::PhysicsError
@@ -690,15 +705,18 @@ mesh_collider.rs: pub fn sweep_capsule(colliders: &[MeshCollider], capsule: &Cap
 mesh_collider.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
 mesh_collider.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
 mesh_collider.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
-rigid.rs: pub enum Shape
-rigid.rs: Shape :: Sphere
-rigid.rs: Shape :: Box
-rigid.rs: Shape :: Capsule
-rigid.rs: Shape :: Hull
-rigid.rs: impl Shape :: pub fn local_core(&self) -> (Vec<Vec3>, f64)
-rigid.rs: impl Shape :: pub fn volume(&self) -> f64
-rigid.rs: impl Shape :: pub fn half_extents(&self) -> Vec3
-rigid.rs: impl Shape :: pub fn thinnest(&self) -> f64
+rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast(&self, ray: &Ray, max_distance: f64) -> Option<f64>
+rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast_inflated(&self, ray: &Ray, max_distance: f64, tolerance: f64) -> Option<(f64, Vec3)>
+rigid/shape.rs: pub enum Shape
+rigid/shape.rs: Shape :: Sphere
+rigid/shape.rs: Shape :: Box
+rigid/shape.rs: Shape :: Capsule
+rigid/shape.rs: Shape :: Hull
+rigid/shape.rs: impl Shape :: pub fn local_core(&self) -> (Vec<Vec3>, f64)
+rigid/shape.rs: impl Shape :: pub fn volume(&self) -> f64
+rigid/shape.rs: impl Shape :: pub fn half_extents(&self) -> Vec3
+rigid/shape.rs: impl Shape :: pub fn thinnest(&self) -> f64
+rigid.rs: pub use shape::Shape
 rigid.rs: pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3
 rigid.rs: pub const GYRO_NEWTON_STEPS: usize = 8
 rigid.rs: pub const TIME_TO_SLEEP: f64 = 0.5
@@ -737,7 +755,6 @@ rigid.rs: impl RigidBody :: pub fn bounds(&self) -> Aabb
 rigid.rs: impl RigidBody :: pub fn velocity_at(&self, p: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn wake(&mut self)
 rigid.rs: impl RigidBody :: pub fn apply_impulse(&mut self, j: Vec3, p: Vec3)
-rigid.rs: impl RigidBody :: pub fn ray_cast(&self, ray: &Ray, max_distance: f64) -> Option<f64>
 rigid.rs: impl RigidBody :: pub fn kinetic_energy(&self) -> f64
 rigid.rs: impl RigidBody :: pub fn new_sphere(mass: f64, r: f64, position: Vec3) -> Result<Self, PhysicsError>
 rigid.rs: impl RigidBody :: pub fn new_box(mass: f64, half_extents: Vec3, position: Vec3) -> Result<Self, PhysicsError>
@@ -931,45 +948,41 @@ world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>
 world.rs: struct World :: pub ropes: alloc::vec::Vec<crate::rope::Rope>
 world.rs: struct World :: pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>
-world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
-world.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
-world.rs: impl World :: pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize
-world.rs: impl World :: pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize
+world.rs: struct World :: pub impacts: alloc::vec::Vec<crate::collide::Impact>
 world.rs: impl World :: pub fn time(&self) -> f64
-world.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn apply_drags(&mut self)
-world.rs: impl World :: pub fn apply_drives(&mut self, time: f64)
+world.rs: impl World :: pub fn impacts(&self) -> &[crate::collide::Impact]
 world.rs: impl World :: pub fn new() -> Self
-world.rs: impl World :: pub fn add_particle(&mut self, mass: f64, position: Vec3, pinned: bool) -> Result<usize, PhysicsError>
-world.rs: impl World :: pub fn add_ball(&mut self, mass: f64, position: Vec3, radius: f64, restitution: f64) -> Result<usize, PhysicsError>
-world.rs: impl World :: pub fn add_spring(&mut self, p1: usize, p2: usize, rest_length: f64, k: f64, damping: f64) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn add_rod(&mut self, p1: usize, p2: usize, length: f64) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn add_attractor(&mut self, position: Vec3, gm: f64, softening: f64)
-world.rs: impl World :: pub fn compute_energy(&self) -> Energy
-world.rs: impl World :: pub fn setup_orbit(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_binary(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_figure_eight(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_tennis_racket(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_box_drop(&mut self) -> Result<(), PhysicsError>
-world.rs: impl World :: pub fn setup_deterministic_ball_pit(&mut self, count: u32)
-world.rs: impl World :: pub fn apply_gravity(&mut self)
-world.rs: impl World :: pub fn apply_external_pushes(&mut self, active_pushes: &[(usize, Vec3)])
-world.rs: impl World :: pub fn apply_spring_forces(&mut self)
-world.rs: impl World :: pub fn apply_attractors(&mut self)
-world.rs: impl World :: pub fn apply_mutual_gravity(&mut self)
-world.rs: impl World :: pub fn apply_forces(&mut self, active_pushes: &[(usize, Vec3)], time: f64)
-world.rs: impl World :: pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)>
-world.rs: impl World :: pub fn integrate_particles(&mut self, dt: f64, old_diffs: &[Vec3], active_pushes: &[(usize, Vec3)])
 world.rs: impl World :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError>
 world.rs: impl World :: pub fn apply(&mut self, input: PhysicsInput)
 world.rs: impl World :: pub fn snapshot(&self) -> Self
 world.rs: impl World :: pub fn restore(&mut self, snapshot: &Self)
+world_builders.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
+world_builders.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
+world_builders.rs: impl World :: pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize
+world_builders.rs: impl World :: pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize
+world_builders.rs: impl World :: pub fn add_particle(&mut self, mass: f64, position: Vec3, pinned: bool) -> Result<usize, PhysicsError>
+world_builders.rs: impl World :: pub fn add_ball(&mut self, mass: f64, position: Vec3, radius: f64, restitution: f64) -> Result<usize, PhysicsError>
+world_builders.rs: impl World :: pub fn add_spring(&mut self, p1: usize, p2: usize, rest_length: f64, k: f64, damping: f64) -> Result<(), PhysicsError>
+world_builders.rs: impl World :: pub fn add_rod(&mut self, p1: usize, p2: usize, length: f64) -> Result<(), PhysicsError>
+world_builders.rs: impl World :: pub fn add_attractor(&mut self, position: Vec3, gm: f64, softening: f64)
+world_energy.rs: impl World :: pub fn compute_energy(&self) -> Energy
+world_forces.rs: impl World :: pub fn add_drive(&mut self, particle: usize, drive: crate::forces::Drive) -> Result<(), PhysicsError>
+world_forces.rs: impl World :: pub fn add_drag(&mut self, particle: usize, c: f64) -> Result<(), PhysicsError>
+world_forces.rs: impl World :: pub fn apply_drags(&mut self)
+world_forces.rs: impl World :: pub fn apply_drives(&mut self, time: f64)
+world_forces.rs: impl World :: pub fn apply_gravity(&mut self)
+world_forces.rs: impl World :: pub fn apply_external_pushes(&mut self, active_pushes: &[(usize, Vec3)])
+world_forces.rs: impl World :: pub fn apply_spring_forces(&mut self)
+world_forces.rs: impl World :: pub fn apply_attractors(&mut self)
+world_forces.rs: impl World :: pub fn apply_mutual_gravity(&mut self)
+world_forces.rs: impl World :: pub fn apply_forces(&mut self, active_pushes: &[(usize, Vec3)], time: f64)
 world_hands.rs: impl World :: pub fn add_hand(&mut self, settings: HandSettings, at: Vec3) -> Result<usize, PhysicsError>
 world_hands.rs: impl World :: pub fn pick(&self, origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
+world_hands.rs: impl World :: pub fn pick_with_tolerance(&self, origin: Vec3, dir: Vec3, max_distance: f64, tolerance: f64) -> Option<Pick>
 world_hands.rs: impl World :: pub fn grab(&mut self, hand: usize, body: usize, at: Vec3) -> Result<(), PhysicsError>
 world_hands.rs: impl World :: pub fn is_jointed(&self, body: usize) -> bool
+world_integrate.rs: impl World :: pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)>
+world_integrate.rs: impl World :: pub fn integrate_particles(&mut self, dt: f64, old_diffs: &[Vec3], active_pushes: &[(usize, Vec3)])
 world_joints.rs: impl World :: pub fn add_rope(&mut self, mut rope: Rope) -> Result<RopeId, PhysicsError>
 world_joints.rs: impl World :: pub fn rope(&self, id: RopeId) -> Option<&Rope>
 world_joints.rs: impl World :: pub fn ropes(&self) -> &[Rope]
@@ -983,6 +996,13 @@ world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Resu
 world_joints.rs: impl World :: pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError>
 world_joints.rs: impl World :: pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError>
 world_joints.rs: impl World :: pub fn joint_coordinate(&self, joint: usize) -> f64
+world_scenes.rs: impl World :: pub fn setup_orbit(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_binary(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_figure_eight(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_tennis_racket(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_rolling_ramp(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_box_drop(&mut self) -> Result<(), PhysicsError>
+world_scenes.rs: impl World :: pub fn setup_deterministic_ball_pit(&mut self, count: u32)
 xpbd.rs: pub enum ConstraintKind
 xpbd.rs: ConstraintKind :: Stretch
 xpbd.rs: ConstraintKind :: Shear

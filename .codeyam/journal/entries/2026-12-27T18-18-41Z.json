@@ -1,0 +1,235 @@
+{
+  "timestamp": "2026-12-27T18:18:41Z",
+  "title": "Circuit puzzle level 9 built around a flat battery",
+  "feature": "A circuit puzzle level built around a flat battery",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA learner who wants to show a torch going dark has nothing to play with. No circuit-puzzle level is built around a flat battery, so the only way to see the \"battery drained\" reason is to read the status column of the RC-charging demo (obs-e78b828d3483). The circuits engine already models cells that run down: `Component::cell(chemistry, capacity_ah, soc)`, `Circuit::add_cell` and `CircuitIssue::BatteryDrained` all exist. The puzzle layer just cannot express one. Its level format places only ideal batteries, and its `IssueKind` has no drained variant, so no goal can name one. This plan teaches the level format a cell with a state of charge and adds the matching issue kind. It then authors level 9, \"The torch is dead\": the fixed battery is flat, and the learner finds this and swaps in a fresh cell from the palette.\n\n## Investigation\n\n- **The level format** (`crates/simbiguity-circuits-puzzle/src/level_format.rs`): `fixed <kind> x y rot R <value-key> V` lines, `palette`, `goal` and `solution` lines. `load_level` maps `\"1\"`…`\"8\"` to the compiled-in `levels/level_N.txt` files.\n- **Building parts** (`crates/simbiguity-circuits-puzzle/src/lib.rs`, around line 428): `PartKind::Battery => c.add_battery(n1, n2, v1)`. There is no path to `add_cell`.\n- **Issue kinds** (`crates/simbiguity-circuits-puzzle/src/lib.rs`, `IssueKind`, around line 38): SolverFailure, InvalidValue, ShortCircuit, VoltageSourceLoop, FloatingNode, OpenCircuit, BulbBlown, Inrush and InvalidTimeStep. There is no BatteryDrained, and `IssueKind::matches` maps each kind to a `CircuitIssue`.\n- **The engine side is done:**\n  - `Component::cell` is in `crates/simbiguity-circuits/src/component.rs:222`.\n  - `Circuit::add_cell` is in `crates/simbiguity-circuits/src/netlist.rs:262`.\n  - `CircuitIssue::BatteryDrained { battery }` is in `crates/simbiguity-circuits/src/diagnostics.rs:67`.\n  - The capability file `crates/simbiguity-circuits/capabilities/batteries-that-run-down.toml` says a flat cell \"becomes an open gap and reports that it is drained (drained_battery_sources_no_current)\".\n- **Why it is missing:** the journal entry for the batteries feature (`.codeyam/journal/entries/2026-12-06T18-13-31Z.json`) records that the drained-battery puzzle scenarios \"were not built\".\n- **The level test:** `every_level_reference_solution_meets_all_its_goals` (`crates/simbiguity-circuits-puzzle/src/lib.rs:789`) runs every level's reference solution. Its doc comment says \"Each of the 8 levels\".\n\n## Key Decisions\n\n- **Extend the battery line rather than add a new part kind.** `fixed battery … emf 3 chem alkaline ah 1.2 soc 0` routes to `add_cell` when `chem` is present. It routes to `add_battery` otherwise, so the existing eight levels parse unchanged. The same keys work on `palette battery` entries, so the palette can hold a fresh cell.\n- **Add `IssueKind::BatteryDrained`, matching `CircuitIssue::BatteryDrained`.** Level 9's goals are `goal lit_bulbs 1` and `goal no_issue battery_drained`. The status line shows the engine's drained message, which is the \"watch it fail\" moment.\n- **Level 9 is a swap, not a timed drain.** Puzzle levels are solved as a DC snapshot. Draining a cell over time belongs to the RC-charging demo's `#torch` link, which the level's hint names. A flat cell (soc 0) is the clearest static case.\n\n## Implementation\n\n### 1. Cells in the level format\n\n**File**: `crates/simbiguity-circuits-puzzle/src/level_format.rs`\n\nParse the optional `chem`, `ah` and `soc` keys on battery lines, rejecting an unknown chemistry or a `soc` outside 0–1. Add `\"9\"` to `load_level`, and update its doc to `\"1\"` to `\"9\"`.\n\n### 2. Build cells, and the issue kind\n\n**File**: `crates/simbiguity-circuits-puzzle/src/lib.rs`\n\n- Route a battery that has a chemistry to `c.add_cell(...)`.\n- Add `IssueKind::BatteryDrained` with its `matches` arm and its goal-keyword parse (`battery_drained`).\n- Update the \"8 levels\" doc comment.\n\n### 3. Level 9\n\n**New file**: `crates/simbiguity-circuits-puzzle/levels/level_9.txt`\n\nTitle \"The torch is dead\". A fixed flat alkaline cell sits in a torch loop with a bulb. The palette holds one fresh cell and some wires. The goals are a lit bulb and no drained battery. The solution swaps the cell.\n\n### 4. Demo listing\n\n**Files**: `site/demos/circuit-puzzles/` (whichever module lists the levels)\n\nAdd level 9 to the picker. Link its hint to `demos/rc-charging/#torch`.\n\n### 5. Tests\n\n**Files**: `crates/simbiguity-circuits-puzzle/src/level_format.rs`, `crates/simbiguity-circuits-puzzle/src/lib.rs`\n\n- Parser tests for the cell keys, including a bad `soc` and an unknown `chem`.\n- `level_9_flat_cell_reports_drained_until_swapped`: the board as given reports BatteryDrained and an unlit bulb, and the reference solution lights it.\n- The existing all-levels test covers level 9 automatically.\n\n## Reused existing code\n\n- `Component::cell` (`crates/simbiguity-circuits/src/component.rs`), `Circuit::add_cell` (`crates/simbiguity-circuits/src/netlist.rs`) and `CircuitIssue::BatteryDrained` (`crates/simbiguity-circuits/src/diagnostics.rs`)\n- `load_level`, `parse_level` and `IssueKind` in the puzzle crate\n- `every_level_reference_solution_meets_all_its_goals`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `level_9_flat_cell_reports_drained_until_swapped` | 1 | — | required | lit bulbs after the reference solution; 0 before |\n| `every_level_reference_solution_meets_all_its_goals` | 9 | — | required | levels checked |\n\n## Scenarios to Demonstrate\n\n- Level 9 as given: the bulb is dark and the status says the battery is drained.\n- After swapping in the fresh cell, the bulb lights and the goal is met.\n- Levels 1–8 are unchanged.",
+  "description": "Extended the circuit-puzzle level format with optional battery cell specs (chem, ah, soc), added IssueKind::BatteryDrained and fixed-battery replacement, authored level 9 (The torch is dead) with a flat alkaline cell and fresh palette replacement, and updated the 3D WASM bridge and Circuit Puzzles UI with level 9 selection, fresh-cell swap controls, and a link to the RC-charging torch demo. Scope verdict: delivered all 8 cycle deliverables (1. Cells in the level format, 2. Build cells and the issue kind, 3. Level 9, 4. Demo listing, 5. Tests, new file level_9.txt, acceptance values 1 and 9 — all 8 decided by agent under waived check-in); none deferred. Disclosures: split cell_spec.rs, board.rs, and session.rs in simbiguity-circuits-puzzle (re-exported unchanged) and level-loader.js, swap-cell-action.js, and viewport.js in site/demos/circuit-puzzles/components/ to keep files under size budgets, and raised site/pkg-budget/simbiguity_circuits_view_wasm.txt for chemistry tables and level 9.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 2 partly, 0 missing — 225s, 124235 tokens\n  - `plan-1-86dd-cells-in-the-level-format`: partly (crates/simbiguity-circuits-puzzle/src/level_format.rs:157) — level_format.rs wires parse_cell_keys and adds level 9 to load_level, but cell_spec.rs implementing chem/ah/soc parsing and validation is not in this part\n  - `plan-2-86dd-build-cells-and-the-issue-kind`: partly (crates/simbiguity-circuits-puzzle/src/lib.rs:64) — lib.rs adds IssueKind::BatteryDrained, its matches arm, battery_drained goal parse, and 9-levels doc comment, but board.rs routing cells to c.add_cell is not in this part\n  - `plan-3-86dd-level-9`: delivered (crates/simbiguity-circuits-puzzle/levels/level_9.txt:1)\n  - `plan-4-86dd-demo-listing`: delivered (site/demos/circuit-puzzles/components/level-select.js:35)\n  - `plan-5-86dd-tests`: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:757)\n  - `plan-file-86dd-crates-simbiguity-circuits`: delivered (crates/simbiguity-circuits-puzzle/levels/level_9.txt:1)\n  - `plan-value-86dd-level-9-flat-cell-reports`: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:805)\n  - `plan-value-86dd-every-level-reference-solution`: delivered (crates/simbiguity-circuits-puzzle/src/lib.rs:376)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-circuit-puzzle-level-built-around-a-flat-battery.md\t.codeyam/plans/completed/a-circuit-puzzle-level-built-around-a-flat-battery.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-circuits-puzzle.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/include/simbiguity_circuits_view.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/sandbox_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/tests/bridge_coverage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/board-interaction.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/level-select.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/url-state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_circuits_view_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-puzzles-level-9-flat-battery.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-puzzles-level-9-fresh-cell-swapped.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/levels/level_9.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/board.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/cell_spec.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/session.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/level-9-ui.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/level-loader.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/swap-cell-action.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/components/viewport.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 29,
+    "dependencyGraph": 11
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Circuit Puzzles - Level 9 Flat Battery",
+      "screenshotPath": "circuit-puzzles-level-9-flat-battery--desktop.png"
+    },
+    {
+      "name": "Circuit Puzzles - Level 9 Fresh Cell Swapped",
+      "screenshotPath": "circuit-puzzles-level-9-fresh-cell-swapped--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Mid-build with live current flow",
+      "screenshotPath": "mid-build-with-live-current-flow--desktop.png"
+    },
+    {
+      "name": "Short-circuit feedback",
+      "screenshotPath": "short-circuit-feedback--desktop.png"
+    },
+    {
+      "name": "Solved state with explanation and share",
+      "screenshotPath": "solved-state-with-explanation-and-share--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3655,
+    "passed": 3554,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10101,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3564,
+        "passed": 3554
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

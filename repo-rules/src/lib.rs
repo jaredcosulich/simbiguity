@@ -23,12 +23,15 @@
 //!
 //! Run every rule check with `cargo test -p repo-rules`.
 
+mod bridge_abi;
+mod bridge_abi_version;
 pub mod bridge_exports;
 pub mod bridge_headers;
 mod bridge_headers_parse;
 mod bridge_headers_render;
 pub mod build_site;
 pub mod capabilities;
+mod capabilities_assumptions;
 mod capabilities_store;
 pub mod changelog;
 mod changelog_render;
@@ -52,9 +55,11 @@ pub mod publish;
 mod publish_files;
 mod publish_manifest;
 mod publish_readme;
+pub mod readme_crates;
 pub mod readme_demos;
 mod readme_demos_manifest;
 mod readme_demos_parse;
+mod readme_regions;
 mod realtime_budget_crates;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
@@ -67,16 +72,22 @@ mod round6_coverage_proof_parse;
 pub mod scanned_assets;
 pub mod sha256;
 pub mod shell_script;
+mod shell_script_shards;
 pub mod static_checks;
 mod static_checks_budget;
 pub mod test_descriptions;
 pub mod timing_budget;
+mod timing_budget_policy;
+mod timing_budget_scan;
 pub mod timing_inventory;
 pub mod validation_store;
 mod validation_store_check;
 mod validation_store_parse;
 pub mod wasm_budget;
+mod wasm_budget_allowances;
 mod wasm_budget_files;
+mod wasm_budget_fold;
+mod wasm_budget_history;
 pub mod wasm_profile;
 pub mod xtask_heavy_gate;
 
@@ -91,6 +102,8 @@ mod check_budgets_tests;
 #[cfg(test)]
 mod determinism_tests;
 #[cfg(test)]
+mod git_hooks_tests;
+#[cfg(test)]
 mod perf_history_tests;
 #[cfg(test)]
 mod photometry_assets_tests;
@@ -102,6 +115,10 @@ mod public_api_tests;
 mod publish_tests;
 #[cfg(test)]
 mod quickstart_tests;
+#[cfg(test)]
+mod readme_crates_tests;
+#[cfg(test)]
+mod readme_demos_manifest_tests;
 #[cfg(test)]
 mod readme_demos_tests;
 #[cfg(test)]

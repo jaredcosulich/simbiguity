@@ -16,6 +16,12 @@ export const ACTION = Object.freeze({
   sash: 6,
   "sash-break": 7,
   tackle: 8,
+  crank: 9,
+  wind: 10,
+  "release-pawl": 11,
+  "right-key": 12,
+  "wrong-key": 13,
+  "start-clock": 14,
 });
 
 /** Turns the raw exports into a `Mechanisms` class. */

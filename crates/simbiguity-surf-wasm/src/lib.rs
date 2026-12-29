@@ -384,5 +384,8 @@ mod internal_tests {
         textures::bake_beach_textures(&mut scene, tex, &sim);
         textures::bake_water_textures(&mut scene, tex, &sim, sun_dir);
         assert!(scene.textures.iter().all(|t| !t.pixels.is_empty()));
+
+        assert_eq!(surf_new(999), 0);
+        assert!(surf_last_error_len() > 0 && !surf_last_error_ptr().is_null());
     }
 }

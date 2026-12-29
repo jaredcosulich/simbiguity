@@ -102,7 +102,7 @@ lib.rs: pub mod granular
 lib.rs: pub mod hands
 lib.rs: pub mod mechanisms
 lib.rs: pub mod presets
-lib.rs: pub use presets::{physics_new_ball_pit, physics_new_binary, physics_new_box_drop, physics_new_chain, physics_new_cloth, physics_new_cradle, physics_new_double_pendulum, physics_new_driven_oscillator, physics_new_figure_eight, physics_new_orbit, physics_new_pendulum, physics_new_projectile, physics_new_rolling_ramp, physics_new_sliding_block, physics_new_spring_mass, physics_new_tennis_racket, physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega}
+lib.rs: pub use presets::{physics_new_ball_pit, physics_new_binary, physics_new_box_drop, physics_new_chain, physics_new_cloth, physics_new_cradle, physics_new_double_pendulum, physics_new_driven_oscillator, physics_new_figure_eight, physics_new_orbit, physics_new_pendulum, physics_new_projectile, physics_new_rolling_ramp, physics_new_sliding_block, physics_new_spring_mass, physics_new_tennis_racket, physics_set_cradle_speed, physics_set_driven_oscillator_c, physics_set_driven_oscillator_omega, physics_set_pendulum_angle}
 lib.rs: pub use session::Session
 lib.rs: pub mod smooth
 lib.rs: pub mod softbody
@@ -119,6 +119,8 @@ lib.rs: pub extern "C" fn physics_time(h: u32) -> f64
 lib.rs: pub extern "C" fn physics_step_time_ms(h: u32) -> f64
 lib.rs: pub extern "C" fn physics_particle_count(h: u32) -> i32
 lib.rs: pub extern "C" fn physics_positions_ptr(h: u32) -> *const f64
+lib.rs: pub extern "C" fn physics_impacts_len(h: u32) -> i32
+lib.rs: pub extern "C" fn physics_impacts_ptr(h: u32) -> *const f64
 lib.rs: pub extern "C" fn physics_momentum(h: u32) -> f64
 lib.rs: pub extern "C" fn physics_set_time_scale(_h: u32, _scale: f64) -> i32
 lib.rs: pub extern "C" fn physics_set_restitution(h: u32, r: f64) -> i32
@@ -141,6 +143,8 @@ mechanisms.rs: mod abi :: pub extern "C" fn physics_mech_mesh_indices_ptr(h: u32
 mechanisms.rs: mod abi :: pub extern "C" fn physics_mech_mesh_indices_len(h: u32, i: u32) -> i32
 mechanisms.rs: mod abi :: pub extern "C" fn physics_mech_free(h: u32) -> i32
 presets.rs: pub extern "C" fn physics_new_pendulum() -> u32
+presets.rs: pub extern "C" fn physics_set_pendulum_angle(h: u32, angle_deg: f64) -> i32
+presets.rs: pub extern "C" fn physics_set_cradle_speed(h: u32, speed: f64) -> i32
 presets.rs: pub extern "C" fn physics_new_spring_mass() -> u32
 presets.rs: pub extern "C" fn physics_new_projectile() -> u32
 presets.rs: pub extern "C" fn physics_new_chain() -> u32

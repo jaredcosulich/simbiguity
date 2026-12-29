@@ -35,7 +35,7 @@ use crate::rigid::RigidBody;
 pub(crate) mod grip;
 mod pick;
 
-pub use pick::{pick, Pick};
+pub use pick::{pick, pick_with_tolerance, Pick};
 
 /// A comfortable one-handed hold, newtons (about 10 kg). UK HSE manual
 /// handling guidance (L23, Appendix 3) puts the two-handed guideline

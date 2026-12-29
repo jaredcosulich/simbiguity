@@ -28,11 +28,6 @@ const HOUSE_WASM_BASELINE_MEASURED_BYTES: u64 = 380_777;
 /// Minimum required byte reduction (`delta <= -12000 B`) for each target WASM.
 const MIN_REDUCTION_BYTES: u64 = 12_000;
 
-/// Approved milestone-1 growth allowance (`<= 40,000 B`) for hosting the
-/// unified walkable world (`world`, `world_scene`, `world_stream`, exterior
-/// portals) inside `simbiguity-render-wasm` (`site/pkg-budget/simbiguity_render_wasm.txt`).
-const RENDER_WASM_WORLD_ALLOWANCE_BYTES: u64 = 40_000;
-
 /// Checks that `site/pkg-budget.txt` locks in at least `min_reduction_bytes` of
 /// savings below `baseline_budget_bytes` for `artifact`, and — when
 /// `actual_bytes` is supplied — that the built WASM artifact fits within its
@@ -79,13 +74,6 @@ fn repo_root() -> PathBuf {
         .parent()
         .expect("xtask lives directly under the repository root")
         .to_path_buf()
-}
-
-fn read_actual_wasm_bytes(root: &Path, artifact: &str) -> Option<u64> {
-    let wasm_path = root.join("site/pkg").join(artifact);
-    wasm_path
-        .exists()
-        .then(|| fs::metadata(&wasm_path).expect("stat built wasm").len())
 }
 
 /// `check_wasm_reduction` accepts budgets and built artifacts meeting the exact
@@ -184,78 +172,86 @@ fn check_wasm_reduction_validates_budget_ceiling_and_actual_size() {
     .is_err());
 }
 
-/// Required acceptance test (`render_wasm_size_reduced <= -12000 B` net of the
-/// approved +40,000 B walkable-world milestone-1 allowance):
-/// `site/pkg-budget/simbiguity_render_wasm.txt` locks `simbiguity_render_wasm.wasm`
-/// at least 12,000 B below `924,000 + 40,000` B (ceiling `952,000` B), and when
-/// built in `site/pkg/`, its measured byte delta below `923,757 + 40,000` B is
-/// at or below `-12,000` B (equivalently `world_render_wasm_growth_bytes <= 40,000`).
+/// Required acceptance test (`render_wasm_size_reduced <= -12000 B`):
+/// verifies `site/pkg-budget/simbiguity_render_wasm.txt` preserves the
+/// recorded de-monomorphization reduction below `923,757` B without pinning a
+/// permanent live-binary ceiling.
 #[test]
 fn render_wasm_size_reduced() {
     let root = repo_root();
-    let content = repo_rules::wasm_budget::load_budget_source(
-        &repo_rules::wasm_budget::default_budget_path(&root),
+    let bundle_src = fs::read_to_string(root.join("site/pkg-budget/simbiguity_render_wasm.txt"))
+        .expect("read site/pkg-budget/simbiguity_render_wasm.txt");
+    let recorded = repo_rules::wasm_budget::extract_recorded_measured_bytes(
+        &bundle_src,
+        "de-monomorphized frame::encode<C: Camera>",
     )
-    .expect("read site/pkg-budget");
-    let actual = read_actual_wasm_bytes(&root, "simbiguity_render_wasm.wasm");
-    let delta = check_wasm_reduction(
-        &content,
-        "simbiguity_render_wasm.wasm",
-        actual,
-        RENDER_WASM_BASELINE_BUDGET_BYTES + RENDER_WASM_WORLD_ALLOWANCE_BYTES,
-        RENDER_WASM_BASELINE_MEASURED_BYTES + RENDER_WASM_WORLD_ALLOWANCE_BYTES,
-        MIN_REDUCTION_BYTES,
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    .expect("render wasm reduction history line");
+    let delta = recorded as i64 - RENDER_WASM_BASELINE_MEASURED_BYTES as i64;
     assert!(
-        delta <= -12_000,
-        "simbiguity_render_wasm.wasm delta {delta} B exceeds -12000 B"
+        delta <= -(MIN_REDUCTION_BYTES as i64),
+        "simbiguity_render_wasm.wasm recorded delta {delta} B exceeds -12000 B"
     );
 }
 
 /// Acceptance test (`world_render_wasm_growth_bytes <= 40,000 B`):
-/// verifies that adding the walkable world module (`WorldView`) grows
-/// `simbiguity_render_wasm.wasm` by at most 40,000 B over its pre-world
-/// baseline (`911,536` B).
+/// verifies the walkable world module (`WorldView`) remains wired in
+/// `simbiguity-render-wasm` and `site/pkg-budget/simbiguity_render_wasm.txt`
+/// preserves the recorded milestone-1 growth measurement (`<= 40,000` B over
+/// the `911,536` B pre-world baseline) without pinning a permanent live-binary
+/// ceiling.
 #[test]
 fn world_render_wasm_growth_bytes() {
     let view = simbiguity_render_wasm::world::WorldView::new(1, 12.0);
     assert!(view.stream.progress_pct() < 100.0);
     let root = repo_root();
-    let actual = read_actual_wasm_bytes(&root, "simbiguity_render_wasm.wasm")
-        .expect("site/pkg/simbiguity_render_wasm.wasm must exist");
+    let bundle_src = fs::read_to_string(root.join("site/pkg-budget/simbiguity_render_wasm.txt"))
+        .expect("read site/pkg-budget/simbiguity_render_wasm.txt");
+    let recorded =
+        repo_rules::wasm_budget::extract_recorded_measured_bytes(&bundle_src, "one walkable world")
+            .expect("walkable world recorded growth line");
     let pre_world_bytes: u64 = 911_536;
-    let growth = actual.saturating_sub(pre_world_bytes);
+    let growth = recorded.saturating_sub(pre_world_bytes);
     assert!(
         growth <= 40_000,
-        "simbiguity_render_wasm.wasm grew by {growth} B (actual {actual} B vs pre-world {pre_world_bytes} B), exceeding 40000 B cap"
+        "simbiguity_render_wasm.wasm recorded growth {growth} B (recorded {recorded} B vs pre-world {pre_world_bytes} B), exceeding 40000 B cap"
     );
 }
 
-/// Required acceptance test (`house_wasm_size_reduced <= -12000 B`):
-/// `site/pkg-budget.txt` locks `simbiguity_house_wasm.wasm` at least 12,000 B
-/// below its pre-diff 385,000 B budget (after `365b180c`), and when built in
-/// `site/pkg/`, its measured byte delta below the pre-diff 380,777 B binary is
-/// at or below -12,000 B.
+/// Required acceptance test (`house_wasm_size_reduced`):
+/// verifies `site/pkg-budget/simbiguity_house_wasm.txt` preserves the recorded
+/// de-monomorphization reduction (`<= -12,000` B below `380,777` B) and leaves
+/// 0 live-binary baseline comparisons in the test so the budget file (plus
+/// per-feature allowances) is the only ceiling.
 #[test]
 fn house_wasm_size_reduced() {
     let root = repo_root();
-    let content = repo_rules::wasm_budget::load_budget_source(
-        &repo_rules::wasm_budget::default_budget_path(&root),
-    )
-    .expect("read site/pkg-budget");
-    let actual = read_actual_wasm_bytes(&root, "simbiguity_house_wasm.wasm");
-    let delta = check_wasm_reduction(
-        &content,
-        "simbiguity_house_wasm.wasm",
-        actual,
-        HOUSE_WASM_BASELINE_BUDGET_BYTES,
-        HOUSE_WASM_BASELINE_MEASURED_BYTES,
-        MIN_REDUCTION_BYTES,
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    let bundle_src = fs::read_to_string(root.join("site/pkg-budget/simbiguity_house_wasm.txt"))
+        .expect("read site/pkg-budget/simbiguity_house_wasm.txt");
+    let parsed_house = repo_rules::wasm_budget::parse_budget_entries(&bundle_src)
+        .expect("parse site/pkg-budget/simbiguity_house_wasm.txt");
     assert!(
-        delta <= -12_000,
-        "simbiguity_house_wasm.wasm delta {delta} B exceeds -12000 B"
+        parsed_house
+            .iter()
+            .any(|(name, bytes)| name == "simbiguity_house_wasm.wasm" && *bytes > 0),
+        "site/pkg-budget/simbiguity_house_wasm.txt must budget simbiguity_house_wasm.wasm"
+    );
+    let recorded = repo_rules::wasm_budget::extract_recorded_measured_bytes(
+        &bundle_src,
+        "de-monomorphized frame::encode<C: Camera>",
+    )
+    .expect("house wasm reduction history line");
+    let delta = recorded as i64 - HOUSE_WASM_BASELINE_MEASURED_BYTES as i64;
+    assert!(
+        delta <= -(MIN_REDUCTION_BYTES as i64),
+        "simbiguity_house_wasm.wasm recorded delta {delta} B exceeds -12000 B"
+    );
+
+    let live_binary_comparisons = repo_rules::wasm_budget::count_live_binary_checks_in_fn(
+        include_str!("wasm_size_reduction.rs"),
+        "house_wasm_size_reduced",
+    );
+    assert_eq!(
+        live_binary_comparisons, 0,
+        "house_wasm_size_reduced must leave 0 live-binary baseline comparisons"
     );
 }

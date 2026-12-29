@@ -40,6 +40,23 @@ export function fmtBeforeAfterMs(beforeVal, afterVal, { ratio = null, diagnostic
   return `${fmtMs(beforeVal)} → ${fmtMs(afterVal)}${ratioStr}${tag}`;
 }
 
+/** Formats a before/after hitch ratio (`p99 / p50`) comparison with optional factor or diagnostic tag. */
+export function fmtBeforeAfterRatio(
+  beforeVal,
+  afterVal,
+  { factor = null, diagnostic = false } = {},
+) {
+  const fmtRatio = (v) =>
+    typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(2)}×` : "—";
+  const tag = diagnostic ? " (diagnostic)" : "";
+  if (beforeVal == null && afterVal == null) return "—";
+  if (beforeVal == null) return `${fmtRatio(afterVal)}${tag}`;
+  if (afterVal == null) return `${fmtRatio(beforeVal)} → —`;
+  const factorStr =
+    typeof factor === "number" && Number.isFinite(factor) ? ` (${factor.toFixed(2)}×)` : "";
+  return `${fmtRatio(beforeVal)} → ${fmtRatio(afterVal)}${factorStr}${tag}`;
+}
+
 /** Formats a `[0, 1]` pixel diff fraction as a percentage string. */
 export function fmtDiffPct(fraction) {
   if (typeof fraction !== "number" || !Number.isFinite(fraction)) return "—";
@@ -47,12 +64,14 @@ export function fmtDiffPct(fraction) {
 }
 
 /** Returns the human-readable badge label for a gallery row status. */
-export function statusPillLabel(status) {
+export function statusPillLabel(status, { diagnosticStutter = false } = {}) {
   switch (status) {
     case "new-failure":
       return "New failure";
     case "slower":
       return "Slower";
+    case "stutter":
+      return diagnosticStutter ? "Stutter (diagnostic)" : "Stutter";
     case "fixed":
       return "Fixed";
     case "faster":
@@ -136,11 +155,12 @@ export function renderDemoCardHtml(row, hasBaseline) {
       <h3>${escapeHtml(row.title)}</h3>
       <code>${escapeHtml(row.slug)}</code>
     </div>
-    <span class="pill ${escapeHtml(statusClass)}">${escapeHtml(statusPillLabel(row.status))}</span>
+    <span class="pill ${escapeHtml(statusClass)}">${escapeHtml(statusPillLabel(row.status, { diagnosticStutter: row.diagnosticStutter }))}</span>
   </header>
   <dl class="row-metrics">
     <div><dt>Load</dt><dd>${escapeHtml(fmtBeforeAfterMs(row.beforeLoadMs, row.afterLoadMs, { diagnostic: row.diagnosticTiming }))}</dd></div>
     <div><dt>Interaction p95</dt><dd>${escapeHtml(fmtBeforeAfterMs(row.beforeP95Ms, row.afterP95Ms, { ratio: row.p95Ratio, diagnostic: row.diagnosticTiming }))}</dd></div>
+    <div><dt>Hitch ratio</dt><dd>${escapeHtml(fmtBeforeAfterRatio(row.beforeHitchRatio, row.afterHitchRatio, { factor: row.hitchRatioFactor, diagnostic: row.diagnosticStutter }))}</dd></div>
     <div><dt>Pixel diff</dt><dd>${escapeHtml(fmtDiffPct(row.pixelDiffFraction))}</dd></div>
   </dl>
   ${issuesHtml}
@@ -192,7 +212,7 @@ export const GALLERY_STYLES = `
     .gallery-list { display: grid; gap: 1rem; }
     .demo-row { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.95rem 1.1rem; }
     .demo-row.status-new-failure { border-color: var(--fail); border-width: 2px; background: var(--fail-bg); }
-    .demo-row.status-slower { border-left: 4px solid var(--warn); }
+    .demo-row.status-slower, .demo-row.status-stutter { border-left: 4px solid var(--warn); }
     .demo-row.status-fixed, .demo-row.status-faster { border-left: 4px solid var(--pass); }
     .demo-row.status-skipped { opacity: 0.82; background: var(--skip-bg); }
     .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
@@ -200,7 +220,7 @@ export const GALLERY_STYLES = `
     .row-title code { color: var(--muted); }
     .pill { display: inline-block; font-size: 0.76rem; font-weight: 700; padding: 0.12rem 0.6rem; border-radius: 999px; }
     .pill.status-new-failure { background: var(--fail); color: #fff; }
-    .pill.status-slower { background: var(--warn); color: #fff; }
+    .pill.status-slower, .pill.status-stutter { background: var(--warn); color: #fff; }
     .pill.status-fixed, .pill.status-faster { background: var(--pass); color: #fff; }
     .pill.status-skipped { background: var(--skip); color: #fff; }
     .pill.status-new-demo, .pill.status-unchanged { background: #e2e8f0; color: #334155; }
@@ -233,7 +253,7 @@ export function buildGalleryFilterScript() {
       for (const b of buttons) b.setAttribute("aria-pressed", String(b === btn));
       for (const r of rows) {
         const st = r.dataset.status;
-        const show = f === "all" || (f === "flagged" ? (st === "new-failure" || st === "slower") : st === f);
+        const show = f === "all" || (f === "flagged" ? (st === "new-failure" || st === "slower" || st === "stutter") : st === f);
         r.classList.toggle("hidden", !show);
       }
     });

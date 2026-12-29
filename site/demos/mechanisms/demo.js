@@ -3,8 +3,9 @@ import { loadPhysics } from "../../js/engines/physics.js";
 import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { bindControls, showReadouts, syncPause } from "./controls.js";
+import { bindControls, showReadouts, syncPause, syncSound } from "./controls.js";
 import { mechanismsApi } from "./mechanisms.js";
+import { createMechanismsSoundController } from "./sound.js";
 import { stateFromHash } from "./state.js";
 
 async function main() {
@@ -20,16 +21,25 @@ async function main() {
   for (const m of room.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
 
   let state = stateFromHash(location.hash);
+  const sound = createMechanismsSoundController({
+    getReadouts: () => room.readouts(),
+    isPaused: () => state.paused,
+  });
   room.preset(state.preset);
   room.pause(state.paused);
   syncPause(document, state.paused);
-  showReadouts(document, room.readouts());
+  syncSound(document, false);
+  const initialReadouts = room.readouts();
+  showReadouts(document, initialReadouts);
+  sound.sync(initialReadouts);
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
     room.preset(state.preset);
     room.pause(state.paused);
     syncPause(document, state.paused);
-    showReadouts(document, room.readouts());
+    const r = room.readouts();
+    showReadouts(document, r);
+    sound.sync(r);
   });
   bindControls(document, {
     onAct: (name) => {
@@ -41,11 +51,18 @@ async function main() {
       room.pause(state.paused);
       syncPause(document, state.paused);
     },
+    onSound: () => {
+      void sound.toggle().then((active) => {
+        syncSound(document, active);
+      });
+    },
   });
 
   startFrameLoop((dt, scale) => {
     room.frame(dt);
-    showReadouts(document, room.readouts());
+    const r = room.readouts();
+    showReadouts(document, r);
+    sound.frame(dt, state.paused, r);
     const dpr = window.devicePixelRatio * scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (room.idle(w, h)) return false;

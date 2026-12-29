@@ -327,12 +327,13 @@ pub fn install_scanned_rock(
     let cat_id = model
         .catalog_material(0)
         .unwrap_or(if slot == 0 { "granite" } else { "slate" });
-    let rock_mat = materials
+    let mut rock_mat = materials
         .material(scene, cat_id, Finish::Raw, 0.0, (slot as u64 + 1) * 19)
-        .unwrap_or_else(|_| catalog_material(cat_id, Finish::Raw, 0.0, slot as u64))
-        .with_roughness(0.88);
+        .unwrap_or_else(|_| catalog_material(cat_id, Finish::Raw, 0.0, slot as u64));
+    rock_mat.roughness = 0.88;
 
-    let impostor_mat = catalog_material(cat_id, Finish::Raw, 0.0, slot as u64).with_roughness(0.88);
+    let mut impostor_mat = catalog_material(cat_id, Finish::Raw, 0.0, slot as u64);
+    impostor_mat.roughness = 0.88;
     let impostor_tex = Impostor::bake_atlas_texture(&lowest_mesh, &impostor_mat, 8, 16);
     let atlas_id = scene.add_texture(impostor_tex);
     let impostor_below = if min_below.is_finite() {

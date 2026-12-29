@@ -33,6 +33,9 @@ pub(crate) fn build_board_view(level: &Level, edits: &BoardEdits) -> CircuitView
     }
 
     for p in &level.fixed_parts {
+        if simbiguity_circuits_puzzle::is_fixed_part_replaced(p, edits) {
+            continue;
+        }
         parts.push(PartPlacement {
             component: ComponentId::from_index(cid),
             cell: (p.x, p.y),
@@ -61,6 +64,15 @@ pub(crate) fn first_issue_message(level: &Level, edits: &BoardEdits) -> Option<&
     let mut sim = CircuitSim::new(circuit);
     sim.step(Seconds(0.01));
     let state = sim.state();
+    if state
+        .issues()
+        .iter()
+        .any(|i| matches!(i, CircuitIssue::BatteryDrained { .. }))
+    {
+        return Some(
+            "Battery drained: the cell is flat and has used up all its charge, so it pushes no current.",
+        );
+    }
     state.issues().first().map(|issue| match issue {
         CircuitIssue::ShortCircuit { .. } => {
             "Short Circuit! The battery is connected directly to itself."
@@ -89,6 +101,9 @@ pub(crate) fn board_part_cell(
         }
     }
     for p in fixed_parts {
+        if simbiguity_circuits_puzzle::is_fixed_part_replaced(p, edits) {
+            continue;
+        }
         if cid == target_cid {
             return Some((p.x, p.y));
         }
@@ -117,6 +132,7 @@ mod tests {
             grid: (8, 8),
             fixed_parts: Vec::new(),
             palette: Vec::new(),
+            palette_cells: Vec::new(),
             goals: Vec::new(),
             solution_wires: Vec::new(),
             solution_parts: Vec::new(),
@@ -135,6 +151,7 @@ mod tests {
             rot: 90,
             v1: 9.0,
             v2: 0.0,
+            cell: None,
         }];
         let edits = BoardEdits {
             wires: vec![LevelSolutionWire {
@@ -146,6 +163,7 @@ mod tests {
                 y: 5,
                 rot: 0,
                 v1: 9.0,
+                cell: None,
             }],
         };
 
@@ -186,6 +204,7 @@ mod tests {
             rot: 90,
             v1: 9.0,
             v2: 0.0,
+            cell: None,
         });
         assert_eq!(first_issue_message(&level, &edits), Some("Open circuit."));
 
@@ -196,6 +215,7 @@ mod tests {
             y: 0,
             rot: 90,
             v1: 9.0,
+            cell: None,
         });
         edits.wires.push(LevelSolutionWire {
             points: vec![(0, 0), (1, 0)],
@@ -225,6 +245,7 @@ mod tests {
             rot: 90,
             v1: 9.0,
             v2: 0.0,
+            cell: None,
         });
         let edits = BoardEdits {
             wires: vec![LevelSolutionWire {
@@ -236,10 +257,52 @@ mod tests {
                 y: 0,
                 rot: 90,
                 v1: 9.0,
+                cell: None,
             }],
         };
 
         let view = build_board_view(&level, &edits);
         assert_eq!(view.circuit().parts().len(), 3);
+    }
+
+    /// `first_issue_message` prioritizes `BatteryDrained` ahead of secondary
+    /// `FloatingNode` diagnostics when a flat cell sits in a closed loop, and
+    /// clears the issue once a fresh cell replaces the fixed flat cell.
+    #[test]
+    fn first_issue_message_prioritizes_battery_drained_and_clears_after_swap() {
+        let level = simbiguity_circuits_puzzle::level_format::load_level("9").expect("level 9");
+        let empty = BoardEdits {
+            wires: Vec::new(),
+            parts: Vec::new(),
+        };
+        let msg = first_issue_message(&level, &empty).expect("drained issue expected");
+        assert!(
+            msg.contains("Battery drained"),
+            "expected Battery drained message, got: {msg}"
+        );
+
+        let solved = BoardEdits {
+            wires: level.solution_wires.clone(),
+            parts: level.solution_parts.clone(),
+        };
+        assert_eq!(first_issue_message(&level, &solved), None);
+    }
+
+    /// Replacing a fixed battery at `(0, 0)` keeps `build_board_view` and
+    /// `board_part_cell` component indices aligned without duplicating the
+    /// fixed battery.
+    #[test]
+    fn board_part_cell_and_build_board_view_skip_replaced_fixed_battery() {
+        let level = simbiguity_circuits_puzzle::level_format::load_level("9").expect("level 9");
+        let edits = BoardEdits {
+            wires: level.solution_wires.clone(),
+            parts: level.solution_parts.clone(),
+        };
+        let view = build_board_view(&level, &edits);
+        // Level 9 has 4 fixed parts; replacing the fixed battery at (0, 0) keeps 4 total parts.
+        assert_eq!(view.circuit().parts().len(), 4);
+        // The replaced fixed battery is skipped, so the placed battery at (0, 0) lands at index 3.
+        assert_eq!(board_part_cell(&level.fixed_parts, &edits, 3), Some((0, 0)));
+        assert_eq!(board_part_cell(&level.fixed_parts, &edits, 4), None);
     }
 }

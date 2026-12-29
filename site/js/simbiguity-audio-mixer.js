@@ -37,8 +37,9 @@ export class Mixer {
   /**
    * Plays `samples` as heard: `gain` overall, `direct` 0–1 dry, the rest
    * through `room`'s reverb, low-passed above `cutoffHz`, panned to `pan`.
+   * When `when` is provided, starts at that AudioContext timestamp (seconds).
    */
-  play(samples, { gain, direct, pan, cutoffHz, room }) {
+  play(samples, { gain, direct, pan, cutoffHz, room, when }) {
     const { ctx } = this;
     const src = ctx.createBufferSource();
     src.buffer = this.buffer(samples);
@@ -54,6 +55,7 @@ export class Mixer {
       src.connect(conv).connect(wet).connect(filter);
     }
     filter.connect(panner).connect(out).connect(ctx.destination);
-    src.start();
+    if (when !== undefined) src.start(when);
+    else src.start();
   }
 }

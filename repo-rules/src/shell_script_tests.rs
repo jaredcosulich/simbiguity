@@ -443,3 +443,46 @@ fn check_all_stages_and_browser_tests_partition_site_tests() {
         "site + browser stages must form a disjoint union of all site/**/*.test.js files"
     );
 }
+
+/// `find_grep_q_pipe_lines` catches `| grep -q` regardless of whitespace around
+/// the pipe while ignoring comments, direct file `grep -q`, logical-OR `||`,
+/// and whole-stream consumers (`grep -c`, `awk`).
+#[test]
+fn find_grep_q_pipe_lines_flags_pipes_and_ignores_comments_and_safe_consumers() {
+    let sample = "\
+#!/bin/sh
+# comment | grep -q ignored
+if grep -q 'pat' file; then echo ok; fi
+cmd || grep -q 'pat' file
+llvm-objdump -d f.wasm | grep -c 'memory\\.atomic\\.' || true
+llvm-objdump -d f.wasm | grep -q 'memory\\.atomic\\.'
+foo|grep   -q bar
+";
+    assert_eq!(find_grep_q_pipe_lines(sample), vec![6, 7]);
+    assert!(find_grep_q_pipe_lines("").is_empty());
+}
+
+/// Build scripts must not pipe a producer into `grep -q`: grep exits on the
+/// first match and closes the pipe, so a large producer such as
+/// `llvm-objdump -d` dies with "LLVM ERROR: IO failure on output stream:
+/// Broken pipe", which buries real failures in CI logs. Read the whole stream
+/// instead (`grep -c … || true`, or `awk '… END { exit !found }'`).
+#[test]
+fn build_scripts_never_pipe_into_grep_q() {
+    let root = repo_root();
+    let mut offenders = Vec::new();
+    for entry in fs::read_dir(root.join("scripts")).expect("scripts/ is readable") {
+        let path = entry.expect("dir entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("sh") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("script is readable");
+        for line_no in find_grep_q_pipe_lines(&text) {
+            offenders.push(format!("{}:{}", path.display(), line_no));
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "pipe into `grep -q` closes the producer early (SIGPIPE noise); use `grep -c … || true` or `awk '… END {{ exit !found }}'`: {offenders:?}"
+    );
+}

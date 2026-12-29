@@ -47,26 +47,10 @@ export function chooseScene(state, scene) {
   return { ...state, scene, speed: DEFAULT_SPEED[scene], heater: true, t: null };
 }
 
-// A frame never asks for more than this much real time (a tab left in the
-// background should not jump hours ahead on its return).
-export const MAX_FRAME = 0.1;
-
-// Simulated seconds to run for a frame that took `realSeconds`, or null while
-// a linked moment (`t=`) is held still until the reader restarts it.
-export function frameAdvance(state, realSeconds) {
-  if (state.t !== null) return null;
-  const clamped = Number.isFinite(realSeconds) ? Math.max(0, Math.min(MAX_FRAME, realSeconds)) : 0;
-  return clamped * state.speed;
-}
+// How much time a frame runs and how a linked moment is pre-run are shared
+// with the other hash-state demos.
+export { MAX_FRAME, frameAdvance, preRunSlices } from "../../js/demo-clock.js";
 
 // Pre-running a linked moment goes in slices of simulated time small enough
 // for the bridge to step in one call (it caps the steps per call).
 export const PRE_RUN_SLICE = 600;
-
-// The slices, in seconds, that add up to a pre-run of `t` seconds:
-// e.g. 1500 → [600, 600, 300]. Nothing for a null or zero `t`.
-export function preRunSlices(t, slice = PRE_RUN_SLICE) {
-  const slices = [];
-  for (let left = t ?? 0; left > 0; left -= slice) slices.push(Math.min(slice, left));
-  return slices;
-}

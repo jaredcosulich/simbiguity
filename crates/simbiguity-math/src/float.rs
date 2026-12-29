@@ -21,7 +21,7 @@
 // digits round to the same `f64`.
 #![allow(clippy::excessive_precision)]
 
-use core::f64::consts::{FRAC_PI_2, LN_2, PI};
+use core::f64::consts::{FRAC_PI_2, LN_10, LN_2, PI};
 
 const SIGN_MASK: u64 = 1 << 63;
 /// 2^52: every `f64` at or above this magnitude is already an integer.
@@ -243,6 +243,12 @@ pub fn exp(x: f64) -> f64 {
     scale_pow2(exp_taylor(r), k as i32)
 }
 
+/// Base-10 exponential `10^x`, computed deterministically as `exp(x · ln 10)`.
+#[inline]
+pub fn pow10(x: f64) -> f64 {
+    exp(x * LN_10)
+}
+
 /// e^r for small |r| (≤ ln2/2): the Taylor series to r^14/14!, evaluated by
 /// Horner's rule from the top.
 fn exp_taylor(r: f64) -> f64 {
@@ -307,6 +313,13 @@ pub fn ln(x: f64) -> f64 {
     let series = odd_series(s * s, 23, false);
     let e = e as f64;
     e * LN2_HI + (e * LN2_LO + 2.0 * s * series)
+}
+
+/// Base-10 logarithm `log₁₀(x)`, computed deterministically as `ln(x) / ln 10`.
+/// `log10(0) = -∞`; negative inputs give NaN.
+#[inline]
+pub fn log10(x: f64) -> f64 {
+    ln(x) / LN_10
 }
 
 /// Arctangent, in [-π/2, π/2], within 4 ulp.
@@ -841,5 +854,48 @@ mod tests {
         assert_eq!(clamp_f32(9.0, lo32, hi32), hi32);
         assert_eq!(clamp_f32(1.0, 4.0, 2.0), 2.0);
         assert_eq!(clamp_f32(f32::NAN, lo32, hi32), lo32);
+    }
+
+    /// `pow10` is ten to a power: 10³ = 1000, 10² = 100, 10⁰ = 1, 10⁻¹ = 0.1.
+    #[test]
+    fn pow10_is_ten_to_the_power() {
+        assert!(((pow10(3.0) - 1000.0) / 1000.0).abs() <= 1e-12);
+        assert!((pow10(2.0) - 100.0).abs() <= 1e-12);
+        assert!((pow10(0.0) - 1.0).abs() <= 1e-15);
+        assert!((pow10(-1.0) - 0.1).abs() <= 1e-15);
+    }
+
+    /// `log10` and `pow10` undo each other, and match the textbook values
+    /// log₁₀ 1000 = 3 and 10⁻² = 0.01.
+    #[test]
+    fn log10_and_pow10_are_inverses() {
+        assert!((log10(1000.0) - 3.0).abs() <= 1e-12);
+        assert!((pow10(-2.0) - 0.01).abs() <= 1e-15);
+        assert!((log10(pow10(0.0)) - 0.0).abs() <= 1e-12);
+        let round_trip_error = (pow10(log10(0.158)) - 0.158).abs();
+        assert!((round_trip_error - 0.0).abs() <= 1e-12);
+    }
+
+    /// Our deterministic log10 agrees with the platform's to rounding, on
+    /// powers of ten and in between.
+    #[test]
+    fn log10_matches_std() {
+        for x in [1.0, 10.0, 1000.0, 5000.0, 0.01, 2.0] {
+            assert!((log10(x) - x.log10()).abs() < 1e-12, "{x}");
+        }
+    }
+
+    /// `pow10` and `log10` handle special values (zero, negatives, overflow,
+    /// underflow, infinity, and NaN) consistently with IEEE-754 expectations.
+    #[test]
+    fn pow10_and_log10_special_cases() {
+        assert_eq!(pow10(400.0), f64::INFINITY);
+        assert_eq!(pow10(-400.0), 0.0);
+        assert!(pow10(f64::NAN).is_nan());
+        assert_eq!(log10(1.0), 0.0);
+        assert_eq!(log10(0.0), f64::NEG_INFINITY);
+        assert!(log10(-1.0).is_nan());
+        assert!(log10(f64::NAN).is_nan());
+        assert_eq!(log10(f64::INFINITY), f64::INFINITY);
     }
 }

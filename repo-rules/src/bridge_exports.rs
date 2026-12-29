@@ -1,9 +1,10 @@
 //! Generates and checks `site/js/engines/<engine>.exports.js` from each
 //! `crates/simbiguity-<engine>-wasm` bridge crate's `#[no_mangle]`
-//! `extern "C" fn` exports.
+//! `extern "C" fn` exports, and re-exports the browser ABI record and version
+//! checkers (`bridge_abi` and `bridge_abi_version`).
 //!
 //! ```text
-//! cargo run -p xtask -- exports   # regenerate site/js/engines/*.exports.js
+//! cargo run -p xtask -- exports   # regenerate api/browser-abi/*.txt and site/js/engines/*.exports.js
 //! ```
 //!
 //! Keeping each engine's `EXPORTS` array in its own generated file means
@@ -14,6 +15,15 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+pub use crate::bridge_abi::{
+    check_abi_compatibility, merge_abi_record, parse_abi_record, render_abi_record,
+    rust_abi_signatures, write_abi_records, AbiRecord,
+};
+pub use crate::bridge_abi_version::{
+    parse_js_abi_version, parse_rust_abi_version_const, rust_abi_version,
+    rust_abi_version_fn_returns_const, RustAbiVersion,
+};
 
 /// One `crates/simbiguity-<stem>-wasm` bridge crate and its engine names.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +54,12 @@ impl BridgeInfo {
     /// Compiled WASM artifact filename (`simbiguity_<engine>_wasm.wasm`).
     pub fn wasm_file_name(&self) -> String {
         format!("simbiguity_{}_wasm.wasm", self.engine)
+    }
+
+    /// Path to the committed browser ABI export record `api/browser-abi/<engine>.txt`.
+    pub fn abi_record_path(&self, root: &Path) -> PathBuf {
+        root.join("api/browser-abi")
+            .join(format!("{}.txt", self.engine))
     }
 }
 
@@ -88,6 +104,25 @@ pub fn discover_bridges(root: &Path) -> Result<Vec<BridgeInfo>, String> {
     Ok(out)
 }
 
+/// Lists sorted top-level `src/*.rs` production source files of a bridge crate,
+/// skipping `tests.rs` and `*_tests.rs`.
+pub(crate) fn bridge_src_rs_files(crate_dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let src = crate_dir.join("src");
+    let mut files: Vec<PathBuf> = fs::read_dir(&src)
+        .map_err(|e| format!("reading {}: {e}", src.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            if !p.is_file() || p.extension().and_then(|e| e.to_str()) != Some("rs") {
+                return false;
+            }
+            let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            file_name != "tests.rs" && !file_name.ends_with("_tests.rs")
+        })
+        .collect();
+    files.sort();
+    Ok(files)
+}
+
 /// Extracts every non-comment `extern "C" fn <name>` from Rust source text.
 pub fn rust_exports_in_source(text: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
@@ -113,20 +148,8 @@ pub fn rust_exports_in_source(text: &str) -> BTreeSet<String> {
 /// `src/*.rs` files (skipping `*_tests.rs` and `tests.rs`), matching the
 /// documented browser ABI surface.
 pub fn rust_exports(crate_dir: &Path) -> Result<BTreeSet<String>, String> {
-    let src = crate_dir.join("src");
-    let mut files: Vec<PathBuf> = fs::read_dir(&src)
-        .map_err(|e| format!("reading {}: {e}", src.display()))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("rs"))
-        .collect();
-    files.sort();
-
     let mut names = BTreeSet::new();
-    for path in files {
-        let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if file_name == "tests.rs" || file_name.ends_with("_tests.rs") {
-            continue;
-        }
+    for path in bridge_src_rs_files(crate_dir)? {
         let text =
             fs::read_to_string(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
         names.extend(rust_exports_in_source(&text));

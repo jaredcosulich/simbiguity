@@ -18,11 +18,13 @@ GLOBAL_INPUT_FILES = (
     ".cargo/config.toml",
     ".cargo/config",
     "scripts/build-site.sh",
+    "scripts/build-site-mt.sh",
     "scripts/build-site-cache.py",
 )
 
 BUDGET_SCRIPT_FILES = (
     "scripts/check-budgets.sh",
+    "scripts/check-budget-allowances.sh",
     "scripts/check-release-baseline.awk",
 )
 

@@ -11,13 +11,16 @@ export function torchStepSeconds(minutesPerSecond, tickSeconds) {
   return minutesPerSecond * 60 * tickSeconds;
 }
 
-/** How far one tick moves a preset's clock: sped up for the torch, real time otherwise. */
+/** How far one tick moves a preset's clock: sped up for cell presets, real time otherwise. */
 export function presetStepSeconds(preset, minutesPerSecond, tickSeconds) {
-  return preset === "torch" ? torchStepSeconds(minutesPerSecond, tickSeconds) : tickSeconds;
+  return preset === "torch" || preset === "recharge"
+    ? torchStepSeconds(minutesPerSecond, tickSeconds)
+    : tickSeconds;
 }
 
-/** The plot's voltage axis `[min, max]`: 0–2 V for a 1.5 V cell, 0–12 V for the 10 V RC/LC circuits. */
+/** The plot's voltage axis `[min, max]`: 0.9–1.5 V for recharge, 0–2 V for torch, 0–12 V for RC/LC. */
 export function presetPlotRange(preset) {
+  if (preset === "recharge") return [0.9, 1.5];
   return preset === "torch" ? [0.0, 2.0] : [0.0, 12.0];
 }
 

@@ -83,7 +83,7 @@ impl MatSpec {
         clouds.sun_color = sun_color;
         clouds.sky_nits = sky_nits;
         let vol = CloudNoiseVolume::generate(vol_seed, 16);
-        let ibl = SkyIbl::from_sky_and_clouds(
+        let mut ibl = SkyIbl::from_sky_and_clouds(
             24,
             |d| {
                 let r = eval_preetham_radiance(sky.as_ref(), sun_dir, d, horizon_col);
@@ -91,8 +91,8 @@ impl MatSpec {
             },
             Some((&clouds, &vol)),
             ibl_seed,
-        )
-        .with_outdoor(true);
+        );
+        ibl.outdoor = true;
         (ibl, sun_dir, sun_lux, sun_color)
     }
 }
@@ -173,7 +173,7 @@ pub fn night_puddle_scene() -> Scene {
     add_sun_light(&mut s, Vec3::new(0.4, 0.65, 0.64), 4.5, [0.58, 0.72, 1.0]);
     super::add_shadow(&mut s, 0, 0.18);
 
-    let night_ibl = SkyIbl::from_radiance(
+    let mut night_ibl = SkyIbl::from_radiance(
         24,
         |d| {
             let up = d.y.max(0.0);
@@ -181,8 +181,8 @@ pub fn night_puddle_scene() -> Scene {
             [0.35 + 0.55 * hor, 0.55 + 0.75 * hor, 1.35 + 1.10 * hor]
         },
         2026,
-    )
-    .with_outdoor(true);
+    );
+    night_ibl.outdoor = true;
     s.sky_ibl = Some(night_ibl);
 
     super::apply_look(&mut s, 0.65);

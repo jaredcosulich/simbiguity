@@ -3,7 +3,9 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_geometry::{Aabb, Bvh, Opening, Ray, Wall};
+#[cfg(target_arch = "wasm32")]
+use simbiguity_geometry::Ray;
+use simbiguity_geometry::{Aabb, Bvh, Opening, Wall};
 use simbiguity_math::{clamp_f64, float, Vec3};
 
 use crate::pathtrace::cosine_direction_uv;
@@ -64,8 +66,51 @@ impl Occluder for WearBvh {
         if max_t <= EPSILON || nodes.is_empty() {
             return false;
         }
+        // Native builds precompute inverse ray direction once per ray to avoid
+        // repeated f64 divisions across BVH traversal; wasm32 reuses
+        // `Aabb::intersect` so the bridge binary stays within its size budget.
+        #[cfg(not(target_arch = "wasm32"))]
+        let inv = Vec3::new(
+            if dir.x == 0.0 { 0.0 } else { 1.0 / dir.x },
+            if dir.y == 0.0 { 0.0 } else { 1.0 / dir.y },
+            if dir.z == 0.0 { 0.0 } else { 1.0 / dir.z },
+        );
+        #[cfg(not(target_arch = "wasm32"))]
+        let hit_box = |b: &Aabb| -> Option<f64> {
+            let mut t_near = 0.0f64;
+            let mut t_far = max_t;
+            for (ov, dv, iv, lo, hi) in [
+                (origin.x, dir.x, inv.x, b.min.x, b.max.x),
+                (origin.y, dir.y, inv.y, b.min.y, b.max.y),
+                (origin.z, dir.z, inv.z, b.min.z, b.max.z),
+            ] {
+                if dv == 0.0 {
+                    if ov < lo || ov > hi {
+                        return None;
+                    }
+                    continue;
+                }
+                let t0 = (lo - ov) * iv;
+                let t1 = (hi - ov) * iv;
+                let (a, c) = if t0 < t1 { (t0, t1) } else { (t1, t0) };
+                if a > t_near {
+                    t_near = a;
+                }
+                if c < t_far {
+                    t_far = c;
+                }
+                if t_near > t_far {
+                    return None;
+                }
+            }
+            Some(t_near)
+        };
+        #[cfg(target_arch = "wasm32")]
         let ray = Ray::new(origin, dir);
-        if !nodes[0].bounds.intersect(&ray).is_some_and(|t| t <= max_t) {
+        #[cfg(target_arch = "wasm32")]
+        let hit_box = |b: &Aabb| -> Option<f64> { b.intersect(&ray).filter(|&t| t <= max_t) };
+
+        if hit_box(&nodes[0].bounds).is_none() {
             return false;
         }
         let order = self.bvh.order();
@@ -79,7 +124,7 @@ impl Occluder for WearBvh {
             if node.count == 0 {
                 for child in [node.start, node.right] {
                     if let Some(cn) = nodes.get(child as usize) {
-                        if cn.bounds.intersect(&ray).is_some_and(|t| t <= max_t) && sp < 64 {
+                        if hit_box(&cn.bounds).is_some() && sp < 64 {
                             stack[sp] = child;
                             sp += 1;
                         }
@@ -90,7 +135,7 @@ impl Occluder for WearBvh {
                 let e = (s + node.count as usize).min(order.len());
                 for &item in &order[s..e] {
                     if let Some(b) = self.boxes.get(item as usize) {
-                        if let Some(t) = b.intersect(&ray) {
+                        if let Some(t) = hit_box(b) {
                             if t > EPSILON && t < max_t {
                                 return true;
                             }

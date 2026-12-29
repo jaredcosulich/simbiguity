@@ -6,8 +6,8 @@ use simbiguity_materials::{find_optical as find_material, Finish, MaterialError}
 use simbiguity_texture::TextureError;
 
 use crate::catalog_material::{
-    render_material, seed_uv_offset, seed_variation, to_scene_texture, DEFAULT_TEXTURE_SIZE,
-    PREVIEW_TEXTURE_SIZE,
+    render_material_from_entry, seed_uv_offset, seed_variation, to_scene_texture,
+    DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE,
 };
 use crate::scanned_material::{
     pack_material_maps, scanned_set_for, MaterialSource, ScannedSet, TextureBinding,
@@ -274,6 +274,32 @@ impl MaterialCache {
         Ok(mat)
     }
 
+    #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    fn floorboards_inner(
+        &mut self,
+        scene: &mut Scene,
+        mat_id: &str,
+        scan_key: &str,
+        recipe: TextureRecipe,
+        finish: Finish,
+        wetness: f64,
+        seed: u64,
+        triplanar: bool,
+    ) -> Result<Material, MaterialError> {
+        let scanned = if self.prefer_scanned {
+            scanned_set_for(scan_key)
+        } else {
+            None
+        };
+        let mut mat =
+            self.build_material(scene, mat_id, Some(recipe), scanned, finish, wetness, seed)?;
+        if triplanar && mat.maps.albedo.is_some() {
+            mat.maps.triplanar = true;
+        }
+        Ok(mat)
+    }
+
     /// Builds a worn oak floorboards [`Material`] (catalog `"oak"` surface +
     /// [`TextureRecipe::Floorboards`] maps) with optional triplanar projection.
     pub fn floorboards(
@@ -284,24 +310,16 @@ impl MaterialCache {
         seed: u64,
         triplanar: bool,
     ) -> Result<Material, MaterialError> {
-        let scanned = if self.prefer_scanned {
-            scanned_set_for("floorboards")
-        } else {
-            None
-        };
-        let mut mat = self.build_material(
+        self.floorboards_inner(
             scene,
             "oak",
-            Some(TextureRecipe::Floorboards),
-            scanned,
+            "floorboards",
+            TextureRecipe::Floorboards,
             finish,
             wetness,
             seed,
-        )?;
-        if triplanar && mat.maps.albedo.is_some() {
-            mat.maps.triplanar = true;
-        }
-        Ok(mat)
+            triplanar,
+        )
     }
 
     /// Builds a photograph-calibrated worn pine floorboards [`Material`]
@@ -315,27 +333,20 @@ impl MaterialCache {
         seed: u64,
         triplanar: bool,
     ) -> Result<Material, MaterialError> {
-        let scanned = if self.prefer_scanned {
-            scanned_set_for("pine-floorboards")
-        } else {
-            None
-        };
-        let mut mat = self.build_material(
+        self.floorboards_inner(
             scene,
             "pine",
-            Some(TextureRecipe::PineFloorboards),
-            scanned,
+            "pine-floorboards",
+            TextureRecipe::PineFloorboards,
             finish,
             wetness,
             seed,
-        )?;
-        if triplanar && mat.maps.albedo.is_some() {
-            mat.maps.triplanar = true;
-        }
-        Ok(mat)
+            triplanar,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     fn build_material(
         &mut self,
         scene: &mut Scene,
@@ -346,10 +357,13 @@ impl MaterialCache {
         wetness: f64,
         seed: u64,
     ) -> Result<Material, MaterialError> {
-        let mut mat = render_material(id, finish, wetness, seed)?;
         let entry = find_material(id)?;
-        let dry_raw = entry.surface(Finish::Raw, 0.0)?;
+        if !entry.has_look {
+            return Err(MaterialError::NoData("look"));
+        }
         let surface = entry.surface(finish, wetness)?;
+        let dry_raw = entry.surface(Finish::Raw, 0.0)?;
+        let mut mat = render_material_from_entry(id, &entry, &surface, wetness, seed);
         let (var_color, var_rough) = seed_variation(seed);
 
         if let Some(rec) = recipe {

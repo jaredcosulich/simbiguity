@@ -31,7 +31,7 @@
 //! model = "Simple pendulum: a point mass on a massless, rigid rod."
 //! assumptions = [
 //!   "No air resistance or pivot friction.",
-//!   "The rod never stretches.",
+//!   { text = "The textbook period holds only for small swings.", breaks = "world_tests::pendulum_large_angle", watch = "demos/physics/#preset=pendulum&angle=90" },
 //! ]
 //! valid_range = "Any amplitude; time steps up to about 1/60 s."
 //! references = [
@@ -42,6 +42,10 @@
 //! Simulation crates (see [`needs_model_card`]) must give every capability
 //! a `model`, at least one assumption and at least one reference.
 
+pub use crate::capabilities_assumptions::{
+    assumption_coverage_in_caps, dangling_breaks, dangling_watches, unmatched_breaks,
+    watch_page_exists, Assumption,
+};
 pub use crate::capabilities_store::{
     has_manifest, load_crate, migrate_all, migrate_crate, slug_for_name, split_manifest_blocks,
 };
@@ -56,9 +60,9 @@ pub struct Capability {
     pub proves: Vec<String>,
     /// The idealised picture of the world the engine computes, in one line.
     pub model: Option<String>,
-    /// What the model leaves out. Where a test shows the edge of an
-    /// assumption, the assumption names it.
-    pub assumptions: Vec<String>,
+    /// What the model leaves out, optionally naming a test that shows the
+    /// assumption breaking (`breaks`) and a live demo link (`watch`).
+    pub assumptions: Vec<Assumption>,
     /// The inputs over which the model's answers can be trusted.
     pub valid_range: Option<String>,
     /// Where a learner can read the physics behind the model.
@@ -124,7 +128,10 @@ pub fn parse(text: &str) -> Result<Vec<Capability>, ManifestError> {
             "demo" => cap.demo = Some(string(&value).map_err(|m| err(line_no, m))?),
             "proves" => cap.proves = array(&value).map_err(|m| err(line_no, m))?,
             "model" => cap.model = Some(string(&value).map_err(|m| err(line_no, m))?),
-            "assumptions" => cap.assumptions = array(&value).map_err(|m| err(line_no, m))?,
+            "assumptions" => {
+                cap.assumptions = crate::capabilities_assumptions::assumptions(&value)
+                    .map_err(|m| err(line_no, m))?
+            }
             "valid_range" => cap.valid_range = Some(string(&value).map_err(|m| err(line_no, m))?),
             "references" => cap.references = references(&value).map_err(|m| err(line_no, m))?,
             other => return Err(err(line_no, format!("unknown key `{other}`"))),
@@ -167,7 +174,7 @@ pub(crate) fn string(value: &str) -> Result<String, String> {
     Ok(s)
 }
 
-fn take_string(value: &str) -> Result<(String, &str), String> {
+pub(crate) fn take_string(value: &str) -> Result<(String, &str), String> {
     let body = value
         .strip_prefix('"')
         .ok_or_else(|| format!("expected a \"string\", found `{value}`"))?;

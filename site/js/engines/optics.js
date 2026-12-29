@@ -1,5 +1,6 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./optics.exports.js";
+import { LENS_BENCHES, createLensesBench, decodeLensesEval } from "./optics-lenses.js";
 import {
   encodeBasinCode,
   renderCausticFrame,
@@ -9,6 +10,8 @@ import {
 
 export {
   EXPORTS,
+  LENS_BENCHES,
+  decodeLensesEval,
   encodeBasinCode,
   renderCausticFrame,
   uploadCausticMeshes,
@@ -193,9 +196,12 @@ function wrapBridge(bridge) {
     }
   }
 
+  const LensesBench = createLensesBench(wasm, bridge);
+
   return {
     bridge,
     CausticPool,
+    LensesBench,
     fresnelTransmittance(cosI, n1 = 1.0, n2 = 1.333) {
       return wasm.optics_fresnel_transmittance(cosI, n1, n2);
     },

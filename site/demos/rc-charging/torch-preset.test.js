@@ -2,16 +2,22 @@ import test from "node:test";
 import assert from "node:assert";
 import { buildTorches, updateTorches, showPresetReadouts } from "./torch-preset.js";
 
-// The torch table and the RC readouts are never shown together: exactly
-// one is visible for each preset.
-test("showPresetReadouts shows the torch table only for the torch preset", () => {
+// The RC, torch, and recharge readout blocks are mutually exclusive:
+// exactly one is visible for each preset.
+test("showPresetReadouts shows only the active preset readout block", () => {
     const doc = fakeDoc();
     showPresetReadouts(doc, "torch");
     assert.strictEqual(doc.els["rc-readouts"].hidden, true);
     assert.strictEqual(doc.els["torch-readouts"].hidden, false);
+    assert.strictEqual(doc.els["recharge-readouts"].hidden, true);
+    showPresetReadouts(doc, "recharge");
+    assert.strictEqual(doc.els["rc-readouts"].hidden, true);
+    assert.strictEqual(doc.els["torch-readouts"].hidden, true);
+    assert.strictEqual(doc.els["recharge-readouts"].hidden, false);
     showPresetReadouts(doc, "lc");
     assert.strictEqual(doc.els["rc-readouts"].hidden, false);
     assert.strictEqual(doc.els["torch-readouts"].hidden, true);
+    assert.strictEqual(doc.els["recharge-readouts"].hidden, true);
 });
 
 /** A stand-in page: getElementById hands back one plain object per id. */

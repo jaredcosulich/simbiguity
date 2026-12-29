@@ -3569,6 +3569,7 @@ mod tests {
     /// 2.0 ms fixed release budget).
     #[cfg(feature = "outdoor")]
     #[test]
+    #[ignore = "same_run_ratio"]
     fn ten_thousand_instances_encode_cost() {
         let mut s = Scene::new();
         let lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));

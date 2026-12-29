@@ -7,9 +7,17 @@
 
 use std::collections::BTreeMap;
 
+pub use crate::wasm_budget_allowances::{
+    allowance_sum, apply_allowances_to_entries, apply_allowances_to_source,
+    format_dry_run_allowances, load_allowances, parse_allowance_line, BudgetAllowance,
+};
 pub use crate::wasm_budget_files::{
     default_budget_path, load_budget_entries, load_budget_source, migrate_budget_file,
     split_budget_file,
+};
+pub use crate::wasm_budget_fold::{fold_allowances, FoldedAllowanceSummary};
+pub use crate::wasm_budget_history::{
+    count_live_binary_checks_in_fn, extract_recorded_measured_bytes,
 };
 
 /// Target name for approving a total scalar WASM budget sum above the default

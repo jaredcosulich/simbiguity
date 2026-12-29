@@ -2,6 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  MAX_FRAME as sharedMaxFrame,
+  frameAdvance as sharedFrameAdvance,
+  preRunSlices as sharedPreRunSlices,
+} from "../../js/demo-clock.js";
+import {
   DEFAULT_SPEED,
   MAX_FRAME,
   PRE_RUN_SLICE,
@@ -33,28 +38,14 @@ describe("chooseScene", () => {
 });
 
 describe("frameAdvance", () => {
-  // A live scene runs real frame time multiplied by the speed: at 60× a 50 ms
-  // frame is 3 simulated seconds.
-  it("multiplies frame time by the speed", () => {
-    assert.equal(frameAdvance({ speed: 60, t: null }, 0.05), 3);
-  });
-
-  // A tab left in the background for a minute still only counts one capped
-  // frame, so the room does not jump hours ahead.
-  it("caps a long pause at one short frame", () => {
-    assert.equal(frameAdvance({ speed: 10, t: null }, 60), MAX_FRAME * 10);
-  });
-
-  // A held moment from a link does not move at all.
-  it("holds a linked moment still", () => {
+  // The heat demo re-exports the shared demo clock instead of keeping its own
+  // copy, so fixes to frame clamping or held moments apply here too.
+  it("re-exports the shared frame clock", () => {
+    assert.strictEqual(MAX_FRAME, sharedMaxFrame);
+    assert.strictEqual(frameAdvance, sharedFrameAdvance);
+    assert.strictEqual(preRunSlices, sharedPreRunSlices);
+    assert.equal(frameAdvance({ speed: 60, t: null }, 1), MAX_FRAME * 60);
     assert.equal(frameAdvance({ speed: 60, t: 7200 }, 0.05), null);
-  });
-
-  // Negative or non-finite frame intervals clamp to zero so WASM never sees invalid dt.
-  it("clamps negative and non-finite intervals to zero", () => {
-    assert.equal(frameAdvance({ speed: 60, t: null }, -0.02), 0);
-    assert.equal(frameAdvance({ speed: 60, t: null }, Number.NaN), 0);
-    assert.equal(frameAdvance({ speed: 60, t: null }, Number.NEGATIVE_INFINITY), 0);
   });
 });
 
@@ -111,20 +102,9 @@ describe("sceneCode", () => {
 });
 
 describe("preRunSlices", () => {
-  // 1500 s of pre-run goes as two full slices and the 300 s remainder.
+  // 1500 s of pre-run goes as two 600 s heat-bridge slices and the 300 s remainder.
   it("splits a pre-run into bridge-sized slices", () => {
-    assert.deepEqual(preRunSlices(1500), [PRE_RUN_SLICE, PRE_RUN_SLICE, 300]);
-  });
-
-  // A live (null) or zero moment needs no pre-run at all.
-  it("is empty for no held moment", () => {
-    assert.deepEqual(preRunSlices(null), []);
-    assert.deepEqual(preRunSlices(0), []);
-  });
-
-  // The slices always add back up to the moment asked for.
-  it("sums to the requested time", () => {
-    const sum = preRunSlices(7250, 1000).reduce((a, b) => a + b, 0);
-    assert.equal(sum, 7250);
+    assert.equal(PRE_RUN_SLICE, 600);
+    assert.deepEqual(preRunSlices(1500, PRE_RUN_SLICE), [600, 600, 300]);
   });
 });

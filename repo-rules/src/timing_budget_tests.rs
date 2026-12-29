@@ -4,8 +4,10 @@ use crate::realtime_budget_gate::{audit_workspace_realtime_budget_gates, realtim
 use crate::realtime_budget_proof::{count_timing_failures_in_ten_run_proof, TEN_RUN_PROOF_PATH};
 use crate::repo_root;
 use crate::timing_budget::{
-    find_absolute_ms_regression_guards, find_uninventoried_timing_tests, inventory_path_for_source,
-    load_workspace_timing_inventory, parse_timing_inventory,
+    find_absolute_ms_regression_guards, find_unignored_same_run_ratio_tests,
+    find_uninventoried_ratio_helper_callers, find_uninventoried_timing_tests, has_ignore_tag,
+    has_valid_same_run_ratio_ignore, inventory_path_for_source, load_workspace_timing_inventory,
+    parse_timing_inventory, same_run_ratio_ignore_violation,
     scan_averaged_frame_time_tests_in_source, scan_timing_tests_in_source,
     scan_workspace_averaged_frame_time_tests, scan_workspace_timing_tests, InventoryEntry,
     ScannedTimingTest, TimingKind,
@@ -33,6 +35,7 @@ fn frame_budget() {
 
 /// Same-run ratio test.
 #[test]
+#[ignore = "same_run_ratio"]
 fn ratio_guard() {
     let m = simbiguity_core::timing::measure_interleaved_ratio(5, || {}, || {});
     simbiguity_core::timing::check_ratio_budget(&m, 2.0, true, "demo").unwrap();
@@ -46,6 +49,8 @@ fn ratio_guard() {
                 file: "crates/demo/src/lib.rs".into(),
                 test: "frame_budget".into(),
                 ignored_realtime_budget: true,
+                ignored_same_run_ratio: false,
+                ignored_xtask_perf: false,
                 uses_ratio_harness: false,
                 asserts_fixed_wall_clock: true,
             },
@@ -53,10 +58,35 @@ fn ratio_guard() {
                 file: "crates/demo/src/lib.rs".into(),
                 test: "ratio_guard".into(),
                 ignored_realtime_budget: false,
+                ignored_same_run_ratio: true,
+                ignored_xtask_perf: false,
                 uses_ratio_harness: true,
                 asserts_fixed_wall_clock: false,
             },
         ]
+    );
+
+    let generic_walk = r#"
+/// Generic walk-path ratio test.
+#[test]
+#[ignore = "xtask_perf"]
+fn mechanisms_walk_p99_frame_ratio() {
+    let costs = frame_costs::<Mechanisms>(3).unwrap();
+    assert!(p99_ratio(&costs) <= P99_RATIO_BUDGET);
+}
+"#;
+    let generic_found = scan_timing_tests_in_source("xtask/src/walk_path.rs", generic_walk);
+    assert_eq!(
+        generic_found,
+        vec![ScannedTimingTest {
+            file: "xtask/src/walk_path.rs".into(),
+            test: "mechanisms_walk_p99_frame_ratio".into(),
+            ignored_realtime_budget: false,
+            ignored_same_run_ratio: false,
+            ignored_xtask_perf: true,
+            uses_ratio_harness: true,
+            asserts_fixed_wall_clock: false,
+        }]
     );
 }
 
@@ -67,9 +97,8 @@ fn inventory_checker_flags_missing_and_stale_entries() {
     let scanned = vec![ScannedTimingTest {
         file: "crates/a/src/lib.rs".into(),
         test: "extra_timing_test".into(),
-        ignored_realtime_budget: false,
         uses_ratio_harness: true,
-        asserts_fixed_wall_clock: false,
+        ..ScannedTimingTest::default()
     }];
     let inventory = [InventoryEntry {
         file: "crates/b/src/lib.rs".into(),
@@ -93,16 +122,14 @@ fn regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests() {
         ScannedTimingTest {
             file: "crates/a/src/lib.rs".into(),
             test: "bad_regression".into(),
-            ignored_realtime_budget: false,
-            uses_ratio_harness: false,
             asserts_fixed_wall_clock: true,
+            ..ScannedTimingTest::default()
         },
         ScannedTimingTest {
             file: "crates/b/src/lib.rs".into(),
             test: "unignored_realtime".into(),
-            ignored_realtime_budget: false,
-            uses_ratio_harness: false,
             asserts_fixed_wall_clock: true,
+            ..ScannedTimingTest::default()
         },
     ];
     let inventory = [
@@ -120,7 +147,7 @@ fn regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests() {
         },
     ];
     let violations = find_absolute_ms_regression_guards(&scanned, &inventory);
-    assert_eq!(violations.len(), 3, "{violations:?}");
+    assert_eq!(violations.len(), 4, "{violations:?}");
     assert!(violations
         .iter()
         .any(|v| v.contains("bad_regression") && v.contains("fixed wall-clock")));
@@ -418,9 +445,8 @@ fn load_workspace_timing_inventory_aggregates_per_crate_files() {
     let missing_test = ScannedTimingTest {
         file: "crates/simbiguity-alpha/src/lib.rs".to_string(),
         test: "new_unlisted_test".to_string(),
-        ignored_realtime_budget: false,
         uses_ratio_harness: true,
-        asserts_fixed_wall_clock: false,
+        ..ScannedTimingTest::default()
     };
     let issues = find_uninventoried_timing_tests(&[missing_test], &entries);
     assert!(
@@ -450,4 +476,320 @@ fn scanner_ignores_timing_calls_inside_raw_string_fixtures() {
     );
     let found = scan_timing_tests_in_source("xtask/src/timing_survey.rs", src);
     assert!(found.is_empty(), "expected no timing tests, got: {found:?}");
+}
+
+/// `ScannedTimingTest::runs_in_serial_budget_runner` selects only tests tagged
+/// with `realtime_budget` or `same_run_ratio`, excluding `xtask_perf` and
+/// default-run timing tests.
+#[test]
+fn scanned_timing_test_runs_in_serial_budget_runner_matches_serial_tags_only() {
+    let default_run = ScannedTimingTest::default();
+    assert!(!default_run.runs_in_serial_budget_runner());
+
+    let realtime = ScannedTimingTest {
+        ignored_realtime_budget: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(realtime.runs_in_serial_budget_runner());
+
+    let ratio = ScannedTimingTest {
+        ignored_same_run_ratio: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(ratio.runs_in_serial_budget_runner());
+
+    let xtask_perf = ScannedTimingTest {
+        ignored_xtask_perf: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(!xtask_perf.runs_in_serial_budget_runner());
+
+    let both = ScannedTimingTest {
+        ignored_realtime_budget: true,
+        ignored_same_run_ratio: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(both.runs_in_serial_budget_runner());
+}
+
+/// `has_ignore_tag` returns true only when an attribute contains both `ignore`
+/// and the requested tag string, rejecting unrelated attributes and empty lists.
+#[test]
+fn has_ignore_tag_matches_ignore_attribute_and_tag_only() {
+    assert!(!has_ignore_tag(&[], "same_run_ratio"));
+    assert!(has_ignore_tag(
+        &["#[ignore = \"same_run_ratio\"]"],
+        "same_run_ratio"
+    ));
+    assert!(!has_ignore_tag(
+        &["#[ignore = \"realtime_budget\"]"],
+        "same_run_ratio"
+    ));
+    assert!(!has_ignore_tag(
+        &["#[cfg(feature = \"same_run_ratio\")]"],
+        "same_run_ratio"
+    ));
+    assert!(has_ignore_tag(
+        &["#[allow(dead_code)]", "#[ignore = \"xtask_perf\"]"],
+        "xtask_perf"
+    ));
+}
+
+/// `has_valid_same_run_ratio_ignore` and `same_run_ratio_ignore_violation`
+/// accept `same_run_ratio` everywhere, accept `xtask_perf` only under `xtask/`,
+/// and flag missing ignore attributes or `realtime_budget` mis-tagging.
+#[test]
+fn same_run_ratio_ignore_violation_enforces_tag_and_xtask_perf_exception() {
+    let crate_entry = InventoryEntry {
+        file: "crates/simbiguity-demo/src/lib.rs".into(),
+        test: "demo_ratio".into(),
+        kind: TimingKind::SameRunRatio,
+        guards: "demo".into(),
+    };
+    let xtask_entry = InventoryEntry {
+        file: "xtask/src/walk_path.rs".into(),
+        test: "walk_ratio".into(),
+        kind: TimingKind::SameRunRatio,
+        guards: "walk".into(),
+    };
+
+    let ok_ratio = ScannedTimingTest {
+        file: crate_entry.file.clone(),
+        test: crate_entry.test.clone(),
+        ignored_same_run_ratio: true,
+        uses_ratio_harness: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(has_valid_same_run_ratio_ignore(
+        &crate_entry.file,
+        &ok_ratio
+    ));
+    assert_eq!(
+        same_run_ratio_ignore_violation(&crate_entry, &ok_ratio),
+        None
+    );
+
+    let ok_xtask = ScannedTimingTest {
+        file: xtask_entry.file.clone(),
+        test: xtask_entry.test.clone(),
+        ignored_xtask_perf: true,
+        uses_ratio_harness: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(has_valid_same_run_ratio_ignore(
+        &xtask_entry.file,
+        &ok_xtask
+    ));
+    assert_eq!(
+        same_run_ratio_ignore_violation(&xtask_entry, &ok_xtask),
+        None
+    );
+
+    let bad_xtask_tag_in_crate = ScannedTimingTest {
+        file: crate_entry.file.clone(),
+        test: crate_entry.test.clone(),
+        ignored_xtask_perf: true,
+        uses_ratio_harness: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(!has_valid_same_run_ratio_ignore(
+        &crate_entry.file,
+        &bad_xtask_tag_in_crate
+    ));
+    assert!(
+        same_run_ratio_ignore_violation(&crate_entry, &bad_xtask_tag_in_crate)
+            .expect("xtask_perf outside xtask/ must be rejected")
+            .contains("same_run_ratio")
+    );
+
+    let wrong_realtime = ScannedTimingTest {
+        file: crate_entry.file.clone(),
+        test: crate_entry.test.clone(),
+        ignored_realtime_budget: true,
+        uses_ratio_harness: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(
+        same_run_ratio_ignore_violation(&crate_entry, &wrong_realtime)
+            .expect("realtime_budget tag on SameRunRatio must be rejected")
+            .contains("not #[ignore = \"realtime_budget\"]")
+    );
+
+    let unignored = ScannedTimingTest {
+        file: crate_entry.file.clone(),
+        test: crate_entry.test.clone(),
+        uses_ratio_harness: true,
+        ..ScannedTimingTest::default()
+    };
+    assert!(same_run_ratio_ignore_violation(&crate_entry, &unignored)
+        .expect("unignored SameRunRatio must be rejected")
+        .contains("serial execution"));
+}
+
+/// `find_unignored_same_run_ratio_tests` flags `SameRunRatio` entries missing
+/// `#[ignore = "same_run_ratio"]` or mis-tagged `realtime_budget`, while
+/// passing properly ignored entries, `xtask_perf` tests under `xtask/`, and
+/// non-ratio kinds.
+#[test]
+fn find_unignored_same_run_ratio_tests_reports_missing_or_wrong_ignore_tags() {
+    let scanned = vec![
+        ScannedTimingTest {
+            file: "crates/a/src/lib.rs".into(),
+            test: "ok_ratio".into(),
+            ignored_same_run_ratio: true,
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "xtask/src/walk_path.rs".into(),
+            test: "xtask_ratio".into(),
+            ignored_xtask_perf: true,
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/b/src/lib.rs".into(),
+            test: "unignored_ratio".into(),
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/c/src/lib.rs".into(),
+            test: "wrong_tag_ratio".into(),
+            ignored_realtime_budget: true,
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/d/src/lib.rs".into(),
+            test: "helper_unit".into(),
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+    ];
+    let inventory = [
+        InventoryEntry {
+            file: "crates/a/src/lib.rs".into(),
+            test: "ok_ratio".into(),
+            kind: TimingKind::SameRunRatio,
+            guards: "ok".into(),
+        },
+        InventoryEntry {
+            file: "xtask/src/walk_path.rs".into(),
+            test: "xtask_ratio".into(),
+            kind: TimingKind::SameRunRatio,
+            guards: "xtask".into(),
+        },
+        InventoryEntry {
+            file: "crates/b/src/lib.rs".into(),
+            test: "unignored_ratio".into(),
+            kind: TimingKind::SameRunRatio,
+            guards: "missing ignore".into(),
+        },
+        InventoryEntry {
+            file: "crates/c/src/lib.rs".into(),
+            test: "wrong_tag_ratio".into(),
+            kind: TimingKind::SameRunRatio,
+            guards: "wrong tag".into(),
+        },
+        InventoryEntry {
+            file: "crates/d/src/lib.rs".into(),
+            test: "helper_unit".into(),
+            kind: TimingKind::ClockUnitTest,
+            guards: "clock helper".into(),
+        },
+        InventoryEntry {
+            file: "crates/e/src/lib.rs".into(),
+            test: "missing_from_scan".into(),
+            kind: TimingKind::SameRunRatio,
+            guards: "stale".into(),
+        },
+    ];
+
+    let violations = find_unignored_same_run_ratio_tests(&scanned, &inventory);
+    assert_eq!(violations.len(), 2, "{violations:?}");
+    assert!(violations
+        .iter()
+        .any(|v| v.contains("unignored_ratio") && v.contains("same_run_ratio")));
+    assert!(violations
+        .iter()
+        .any(|v| v.contains("wrong_tag_ratio") && v.contains("realtime_budget")));
+    assert!(find_unignored_same_run_ratio_tests(&[], &[]).is_empty());
+}
+
+/// `find_uninventoried_ratio_helper_callers` flags tests calling a ratio
+/// helper without an inventory entry, while allowing inventoried `SameRunRatio`
+/// and `ClockUnitTest` callers and ignoring non-ratio timing tests.
+#[test]
+fn find_uninventoried_ratio_helper_callers_flags_only_missing_ratio_callers() {
+    let scanned = vec![
+        ScannedTimingTest {
+            file: "crates/simbiguity-alpha/src/lib.rs".into(),
+            test: "unlisted_ratio_caller".into(),
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/simbiguity-alpha/src/lib.rs".into(),
+            test: "listed_clock_unit".into(),
+            uses_ratio_harness: true,
+            ..ScannedTimingTest::default()
+        },
+        ScannedTimingTest {
+            file: "crates/simbiguity-beta/src/lib.rs".into(),
+            test: "non_ratio_timing".into(),
+            uses_ratio_harness: false,
+            ..ScannedTimingTest::default()
+        },
+    ];
+    let inventory = [InventoryEntry {
+        file: "crates/simbiguity-alpha/src/lib.rs".into(),
+        test: "listed_clock_unit".into(),
+        kind: TimingKind::ClockUnitTest,
+        guards: "ratio helper unit test".into(),
+    }];
+
+    let issues = find_uninventoried_ratio_helper_callers(&scanned, &inventory);
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert!(issues[0].contains("unlisted_ratio_caller"));
+    assert!(issues[0].contains("crates/simbiguity-alpha/timing-inventory.toml"));
+    assert!(find_uninventoried_ratio_helper_callers(&[], &inventory).is_empty());
+}
+
+/// Required acceptance test (`same_run_ratio_tests_are_ignored_for_the_serial_runner == 0`):
+/// every `SameRunRatio` entry in the workspace timing inventory carries
+/// `#[ignore = "same_run_ratio"]` (or `#[ignore = "xtask_perf"]` in `xtask/`)
+/// so zero ratio regression tests run in the default parallel `cargo test`.
+#[test]
+fn same_run_ratio_tests_are_ignored_for_the_serial_runner() {
+    let root = repo_root();
+    let scanned = scan_workspace_timing_tests(&root).expect("workspace sources are readable");
+    let inventory =
+        load_workspace_timing_inventory(&root).expect("timing-inventory.toml files are readable");
+    let violations = find_unignored_same_run_ratio_tests(&scanned, &inventory);
+    assert_eq!(
+        violations.len(),
+        0,
+        "SameRunRatio timing tests left in the default parallel run:\n  {}",
+        violations.join("\n  ")
+    );
+}
+
+/// Required acceptance test (`ratio_helpers_are_only_called_from_inventoried_tests == 0`):
+/// every workspace test invoking `check_ratio_budget`, `measure_interleaved_ratio`,
+/// `measure_step_cost_ratio`, `check_step_cost_ratio`, or `p99_ratio` is declared
+/// in its crate's `timing-inventory.toml`.
+#[test]
+fn ratio_helpers_are_only_called_from_inventoried_tests() {
+    let root = repo_root();
+    let scanned = scan_workspace_timing_tests(&root).expect("workspace sources are readable");
+    let inventory =
+        load_workspace_timing_inventory(&root).expect("timing-inventory.toml files are readable");
+    let issues = find_uninventoried_ratio_helper_callers(&scanned, &inventory);
+    assert_eq!(
+        issues.len(),
+        0,
+        "ratio timing helper callers missing from timing-inventory.toml:\n  {}",
+        issues.join("\n  ")
+    );
 }

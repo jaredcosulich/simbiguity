@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-28T14:51:22Z",
+  "title": "The browser-API release zip leaves the example's test files behind, and a test proves it",
+  "feature": "The browser-API release zip leaves the example's test files behind, and a test proves it",
+  "type": "fix",
+  "userRequest": "## Summary\n\nThe browser-API release zip ships the example's test files. `scripts/package-release.sh` deletes `*.test.js` from the copied `js/` tree but copies `site/examples/box-drop` whole, so `draw-frame.test.js`, `error-panel.test.js`, `load-physics.test.js` and `readouts.test.js` land in every release for outside programs to trip over (they import `node:test`, which a browser cannot load). Nothing tests the script, which is how the gap shipped. This plan prunes test files from the whole staged tree after every copy, and adds a fast test that runs the packaging over a small fixture and checks what the zip contains.\n\n## Investigation\n\n- `scripts/package-release.sh:46-51`: `cp -R site/js \"$out/js\"`, then `find \"$out/js\" -name '*.test.js' -delete`, then `cp -R site/examples/box-drop \"$out/examples/box-drop\"` with no prune after it.\n- `site/examples/box-drop/` holds four `*.test.js` files beside the example's six source files.\n- The script is run only by `.github/workflows/release.yml:43` (`sh scripts/package-release.sh \"${GITHUB_REF_NAME}\"`). No test anywhere invokes it (`git ls-files` finds it only in the workflow).\n- The script `cd`s to the repository root computed from its own location (`root=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"`), reads `site/pkg/*.wasm`, `site/js`, `site/docs/browser-api.md`, `site/examples/box-drop` and `api/browser-abi/*.txt`, and writes `dist/`.\n- This was raised as an open follow-up by the cycle that built `browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases`.\n\n## Key Decisions\n\n- **Prune once, over the whole staged tree, after the last copy.** Replace the `js/`-only `find` with `find \"$out\" -name '*.test.js' -delete` placed after every `cp`. A future `examples/` addition is then covered without anyone remembering.\n- **Test the script by running it, not by reading its text.** A test copies the script into a temporary directory laid out like the repository with a tiny fixture (one `.wasm` file, a `js/` file and its `.test.js`, `docs/browser-api.md`, an example with a `.test.js`, one `api/browser-abi/*.txt`), runs it with `sh`, and lists the zip. It asserts the zip holds the example's source files and no `*.test.js`. No network, no real build, well under a second.\n- **Where the test lives.** Put it beside the other repo-tooling tests in `xtask` (Rust, `#[test]` with a `///` description) so the cargo partition runs it. Skip with a printed reason when `sh` or `zip` is not on `PATH` (Windows CI), rather than failing.\n- **Do not change what else the zip contains.** `browser-api-versions.json`, `pkg/`, `docs/` and the standalone `.wasm` files stay as they are.\n\n## Implementation\n\n### 1. Prune every test file\n\n**File**: `scripts/package-release.sh`\n\nMove the `find … -name '*.test.js' -delete` after the `examples/` copy and point it at `\"$out\"`. Update the comment above `cp -R site/js` (\"Tests stay behind.\") to say the prune covers the whole tree.\n\n### 2. A test that runs the packaging\n\n**New file**: `xtask/src/package_release_tests.rs`\n\nBuilds the fixture tree in a temp dir, runs `sh scripts/package-release.sh test-tag` from it, and asserts on `zip -sf` / `unzip -l` output: `examples/box-drop/main.js` present, no entry ending `.test.js`, `browser-api-versions.json` present.\n\n**File**: `xtask/src/main.rs`\n\nDeclare the test module under `#[cfg(test)]`.\n\n## Reused existing code\n\n- `scripts/package-release.sh` (`write_versions_json` is exercised by the fixture's `api/browser-abi/*.txt`)\n- The `std::env::temp_dir().join(format!(\"…-{}\", std::process::id()))` fixture-directory pattern used in `xtask/src/gpu_sim_parity_tests.rs` (xtask has no `tempfile` dependency; don't add one)\n\n## Reproduction Test\n\nThe release zip contains the box-drop example's `*.test.js` files.\n\n**Target**: `xtask/src/package_release_tests.rs` — run with `codeyam-editor editor refresh-tests --test release_zip_has_no_test_files`.\n\n```rust\n/// The packaged browser-API zip must not ship any `*.test.js`: they import\n/// `node:test`, which an outside program loading the example cannot use.\n#[test]\nfn release_zip_has_no_test_files() {\n    let fixture = release_fixture(); // repo-shaped temp dir with a box-drop/x.test.js\n    let listing = package_and_list(&fixture, \"test-tag\");\n    assert!(listing.iter().any(|p| p.ends_with(\"examples/box-drop/main.js\")));\n    let tests: Vec<_> = listing.iter().filter(|p| p.ends_with(\".test.js\")).collect();\n    assert!(tests.is_empty(), \"test files in the release zip: {tests:?}\");\n}\n```\n\nStatus: PROPOSED — confirm red at execution. Expected failure: the listing contains `examples/box-drop/<name>.test.js`.\n\n## Scenarios to Demonstrate\n\n- Backend only: the zip listing before and after, quoted in the commit message.",
+  "description": "Fixed scripts/package-release.sh so *.test.js files are pruned from the entire staged release tree after all copies, and added end-to-end Rust tests in xtask that run the packaging script over a repo-shaped fixture and assert no test files land in the browser-API release zip.\n\nChanges:\n- scripts/package-release.sh: moved `find \"$out\" -name '*.test.js' -delete` after `cp -R site/examples/box-drop \"$out/examples/box-drop\"` and updated the comment so test files are removed across the whole staged tree (js/, examples/, and any future directories).\n- xtask/src/package_release_tests.rs (wired via `#[cfg(test)] mod package_release_tests;` in xtask/src/main.rs): added 4 passing tests (`release_zip_has_no_test_files`, `release_script_emits_browser_api_versions_json_for_multiple_engines`, `release_script_rejects_missing_tag_and_invalid_abi_version`, `zip_listing_parsers_filter_directories_and_framing`) covering full-tree test pruning, browser-api-versions.json ordering, error exits on missing tag / non-numeric ABI version, and zip listing parsing. Registered all 4 tests with per-test evidence.\n- Reproduction proof (`prove-red` over scripts/package-release.sh): `release_zip_has_no_test_files` — fault-pinning (tool-measured FAIL without fix, pass with fix). No existing test expectation changed.\n\nBefore/after zip listing (`simbiguity-browser-v0.0.0-test.zip`):\n- Before fix (pruned only `$out/js`): included `examples/box-drop/draw-frame.test.js`, `examples/box-drop/error-panel.test.js`, `examples/box-drop/load-physics.test.js`, and `examples/box-drop/readouts.test.js`.\n- After fix (pruned whole `$out`): all 4 `examples/box-drop/*.test.js` entries are absent; retained entries are `browser-api-versions.json`, `docs/browser-api.md`, `examples/box-drop/{draw-frame.js,error-panel.js,index.html,load-physics.js,main.js,readouts.js}`, `js/physics-bridge.js`, and `pkg/simbiguity_physics_wasm.wasm`.\n\nScope verdict (4 this-cycle deliverables): 4 delivered, none deferred.\n- Delivered (4, decided by agent — unconfirmed by user during this scheduled run; independent plan review verdict: 4 delivered, 0 partly, 0 missing):\n  - plan-1-deb8-prune-every-test-file (1. Prune every test file, scripts/package-release.sh:52)\n  - plan-2-deb8-a-test-that-runs-the-packaging (2. A test that runs the packaging, xtask/src/package_release_tests.rs:272)\n  - plan-file-deb8-xtask-src-package-release-tests (New file `xtask/src/package_release_tests.rs` exists, xtask/src/package_release_tests.rs:1)\n  - plan-test-deb8-release-zip-has-no-test-files (Test `release_zip_has_no_test_files` is written and passes, xtask/src/package_release_tests.rs:272)\n- Deferred: none.\n\nDisclosures (matching .codeyam/tmp/approval-deviations.json):\n- [disclosure] On POSIX hosts where `zip` is not on PATH (including this Linux host) but `python3` is available, xtask/src/package_release_tests.rs installs a test-only `zip` shim in the fixture's `.test-bin/` delegating to `python3 -m zipfile -c` so scripts/package-release.sh runs end-to-end instead of skipping; hosts lacking `sh` or both `zip` and `python3` (such as Windows CI) still skip with a printed reason.\n- [superseded] site/pkg-budget/allowances/simbiguity_physics_wasm.wasm/physics-impact-recording.txt was committed upstream in 1cb76ca47 (Hear the Physics page) and pulled into HEAD via plan-fast-forward during Step 3, not authored by this cycle.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 4 delivered, 0 partly, 0 missing — 37s, 26582 tokens\n  - `plan-1-deb8-prune-every-test-file`: delivered (scripts/package-release.sh:52)\n  - `plan-2-deb8-a-test-that-runs-the-packaging`: delivered (xtask/src/package_release_tests.rs:272)\n  - `plan-file-deb8-xtask-src-package-release-tests`: delivered (xtask/src/package_release_tests.rs:1)\n  - `plan-test-deb8-release-zip-has-no-test-files`: delivered (xtask/src/package_release_tests.rs:272)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-browser-api-release-zip-leaves-the-example-s-test-files-behind-and-a-test-proves-it.md\t.codeyam/plans/completed/the-browser-api-release-zip-leaves-the-example-s-test-files-behind-and-a-test-proves-it.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/package-release.sh",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/the-browser-api-release-zip-leaves-the-example-s-test-files-behind-and-a-test-proves-it.json",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/package_release_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 10
+  },
+  "testResults": {
+    "total": 174,
+    "passed": 60,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 2548,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 46,
+        "passed": 45
+      },
+      {
+        "name": "node-browser",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

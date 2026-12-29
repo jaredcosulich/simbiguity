@@ -116,11 +116,26 @@ pub fn find_pairs_broadphase(particles: &[Particle]) -> Vec<(usize, usize)> {
     find_cell_overlaps(&entries, particles)
 }
 
+use crate::impact::RESTING_GRAVITY_FACTOR;
+pub use crate::impact::{record_impact, Impact, ImpactKind, IMPACT_THRESHOLD, MAX_IMPACTS};
+
 /// Resolves one ball-ball contact: pushes the balls apart in proportion to
 /// their inverse masses, then, if they are approaching, applies an impulse
 /// along the contact normal using the smaller restitution of the two.
 /// Raises `max_impulse` (N·s) if this impulse is the largest so far.
 pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impulse: &mut f64) {
+    resolve_particle_collision_with_impacts(p1, p2, max_impulse, 0.0, None);
+}
+
+/// Like [`resolve_particle_collision`], also recording a [`ImpactKind::BallBall`]
+/// impact into `impacts` when `Some` and the closing speed exceeds `resting_speed`.
+fn resolve_particle_collision_with_impacts(
+    p1: &mut Particle,
+    p2: &mut Particle,
+    max_impulse: &mut f64,
+    resting_speed: f64,
+    impacts: Option<&mut Vec<Impact>>,
+) {
     let diff = p2.position - p1.position;
     let dist = diff.length();
     let r = p1.radius + p2.radius;
@@ -143,10 +158,24 @@ pub fn resolve_particle_collision(p1: &mut Particle, p2: &mut Particle, max_impu
             let v_rel_n = v_rel.dot(n);
 
             if v_rel_n < 0.0 {
+                let speed = -v_rel_n;
                 let e = p1.restitution.min(p2.restitution);
                 let j_mag = -(1.0 + e) * v_rel_n / w_sum;
                 if j_mag > *max_impulse {
                     *max_impulse = j_mag;
+                }
+                if let Some(buf) = impacts {
+                    if speed > resting_speed {
+                        record_impact(
+                            buf,
+                            Impact {
+                                impulse: j_mag,
+                                speed,
+                                position: p1.position + n * p1.radius,
+                                kind: ImpactKind::BallBall,
+                            },
+                        );
+                    }
                 }
 
                 let impulse = n * j_mag;
@@ -222,6 +251,20 @@ pub fn resolve_ground_collision(
     gravity_len: f64,
     max_impulse: &mut f64,
 ) {
+    resolve_ground_collision_with_impacts(p, g, dt, gravity_len, max_impulse, 0.0, None);
+}
+
+/// Like [`resolve_ground_collision`], also recording an [`ImpactKind::BallFloor`]
+/// impact into `impacts` when `Some` and the closing speed exceeds `resting_speed`.
+fn resolve_ground_collision_with_impacts(
+    p: &mut Particle,
+    g: &Ground,
+    dt: f64,
+    gravity_len: f64,
+    max_impulse: &mut f64,
+    resting_speed: f64,
+    impacts: Option<&mut Vec<Impact>>,
+) {
     if p.pinned {
         return;
     }
@@ -230,7 +273,21 @@ pub fn resolve_ground_collision(
         let pen = g.y - bottom;
         p.position.y += pen;
 
+        let closing_speed = -p.velocity.y;
         let j_normal = apply_normal_impulse(p, g);
+        if let Some(buf) = impacts {
+            if closing_speed > resting_speed && j_normal > 0.0 {
+                record_impact(
+                    buf,
+                    Impact {
+                        impulse: j_normal,
+                        speed: closing_speed,
+                        position: Vec3::new(p.position.x, g.y, p.position.z),
+                        kind: ImpactKind::BallFloor,
+                    },
+                );
+            }
+        }
         let j_fric = apply_friction_impulse(p, g, dt, gravity_len, j_normal);
 
         if j_normal > *max_impulse {
@@ -251,6 +308,24 @@ pub fn resolve_collisions(
     dt: f64,
     gravity_len: f64,
 ) {
+    resolve_collisions_with_impacts(particles, ground, dt, gravity_len, None);
+}
+
+/// Like [`resolve_collisions`], recording the step's strongest impacts into
+/// `impacts` when `Some`.
+///
+/// Ground hits are recorded only on the first pass (later passes are settling
+/// corrections against the floor); ball–ball hits above the per-step gravity
+/// resting floor are recorded as momentum transfers propagate across touching
+/// chains such as Newton's cradle.
+pub(crate) fn resolve_collisions_with_impacts(
+    particles: &mut [Particle],
+    ground: &Option<Ground>,
+    dt: f64,
+    gravity_len: f64,
+    mut impacts: Option<&mut Vec<Impact>>,
+) {
+    let resting_speed = RESTING_GRAVITY_FACTOR * gravity_len * dt;
     let mut passes = 0;
     loop {
         passes += 1;
@@ -265,12 +340,31 @@ pub fn resolve_collisions(
                 let (left, right) = particles.split_at_mut(i);
                 (&mut right[0], &mut left[j])
             };
-            resolve_particle_collision(p1, p2, &mut max_impulse);
+            resolve_particle_collision_with_impacts(
+                p1,
+                p2,
+                &mut max_impulse,
+                resting_speed,
+                impacts.as_deref_mut(),
+            );
         }
 
         if let Some(g) = ground {
+            let record_floor = passes == 1;
             for p in particles.iter_mut() {
-                resolve_ground_collision(p, g, dt, gravity_len, &mut max_impulse);
+                resolve_ground_collision_with_impacts(
+                    p,
+                    g,
+                    dt,
+                    gravity_len,
+                    &mut max_impulse,
+                    resting_speed,
+                    if record_floor {
+                        impacts.as_deref_mut()
+                    } else {
+                        None
+                    },
+                );
             }
         }
 

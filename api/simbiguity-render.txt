@@ -1053,6 +1053,7 @@ lib.rs: pub mod screen_gi
 lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod skinning
+lib.rs: pub mod sky_dome
 lib.rs: pub mod spectral
 lib.rs: pub mod static_segments
 lib.rs: pub mod subsurface
@@ -1106,6 +1107,7 @@ lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use simbiguity_colour::Spectrum
 lib.rs: pub use simbiguity_texture::{Environment, LivedIn, VertexWearGeometry, WearFamily}
 lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
+lib.rs: pub use sky_dome::{bright_limb_tangent, build_disc_mesh, build_moon_phase_mesh, build_star_orb_mesh, horizontal_to_dir, limiting_magnitude_for_ev100, moon_basis, moon_transform, write_moon_phase_vertices, MoonDisc, SkyDome, SkyDomeConfig, StarPoint, StarTier, DEFAULT_MOON_SEGMENTS, MAX_STAR_MAGNITUDE}
 lib.rs: pub use static_segments::StaticSegments
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
@@ -2464,6 +2466,64 @@ skinning.rs: pub fn skin_vertex_cpu(pos: [f32; 3], normal: [f32; 3], joints: [u1
 skinning.rs: pub fn skin_mesh_cpu(mesh: &Mesh, skin: &[f32], palette: &BonePalette) -> Mesh
 skinning.rs: pub fn max_vertex_displacement(a: &Mesh, b: &Mesh) -> f32
 skinning.rs: pub fn bone_segment_transform(top: Vec3, bottom: Vec3) -> Mat4
+sky_dome.rs: pub use crate::sky_dome_mesh::{bright_limb_tangent, build_disc_mesh, build_moon_phase_mesh, build_star_orb_mesh, horizontal_to_dir, limiting_magnitude_for_ev100, moon_basis, moon_transform, write_moon_phase_vertices, MAX_STAR_MAGNITUDE}
+sky_dome.rs: pub const DEFAULT_MOON_SEGMENTS: usize = 24
+sky_dome.rs: pub struct StarPoint
+sky_dome.rs: struct StarPoint :: pub direction: Vec3
+sky_dome.rs: struct StarPoint :: pub magnitude: f64
+sky_dome.rs: struct StarPoint :: pub color: [f32; 3]
+sky_dome.rs: pub struct StarTier
+sky_dome.rs: struct StarTier :: pub max_magnitude: f64
+sky_dome.rs: struct StarTier :: pub color: [f32; 3]
+sky_dome.rs: struct StarTier :: pub emissive: f32
+sky_dome.rs: struct StarTier :: pub radius: f64
+sky_dome.rs: pub struct MoonDisc
+sky_dome.rs: struct MoonDisc :: pub direction: Vec3
+sky_dome.rs: struct MoonDisc :: pub bright_limb_dir: Vec3
+sky_dome.rs: struct MoonDisc :: pub illuminated_fraction: f64
+sky_dome.rs: struct MoonDisc :: pub angular_radius: f64
+sky_dome.rs: struct MoonDisc :: pub color: [f32; 3]
+sky_dome.rs: struct MoonDisc :: pub emissive: f32
+sky_dome.rs: struct MoonDisc :: pub dark_color: [f32; 3]
+sky_dome.rs: struct MoonDisc :: pub dark_emissive: f32
+sky_dome.rs: pub struct SkyDomeConfig
+sky_dome.rs: struct SkyDomeConfig :: pub origin: Vec3
+sky_dome.rs: struct SkyDomeConfig :: pub radius: f64
+sky_dome.rs: struct SkyDomeConfig :: pub moon_radius: f64
+sky_dome.rs: struct SkyDomeConfig :: pub star_tiers: [StarTier; 3]
+sky_dome.rs: struct SkyDomeConfig :: pub moon_segments: usize
+sky_dome.rs: impl SkyDomeConfig :: pub fn default_star_tiers(radius: f64) -> [StarTier; 3]
+sky_dome.rs: pub struct SkyDome
+sky_dome.rs: struct SkyDome :: pub star_bin_indices: [usize; 3]
+sky_dome.rs: struct SkyDome :: pub moon_dark_node: NodeId
+sky_dome.rs: struct SkyDome :: pub moon_lit_node: NodeId
+sky_dome.rs: struct SkyDome :: pub moon_lit_mesh: MeshId
+sky_dome.rs: struct SkyDome :: pub moon_segments: usize
+sky_dome.rs: struct SkyDome :: pub origin: Vec3
+sky_dome.rs: struct SkyDome :: pub radius: f64
+sky_dome.rs: struct SkyDome :: pub moon_radius: f64
+sky_dome.rs: struct SkyDome :: pub tier_cutoffs: [f64; 2]
+sky_dome.rs: impl SkyDome :: pub fn install(scene: &mut Scene, cfg: SkyDomeConfig) -> SkyDome
+sky_dome.rs: impl SkyDome :: pub fn clear_stars(&self, scene: &mut Scene)
+sky_dome.rs: impl SkyDome :: pub fn push_star(&self, scene: &mut Scene, direction: Vec3, magnitude: f64, max_magnitude: f64)
+sky_dome.rs: impl SkyDome :: pub fn update_moon(&self, scene: &mut Scene, moon: Option<&MoonDisc>)
+sky_dome.rs: impl SkyDome :: pub fn clear(&self, scene: &mut Scene)
+sky_dome.rs: impl SkyDome :: pub fn update(&self, scene: &mut Scene, stars: &[StarPoint], max_magnitude: f64, moon: Option<&MoonDisc>)
+sky_dome.rs: impl SkyDome :: pub fn star_instance_count(&self, scene: &Scene) -> usize
+sky_dome.rs: impl SkyDome :: pub fn moon_visible(&self, scene: &Scene) -> bool
+sky_dome.rs: impl SkyDome :: pub fn moon_world_center(&self, scene: &Scene) -> Option<Vec3>
+sky_dome.rs: impl SkyDome :: pub fn moon_bright_limb_world_dir(&self, scene: &Scene) -> Option<Vec3>
+sky_dome.rs: impl SkyDome :: pub fn lit_lune_offset_dir(&self, scene: &Scene) -> Option<Vec3>
+sky_dome_mesh.rs: pub const MAX_STAR_MAGNITUDE: f64 = 4.0
+sky_dome_mesh.rs: pub fn horizontal_to_dir(altitude_deg: f64, azimuth_deg: f64) -> Vec3
+sky_dome_mesh.rs: pub fn bright_limb_tangent(moon_dir: Vec3, sun_dir: Vec3) -> Vec3
+sky_dome_mesh.rs: pub fn moon_basis(direction: Vec3, bright_limb_dir: Vec3) -> (Vec3, Vec3, Vec3)
+sky_dome_mesh.rs: pub fn moon_transform(origin: Vec3, distance: f64, direction: Vec3, bright_limb_dir: Vec3, disc_radius: f64) -> Mat4
+sky_dome_mesh.rs: pub fn limiting_magnitude_for_ev100(ev100: f64) -> f64
+sky_dome_mesh.rs: pub fn build_star_orb_mesh(rings: usize, segments: usize) -> Mesh
+sky_dome_mesh.rs: pub fn build_disc_mesh(segments: usize) -> Mesh
+sky_dome_mesh.rs: pub fn write_moon_phase_vertices(illuminated_fraction: f64, segments: usize, vertices: &mut [f32])
+sky_dome_mesh.rs: pub fn build_moon_phase_mesh(illuminated_fraction: f64, segments: usize) -> Mesh
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
 spectral.rs: struct Spectral :: pub surfaces: alloc::vec::Vec<(NodeId, Bands)>

@@ -16,7 +16,10 @@ function fakeExports({ fail = false } = {}) {
   new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
   new Uint32Array(memory.buffer, 256, 2).set([42, 43]);
   const calls = [];
-  const readouts = [2.5, 47.1, 1, 38, -40, 12, 3, 3.27, 13.08, 25, 29.43, 0, 98.1, 12];
+  const readouts = [
+    2.5, 47.1, 1, 38, -40, 12, 3, 3.27, 13.08, 25, 29.43, 0, 98.1, 12,
+    1.0, 2.333, 2.333, 20, 0.3, 1, 0, 0.2, 0, 3, 1.0, 15, 1.001, 0.994,
+  ];
   return {
     calls,
     memory,
@@ -88,7 +91,31 @@ describe("mechanismsApi", () => {
       sashParted: 0,
       tackleTension: 98.1,
       tackle: 12,
+      gearDriver: 1.0,
+      gearFollower: 2.333,
+      gearRatio: 2.333,
+      ratchetClicks: 20,
+      ratchetSlipMrad: 0.3,
+      ratchetPawl: 1,
+      ratchetReleasedRad: 0,
+      lockBoltMm: 0.2,
+      lockThrown: 0,
+      lockBlockedLever: 3,
+      lockBlockedMm: 1.0,
+      clockTicks: 15,
+      clockInterval: 1.001,
+      clockLength: 0.994,
     });
+  });
+
+  // Clockwork actions map to their Rust ABI indices 9 through 14.
+  it("maps clockwork actions to bridge indices 9 to 14", () => {
+    assert.equal(ACTION.crank, 9);
+    assert.equal(ACTION.wind, 10);
+    assert.equal(ACTION["release-pawl"], 11);
+    assert.equal(ACTION["right-key"], 12);
+    assert.equal(ACTION["wrong-key"], 13);
+    assert.equal(ACTION["start-clock"], 14);
   });
 
   // A negative status is the bridge refusing: it becomes an Error carrying

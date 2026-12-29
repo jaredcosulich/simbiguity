@@ -25,7 +25,8 @@
       "filePath": "site/demos/physics/loop.js",
       "importedBy": [
         "site/demos/physics/loop.js::startPhysicsLoop",
-        "site/demos/physics/physics.test.js::__file_root__"
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/integration/physics.test.js::__file_root__"
       ],
       "imports": [],
       "name": "computeDoublePendulumLogDiff"
@@ -48,6 +49,7 @@
         "site/demos/physics/loop.js::computeDoublePendulumLogDiff",
         "site/demos/physics/loop.js::drawEnergyHistory",
         "site/demos/physics/mesh-upload.js::createMeshUploader",
+        "site/demos/physics/physics.js::presetStepConfig",
         "site/js/gl-pace.js::flushAndAwaitFence",
         "site/js/renderer-select.js::isSoftwareExecutor"
       ],
@@ -117,6 +119,29 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/physics/physics.js::advanceWorldToTime": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/demos/physics/ui-controller.js::setupUI",
+        "site/integration/physics.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/physics/physics.js::presetStepConfig"
+      ],
+      "name": "advanceWorldToTime"
+    },
+    "site/demos/physics/physics.js::applyDemoParams": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/demos/physics/ui-controller.js::setupUI"
+      ],
+      "imports": [
+        "site/demos/physics/physics.js::integratorCode"
+      ],
+      "name": "applyDemoParams"
+    },
     "site/demos/physics/physics.js::createDemoWorld": {
       "filePath": "site/demos/physics/physics.js",
       "importedBy": [
@@ -132,14 +157,24 @@
     "site/demos/physics/physics.js::integratorCode": {
       "filePath": "site/demos/physics/physics.js",
       "importedBy": [
+        "site/demos/physics/physics.js::applyDemoParams",
         "site/demos/physics/physics.test.js::__file_root__",
-        "site/demos/physics/ui-controller.js::setupUI",
         "site/integration/physics.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/physics.js::Integrator"
       ],
       "name": "integratorCode"
+    },
+    "site/demos/physics/physics.js::presetStepConfig": {
+      "filePath": "site/demos/physics/physics.js",
+      "importedBy": [
+        "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/physics/physics.js::advanceWorldToTime",
+        "site/demos/physics/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "presetStepConfig"
     },
     "site/demos/physics/physics.test.js::__file_root__": {
       "filePath": "site/demos/physics/physics.test.js",
@@ -148,9 +183,83 @@
         "site/demos/physics/loop.js::computeDoublePendulumLogDiff",
         "site/demos/physics/loop.js::drawEnergyHistory",
         "site/demos/physics/physics.js::__file_root__",
+        "site/demos/physics/physics.js::advanceWorldToTime",
+        "site/demos/physics/physics.js::applyDemoParams",
         "site/demos/physics/physics.js::createDemoWorld",
         "site/demos/physics/physics.js::integratorCode",
+        "site/demos/physics/physics.js::presetStepConfig",
         "site/js/engines/physics.js::Integrator"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/physics/sound.js::IMPACT_KIND": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.js::createPhysicsSoundController",
+        "site/demos/physics/sound.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "IMPACT_KIND"
+    },
+    "site/demos/physics/sound.js::__file_root__": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/physics/sound.js::createPhysicsSoundController": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.test.js::__file_root__",
+        "site/demos/physics/ui-controller.js::setupUI"
+      ],
+      "imports": [
+        "site/demos/physics/sound.js::IMPACT_KIND",
+        "site/demos/physics/sound.js::defaultMakeContext",
+        "site/demos/physics/sound.js::panForImpact",
+        "site/demos/physics/sound.js::selectLoudestImpacts",
+        "site/js/engines/audio.js::loadAudio",
+        "site/js/simbiguity-audio-mixer.js::Mixer"
+      ],
+      "name": "createPhysicsSoundController"
+    },
+    "site/demos/physics/sound.js::defaultMakeContext": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.js::createPhysicsSoundController"
+      ],
+      "imports": [],
+      "name": "defaultMakeContext"
+    },
+    "site/demos/physics/sound.js::panForImpact": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.js::createPhysicsSoundController",
+        "site/demos/physics/sound.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "panForImpact"
+    },
+    "site/demos/physics/sound.js::selectLoudestImpacts": {
+      "filePath": "site/demos/physics/sound.js",
+      "importedBy": [
+        "site/demos/physics/sound.js::createPhysicsSoundController",
+        "site/demos/physics/sound.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "selectLoudestImpacts"
+    },
+    "site/demos/physics/sound.test.js::__file_root__": {
+      "filePath": "site/demos/physics/sound.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/physics/sound.js::IMPACT_KIND",
+        "site/demos/physics/sound.js::__file_root__",
+        "site/demos/physics/sound.js::createPhysicsSoundController",
+        "site/demos/physics/sound.js::panForImpact",
+        "site/demos/physics/sound.js::selectLoudestImpacts"
       ],
       "name": "__file_root__"
     },
@@ -207,8 +316,10 @@
         "site/demos/physics/components/readouts.js::PhysicsReadouts",
         "site/demos/physics/components/simulation-view.js::SimulationView",
         "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/physics/physics.js::advanceWorldToTime",
+        "site/demos/physics/physics.js::applyDemoParams",
         "site/demos/physics/physics.js::createDemoWorld",
-        "site/demos/physics/physics.js::integratorCode",
+        "site/demos/physics/sound.js::createPhysicsSoundController",
         "site/demos/physics/state.js::formatState",
         "site/demos/physics/state.js::onlyWindChanged",
         "site/demos/physics/state.js::parseState",
@@ -239,10 +350,12 @@
     "site/demos/physics/loop.js": {
       "importedBy": [
         "site/demos/physics/physics.test.js",
-        "site/demos/physics/ui-controller.js"
+        "site/demos/physics/ui-controller.js",
+        "site/integration/physics.test.js"
       ],
       "imports": [
         "site/demos/physics/mesh-upload.js",
+        "site/demos/physics/physics.js",
         "site/js/gl-pace.js",
         "site/js/renderer-select.js"
       ]
@@ -263,6 +376,7 @@
     },
     "site/demos/physics/physics.js": {
       "importedBy": [
+        "site/demos/physics/loop.js",
         "site/demos/physics/physics.test.js",
         "site/demos/physics/ui-controller.js",
         "site/integration/physics.test.js",
@@ -278,6 +392,22 @@
         "site/demos/physics/loop.js",
         "site/demos/physics/physics.js",
         "site/js/engines/physics.js"
+      ]
+    },
+    "site/demos/physics/sound.js": {
+      "importedBy": [
+        "site/demos/physics/sound.test.js",
+        "site/demos/physics/ui-controller.js"
+      ],
+      "imports": [
+        "site/js/engines/audio.js",
+        "site/js/simbiguity-audio-mixer.js"
+      ]
+    },
+    "site/demos/physics/sound.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/physics/sound.js"
       ]
     },
     "site/demos/physics/state.js": {
@@ -306,6 +436,7 @@
         "site/demos/physics/components/simulation-view.js",
         "site/demos/physics/loop.js",
         "site/demos/physics/physics.js",
+        "site/demos/physics/sound.js",
         "site/demos/physics/state.js",
         "site/js/engines/physics.js",
         "site/js/webgl2-executor.js"

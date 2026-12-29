@@ -647,7 +647,9 @@ lib.rs: pub mod spectroscope
 lib.rs: pub mod sss_scenes
 lib.rs: pub mod status
 lib.rs: pub mod sun
+lib.rs: pub mod sun_room
 lib.rs: pub mod sun_scene
+lib.rs: pub mod sun_sky_dome
 lib.rs: pub mod surface_weather_scenes
 lib.rs: pub mod weather
 lib.rs: pub mod weather_coupling
@@ -1015,6 +1017,7 @@ sun.rs: struct SunView :: pub scene: Scene
 sun.rs: struct SunView :: pub camera: OrbitCamera
 sun.rs: struct SunView :: pub settings: SunSettings
 sun.rs: struct SunView :: pub sky: SunSky
+sun.rs: struct SunView :: pub sky_dome: SkyDome
 sun.rs: impl SunView :: pub fn new(settings: SunSettings) -> Result<SunView, std::string::String>
 sun.rs: impl SunView :: pub fn set(&mut self, settings: SunSettings) -> Result<(), std::string::String>
 sun.rs: impl SunView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
@@ -1037,6 +1040,13 @@ sun.rs: pub extern "C" fn render_sun_mesh_vertices_ptr(h: u32, i: u32) -> *const
 sun.rs: pub extern "C" fn render_sun_mesh_vertices_len(h: u32, i: u32) -> i32
 sun.rs: pub extern "C" fn render_sun_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 sun.rs: pub extern "C" fn render_sun_mesh_indices_len(h: u32, i: u32) -> i32
+sun_room.rs: pub fn sun_room_with_dome() -> (Scene, Option<NodeId>, SkyDome)
+sun_room.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
+sun_room.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
+sun_room.rs: pub fn apply_with_dome(scene: &mut Scene, sky_node: Option<NodeId>, dome: &SkyDome, sky: &SunSky)
+sun_room.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
+sun_scene.rs: pub use crate::sun_room::{apply, apply_with_dome, sun_room, sun_room_with_dome, sun_scene}
+sun_scene.rs: pub use crate::sun_sky_dome::{apply_sky_dome, build_window_moon_disc, collect_window_stars, room_toward_alt_az, sky_slab_emissive, SUN_DOME_ORIGIN, SUN_MOON_ANGULAR_RADIUS_DEG, SUN_MOON_RADIUS, SUN_SKY_DOME_RADIUS, SUN_STAR_TIERS, WINDOW_CONE_MIN_X}
 sun_scene.rs: pub const PLACES: [(&str, f64, f64); 4] = [
 sun_scene.rs: pub const YEAR: i32 = 2025
 sun_scene.rs: pub const DATES: [(u32, u32); 7] = [
@@ -1066,8 +1076,12 @@ sun_scene.rs: struct SunSky :: pub night: NightSky
 sun_scene.rs: struct SunSky :: pub moon_times: MoonTimes
 sun_scene.rs: struct SunSky :: pub moonlit: bool
 sun_scene.rs: struct SunSky :: pub sky_ibl: SkyIbl
+sun_scene.rs: struct SunSky :: pub jd: f64
+sun_scene.rs: struct SunSky :: pub place: Place
+sun_scene.rs: struct SunSky :: pub facing: f64
 sun_scene.rs: pub const MOON_COLOR: [f32; 3] = crate::night_scene::MOON
-sun_scene.rs: pub const DARKEST_EV100: f64 = -4.0
+sun_scene.rs: pub const NIGHT_VISION_EV100: f64 = -4.0
+sun_scene.rs: pub const DARKEST_EV100: f64 = -11.5
 sun_scene.rs: pub fn room_toward(position: &SolarPosition, facing: f64) -> Vec3
 sun_scene.rs: pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError>
 sun_scene.rs: pub struct Beam
@@ -1079,9 +1093,17 @@ sun_scene.rs: pub fn room_beam(sun: &SolarPosition, sunlight: &Sunlight, night: 
 sun_scene.rs: pub fn rgb_f32(c: [f64; 3]) -> [f32; 3]
 sun_scene.rs: pub fn auto_exposure(metered: f64) -> f64
 sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
-sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
-sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
-sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
+sun_sky_dome.rs: pub const SUN_SKY_DOME_RADIUS: f64 = 80.0
+sun_sky_dome.rs: pub const SUN_MOON_RADIUS: f64 = 78.0
+sun_sky_dome.rs: pub const SUN_MOON_ANGULAR_RADIUS_DEG: f64 = 1.15
+sun_sky_dome.rs: pub const SUN_STAR_TIERS: [StarTier; 3] = [
+sun_sky_dome.rs: pub const SUN_DOME_ORIGIN: Vec3 = Vec3::new(0.0, 1.4, 0.0)
+sun_sky_dome.rs: pub const WINDOW_CONE_MIN_X: f64 = 0.05
+sun_sky_dome.rs: pub fn room_toward_alt_az(altitude: f64, azimuth: f64, facing: f64) -> Vec3
+sun_sky_dome.rs: pub fn sky_slab_emissive(sky: &SunSky) -> f32
+sun_sky_dome.rs: pub fn collect_window_stars(sky: &SunSky, max_mag: f64) -> Vec<StarPoint>
+sun_sky_dome.rs: pub fn build_window_moon_disc(sky: &SunSky) -> Option<MoonDisc>
+sun_sky_dome.rs: pub fn apply_sky_dome(scene: &mut Scene, dome: &SkyDome, sky: &SunSky)
 surface_weather_scenes/first_snow.rs: pub fn simulate_first_snow() -> (f64, f64)
 surface_weather_scenes/first_snow.rs: pub fn first_snow_scene() -> Scene
 surface_weather_scenes/mod.rs: pub use first_snow::{first_snow_scene, simulate_first_snow}

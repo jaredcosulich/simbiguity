@@ -133,6 +133,8 @@ hands/readouts.rs: struct Readouts :: pub door_deg: f64
 hands/readouts.rs: struct Readouts :: pub drawer_cm: f64
 hands/readouts.rs: struct Readouts :: pub pin_depth_mm: f64
 hands/readouts.rs: struct Readouts :: pub precision: f64
+hands/readouts.rs: struct Readouts :: pub box_tilt_deg: f64
+hands/readouts.rs: struct Readouts :: pub marble_speed_cm_s: f64
 hands/readouts.rs: impl Readouts :: pub fn slot(&self, i: u32) -> Option<f64>
 hands/readouts.rs: impl Hands :: pub fn readouts(&self) -> Readouts
 hands.rs: pub use controls::Preset
@@ -180,8 +182,41 @@ lib.rs: struct PhysicsView :: pub cloth_mesh: Option<MeshId>
 lib.rs: struct PhysicsView :: pub orbit_trail: bool
 lib.rs: struct PhysicsView :: pub trails: alloc::vec::Vec<alloc::vec::Vec<Vec3>>
 lib.rs: struct PhysicsView :: pub norms_buf: alloc::vec::Vec<Vec3>
+lib.rs: struct PhysicsView :: pub particle_materials: alloc::vec::Vec<Option<Material>>
+lib.rs: struct PhysicsView :: pub rod_materials: alloc::vec::Vec<Option<Material>>
 lib.rs: impl PhysicsView :: pub fn new() -> Self
+lib.rs: impl PhysicsView :: pub fn set_particle_material(&mut self, index: usize, material: Material)
+lib.rs: impl PhysicsView :: pub fn set_rod_material(&mut self, index: usize, material: Material)
 lib.rs: impl PhysicsView :: pub fn update(&mut self, world: &World)
+mechanisms/clockwork/scene.rs: impl ClockworkBench :: pub fn place(&self, scene: &mut Scene)
+mechanisms/clockwork.rs: pub enum LockKey
+mechanisms/clockwork.rs: LockKey :: None
+mechanisms/clockwork.rs: LockKey :: Right
+mechanisms/clockwork.rs: LockKey :: Wrong
+mechanisms/clockwork.rs: pub struct ClockworkReadouts
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub gear_driver_turns: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub gear_follower_turns: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub gear_ratio: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub ratchet_clicks: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub ratchet_slip_mrad: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub ratchet_pawl_engaged: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub ratchet_released_rad: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub lock_bolt_mm: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub lock_thrown: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub lock_blocked_lever: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub lock_blocked_mm: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub clock_ticks: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub clock_interval_s: f64
+mechanisms/clockwork.rs: struct ClockworkReadouts :: pub clock_length_m: f64
+mechanisms/clockwork.rs: pub struct ClockworkBench
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn new(scene: &mut Scene, cuboid: MeshId) -> Result<Self, PhysicsError>
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn crank_gears(&mut self)
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn wind_ratchet(&mut self)
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn release_pawl(&mut self)
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn try_lock_key(&mut self, wrong: bool)
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn start_clock(&mut self)
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError>
+mechanisms/clockwork.rs: impl ClockworkBench :: pub fn readouts(&self) -> ClockworkReadouts
 mechanisms/controls.rs: pub enum Action
 mechanisms/controls.rs: Action :: PushDoor
 mechanisms/controls.rs: Action :: ToggleLock
@@ -192,6 +227,12 @@ mechanisms/controls.rs: Action :: ReleaseAtwood
 mechanisms/controls.rs: Action :: LiftSash
 mechanisms/controls.rs: Action :: BreakSashCord
 mechanisms/controls.rs: Action :: HaulTackle
+mechanisms/controls.rs: Action :: CrankGears
+mechanisms/controls.rs: Action :: WindRatchet
+mechanisms/controls.rs: Action :: ReleasePawl
+mechanisms/controls.rs: Action :: TryRightKey
+mechanisms/controls.rs: Action :: TryWrongKey
+mechanisms/controls.rs: Action :: StartClock
 mechanisms/controls.rs: impl Action :: pub fn from_index(n: u32) -> Option<Action>
 mechanisms/controls.rs: pub enum Preset
 mechanisms/controls.rs: Preset :: Start
@@ -204,6 +245,12 @@ mechanisms/controls.rs: Preset :: Atwood
 mechanisms/controls.rs: Preset :: SashRaised
 mechanisms/controls.rs: Preset :: SashBroken
 mechanisms/controls.rs: Preset :: BlockAndTackle
+mechanisms/controls.rs: Preset :: GearsTurning
+mechanisms/controls.rs: Preset :: RatchetHeld
+mechanisms/controls.rs: Preset :: WrongKeyStopped
+mechanisms/controls.rs: Preset :: ClockTicking
+mechanisms/controls.rs: Preset :: RatchetReleased
+mechanisms/controls.rs: Preset :: RightKeyOpen
 mechanisms/controls.rs: impl Preset :: pub fn from_index(n: u32) -> Option<Preset>
 mechanisms/controls.rs: pub struct Readouts
 mechanisms/controls.rs: struct Readouts :: pub time: f64
@@ -220,6 +267,20 @@ mechanisms/controls.rs: struct Readouts :: pub sash_tension: f64
 mechanisms/controls.rs: struct Readouts :: pub sash_parted: f64
 mechanisms/controls.rs: struct Readouts :: pub tackle_tension: f64
 mechanisms/controls.rs: struct Readouts :: pub tackle_cm: f64
+mechanisms/controls.rs: struct Readouts :: pub gear_driver_turns: f64
+mechanisms/controls.rs: struct Readouts :: pub gear_follower_turns: f64
+mechanisms/controls.rs: struct Readouts :: pub gear_ratio: f64
+mechanisms/controls.rs: struct Readouts :: pub ratchet_clicks: f64
+mechanisms/controls.rs: struct Readouts :: pub ratchet_slip_mrad: f64
+mechanisms/controls.rs: struct Readouts :: pub ratchet_pawl_engaged: f64
+mechanisms/controls.rs: struct Readouts :: pub ratchet_released_rad: f64
+mechanisms/controls.rs: struct Readouts :: pub lock_bolt_mm: f64
+mechanisms/controls.rs: struct Readouts :: pub lock_thrown: f64
+mechanisms/controls.rs: struct Readouts :: pub lock_blocked_lever: f64
+mechanisms/controls.rs: struct Readouts :: pub lock_blocked_mm: f64
+mechanisms/controls.rs: struct Readouts :: pub clock_ticks: f64
+mechanisms/controls.rs: struct Readouts :: pub clock_interval_s: f64
+mechanisms/controls.rs: struct Readouts :: pub clock_length_m: f64
 mechanisms/controls.rs: impl Mechanisms :: pub fn act(&mut self, action: Action)
 mechanisms/controls.rs: impl Mechanisms :: pub fn preset(&mut self, preset: Preset) -> Result<(), PhysicsError>
 mechanisms/controls.rs: impl Mechanisms :: pub fn readouts(&self) -> Readouts

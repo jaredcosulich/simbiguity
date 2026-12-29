@@ -335,6 +335,7 @@ fn wind_reversal_flips_shadow_and_migration_direction() {
 /// parallel test contention lands evenly on both sides.
 /// Measured x86_64 baseline: ~1.24× (`MAX_RATIO = 3.0`, ~2.4× headroom).
 #[test]
+#[ignore = "same_run_ratio"]
 fn dune_field_256x256_step() {
     let nx = 256;
     let nz = 256;

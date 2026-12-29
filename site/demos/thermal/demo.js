@@ -7,6 +7,7 @@ import { fillTable } from "../../js/table.js";
 import { loadThermal } from "../../js/engines/thermal.js";
 import { circuitRows, gaugeRows, heaterLabel, probeRows } from "./readouts.js";
 import {
+  PRE_RUN_SLICE,
   chooseScene,
   frameAdvance,
   hashFromState,
@@ -72,7 +73,7 @@ async function main() {
     scene.setHeater(state.heater);
     showScene(state.scene);
     speedSelect.value = String(state.speed);
-    for (const slice of preRunSlices(state.t)) scene.advance(slice);
+    for (const slice of preRunSlices(state.t, PRE_RUN_SLICE)) scene.advance(slice);
     draw();
   }
 

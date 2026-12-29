@@ -220,7 +220,7 @@ if (isEntrypoint) {
     const opts = parsePrGalleryArgs(process.argv.slice(2));
     const result = buildPrGallery(opts.gallery, opts);
     console.log(
-      `Built PR gallery: ${result.counts.total} demos (${result.counts.healthy} healthy, ${result.counts.newFailures} new failures, ${result.counts.slower} slower, ${result.counts.skipped} skipped)`,
+      `Built PR gallery: ${result.counts.total} demos (${result.counts.healthy} healthy, ${result.counts.newFailures} new failures, ${result.counts.slower} slower, ${result.counts.stutter} stutter, ${result.counts.skipped} skipped)`,
     );
   } catch (err) {
     console.error(err?.message ?? err);

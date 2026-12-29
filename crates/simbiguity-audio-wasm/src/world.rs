@@ -4,13 +4,12 @@
 //! banks, room impulse responses, and the per-step sound command buffer.
 
 use std::cell::RefCell;
-use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_audio::{AudioError, Soundscape, WorldInput};
 use simbiguity_geometry::{AcousticLayout, GeometryError};
 
-use crate::status::{fail, ERR_PARAM, OK};
+use crate::status::{fail_str, ERR_PARAM, OK};
 
 fn layout_err_msg(e: GeometryError) -> &'static str {
     match e {
@@ -91,7 +90,7 @@ fn with_world<R>(f: impl FnOnce(&mut WorldState) -> R) -> R {
 pub extern "C" fn audio_world_layout_buf(len: u32) -> *mut f64 {
     let n = len as usize;
     if n > MAX_LAYOUT_FLOATS {
-        fail(ERR_PARAM, "acoustic layout buffer too large".into());
+        fail_str(ERR_PARAM, "acoustic layout buffer too large");
         return core::ptr::null_mut();
     }
     with_world(|w| {
@@ -108,14 +107,11 @@ pub extern "C" fn audio_world_load(len: u32, seed: u32) -> i32 {
     let n = len as usize;
     with_world(|w| {
         if n > w.layout_buf.len() {
-            return fail(
-                ERR_PARAM,
-                "acoustic layout length exceeds staging buffer".into(),
-            );
+            return fail_str(ERR_PARAM, "acoustic layout length exceeds staging buffer");
         }
         let layout = match AcousticLayout::decode(&w.layout_buf[..n]) {
             Ok(l) => l,
-            Err(e) => return fail(ERR_PARAM, String::from(layout_err_msg(e))),
+            Err(e) => return fail_str(ERR_PARAM, layout_err_msg(e)),
         };
         match Soundscape::from_layout(&layout, u64::from(seed)) {
             Ok(sc) => {
@@ -123,7 +119,7 @@ pub extern "C" fn audio_world_load(len: u32, seed: u32) -> i32 {
                 w.events.clear();
                 OK
             }
-            Err(e) => fail(ERR_PARAM, String::from(audio_err_msg(e))),
+            Err(e) => fail_str(ERR_PARAM, audio_err_msg(e)),
         }
     })
 }
@@ -145,11 +141,11 @@ pub extern "C" fn audio_world_step(
         .iter()
         .all(|v| v.is_finite())
     {
-        return fail(ERR_PARAM, "non-finite world step input".into());
+        return fail_str(ERR_PARAM, "non-finite world step input");
     }
     with_world(|w| {
         let Some(sc) = w.soundscape.as_mut() else {
-            return fail(ERR_PARAM, "no soundscape loaded".into());
+            return fail_str(ERR_PARAM, "no soundscape loaded");
         };
         let input = WorldInput {
             eye: [x, y, z],
@@ -192,11 +188,11 @@ pub extern "C" fn audio_world_step(
 pub extern "C" fn audio_world_set_portal(i: u32, open: f64) -> i32 {
     with_world(|w| {
         let Some(sc) = w.soundscape.as_mut() else {
-            return fail(ERR_PARAM, "no soundscape loaded".into());
+            return fail_str(ERR_PARAM, "no soundscape loaded");
         };
         match sc.set_portal(i as usize, open) {
             Ok(()) => OK,
-            Err(e) => fail(ERR_PARAM, String::from(audio_err_msg(e))),
+            Err(e) => fail_str(ERR_PARAM, audio_err_msg(e)),
         }
     })
 }
@@ -218,29 +214,54 @@ pub extern "C" fn audio_world_bank_count() -> u32 {
     })
 }
 
+#[inline(never)]
+fn world_slice_len(i: u32, is_ir: bool) -> i32 {
+    with_world(|w| {
+        let Some(sc) = w.soundscape.as_ref() else {
+            return fail_str(ERR_PARAM, "no soundscape loaded");
+        };
+        let (list, err) = if is_ir {
+            (
+                sc.impulse_responses(),
+                "room impulse response index out of range",
+            )
+        } else {
+            (sc.banks(), "sample bank index out of range")
+        };
+        match list.get(i as usize) {
+            Some(s) => s.len() as i32,
+            None => fail_str(ERR_PARAM, err),
+        }
+    })
+}
+
+#[inline(never)]
+fn world_slice_ptr(i: u32, is_ir: bool) -> *const f32 {
+    with_world(|w| {
+        w.soundscape
+            .as_ref()
+            .and_then(|sc| {
+                let list = if is_ir {
+                    sc.impulse_responses()
+                } else {
+                    sc.banks()
+                };
+                list.get(i as usize)
+            })
+            .map_or(core::ptr::null(), |s| s.as_ptr())
+    })
+}
+
 /// Sample count of pre-built sample bank `i`, or a negative error code.
 #[no_mangle]
 pub extern "C" fn audio_world_bank_len(i: u32) -> i32 {
-    with_world(|w| {
-        let Some(sc) = w.soundscape.as_ref() else {
-            return fail(ERR_PARAM, "no soundscape loaded".into());
-        };
-        match sc.banks().get(i as usize) {
-            Some(b) => b.len() as i32,
-            None => fail(ERR_PARAM, "sample bank index out of range".into()),
-        }
-    })
+    world_slice_len(i, false)
 }
 
 /// Address of `f32` samples for pre-built bank `i`, or null if out of range.
 #[no_mangle]
 pub extern "C" fn audio_world_bank_ptr(i: u32) -> *const f32 {
-    with_world(|w| {
-        w.soundscape
-            .as_ref()
-            .and_then(|sc| sc.banks().get(i as usize))
-            .map_or(core::ptr::null(), |b| b.as_ptr())
-    })
+    world_slice_ptr(i, false)
 }
 
 /// Number of room impulse responses in the loaded soundscape (`0` if none).
@@ -256,26 +277,13 @@ pub extern "C" fn audio_world_ir_count() -> u32 {
 /// Sample count of room `room`'s pre-built impulse response, or a negative error code.
 #[no_mangle]
 pub extern "C" fn audio_world_ir_len(room: u32) -> i32 {
-    with_world(|w| {
-        let Some(sc) = w.soundscape.as_ref() else {
-            return fail(ERR_PARAM, "no soundscape loaded".into());
-        };
-        match sc.impulse_responses().get(room as usize) {
-            Some(ir) => ir.len() as i32,
-            None => fail(ERR_PARAM, "room impulse response index out of range".into()),
-        }
-    })
+    world_slice_len(room, true)
 }
 
 /// Address of `f32` samples for room `room`'s impulse response, or null if out of range.
 #[no_mangle]
 pub extern "C" fn audio_world_ir_ptr(room: u32) -> *const f32 {
-    with_world(|w| {
-        w.soundscape
-            .as_ref()
-            .and_then(|sc| sc.impulse_responses().get(room as usize))
-            .map_or(core::ptr::null(), |ir| ir.as_ptr())
-    })
+    world_slice_ptr(room, true)
 }
 
 #[cfg(test)]

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lenses and mirrors — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 22%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 5%, Canvas);
+      --accent: #2563eb;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 74rem; margin: 1.15rem auto; padding: 0 1.5rem 2rem; line-height: 1.5; }
+    a { color: inherit; }
+    .crumb { font-size: 0.88rem; opacity: 0.75; margin: 0; }
+    h1 { margin: 0.15rem 0 0.2rem; }
+    .lede { margin: 0 0 0.75rem; color: var(--muted); max-width: 58rem; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0 0.9rem; }
+    .tabs button {
+      font: inherit; font-weight: 600; padding: 0.45rem 0.95rem; border-radius: 0.55rem;
+      border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer;
+    }
+    .tabs button[aria-pressed="true"] { background: CanvasText; color: Canvas; border-color: CanvasText; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 1.15rem; align-items: start; }
+    @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
+    .visuals { display: grid; gap: 0.8rem; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem;
+      padding: 0.7rem 0.9rem;
+    }
+    .card h2 { font-size: 0.88rem; margin: 0 0 0.4rem; color: var(--muted); font-weight: 600; }
+    #diagram {
+      width: 100%; height: 13rem; display: block; border-radius: 0.5rem;
+      border: 1px solid var(--line); cursor: ew-resize; touch-action: none;
+    }
+    .views-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; }
+    .view-box { text-align: center; }
+    .view-box canvas {
+      width: 100%; max-width: 19rem; height: auto; display: block; margin: 0 auto;
+      border-radius: 0.5rem; border: 1px solid var(--line); image-rendering: auto;
+    }
+    .view-box figcaption { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; font-weight: 600; }
+    .hint { font-size: 0.84rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .eq-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem;
+      background: color-mix(in srgb, CanvasText 7%, Canvas); padding: 0.45rem 0.65rem;
+      border-radius: 0.45rem; margin: 0 0 0.75rem; word-break: break-word;
+    }
+    .controls h2 { font-size: 0.92rem; margin: 0.95rem 0 0.25rem; }
+    .row { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .controls button {
+      flex: 1; font: inherit; font-size: 0.9rem; padding: 0.4rem 0.6rem; border-radius: 0.5rem;
+      border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0;
+    }
+    .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .controls input[type="range"] { width: 100%; }
+    .scale { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+    .explain { margin-top: 1.4rem; max-width: 56rem; }
+    .explain h2 { font-size: 1.02rem; margin: 0.9rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 1.75rem; font-size: 0.88rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+  <!-- simbiguity:preload:begin -->
+  <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_optics_wasm.wasm"]}</script>
+  <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
+  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/boot.js><link rel=modulepreload href=../../js/engines/optics.js><link rel=modulepreload href=controls.js><link rel=modulepreload href=diagram.js><link rel=modulepreload href=readouts.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/optics-lenses.js><link rel=modulepreload href=../../js/engines/optics-scene.js><link rel=modulepreload href=../../js/engines/optics.exports.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js>
+  <!-- simbiguity:preload:end -->
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Lenses and mirrors</h1>
+  <p class="lede">
+    Move a magnifying glass over engraved text, fit reading or distance spectacles to an eye's near or far point, and
+    stand a shiny cylinder on a smeared anamorphic picture. Every ray segment, magnification, prescription and rendered
+    view is computed in Rust by <code>simbiguity-optics</code>.
+  </p>
+
+  <nav class="tabs" aria-label="Optical benches">
+    <button type="button" data-bench="magnifier" aria-pressed="true">Magnifying glass</button>
+    <button type="button" data-bench="spectacles" aria-pressed="false">Spectacles</button>
+    <button type="button" data-bench="anamorphic" aria-pressed="false">Anamorphic cylinder</button>
+  </nav>
+
+  <div class="stage">
+    <div class="visuals">
+      <div class="card">
+        <h2>Ray diagram</h2>
+        <canvas id="diagram" aria-label="Optical ray diagram computed by simbiguity-optics"></canvas>
+        <p class="hint" id="diagram-hint">Drag left or right on the ray diagram to slide the engraved plate across the focal point F.</p>
+      </div>
+      <div class="card">
+        <h2>What the eye sees</h2>
+        <div class="views-grid">
+          <figure class="view-box" style="margin:0">
+            <figcaption id="eye-view-title">What the eye sees through the glass</figcaption>
+            <canvas id="eye-view" aria-label="What the eye sees"></canvas>
+          </figure>
+          <figure class="view-box" id="eye-view-second-wrap" style="margin:0" hidden>
+            <figcaption id="eye-view-second-title">Seen in the cylinder (made whole)</figcaption>
+            <canvas id="eye-view-second" aria-label="Reflection seen in the cylindrical mirror"></canvas>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eq-box" id="r-equation">–</div>
+      <dl class="readouts">
+        <dt>Distances</dt><dd id="r-distances">–</dd>
+        <dt>Magnification</dt><dd id="r-magnification">–</dd>
+        <dt>Image</dt><dd id="r-kind">–</dd>
+        <dt>Prescription / Lens</dt><dd id="r-power">–</dd>
+        <dt>Sharpness</dt><dd id="r-blur">–</dd>
+      </dl>
+
+      <div class="controls" data-bench-panel="magnifier">
+        <h2><label for="u-slider">Object distance (u)</label></h2>
+        <input id="u-slider" type="range" min="15" max="250" step="1" value="40">
+        <div class="scale"><span>1.5 cm</span><span>F</span><span>25 cm</span></div>
+
+        <h2><label for="f-slider">Focal length (f)</label></h2>
+        <input id="f-slider" type="range" min="25" max="200" step="5" value="50">
+        <div class="scale"><span>2.5 cm</span><span>5 cm loupe</span><span>20 cm</span></div>
+
+        <h2>Quick positions</h2>
+        <div class="row">
+          <button type="button" id="preset-inside">Inside F (4 cm)</button>
+          <button type="button" id="preset-past">Past F (8.5 cm)</button>
+        </div>
+      </div>
+
+      <div class="controls" data-bench-panel="spectacles" hidden>
+        <h2>Eye condition</h2>
+        <div class="row">
+          <button type="button" data-spec-mode="reading" aria-pressed="true">Long-sighted (reading)</button>
+          <button type="button" data-spec-mode="distance" aria-pressed="false">Short-sighted (distance)</button>
+        </div>
+
+        <h2><label for="eye-point-slider" id="eye-point-label">Near point (closest sharp)</label></h2>
+        <input id="eye-point-slider" type="range" min="0.25" max="3.0" step="0.05" value="1.0">
+        <div class="scale"><span>0.25 m</span><span>1.0 m</span><span>3.0 m</span></div>
+
+        <h2>Spectacles</h2>
+        <div class="row">
+          <button type="button" data-glasses="off" aria-pressed="true">Bare eye</button>
+          <button type="button" data-glasses="on" aria-pressed="false">With glasses</button>
+        </div>
+      </div>
+
+      <div class="controls" data-bench-panel="anamorphic" hidden>
+        <h2><label for="radius-slider">Cylinder radius (R)</label></h2>
+        <input id="radius-slider" type="range" min="20" max="70" step="2" value="40">
+        <div class="scale"><span>2 cm</span><span>4 cm</span><span>7 cm</span></div>
+
+        <h2><label for="eye-dist-slider">Eye distance</label></h2>
+        <input id="eye-dist-slider" type="range" min="28" max="70" step="2" value="44">
+        <div class="scale"><span>28 cm</span><span>44 cm</span><span>70 cm</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Thin lenses: 1/u + 1/v = 1/f</h2>
+    <p>
+      Hold a 5 cm magnifying glass 4 cm above engraved print (inside its focal length) and the rays diverge as if they
+      came from a virtual, upright image 20 cm behind the glass, five times as large. Pull the glass past its focal
+      length and the rays cross into a real, inverted image — upside down and blurred when out of focus.
+    </p>
+    <h2>Spectacles in dioptres</h2>
+    <p>
+      An eye whose nearest sharp focus is 1 m cannot read a page at 25 cm without strain. A +3 D reading lens
+      (<code>P = 1/0.25 − 1/1.0</code>) shifts the page's virtual image out to 1 m so the eye focuses cleanly on the
+      retina. A short-sighted eye with a 50 cm far point needs −2 D distance glasses (<code>P = −1/0.5</code>).
+    </p>
+    <h2>Anamorphic cylindrical mirrors</h2>
+    <p>
+      A shiny vertical cylinder on a table reflects rays according to <code>r = d − 2(d·n)n</code>. Higher points on
+      the cylinder sample table points farther out, and its curved walls fan the image sideways. Painting the inverse
+      distortion onto the table leaves an unrecognizable smear that snaps whole again in the cylinder's reflection.
+    </p>
+  </section>
+
+  <p class="source">Source: <code>crates/simbiguity-optics/src/lens.rs</code>,
+    <code>crates/simbiguity-optics/src/mirror.rs</code>,
+    <code>crates/simbiguity-optics-wasm/src/lenses.rs</code>.</p>
+
+  <script type="module" src="demo.js"></script>
+  <script type="module" src="../../js/sw-register.js"></script>
+</body>
+</html>

@@ -359,8 +359,8 @@ fn references_parse_as_title_and_url() {
     assert_eq!(
         cap.assumptions,
         vec![
-            "No air resistance or pivot friction.",
-            "The rod never stretches."
+            Assumption::plain("No air resistance or pivot friction."),
+            Assumption::plain("The rod never stretches."),
         ]
     );
     assert_eq!(
@@ -481,7 +481,7 @@ fn model_card_gaps_name_the_crate_and_capability() {
     let mut caps = parse(PENDULUM_CARD).unwrap();
     caps.push(Capability {
         name: "Friction".into(),
-        assumptions: vec!["Coulomb friction.".into()],
+        assumptions: vec![Assumption::plain("Coulomb friction.")],
         ..Capability::default()
     });
     assert_eq!(
@@ -618,4 +618,159 @@ description = \"Second capability.\"
     assert!(crate_bad.join("capabilities.toml").is_file());
 
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Mixed plain strings and inline `{ text, breaks, watch }` tables parse into
+/// `Assumption` entries in order, with optional `breaks` and `watch` fields.
+#[test]
+fn assumptions_parse_strings_and_inline_tables() {
+    let text = r#"
+[[capability]]
+name = "Pendulum"
+assumptions = [
+  "No air resistance.",
+  { text = "Small swings only.", breaks = "world_tests::pendulum_large_angle", watch = "demos/physics/#preset=pendulum&angle=90" },
+  { text = "Rods never stretch.", breaks = "world_tests::rod_length_drifts_at_large_dt" },
+  { watch = "demos/physics/#preset=chain", text = "Massless rods." },
+]
+"#;
+    let caps = parse(text).unwrap();
+    assert_eq!(
+        caps[0].assumptions,
+        vec![
+            Assumption::plain("No air resistance."),
+            Assumption {
+                text: "Small swings only.".into(),
+                breaks: Some("world_tests::pendulum_large_angle".into()),
+                watch: Some("demos/physics/#preset=pendulum&angle=90".into()),
+            },
+            Assumption {
+                text: "Rods never stretch.".into(),
+                breaks: Some("world_tests::rod_length_drifts_at_large_dt".into()),
+                watch: None,
+            },
+            Assumption {
+                text: "Massless rods.".into(),
+                breaks: None,
+                watch: Some("demos/physics/#preset=chain".into()),
+            },
+        ]
+    );
+    assert_eq!(assumption_coverage_in_caps(&caps), (2, 4));
+    assert_eq!(Assumption::from("plain"), Assumption::plain("plain"));
+    assert_eq!(
+        Assumption::from(String::from("owned")),
+        Assumption::plain("owned")
+    );
+}
+
+/// Malformed assumption inline tables (missing/blank `text`, empty `breaks` or
+/// `watch`, unknown keys, unterminated table, or non-array) are rejected.
+#[test]
+fn malformed_assumptions_are_errors() {
+    let bad = [
+        r#"assumptions = [{ breaks = "world_tests::x" }]"#,
+        r#"assumptions = [{ text = "   ", breaks = "world_tests::x" }]"#,
+        r#"assumptions = [{ text = "ok", breaks = "" }]"#,
+        r#"assumptions = [{ text = "ok", watch = "  " }]"#,
+        r#"assumptions = [{ text = "ok", extra = "nope" }]"#,
+        r#"assumptions = [{ text = "ok""#,
+        r#"assumptions = "not an array""#,
+    ];
+    for line in bad {
+        let text = format!("[[capability]]\nname = \"x\"\n{line}\n");
+        let e = parse(&text).expect_err(line);
+        assert_eq!(e.line, 3, "{line}");
+    }
+}
+
+/// `unmatched_breaks`, `dangling_breaks`, `watch_page_exists`, and
+/// `dangling_watches` catch missing `breaks` test paths and missing `watch`
+/// demo pages while accepting valid ones.
+#[test]
+fn dangling_breaks_and_watches_flag_missing_targets() {
+    let root = std::env::temp_dir().join(format!("repo-rules-breaks-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let crates = root.join("crates");
+    let krate = crates.join("simbiguity-demo");
+    let site = root.join("site");
+    std::fs::create_dir_all(krate.join("tests")).unwrap();
+    std::fs::create_dir_all(site.join("demos/physics")).unwrap();
+    std::fs::write(site.join("demos/physics/index.html"), "<!doctype html>").unwrap();
+    std::fs::write(krate.join("tests/edge.rs"), "#[test]\nfn it_breaks() {}\n").unwrap();
+    std::fs::write(
+        krate.join("capabilities.toml"),
+        r#"
+[[capability]]
+name = "Edge"
+assumptions = [
+  "Plain.",
+  { text = "Valid edge.", breaks = "tests/edge::it_breaks", watch = "demos/physics/#preset=pendulum" },
+  { text = "Missing test.", breaks = "tests/edge::missing_fn", watch = "demos/missing/#x" },
+]
+"#,
+    )
+    .unwrap();
+
+    assert!(watch_page_exists(&site, "demos/physics/#preset=pendulum"));
+    assert!(watch_page_exists(&site, "/demos/physics/?embed#x"));
+    assert!(watch_page_exists(&site, "demos/physics/index.html"));
+    assert!(!watch_page_exists(&site, "demos/missing/#x"));
+    assert!(!watch_page_exists(&site, "../etc/passwd"));
+    assert!(!watch_page_exists(&site, "#only-hash"));
+
+    assert_eq!(
+        dangling_breaks(&crates),
+        Ok(vec![
+            "simbiguity-demo › Edge: `tests/edge::missing_fn`".to_string()
+        ])
+    );
+    assert_eq!(
+        dangling_watches(&crates, &site),
+        Ok(vec![
+            "simbiguity-demo › Edge: `demos/missing/#x`".to_string()
+        ])
+    );
+
+    let caps = load_crate(&krate).unwrap();
+    assert_eq!(
+        unmatched_breaks(&caps, &[("tests/edge".into(), "it_breaks".into())]),
+        vec![("Edge".to_string(), "tests/edge::missing_fn".to_string())]
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Every assumption `breaks` entry across all crates resolves to a real Rust
+/// test and every `watch` link points to an existing page under `site/`.
+#[test]
+fn every_assumption_breaks_entry_matches_a_test() {
+    let root = crate::repo_root();
+    let crates = root.join("crates");
+    let site = root.join("site");
+    let breaks = dangling_breaks(&crates).expect("crates/ capability manifests parse");
+    assert_eq!(
+        breaks.len(),
+        0,
+        "assumption `breaks` entries that match no test: {breaks:?}"
+    );
+    let watches = dangling_watches(&crates, &site).expect("crates/ capability manifests parse");
+    assert_eq!(
+        watches.len(),
+        0,
+        "assumption `watch` links whose page does not exist under site/: {watches:?}"
+    );
+}
+
+/// The physics engine model cards carry at least 8 assumptions with verified
+/// `breaks` tests after the physics slice lands.
+#[test]
+fn assumption_coverage_count() {
+    let physics = crate::repo_root().join("crates/simbiguity-physics");
+    let caps = load_crate(&physics).expect("simbiguity-physics capabilities parse");
+    let (with_breaks, total) = assumption_coverage_in_caps(&caps);
+    assert!(
+        with_breaks >= 8,
+        "expected at least 8 simbiguity-physics assumptions with breaks tests, got {with_breaks} of {total}"
+    );
 }

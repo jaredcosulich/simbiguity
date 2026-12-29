@@ -29,7 +29,7 @@ pub(crate) fn puzzle_part_cell(session: &PuzzleSession, target_cid: usize) -> Op
     board_core::board_part_cell(&session.level.fixed_parts, &session.edits, target_cid)
 }
 
-/// Maps a 0-based built-in level index (`0..8`) to its level id string (`"1"`..`"8"`).
+/// Maps a 0-based built-in level index (`0..9`) to its level id string (`"1"`..`"9"`).
 pub(crate) fn level_id_from_index(i: u32) -> Option<&'static str> {
     match i {
         0 => Some("1"),
@@ -40,6 +40,7 @@ pub(crate) fn level_id_from_index(i: u32) -> Option<&'static str> {
         5 => Some("6"),
         6 => Some("7"),
         7 => Some("8"),
+        8 => Some("9"),
         _ => None,
     }
 }
@@ -90,6 +91,7 @@ pub(crate) fn parse_goal(s: &str) -> Option<CircuitGoal> {
                 "bulb_blown" => IssueKind::BulbBlown,
                 "invalid_value" => IssueKind::InvalidValue,
                 "battery_loop" => IssueKind::VoltageSourceLoop,
+                "battery_drained" => IssueKind::BatteryDrained,
                 _ => return None,
             };
             Some(CircuitGoal::NoIssue(kind))
@@ -123,6 +125,7 @@ pub(crate) fn format_goal(s: &str) -> String {
         "no_issue" => match *parts.get(1).unwrap_or(&"") {
             "short_circuit" => "No short circuits".into(),
             "bulb_blown" => "No blown bulbs".into(),
+            "battery_drained" => "No drained battery".into(),
             other => {
                 let mut out = String::from("No ");
                 out.push_str(if other.is_empty() { "issue" } else { other });
@@ -213,6 +216,10 @@ mod tests {
             Some(CircuitGoal::NoIssue(IssueKind::VoltageSourceLoop))
         );
         assert_eq!(
+            parse_goal("no_issue battery_drained"),
+            Some(CircuitGoal::NoIssue(IssueKind::BatteryDrained))
+        );
+        assert_eq!(
             parse_goal("part_budget wire 4"),
             Some(CircuitGoal::PartBudget {
                 kind: PartKind::Wire,
@@ -235,6 +242,10 @@ mod tests {
         assert_eq!(format_goal("lit_bulbs 3"), "Light 3 bulbs");
         assert_eq!(format_goal("no_issue short_circuit"), "No short circuits");
         assert_eq!(format_goal("no_issue bulb_blown"), "No blown bulbs");
+        assert_eq!(
+            format_goal("no_issue battery_drained"),
+            "No drained battery"
+        );
         assert_eq!(format_goal("no_issue battery_loop"), "No battery_loop");
         assert_eq!(format_goal("no_issue"), "No issue");
         assert_eq!(format_goal("part_budget wire 5"), "Use at most 5 wire");
@@ -277,14 +288,14 @@ mod tests {
         assert!(msgs[4].contains("different level"));
     }
 
-    /// `level_id_from_index` maps indices 0..8 to `"1"`..`"8"` and returns
+    /// `level_id_from_index` maps indices 0..9 to `"1"`..`"9"` and returns
     /// `None` for out-of-range indices.
     #[test]
     fn level_id_from_index_maps_eight_levels() {
-        for i in 0..8 {
+        for i in 0..9 {
             assert_eq!(level_id_from_index(i), Some(format!("{}", i + 1).as_str()));
         }
-        assert_eq!(level_id_from_index(8), None);
+        assert_eq!(level_id_from_index(9), None);
         assert_eq!(level_id_from_index(99), None);
     }
 
@@ -314,6 +325,7 @@ mod tests {
             y: 3,
             rot: 0,
             v1: 0.0,
+            cell: None,
         });
         assert!(remove_at(&mut session, 3, 3));
         assert!(session.edits.parts.is_empty());
@@ -327,5 +339,32 @@ mod tests {
         // Apply reference solution wires -> level 1 goal is met!
         session.edits.wires = session.level.solution_wires.clone();
         assert!(goal_met(&session, &session.level.goals[0]));
+    }
+
+    /// Level 9 fails both `lit_bulbs 1` and `no_issue battery_drained` until
+    /// a fresh battery cell replaces the fixed flat cell at `(0, 0)`.
+    #[test]
+    fn level_nine_goals_fail_until_fresh_cell_is_swapped() {
+        let level = load_level("9").expect("level 9 exists");
+        let mut session = PuzzleSession::new(level);
+
+        assert!(!goal_met(&session, "lit_bulbs 1"));
+        assert!(!goal_met(&session, "no_issue battery_drained"));
+        let msg = puzzle_issue_message(&session).expect("drained diagnostic");
+        assert!(msg.contains("Battery drained"));
+
+        let fresh = session.level.palette_battery_cell().expect("palette cell");
+        session.edits.parts.push(LevelSolutionPart {
+            kind: PartKind::Battery,
+            x: 0,
+            y: 0,
+            rot: 0,
+            v1: 1.5,
+            cell: Some(fresh),
+        });
+
+        assert!(goal_met(&session, "lit_bulbs 1"));
+        assert!(goal_met(&session, "no_issue battery_drained"));
+        assert_eq!(puzzle_issue_message(&session), None);
     }
 }

@@ -1,0 +1,119 @@
+{
+  "timestamp": "2026-12-27T15:24:32Z",
+  "title": "Site build atomics check reads the whole disassembly instead of grep -q, ending the LLVM broken-pipe noise",
+  "feature": "Site build atomics check reads the whole disassembly instead of grep -q, ending the LLVM broken-pipe noise",
+  "type": "fix",
+  "userRequest": "## Summary\n\nEvery site build prints `LLVM ERROR: IO failure on output stream: Broken pipe` just before `LTO check passed`. A reader scanning a red `site` log sees an LLVM error that is not the failure. The cause is the atomics check in `check_mt_bridges` (`scripts/build-site.sh:221`): `\"$cmb_objdump\" -d \"$cmb_file\" | grep -q 'memory\\.atomic\\.'`. `grep -q` exits on the first match and closes the pipe while `llvm-objdump` is still writing the disassembly, so llvm-objdump reports the broken pipe on stderr. The fix changes how the check reads the disassembly so that llvm-objdump always writes to completion. It keeps what the check means: fail when a `.mt.wasm` has no `memory.atomic.*` instructions. A repo rule then keeps the `| grep -q` shape out of the build scripts.\n\n## Investigation\n\n- **Quoted from CI run 51870783960, job `site` (160367333571), on `main`:**\n  `2026-12-26T01:47:41.9417515Z LLVM ERROR: IO failure on output stream: Broken pipe`\n  `2026-12-26T01:47:41.9649921Z LTO check passed: all shipped bridges stripped and opt-level = 3 SIMD floors met.`\n  It appears once per build, in both attempts of that run, and the step still succeeds.\n- **The offending line** is `scripts/build-site.sh:221`, inside `check_mt_bridges`, which runs once for each multithreaded bridge in `MT_BRIDGES`. A full `llvm-objdump -d` of a release `.mt.wasm` is large. The first `memory.atomic.` match comes early, `grep -q` exits, and llvm-objdump's next write fails. That is the LLVM ERROR line. It was introduced in 66f76f22 (fast-sim-9, multithreaded fluids).\n- **The neighbouring checks in the same file already avoid this.** Both `-h` section checks (`scripts/build-site.sh:153` and `:217`) pipe into `awk '… END { exit !found }'`, which reads all of its input. The SIMD floor check (`scripts/build-site.sh:188`) uses `chf_ops=\"$(\"$chf_objdump\" -d \"$chf_file\" | grep -cE '…' || true)\"`, and `grep -c` also reads all of its input. Line 221 is the only `| grep -q` in any tracked `*.sh` in the repo (`git grep -n \"| *grep -q\" -- '*.sh'` returns that single line).\n- **POSIX `sh` has no `pipefail`**, so today's `if ! objdump … | grep -q …` judges only grep's status. Under the current code, an llvm-objdump that prints an atomic opcode and then crashes would still pass. A switch to `grep -c` keeps the same exit semantics, and its count also covers the \"printed nothing\" failure path.\n- Shell-shape rules already live in `repo-rules/src/shell_script_tests.rs` (for example `check_all_stages_and_browser_tests_partition_site_tests`), which is the natural home for the guard.\n\n## Key Decisions\n\n- **Count with `grep -c`, mirroring the SIMD floor check at line 188.** Use `cmb_atomics=\"$(\"$cmb_objdump\" -d \"$cmb_file\" | grep -c 'memory\\.atomic\\.' || true)\"`, then fail when `[ \"${cmb_atomics:-0}\" -eq 0 ]` with the existing error message. grep reads the whole stream, llvm-objdump never sees a closed pipe, and the file stays internally consistent: one idiom for every disassembly check.\n- **Considered and declined:** redirecting `grep` (without `-q`) to `/dev/null`. It works, but it is a third idiom where two already exist. Also declined: capturing the disassembly to a `mktemp` file to keep llvm-objdump's exit status. That status is lost in the SIMD check too, and fixing that is not this plan's concern. A zero count already fails loudly.\n- **Do not suppress stderr.** `2>/dev/null` on llvm-objdump would also hide real errors (a corrupt module, a missing file). The point is to stop producing the noise, not to hide the stream.\n- **Guard the shape, not the tool.** The repo rule refuses `| grep -q` in tracked `scripts/*.sh`. The one existing case is this bug, and the rule's failure message names the `grep -c` / `awk … END` alternatives. No legitimate caller is excluded today.\n\n## Implementation\n\n### 1. Read the whole disassembly in the atomics check\n\n**File**: `scripts/build-site.sh`\n\nIn `check_mt_bridges`, replace the `if ! \"$cmb_objdump\" -d \"$cmb_file\" | grep -q 'memory\\.atomic\\.'` test with the `grep -c` count described in Key Decisions. Keep the existing `ERROR: … contains no WebAssembly atomic instructions (expected wasm32-wasip1-threads build)` message and exit code verbatim.\n\n### 2. Repo rule: no early-closing `grep -q` pipelines in build scripts\n\n**File**: `repo-rules/src/shell_script_tests.rs`\n\nAdd a `#[test]` that walks tracked `scripts/*.sh` from `repo_root()` and fails on any non-comment line containing `| grep -q` (allowing whitespace around `|`). The failure message names each `file:line` and suggests `grep -c … || true` or `awk '… END { exit !found }'`. Give the test a `///` description comment, as the audit requires.\n\n## Reused existing code\n\n- The `grep -c … || true` idiom from the SIMD floor check in `scripts/build-site.sh:188`\n- `repo_root` from `repo-rules/src/lib.rs` and the file-walking style of the existing tests in `repo-rules/src/shell_script_tests.rs`\n- Nothing equivalent exists: no current repo rule inspects pipelines in shell scripts (surveyed `repo-rules/src/shell_script_tests.rs` and `repo-rules/src/repo_hygiene_tests.rs`)\n\n## Reproduction Test\n\nStatic guard that pins the SIGPIPE shape. It is red today because of `scripts/build-site.sh:221`.\n\n**Target**: `repo-rules/src/shell_script_tests.rs`. Run with `codeyam-editor editor refresh-tests --test build_scripts_never_pipe_into_grep_q`.\n\n```rust\n/// Build scripts must not pipe a producer into `grep -q`: grep exits on the\n/// first match and closes the pipe, so a large producer such as\n/// `llvm-objdump -d` dies with \"LLVM ERROR: IO failure on output stream:\n/// Broken pipe\", which buries real failures in CI logs. Read the whole stream\n/// instead (`grep -c … || true`, or `awk '… END { exit !found }'`).\n#[test]\nfn build_scripts_never_pipe_into_grep_q() {\n    let root = repo_root();\n    let mut offenders = Vec::new();\n    for entry in fs::read_dir(root.join(\"scripts\")).expect(\"scripts/ is readable\") {\n        let path = entry.expect(\"dir entry\").path();\n        if path.extension().and_then(|e| e.to_str()) != Some(\"sh\") {\n            continue;\n        }\n        let text = fs::read_to_string(&path).expect(\"script is readable\");\n        for (i, line) in text.lines().enumerate() {\n            let code = line.trim_start();\n            if code.starts_with('#') {\n                continue;\n            }\n            let squashed: String = code.split_whitespace().collect::<Vec<_>>().join(\" \");\n            if squashed.contains(\"| grep -q\") {\n                offenders.push(format!(\"{}:{}\", path.display(), i + 1));\n            }\n        }\n    }\n    assert!(\n        offenders.is_empty(),\n        \"pipe into `grep -q` closes the producer early (SIGPIPE noise); use `grep -c … || true` or `awk '… END {{ exit !found }}'`: {offenders:?}\"\n    );\n}\n```\n\nStatus: PROPOSED. Confirm red at execution. The expected failure lists `scripts/build-site.sh:221`. The behavioural proof is the next `site` job log: `LTO check passed` with no `LLVM ERROR` line before it.\n\n## Scenarios to Demonstrate\n\n- A `site` job log on the fix branch: `LTO check passed …` with no `LLVM ERROR: IO failure on output stream: Broken pipe` line\n- A deliberately non-threaded `.mt.wasm` (local only: build one bridge without `wasm32-wasip1-threads`), which still fails with the existing \"contains no WebAssembly atomic instructions\" error\n- The new repo rule red on the current tree, naming `scripts/build-site.sh:221`, and green after step 1",
+  "description": "Replaced the early-closing `| grep -q 'memory\\.atomic\\.'` pipeline in the multithreaded WASM atomics check with `grep -c 'memory\\.atomic\\.' || true` and a zero-count check so `llvm-objdump -d` always reads to EOF without `LLVM ERROR: IO failure on output stream: Broken pipe`, while preserving the exact error message and exit code when atomic instructions are absent. Extracted multithreaded bridge build and verification helpers (`check_mt_bridge_atomics`, `check_mt_bridge_threads_contract`, `check_mt_bridges`, `build_mt_bridges`) into `scripts/build-site-mt.sh` (sourced when `MT_BRIDGES` is non-empty, and registered in `scripts/build-site-cache.py`, `repo-rules/src/static_checks.rs`, and `.codeyam/editor.json`) so `scripts/build-site.sh` dropped from 514 lines to 443 lines under the 500-line ceiling. Added `find_grep_q_pipe_lines` in `repo-rules/src/shell_script.rs`, unit test `find_grep_q_pipe_lines_flags_pipes_and_ignores_comments_and_safe_consumers`, and repo rule `build_scripts_never_pipe_into_grep_q` (measured fault-pinning via `prove-red`) in `repo-rules/src/shell_script_tests.rs`.\n\nScope verdict: Delivered all 3 cycle deliverables (each marked delivered, decided by agent by automated plan review): `plan-1-98a4-read-the-whole-disassembly-in-the` (scripts/build-site-mt.sh:10), `plan-2-98a4-repo-rule-no-early-closing-grep-q` (repo-rules/src/shell_script_tests.rs:471), and `plan-test-98a4-build-scripts-never-pipe-into` (repo-rules/src/shell_script_tests.rs:471). Deferred: none.\n\nDisclosure: Extracted `check_mt_bridges` and `build_mt_bridges` into `scripts/build-site-mt.sh` to keep `scripts/build-site.sh` within the 500-line file-size budget; live GitHub Actions `site` job log inspection runs after push (local `sh scripts/build-site.sh --check-lto` and deliberately non-threaded `.mt.wasm` failure path were both verified).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 3 delivered, 0 partly, 0 missing — 41s, 27016 tokens\n  - `plan-1-98a4-read-the-whole-disassembly-in-the`: delivered (scripts/build-site-mt.sh:10)\n  - `plan-2-98a4-repo-rule-no-early-closing-grep-q`: delivered (repo-rules/src/shell_script_tests.rs:471)\n  - `plan-test-98a4-build-scripts-never-pipe-into`: delivered (repo-rules/src/shell_script_tests.rs:471)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/site-build-atomics-check-reads-the-whole-disassembly-instead-of-grep-q-ending-the-llvm-broken-pipe-noise.md\t.codeyam/plans/completed/site-build-atomics-check-reads-the-whole-disassembly-instead-of-grep-q-ending-the-llvm-broken-pipe-noise.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/shell_script.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/shell_script_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site-cache.py",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/site-build-atomics-check-reads-the-whole-disassembly-instead-of-grep-q-ending-the-llvm-broken-pipe-noise.json",
+      "status": "added"
+    },
+    {
+      "path": "scripts/build-site-mt.sh",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 4,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 3632,
+    "passed": 3531,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 10556,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3541,
+        "passed": 3531
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

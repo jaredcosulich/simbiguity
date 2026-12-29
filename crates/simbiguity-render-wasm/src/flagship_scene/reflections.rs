@@ -40,9 +40,9 @@ pub fn build_flagship_reflections(preset: FlagshipPreset, seed: u64) -> Flagship
     let big = add_sphere(&mut room.scene, 0.145, 36, 56);
     let small = add_sphere(&mut room.scene, 0.115, 32, 48);
     let mats = [
-        cat_mat("chromium", true, seed, 0.03).with_multiscatter(true),
-        cat_mat("brass", true, seed + 1, 0.06).with_multiscatter(true),
-        cat_mat("brass", false, seed + 2, 0.38).with_multiscatter(true),
+        cat_mat("chromium", true, seed, 0.03),
+        cat_mat("brass", true, seed + 1, 0.06),
+        cat_mat("brass", false, seed + 2, 0.38),
     ];
     const ORBS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([1.08, 0.145, -0.24], [1.0; 3], 0, 0),

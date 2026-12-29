@@ -124,6 +124,7 @@ impl Hands {
             }
             Preset::PinInKeyhole => self.insert_pin()?,
         }
+        self.place_dynamic();
         Ok(())
     }
 
@@ -284,5 +285,113 @@ mod tests {
         h.set_paused(true);
         h.preset(Preset::BookLifted).expect("played out");
         assert!(h.paused);
+    }
+
+    /// Clicking directly on the grab pin's projected centre at the default
+    /// camera takes hold of the pin.
+    #[test]
+    fn pointer_down_at_pin_centre_picks_the_pin() {
+        let mut h = Hands::new().expect("room");
+        let (w, ht) = (960.0, 600.0);
+        let (px, py) = h.camera().project(PIN_AT, w, ht).expect("pin in view");
+        assert_eq!(h.pointer_down(px, py, w, ht), Some(PIN));
+        assert_eq!(h.world().hands[0].grip.map(|g| g.body), Some(PIN));
+    }
+
+    /// A pointer-down 3 px off the pin's projected centre still picks the
+    /// pin at the default zoom.
+    #[test]
+    fn pointer_three_pixels_off_the_pin_still_picks_it() {
+        let (w, ht) = (960.0, 600.0);
+        for (dx, dy) in [(3.0, 0.0), (-3.0, 0.0), (0.0, 3.0), (0.0, -3.0)] {
+            let mut h = Hands::new().expect("room");
+            h.preset(Preset::Start).expect("start");
+            let (px, py) = h.camera().project(PIN_AT, w, ht).expect("pin in view");
+            let picked = h.pointer_down(px + dx, py + dy, w, ht);
+            let pin_picked = usize::from(picked == Some(PIN));
+            assert_eq!(
+                pin_picked, 1,
+                "offset ({dx}, {dy}) picked {picked:?} instead of PIN ({PIN})"
+            );
+        }
+    }
+
+    /// A pointer-down 3 px off a clear point on the table top still hits
+    /// the fixed table (body 0) and grabs no movable object.
+    #[test]
+    fn pointer_three_pixels_off_table_top_still_hits_table() {
+        let mut h = Hands::new().expect("room");
+        let (w, ht) = (960.0, 600.0);
+        let table_pt = Vec3::new(0.35, crate::hands::TABLE_TOP, 0.35);
+        let (px, py) = h.camera().project(table_pt, w, ht).expect("table in view");
+        let ray = h.camera().ray(px + 3.0, py, w, ht);
+        let tol = h.pick_tolerance(ht);
+        let hit =
+            h.world()
+                .pick_with_tolerance(ray.origin, ray.dir, crate::hands::POINTER_REACH, tol);
+        assert!(
+            matches!(hit, Some(simbiguity_physics::Pick::Body { index: 0, .. })),
+            "expected fixed table body 0, got {hit:?}"
+        );
+        assert_eq!(h.pointer_down(px + 3.0, py, w, ht), None);
+    }
+
+    /// At the default camera on a 960×600 canvas, the grab pin's rest
+    /// highlight halo spans at least 8 pixels across the screen.
+    #[test]
+    fn pin_highlight_spans_at_least_eight_pixels() {
+        let mut h = Hands::new().expect("room");
+        h.preset(Preset::Start).expect("start");
+        let (w, ht) = (960.0, 600.0);
+        let mat = crate::hands::highlight::rest_highlight_material();
+        let pin_pos = h.world().bodies[PIN].position;
+        let node = h
+            .scene()
+            .nodes
+            .iter()
+            .find(|n| {
+                n.material == mat
+                    && (n.transform.transform_point(Vec3::ZERO) - pin_pos).length() < 1e-9
+            })
+            .expect("pin rest highlight node present");
+        let poles = [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z];
+        let mut min_x = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for pole in poles {
+            let world_pt = node.transform.transform_point(pole);
+            let (sx, sy) = h.camera().project(world_pt, w, ht).expect("pole in view");
+            min_x = min_x.min(sx);
+            max_x = max_x.max(sx);
+            min_y = min_y.min(sy);
+            max_y = max_y.max(sy);
+        }
+        let span_x = max_x - min_x;
+        let span_y = max_y - min_y;
+        assert!(
+            span_x >= 8.0 && span_y >= 8.0,
+            "pin highlight span ({span_x:.2} × {span_y:.2} px) must be at least 8 px"
+        );
+    }
+
+    /// While the pin is held (`Preset::PinInKeyhole`), its rest highlight
+    /// halo is hidden because the grip marker covers it.
+    #[test]
+    fn held_pin_hides_rest_highlight_and_shows_grip_marker() {
+        let mut h = Hands::new().expect("room");
+        h.preset(Preset::PinInKeyhole).expect("preset");
+        let mat = crate::hands::highlight::rest_highlight_material();
+        let pin_pos = h.world().bodies[PIN].position;
+        let pin_halo = h.scene().nodes.iter().any(|n| {
+            n.material == mat && (n.transform.transform_point(Vec3::ZERO) - pin_pos).length() < 0.05
+        });
+        assert!(!pin_halo, "held pin should not show its rest highlight");
+        let hand_target = h.world().hands[0].target;
+        let has_grip_marker = h.scene().nodes.iter().any(|n| {
+            n.material != mat
+                && (n.transform.transform_point(Vec3::ZERO) - hand_target).length() < 1e-9
+        });
+        assert!(has_grip_marker, "held pin should show the grip marker");
     }
 }

@@ -330,6 +330,7 @@ pub fn decode_share_v2(sol: &str) -> Result<SandboxSession, ShareError> {
                 y,
                 rot,
                 v1,
+                cell: None,
             });
         i += 12;
     }
@@ -376,6 +377,7 @@ mod tests {
             grid: (10, 10),
             fixed_parts: alloc::vec![],
             palette: alloc::vec![],
+            palette_cells: alloc::vec![],
             goals: alloc::vec![],
             solution_wires: alloc::vec![],
             solution_parts: alloc::vec![],
@@ -398,6 +400,7 @@ mod tests {
             grid: (10, 10),
             fixed_parts: alloc::vec![],
             palette: alloc::vec![],
+            palette_cells: alloc::vec![],
             goals: alloc::vec![],
             solution_wires: alloc::vec![],
             solution_parts: alloc::vec![],
@@ -492,6 +495,7 @@ mod tests {
                 y: 1,
                 rot: *rot,
                 v1: 10.0 + idx as f64,
+                cell: None,
             });
         }
         let code = encode_share_v2(&session);
@@ -509,6 +513,7 @@ mod tests {
             grid: (10, 10),
             fixed_parts: alloc::vec![],
             palette: alloc::vec![],
+            palette_cells: alloc::vec![],
             goals: alloc::vec![],
             solution_wires: alloc::vec![],
             solution_parts: alloc::vec![],

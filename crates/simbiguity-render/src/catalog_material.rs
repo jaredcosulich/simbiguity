@@ -132,6 +132,69 @@ pub fn seed_variation(seed: u64) -> ([f32; 3], f32) {
     ([r, g, b], rough)
 }
 
+pub(crate) fn render_material_from_entry(
+    id: &str,
+    entry: &simbiguity_materials::OpticalMaterial,
+    surface: &simbiguity_materials::Surface,
+    wetness: f64,
+    seed: u64,
+) -> Material {
+    let ior = entry.ior as f32;
+    let metallic = if entry.metal { 1.0 } else { 0.0 };
+
+    let mut mat = Material::pbr(
+        surface.albedo.map(|c| c as f32),
+        surface.roughness as f32,
+        metallic,
+    );
+    mat.ior = ior.clamp(1.0, 3.0);
+    mat.clearcoat = (surface.clearcoat as f32).clamp(0.0, 1.0);
+    mat.clearcoat_roughness = (surface.clearcoat_roughness as f32).clamp(0.0, 1.0);
+    mat.sheen_color = surface.sheen_color.map(|c| (c as f32).clamp(0.0, 1.0));
+    mat.sheen_roughness = (surface.sheen_roughness as f32).clamp(0.0, 1.0);
+    mat.anisotropy = (surface.anisotropy as f32).clamp(-1.0, 1.0);
+    mat.anisotropy_rotation = surface.anisotropy_rotation as f32;
+    mat.maps.uv_offset = seed_uv_offset(seed);
+    let _ = id;
+    #[cfg(feature = "wear")]
+    {
+        mat.wear_family = Some(simbiguity_texture::WearFamily::from_catalog(id));
+    }
+
+    if entry.metal {
+        mat.multiscatter = true;
+    }
+    if let Some(metal_key) = entry.optical_constants {
+        mat.optical_metal = Some(metal_key);
+    }
+    if let Some(tr) = entry.transmission {
+        mat.transmission = (tr.factor as f32).clamp(0.0, 1.0);
+        mat.attenuation_color = tr.attenuation_color.map(|c| (c as f32).clamp(0.0, 1.0));
+        mat.attenuation_distance = (tr.attenuation_distance as f32).max(1e-6);
+        if let Some(disp) = tr.dispersion {
+            mat.dispersion = (disp as f32).max(0.0);
+        }
+    }
+    if let Some(sss) = entry.subsurface {
+        mat.subsurface = crate::scene::Subsurface {
+            mfp: sss.mean_free_path.map(|m| (m as f32).max(0.0)),
+            single_scatter_albedo: sss
+                .single_scatter_albedo
+                .map(|a| (a as f32).clamp(0.0, 1.0)),
+            g: (sss.g as f32).clamp(-0.999, 0.999),
+            scale: 1.0,
+        };
+    }
+    if wetness > 0.0 && !entry.metal {
+        let coat = (0.45 * wetness) as f32;
+        if coat > mat.clearcoat {
+            mat.clearcoat = coat.clamp(0.0, 1.0);
+            mat.clearcoat_roughness = 0.08;
+        }
+    }
+    mat
+}
+
 /// Converts a catalog material `id` with `finish`, `wetness` (`0..=1`) and
 /// instance `seed` into a physically based renderer [`Material`] (untextured
 /// flat path).
@@ -140,6 +203,7 @@ pub fn seed_variation(seed: u64) -> ([f32; 3], f32) {
 /// optical transmission and subsurface scattering) from `simbiguity-materials`
 /// and runs `apply_finish` / `apply_wetness`. For procedural texture maps and
 /// caching across instances, use [`MaterialCache::material`].
+#[inline(never)]
 pub fn render_material(
     id: &str,
     finish: Finish,
@@ -151,60 +215,9 @@ pub fn render_material(
         return Err(MaterialError::NoData("look"));
     }
     let surface = entry.surface(finish, wetness)?;
-    let ior = entry.ior as f32;
-    let metallic = if entry.metal { 1.0 } else { 0.0 };
-
-    let mut mat = Material::pbr(
-        surface.albedo.map(|c| c as f32),
-        surface.roughness as f32,
-        metallic,
-    )
-    .with_ior(ior)
-    .with_clearcoat(surface.clearcoat as f32, surface.clearcoat_roughness as f32)
-    .with_sheen(
-        surface.sheen_color.map(|c| c as f32),
-        surface.sheen_roughness as f32,
-    )
-    .with_anisotropy(
-        surface.anisotropy as f32,
-        surface.anisotropy_rotation as f32,
-    )
-    .with_uv_offset(seed_uv_offset(seed));
-    #[cfg(feature = "wear")]
-    {
-        mat = mat.with_wear_family(simbiguity_texture::WearFamily::from_catalog(id));
-    }
-
-    if entry.metal {
-        mat = mat.with_multiscatter(true);
-    }
-    if let Some(metal_key) = entry.optical_constants {
-        mat.optical_metal = Some(metal_key);
-    }
-    if let Some(tr) = entry.transmission {
-        mat = mat.with_transmission(tr.factor as f32).with_attenuation(
-            tr.attenuation_color.map(|c| c as f32),
-            tr.attenuation_distance as f32,
-        );
-        if let Some(disp) = tr.dispersion {
-            mat = mat.with_dispersion(disp as f32);
-        }
-    }
-    if let Some(sss) = entry.subsurface {
-        mat = mat.with_subsurface_params(
-            sss.mean_free_path.map(|m| m as f32),
-            sss.single_scatter_albedo.map(|a| a as f32),
-            sss.g as f32,
-            1.0,
-        );
-    }
-    if wetness > 0.0 && !entry.metal {
-        let coat = (0.45 * wetness) as f32;
-        if coat > mat.clearcoat {
-            mat = mat.with_clearcoat(coat, 0.08);
-        }
-    }
-    Ok(mat)
+    Ok(render_material_from_entry(
+        id, &entry, &surface, wetness, seed,
+    ))
 }
 
 /// Convenience wrapper over [`render_material`] for known built-in catalog ids

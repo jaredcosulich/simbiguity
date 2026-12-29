@@ -1,0 +1,307 @@
+{
+  "timestamp": "2026-12-27T20:38:23Z",
+  "title": "Model cards show where each assumption breaks: the mechanism and the physics slice",
+  "feature": "Model cards show where each assumption breaks: the mechanism and the physics slice",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA model card lists the assumptions behind each simulation capability, for example \"the textbook pendulum period holds only for small swings\". The point of an assumption is the place where it stops being true, but a learner reading the card can almost never see that place demonstrated. Today an assumption is a plain string. Only 18 of the repo's **615** assumptions even mention a test name, and only in free text. None link to a demo that shows the edge. The 49 in obs-2d9addc65c23 was the count on 2026-12-06; the corpus has grown about twelvefold since.\n\nThis plan builds the mechanism and one complete first slice:\n\n- An assumption can name a **breaks** test (a fast test that shows the assumption failing) and a **watch** demo link (the same edge, live).\n- A repo rule checks that both resolve.\n- The status page model card shows \"Watch it break\" next to every assumption that has one, and reports overall coverage, so the remaining work is visible.\n- The `simbiguity-physics` cards get their edges filled in: 8 assumptions, of which 4 already have the test and 4 need a new one.\n\nLater crates are follow-up plans, one per engine, each reusing this mechanism. Their size makes splitting necessary.\n\n## Investigation\n\n- **Where cards live:** one file per capability at `crates/<crate>/capabilities/<slug>.toml`. The loader and migration are in `repo-rules/src/capabilities_store.rs`, and the format is documented at the top of `repo-rules/src/capabilities.rs`. In `Capability` (`repo-rules/src/capabilities.rs`), `assumptions: Vec<String>` carries the doc \"Where a test shows the edge of an assumption, the assumption names it\". That convention lives in free text only.\n- **Counts on 2026-12-26:** 285 capability files, 246 with assumptions, 615 assumptions in all. The largest crates are physics 72, circuits 45, audio 23, chemistry 22, plants 21, optics 19, sky 19, colour 18 and waves 17.\n- **The parser:** it is hand-rolled (`repo-rules/src/capabilities.rs`, around lines 84–257) and rejects unknown keys. It already parses inline tables inside arrays for `references` (`{ title = …, url = … }`).\n- **Existing validator to extend:** `every_proves_entry_in_the_repo_matches_a_test` (`repo-rules/src/capabilities_tests.rs:294`) uses `dangling_proves` (`repo-rules/src/capabilities.rs:378`) and `source_tests` (`repo-rules/src/capabilities.rs:337`). It reads source without running tests, so it takes milliseconds. `xtask/src/site_report_cmd.rs` reuses it.\n- **Site rendering:** `site/status/assumption-list.js` renders each assumption as a plain bullet inside the card's `<details>` (`site/status/model-card.js`). Its tests are in `site/status/model-card.test.js`. The data reaches the site through `xtask/src/report.rs` → `xtask/src/report_json.rs`.\n- **The physics demo already restores state from the URL:** `parseState` in `site/demos/physics/state.js` reads `#preset=&integrator=&timeScale=&restitution=&friction=&wind=`. It has no pendulum amplitude parameter.\n- **The first slice's assumptions,** verbatim from `crates/simbiguity-physics/capabilities/`:\n\n| File | Assumption | Edge test | Demo |\n|---|---|---|---|\n| `springs-and-rods.toml` | \"The textbook period T = 2π√(L/g) holds only for small swings…\" | exists: `pendulum_large_angle` (`crates/simbiguity-physics/src/world_tests.rs:83`) | `#preset=pendulum&angle=90` (new `angle`) |\n| `springs-and-rods.toml` | \"Rods are massless and never stretch; the solver corrects their length a little each step…\" | new: at a large `dt` the rod-length drift exceeds tolerance | `#preset=chain&timeScale=4` |\n| `integrators.toml` | \"Explicit Euler adds energy on every step…\" | exists: `undamped_spring_energy_grows_under_euler` (`world_tests.rs:239`) | `#preset=spring&integrator=explicit` |\n| `gravity-and-orbits-kepler-checked.toml` | \"…explicit Euler spirals outward (circular_orbit_euler_explodes).\" | exists: `circular_orbit_euler_explodes` (`crates/simbiguity-physics/src/gravity_tests.rs:89`) | `#preset=orbit&integrator=explicit` |\n| `collisions-and-restitution.toml` | \"Contacts are found at the end of each step, so a ball moving more than its own radius in one step can pass through another.\" | new: speed·dt > 2r tunnels through, slower does not | `#preset=cradle` (+ a speed parameter if needed) |\n| `friction.toml` | \"One coefficient μ serves as both static and kinetic friction.\" | new: a pull just above μmg starts the block at once, with no stick-slip jump | `#preset=sliding_block&friction=0.2` |\n| `friction.toml` | \"Friction does not depend on speed or contact area.\" | new: stopping distance equals v²/(2μg) at two contact areas | `#preset=sliding_block` |\n| `damped-and-driven-oscillators-resonance.toml` | \"The spring stays linear however far it is driven.\" | exists in substance; add a test that the amplitude grows without saturating | `#preset=driven_oscillator` |\n\n## Key Decisions\n\n- **Inline tables in `assumptions`, plain strings still valid.** `{ text = \"…\", breaks = \"world_tests::pendulum_large_angle\", watch = \"demos/physics/#preset=pendulum&angle=90\" }`. All 615 existing strings keep parsing, and no bulk migration is needed. This is the same inline-table syntax `references` already uses.\n- **`breaks` resolves like `proves`.** It reuses `source_tests` matching, so a renamed test fails the existing fast repo rule rather than going stale on the status page.\n- **`watch` must resolve to a real demo page.** The path before `#` must exist under `site/`, which is the same check the `demo` key implies. The fragment is not validated beyond parsing, because the demo's own `state.js` tests own its parameters.\n- **The breaks test shows the failure, not that the engine works.** A breaks test asserts that the model is *wrong* past the edge, by a stated margin: the 90° pendulum takes about 18% longer than T₀, or the fast ball passes through. That is what makes it a \"watch it break\" test rather than another proof test.\n- **Coverage is reported, not gated.** The status page shows \"assumptions with a breaks test: N of 615\". Gating would immediately fail 600+ assumptions. Follow-up per-engine plans move the number.\n\n## Implementation\n\n### 1. Schema and validator\n\n**Files**: `repo-rules/src/capabilities.rs`, `repo-rules/src/capabilities_tests.rs`\n\n- Change `assumptions` to `Vec<Assumption { text, breaks: Option<String>, watch: Option<String> }>`, parsing both a string and an inline table. Reject an inline table without `text`, and reject unknown keys inside it.\n- Add `dangling_breaks` alongside `dangling_proves`.\n- Add a test, `every_assumption_breaks_entry_matches_a_test`, that every `breaks` resolves and every `watch` page exists.\n- Update every consumer of `.assumptions` that the compiler lists, including `xtask/src/new_engine_templates_meta.rs` and `xtask/src/report.rs`.\n\n### 2. Report and status page\n\n**Files**: `xtask/src/report_json.rs`, `site/status/assumption-list.js`, `site/status/model-card.js`, `site/status/model-card.test.js`\n\n- Emit `{ text, breaks, watch }` per assumption, plus the coverage count.\n- Render a \"Watch it break\" link and the test name when present.\n- Show the coverage line on the status page.\n\n### 3. Physics slice: tests\n\n**Files**: `crates/simbiguity-physics/src/world_tests.rs`, `crates/simbiguity-physics/src/contact_tests.rs`\n\nAdd the four new breaks tests from the table, all fast and deterministic, with no timing. Before pinning any margin, confirm it empirically at execution (for example the tunnelling speed).\n\n### 4. Physics slice: demo parameter and cards\n\n**Files**: `site/demos/physics/state.js`, `crates/simbiguity-physics/capabilities/*.toml` (the six files in the table)\n\n- Add `angle=` (degrees) to `parseState` and `formatState`, and add a speed parameter if the cradle edge needs one, each with a state test.\n- Convert the 8 assumptions to the inline-table form with `breaks` and `watch`.\n\n## Reused existing code\n\n- `dangling_proves`, `source_tests` and the inline-table parser for `references` in `repo-rules/src/capabilities.rs`\n- `every_proves_entry_in_the_repo_matches_a_test` in `repo-rules/src/capabilities_tests.rs`\n- `parseState` / `formatState` in `site/demos/physics/state.js`\n- The existing edge tests `pendulum_large_angle`, `undamped_spring_energy_grows_under_euler` and `circular_orbit_euler_explodes`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_assumption_breaks_entry_matches_a_test` | 0 | — | required | dangling `breaks` or `watch` entries |\n| `pendulum_large_angle` | 1.18 | ±0.02 | required | period at 90° over T₀, unchanged |\n| `assumption_coverage_count` | ≥ 8 | — | target | physics assumptions with a breaks test after this slice |\n\n## Scenarios to Demonstrate\n\n- The physics model card on the status page with 8 \"Watch it break\" links. Each one opens the demo at the edge, such as the pendulum at 90° or Euler gaining energy.\n- A card with plain-string assumptions renders exactly as before.\n- The status page coverage line reads \"8 of 615\" (or the then-current total).",
+  "description": "Extended capability manifests so assumptions accept inline `{ text, breaks, watch }` tables alongside plain strings (`repo-rules/src/capabilities_assumptions.rs`), added fast source-level validation of `breaks` test paths and `watch` demo pages in `repo-rules` and `xtask site-report`, emitted structured assumptions plus overall coverage totals in `report.json`, and updated the status page (`assumption-edge.js`, `assumption-coverage.js`) to show Watch it break demo links, `breaks` test names, and overall coverage (`Assumptions with a breaks test: N of M`). Completed the 8-assumption `simbiguity-physics` slice with 5 new deterministic `breaks` tests (`world_tests`, `collide_tests`, `oscillator_tests`), `#angle=` and `#speed=` physics demo URL parameters, and WASM setters (`physics_set_pendulum_angle`, `physics_set_cradle_speed`). Scope verdict: delivered all 7 cycle deliverables (all 7 marked decided by agent under waived check-ins — plan-1-6718-schema-and-validator, plan-2-6718-report-and-status-page, plan-3-6718-physics-slice-tests, plan-4-6718-physics-slice-demo-parameter-and, plan-value-6718-every-assumption-breaks-entry, plan-value-6718-pendulum-large-angle, plan-value-6718-assumption-coverage-count); none deferred. Notes: collision and friction breaks tests live in `crates/simbiguity-physics/src/collide_tests.rs` (the plan named nonexistent `contact_tests.rs`), and assumption logic was extracted into `repo-rules/src/capabilities_assumptions.rs` to stay under the 500-line file budget.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 6 delivered, 1 partly, 0 missing — 239s, 127739 tokens\n  - `plan-1-6718-schema-and-validator`: partly (repo-rules/src/capabilities.rs:65) — capabilities.rs wiring, lib.rs module declaration, and capabilities_tests.rs tests are present, but capabilities_assumptions.rs implementation and xtask consumer updates are not in this part\n  - `plan-2-6718-report-and-status-page`: delivered (xtask/src/report_json.rs:78)\n  - `plan-3-6718-physics-slice-tests`: delivered (crates/simbiguity-physics/src/collide_tests.rs:384)\n  - `plan-4-6718-physics-slice-demo-parameter-and`: delivered (site/demos/physics/state.js:5)\n  - `plan-value-6718-every-assumption-breaks-entry`: delivered (repo-rules/src/capabilities_tests.rs:747)\n  - `plan-value-6718-pendulum-large-angle`: delivered (crates/simbiguity-physics/src/world_tests.rs:97)\n  - `plan-value-6718-assumption-coverage-count`: delivered (repo-rules/src/capabilities_tests.rs:768)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/model-cards-show-where-each-assumption-breaks-the-mechanism-and-the-physics-slice.md\t.codeyam/plans/completed/model-cards-show-where-each-assumption-breaks-the-mechanism-and-the-physics-slice.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/include/simbiguity_physics.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/tests/bridge_coverage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/collisions-and-restitution.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/damped-and-driven-oscillators-resonance.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/friction.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/gravity-and-orbits-kepler-checked.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/integrators.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities/springs-and-rods.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/collide_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/oscillator_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/components/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/physics.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/ui-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/physics.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/assumption-list.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/capabilities-section.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/model-card.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/report-view.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/report-view.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_json.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/site_report_cmd.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/renderassumptioncoverage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/renderassumptionedge.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/renderassumptionlist.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-model-cards-watch-it-break.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/physics-pendulum-small-angle.json",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/capabilities_assumptions.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/status/assumption-coverage.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/assumption-edge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/fixtures/model-cards-breaks.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 26,
+    "dependencyGraph": 18
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - Model Cards Watch It Break",
+      "screenshotPath": "engine-status-model-cards-watch-it-break--desktop.png"
+    },
+    {
+      "name": "Physics - Pendulum Small Angle",
+      "screenshotPath": "physics-pendulum-small-angle--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 282,
+    "passed": 172,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 6681,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 158,
+        "passed": 157
+      },
+      {
+        "name": "node-browser",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

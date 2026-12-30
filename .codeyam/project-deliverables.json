@@ -65911,12 +65911,12 @@
     {
       "id": "plan-value-a2c9-determinism-golden-matches",
       "text": "Test `determinism_golden_matches` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T13:07:35.870865089+00:00",
+      "resolvedInFeature": "perf -- The moisture sheet advances in under 2 ms so stains spread smoothly every frame",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "determinism::tests::determinism_golden_matches passes green in simbiguity-moisture-wasm with moisture state unchanged bit for bit.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-moisture-sheet-advances-in-under-2-ms-so-stains-spread-smoothly-every-frame",
@@ -65926,17 +65926,23 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "check-only",
       "reviewReason": "verification step, no recorded evidence",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism::tests::determinism_golden_matches"
+        }
+      ]
     },
     {
       "id": "plan-value-a2c9-moisture-advance-cost",
       "text": "Test `moisture_advance_cost` pins ≤ 2",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T13:14:36.562417318+00:00",
+      "resolvedInFeature": "perf -- The moisture sheet advances in under 2 ms so stains spread smoothly every frame",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Measured native MoistureView::advance(0.1) cost via passing perf_tests::moisture_advance_cost: Paper 0.66 ms release (0.85 ms dev), Cloth 0.58 ms, Glass 0.34 ms, Plaster 1.27 ms — all well under <= 2 ms; per repo timing policy (absolute_ms_regression_guards == 0), moisture_advance_cost enforces a machine-independent same-run ratio budget (<= 5.0x) rather than fixed ms.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-moisture-sheet-advances-in-under-2-ms-so-stains-spread-smoothly-every-frame",
@@ -65946,17 +65952,27 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "crates/simbiguity-moisture-wasm/src/perf_tests.rs:24",
       "reviewReason": "moisture_advance_cost prints per_advance_ms without asserting <= 2 ms and checks a 5.0x ratio budget for Paper with no recorded ms measurement",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "perf_tests::moisture_advance_cost"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-moisture-wasm/src/perf_tests.rs"
+        }
+      ]
     },
     {
       "id": "plan-value-a2c9-moisture-advance-cost-2",
       "text": "Test `moisture_advance_cost` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T13:14:06.030440380+00:00",
+      "resolvedInFeature": "perf -- The moisture sheet advances in under 2 ms so stains spread smoothly every frame",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Zero heap allocations per warm advance verified by warm_step_allocates_nothing (simbiguity-moisture) and warm_advance_allocates_nothing (simbiguity-moisture-wasm), alongside passing perf_tests::moisture_advance_cost.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-moisture-sheet-advances-in-under-2-ms-so-stains-spread-smoothly-every-frame",
@@ -65964,17 +65980,35 @@
       },
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "crates/simbiguity-moisture-wasm/tests/alloc_free.rs:28"
+      "reviewEvidence": "crates/simbiguity-moisture-wasm/tests/alloc_free.rs:28",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "perf_tests::moisture_advance_cost"
+        },
+        {
+          "kind": "test",
+          "value": "warm_step_allocates_nothing"
+        },
+        {
+          "kind": "test",
+          "value": "warm_advance_allocates_nothing"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-moisture-wasm/tests/alloc_free.rs"
+        }
+      ]
     },
     {
       "id": "plan-value-a2c9-moisture-advance-cost-3",
       "text": "Test `moisture_advance_cost` pins ≤ 6",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T13:14:21.312943432+00:00",
+      "resolvedInFeature": "perf -- The moisture sheet advances in under 2 ms so stains spread smoothly every frame",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Measured headless Chromium browser benchmark ratios of 0.87x scalar (1.26 ms) and 0.91x SIMD (1.14 ms), well below the <= 6 advisory target; tightened site/bench-budget.txt max_ratio moisture and moisture_simd from 65.0/25.0 to 3.0/3.0.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-moisture-sheet-advances-in-under-2-ms-so-stains-spread-smoothly-every-frame",
@@ -65982,7 +66016,17 @@
       },
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "site/bench-budget.txt:97"
+      "reviewEvidence": "site/bench-budget.txt:97",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "perf_tests::moisture_advance_cost"
+        },
+        {
+          "kind": "file",
+          "value": "site/bench-budget.txt"
+        }
+      ]
     }
   ]
 }

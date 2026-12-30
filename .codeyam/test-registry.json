@@ -2098,6 +2098,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `BlackbodyLut::sample` returns black at or below `BB_MIN_K`, increases smoothly across incandescent magma temperatures, and clamps cleanly above `BB_MAX_K`.",
+      "file": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "format": "cargo",
+      "key": "blackbody::tests::blackbody_lut_ramps_from_dark_cutoff_to_bright_core",
+      "line": 107,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `cell_incandescence` is zero for dry or sub-750 K cells and dims appropriately when thick crust covers a hot lava core.",
+      "file": "crates/simbiguity-lava-wasm/src/blackbody.rs",
+      "format": "cargo",
+      "key": "blackbody::tests::cell_incandescence_respects_dry_cold_and_crust_attenuation",
+      "line": 123,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The eye's brightness response ȳ peaks at about 1.0 near 555 nm (green); blue's z̄ is nearly zero in the red at 650 nm; and red's x̄ peaks at about 1.06 near 600 nm.",
       "file": "crates/simbiguity-colour/src/blackbody.rs",
       "format": "cargo",
@@ -6616,8 +6634,17 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_layered_streams_four_bands_incrementally_without_cracks",
-      "line": 274,
+      "line": 346,
       "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Clipmap::update_layered_region` matches a full `invalidate` + `update_layered` rebuild bit-for-bit after a localized height change while updating strictly fewer texels, ignoring inverted boxes, and falling back to a full update on an uninitialized clipmap.",
+      "file": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "format": "cargo",
+      "key": "clipmap_layered::tests::clipmap_update_layered_region_matches_full_rebuild_and_skips_clean_slots",
+      "line": 405,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
       "runner": "cargo"
     },
     {
@@ -15810,6 +15837,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `build_glow_mesh_into` matches `build_glow_mesh` bit-for-bit and reuses existing mesh and scratch allocations on subsequent calls.",
+      "file": "crates/simbiguity-lava-wasm/src/geometry.rs",
+      "format": "cargo",
+      "key": "geometry::tests::build_glow_mesh_into_reuses_buffers_and_matches_fresh_build",
+      "line": 306,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies build_terrain_mesh emits a displaced alpine heightfield mesh with solid rock skirts.",
       "file": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
       "format": "cargo",
@@ -15823,7 +15859,7 @@
       "file": "crates/simbiguity-lava-wasm/src/geometry.rs",
       "format": "cargo",
       "key": "geometry::tests::build_terrain_mesh_produces_valid_volcanic_heightfield",
-      "line": 210,
+      "line": 293,
       "registeredAt": "2026-12-24T08:03:44.724827898+00:00",
       "runner": "cargo"
     },
@@ -16612,6 +16648,15 @@
       "key": "grid_well_matches_thiem",
       "line": 108,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `LavaGroundHeightfield` returns finite heights and layered ground weights both inside the active flow window and on the surrounding volcanic flank continuation.",
+      "file": "crates/simbiguity-lava-wasm/src/ground.rs",
+      "format": "cargo",
+      "key": "ground::tests::lava_ground_heightfield_evaluates_inside_and_flank_continuation",
+      "line": 88,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
       "runner": "cargo"
     },
     {
@@ -51418,7 +51463,7 @@
       "file": "site/js/lava-bridge.test.js",
       "format": "junit-xml",
       "key": "test › exports scene and magma constants and throws on null handle",
-      "line": 89,
+      "line": 90,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54793,7 +54838,7 @@
       "file": "site/js/lava-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards control calls and resolves lava kinds cleanly",
-      "line": 97,
+      "line": 98,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -58654,7 +58699,7 @@
       "file": "site/demos/lava/controller.test.js",
       "format": "junit-xml",
       "key": "test › manages scene lifecycle handlers live stepping and disposal",
-      "line": 81,
+      "line": 153,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71583,6 +71628,15 @@
       "runner": "node"
     },
     {
+      "description": "Skips GPU texture uploads when textureVersion does not advance on an unchanged tick.",
+      "file": "site/demos/lava/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › skips texture upload on an unchanged tick",
+      "line": 91,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A colour target has no depth image; nothing is deleted in its place.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -73207,7 +73261,7 @@
       "file": "site/js/lava-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error message when any bridge call returns negative",
-      "line": 150,
+      "line": 152,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74737,7 +74791,7 @@
       "file": "site/demos/lava/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads textures and skips mesh uploads when version is unchanged",
-      "line": 59,
+      "line": 71,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77755,7 +77809,7 @@
       "file": "crates/simbiguity-lava-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::c_abi_handles_invalid_codes_and_null_handles_safely",
-      "line": 51,
+      "line": 60,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
       "runner": "cargo"
     },
@@ -77789,7 +77843,7 @@
       "file": "crates/simbiguity-lava-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::c_abi_lifecycle_encodes_meshes_textures_readouts_and_controls",
-      "line": 86,
+      "line": 96,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
       "runner": "cargo"
     },
@@ -79528,11 +79582,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies incremental visual updates produce zero differing bytes in encoded frame words, mesh buffers, texture pixels, and clipmap atlas compared to a forced full rebuild across a scripted vent-open -> shut -> stalled sequence.",
+      "file": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::lava_incremental_visuals_match_full_rebuild",
+      "line": 419,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a live tick on a fully cooled, stalled flow triggers zero mesh and texture version bumps so the browser skips GPU re-uploads.",
+      "file": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::lava_unchanged_tick_bumps_no_version",
+      "line": 483,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `LavaView` fingerprints are bit-deterministic and vent closing updates telemetry cleanly.",
       "file": "crates/simbiguity-lava-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::lava_view_fingerprints_are_bit_deterministic_and_compare_shows_contrast",
-      "line": 143,
+      "line": 156,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
       "runner": "cargo"
     },
@@ -80933,7 +81005,7 @@
       "file": "crates/simbiguity-lava-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::scene_kind_codes_and_metadata_round_trip",
-      "line": 30,
+      "line": 39,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
       "runner": "cargo"
     },
@@ -82491,6 +82563,24 @@
       "key": "texture_residency::tests::texel_need_wood_floor_at_standing_height",
       "line": 70,
       "registeredAt": "2026-12-23T03:27:08.815467225+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `bake_lava_textures_dirty` writes bit-identical pixels to a full `bake_lava_textures` pass, returns `false` when no cells are dirty, and reuses existing pixel buffers without reallocating.",
+      "file": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "format": "cargo",
+      "key": "textures::tests::bake_lava_textures_dirty_matches_full_bake_and_skips_clean_ticks",
+      "line": 310,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `dirty_texel_bounds` clamps full-grid bounds to `0..ts` and maps an interior cell to a tight sub-rectangle.",
+      "file": "crates/simbiguity-lava-wasm/src/textures.rs",
+      "format": "cargo",
+      "key": "textures::tests::dirty_texel_bounds_clamps_edges_and_narrows_interior",
+      "line": 295,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
       "runner": "cargo"
     },
     {
@@ -85227,6 +85317,24 @@
       "key": "vision::tests::white_has_photopic_luminance_one",
       "line": 495,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `VisualDiff::render_dirty_rect` covers interior cells with a bilinear margin and clamps edge cells to the simulation window bounds.",
+      "file": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
+      "format": "cargo",
+      "key": "visual_cache::tests::render_dirty_rect_maps_interior_and_boundary_cells",
+      "line": 225,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `VisualInputCache::diff_and_update` reports zero dirty cells when flows have not stepped and marks changed bounds after an active step.",
+      "file": "crates/simbiguity-lava-wasm/src/visual_cache.rs",
+      "format": "cargo",
+      "key": "visual_cache::tests::visual_input_cache_detects_clean_and_dirty_flow_steps",
+      "line": 201,
+      "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
       "runner": "cargo"
     },
     {

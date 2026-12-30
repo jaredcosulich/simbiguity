@@ -535,11 +535,11 @@ pub struct ClipmapLevel {
     /// Toroidal tile side length (`grid_size + 4`).
     pub tile_size: usize,
     /// Minimum cached grid coordinate along X (valid once `initialized`).
-    cache_min_gx: i64,
+    pub(crate) cache_min_gx: i64,
     /// Minimum cached grid coordinate along Z (valid once `initialized`).
-    cache_min_gz: i64,
+    pub(crate) cache_min_gz: i64,
     /// Whether the toroidal cache has been populated at least once.
-    initialized: bool,
+    pub(crate) initialized: bool,
     /// Toroidal 16-bit quantized heights (`tile_size × tile_size`).
     pub(crate) heights_u16: Vec<u16>,
     /// Toroidal packed `(water_code | (layer_code << 8))` surface attributes.

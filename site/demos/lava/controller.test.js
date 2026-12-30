@@ -5,21 +5,33 @@ import {
   createLavaController,
   LIVE_STEP_SECONDS,
   syncSceneMeshes,
+  syncSceneTextures,
   uploadSceneTextures,
 } from "./controller.js";
 
-function makeFakeSim() {
-  let version = 1;
+function makeFakeSim({ bumpOnAdvance = true } = {}) {
+  let meshVer = 1;
+  let texVer = 1;
   const log = [];
   return {
     log,
+    bumpMeshVersion: () => {
+      meshVer += 1;
+    },
+    bumpTextureVersion: () => {
+      texVer += 1;
+    },
     advance: (s) => {
       log.push(["advance", s]);
-      version += 1;
+      if (bumpOnAdvance) {
+        meshVer += 1;
+        texVer += 1;
+      }
     },
     setVent: (q, t) => log.push(["setVent", q, t]),
     setKind: (k) => log.push(["setKind", k]),
-    meshVersion: () => version,
+    meshVersion: () => meshVer,
+    textureVersion: () => texVer,
     meshes: () => [{ id: 0, vertices: new Float32Array([0]), indices: new Uint32Array([0]), surface: null }],
     textures: () => [{ id: 0, width: 2, height: 2, pixels: new Uint8Array(16), srgb: true }],
     frame: (w, h) => {
@@ -73,6 +85,66 @@ describe("uploadSceneTextures and syncSceneMeshes", () => {
     assert.equal(v1, sim.meshVersion());
     assert.equal(v2, v1);
     assert.deepEqual(exec.uploaded, [["tex", 0], ["mesh", 0]]);
+  });
+
+  // Skips GPU texture uploads when textureVersion does not advance on an unchanged tick.
+  it("skips texture upload on an unchanged tick", () => {
+    const sim = makeFakeSim({ bumpOnAdvance: false });
+    const exec = {
+      uploaded: [],
+      uploadTexture(id) {
+        this.uploaded.push(["tex", id]);
+      },
+      uploadMesh(id) {
+        this.uploaded.push(["mesh", id]);
+      },
+      execute: () => {},
+    };
+
+    // Direct helper check: uploads once, skips when version unchanged, re-uploads on bump.
+    const t1 = syncSceneTextures(sim, exec, -1);
+    const t2 = syncSceneTextures(sim, exec, t1);
+    assert.equal(t1, sim.textureVersion());
+    assert.equal(t2, t1);
+    assert.deepEqual(exec.uploaded, [["tex", 0]]);
+
+    sim.bumpTextureVersion();
+    const t3 = syncSceneTextures(sim, exec, t2);
+    assert.equal(t3, sim.textureVersion());
+    assert.deepEqual(exec.uploaded, [["tex", 0], ["tex", 0]]);
+
+    // End-to-end controller check: stalled live tick advances sim without re-uploading textures or meshes.
+    exec.uploaded.length = 0;
+    const timers = new Map();
+    let nextTimer = 1;
+    const win = {
+      location: { hash: "#scene=stall", pathname: "/demos/lava/", search: "" },
+      devicePixelRatio: 1,
+      history: { replaceState: () => {} },
+      setTimeout: (fn) => {
+        const id = nextTimer++;
+        timers.set(id, fn);
+        return id;
+      },
+      clearTimeout: (id) => timers.delete(id),
+    };
+    const doc = {
+      body: { dataset: {} },
+      getElementById: () => null,
+      querySelectorAll: () => [],
+    };
+    const canvas = { clientWidth: 400, clientHeight: 300, width: 0, height: 0 };
+    const lava = { scene: () => sim };
+
+    const ctrl = createLavaController({ canvas, chartCanvas: null, lava, exec, doc, win });
+    ctrl.rebuild();
+    assert.deepEqual(exec.uploaded, [["tex", 0], ["mesh", 0]]);
+
+    exec.uploaded.length = 0;
+    const tickFn = Array.from(timers.values())[0];
+    tickFn();
+    assert.deepEqual(exec.uploaded, []);
+    ctrl.dispose();
   });
 });
 

@@ -65171,6 +65171,202 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-lightning/src/laplace/exact_tests.rs:271"
+    },
+    {
+      "id": "plan-1-d3b3-native-cost-test",
+      "text": "1. Native cost test",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:53:09.196391650+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:516)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:516"
+    },
+    {
+      "id": "plan-2-d3b3-change-detection-and-buffer-reuse",
+      "text": "2. Change detection and buffer reuse",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:54:39.446072341+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "VisualInputCache in visual_cache.rs tracks per-cell diffs and bake_lava_textures / bake_lava_textures_dirty in textures.rs write in place into existing pixel Vec buffers (split across reviewer parts).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/scene.rs:361",
+      "reviewReason": "sync_visuals change-detection wiring and geometry.rs glow-mesh buffer reuse are present, but visual_cache.rs and textures.rs in-place baking are not in this part (no reason given by build agent)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "visual_input_cache_detects_clean_and_dirty_flow_steps"
+        },
+        {
+          "kind": "test",
+          "value": "bake_lava_textures_dirty_matches_full_bake_and_skips_clean_ticks"
+        },
+        {
+          "kind": "test",
+          "value": "lava_incremental_visuals_match_full_rebuild"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/visual_cache.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/textures.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/geometry.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-d3b3-texture-version-export-and-page",
+      "text": "3. Texture version export and page upload",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:55:00.545878234+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "syncSceneTextures in site/demos/lava/controller.js gates refreshFrame uploads on sim.textureVersion(), verified by 'skips texture upload on an unchanged tick' in site/demos/lava/controller.test.js (split across reviewer parts).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/lib.rs:165",
+      "reviewReason": "lava_texture_version is exported in Rust/WASM, but controller.js refreshFrame upload gating and controller.test.js test are not in this part (no reason given by build agent)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › skips texture upload on an unchanged tick"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/lava/controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/lava/controller.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/lava-bridge.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-d3b3-re-measure-and-lower-the-ceilings",
+      "text": "4. Re-measure and lower the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:53:09.196391650+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:154)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:154"
+    },
+    {
+      "id": "plan-value-d3b3-lava-incremental-visuals-match",
+      "text": "Test `lava_incremental_visuals_match_full_rebuild` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:53:09.196391650+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:419)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed",
+        "test": "lava_incremental_visuals_match_full_rebuild"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:419"
+    },
+    {
+      "id": "plan-value-d3b3-lava-live-tick-cost-ratio",
+      "text": "Test `lava_live_tick_cost_ratio` pins ≤ 0.25",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed",
+        "test": "lava_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:550"
+    },
+    {
+      "id": "plan-value-d3b3-lava-unchanged-tick-bumps-no",
+      "text": "Test `lava_unchanged_tick_bumps_no_version` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T10:53:09.196391650+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-lava-wasm/src/tests.rs:483)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed",
+        "test": "lava_unchanged_tick_bumps_no_version"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-lava-wasm/src/tests.rs:483"
+    },
+    {
+      "id": "plan-value-d3b3-lava-live-tick-cost-ratio-2",
+      "text": "Test `lava_live_tick_cost_ratio` pins ≤ 8",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T10:55:00.616692501+00:00",
+      "resolvedInFeature": "perf -- The lava demo's live step rebakes and re-uploads only what the flow changed",
+      "planSlug": null,
+      "note": "Advisory browser max_ratio ceiling (<= 8 aspiration) was tightened from 20.0 -> 19.0 (scalar) and 15.0 -> 13.5 (SIMD) in site/bench-budget.txt based on measured headless browser runs; the browser benchmark runs the active erupting Channel preset where flow stepping and dirty-region updates still run every tick, while stalled ticks skip rebuilds and GPU uploads completely.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "19.0 (scalar) / 13.5 (simd)",
+      "fromPlan": {
+        "slug": "perf--the-lava-demo-s-live-step-rebakes-and-re-uploads-only-what-the-flow-changed",
+        "test": "lava_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/bench-budget.txt:154",
+      "reviewReason": "site/bench-budget.txt:154-155 tightens lava to 19.0 and lava_simd to 13.5 rather than <= 8; justified because <= 8 is advisory, section 4 requires the measured value plus headroom, and the diff already adds dirty-region updates (textures.rs:219, clipmap_layered.rs:232) while the active erupting Channel benchmark still steps and updates every tick",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

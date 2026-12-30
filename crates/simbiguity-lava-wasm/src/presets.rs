@@ -268,6 +268,17 @@ pub(crate) fn apply_volcanic_lighting(
     );
 
     // Warm incandescent point light lifted softly above the hottest magma core.
+    let point = lava_glow_point_light(primary, secondary);
+    if let Some(last @ LightSource::Point { .. }) = scene.lights.last_mut() {
+        *last = point;
+    } else {
+        scene.lights.push(point);
+    }
+}
+
+/// Builds the dynamic warm incandescent point light above the hottest active
+/// magma core.
+fn lava_glow_point_light(primary: &LavaFlow, secondary: Option<&LavaFlow>) -> LightSource {
     let hot_pos = hottest_glow_position(primary, secondary) + Vec3::new(0.0, 1.4, 0.0);
     let max_t = primary.state().max_temperature();
     let glow_lm = if max_t > 900.0 {
@@ -276,10 +287,25 @@ pub(crate) fn apply_volcanic_lighting(
     } else {
         4_000.0
     };
-    scene.lights.push(LightSource::Point {
+    LightSource::Point {
         position: hot_pos,
         color: [1.0, 0.52, 0.16],
         lumens: glow_lm,
         range: 24.0,
-    });
+    }
+}
+
+/// Updates only the dynamic lava point light in place without recomputing the
+/// static volcanic dusk sky, atmosphere, or IBL.
+pub(crate) fn update_volcanic_point_light(
+    scene: &mut Scene,
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+) {
+    let point = lava_glow_point_light(primary, secondary);
+    if let Some(last @ LightSource::Point { .. }) = scene.lights.last_mut() {
+        *last = point;
+    } else {
+        apply_volcanic_lighting(scene, primary, secondary);
+    }
 }

@@ -583,7 +583,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `lava_abi_version`, `lava_last_error_len`, `lava_last_error_ptr` |
 | determinism | `lava_det_probe`, `lava_det_replay` |
 | simulation | `lava_advance`, `lava_fingerprint`, `lava_free`, `lava_new`, `lava_orbit`, `lava_readouts`, `lava_set_kind`, `lava_set_vent`, `lava_text_ptr`, `lava_zoom` |
-| drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_width` |
+| drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_version`, `lava_texture_width` |
 
 ### morphogenesis: `simbiguity_morphogenesis_wasm.wasm`, `engines/morphogenesis.js`
 

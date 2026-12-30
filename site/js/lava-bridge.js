@@ -65,7 +65,11 @@ export class LavaScene {
   }
 
   meshVersion() {
-    return this.w.lava_mesh_version(this.handle);
+    return this.w.lava_mesh_version(this.handle) >>> 0;
+  }
+
+  textureVersion() {
+    return this.w.lava_texture_version(this.handle) >>> 0;
   }
 
   fingerprint() {

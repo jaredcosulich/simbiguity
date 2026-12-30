@@ -6668,6 +6668,17 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
+    "description": "Switches primary magma composition between basalt and andesite and refreshes the active vent parameters.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "apply_lava_kind",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Evaluates `out = A x` on a level (0 on non-Interior cells).",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
     "name": "apply_level",
@@ -7213,6 +7224,28 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies vent effusion rate and eruption temperature or clears vents on primary and optional secondary lava flows.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "apply_vents",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies an incremental VisualDiff to the clipmap region, glow mesh, dirty texture pixels, and dynamic lava point light.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "apply_visual_diff",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Applies downslope gravity, exact Coulomb stick-stop friction clamping, and implicit quadratic Voellmy turbulent drag to cell discharge.",
@@ -9557,6 +9590,17 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Evaluates terrain albedo and incandescent glow RGBA bytes for one lava surface texture pixel.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "bake_lava_pixel",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs"
+  },
+  {
     "description": "Bakes bilinearly upsampled volcanic-terrain plus dark-crust albedo and black-body incandescent glow textures.",
     "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
     "name": "bake_lava_textures",
@@ -9566,6 +9610,17 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Re-bakes only lava texture pixels whose bilinear stencil overlaps dirty simulation cells, writing in place.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "bake_lava_textures_dirty",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs"
   },
   {
     "description": "Bakes one tile of the 4x2 procedural terrain material atlas into the albedo+height and packed NxyRAO buffers.",
@@ -15752,6 +15807,17 @@
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
+    "description": "Rebuilds the incandescent molten-lava overlay mesh in place when thickness or active glow cells change, reusing mesh and scratch buffers.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "build_glow_mesh_into",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/geometry.rs"
+  },
+  {
     "description": "Builds a flat 32-byte-node 8-bin SAH BVH over TraceScene triangles and returns nodes, leaf-ordered triangle indices, and maximum tree depth.",
     "filePath": "xtask/src/webgpu_bvh.rs",
     "name": "build_gpu_bvh",
@@ -16981,6 +17047,17 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Precomputes the static 29-point basalt and andesite log-viscosity versus temperature JSON suffix once per scene.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "build_rheology_curves_json",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Assembles the Poisson pressure-projection right-hand side divergence vector two x-cells at a time with F64x2 into a preallocated buffer.",
@@ -20268,15 +20345,15 @@
     "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
-    "description": "Evaluates surface incandescence strength and black-body RGB colour from core temperature and crust thickness.",
-    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "description": "Evaluates surface incandescence strength and effective black-body RGB colour from lava thickness, core temperature, and crust thickness.",
+    "filePath": "crates/simbiguity-lava-wasm/src/blackbody.rs",
     "name": "cell_incandescence",
     "tags": [
       "lava",
       "wasm",
-      "textures"
+      "blackbody"
     ],
-    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-lava-wasm/src/blackbody.rs"
   },
   {
     "description": "Classifies one battery that runs down: BatteryDrained when flat, ChargeRefused when current is pushed into a non-rechargeable cell, else nothing.",
@@ -35095,6 +35172,17 @@
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
+    "description": "Maps inclusive dirty simulation grid bounds to inclusive texture pixel bounds covering every affected bilinear stencil.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "dirty_texel_bounds",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs"
+  },
+  {
     "description": "Scans one demo directory and its local/engine imports to list canonical .wasm files loaded.",
     "filePath": "scripts/wasm-size/tour.js",
     "name": "discoverDemoWasmFiles",
@@ -44817,6 +44905,17 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Populates lifted glowing-core vertices and surface UVs into the lava glow mesh buffers.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "fill_glow_vertices",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/geometry.rs"
+  },
+  {
     "description": "Packs grains deterministically inside the upper bulb of an hourglass.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "fill_hourglass_upper",
@@ -48362,6 +48461,17 @@
       "demo"
     ],
     "testFile": "site/demos/rivers/format.test.js"
+  },
+  {
+    "description": "Computes a deterministic 64-bit FNV-1a fingerprint over lava flow time, thickness, and temperature fields.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "flow_fingerprint",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Formats a FluidError into a readable message for the fluids WASM bridge without core::fmt.",
@@ -52769,6 +52879,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
+  },
+  {
+    "description": "Mutably borrows two distinct texture pixel buffers from a scene texture slice without allocating.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "get_two_pixels_mut",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/textures.rs"
   },
   {
     "description": "GGX / Trowbridge-Reitz microfacet normal distribution D for a given n·h and alpha.",
@@ -59008,6 +59129,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Initializes the 3D lava scene clipmap, dynamic textures, incandescent glow mesh, scratch buffers, and volcanic dusk lighting.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "init_lava_scene",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Initializes per-leg hip offsets, foot contact records, and standing IK poses",
     "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
     "name": "init_leg_pose",
@@ -62638,6 +62770,17 @@
     "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs the warm dynamic point light positioned above the hottest incandescent lava core.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "lava_glow_point_light",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Byte length of the last UTF-8 error message.",
     "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
     "name": "lava_last_error_len",
@@ -62773,6 +62916,17 @@
     "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
     "name": "lava_texture_srgb",
     "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "C-ABI export returning the dynamic lava texture version counter so the page skips redundant texture uploads.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_version",
+    "tags": [
+      "lava",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Width of texture `id` in pixels.",
@@ -113523,6 +113677,17 @@
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
+    "description": "Advances primary and optional secondary lava simulations in 5-second chunks.",
+    "filePath": "crates/simbiguity-lava-wasm/src/scene.rs",
+    "name": "step_flow_chunks",
+    "tags": [
+      "lava",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Captures one cube face per step of the Foyer live reflection probe against GiScene so specular reflections follow chandelier dimming live.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
     "name": "step_foyer_reflection_probe",
@@ -117115,6 +117280,16 @@
       "hurricanes"
     ],
     "testFile": "site/demos/hurricanes/controller.test.js"
+  },
+  {
+    "description": "Uploads lava scene textures to WebGL2 only when sim.textureVersion advances.",
+    "filePath": "site/demos/lava/controller.js",
+    "name": "syncSceneTextures",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/controller.test.js"
   },
   {
     "description": "Synchronises scene button aria-pressed states, control panel visibility, slider outputs, and pause labels.",
@@ -121387,6 +121562,17 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Updates only the dynamic lava point light in place without recomputing static volcanic dusk atmosphere or IBL.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "update_volcanic_point_light",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Updates the animated `res × res` water top surface heights and normals in-place.",
@@ -130835,17 +131021,6 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
-  },
-  {
-    "description": "Appends sampled basalt and andesite log10 viscosity versus temperature curves to the readout JSON buffer.",
-    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
-    "name": "write_rheology_curves",
-    "tags": [
-      "lava",
-      "wasm",
-      "readouts"
-    ],
-    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Writes a RhythmsError message including the offending parameter name without linking core::fmt.",

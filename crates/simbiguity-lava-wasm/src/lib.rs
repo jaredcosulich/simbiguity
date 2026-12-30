@@ -5,13 +5,16 @@
 //! native-vs-WASM bit-exact determinism checks (`lava_fingerprint`).
 #![deny(missing_docs)]
 
+mod blackbody;
 mod determinism;
 mod geometry;
+mod ground;
 mod presets;
 mod readouts;
 mod scene;
 mod status;
 mod textures;
+mod visual_cache;
 
 use std::boxed::Box;
 use std::format;
@@ -155,6 +158,12 @@ pub extern "C" fn lava_zoom(handle: usize, factor: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn lava_mesh_version(handle: usize) -> u32 {
     ptr_ref(handle).map_or(0, |v| v.mesh_version())
+}
+
+/// Returns the dynamic texture version counter.
+#[no_mangle]
+pub extern "C" fn lava_texture_version(handle: usize) -> u32 {
+    ptr_ref(handle).map_or(0, |v| v.texture_version())
 }
 
 /// Number of meshes in the scene.

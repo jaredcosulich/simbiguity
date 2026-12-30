@@ -7,6 +7,7 @@ use simbiguity_core::parallel::Executor;
 use simbiguity_core::parallel::Serial;
 use simbiguity_math::float;
 
+use crate::params::Advection;
 #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 use crate::poisson::project_on;
 use crate::poisson::SolveStats;
@@ -48,12 +49,21 @@ impl Fluid {
         }
     }
 
-    /// Stage 1: semi-Lagrangian advection of velocity, smoke, and temperature
-    /// into preallocated scratch buffers.
+    /// Stage 1: advection of velocity, smoke, and temperature into
+    /// preallocated scratch buffers using the configured [`Advection`] scheme.
     pub(super) fn advect_fields(&mut self, dt: f64) {
         for a in 0..3 {
             self.scratch.old_u[a].copy_from_slice(&self.state.u[a]);
         }
+        match self.params.advection {
+            Advection::SemiLagrangian => self.advect_fields_semi_lagrangian(dt),
+            Advection::MacCormack => self.advect_fields_maccormack(dt),
+        }
+    }
+
+    /// Semi-Lagrangian Stage 1 path (default; bit-identical across serial and
+    /// thread-pool executors).
+    fn advect_fields_semi_lagrangian(&mut self, dt: f64) {
         #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
         {
             let exec_arc = self.executor.clone();
@@ -109,6 +119,51 @@ impl Fluid {
             );
         }
         let cells = self.grid.cell_count();
+        self.state
+            .smoke
+            .copy_from_slice(&self.scratch.smoke[..cells]);
+        self.state
+            .temperature
+            .copy_from_slice(&self.scratch.temperature[..cells]);
+    }
+
+    /// MacCormack Stage 1 path (scalar-only, allocation-free).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn advect_fields_maccormack(&mut self, dt: f64) {
+        for a in 0..3 {
+            if self.grid.active(a) {
+                let flen = self.state.u[a].len();
+                crate::advect::advect_faces_maccormack_into(
+                    &self.grid,
+                    &self.scratch.old_u,
+                    a,
+                    dt,
+                    &mut self.scratch.moved_u[..flen],
+                    &mut self.scratch.maccormack_bwd[..flen],
+                    &mut self.state.u[a],
+                );
+                self.grid.impose(a, &mut self.state.u[a]);
+            }
+        }
+        let cells = self.grid.cell_count();
+        crate::advect::advect_maccormack_into(
+            &self.grid,
+            &self.scratch.old_u,
+            &self.state.smoke,
+            dt,
+            &mut self.scratch.moved_u[..cells],
+            &mut self.scratch.maccormack_bwd[..cells],
+            &mut self.scratch.smoke[..cells],
+        );
+        crate::advect::advect_maccormack_into(
+            &self.grid,
+            &self.scratch.old_u,
+            &self.state.temperature,
+            dt,
+            &mut self.scratch.moved_u[..cells],
+            &mut self.scratch.maccormack_bwd[..cells],
+            &mut self.scratch.temperature[..cells],
+        );
         self.state
             .smoke
             .copy_from_slice(&self.scratch.smoke[..cells]);

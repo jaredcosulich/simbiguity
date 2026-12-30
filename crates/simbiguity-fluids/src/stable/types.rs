@@ -35,6 +35,8 @@ pub struct FluidScratch {
     pub old_u: [Vec<f64>; 3],
     /// Velocity buffer for advection.
     pub moved_u: Vec<f64>,
+    /// Backward-trace buffer for MacCormack advection (faces or cells).
+    pub maccormack_bwd: Vec<f64>,
     /// Smoke advection buffer.
     pub smoke: Vec<f64>,
     /// Temperature advection buffer.
@@ -63,6 +65,7 @@ impl FluidScratch {
                 vec![0.0; grid.face_dims(2).iter().product()],
             ],
             moved_u: vec![0.0; max_faces],
+            maccormack_bwd: vec![0.0; max_faces],
             smoke: vec![0.0; cells],
             temperature: vec![0.0; cells],
             uc: vec![[0.0; 3]; cells],

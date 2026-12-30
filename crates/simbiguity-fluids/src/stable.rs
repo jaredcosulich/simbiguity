@@ -38,18 +38,21 @@ use alloc::vec::Vec;
 #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 use simbiguity_core::parallel::Executor;
 use simbiguity_core::{FixedClock, Rng, Seconds};
-use simbiguity_math::float;
 
-use crate::advect::falloff;
 use crate::diffuse::Stencil;
 use crate::error::FluidError;
 use crate::grid::Grid;
-use crate::poisson::{cell_divergence, PressureSystem, SolveStats};
+use crate::poisson::{PressureSystem, SolveStats};
 
-pub use crate::advect::{advect, advect_faces, advect_into, advect_pair, face_position};
-pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY};
+pub use crate::advect::{
+    advect, advect_faces, advect_faces_maccormack, advect_faces_maccormack_into, advect_into,
+    advect_maccormack, advect_maccormack_into, advect_pair, face_position,
+};
+pub use crate::params::{Advection, Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY};
 
 mod forces;
+mod inputs;
+mod measure;
 mod step;
 mod types;
 mod vorticity;
@@ -236,55 +239,6 @@ impl Fluid {
         });
     }
 
-    /// The velocity at `p` (metres), interpolated, m/s.
-    pub fn velocity_at(&self, p: [f64; 3]) -> [f64; 3] {
-        self.grid.velocity_at(&self.state.u, p)
-    }
-
-    /// The divergence of cell `c` (1/s): how fast fluid is being created
-    /// (positive) or destroyed there. Incompressible flow keeps it at zero.
-    pub fn divergence(&self, c: usize) -> f64 {
-        cell_divergence(&self.grid, &self.state.u, c)
-    }
-
-    /// The largest |divergence| over all cells, 1/s.
-    pub fn max_divergence(&self) -> f64 {
-        (0..self.grid.cell_count()).fold(0.0, |m, c| m.max(float::abs(self.divergence(c))))
-    }
-
-    /// All the smoke in the box: density summed over cells times cell
-    /// volume (or area, in 2D).
-    pub fn total_smoke(&self) -> f64 {
-        let h = self.params.cell_size;
-        let vol = if self.grid.is_2d() { h * h } else { h * h * h };
-        self.state.smoke.iter().sum::<f64>() * vol
-    }
-
-    /// Kinetic energy per unit density, `½Σ|u|²` times the cell volume
-    /// (faces of each component summed separately), m⁵/s².
-    pub fn kinetic_energy(&self) -> f64 {
-        let h = self.params.cell_size;
-        let vol = if self.grid.is_2d() { h * h } else { h * h * h };
-        0.5 * vol
-            * self
-                .state
-                .u
-                .iter()
-                .flat_map(|f| f.iter())
-                .map(|v| v * v)
-                .sum::<f64>()
-    }
-
-    /// The smoke as one byte per cell (x fastest, then y, then z),
-    /// `density × scale` clamped to 0–255: ready to upload as a 3D texture.
-    pub fn smoke_bytes(&self, scale: f64, out: &mut Vec<u8>) {
-        out.clear();
-        out.extend(self.state.smoke.iter().map(|s| {
-            let v = (s * scale * 255.0).clamp(0.0, 255.0);
-            float::round(v) as u8
-        }));
-    }
-
     /// Advances one fixed step, reporting a pressure solve that did not
     /// reach its tolerance. (The step is still taken: the flow is merely
     /// slightly compressible this step.)
@@ -349,69 +303,6 @@ impl Fluid {
         self.state.time += dt;
         self.state.steps += 1;
         stats
-    }
-
-    fn apply_now(&mut self, input: FluidInput) {
-        match input {
-            FluidInput::Push {
-                centre,
-                radius,
-                velocity,
-            } => {
-                if radius.is_nan() || radius <= 0.0 {
-                    return;
-                }
-                for (a, target) in velocity.iter().enumerate() {
-                    if !self.grid.active(a) {
-                        continue;
-                    }
-                    let d = self.grid.face_dims(a);
-                    for f in 0..d[0] * d[1] * d[2] {
-                        let p = face_position(&self.grid, a, self.grid.face_ijk(a, f));
-                        let w = falloff(p, centre, radius);
-                        if w > 0.0 {
-                            let v = &mut self.state.u[a][f];
-                            *v += (target - *v) * w;
-                        }
-                    }
-                    self.grid.impose(a, &mut self.state.u[a]);
-                }
-            }
-            FluidInput::Inject {
-                centre,
-                radius,
-                smoke,
-                temperature,
-            } => {
-                forces::collect_cells_within(
-                    &self.grid,
-                    centre,
-                    radius,
-                    &mut self.scratch.emitter_cells,
-                );
-                for &c in &self.scratch.emitter_cells {
-                    self.state.smoke[c] += smoke;
-                    if let Some(t) = temperature {
-                        self.state.temperature[c] = t;
-                    }
-                }
-            }
-            FluidInput::AddEmitter(e) => self.emitters.push(e),
-            FluidInput::ClearEmitters => self.emitters.clear(),
-            FluidInput::Calm => {
-                self.emitters.clear();
-                for field in &mut self.state.u {
-                    field.iter_mut().for_each(|v| *v = 0.0);
-                }
-                for (a, field) in self.state.u.iter_mut().enumerate() {
-                    self.grid.impose(a, field);
-                }
-                self.state.smoke.iter_mut().for_each(|s| *s = 0.0);
-                let ambient = self.params.ambient_temperature;
-                self.state.temperature.iter_mut().for_each(|t| *t = ambient);
-                self.state.pressure.iter_mut().for_each(|p| *p = 0.0);
-            }
-        }
     }
 }
 
@@ -668,5 +559,149 @@ mod tests {
             f.try_advance(),
             Err(FluidError::NotConverged { iterations: 1, .. })
         ));
+    }
+
+    /// Builds a 2D periodic `[0, 2π]²` Taylor–Green vortex (`k = 1`, `U = 1`)
+    /// with viscosity chosen so the exact kinetic energy halves
+    /// (`E_exact(T) = 0.5 · E(0)`) at `T = 2.0 s`, and returns `(fluid, e0, steps)`.
+    ///
+    /// Uses diffusive time-step scaling `steps = n² / 16` (`dt ∝ h²`: 64 steps
+    /// at 32², 256 steps at 64²) so the first-order Chorin projection-splitting
+    /// error shrinks at the same `O(h²)` rate as the spatial discretization.
+    fn taylor_green_vortex(n: usize, advection: Advection) -> (Fluid, f64, usize) {
+        let domain = 2.0 * core::f64::consts::PI;
+        let k = 1.0;
+        let duration = 2.0;
+        let nu = 2.0_f64.ln() / (4.0 * k * k * duration);
+        let steps = (n * n) / 16;
+        let dt = duration / steps as f64;
+        let mut p = FluidParams::air(n, n, 1, domain / n as f64, dt);
+        p.boundaries.x = [Boundary::Periodic; 2];
+        p.boundaries.y = [Boundary::Periodic; 2];
+        p.viscosity = nu;
+        p.gravity = 0.0;
+        p.vorticity = 0.0;
+        p.pressure_tolerance = 1e-10;
+        p.advection = advection;
+        let mut f = Fluid::new(p).expect("valid Taylor-Green params");
+        f.set_velocity_field(|[x, y, _]| {
+            [
+                (k * x).sin() * (k * y).cos(),
+                -(k * x).cos() * (k * y).sin(),
+                0.0,
+            ]
+        });
+        let e0 = f.kinetic_energy();
+        (f, e0, steps)
+    }
+
+    /// Taylor–Green vortex (Taylor & Green, 1937): on a periodic box with no
+    /// walls, gravity or vorticity forcing, the smooth swirl `u = sin(kx)cos(ky)`,
+    /// `v = −cos(kx)sin(ky)` is an exact solution of the incompressible
+    /// Navier–Stokes equations whose kinetic energy falls strictly because of
+    /// viscosity as `E(t) = E(0)·exp(−4νk²t)`. Choosing `ν` so the exact energy
+    /// halves over `T = 2 s`, second-order MacCormack advection on a 64² grid
+    /// stays within 5% of `E_exact(T)` while keeping `max_divergence <= 1e-6`
+    /// after every step.
+    #[test]
+    fn taylor_green_decays_at_the_viscous_rate() {
+        let (mut f, e0, steps) = taylor_green_vortex(64, Advection::MacCormack);
+        let mut worst_div = 0.0_f64;
+        for step in 0..steps {
+            let stats = f.advance();
+            assert!(stats.converged, "pressure solve failed on step {step}");
+            let div = f.max_divergence();
+            worst_div = worst_div.max(div);
+            assert!(div <= 1e-6, "divergence {div} exceeded 1e-6 on step {step}");
+        }
+        let e_exact = 0.5 * e0;
+        let ratio = f.kinetic_energy() / e_exact;
+        std::println!(
+            "Taylor-Green 64^2 MacCormack: E_sim/E_exact = {ratio:.6}, worst_div = {worst_div:.3e}"
+        );
+        assert!(
+            (ratio - 1.0).abs() <= 0.05,
+            "E_sim(T)/E_exact(T) = {ratio:.6} outside 5% of 1.0"
+        );
+    }
+
+    /// Grid-refinement check for the Taylor–Green vortex under MacCormack
+    /// advection: halving the cell width from 32² to 64² (with matching CFL)
+    /// must cut the kinetic-energy decay error by at least a factor of 2,
+    /// confirming that the numerical error vanishes as the mesh is refined.
+    #[test]
+    fn taylor_green_error_shrinks_with_grid_refinement() {
+        let run = |n: usize| {
+            let (mut f, e0, steps) = taylor_green_vortex(n, Advection::MacCormack);
+            for _ in 0..steps {
+                let stats = f.advance();
+                assert!(stats.converged);
+            }
+            (f.kinetic_energy() / (0.5 * e0) - 1.0).abs()
+        };
+        let err_32 = run(32);
+        let err_64 = run(64);
+        let refinement = err_32 / err_64;
+        std::println!(
+            "Taylor-Green MacCormack refinement: err_32 = {err_32:.6}, err_64 = {err_64:.6}, ratio = {refinement:.3}"
+        );
+        assert!(
+            refinement >= 2.0,
+            "refinement ratio {refinement:.3} < 2.0 (err_32={err_32:.6}, err_64={err_64:.6})"
+        );
+    }
+
+    /// Baseline measurement of first-order semi-Lagrangian advection on the
+    /// exact same 64² Taylor–Green vortex: semi-Lagrangian interpolation adds
+    /// numerical viscosity on top of the physical viscosity `ν`, so the swirl
+    /// loses extra energy. This advisory check records that excess decay so it
+    /// can be tracked honestly in the capability card without judging the
+    /// legacy default against the MacCormack bound.
+    #[test]
+    fn semi_lagrangian_taylor_green_numerical_decay_is_reported() {
+        let (mut f, e0, steps) = taylor_green_vortex(64, Advection::SemiLagrangian);
+        for _ in 0..steps {
+            let stats = f.advance();
+            assert!(stats.converged);
+        }
+        let ratio = f.kinetic_energy() / (0.5 * e0);
+        let excess_decay = 1.0 - ratio;
+        std::println!(
+            "Taylor-Green 64^2 SemiLagrangian baseline: E_sim/E_exact = {ratio:.6}, excess_decay = {excess_decay:.6}"
+        );
+        assert!(excess_decay.is_finite());
+        assert!(
+            excess_decay >= 0.0,
+            "expected non-negative excess numerical decay, got {excess_decay}"
+        );
+    }
+
+    /// MacCormack advection must satisfy the same 2% smoke-mass conservation
+    /// bound as the default semi-Lagrangian scheme over 100 stirred steps in
+    /// a closed box.
+    #[test]
+    fn smoke_mass_is_nearly_conserved_by_maccormack_advection() {
+        let mut p = FluidParams::air(48, 48, 1, 1.0 / 48.0, 0.01);
+        p.gravity = 0.0;
+        p.advection = Advection::MacCormack;
+        let mut f = Fluid::new(p).expect("valid params");
+        f.apply(FluidInput::Inject {
+            centre: [0.5, 0.3, 0.0],
+            radius: 0.1,
+            smoke: 1.0,
+            temperature: None,
+        });
+        f.apply(FluidInput::Push {
+            centre: [0.5, 0.5, 0.0],
+            radius: 0.4,
+            velocity: [0.5, 0.0, 0.0],
+        });
+        f.advance();
+        let m0 = f.total_smoke();
+        for _ in 0..100 {
+            f.advance();
+        }
+        let ratio = f.total_smoke() / m0;
+        assert!((ratio - 1.0).abs() <= 0.02, "MacCormack kept {ratio}");
     }
 }

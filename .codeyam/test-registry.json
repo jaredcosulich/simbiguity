@@ -307,11 +307,60 @@
       "runner": "cargo"
     },
     {
+      "description": "`limit_maccormack` returns the error-corrected value when it stays inside `[lo, hi]` and reverts to the semi-Lagrangian sample `fwd` whenever the correction overshoots above `hi` or undershoots below `lo`.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::limit_maccormack_accepts_interior_and_falls_back_on_overshoot",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "The Selle et al. (2008) min/max limiter guarantees MacCormack advection of a sharp step or single-cell spike never creates a new minimum below `0` or a new maximum above `1`, keeping the scheme unconditionally stable.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_clamp_never_creates_a_new_extreme",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Face-velocity MacCormack advection preserves a uniform wind identically, matches `advect_faces_maccormack_into`, and never creates new extrema on a sharp shear profile.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_faces_preserve_uniform_wind_and_stay_bounded",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Solid cells remain untouched during MacCormack scalar advection.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_keeps_solid_cells_unchanged",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A constant scalar field has zero gradient, so MacCormack advection preserves it identically everywhere.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_leaves_a_uniform_field_unchanged",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "On a smooth sine wave transported by a uniform flow, MacCormack preserves substantially more amplitude than first-order semi-Lagrangian advection because the backward trace cancels the leading interpolation error.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_preserves_smooth_wave_better_than_semi_lagrangian",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shifting a puff by an exact integer cell width moves it without blur under MacCormack just as under semi-Lagrangian advection.",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_whole_cell_shift_moves_a_puff_exactly",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Half a cell's shift splits the puff evenly between two cells: the blurring of linear interpolation, the cost of unconditional stability.",
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::a_half_cell_shift_splits_a_puff_in_two",
-      "line": 571,
+      "line": 195,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -320,7 +369,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::a_uniform_field_is_unchanged_by_advection",
-      "line": 545,
+      "line": 169,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -329,7 +378,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::a_uniform_wind_carries_itself_unchanged",
-      "line": 608,
+      "line": 232,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -338,7 +387,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::a_whole_cell_shift_moves_a_puff_exactly",
-      "line": 556,
+      "line": 180,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -347,7 +396,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::advect_pair_matches_two_single_advections",
-      "line": 584,
+      "line": 208,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -356,7 +405,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::face_position_sits_on_the_cell_edge",
-      "line": 524,
+      "line": 148,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -365,7 +414,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::falloff_fades_from_one_to_zero",
-      "line": 533,
+      "line": 157,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -374,7 +423,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::simd_advection_matches_scalar_bit_for_bit",
-      "line": 620,
+      "line": 244,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
       "runner": "cargo"
     },
@@ -383,7 +432,7 @@
       "file": "crates/simbiguity-fluids/src/advect.rs",
       "format": "cargo",
       "key": "advect::tests::solid_cells_keep_their_values",
-      "line": 596,
+      "line": 220,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -16276,12 +16325,24 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies `Grid::sample_cell_pair_x2` matches scalar `Grid::sample_cell` bit-for-bit across both lanes on 2D and 3D grids.",
-      "file": "crates/simbiguity-fluids/src/grid/sample.rs",
+      "description": "`sample_cell_bounds` returns the exact min and max of the 4 (2D) or 8 (3D) interpolation stencil corners, always bracketing `sample_cell`.",
       "format": "cargo",
-      "key": "grid::sample::tests::sample_cell_pair_x2_matches_scalar_sample_cell",
-      "line": 315,
-      "registeredAt": "2026-12-22T18:42:04.721751414+00:00",
+      "key": "grid::sample::tests::sample_cell_bounds_brackets_interpolated_value_in_2d_and_3d",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "On a periodic grid, `sample_face_bounds` wraps across the seam so a sample near `x = 0` or `x = L` brackets the exact wrapped faces.",
+      "format": "cargo",
+      "key": "grid::sample::tests::sample_face_bounds_wraps_across_periodic_seam",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `Grid::sample_cell_pair_x2` matches scalar `Grid::sample_cell` bit-for-bit across both lanes on 2D and 3D grids.",
+      "format": "cargo",
+      "key": "grid::sample::x2::tests::sample_cell_pair_x2_matches_scalar_sample_cell",
+      "registeredAt": "2026-12-29T23:43:36Z",
       "runner": "cargo"
     },
     {
@@ -28137,7 +28198,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::air_starts_as_still_room_air",
-      "line": 184,
+      "line": 203,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -28146,7 +28207,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_a_zero_step_or_cell",
-      "line": 198,
+      "line": 219,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -28155,7 +28216,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_negative_viscosity_and_nan_forces",
-      "line": 209,
+      "line": 230,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -28164,7 +28225,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_zero_iterations",
-      "line": 223,
+      "line": 244,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40083,11 +40144,25 @@
       "runner": "cargo"
     },
     {
+      "description": "Setting a divergence-free Taylor–Green field on a periodic MAC grid via `set_velocity_field` gives exact discrete incompressibility (`max_divergence < 1e-13`) and matching periodic seam faces.",
+      "format": "cargo",
+      "key": "stable::inputs::tests::set_velocity_field_initializes_periodic_taylor_green_divergence_free",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`set_velocity_field` evaluates the callback at every staggered face position and re-imposes boundary conditions: walls stay zero while interior faces carry the requested field.",
+      "format": "cargo",
+      "key": "stable::inputs::tests::set_velocity_field_populates_faces_and_respects_walls",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
       "description": "`Calm` stops everything at once: still air, no smoke, room temperature, no sources.",
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::calm_resets_to_still_room_air",
-      "line": 633,
+      "line": 524,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40096,7 +40171,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::channel_flow_settles_to_a_parabola",
-      "line": 500,
+      "line": 391,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40105,7 +40180,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::fluid_snapshot_restore_replay_is_bit_identical",
-      "line": 601,
+      "line": 492,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40114,7 +40189,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::hot_blob_rises",
-      "line": 579,
+      "line": 470,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40123,8 +40198,15 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::projection_leaves_the_velocity_divergence_free",
-      "line": 487,
+      "line": 378,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Baseline measurement of first-order semi-Lagrangian advection on the exact same 64² Taylor–Green vortex: semi-Lagrangian interpolation adds numerical viscosity on top of the physical viscosity `ν`, so the swirl loses extra energy. This advisory check records that excess decay so it can be tracked honestly in the capability card without judging the legacy default against the MacCormack bound.",
+      "format": "cargo",
+      "key": "stable::tests::semi_lagrangian_taylor_green_numerical_decay_is_reported",
+      "registeredAt": "2026-12-29T23:43:36Z",
       "runner": "cargo"
     },
     {
@@ -40132,7 +40214,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::smoke_bytes_scale_and_clamp",
-      "line": 646,
+      "line": 537,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40141,8 +40223,15 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::smoke_mass_is_nearly_conserved_by_advection",
-      "line": 526,
+      "line": 417,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "MacCormack advection must satisfy the same 2% smoke-mass conservation bound as the default semi-Lagrangian scheme over 100 stirred steps in a closed box.",
+      "format": "cargo",
+      "key": "stable::tests::smoke_mass_is_nearly_conserved_by_maccormack_advection",
+      "registeredAt": "2026-12-29T23:43:36Z",
       "runner": "cargo"
     },
     {
@@ -40150,7 +40239,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::solid_walls_have_no_flow_through_them",
-      "line": 554,
+      "line": 445,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -40159,8 +40248,22 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::still_fluid_stays_still",
-      "line": 475,
+      "line": 366,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Taylor–Green vortex (Taylor & Green, 1937): on a periodic box with no walls, gravity or vorticity forcing, the smooth swirl `u = sin(kx)cos(ky)`, `v = −cos(kx)sin(ky)` is an exact solution of the incompressible Navier–Stokes equations whose kinetic energy falls strictly because of viscosity as `E(t) = E(0)·exp(−4νk²t)`. Choosing `ν` so the exact energy halves over `T = 2 s`, second-order MacCormack advection on a 64² grid stays within 5% of `E_exact(T)` while keeping `max_divergence <= 1e-6` aft",
+      "format": "cargo",
+      "key": "stable::tests::taylor_green_decays_at_the_viscous_rate",
+      "registeredAt": "2026-12-29T23:43:36Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Grid-refinement check for the Taylor–Green vortex under MacCormack advection: halving the cell width from 32² to 64² (with matching CFL) must cut the kinetic-energy decay error by at least a factor of 2, confirming that the numerical error vanishes as the mesh is refined.",
+      "format": "cargo",
+      "key": "stable::tests::taylor_green_error_shrinks_with_grid_refinement",
+      "registeredAt": "2026-12-29T23:43:36Z",
       "runner": "cargo"
     },
     {
@@ -40168,7 +40271,7 @@
       "file": "crates/simbiguity-fluids/src/stable.rs",
       "format": "cargo",
       "key": "stable::tests::try_advance_reports_an_unfinished_solve",
-      "line": 657,
+      "line": 548,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },

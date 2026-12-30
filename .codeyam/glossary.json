@@ -4072,7 +4072,7 @@
   },
   {
     "description": "Semi-Lagrangian advection of a cell-centred field: each cell takes the value found one step upstream, so nothing can grow.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect",
     "tags": [
       "fluids"
@@ -4081,7 +4081,7 @@
   },
   {
     "description": "Compute one scalar semi-Lagrangian advection sample for a single fluid grid cell using rk2 midpoint backtracing",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_cell",
     "tags": [
       "fluids",
@@ -4090,8 +4090,28 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Semi-Lagrangian advection of an arbitrary face-centred slice of component a along flow u, writing into out without allocating.",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+    "name": "advect_face_field_into",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Evaluates semi-Lagrangian advection of a face-centred field over z-planes k_range, writing into a slab-local slice.",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
+    "name": "advect_face_field_into_range",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
     "description": "Semi-Lagrangian advection of one velocity component by the flow: velocity carrying itself, the (u.grad)u term.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_faces",
     "tags": [
       "fluids"
@@ -4100,7 +4120,7 @@
   },
   {
     "description": "Semi-Lagrangian MacCormack advection of all three MAC face velocity components into preallocated destination buffers.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_faces_into",
     "tags": [
       "fluids",
@@ -4110,19 +4130,39 @@
   },
   {
     "description": "Executor-driven twin of [`advect_faces_into`], splitting 3D face grids into disjoint z-slabs that match [`advect_faces_into`] bit for bit.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_faces_into_on",
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
     "description": "Evaluates [`advect_faces_into`] over z-planes `k_range`, writing into `out`.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_faces_into_range",
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Allocating wrapper around advect_faces_maccormack_into for second-order MacCormack advection of a staggered velocity component.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "advect_faces_maccormack",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
+    "description": "Allocation-free second-order MacCormack advection of a staggered MAC velocity face component with the Selle et al. 2008 min/max limiter.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "advect_faces_maccormack_into",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
     "description": "Scalar reference implementation of MAC velocity-face semi-Lagrangian advection used to verify SIMD bit-identity",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_faces_scalar",
     "tags": [
       "fluids",
@@ -4138,7 +4178,7 @@
   },
   {
     "description": "Semi-Lagrangian MacCormack advection of a cell-centred scalar field into a preallocated destination buffer.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_into",
     "tags": [
       "fluids",
@@ -4147,8 +4187,28 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Allocating wrapper around advect_maccormack_into for second-order MacCormack advection of a cell-centred field.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "advect_maccormack",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
+    "description": "Allocation-free second-order MacCormack advection of a cell-centred field with the Selle et al. 2008 min/max limiter.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "advect_maccormack_into",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
     "description": "Advects two cell-centred fields (smoke and heat) together, sharing each cell's backtrace.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair",
     "tags": [
       "fluids"
@@ -4157,7 +4217,7 @@
   },
   {
     "description": "Compute one scalar semi-Lagrangian advection sample for a coupled pair of cell-centered fields sharing one backtrace",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_cell",
     "tags": [
       "fluids",
@@ -4167,7 +4227,7 @@
   },
   {
     "description": "Jointly advects two cell-centred scalar fields along the same back-traced trajectory into preallocated destination buffers.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_into",
     "tags": [
       "fluids",
@@ -4177,19 +4237,19 @@
   },
   {
     "description": "Executor-driven twin of [`advect_pair_into`], splitting 3D grids into disjoint z-slabs that match [`advect_pair_into`] bit for bit.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_into_on",
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
     "description": "Evaluates [`advect_pair_into`] over z-planes `k_range`, writing into the slab-local slices `out0` and `out1`.",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_into_range",
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
     "description": "Scalar reference implementation of coupled two-field semi-Lagrangian advection used to verify SIMD bit-identity",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_pair_scalar",
     "tags": [
       "fluids",
@@ -4205,7 +4265,7 @@
   },
   {
     "description": "Scalar reference implementation of single-field semi-Lagrangian advection used to verify SIMD bit-identity",
-    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "filePath": "crates/simbiguity-fluids/src/advect/cells.rs",
     "name": "advect_scalar",
     "tags": [
       "fluids",
@@ -64260,6 +64320,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Applies the MacCormack error correction and reverts to the semi-Lagrangian sample whenever the corrected value falls outside the upstream stencil range.",
+    "filePath": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+    "name": "limit_maccormack",
+    "tags": [
+      "fluids",
+      "advect"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
   },
   {
     "description": "Maps camera exposure EV100 to the faintest visible star magnitude from dark-adapted moonless night to bright daylight.",

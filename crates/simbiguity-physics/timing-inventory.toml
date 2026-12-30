@@ -13,8 +13,8 @@ guards = "1080-tet XPBD softbody frame ratio vs reference work loop"
 [[entry]]
 file = "src/character_tests.rs"
 test = "controller_step_time_room_mesh"
-kind = "PrintOnly"
-guards = "prints 20k-triangle character step ms without asserting a wall limit"
+kind = "RealtimeBudget"
+guards = "20,000-triangle room mesh character controller step <= 0.2 ms advisory real-time budget (raw per-step p99)"
 
 [[entry]]
 file = "src/cloth_tests.rs"

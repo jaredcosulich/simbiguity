@@ -46,20 +46,10 @@
 //! fixed order. The same inputs at the same steps give the same path,
 //! bit for bit, so a replay or a saved game reproduces it exactly.
 
-use alloc::vec::Vec;
-
-#[cfg(feature = "granular")]
-use simbiguity_math::float::atan2;
 use simbiguity_math::float::{cos, sin};
-#[cfg(feature = "granular")]
-use simbiguity_math::quat::Quat;
 use simbiguity_math::vec::Vec3;
 
 use crate::error::PhysicsError;
-#[cfg(feature = "granular")]
-use crate::ground_field::{GroundField, Pose};
-#[cfg(feature = "granular")]
-use crate::rigid::Shape;
 use simbiguity_geometry::Ray;
 
 use crate::mesh_collider::{
@@ -166,6 +156,7 @@ impl CharacterSettings {
     }
 
     /// The capsule standing with its soles at `foot`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn capsule_at(&self, foot: Vec3) -> Capsule {
         Capsule::new(
             foot + Vec3::Y * self.radius,
@@ -197,7 +188,7 @@ impl CharacterInput {
     }
 
     /// The horizontal wish, cut to length 1 (zero if not finite).
-    fn horizontal(&self) -> Vec3 {
+    pub(crate) fn horizontal(&self) -> Vec3 {
         let w = Vec3::new(self.wish.x, 0.0, self.wish.z);
         let len = w.length();
         if !len.is_finite() {
@@ -259,6 +250,7 @@ impl CharacterController {
 
     /// Advances one fixed step of `dt` seconds among the static
     /// `colliders`. Refuses a `dt` that is not a positive finite number.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn step(
         &mut self,
         input: &CharacterInput,
@@ -308,177 +300,10 @@ impl CharacterController {
         Ok(())
     }
 
-    /// Advances one fixed step of `dt` seconds over a deformable
-    /// [`GroundField`] (alongside optional static `colliders`), pressing
-    /// alternating left and right footprints into the sand or soil as the
-    /// character walks or lands.
-    ///
-    /// Returns the volume displaced into the ground field during this step,
-    /// in cubic metres.
-    #[cfg(feature = "granular")]
-    pub fn step_on_ground_field(
-        &mut self,
-        input: &CharacterInput,
-        colliders: &[MeshCollider],
-        ground_field: &mut GroundField,
-        dt: f64,
-    ) -> Result<f64, PhysicsError> {
-        if !(dt.is_finite() && dt > 0.0) {
-            return Err(PhysicsError::InvalidTimeStep);
-        }
-
-        let start = if colliders.is_empty() {
-            self.position
-        } else {
-            self.depenetrate(colliders)
-        };
-        let was_grounded = self.grounded;
-        let walk = input.horizontal() * self.settings.walk_speed;
-        let mut vy = self.velocity.y;
-        let level = self.settings.min_ground_normal_y();
-
-        let horiz_motion = walk * dt;
-        let mut next = if colliders.is_empty() {
-            start + horiz_motion
-        } else {
-            self.slide(start, horiz_motion, colliders, true, None)
-        };
-
-        // Prevent walking up a ground-field slope steeper than max_slope.
-        if let Some(gh_next) = ground_field.height_at(next.x, next.z) {
-            let n = ground_field.normal_at(next.x, next.z);
-            if n.y < level && gh_next > start.y + 1e-4 {
-                let wall_n = Vec3::new(n.x, 0.0, n.z).normalize().unwrap_or(Vec3::X);
-                let into = horiz_motion.dot(wall_n);
-                if into < 0.0 {
-                    next = start + (horiz_motion - wall_n * into);
-                }
-            }
-        }
-
-        let field_y = ground_field.height_at(next.x, next.z);
-        let end = if let Some(gh) = field_y {
-            let n = ground_field.normal_at(next.x, next.z);
-            let standable = n.y >= level;
-            let foot_target = gh + self.settings.skin;
-            if self.grounded
-                && standable
-                && (start.y - foot_target).abs() <= self.settings.step_height + 0.1
-            {
-                vy = 0.0;
-                self.ground = Some(Contact {
-                    point: Vec3::new(next.x, gh, next.z),
-                    normal: n,
-                    face_normal: n,
-                    gap: self.settings.skin,
-                    collider: 0,
-                    triangle: 0,
-                });
-                Vec3::new(next.x, foot_target, next.z)
-            } else {
-                let g = self.settings.gravity;
-                let dy = vy * dt - 0.5 * g * dt * dt;
-                vy -= g * dt;
-                let cand_y = start.y + dy;
-                if cand_y <= foot_target && standable {
-                    vy = 0.0;
-                    self.ground = Some(Contact {
-                        point: Vec3::new(next.x, gh, next.z),
-                        normal: n,
-                        face_normal: n,
-                        gap: self.settings.skin,
-                        collider: 0,
-                        triangle: 0,
-                    });
-                    Vec3::new(next.x, foot_target, next.z)
-                } else {
-                    self.ground = None;
-                    Vec3::new(next.x, cand_y, next.z)
-                }
-            }
-        } else {
-            let g = self.settings.gravity;
-            let dy = vy * dt - 0.5 * g * dt * dt;
-            vy -= g * dt;
-            self.ground = None;
-            Vec3::new(next.x, start.y + dy, next.z)
-        };
-
-        self.grounded = self.ground.is_some();
-        let moved = (end - self.position) * (1.0 / dt);
-        self.velocity = Vec3::new(moved.x, vy, moved.z);
-        let step_dist = horizontal_distance(end, self.position);
-        self.position = end;
-
-        // Stamp footprints into the deformable ground field on landing and stride.
-        let mut displaced = 0.0;
-        if self.grounded {
-            let stride_length = 0.52;
-            ground_field.stride_distance += step_dist;
-            let landed_now = !was_grounded;
-            let took_step = ground_field.stride_distance >= stride_length;
-
-            if landed_now || took_step {
-                let heading = if step_dist > 1e-6 {
-                    let h = Vec3::new(end.x - start.x, 0.0, end.z - start.z);
-                    h * (1.0 / step_dist)
-                } else {
-                    Vec3::new(0.0, 0.0, -1.0)
-                };
-                let right = Vec3::new(-heading.z, 0.0, heading.x);
-                let yaw = atan2(heading.x, heading.z);
-                // Orient horizontal foot capsule along the walking heading.
-                let foot_rot = Quat::from_axis_angle(Vec3::Y, yaw)
-                    * Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2);
-                let foot_r = 0.068;
-                let foot_shape = Shape::Capsule {
-                    half_height: 0.085,
-                    r: foot_r,
-                };
-                let sink = 0.042 * (1.0 - 0.25 * ground_field.moisture);
-
-                if landed_now && !took_step {
-                    // Both feet leave an impression on landing.
-                    for side in [-1.0_f64, 1.0_f64] {
-                        let foot_xz = end + right * (side * 0.13);
-                        if let Some(gh) = ground_field.height_at(foot_xz.x, foot_xz.z) {
-                            let pose = Pose::new(
-                                Vec3::new(foot_xz.x, gh + foot_r - sink, foot_xz.z),
-                                foot_rot,
-                            );
-                            displaced += ground_field.press(&foot_shape, pose);
-                        }
-                    }
-                } else {
-                    ground_field.stride_distance -= stride_length;
-                    let side = if ground_field.next_foot_right {
-                        1.0
-                    } else {
-                        -1.0
-                    };
-                    ground_field.next_foot_right = !ground_field.next_foot_right;
-                    let foot_xz = end + right * (side * 0.13);
-                    if let Some(gh) = ground_field.height_at(foot_xz.x, foot_xz.z) {
-                        let pose = Pose::new(
-                            Vec3::new(foot_xz.x, gh + foot_r - sink, foot_xz.z),
-                            foot_rot,
-                        );
-                        displaced += ground_field.press(&foot_shape, pose);
-                    }
-                }
-                if displaced > 0.0 {
-                    ground_field.relax(2);
-                }
-            }
-        }
-
-        Ok(displaced)
-    }
-
     /// Pushes the capsule out of anything it has sunk into (a spawn point
     /// inside a wall, a level edited around it), at most a few times, and
     /// returns where its soles end up.
-    fn depenetrate(&self, colliders: &[MeshCollider]) -> Vec3 {
+    pub(crate) fn depenetrate(&self, colliders: &[MeshCollider]) -> Vec3 {
         let s = &self.settings;
         let mut foot = self.position;
         for _ in 0..MAX_SLIDES {
@@ -504,7 +329,13 @@ impl CharacterController {
     fn ground_move(&self, start: Vec3, motion: Vec3, colliders: &[MeshCollider]) -> Vec3 {
         let s = &self.settings;
         let flat = self.slide(start, motion, colliders, true, None);
-        if motion.length_squared() == 0.0 || s.step_height <= 0.0 {
+        let want_horiz = Vec3::new(motion.x, 0.0, motion.z).length();
+        // When the flat slide already covered the full requested horizontal
+        // motion unobstructed, no lifted step-up trial can advance further.
+        if want_horiz == 0.0
+            || s.step_height <= 0.0
+            || horizontal_distance(flat, start) + 1e-9 >= want_horiz
+        {
             return flat;
         }
         // Lift by a step (and a skin, so a riser exactly one step tall
@@ -542,6 +373,13 @@ impl CharacterController {
         let down = Vec3::Y * -(s.step_height + s.skin);
         let hit = sweep_capsule(colliders, &s.capsule_at(foot), down, s.skin)?;
         let landed = foot + down * hit.fraction;
+        let level = s.min_ground_normal_y();
+        if hit.contact.face_normal.y >= level
+            && hit.contact.normal.y >= 1.0 - 1e-12
+            && hit.contact.point.y <= foot.y + s.step_height + 2.0 * s.skin
+        {
+            return Some((landed, hit.contact));
+        }
         let ground = self.support(landed, colliders, foot.y + s.step_height)?;
         Some((landed, ground))
     }
@@ -585,7 +423,7 @@ impl CharacterController {
     /// only sideways, like walls, so they cannot be walked up. Any
     /// `velocity` given loses its into-the-surface part at each hit too
     /// (landing stops a fall).
-    fn slide(
+    pub(crate) fn slide(
         &self,
         start: Vec3,
         motion: Vec3,
@@ -597,8 +435,8 @@ impl CharacterController {
         let level = s.min_ground_normal_y();
         let mut pos = start;
         let mut remaining = motion;
-        let mut planes: Vec<Vec3> = Vec::new();
-        for _ in 0..MAX_SLIDES {
+        let mut planes = [Vec3::ZERO; MAX_SLIDES];
+        for plane_count in 0..MAX_SLIDES {
             if remaining.length_squared() < 1e-24 {
                 break;
             }
@@ -615,13 +453,17 @@ impl CharacterController {
             remaining = remaining - n * remaining.dot(n);
             // Wedged into a crease between two surfaces: only the line
             // where they meet is left to move along.
-            if let Some(&prev) = planes.iter().rev().find(|p| remaining.dot(**p) < 0.0) {
+            if let Some(&prev) = planes[..plane_count]
+                .iter()
+                .rev()
+                .find(|p| remaining.dot(**p) < 0.0)
+            {
                 remaining = match prev.cross(n).normalize() {
                     Some(crease) => crease * remaining.dot(crease),
                     None => Vec3::ZERO,
                 };
             }
-            planes.push(n);
+            planes[plane_count] = n;
             if let Some(v) = velocity.as_deref_mut() {
                 let into = v.dot(n);
                 if into < 0.0 {
@@ -634,7 +476,7 @@ impl CharacterController {
 }
 
 /// Distance between `a` and `b` ignoring height.
-fn horizontal_distance(a: Vec3, b: Vec3) -> f64 {
+pub(crate) fn horizontal_distance(a: Vec3, b: Vec3) -> f64 {
     let d = a - b;
     Vec3::new(d.x, 0.0, d.z).length()
 }

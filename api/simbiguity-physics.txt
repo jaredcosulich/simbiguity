@@ -90,7 +90,7 @@ character.rs: impl CharacterController :: pub fn new(foot: Vec3, settings: Chara
 character.rs: impl CharacterController :: pub fn capsule(&self) -> Capsule
 character.rs: impl CharacterController :: pub fn eye(&self) -> Vec3
 character.rs: impl CharacterController :: pub fn step(&mut self, input: &CharacterInput, colliders: &[MeshCollider], dt: f64) -> Result<(), PhysicsError>
-character.rs: impl CharacterController :: pub fn step_on_ground_field(&mut self, input: &CharacterInput, colliders: &[MeshCollider], ground_field: &mut GroundField, dt: f64) -> Result<f64, PhysicsError>
+character_ground_field.rs: impl CharacterController :: pub fn step_on_ground_field(&mut self, input: &CharacterInput, colliders: &[MeshCollider], ground_field: &mut GroundField, dt: f64) -> Result<f64, PhysicsError>
 cloth.rs: pub use crate::cloth_collider::Collider
 cloth.rs: pub struct ClothMaterial
 cloth.rs: struct ClothMaterial :: pub stretch: f64
@@ -691,6 +691,7 @@ mechanisms.rs: impl Coupling :: pub fn coordinate(&self, joint: JointId) -> Opti
 mechanisms.rs: impl Coupling :: pub fn clicks(&self) -> i64
 mechanisms.rs: impl Coupling :: pub fn as_escapement(&self) -> Option<&Escapement>
 mechanisms.rs: impl Coupling :: pub fn as_stump(&self) -> Option<&Stump>
+mesh_collider.rs: pub use crate::mesh_geometry::{closest_point_on_triangle, closest_points_on_segments, segment_triangle_closest}
 mesh_collider.rs: pub const MIN_TRIANGLE_AREA: f64 = 1e-12
 mesh_collider.rs: pub const MAX_SWEEP_ROUNDS: usize = 32
 mesh_collider.rs: pub struct Capsule
@@ -724,9 +725,9 @@ mesh_collider.rs: impl MeshCollider :: pub fn sweep_capsule(&self, capsule: &Cap
 mesh_collider.rs: pub fn ray_cast(colliders: &[MeshCollider], ray: &Ray) -> Option<(usize, MeshHit)>
 mesh_collider.rs: pub fn capsule_contacts(colliders: &[MeshCollider], capsule: &Capsule, margin: f64) -> Vec<Contact>
 mesh_collider.rs: pub fn sweep_capsule(colliders: &[MeshCollider], capsule: &Capsule, motion: Vec3, skin: f64) -> Option<SweepHit>
-mesh_collider.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
-mesh_collider.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
-mesh_collider.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
+mesh_geometry.rs: pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3
+mesh_geometry.rs: pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3)
+mesh_geometry.rs: pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3)
 rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast(&self, ray: &Ray, max_distance: f64) -> Option<f64>
 rigid/ray_cast.rs: impl RigidBody :: pub fn ray_cast_inflated(&self, ray: &Ray, max_distance: f64, tolerance: f64) -> Option<(f64, Vec3)>
 rigid/shape.rs: pub enum Shape

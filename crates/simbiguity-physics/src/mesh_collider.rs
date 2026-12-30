@@ -45,6 +45,9 @@ use simbiguity_geometry::{Aabb, MeshBvh, MeshHit, Ray, TriMesh};
 use simbiguity_math::vec::Vec3;
 
 use crate::error::PhysicsError;
+pub use crate::mesh_geometry::{
+    closest_point_on_triangle, closest_points_on_segments, segment_triangle_closest,
+};
 
 /// Triangles with less area than this, m², are refused by
 /// [`MeshCollider::new`]: a sliver with no area has no facing to push
@@ -99,6 +102,7 @@ impl Capsule {
     }
 
     /// The smallest axis-aligned box holding the capsule.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn bounds(&self) -> Aabb {
         Aabb::around([self.a, self.b]).expanded(self.radius)
     }
@@ -229,6 +233,7 @@ impl MeshCollider {
     }
 
     /// The contact between `capsule` and triangle `i`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn contact(&self, collider: usize, triangle: usize, capsule: &Capsule) -> Contact {
         let [a, b, c] = self.mesh.triangle(triangle);
         let face_normal = self.face_normals[triangle];
@@ -274,6 +279,7 @@ pub fn ray_cast(colliders: &[MeshCollider], ray: &Ray) -> Option<(usize, MeshHit
 
 /// Every triangle of `colliders` within `margin` of `capsule` (gap ≤
 /// `margin`, overlaps included), ordered by collider then triangle.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn capsule_contacts(
     colliders: &[MeshCollider],
     capsule: &Capsule,
@@ -300,6 +306,7 @@ pub fn capsule_contacts(
 /// Surfaces the capsule is sliding along or moving away from never stop
 /// it, even when it is already touching them, so a character standing on
 /// a floor can walk across it and one leaning on a wall can slide along it.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn sweep_capsule(
     colliders: &[MeshCollider],
     capsule: &Capsule,
@@ -315,163 +322,77 @@ pub fn sweep_capsule(
         .bounds()
         .union(capsule.translated(motion).bounds())
         .expanded(skin);
-    let mut candidates: Vec<(usize, usize)> = Vec::new();
-    for (ci, collider) in colliders.iter().enumerate() {
-        for t in collider.bvh.triangles_near(&swept) {
-            candidates.push((ci, t));
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn consider(
+        c: Contact,
+        motion: Vec3,
+        length: f64,
+        skin: f64,
+        remaining: f64,
+        nearest: &mut Option<Contact>,
+        min_step: &mut f64,
+    ) -> bool {
+        let closing = -motion.dot(c.normal);
+        if closing <= APPROACH_EPS * length
+            || (c.gap > skin && (c.gap - skin) > remaining * closing)
+        {
+            return false;
         }
+        if nearest.map_or(true, |n| c.gap < n.gap) {
+            *nearest = Some(c);
+        }
+        if c.gap > skin {
+            *min_step = (*min_step).min((c.gap - 0.5 * skin) / closing);
+        }
+        true
     }
+    let mut candidates: Vec<(usize, usize)> = Vec::new();
     let mut fraction = 0.0;
     let mut nearest: Option<Contact> = None;
-    for _ in 0..MAX_SWEEP_ROUNDS {
+    for round in 0..MAX_SWEEP_ROUNDS {
         let here = capsule.translated(motion * fraction);
         nearest = None;
-        // Keep only triangles the motion is still closing on.
-        candidates.retain(|&(ci, t)| {
-            let c = colliders[ci].contact(ci, t, &here);
-            if motion.dot(c.normal) >= -APPROACH_EPS * length {
-                return false;
+        let mut min_step = f64::INFINITY;
+        let remaining = 1.0 - fraction;
+        if round == 0 {
+            for (ci, collider) in colliders.iter().enumerate() {
+                for t in collider.bvh.triangles_near(&swept) {
+                    let c = collider.contact(ci, t, &here);
+                    if consider(
+                        c,
+                        motion,
+                        length,
+                        skin,
+                        remaining,
+                        &mut nearest,
+                        &mut min_step,
+                    ) && c.gap > skin
+                    {
+                        candidates.push((ci, t));
+                    }
+                }
             }
-            if nearest.map_or(true, |n| c.gap < n.gap) {
-                nearest = Some(c);
-            }
-            true
-        });
+        } else {
+            candidates.retain(|&(ci, t)| {
+                consider(
+                    colliders[ci].contact(ci, t, &here),
+                    motion,
+                    length,
+                    skin,
+                    remaining,
+                    &mut nearest,
+                    &mut min_step,
+                )
+            });
+        }
         let contact = nearest?;
         if contact.gap <= skin {
             return Some(SweepHit { fraction, contact });
         }
-        // Safe: nothing can be reached before moving `gap`; stop half a
-        // skin short so the next round lands inside the skin.
-        fraction += (contact.gap - 0.5 * skin) / length;
+        fraction += min_step;
         if fraction >= 1.0 {
             return None;
         }
     }
     nearest.map(|contact| SweepHit { fraction, contact })
-}
-
-/// The point of triangle `a b c` closest to `p`.
-///
-/// Work out which of the triangle's seven regions `p` projects into — near
-/// one of the three corners, beside one of the three edges, or over the
-/// face — using dot products with the edges (barycentric coordinates in
-/// disguise), and project onto that feature. This is the routine from
-/// Christer Ericson, *Real-Time Collision Detection* (2005), §5.1.5.
-pub fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
-    let ab = b - a;
-    let ac = c - a;
-    let ap = p - a;
-    let d1 = ab.dot(ap);
-    let d2 = ac.dot(ap);
-    if d1 <= 0.0 && d2 <= 0.0 {
-        return a;
-    }
-    let bp = p - b;
-    let d3 = ab.dot(bp);
-    let d4 = ac.dot(bp);
-    if d3 >= 0.0 && d4 <= d3 {
-        return b;
-    }
-    let vc = d1 * d4 - d3 * d2;
-    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
-        return a + ab * (d1 / (d1 - d3));
-    }
-    let cp = p - c;
-    let d5 = ab.dot(cp);
-    let d6 = ac.dot(cp);
-    if d6 >= 0.0 && d5 <= d6 {
-        return c;
-    }
-    let vb = d5 * d2 - d1 * d6;
-    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
-        return a + ac * (d2 / (d2 - d6));
-    }
-    let va = d3 * d6 - d5 * d4;
-    if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
-        return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
-    }
-    let denom = 1.0 / (va + vb + vc);
-    a + ab * (vb * denom) + ac * (vc * denom)
-}
-
-/// The closest points between segment `p1`–`q1` and segment `p2`–`q2`,
-/// one on each.
-///
-/// Write a point on each as `p1 + s·d1` and `p2 + t·d2`; the squared
-/// distance is a quadratic in `s` and `t`, and setting both derivatives to
-/// zero gives two linear equations. Solve them, then clamp `s` and `t` to
-/// `0..=1` (re-solving for the other after a clamp). Ericson §5.1.9.
-pub fn closest_points_on_segments(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (Vec3, Vec3) {
-    const EPS: f64 = 1e-18;
-    let d1 = q1 - p1;
-    let d2 = q2 - p2;
-    let r = p1 - p2;
-    let a = d1.dot(d1);
-    let e = d2.dot(d2);
-    let f = d2.dot(r);
-    if a <= EPS && e <= EPS {
-        return (p1, p2);
-    }
-    let (s, t);
-    if a <= EPS {
-        s = 0.0;
-        t = (f / e).clamp(0.0, 1.0);
-    } else {
-        let c = d1.dot(r);
-        if e <= EPS {
-            t = 0.0;
-            s = (-c / a).clamp(0.0, 1.0);
-        } else {
-            let b = d1.dot(d2);
-            let denom = a * e - b * b;
-            let s0 = if denom > 0.0 {
-                ((b * f - c * e) / denom).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let t0 = (b * s0 + f) / e;
-            if t0 < 0.0 {
-                t = 0.0;
-                s = (-c / a).clamp(0.0, 1.0);
-            } else if t0 > 1.0 {
-                t = 1.0;
-                s = ((b - c) / a).clamp(0.0, 1.0);
-            } else {
-                t = t0;
-                s = s0;
-            }
-        }
-    }
-    (p1 + d1 * s, p2 + d2 * t)
-}
-
-/// The closest points between segment `p`–`q` and triangle `a b c`: one on
-/// the segment, one on the triangle.
-///
-/// If the segment passes through the triangle they are the same point.
-/// Otherwise the nearest pair always involves an end of the segment and
-/// the triangle, or the segment and one of the triangle's three edges, so
-/// try all five and keep the closest.
-pub fn segment_triangle_closest(p: Vec3, q: Vec3, a: Vec3, b: Vec3, c: Vec3) -> (Vec3, Vec3) {
-    if let Some(h) = Ray::new(p, q - p).intersect_triangle(a, b, c) {
-        if h.t <= 1.0 {
-            let x = p + (q - p) * h.t;
-            return (x, x);
-        }
-    }
-    let mut best = (p, closest_point_on_triangle(p, a, b, c));
-    let mut best_d = (best.0 - best.1).length_squared();
-    let mut consider = |pair: (Vec3, Vec3)| {
-        let d = (pair.0 - pair.1).length_squared();
-        if d < best_d {
-            best = pair;
-            best_d = d;
-        }
-    };
-    consider((q, closest_point_on_triangle(q, a, b, c)));
-    for (e0, e1) in [(a, b), (b, c), (c, a)] {
-        consider(closest_points_on_segments(p, q, e0, e1));
-    }
-    best
 }

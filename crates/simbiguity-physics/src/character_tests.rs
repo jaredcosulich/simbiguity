@@ -354,26 +354,42 @@ fn big_room() -> MeshCollider {
     MeshCollider::new(m).unwrap()
 }
 
-/// Advisory: one controller step on a 20 000-triangle room should cost
-/// well under 0.2 ms in an optimised build, because the tree means each
-/// query looks at only the few triangles near the capsule. This test
-/// measures it and prints the figure (it is not asserted: a debug build
-/// on a busy machine is far slower). It does check the walk itself.
+/// Advisory real-time budget: one controller step on a 20 000-triangle room
+/// stays within `<= 0.2 ms` (raw per-step p99 measured via
+/// `FramePacingStats::record`, isolated under `#[ignore = "realtime_budget"]`
+/// for serial execution), because the BVH limits each query to the few
+/// triangles near the capsule. Also verifies the 4 s walk itself.
 #[test]
+#[ignore = "realtime_budget"]
 fn controller_step_time_room_mesh() {
+    const BUDGET_MS: f64 = 0.2;
+    const STEPS: usize = 240;
+
     let room = [big_room()];
     assert_eq!(room[0].triangle_count(), 20_000);
     let mut c = walker(Vec3::new(0.0, 0.001, 2.0));
-    let steps = 240;
-    let started = std::time::Instant::now();
-    walk(&mut c, &room, steps);
-    let per_step_ms = started.elapsed().as_secs_f64() * 1000.0 / steps as f64;
-    std::eprintln!("controller step on 20 000 triangles: {per_step_ms:.4} ms");
+    let input = CharacterInput::from_yaw(1.0, 0.0, 0.0);
+    // Warm up caches on the first step before sampling individual steps.
+    c.step(&input, &room, DT).unwrap();
+    let stats = simbiguity_core::timing::FramePacingStats::record(STEPS - 1, |_| {
+        c.step(&input, &room, DT).unwrap();
+    });
+    std::eprintln!("{}", stats.summary("controller_step_time_room_mesh"));
     assert!(c.grounded);
-    // 4 s at 1.4 m/s toward −Z.
+    // 4 s (240 steps at 60 Hz) at 1.4 m/s toward −Z.
     assert!(
         (c.position.z - (2.0 - 5.6)).abs() < 1e-6,
         "{}",
         c.position.z
     );
+    stats
+        .check_budget(BUDGET_MS, false, "controller_step_time_room_mesh")
+        .unwrap_or_else(|e| panic!("{e}"));
+    if cfg!(not(coverage)) {
+        assert!(
+            stats.p99_ms <= 0.2,
+            "{} exceeded {BUDGET_MS:.3} ms p99 budget",
+            stats.summary("controller_step_time_room_mesh"),
+        );
+    }
 }

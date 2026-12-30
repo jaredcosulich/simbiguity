@@ -46,6 +46,8 @@ mod cam;
 pub mod ccd;
 pub mod ccd_scenes;
 pub mod character;
+#[cfg(feature = "granular")]
+mod character_ground_field;
 #[cfg(feature = "cloth")]
 pub mod cloth;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
@@ -78,6 +80,7 @@ mod mechanism_rows;
 pub mod mechanism_scenes;
 pub mod mechanisms;
 pub mod mesh_collider;
+mod mesh_geometry;
 mod pairs;
 pub mod rigid;
 pub mod rope;

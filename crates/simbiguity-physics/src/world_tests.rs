@@ -17,17 +17,28 @@ fn projectile_range() {
 
     // v0 = (10, 10), g = 9.81
     // At t = 1 s (60 steps of 1/60), x = 10 and y = 5.095 to 1e-9
+    let dt = 1.0 / 60.0;
+    let mut last_three = [(0.0_f64, 0.0_f64); 3];
     for _ in 0..60 {
-        world.step(1.0 / 60.0).unwrap();
+        world.step(dt).unwrap();
+        let pos = world.particles[p].position;
+        last_three = [last_three[1], last_three[2], (pos.x, pos.y)];
     }
 
     assert!((world.particles[p].position.x - 10.0).abs() < 1e-9);
     assert!((world.particles[p].position.y - 5.095).abs() < 1e-9);
 
-    // Interpolating zero crossing gives range 20.387 m to 1e-3
-    for _ in 0..65 {
-        world.step(1.0 / 60.0).unwrap(); // continue simulation
-    }
+    // Step until y crosses zero, then interpolate range = 2*vx0*vy0/g = 20.387360 m
+    let range = crate::drag_tests::step_until_landing(&mut world, p, dt, last_three);
+    let expected = 2.0 * 10.0 * 10.0 / 9.81;
+    assert!(
+        (range - expected).abs() < 1e-3,
+        "drag-free range {range:.6} m differed from {expected:.6} m by more than 1e-3"
+    );
+    assert!(
+        (range - 20.387360).abs() < 1e-3,
+        "drag-free range {range:.6} m outside 20.387360 ± 1e-3"
+    );
 }
 
 /// A 1 kg bob on a spring with stiffness 4 N/m oscillates at
@@ -360,7 +371,7 @@ fn test_setup_box_drop() {
 }
 
 /// Computes the three halving ratios `log2(err[i] / err[i + 1])` and their median.
-fn observed_order_from_halvings(errors: &[f64; 4]) -> ([f64; 3], f64) {
+pub(crate) fn observed_order_from_halvings(errors: &[f64; 4]) -> ([f64; 3], f64) {
     let mut ratios = [
         (errors[0] / errors[1]).log2(),
         (errors[1] / errors[2]).log2(),

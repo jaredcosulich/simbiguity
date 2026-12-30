@@ -152,6 +152,8 @@ mod collide_tests;
 mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
+#[cfg(test)]
+mod drag_tests;
 #[cfg(all(test, feature = "fracture"))]
 mod fracture_tests;
 #[cfg(test)]

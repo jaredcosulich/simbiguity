@@ -79,7 +79,7 @@ impl ClockworkBench {
 
     #[inline(never)]
     fn place_gears(&self, scene: &mut Scene, brass: Material, copper: Material, red: Material) {
-        let gc = &self.gear_world.couplings[self.gear_coupling];
+        let gc = &self.gear_world.couplings[self.gear_coupling.index()];
         let d_ang = gc.coordinate(self.gear_driver).unwrap_or(0.0);
         let f_ang = gc.coordinate(self.gear_follower).unwrap_or(0.0);
         let d_pos = Vec3::new(-0.88, BENCH_TOP_Y + 0.25, BENCH_Z + 0.02);
@@ -126,7 +126,7 @@ impl ClockworkBench {
         red: Material,
         cord: Material,
     ) {
-        let rc = &self.ratchet_world.couplings[self.ratchet_coupling];
+        let rc = &self.ratchet_world.couplings[self.ratchet_coupling.index()];
         let w_ang = rc.coordinate(self.ratchet_wheel).unwrap_or(0.0);
         let centre = Vec3::new(-0.18, BENCH_TOP_Y + 0.25, BENCH_Z + 0.02);
         let w_xf =

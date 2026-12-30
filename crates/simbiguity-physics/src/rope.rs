@@ -6,6 +6,7 @@ use simbiguity_math::float::exp;
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
+use crate::id::BodyId;
 use crate::impulse::{Softness, SolverBody};
 use crate::joint_rows::{scales, Row};
 use crate::joints::{pose, Joint, JointKind};
@@ -31,7 +32,7 @@ pub fn capstan_ratio(friction: f64, wrap_angle: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pulley {
     /// The rigid body carrying this pulley, or `None` if fixed in the world.
-    pub body: Option<usize>,
+    pub body: Option<BodyId>,
     /// The pulley's pin in `body`'s local frame (or world coordinates when `body` is `None`), m.
     pub anchor: Vec3,
     /// Coefficient of friction `μ` where the rope wraps (`0.0` for an ideal free-turning sheave).
@@ -59,10 +60,12 @@ impl Pulley {
     /// A free-turning (`μ = 0`) pulley carried by `body` at world point `anchor` (metres).
     pub fn on_body(
         bodies: &[RigidBody],
-        body: usize,
+        body: BodyId,
         anchor: Vec3,
     ) -> Result<Pulley, PhysicsError> {
-        let b = bodies.get(body).ok_or(PhysicsError::IndexOutOfBounds)?;
+        let b = bodies
+            .get(body.index())
+            .ok_or(PhysicsError::IndexOutOfBounds)?;
         let mut p = Pulley::fixed(b.to_local(anchor))?;
         p.body = Some(body);
         p.init_world = anchor;
@@ -101,11 +104,11 @@ impl Pulley {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rope {
     /// First endpoint's body, or `None` if tied to the fixed world.
-    pub a: Option<usize>,
+    pub a: Option<BodyId>,
     /// First endpoint's anchor in `a`'s local frame (world if `a` is `None`).
     pub anchor_a: Vec3,
     /// Second endpoint's body, or `None` if tied to the fixed world.
-    pub b: Option<usize>,
+    pub b: Option<BodyId>,
     /// Second endpoint's anchor in `b`'s local frame (world if `b` is `None`).
     pub anchor_b: Vec3,
     /// Pulleys the rope runs over, in order from `a` to `b`.
@@ -126,12 +129,14 @@ impl Rope {
     /// Builds a taut rope from world point `anchor_a` on `a` to world point `anchor_b` on `b`.
     pub fn new(
         bodies: &[RigidBody],
-        a: Option<usize>,
+        a: Option<BodyId>,
         anchor_a: Vec3,
-        b: Option<usize>,
+        b: Option<BodyId>,
         anchor_b: Vec3,
     ) -> Result<Rope, PhysicsError> {
-        if a.is_some_and(|i| i >= bodies.len()) || b.is_some_and(|i| i >= bodies.len()) {
+        if a.is_some_and(|i| i.index() >= bodies.len())
+            || b.is_some_and(|i| i.index() >= bodies.len())
+        {
             return Err(PhysicsError::IndexOutOfBounds);
         }
         if !anchor_a.is_finite() || !anchor_b.is_finite() {
@@ -160,9 +165,9 @@ impl Rope {
     /// Convenience constructor for a rope between two rigid bodies `a` and `b`.
     pub fn between(
         bodies: &[RigidBody],
-        a: usize,
+        a: BodyId,
         anchor_a: Vec3,
-        b: usize,
+        b: BodyId,
         anchor_b: Vec3,
     ) -> Result<Rope, PhysicsError> {
         Rope::new(bodies, Some(a), anchor_a, Some(b), anchor_b)
@@ -264,9 +269,12 @@ impl Rope {
     }
 
     pub(crate) fn valid(&self, n: usize) -> bool {
-        let ok = self.a.map_or(true, |i| i < n)
-            && self.b.map_or(true, |i| i < n)
-            && self.pulleys.iter().all(|p| p.body.map_or(true, |i| i < n));
+        let ok = self.a.map_or(true, |i| i.index() < n)
+            && self.b.map_or(true, |i| i.index() < n)
+            && self
+                .pulleys
+                .iter()
+                .all(|p| p.body.map_or(true, |i| i.index() < n));
         let has_body =
             self.a.is_some() || self.b.is_some() || self.pulleys.iter().any(|p| p.body.is_some());
         ok && has_body
@@ -312,7 +320,7 @@ impl Seg {
 
 fn build_segments(rope: &Rope, bodies: &[RigidBody], joints: &[Joint]) -> Vec<Seg> {
     let fixed = bodies.len();
-    let locked = |body: Option<usize>| {
+    let locked = |body: Option<BodyId>| {
         body.map_or(true, |i| {
             joints.iter().any(|j| {
                 j.a.is_none() && j.b == i && matches!(j.kind, JointKind::Slider | JointKind::Fixed)
@@ -325,7 +333,7 @@ fn build_segments(rope: &Rope, bodies: &[RigidBody], joints: &[Joint]) -> Vec<Se
         .map(|(body, local)| {
             let (p, q) = pose(bodies, body);
             let r = q.rotate(local);
-            (body.unwrap_or(fixed), p + r, r, locked(body))
+            (body.map_or(fixed, BodyId::index), p + r, r, locked(body))
         })
         .collect();
     nodes
@@ -489,7 +497,7 @@ pub(crate) fn check_breaking_ropes(
         r.part();
         let linked = r.pulleys.iter().filter_map(|p| p.body);
         for idx in r.a.into_iter().chain(r.b).chain(linked) {
-            if let Some(b) = bodies.get_mut(idx) {
+            if let Some(b) = bodies.get_mut(idx.index()) {
                 b.wake();
             }
         }

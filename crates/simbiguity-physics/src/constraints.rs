@@ -1,14 +1,16 @@
 //! Constraints: rules that limit how things may move, instead of forces that
 //! push them.
 
+use crate::id::ParticleId;
+
 /// A massless, perfectly stiff rod that keeps two particles a fixed distance
 /// apart, like the string of an ideal pendulum that never stretches.
 #[derive(Debug, Clone)]
 pub struct Rod {
-    /// Index of the first particle in [`crate::World::particles`].
-    pub p1: usize,
-    /// Index of the second particle in [`crate::World::particles`].
-    pub p2: usize,
+    /// First particle in [`crate::World::particles`].
+    pub p1: ParticleId,
+    /// Second particle in [`crate::World::particles`].
+    pub p2: ParticleId,
     /// The distance the rod holds between the two particles, in metres.
     pub length: f64,
 }

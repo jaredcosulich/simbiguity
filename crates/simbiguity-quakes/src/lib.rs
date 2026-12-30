@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! Earthquakes from sticking faults: spring-block models, the Gutenberg–Richter
 //! law, and analytic seismic waves.
 //!

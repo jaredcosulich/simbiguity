@@ -540,7 +540,11 @@ fn aquifer_256x256_steady_solve() {
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         ROUNDS,
         || {
-            aq.set_well_rate(0, 0.01 + (round as f64) * 1.0e-4).unwrap();
+            aq.set_well_rate(
+                simbiguity_groundwater::WellId(0),
+                0.01 + (round as f64) * 1.0e-4,
+            )
+            .unwrap();
             round += 1;
             aq.solve_steady().expect("steady 256x256 solve");
         },

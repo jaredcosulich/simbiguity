@@ -52,14 +52,14 @@ pub enum Pallet {
 }
 
 /// An anchor escapement between an escape wheel's hinge and a
-/// pendulum's hinge (joint numbers in [`World::joints`]). The wheel's
+/// pendulum's hinge (joints in [`World::joints`]). The wheel's
 /// drive must turn it towards positive angles.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Escapement {
     /// The escape wheel's hinge.
-    pub wheel: usize,
+    pub wheel: crate::id::JointId,
     /// The pendulum's hinge (angle 0 hanging straight down).
-    pub pendulum: usize,
+    pub pendulum: crate::id::JointId,
     /// Teeth on the escape wheel.
     pub teeth: u32,
     /// Half the impulse zone, radians of pendulum swing: the wheel is
@@ -79,7 +79,12 @@ impl Escapement {
     /// An escapement with a `teeth`-tooth wheel and a lift angle of
     /// `lift` radians, locked on the exit pallet (ready for a pendulum
     /// pulled to positive angles and let go).
-    pub fn new(wheel: usize, pendulum: usize, teeth: u32, lift: f64) -> Result<Self, PhysicsError> {
+    pub fn new(
+        wheel: crate::id::JointId,
+        pendulum: crate::id::JointId,
+        teeth: u32,
+        lift: f64,
+    ) -> Result<Self, PhysicsError> {
         if teeth == 0 || !(lift.is_finite() && lift > 0.0 && lift < 0.5) || wheel == pendulum {
             return Err(PhysicsError::InvalidParameter);
         }
@@ -127,10 +132,10 @@ impl Escapement {
     }
 
     /// The rule now, given each joint's coordinate `q`.
-    pub(crate) fn rule(&self, q: &impl Fn(usize) -> f64) -> Rule {
+    pub(crate) fn rule(&self, q: &impl Fn(crate::id::JointId) -> f64) -> Rule {
         let theta = q(self.wheel);
         if !self.impulse {
-            return Rule::one(self.wheel, -1.0, self.lock - theta, true);
+            return Rule::one(self.wheel.index(), -1.0, self.lock - theta, true);
         }
         let phi = q(self.pendulum);
         let (progress, sign) = match self.pallet {
@@ -141,7 +146,12 @@ impl Escapement {
         let inside = (0.0..=zone).contains(&progress);
         let c = self.lock + self.gain() * simbiguity_math::clamp_f64(progress, 0.0, zone) - theta;
         let coef = if inside { sign * self.gain() } else { 0.0 };
-        Rule::two((self.wheel, -1.0), (self.pendulum, coef), c, true)
+        Rule::two(
+            (self.wheel.index(), -1.0),
+            (self.pendulum.index(), coef),
+            c,
+            true,
+        )
     }
 }
 
@@ -163,15 +173,15 @@ pub fn seconds_pendulum_length(g: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ClockMovement {
     /// The bob's body.
-    pub bob: usize,
+    pub bob: crate::id::BodyId,
     /// The escape wheel's body.
-    pub wheel_body: usize,
+    pub wheel_body: crate::id::BodyId,
     /// The pendulum's hinge.
-    pub pendulum: usize,
+    pub pendulum: crate::id::JointId,
     /// The escape wheel's hinge.
-    pub wheel: usize,
+    pub wheel: crate::id::JointId,
     /// The escapement, in [`World::couplings`].
-    pub escapement: usize,
+    pub escapement: crate::id::CouplingId,
 }
 
 /// How to build a [`ClockMovement`].
@@ -228,13 +238,9 @@ impl ClockMovement {
         }
         let (s, c) = simbiguity_math::float::sin_cos(d.start_angle);
         let bob_at = d.pivot + Vec3::new(s * d.length, -c * d.length, 0.0);
-        let bob = world.bodies.len();
-        world
-            .bodies
-            .push(RigidBody::new_sphere(d.bob_mass, d.bob_radius, bob_at)?);
-        let wheel_body = world.bodies.len();
+        let bob = world.add_body(RigidBody::new_sphere(d.bob_mass, d.bob_radius, bob_at)?);
         let wheel_at = d.pivot + Vec3::new(0.4, 0.0, 0.0);
-        world.bodies.push(RigidBody::new_box(
+        let wheel_body = world.add_body(RigidBody::new_box(
             0.05,
             Vec3::new(0.03, 0.03, 0.002),
             wheel_at,
@@ -258,8 +264,7 @@ impl ClockMovement {
     /// Ticks so far.
     pub fn ticks(&self, world: &World) -> u64 {
         world
-            .couplings
-            .get(self.escapement)
+            .coupling(self.escapement)
             .and_then(Coupling::as_escapement)
             .map_or(0, |e| e.ticks)
     }
@@ -277,7 +282,7 @@ impl ClockMovement {
 /// swing from straight down.
 fn pendulum_hinge(
     bodies: &[RigidBody],
-    bob: usize,
+    bob: crate::id::BodyId,
     d: &ClockDesign,
 ) -> Result<Joint, PhysicsError> {
     let mut hang = Joint::hinge(bodies, None, bob, d.pivot, Vec3::Z)?;
@@ -303,7 +308,7 @@ mod tests {
     /// make one turn: one turn a minute, the seconds hand's arbor.
     #[test]
     fn thirty_teeth_turn_once_in_sixty_ticks() {
-        let e = Escapement::new(0, 1, 30, 0.035).unwrap();
+        let e = Escapement::new(crate::id::JointId(0), crate::id::JointId(1), 30, 0.035).unwrap();
         assert!((60.0 * e.step_angle() - TAU).abs() < 1e-12);
     }
 
@@ -312,7 +317,8 @@ mod tests {
     /// two ticks per full swing, the lock moving on half a tooth each.
     #[test]
     fn a_full_swing_ticks_twice() {
-        let mut e = Escapement::new(0, 1, 30, 0.035).unwrap();
+        let mut e =
+            Escapement::new(crate::id::JointId(0), crate::id::JointId(1), 30, 0.035).unwrap();
         for phi in [0.08, 0.02, -0.02, -0.08, -0.02, 0.02, 0.08] {
             e.update(phi);
         }
@@ -330,15 +336,24 @@ mod tests {
         let d = ClockDesign::seconds(Vec3::new(0.0, 2.0, 0.0), 9.81);
         let clock = ClockMovement::build(&mut w, &d).unwrap();
         assert!((clock.swing(&w) - 0.08).abs() < 1e-9, "{}", clock.swing(&w));
-        assert_eq!(w.joints[clock.pendulum].spring.unwrap().damping, 0.01);
+        assert_eq!(
+            w.joint(clock.pendulum).unwrap().spring.unwrap().damping,
+            0.01
+        );
     }
 
     /// Locked on the exit pallet, the rule holds the wheel at its lock
     /// angle: "θ ≤ lock", one-sided, on the wheel alone.
     #[test]
     fn a_locked_escapement_holds_the_wheel_at_its_lock() {
-        let e = Escapement::new(0, 1, 30, 0.035).unwrap();
-        let rule = e.rule(&|j| if j == 0 { -0.01 } else { 0.08 });
+        let e = Escapement::new(crate::id::JointId(0), crate::id::JointId(1), 30, 0.035).unwrap();
+        let rule = e.rule(&|j| {
+            if j == crate::id::JointId(0) {
+                -0.01
+            } else {
+                0.08
+            }
+        });
         assert!(rule.one_sided);
         assert!((rule.c - 0.01).abs() < 1e-15);
         assert_eq!(rule.len, 1);
@@ -348,7 +363,8 @@ mod tests {
     /// have turned a quarter tooth: lock + gain·lift = π/30 / 2.
     #[test]
     fn mid_impulse_the_wheel_is_free_by_a_quarter_tooth() {
-        let mut e = Escapement::new(0, 1, 30, 0.035).unwrap();
+        let mut e =
+            Escapement::new(crate::id::JointId(0), crate::id::JointId(1), 30, 0.035).unwrap();
         e.update(0.0);
         assert!(e.impulse);
         // Wheel at 0 and pendulum hanging straight: half way through.

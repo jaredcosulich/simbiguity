@@ -22,7 +22,7 @@
 //! failure.
 extern crate alloc;
 use simbiguity_math::vec::Vec3;
-use simbiguity_physics::{Integrator, PhysicsInput};
+use simbiguity_physics::{Integrator, ParticleId, PhysicsInput};
 use simbiguity_render::encode_frame;
 pub mod assets;
 pub mod breakage;
@@ -79,7 +79,7 @@ pub extern "C" fn physics_set_integrator(h: u32, kind: u32) -> i32 {
 pub extern "C" fn physics_push(h: u32, index: u32, fx: f64, fy: f64, fz: f64) -> i32 {
     with_session(h, |s| {
         s.world.apply(PhysicsInput::Push {
-            index: index as usize,
+            index: ParticleId(index as usize),
             force: Vec3::new(fx, fy, fz),
         });
         OK

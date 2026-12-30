@@ -21,7 +21,7 @@
 //! for _ in 0..60 {
 //!     Simulation::step(&mut world, Seconds(1.0 / 60.0));
 //! }
-//! let fallen = 10.0 - world.particles[ball].position.y;
+//! let fallen = 10.0 - world.particle(ball).unwrap().position.y;
 //! assert!((fallen - 4.905).abs() < 1e-9);
 //! ```
 //!
@@ -67,6 +67,7 @@ pub mod granular;
 #[cfg(feature = "granular")]
 pub mod ground_field;
 pub mod hands;
+pub mod id;
 pub mod impact;
 mod impulse;
 pub mod integrate;
@@ -126,6 +127,10 @@ pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter};
 #[cfg(feature = "granular")]
 pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
+pub use id::{
+    BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId,
+    SoftBodyId,
+};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
 pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedLock};

@@ -66,7 +66,7 @@ impl ClothScene {
 pub fn set_breeze(world: &mut World, speed: f64) {
     for i in 0..world.cloths.len() {
         world.apply(PhysicsInput::SetWind {
-            cloth: i,
+            cloth: crate::id::ClothId(i),
             velocity: Vec3::new(0.0, 0.0, speed),
         });
     }

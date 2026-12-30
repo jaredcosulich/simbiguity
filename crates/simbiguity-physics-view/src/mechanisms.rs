@@ -239,7 +239,7 @@ impl Mechanisms {
             let at = body.to_world(h.local);
             let force = h.force;
             self.world.apply(PhysicsInput::PushBody {
-                index: h.body,
+                index: simbiguity_physics::BodyId(h.body),
                 force,
                 at,
             });

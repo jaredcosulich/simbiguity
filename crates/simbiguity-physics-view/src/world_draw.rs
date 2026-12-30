@@ -181,14 +181,14 @@ impl PhysicsView {
         }
 
         for s in &world.springs {
-            let p1 = world.particles[s.p1].position;
-            let p2 = world.particles[s.p2].position;
+            let p1 = world.particles[s.p1.index()].position;
+            let p2 = world.particles[s.p2.index()].position;
             self.add_line(p1, p2, self.spring_mesh, palette.spring);
         }
 
         for (i, r) in world.rods.iter().enumerate() {
-            let p1 = world.particles[r.p1].position;
-            let p2 = world.particles[r.p2].position;
+            let p1 = world.particles[r.p1.index()].position;
+            let p2 = world.particles[r.p2.index()].position;
             let mat = self
                 .rod_materials
                 .get(i)

@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! Subsurface hydrology and karst speleogenesis for `simbiguity`.
 //!
 //! `simbiguity-groundwater` is a Layer-3 `#![no_std]` + `alloc` simulation
@@ -72,7 +81,7 @@ use alloc::vec::Vec;
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 
 pub use aquifer::{
-    harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod,
+    harmonic_mean, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod, WellId,
 };
 pub use carbonate::{
     calcite_solubility_closed_form, calcite_solubility_open_system, CarbonateConstants,
@@ -131,8 +140,8 @@ pub enum GroundwaterInput {
     SetUniformRecharge(f64),
     /// Updates pumping rate ($\text{m}^3/\text{s}$) of well `id`.
     SetWellRate {
-        /// Index returned by `aquifer_mut().add_well(...)`.
-        id: usize,
+        /// Identifier returned by `aquifer_mut().add_well(...)`.
+        id: WellId,
         /// Extraction rate ($\text{m}^3/\text{s}$; positive pumps out).
         rate_m3_s: f64,
     },

@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! # simbiguity-rhythms
 //!
 //! A deterministic `#![no_std]` coupled-oscillator and neural-rhythm engine:
@@ -62,8 +71,8 @@ pub mod wilson_cowan;
 
 pub use error::RhythmsError;
 pub use fireflies::{
-    inverse_state_function, state_function, FireflyParams, LedSource, LineOccluder, Swarm,
-    SwarmInput, SwarmState,
+    inverse_state_function, state_function, FireflyParams, LedId, LedSource, LineOccluder,
+    OccluderId, Swarm, SwarmInput, SwarmState,
 };
 pub use jansen_rit::{
     jansen_rit_sigmoid, peak_frequency_hz, power_spectrum, JansenRit, JansenRitInput,

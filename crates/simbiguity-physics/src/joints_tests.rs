@@ -4,6 +4,7 @@
 
 use simbiguity_math::{Quat, Vec3};
 
+use crate::id::BodyId;
 use crate::joints::Joint;
 use crate::rigid::RigidBody;
 use crate::world::{PhysicsInput, World};
@@ -26,14 +27,21 @@ fn door_world() -> World {
 
 /// The door's hinge: vertical, through the door's left edge.
 fn door_hinge(w: &World) -> Joint {
-    Joint::hinge(&w.bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Y).expect("a valid hinge")
+    Joint::hinge(
+        &w.bodies,
+        None,
+        BodyId(0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::Y,
+    )
+    .expect("a valid hinge")
 }
 
 /// A hand pushing the door at its handle (0.8 m from the hinge), straight
 /// into the door (−z).
 fn push_at_handle(newtons: f64) -> PhysicsInput {
     PhysicsInput::PushBody {
-        index: 0,
+        index: BodyId(0),
         force: Vec3::new(0.0, 0.0, -newtons),
         at: Vec3::new(0.8, 1.0, 0.02),
     }
@@ -57,8 +65,8 @@ fn hinged_rod_pendulum_period() {
     )
     .expect("a valid rod");
     rod.orientation = Quat::from_axis_angle(Vec3::Z, th);
-    w.bodies.push(rod);
-    let hinge = Joint::hinge(&w.bodies, None, 0, Vec3::ZERO, Vec3::Z).expect("a valid hinge");
+    let rod_id = w.add_body(rod);
+    let hinge = Joint::hinge(&w.bodies, None, rod_id, Vec3::ZERO, Vec3::Z).expect("a valid hinge");
     w.add_joint(hinge).expect("bodies exist");
 
     // Time the downward crossings of the vertical, interpolating between
@@ -178,11 +186,11 @@ fn door_closer_settles_without_overshoot() {
 #[test]
 fn drawer_slides_only_along_its_axis() {
     let mut w = World::new();
-    w.bodies.push(
+    let drawer = w.add_body(
         RigidBody::new_box(5.0, Vec3::new(0.25, 0.08, 0.25), Vec3::new(0.0, 0.8, 0.0))
             .expect("a valid drawer"),
     );
-    let slider = Joint::slider(&w.bodies, None, 0, Vec3::new(0.0, 0.8, 0.25), Vec3::Z)
+    let slider = Joint::slider(&w.bodies, None, drawer, Vec3::new(0.0, 0.8, 0.25), Vec3::Z)
         .expect("a valid slider")
         .with_limit(0.0, 0.4)
         .expect("a valid limit");
@@ -191,7 +199,7 @@ fn drawer_slides_only_along_its_axis() {
     for s in 0..3 * SECOND {
         if s < SECOND {
             w.apply(PhysicsInput::PushBody {
-                index: 0,
+                index: drawer,
                 force: Vec3::new(3.0, 0.0, 30.0),
                 at: Vec3::new(0.1, 0.85, 0.25),
             });
@@ -219,11 +227,11 @@ fn motor_turns_a_lever_unless_overloaded() {
     let run = |max_torque: f64| {
         let mut w = World::new();
         w.rigid.sleep = false;
-        w.bodies.push(
+        let lever = w.add_body(
             RigidBody::new_box(2.0, Vec3::new(0.3, 0.03, 0.03), Vec3::new(0.3, 1.0, 0.0))
                 .expect("a valid lever"),
         );
-        let hinge = Joint::hinge(&w.bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Z)
+        let hinge = Joint::hinge(&w.bodies, None, lever, Vec3::new(0.0, 1.0, 0.0), Vec3::Z)
             .expect("a valid hinge")
             .with_motor(1.0, max_torque)
             .expect("a valid motor");
@@ -260,9 +268,10 @@ fn motor_turns_a_lever_unless_overloaded() {
 fn ball_joint_keeps_a_lamp_on_its_cord() {
     let mut w = World::new();
     w.rigid.sleep = false;
-    w.bodies
-        .push(RigidBody::new_sphere(2.0, 0.15, Vec3::new(0.0, 1.5, 0.0)).expect("a valid lamp"));
-    let ball = Joint::ball(&w.bodies, None, 0, Vec3::new(0.0, 2.5, 0.0)).expect("a valid joint");
+    let lamp = w.add_body(
+        RigidBody::new_sphere(2.0, 0.15, Vec3::new(0.0, 1.5, 0.0)).expect("a valid lamp"),
+    );
+    let ball = Joint::ball(&w.bodies, None, lamp, Vec3::new(0.0, 2.5, 0.0)).expect("a valid joint");
     w.add_joint(ball).expect("bodies exist");
     w.bodies[0].apply_impulse(Vec3::new(2.0, 0.0, 1.0), Vec3::new(0.0, 1.5, 0.0));
     let mut widest: f64 = 0.0;
@@ -282,18 +291,18 @@ fn ball_joint_keeps_a_lamp_on_its_cord() {
 fn fixed_joint_holds_two_parts_as_one() {
     let mut w = World::new();
     w.rigid.sleep = false;
-    w.bodies.push(
+    let arm0 = w.add_body(
         RigidBody::new_box(1.0, Vec3::new(0.25, 0.05, 0.05), Vec3::new(0.25, 1.0, 0.0))
             .expect("a valid arm"),
     );
-    w.bodies.push(
+    let arm1 = w.add_body(
         RigidBody::new_box(1.0, Vec3::new(0.05, 0.25, 0.05), Vec3::new(0.55, 1.0, 0.0))
             .expect("a valid arm"),
     );
-    let hinge =
-        Joint::hinge(&w.bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Z).expect("a valid hinge");
+    let hinge = Joint::hinge(&w.bodies, None, arm0, Vec3::new(0.0, 1.0, 0.0), Vec3::Z)
+        .expect("a valid hinge");
     w.add_joint(hinge).expect("bodies exist");
-    let weld = Joint::fixed(&w.bodies, Some(0), 1).expect("a valid weld");
+    let weld = Joint::fixed(&w.bodies, Some(arm0), arm1).expect("a valid weld");
     w.add_joint(weld).expect("bodies exist");
     let start = w.bodies[0].to_local(w.bodies[1].position);
     let mut worst: f64 = 0.0;
@@ -315,9 +324,9 @@ fn fixed_joint_holds_two_parts_as_one() {
 fn bad_joints_are_refused() {
     let w = door_world();
     let b = &w.bodies;
-    assert!(Joint::hinge(b, Some(0), 0, Vec3::ZERO, Vec3::Y).is_err());
-    assert!(Joint::hinge(b, None, 3, Vec3::ZERO, Vec3::Y).is_err());
-    assert!(Joint::hinge(b, None, 0, Vec3::ZERO, Vec3::ZERO).is_err());
+    assert!(Joint::hinge(b, Some(BodyId(0)), BodyId(0), Vec3::ZERO, Vec3::Y).is_err());
+    assert!(Joint::hinge(b, None, BodyId(3), Vec3::ZERO, Vec3::Y).is_err());
+    assert!(Joint::hinge(b, None, BodyId(0), Vec3::ZERO, Vec3::ZERO).is_err());
     assert!(door_hinge(&w).with_limit(1.0, 0.0).is_err());
     assert!(door_hinge(&w).with_spring(-1.0, 0.0, 0.0).is_err());
     assert!(door_hinge(&w).with_motor(1.0, -1.0).is_err());
@@ -352,10 +361,9 @@ fn joints_are_deterministic() {
 #[test]
 fn a_removed_motor_stops_pushing() {
     let mut w = World::new();
-    w.bodies
-        .push(RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
+    let wheel = w.add_body(RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
     w.rigid.sleep = false;
-    let hinge = Joint::hinge(&w.bodies, None, 0, Vec3::ZERO, Vec3::Z)
+    let hinge = Joint::hinge(&w.bodies, None, wheel, Vec3::ZERO, Vec3::Z)
         .unwrap()
         .with_spring(0.0, 0.05, 0.0)
         .unwrap()
@@ -365,11 +373,11 @@ fn a_removed_motor_stops_pushing() {
     for _ in 0..SECOND {
         w.step(DT).unwrap();
     }
-    assert!((w.joints[j].coordinate_speed(&w.bodies) - 5.0).abs() < 0.1);
-    w.joints[j].motor = None;
+    assert!((w.joints[j.index()].coordinate_speed(&w.bodies) - 5.0).abs() < 0.1);
+    w.joints[j.index()].motor = None;
     for _ in 0..SECOND {
         w.step(DT).unwrap();
     }
-    let speed = w.joints[j].coordinate_speed(&w.bodies);
+    let speed = w.joints[j.index()].coordinate_speed(&w.bodies);
     assert!(speed.abs() < 0.05, "still turning at {speed} rad/s");
 }

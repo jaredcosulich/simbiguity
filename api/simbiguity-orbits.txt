@@ -106,7 +106,7 @@ lib.rs: pub use error::OrbitsError
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use kepler::{areal_velocity, elements_to_state, period, propagate_universal, solve_kepler, state_to_elements, stumpff_c, stumpff_s, vis_viva, wrap_two_pi, Elements}
 lib.rs: pub use resonance::{classify_resonance, period_ratio, resonant_angle, ResonanceBehaviour}
-lib.rs: pub use system::{circular_speed, Body, BodyId, System, SystemInput, SystemSnapshot, SystemState, TestParticle}
+lib.rs: pub use system::{circular_speed, Body, BodyId, System, SystemInput, SystemSnapshot, SystemState, TestParticle, TestParticleId}
 lib.rs: pub use three_body::{jacobi_constant, l1_distance_from_secondary, lagrange_points, routh_stable, LagrangePoints, ROUTH_CRITICAL_MU}
 lib.rs: pub use transfer::{hohmann, synodic_period, HohmannTransfer}
 presets.rs: impl System :: pub fn solar_system_j2000() -> Self
@@ -124,6 +124,9 @@ resonance.rs: pub fn classify_resonance(angles_rad: &[f64]) -> Result<ResonanceB
 system.rs: pub use crate::presets::circular_speed
 system.rs: pub use crate::system_sim::{SystemInput, SystemSnapshot, SystemState}
 system.rs: pub struct BodyId(pub usize)
+system.rs: impl BodyId :: pub const fn index(self) -> usize
+system.rs: pub struct TestParticleId(pub usize)
+system.rs: impl TestParticleId :: pub const fn index(self) -> usize
 system.rs: pub struct Body
 system.rs: struct Body :: pub gm: f64
 system.rs: struct Body :: pub pos: Vec3
@@ -135,7 +138,8 @@ system.rs: pub struct System
 system.rs: impl System :: pub fn new(integrator: Integrator) -> Self
 system.rs: impl System :: pub fn with_seed(integrator: Integrator, seed: u64) -> Self
 system.rs: impl System :: pub fn add_body(&mut self, gm: f64, pos: Vec3, vel: Vec3) -> Result<BodyId, OrbitsError>
-system.rs: impl System :: pub fn add_test_particle(&mut self, pos: Vec3, vel: Vec3) -> Result<usize, OrbitsError>
+system.rs: impl System :: pub fn add_test_particle(&mut self, pos: Vec3, vel: Vec3) -> Result<TestParticleId, OrbitsError>
+system.rs: impl System :: pub fn test_particle(&self, id: TestParticleId) -> Option<&TestParticle>
 system.rs: impl System :: pub fn clear_test_particles(&mut self)
 system.rs: impl System :: pub fn integrator(&self) -> Integrator
 system.rs: impl System :: pub fn set_integrator(&mut self, integrator: Integrator)
@@ -150,7 +154,7 @@ system.rs: impl System :: pub fn energy(&self) -> f64
 system.rs: impl System :: pub fn angular_momentum(&self) -> Vec3
 system.rs: impl System :: pub fn position_of(&self, body: BodyId, t_s: f64) -> Result<Vec3, OrbitsError>
 system.rs: impl System :: pub fn osculating_elements(&self, body: BodyId) -> Result<Elements, OrbitsError>
-system.rs: impl System :: pub fn particle_osculating_elements(&self, index: usize) -> Result<Elements, OrbitsError>
+system.rs: impl System :: pub fn particle_osculating_elements(&self, particle: TestParticleId) -> Result<Elements, OrbitsError>
 system.rs: impl System :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), OrbitsError>
 system.rs: impl System :: pub fn fingerprint(&self) -> u64
 system_sim.rs: pub struct SystemState

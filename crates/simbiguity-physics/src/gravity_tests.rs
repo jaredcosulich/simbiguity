@@ -1,19 +1,20 @@
+use crate::id::ParticleId;
 use crate::world::World;
 use crate::Integrator;
 use core::f64::consts::TAU;
 use simbiguity_math::vec::Vec3;
 
-fn run_orbit(world: &mut World, p_id: usize, dt: f64, steps: usize) -> (f64, usize, f64) {
-    let mut last_y = world.particles[p_id].position.y;
+fn run_orbit(world: &mut World, p_id: ParticleId, dt: f64, steps: usize) -> (f64, usize, f64) {
+    let mut last_y = world.particles[p_id.index()].position.y;
     let mut crossings = 0;
     let mut last_crossing_time = 0.0;
     let mut max_r = 0.0;
 
     for i in 1..=steps {
         world.step(dt).unwrap();
-        let y = world.particles[p_id].position.y;
-        let x = world.particles[p_id].position.x;
-        let r = world.particles[p_id].position.length();
+        let y = world.particles[p_id.index()].position.y;
+        let x = world.particles[p_id.index()].position.x;
+        let r = world.particles[p_id.index()].position.length();
         if r > max_r {
             max_r = r;
         }
@@ -29,12 +30,12 @@ fn run_orbit(world: &mut World, p_id: usize, dt: f64, steps: usize) -> (f64, usi
     (last_crossing_time, crossings, max_r)
 }
 
-fn measure_swept_area(world: &mut World, p_id: usize, dt: f64, steps: usize) -> f64 {
+fn measure_swept_area(world: &mut World, p_id: ParticleId, dt: f64, steps: usize) -> f64 {
     let mut area = 0.0;
     for _ in 0..steps {
-        let pos0 = world.particles[p_id].position;
+        let pos0 = world.particles[p_id.index()].position;
         world.step(dt).unwrap();
-        let pos1 = world.particles[p_id].position;
+        let pos1 = world.particles[p_id.index()].position;
         area += 0.5 * (pos0.x * pos1.y - pos0.y * pos1.x).abs();
     }
     area
@@ -52,12 +53,12 @@ fn circular_orbit_period_is_two_pi() {
     let p = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(0.0, 1.0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(0.0, 1.0, 0.0);
 
     let dt = 1e-3;
     let (t, _, _) = run_orbit(&mut world, p, dt, 10000);
     assert!((t - TAU).abs() < 1e-3, "Expected {}, got {}", TAU, t);
-    let r = world.particles[p].position.length();
+    let r = world.particles[p.index()].position.length();
     assert!((r - 1.0).abs() < 1e-4, "Radius drift {}", r - 1.0);
 }
 
@@ -72,7 +73,7 @@ fn circular_orbit_energy_drift_is_bounded() {
     let p = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(0.0, 1.0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(0.0, 1.0, 0.0);
 
     let e0 = world.compute_energy().total();
     let dt = 1e-3;
@@ -94,7 +95,7 @@ fn circular_orbit_euler_explodes() {
     let p = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(0.0, 1.0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(0.0, 1.0, 0.0);
 
     let e0 = world.compute_energy().total();
     let dt = 1e-3;
@@ -103,7 +104,7 @@ fn circular_orbit_euler_explodes() {
         world.step(dt).unwrap();
     }
     let e1 = world.compute_energy().total();
-    let r = world.particles[p].position.length();
+    let r = world.particles[p.index()].position.length();
 
     // e increases (gets less negative or positive) -> e1 > e0 * 1.01 ? wait, e is negative (-0.5). 1% means it becomes -0.495 or greater.
     assert!((e1 - e0) > e0.abs() * 0.01);
@@ -119,7 +120,7 @@ fn ellipse_period_and_aphelion() {
     let p = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(0.0, 1.22474487139, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(0.0, 1.22474487139, 0.0);
 
     let dt = 1e-3;
     let expected_period = 17.7715;
@@ -140,7 +141,7 @@ fn ellipse_keplers_second_law() {
     let p = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(0.0, 1.22474487139, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(0.0, 1.22474487139, 0.0);
 
     let dt = 1e-3;
     let window_steps = 500; // 0.5s
@@ -169,11 +170,11 @@ fn two_body_binary_momentum_and_separation() {
     let p1 = world
         .add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p1].velocity = Vec3::new(0.0, 0.5, 0.0);
+    world.particles[p1.index()].velocity = Vec3::new(0.0, 0.5, 0.0);
     let p2 = world
         .add_particle(1.0, Vec3::new(-1.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p2].velocity = Vec3::new(0.0, -0.5, 0.0);
+    world.particles[p2.index()].velocity = Vec3::new(0.0, -0.5, 0.0);
 
     let dt = 1e-3;
     let steps = (10.0 * 4.0 * core::f64::consts::PI / dt) as usize;
@@ -181,12 +182,12 @@ fn two_body_binary_momentum_and_separation() {
         world.step(dt).unwrap();
     }
 
-    let pos1 = world.particles[p1].position;
-    let pos2 = world.particles[p2].position;
+    let pos1 = world.particles[p1.index()].position;
+    let pos2 = world.particles[p2.index()].position;
     let com = (pos1 + pos2) * 0.5;
     assert!(com.length() < 1e-12);
 
-    let mom = world.particles[p1].velocity + world.particles[p2].velocity;
+    let mom = world.particles[p1.index()].velocity + world.particles[p2.index()].velocity;
     assert!(mom.length() < 1e-12);
 
     let sep = (pos1 - pos2).length();
@@ -203,11 +204,11 @@ fn three_body_figure_eight_returns_to_start() {
     let p2_start = Vec3::new(-0.97000436, 0.24308753, 0.0);
     let p3_start = Vec3::new(0.0, 0.0, 0.0);
     let p1 = world.add_particle(1.0, p1_start, false).unwrap();
-    world.particles[p1].velocity = Vec3::new(0.466203685, 0.43236573, 0.0);
+    world.particles[p1.index()].velocity = Vec3::new(0.466203685, 0.43236573, 0.0);
     let p2 = world.add_particle(1.0, p2_start, false).unwrap();
-    world.particles[p2].velocity = Vec3::new(0.466203685, 0.43236573, 0.0);
+    world.particles[p2.index()].velocity = Vec3::new(0.466203685, 0.43236573, 0.0);
     let p3 = world.add_particle(1.0, p3_start, false).unwrap();
-    world.particles[p3].velocity = Vec3::new(-0.93240737, -0.86473146, 0.0);
+    world.particles[p3.index()].velocity = Vec3::new(-0.93240737, -0.86473146, 0.0);
 
     let dt = 1e-3;
     let t = 6.32591;
@@ -216,11 +217,11 @@ fn three_body_figure_eight_returns_to_start() {
         world.step(dt).unwrap();
     }
 
-    assert!((world.particles[p1].position - p1_start).length() < 2e-3);
-    assert!((world.particles[p2].position - p2_start).length() < 2e-3);
+    assert!((world.particles[p1.index()].position - p1_start).length() < 2e-3);
+    assert!((world.particles[p2.index()].position - p2_start).length() < 2e-3);
     assert!(
-        (world.particles[p3].position - p3_start).length() < 2e-3,
+        (world.particles[p3.index()].position - p3_start).length() < 2e-3,
         "err was {}",
-        (world.particles[p3].position - p3_start).length()
+        (world.particles[p3.index()].position - p3_start).length()
     );
 }

@@ -148,21 +148,22 @@ fn mechanisms_are_deterministic() {
 fn backlash_lets_the_driver_turn_before_the_follower() {
     let mut w = World::new();
     let mut hinge = |at: Vec3| {
-        let b = w.bodies.len();
-        w.bodies
-            .push(RigidBody::new_box(0.05, Vec3::new(0.02, 0.02, 0.005), at).unwrap());
+        let b = w.add_body(RigidBody::new_box(0.05, Vec3::new(0.02, 0.02, 0.005), at).unwrap());
         w.add_joint(Joint::hinge(&w.bodies, None, b, at, Vec3::Z).unwrap())
             .unwrap()
     };
     let driver = hinge(Vec3::ZERO);
     let follower = hinge(Vec3::new(0.2, 0.0, 0.0));
-    w.joints[driver] = w.joints[driver].clone().with_motor(1.0, 1.0).unwrap();
+    w.joints[driver.index()] = w.joints[driver.index()]
+        .clone()
+        .with_motor(1.0, 1.0)
+        .unwrap();
     let gear = Coupling::gear_pair(driver, follower, 10, 10)
         .unwrap()
         .with_backlash(0.2)
         .unwrap();
     let c = w.add_coupling(gear).unwrap();
-    let q = |w: &World, j: usize| w.couplings[c].coordinate(j).unwrap_or(0.0);
+    let q = |w: &World, j: crate::id::JointId| w.couplings[c.index()].coordinate(j).unwrap_or(0.0);
     // 1 rad/s for 3 steps: under 0.05 rad, inside the gap.
     for _ in 0..3 {
         w.step(DT).unwrap();

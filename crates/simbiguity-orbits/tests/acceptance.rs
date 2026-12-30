@@ -217,7 +217,9 @@ fn l1_parked_particle_escapes() {
 #[test]
 fn hohmann_earth_to_mars_dv() {
     let (sys, tr, r2) = common::make_earth_mars_hohmann_craft();
-    let el = sys.particle_osculating_elements(0).expect("transfer el");
+    let el = sys
+        .particle_osculating_elements(simbiguity_orbits::TestParticleId(0))
+        .expect("transfer el");
     assert!(abs(el.apoapsis() - r2) / r2 < 1e-12);
     let (dv1, dv2, total) = (tr.dv1 / 1000.0, tr.dv2 / 1000.0, tr.total / 1000.0);
     assert!(abs(dv1 - 2.945) <= 0.005, "dv1 = {dv1:.4} km/s");
@@ -229,7 +231,9 @@ fn hohmann_earth_to_mars_dv() {
 #[test]
 fn hohmann_transfer_time() {
     let (sys, tr, _) = common::make_earth_mars_hohmann_craft();
-    let el = sys.particle_osculating_elements(0).expect("transfer el");
+    let el = sys
+        .particle_osculating_elements(simbiguity_orbits::TestParticleId(0))
+        .expect("transfer el");
     let half_period_d = 0.5 * period(el.a, GM_SUN).expect("period") / DAY;
     let days = tr.transfer_time / DAY;
     assert!(abs(half_period_d - days) < 1e-9);

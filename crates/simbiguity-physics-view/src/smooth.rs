@@ -112,9 +112,9 @@ impl Smooth {
         });
         let swing = 50f64.to_radians();
         let (s, c) = sin_cos(swing);
-        world.add_particle(1.0, PIVOT, true)?;
-        world.add_particle(1.0, PIVOT + Vec3::new(s * LENGTH, -c * LENGTH, 0.0), false)?;
-        world.add_rod(0, 1, LENGTH)?;
+        let p0 = world.add_particle(1.0, PIVOT, true)?;
+        let p1 = world.add_particle(1.0, PIVOT + Vec3::new(s * LENGTH, -c * LENGTH, 0.0), false)?;
+        world.add_rod(p0, p1, LENGTH)?;
 
         let mut scene = Scene::new();
         let meshes = Meshes {

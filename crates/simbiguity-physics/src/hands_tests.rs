@@ -7,6 +7,7 @@ use simbiguity_math::{Quat, Vec3};
 
 use crate::constraints::Ground;
 use crate::hands::{HandSettings, GRIP_STIFFNESS};
+use crate::id::{BodyId, HandId};
 use crate::joints::Joint;
 use crate::rigid::RigidBody;
 use crate::world::{PhysicsInput, World};
@@ -37,7 +38,7 @@ fn glide(w: &mut World, to: Vec3, turn: Quat, steps: usize) {
     for k in 1..=steps {
         let wanted = from + (to - from) * (k as f64 / steps as f64);
         w.apply(PhysicsInput::MoveHand {
-            hand: 0,
+            hand: HandId(0),
             eye: wanted,
             wanted,
             turn,
@@ -50,10 +51,10 @@ fn glide(w: &mut World, to: Vec3, turn: Quat, steps: usize) {
 /// hand.
 fn held_box(mass: f64, at: Vec3, settings: HandSettings) -> World {
     let mut w = world_with_gravity();
-    w.bodies
-        .push(RigidBody::new_box(mass, Vec3::new(0.1, 0.1, 0.1), at).expect("a valid box"));
-    w.add_hand(settings, at).expect("a valid hand");
-    w.grab(0, 0, at).expect("grabbed");
+    let body =
+        w.add_body(RigidBody::new_box(mass, Vec3::new(0.1, 0.1, 0.1), at).expect("a valid box"));
+    let hand = w.add_hand(settings, at).expect("a valid hand");
+    w.grab(hand, body, at).expect("grabbed");
     w
 }
 
@@ -98,7 +99,7 @@ fn hand_cannot_lift_beyond_its_force_limit() {
     run(&mut w, SECOND / 2);
     let rest = w.bodies[0].position.y;
     let top = Vec3::new(0.0, 1.8, 0.0);
-    w.grab(0, 0, top).expect("grabbed");
+    w.grab(HandId(0), BodyId(0), top).expect("grabbed");
     glide(
         &mut w,
         top + Vec3::new(0.0, 0.4, 0.0),
@@ -158,7 +159,7 @@ fn tilting_a_box_rolls_the_ball_inside() {
         .push(RigidBody::new_sphere(0.2, 0.03, ball_at).expect("a valid ball"));
     w.add_hand(HandSettings::TWO_HANDS, at)
         .expect("a valid hand");
-    w.grab(0, 0, at).expect("grabbed");
+    w.grab(HandId(0), BodyId(0), at).expect("grabbed");
     run(&mut w, SECOND / 2);
     let start = w.bodies[0].to_local(w.bodies[1].position).x;
     let tilt = Quat::from_axis_angle(Vec3::Z, 15f64.to_radians());
@@ -174,11 +175,11 @@ fn tilting_a_box_rolls_the_ball_inside() {
 /// pulled `dz` metres along z. Returns the door's angle in degrees.
 fn door_after_pull(force: f64, dz: f64) -> f64 {
     let mut w = world_with_gravity();
-    w.bodies.push(
+    let door = w.add_body(
         RigidBody::new_box(20.0, Vec3::new(0.45, 1.0, 0.02), Vec3::new(0.45, 1.0, 0.0))
             .expect("a valid door"),
     );
-    let hinge = Joint::hinge(&w.bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Y)
+    let hinge = Joint::hinge(&w.bodies, None, door, Vec3::new(0.0, 1.0, 0.0), Vec3::Y)
         .expect("a valid hinge")
         .with_limit(0.0, 1.5)
         .expect("a valid limit");
@@ -188,8 +189,8 @@ fn door_after_pull(force: f64, dz: f64) -> f64 {
         max_force: force,
         ..HandSettings::TWO_HANDS
     };
-    w.add_hand(settings, handle).expect("a valid hand");
-    w.grab(0, 0, handle).expect("grabbed");
+    let hand = w.add_hand(settings, handle).expect("a valid hand");
+    w.grab(hand, door, handle).expect("grabbed");
     assert!(
         !w.hands[0].grip.expect("held").holds_turn,
         "point-only grip"
@@ -239,7 +240,7 @@ fn released_body_keeps_its_velocity() {
     let v = w.bodies[0].linear_velocity;
     let spin = w.bodies[0].angular_velocity;
     assert!(v.length() > 0.1, "moving when let go");
-    w.apply(PhysicsInput::Release { hand: 0 });
+    w.apply(PhysicsInput::Release { hand: HandId(0) });
     run(&mut w, 1);
     let dp = (w.bodies[0].linear_velocity - v).length() * w.bodies[0].mass;
     assert!(dp <= 1e-9, "momentum changed by {dp} kg·m/s");
@@ -269,7 +270,9 @@ fn step_held_bodies_holds_what_the_hands_grip() {
     let mut held = falling();
     let mut hands =
         alloc::vec![crate::hands::Hand::new(HandSettings::ONE_HAND, at).expect("a valid hand")];
-    hands[0].grab(&mut held, 0, at, false).expect("grabbed");
+    hands[0]
+        .grab(&mut held, BodyId(0), at, false)
+        .expect("grabbed");
     let mut cache = ContactCache::default();
     for _ in 0..SECOND {
         for b in held.iter_mut() {
@@ -309,12 +312,12 @@ fn precision_mode_moves_the_held_body_a_fraction() {
     let mut w = held_box(1.0, at, HandSettings::ONE_HAND);
     w.gravity.acceleration = Vec3::ZERO;
     w.apply(PhysicsInput::SetPrecision {
-        hand: 0,
+        hand: HandId(0),
         on: true,
         wanted: at,
     });
     w.apply(PhysicsInput::MoveHand {
-        hand: 0,
+        hand: HandId(0),
         eye: at,
         wanted: at + Vec3::new(0.1, 0.0, 0.0),
         turn: Quat::IDENTITY,

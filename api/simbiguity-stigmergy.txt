@@ -99,7 +99,7 @@ lib.rs: pub mod trail
 lib.rs: pub use ants::{deneubourg_choice_probability, Ant, BridgeMonitor, Colony, ColonyConfig, ColonyInput, ColonySnapshot, ColonyState, FoodSource, Nest, CHANNEL_FOOD, CHANNEL_HOME}
 lib.rs: pub use error::StigmergyError
 lib.rs: pub use physarum_agents::{OatFlake, SlimeAgent, SlimeMould, SlimeMouldConfig, SlimeMouldInput, SlimeMouldSnapshot, SlimeMouldState}
-lib.rs: pub use physarum_flow::{TubeEdge, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode}
+lib.rs: pub use physarum_flow::{TubeEdge, TubeEdgeId, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode, TubeNodeId}
 lib.rs: pub use trail::{BoundaryMode, TrailField}
 physarum_agents.rs: pub struct SlimeAgent
 physarum_agents.rs: struct SlimeAgent :: pub x: f64
@@ -149,23 +149,27 @@ physarum_agents.rs: impl SlimeMould :: pub fn config(&self) -> SlimeMouldConfig
 physarum_flow/maze.rs: impl TubeNetwork :: pub fn nakagaki_maze() -> Result<Self, StigmergyError>
 physarum_flow/maze.rs: impl TubeNetwork :: pub fn from_grid_maze<const COLS: usize, const ROWS: usize>(open: &[[u8; COLS]; ROWS], start: (usize, usize), goal: (usize, usize), step_m: f64, origin_x: f64, origin_z: f64) -> Result<Self, StigmergyError>
 physarum_flow/maze.rs: impl TubeNetwork :: pub fn dijkstra_shortest_path_length(&self) -> Option<f64>
-physarum_flow/maze.rs: impl TubeNetwork :: pub fn converged_path(&self) -> Option<(Vec<usize>, f64)>
+physarum_flow/maze.rs: impl TubeNetwork :: pub fn converged_path(&self) -> Option<(Vec<TubeNodeId>, f64)>
 physarum_flow/maze.rs: impl TubeNetwork :: pub fn stamp_into_trail(&self, trail: &mut TrailField, channel: usize)
+physarum_flow/types.rs: pub struct TubeNodeId(pub usize)
+physarum_flow/types.rs: impl TubeNodeId :: pub const fn index(self) -> usize
+physarum_flow/types.rs: pub struct TubeEdgeId(pub usize)
+physarum_flow/types.rs: impl TubeEdgeId :: pub const fn index(self) -> usize
 physarum_flow/types.rs: pub struct TubeNode
 physarum_flow/types.rs: struct TubeNode :: pub x: f64
 physarum_flow/types.rs: struct TubeNode :: pub z: f64
 physarum_flow/types.rs: struct TubeNode :: pub pressure: f64
 physarum_flow/types.rs: pub struct TubeEdge
-physarum_flow/types.rs: struct TubeEdge :: pub u: usize
-physarum_flow/types.rs: struct TubeEdge :: pub v: usize
+physarum_flow/types.rs: struct TubeEdge :: pub u: TubeNodeId
+physarum_flow/types.rs: struct TubeEdge :: pub v: TubeNodeId
 physarum_flow/types.rs: struct TubeEdge :: pub length: f64
 physarum_flow/types.rs: struct TubeEdge :: pub conductivity: f64
 physarum_flow/types.rs: struct TubeEdge :: pub flux: f64
 physarum_flow/types.rs: pub struct TubeNetworkState
 physarum_flow/types.rs: struct TubeNetworkState :: pub steps: u64
 physarum_flow/types.rs: struct TubeNetworkState :: pub time: f64
-physarum_flow/types.rs: struct TubeNetworkState :: pub source: usize
-physarum_flow/types.rs: struct TubeNetworkState :: pub sink: usize
+physarum_flow/types.rs: struct TubeNetworkState :: pub source: TubeNodeId
+physarum_flow/types.rs: struct TubeNetworkState :: pub sink: TubeNodeId
 physarum_flow/types.rs: struct TubeNetworkState :: pub active_length: f64
 physarum_flow/types.rs: struct TubeNetworkState :: pub active_edges: usize
 physarum_flow/types.rs: struct TubeNetworkState :: pub max_conductivity: f64
@@ -176,19 +180,19 @@ physarum_flow/types.rs: TubeNetworkInput :: SetMu(f64)
 physarum_flow/types.rs: TubeNetworkInput :: SetGamma(f64)
 physarum_flow/types.rs: TubeNetworkInput :: ResetConductivities(f64)
 physarum_flow/types.rs: pub struct TubeNetworkSnapshot
-physarum_flow.rs: pub use types::{TubeEdge, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode}
+physarum_flow.rs: pub use types::{TubeEdge, TubeEdgeId, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode, TubeNodeId}
 physarum_flow.rs: pub struct TubeNetwork
 physarum_flow.rs: impl TubeNetwork :: pub fn new() -> Self
-physarum_flow.rs: impl TubeNetwork :: pub fn add_node(&mut self, x: f64, z: f64) -> Result<usize, StigmergyError>
-physarum_flow.rs: impl TubeNetwork :: pub fn add_edge(&mut self, u: usize, v: usize, length: f64, initial_conductivity: f64) -> Result<usize, StigmergyError>
-physarum_flow.rs: impl TubeNetwork :: pub fn add_euclidean_edge(&mut self, u: usize, v: usize) -> Result<usize, StigmergyError>
-physarum_flow.rs: impl TubeNetwork :: pub fn set_source_sink(&mut self, source: usize, sink: usize) -> Result<(), StigmergyError>
+physarum_flow.rs: impl TubeNetwork :: pub fn add_node(&mut self, x: f64, z: f64) -> Result<TubeNodeId, StigmergyError>
+physarum_flow.rs: impl TubeNetwork :: pub fn add_edge(&mut self, u: TubeNodeId, v: TubeNodeId, length: f64, initial_conductivity: f64) -> Result<TubeEdgeId, StigmergyError>
+physarum_flow.rs: impl TubeNetwork :: pub fn add_euclidean_edge(&mut self, u: TubeNodeId, v: TubeNodeId) -> Result<TubeEdgeId, StigmergyError>
+physarum_flow.rs: impl TubeNetwork :: pub fn set_source_sink(&mut self, source: TubeNodeId, sink: TubeNodeId) -> Result<(), StigmergyError>
 physarum_flow.rs: impl TubeNetwork :: pub fn with_mu(mut self, mu: f64) -> Result<Self, StigmergyError>
 physarum_flow.rs: impl TubeNetwork :: pub fn with_gamma(mut self, gamma: f64) -> Result<Self, StigmergyError>
 physarum_flow.rs: impl TubeNetwork :: pub fn nodes(&self) -> &[TubeNode]
 physarum_flow.rs: impl TubeNetwork :: pub fn edges(&self) -> &[TubeEdge]
-physarum_flow.rs: impl TubeNetwork :: pub fn source(&self) -> usize
-physarum_flow.rs: impl TubeNetwork :: pub fn sink(&self) -> usize
+physarum_flow.rs: impl TubeNetwork :: pub fn source(&self) -> TubeNodeId
+physarum_flow.rs: impl TubeNetwork :: pub fn sink(&self) -> TubeNodeId
 physarum_flow.rs: impl TubeNetwork :: pub fn mu(&self) -> f64
 physarum_flow.rs: impl TubeNetwork :: pub fn gamma(&self) -> f64
 physarum_flow.rs: impl TubeNetwork :: pub fn active_tube_length(&self, threshold_fraction: f64) -> f64

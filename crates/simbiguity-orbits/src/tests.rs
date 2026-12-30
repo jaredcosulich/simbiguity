@@ -214,8 +214,17 @@ fn system_simulation_apply_queries_and_wisdom_holman() {
     assert_eq!(added, 16);
     assert_eq!(sys.particles().len(), 16);
 
-    let p0 = sys.particle_osculating_elements(0).expect("particle el");
+    let p0 = sys
+        .particle_osculating_elements(crate::TestParticleId(0))
+        .expect("particle el");
     assert!(p0.a >= 2.1 * AU && p0.a <= 3.3 * AU);
+    assert_eq!(BodyId(3).index(), 3);
+    assert_eq!(crate::TestParticleId(0).index(), 0);
+    assert!(sys.test_particle(crate::TestParticleId(0)).is_some());
+    assert!(sys.test_particle(crate::TestParticleId(99)).is_none());
+    assert!(sys
+        .particle_osculating_elements(crate::TestParticleId(99))
+        .is_err());
 
     let e0 = sys.energy();
     for _ in 0..30 {

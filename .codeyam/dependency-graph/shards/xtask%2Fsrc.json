@@ -16823,7 +16823,8 @@
       "importedBy": [],
       "imports": [
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib",
-        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude_file"
       ],
       "name": "__file_root__"
     },
@@ -16968,9 +16969,9 @@
         "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram",
         "xtask/src/new_engine_edits.rs::insert_into_layer_table_cell",
         "xtask/src/new_engine_edits.rs::insert_layer_row",
+        "xtask/src/new_engine_umbrella.rs::insert_prelude_entry",
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_dependency",
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_feature",
-        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude",
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_reexport",
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_std"
       ],
@@ -17291,7 +17292,8 @@
         "xtask/src/new_engine_plan.rs::update_edit",
         "xtask/src/new_engine_templates_bridge.rs::bridge_export_names",
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib",
-        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude_file"
       ],
       "name": "planned_registry_updates",
       "namedMethods": [
@@ -17302,6 +17304,10 @@
         "insert_layer_row",
         "insert_umbrella_lib",
         "insert_umbrella_manifest",
+        "insert_umbrella_prelude_file",
+        "is_file",
+        "join",
+        "push",
         "title"
       ]
     },
@@ -17789,10 +17795,27 @@
       ],
       "name": "site_integration_test_js"
     },
+    "xtask/src/new_engine_umbrella.rs::find_engine_prelude_bounds": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude_file",
+        "xtask/src/new_engine_umbrella.rs::locate_prelude_engine_bounds"
+      ],
+      "imports": [],
+      "name": "find_engine_prelude_bounds",
+      "namedMethods": [
+        "enumerate",
+        "is_empty",
+        "iter",
+        "skip",
+        "take",
+        "trim"
+      ]
+    },
     "xtask/src/new_engine_umbrella.rs::format_prelude_use_block": {
       "filePath": "xtask/src/new_engine_umbrella.rs",
       "importedBy": [
-        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude"
+        "xtask/src/new_engine_umbrella.rs::insert_prelude_entry"
       ],
       "imports": [
         "xtask/src/new_engine_edits.rs::pascal_case"
@@ -17800,8 +17823,34 @@
       "name": "format_prelude_use_block",
       "namedMethods": [
         "len",
+        "push"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_prelude_entry": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude_file"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines",
+        "xtask/src/new_engine_umbrella.rs::format_prelude_use_block"
+      ],
+      "name": "insert_prelude_entry",
+      "namedMethods": [
+        "and_then",
+        "enumerate",
+        "extend",
+        "iter",
+        "len",
         "push",
-        "to_string"
+        "skip",
+        "strip_prefix",
+        "strip_suffix",
+        "take",
+        "to_string",
+        "trim",
+        "with_capacity"
       ]
     },
     "xtask/src/new_engine_umbrella.rs::insert_umbrella_dependency": {
@@ -17881,7 +17930,10 @@
       ],
       "name": "insert_umbrella_lib",
       "namedMethods": [
-        "contains"
+        "any",
+        "contains",
+        "lines",
+        "trim"
       ]
     },
     "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest": {
@@ -17910,28 +17962,33 @@
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib"
       ],
       "imports": [
-        "xtask/src/new_engine_edits.rs::join_lines",
-        "xtask/src/new_engine_umbrella.rs::format_prelude_use_block",
+        "xtask/src/new_engine_umbrella.rs::insert_prelude_entry",
         "xtask/src/new_engine_umbrella.rs::locate_prelude_engine_bounds"
       ],
       "name": "insert_umbrella_prelude",
       "namedMethods": [
-        "and_then",
         "collect",
         "ends_with",
-        "enumerate",
-        "extend",
-        "iter",
+        "lines"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude_file": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::__file_root__",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs::find_engine_prelude_bounds",
+        "xtask/src/new_engine_umbrella.rs::insert_prelude_entry"
+      ],
+      "name": "insert_umbrella_prelude_file",
+      "namedMethods": [
+        "collect",
+        "contains",
+        "ends_with",
         "len",
-        "lines",
-        "push",
-        "skip",
-        "strip_prefix",
-        "strip_suffix",
-        "take",
-        "to_string",
-        "trim",
-        "with_capacity"
+        "lines"
       ]
     },
     "xtask/src/new_engine_umbrella.rs::insert_umbrella_reexport": {
@@ -18001,17 +18058,15 @@
       "importedBy": [
         "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs::find_engine_prelude_bounds"
+      ],
       "name": "locate_prelude_engine_bounds",
       "namedMethods": [
-        "enumerate",
-        "is_empty",
         "iter",
         "map",
         "ok_or_else",
         "position",
-        "skip",
-        "take",
         "to_string",
         "trim"
       ]
@@ -47108,6 +47163,7 @@
       ],
       "imports": [
         "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs",
         "xtask/src/new_engine_umbrella.rs"
       ]
     },
@@ -47161,6 +47217,7 @@
         "xtask/src/new_engine_templates_web.rs",
         "xtask/src/new_engine_templates_web.rs",
         "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_umbrella.rs",
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/new_engine_umbrella.rs"
       ]
@@ -47328,6 +47385,7 @@
         "xtask/src/new_engine_templates_web.rs",
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs",
         "xtask/src/paths.rs",
         "xtask/src/publish.rs"
       ]
@@ -47340,8 +47398,11 @@
         "xtask/src/main.rs",
         "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_plan.rs",
         "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_tests.rs"
       ],

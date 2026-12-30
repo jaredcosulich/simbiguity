@@ -2,6 +2,7 @@ extern crate std;
 
 use core::f64::consts::{FRAC_PI_4, SQRT_2, TAU};
 
+use crate::id::ParticleId;
 use crate::world::World;
 use crate::world_tests::make_double_pendulum;
 use simbiguity_math::vec::Vec3;
@@ -11,9 +12,9 @@ const DT: f64 = 1.0 / 240.0;
 
 /// Returns the two rod angles `(theta1, theta2)` in radians measured from
 /// straight down (`-y`) toward `+x`.
-fn rod_angles(world: &World, p0: usize, p1: usize, p2: usize) -> (f64, f64) {
-    let d1 = world.particles[p1].position - world.particles[p0].position;
-    let d2 = world.particles[p2].position - world.particles[p1].position;
+fn rod_angles(world: &World, p0: ParticleId, p1: ParticleId, p2: ParticleId) -> (f64, f64) {
+    let d1 = world.particles[p1.index()].position - world.particles[p0.index()].position;
+    let d2 = world.particles[p2.index()].position - world.particles[p1.index()].position;
     (d1.x.atan2(-d1.y), d2.x.atan2(-d2.y))
 }
 
@@ -56,7 +57,9 @@ fn max_rod_length_error(world: &World) -> f64 {
         .rods
         .iter()
         .map(|r| {
-            let len = (world.particles[r.p2].position - world.particles[r.p1].position).length();
+            let len = (world.particles[r.p2.index()].position
+                - world.particles[r.p1.index()].position)
+                .length();
             (len - r.length).abs()
         })
         .fold(0.0_f64, f64::max)
@@ -67,9 +70,9 @@ fn max_rod_length_error(world: &World) -> f64 {
 /// where `purity_ratio = max |q_other| / max |q_started|`.
 fn measure_normal_mode(
     mut world: World,
-    p0: usize,
-    p1: usize,
-    p2: usize,
+    p0: ParticleId,
+    p1: ParticleId,
+    p2: ParticleId,
     slow_started: bool,
     expected_period: f64,
 ) -> (f64, f64) {
@@ -163,11 +166,11 @@ fn max_rod_length_error_tracks_worst_rod() {
     assert!(max_rod_length_error(&world) < 1e-15);
 
     // Stretch rod 1 by 0.05 m while rod 2 shrinks by 0.05 m.
-    world.particles[p1].position.y -= 0.05;
+    world.particles[p1.index()].position.y -= 0.05;
     assert!((max_rod_length_error(&world) - 0.05).abs() < 1e-12);
 
     // Compress rod 2 further by 0.12 m (total 0.17 m error on rod 2).
-    world.particles[p2].position.y += 0.12;
+    world.particles[p2.index()].position.y += 0.12;
     assert!((max_rod_length_error(&world) - 0.17).abs() < 1e-12);
 }
 

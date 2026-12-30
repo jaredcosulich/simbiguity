@@ -35,7 +35,9 @@ mod tests {
         changelog_fragment, pkg_budget_txt, site_engine_js, site_engine_test_js,
         site_integration_test_js,
     };
-    use crate::new_engine_umbrella::{insert_umbrella_lib, insert_umbrella_manifest};
+    use crate::new_engine_umbrella::{
+        insert_umbrella_lib, insert_umbrella_manifest, insert_umbrella_prelude_file,
+    };
     use crate::paths::repo_root;
 
     static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -311,6 +313,42 @@ pub mod prelude {
         assert!(aeolian_pos < new_prelude_pos && new_prelude_pos < wind_pos);
 
         assert!(insert_umbrella_lib(&updated, "aurorademo", "Aurora demo", "blurb").is_err());
+    }
+
+    /// `insert_umbrella_lib` supports an out-of-line `pub mod prelude;`
+    /// declaration and `insert_umbrella_prelude_file` inserts sorted entries
+    /// into standalone `crates/simbiguity/src/prelude.rs` while rejecting duplicates.
+    #[test]
+    fn insert_umbrella_prelude_file_inserts_sorted_and_rejects_duplicates() {
+        let lib_src = r#"/// Aurora.
+#[cfg(feature = "aurora")]
+pub use simbiguity_aurora as aurora;
+
+pub mod prelude;
+"#;
+        let updated_lib =
+            insert_umbrella_lib(lib_src, "aurorademo", "Aurora demo", "starter particle")
+                .expect("insert out-of-line lib");
+        assert!(updated_lib.contains("pub use simbiguity_aurorademo as aurorademo;"));
+        assert!(updated_lib.contains("pub mod prelude;"));
+
+        let prelude_src = r#"#[cfg(feature = "aeolian")]
+pub use simbiguity_aeolian::AeolianSim;
+#[cfg(feature = "wind")]
+pub use simbiguity_wind::WindSim;
+
+#[cfg(feature = "anim")]
+pub use simbiguity_anim::Clock;
+"#;
+        let updated_prelude =
+            insert_umbrella_prelude_file(prelude_src, "aurorademo").expect("insert prelude");
+        let aeolian_pos = updated_prelude.find("simbiguity_aeolian").expect("aeolian");
+        let demo_pos = updated_prelude
+            .find("simbiguity_aurorademo")
+            .expect("aurorademo");
+        let wind_pos = updated_prelude.find("simbiguity_wind").expect("wind");
+        assert!(aeolian_pos < demo_pos && demo_pos < wind_pos);
+        assert!(insert_umbrella_prelude_file(&updated_prelude, "aurorademo").is_err());
     }
 
     /// `append_browser_api_section` groups exports into `status` and `simulation`

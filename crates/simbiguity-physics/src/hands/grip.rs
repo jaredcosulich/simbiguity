@@ -61,7 +61,7 @@ pub(crate) fn grip_rows(hands: &mut [Hand], bodies: &mut [RigidBody], h: f64) ->
     let mut rows = Vec::new();
     for (index, hand) in hands.iter_mut().enumerate() {
         let Some(g) = hand.grip else { continue };
-        let Some(b) = bodies.get_mut(g.body) else {
+        let Some(b) = bodies.get_mut(g.body.index()) else {
             hand.grip = None;
             continue;
         };
@@ -89,7 +89,7 @@ fn grip_row(index: usize, hand: &Hand, g: Grip, body: &RigidBody, h: f64) -> Gri
     });
     GripRow {
         hand: index,
-        body: g.body,
+        body: g.body.index(),
         target: hand.target,
         local_point: g.local_point,
         lin: Soft::new(s.stiffness, s.damping_ratio, body.mass, h),
@@ -235,7 +235,7 @@ mod tests {
     fn hand_holding(body: usize, holds_turn: bool) -> Hand {
         let mut h = Hand::new(HandSettings::ONE_HAND, Vec3::ZERO).expect("valid hand");
         h.grip = Some(Grip {
-            body,
+            body: crate::id::BodyId(body),
             local_point: Vec3::ZERO,
             relative: Quat::IDENTITY,
             holds_turn,

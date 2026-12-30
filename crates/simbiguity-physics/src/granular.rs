@@ -381,26 +381,27 @@ impl GrainSet {
     }
 
     /// Adds a single grain of radius `radius` at `position` with initial
-    /// `velocity`. Its mass is computed from `grain_density * (4/3) π r³`.
+    /// `velocity` and returns its [`crate::GrainId`]. Its mass is computed
+    /// from `grain_density * (4/3) π r³`.
     pub fn add_grain(
         &mut self,
         position: Vec3,
         velocity: Vec3,
         radius: f64,
-    ) -> Result<usize, PhysicsError> {
+    ) -> Result<crate::id::GrainId, PhysicsError> {
         if !position.is_finite() || !velocity.is_finite() || !(radius.is_finite() && radius > 0.0) {
             return Err(PhysicsError::InvalidParameter);
         }
         let vol = (4.0 / 3.0) * PI * radius * radius * radius;
         let mass = self.grain_density * vol;
         let inv_m = if mass > 0.0 { 1.0 / mass } else { 0.0 };
-        let idx = self.positions.len();
+        let id = crate::id::GrainId(self.positions.len());
         self.positions.push(position);
         self.prev_positions.push(position);
         self.velocities.push(velocity);
         self.radii.push(radius);
         self.inv_masses.push(inv_m);
-        Ok(idx)
+        Ok(id)
     }
 
     /// Number of grains in this set.

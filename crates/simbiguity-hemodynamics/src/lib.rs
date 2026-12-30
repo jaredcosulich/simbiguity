@@ -1,3 +1,12 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
 //! # simbiguity-hemodynamics
 //!
 //! A deterministic, zero-dependency, `#![no_std]` hemodynamics engine for blood

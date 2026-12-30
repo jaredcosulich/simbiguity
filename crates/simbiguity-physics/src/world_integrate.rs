@@ -5,20 +5,22 @@ use simbiguity_math::vec::Vec3;
 
 #[cfg(any(feature = "softbody", feature = "granular"))]
 use crate::error::PhysicsError;
+use crate::id::ParticleId;
 use crate::integrate::Integrator;
 use crate::world::{PhysicsInput, World};
 
 impl World {
-    fn rod_inv_masses(&self, p1: usize, p2: usize) -> (f64, f64) {
-        let m1 = if self.particles[p1].pinned {
+    fn rod_inv_masses(&self, p1: ParticleId, p2: ParticleId) -> (f64, f64) {
+        let (i1, i2) = (p1.index(), p2.index());
+        let m1 = if self.particles[i1].pinned {
             0.0
         } else {
-            self.particles[p1].mass
+            self.particles[i1].mass
         };
-        let m2 = if self.particles[p2].pinned {
+        let m2 = if self.particles[i2].pinned {
             0.0
         } else {
-            self.particles[p2].mass
+            self.particles[i2].mass
         };
         let w1 = if m1 > 0.0 { 1.0 / m1 } else { 0.0 };
         let w2 = if m2 > 0.0 { 1.0 / m2 } else { 0.0 };
@@ -28,12 +30,13 @@ impl World {
     fn satisfy_position_constraints(&mut self, dt: f64, old_diffs: &[Vec3]) {
         for _ in 0..10 {
             for (i, r) in self.rods.iter().enumerate() {
+                let (i1, i2) = (r.p1.index(), r.p2.index());
                 let n0 = if old_diffs[i].length_squared() > 1e-9 {
                     old_diffs[i].normalize().unwrap_or(Vec3::new(1.0, 0.0, 0.0))
                 } else {
                     Vec3::new(1.0, 0.0, 0.0)
                 };
-                let diff = self.particles[r.p2].position - self.particles[r.p1].position;
+                let diff = self.particles[i2].position - self.particles[i1].position;
                 let (w1, w2) = self.rod_inv_masses(r.p1, r.p2);
                 let w = w1 + w2;
                 if w > 0.0 {
@@ -43,10 +46,10 @@ impl World {
                             (r.length * r.length - diff.length_squared()) / (2.0 * w * dot);
                         let delta1 = n0 * (-lambda * w1);
                         let delta2 = n0 * (lambda * w2);
-                        self.particles[r.p1].position += delta1;
-                        self.particles[r.p1].velocity += delta1 / dt;
-                        self.particles[r.p2].position += delta2;
-                        self.particles[r.p2].velocity += delta2 / dt;
+                        self.particles[i1].position += delta1;
+                        self.particles[i1].velocity += delta1 / dt;
+                        self.particles[i2].position += delta2;
+                        self.particles[i2].velocity += delta2 / dt;
                     }
                 }
             }
@@ -56,22 +59,23 @@ impl World {
     fn satisfy_velocity_constraints(&mut self) {
         for _ in 0..10 {
             for r in &self.rods {
-                let diff = self.particles[r.p2].position - self.particles[r.p1].position;
+                let (i1, i2) = (r.p1.index(), r.p2.index());
+                let diff = self.particles[i2].position - self.particles[i1].position;
                 let dist = diff.length();
                 if dist > 1e-9 {
                     let dir = diff / dist;
-                    let v1 = self.particles[r.p1].velocity;
-                    let v2 = self.particles[r.p2].velocity;
+                    let v1 = self.particles[i1].velocity;
+                    let v2 = self.particles[i2].velocity;
                     let rel_v = v2 - v1;
                     let v_corr = dir * rel_v.dot(dir);
                     let (w1, w2) = self.rod_inv_masses(r.p1, r.p2);
                     let w = w1 + w2;
                     if w > 0.0 {
                         if w1 > 0.0 {
-                            self.particles[r.p1].velocity += v_corr * (w1 / w);
+                            self.particles[i1].velocity += v_corr * (w1 / w);
                         }
                         if w2 > 0.0 {
-                            self.particles[r.p2].velocity -= v_corr * (w2 / w);
+                            self.particles[i2].velocity -= v_corr * (w2 / w);
                         }
                     }
                 }
@@ -80,9 +84,9 @@ impl World {
     }
 
     /// Drains the input queue, applying pin, gravity and wind changes at once
-    /// and returning the pushes as `(particle index, force in N)` for this
+    /// and returning the pushes as `(particle id, force in N)` for this
     /// step's force tally.
-    pub fn process_inputs(&mut self) -> alloc::vec::Vec<(usize, Vec3)> {
+    pub fn process_inputs(&mut self) -> alloc::vec::Vec<(ParticleId, Vec3)> {
         let mut active_pushes = alloc::vec::Vec::new();
         for input in core::mem::take(&mut self.input_queue) {
             match input {
@@ -93,8 +97,8 @@ impl World {
                 // because the forces they add must outlive `apply_forces`.
                 PhysicsInput::PushBody { .. } => {}
                 PhysicsInput::SetPinned { index, pinned } => {
-                    if index < self.particles.len() {
-                        self.particles[index].pinned = pinned;
+                    if let Some(p) = self.particles.get_mut(index.index()) {
+                        p.pinned = pinned;
                     }
                 }
                 PhysicsInput::SetGravity { acceleration } => {
@@ -102,7 +106,7 @@ impl World {
                 }
                 #[cfg(feature = "cloth")]
                 PhysicsInput::SetWind { cloth, velocity } => {
-                    if let Some(c) = self.cloths.get_mut(cloth) {
+                    if let Some(c) = self.cloths.get_mut(cloth.index()) {
                         c.wind = velocity;
                     }
                 }
@@ -123,7 +127,7 @@ impl World {
         &mut self,
         dt: f64,
         old_diffs: &[Vec3],
-        active_pushes: &[(usize, Vec3)],
+        active_pushes: &[(ParticleId, Vec3)],
     ) {
         match self.integrator {
             Integrator::ExplicitEuler => {

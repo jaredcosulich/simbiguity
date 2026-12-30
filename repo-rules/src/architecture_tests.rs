@@ -44,10 +44,17 @@ mod tests {
         has_capabilities: bool,
         /// `src/lib.rs` carries `#![deny(missing_docs)]`.
         denies_missing_docs: bool,
+        /// `src/lib.rs` denies `clippy::unwrap_used` in non-test code.
+        denies_unwrap_used: bool,
         /// The crate's own `pub enum …Error`, if lib.rs exports one.
         error_enum: Option<String>,
         /// Non-test source has an `impl … Simulation for …`.
         implements_simulation: bool,
+        /// Non-test source has an `impl … Snapshot for …`.
+        implements_snapshot: bool,
+        /// Public `add_*` methods in non-test source returning bare `usize`
+        /// (directly, in `Option<usize>`, or in `Result<usize, …>`).
+        bare_usize_adds: Vec<String>,
     }
 
     /// Engines that are not stepped through time, so they have no
@@ -90,10 +97,21 @@ mod tests {
         "nothing it does can fail: undo on an empty stack is `None`, a goal is met or not",
     )];
 
+    /// Engine `pub fn add_*` methods that legitimately return a count rather
+    /// than an entity handle, and why. Any other `add_*` returning bare `usize`
+    /// should return a typed `*Id` newtype instead.
+    const ADD_RETURNS_COUNT: &[(&str, &str, &str)] = &[(
+        "simbiguity-fluids",
+        "add_solid_box",
+        "returns the count of grid cells marked solid, not an entity handle",
+    )];
+
     /// The API habits outside programs rely on, as far as a test can check
     /// them (see "API habits" in ARCHITECTURE.md): every crate denies
-    /// missing docs, and every engine has its own error enum and implements
-    /// the shared `Simulation` contract.
+    /// missing docs, and every engine has its own error enum, denies
+    /// `clippy::unwrap_used` in library code, returns typed `*Id` newtypes
+    /// from `add_*` constructors, and implements the shared `Simulation` and
+    /// `Snapshot` contracts.
     fn habit_violations(crates: &[CrateFacts]) -> Vec<String> {
         let mut out = Vec::new();
         for krate in crates {
@@ -114,11 +132,35 @@ mod tests {
                      own `pub enum …Error`, re-exported from lib.rs"
                 ));
             }
+            if !krate.denies_unwrap_used {
+                out.push(format!(
+                    "{name} does not deny `clippy::unwrap_used` in src/lib.rs: library code \
+                     must return errors rather than panicking"
+                ));
+            }
             if !krate.implements_simulation && !exempt(NOT_STEPPED) {
                 out.push(format!(
                     "{name} does not implement `simbiguity_core::Simulation`: engines step \
                      through the shared contract so programs can run them on one clock"
                 ));
+            }
+            if !krate.implements_snapshot && !exempt(NOT_STEPPED) {
+                out.push(format!(
+                    "{name} does not implement `simbiguity_core::Snapshot`: stepped engines \
+                     support exact save/restore for replay and rewind"
+                ));
+            }
+            for fn_name in &krate.bare_usize_adds {
+                let allowed_count = ADD_RETURNS_COUNT
+                    .iter()
+                    .any(|(crate_name, method, _)| crate_name == name && method == fn_name);
+                if !allowed_count {
+                    out.push(format!(
+                        "{name}::{fn_name} returns bare `usize`: entity handles must be typed \
+                         `*Id` newtypes (or, if it genuinely returns a count, list it in \
+                         `ADD_RETURNS_COUNT` in repo-rules/src/architecture_tests.rs)"
+                    ));
+                }
             }
         }
         out
@@ -181,6 +223,141 @@ mod tests {
             l.starts_with("impl")
                 && (l.contains(" Simulation for ") || l.contains("::Simulation for "))
         })
+    }
+
+    /// Whether `source` implements the `Snapshot` trait for some type.
+    fn implements_snapshot(source: &str) -> bool {
+        source.lines().map(str::trim).any(|l| {
+            l.starts_with("impl") && (l.contains(" Snapshot for ") || l.contains("::Snapshot for "))
+        })
+    }
+
+    /// Strips `//` line comments from Rust source so lightweight scanners
+    /// never mistake commented-out code or doc examples for real items.
+    fn strip_line_comments(source: &str) -> String {
+        source
+            .lines()
+            .map(|l| l.split("//").next().unwrap_or(""))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    /// Whether `lib_rs` carries an inner `#![...]` attribute denying
+    /// `clippy::unwrap_used` (either directly or inside `cfg_attr(not(test), ...)`).
+    fn denies_unwrap_used(lib_rs: &str) -> bool {
+        let stripped = strip_line_comments(lib_rs);
+        let bytes = stripped.as_bytes();
+        let mut i = 0;
+        while i + 3 <= bytes.len() {
+            if &bytes[i..i + 3] == b"#![" {
+                let start = i + 3;
+                let mut depth = 1usize;
+                let mut j = start;
+                while j < bytes.len() && depth > 0 {
+                    match bytes[j] {
+                        b'[' => depth += 1,
+                        b']' => depth -= 1,
+                        _ => {}
+                    }
+                    j += 1;
+                }
+                let attr = &stripped[start..j.saturating_sub(1)];
+                if attr.contains("deny(") && attr.contains("clippy::unwrap_used") {
+                    return true;
+                }
+                i = j;
+            } else {
+                i += 1;
+            }
+        }
+        false
+    }
+
+    /// Given the text immediately after a `pub [const] fn add_<name>` identifier,
+    /// parses its parameter list and reports whether its return type is bare
+    /// `usize`, `Option<usize>`, or `Result<usize, …>`.
+    fn has_bare_usize_return(after_name: &str) -> bool {
+        let Some(open_paren) = after_name.find('(') else {
+            return false;
+        };
+        // Reject false match if a `{` or `;` appeared before `(`.
+        if after_name[..open_paren].contains(['{', ';']) {
+            return false;
+        }
+        let bytes = after_name.as_bytes();
+        let mut depth = 0usize;
+        let mut idx = open_paren;
+        while idx < bytes.len() {
+            match bytes[idx] {
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        idx += 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            idx += 1;
+        }
+        if depth != 0 {
+            return false;
+        }
+        let after_params = after_name[idx..].trim_start();
+        let Some(after_arrow) = after_params.strip_prefix("->") else {
+            return false;
+        };
+        let ret_end = after_arrow.find(['{', ';']).unwrap_or(after_arrow.len());
+        let ret_raw = after_arrow[..ret_end]
+            .split("where")
+            .next()
+            .unwrap_or("")
+            .trim();
+        let ret_compact: String = ret_raw.chars().filter(|c| !c.is_whitespace()).collect();
+        ret_compact == "usize"
+            || ret_compact == "Option<usize>"
+            || ret_compact.starts_with("Result<usize,")
+    }
+
+    /// Names of `pub fn add_*` (or `pub const fn add_*`) methods in `source`
+    /// whose return type is bare `usize`, `Option<usize>`, or `Result<usize, …>`.
+    fn bare_usize_add_fns(source: &str) -> Vec<String> {
+        let stripped = strip_line_comments(source);
+        let mut out = Vec::new();
+        let mut pos = 0;
+        while pos < stripped.len() {
+            let rest = &stripped[pos..];
+            let next_pub_fn = rest.find("pub fn add_");
+            let next_pub_const = rest.find("pub const fn add_");
+            let (rel, prefix_len) = match (next_pub_fn, next_pub_const) {
+                (Some(a), Some(b)) if a <= b => (a, "pub fn ".len()),
+                (Some(_), Some(b)) => (b, "pub const fn ".len()),
+                (Some(a), None) => (a, "pub fn ".len()),
+                (None, Some(b)) => (b, "pub const fn ".len()),
+                (None, None) => break,
+            };
+            let abs = pos + rel;
+            let before_ok = abs == 0
+                || stripped[..abs]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| !c.is_ascii_alphanumeric() && c != '_');
+            let name_start = abs + prefix_len;
+            pos = name_start;
+            if !before_ok {
+                continue;
+            }
+            let fn_name = crate::public_api::identifier(&stripped[name_start..]);
+            if fn_name.is_empty() {
+                continue;
+            }
+            let after_name = &stripped[name_start + fn_name.len()..];
+            if has_bare_usize_return(after_name) && !out.contains(&fn_name) {
+                out.push(fn_name);
+            }
+        }
+        out
     }
 
     /// Every rule the crate graph breaks, one readable line each. Empty
@@ -318,8 +495,11 @@ mod tests {
                 no_std: declares_no_std(&lib_rs),
                 has_capabilities: crate::capabilities::has_manifest(&dir),
                 denies_missing_docs: lib_rs.lines().any(|l| l.trim() == "#![deny(missing_docs)]"),
+                denies_unwrap_used: denies_unwrap_used(&lib_rs),
                 error_enum: exported_error_enum(&source, &lib_rs),
                 implements_simulation: implements_simulation(&source),
+                implements_snapshot: implements_snapshot(&source),
+                bare_usize_adds: bare_usize_add_fns(&source),
             });
         }
         (crates, umbrella)
@@ -334,8 +514,11 @@ mod tests {
             no_std: true,
             has_capabilities: true,
             denies_missing_docs: true,
+            denies_unwrap_used: true,
             error_enum: Some("FixtureError".to_string()),
             implements_simulation: true,
+            implements_snapshot: true,
+            bare_usize_adds: Vec::new(),
         }
     }
 
@@ -599,6 +782,110 @@ mod tests {
             "impl simbiguity_core::Simulation for World {"
         ));
         assert!(!implements_simulation("// Simulation for later\n"));
+    }
+
+    /// `strip_line_comments` removes trailing `//` comments while preserving
+    /// executable code on the same line and keeping line structure intact.
+    #[test]
+    fn strip_line_comments_removes_comments_and_preserves_code() {
+        let src = "//! #![deny(clippy::unwrap_used)]\nlet x = 1; // pub fn add_item() -> usize\n";
+        let stripped = strip_line_comments(src);
+        assert!(!stripped.contains("unwrap_used"));
+        assert!(!stripped.contains("add_item"));
+        assert!(stripped.contains("let x = 1;"));
+    }
+
+    /// `denies_unwrap_used` accepts both direct `#![deny(clippy::unwrap_used)]`
+    /// and multi-line `#![cfg_attr(not(test), deny(...))]`, while rejecting
+    /// commented-out attributes and unrelated inner attributes.
+    #[test]
+    fn denies_unwrap_used_handles_direct_multiline_and_commented_attributes() {
+        assert!(denies_unwrap_used("#![deny(clippy::unwrap_used)]\n"));
+        assert!(denies_unwrap_used(
+            "#![cfg_attr(\n    not(test),\n    deny(\n        clippy::unwrap_used,\n        clippy::expect_used,\n    )\n)]\n"
+        ));
+        assert!(!denies_unwrap_used("// #![deny(clippy::unwrap_used)]\n"));
+        assert!(!denies_unwrap_used("#![deny(missing_docs)]\n#![no_std]\n"));
+        assert!(!denies_unwrap_used("#![warn(clippy::unwrap_used)]\n"));
+    }
+
+    /// `implements_snapshot` recognises both unqualified and module-qualified
+    /// `Snapshot` impl headers and ignores comments.
+    #[test]
+    fn implements_snapshot_finds_trait_impls_and_ignores_comments() {
+        assert!(implements_snapshot("impl Snapshot for World {\n"));
+        assert!(implements_snapshot(
+            "impl simbiguity_core::Snapshot for Aquifer {\n"
+        ));
+        assert!(!implements_snapshot("// impl Snapshot for Fake {\n"));
+        assert!(!implements_snapshot("pub struct Snapshot;\n"));
+    }
+
+    /// `has_bare_usize_return` and `bare_usize_add_fns` flag bare `usize`,
+    /// `Option<usize>`, and `Result<usize, E>` return types while allowing
+    /// typed `*Id` newtypes, void builders, and commented-out signatures.
+    #[test]
+    fn bare_usize_add_fns_detects_bare_handles_and_allows_typed_ids() {
+        assert!(has_bare_usize_return("(&mut self) -> usize { 0 }"));
+        assert!(has_bare_usize_return(
+            "(&mut self, x: (f64, f64)) -> Option<usize> { None }"
+        ));
+        assert!(has_bare_usize_return(
+            "(&mut self) -> Result<usize, MyError> where T: Copy { Ok(0) }"
+        ));
+        assert!(!has_bare_usize_return(
+            "(&mut self) -> ParticleId { ParticleId(0) }"
+        ));
+        assert!(!has_bare_usize_return(
+            "(&mut self) -> Result<WellId, Err> { Ok(WellId(0)) }"
+        ));
+        assert!(!has_bare_usize_return("(&mut self) {}"));
+        assert!(!has_bare_usize_return(" { pub fn nested() -> usize }"));
+
+        let src = r#"
+impl World {
+    pub fn add_raw(&mut self) -> usize { 0 }
+    pub const fn add_const(&mut self) -> Option<usize> { None }
+    pub fn add_fallible(&mut self, pair: (u32, u32)) -> Result<usize, Err> { Ok(0) }
+    pub fn add_typed(&mut self) -> BodyId { BodyId(0) }
+    pub fn add_unit(&mut self) {}
+    // pub fn add_commented(&mut self) -> usize { 0 }
+    fn add_private(&mut self) -> usize { 0 }
+}
+"#;
+        assert_eq!(
+            bare_usize_add_fns(src),
+            vec![
+                "add_raw".to_string(),
+                "add_const".to_string(),
+                "add_fallible".to_string(),
+            ]
+        );
+    }
+
+    /// `habit_violations` catches missing `clippy::unwrap_used` deny, missing
+    /// `Snapshot` impl, and bare-`usize` `add_*` methods while respecting the
+    /// `NOT_STEPPED` and `ADD_RETURNS_COUNT` exemption lists.
+    #[test]
+    fn habit_violations_enforces_unwrap_snapshot_and_typed_id_habits() {
+        let mut krate = engine("simbiguity-waves", &[]);
+        krate.denies_unwrap_used = false;
+        krate.implements_snapshot = false;
+        krate.bare_usize_adds = vec!["add_node".to_string()];
+        let found = habit_violations(&[krate]);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].contains("clippy::unwrap_used"));
+        assert!(found[1].contains("simbiguity_core::Snapshot"));
+        assert!(found[2].contains("simbiguity-waves::add_node returns bare `usize`"));
+
+        let mut fluids = engine("simbiguity-fluids", &[]);
+        fluids.bare_usize_adds = vec!["add_solid_box".to_string()];
+        assert!(habit_violations(&[fluids]).is_empty());
+
+        let mut sky = engine("simbiguity-sky", &[]);
+        sky.implements_simulation = false;
+        sky.implements_snapshot = false;
+        assert!(habit_violations(&[sky]).is_empty());
     }
 
     /// Only the trailing test module is cut. A test-only method earlier in

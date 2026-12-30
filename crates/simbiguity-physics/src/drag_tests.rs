@@ -1,5 +1,6 @@
 extern crate std;
 
+use crate::id::ParticleId;
 use crate::integrate::Integrator;
 use crate::world::World;
 use crate::world_tests::observed_order_from_halvings;
@@ -28,12 +29,12 @@ fn linear_drag_closed_form(t: f64, k: f64, vx0: f64, vy0: f64, g: f64) -> (f64, 
 
 /// Builds a reference linear-drag projectile world (`m = 1 kg`, `c = 0.1 kg/s`,
 /// `g = 9.81 m/s²`) with initial velocity `(vx0, vy0, 0)`.
-fn make_drag_world(integrator: Integrator, vx0: f64, vy0: f64) -> (World, usize) {
+fn make_drag_world(integrator: Integrator, vx0: f64, vy0: f64) -> (World, ParticleId) {
     let mut world = World::new();
     world.integrator = integrator;
     world.gravity.acceleration = Vec3::new(0.0, -REF_G, 0.0);
     let p = world.add_particle(REF_MASS, Vec3::ZERO, false).unwrap();
-    world.particles[p].velocity = Vec3::new(vx0, vy0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(vx0, vy0, 0.0);
     world.add_drag(p, REF_DRAG_C).unwrap();
     (world, p)
 }
@@ -71,7 +72,7 @@ pub(crate) fn quadratic_zero_crossing_x(samples: [(f64, f64); 3]) -> f64 {
 /// interpolated landing `x` coordinate.
 pub(crate) fn step_until_landing(
     world: &mut World,
-    p: usize,
+    p: ParticleId,
     dt: f64,
     mut last_three: [(f64, f64); 3],
 ) -> f64 {
@@ -79,7 +80,7 @@ pub(crate) fn step_until_landing(
     loop {
         world.step(dt).unwrap();
         steps += 1;
-        let pos = world.particles[p].position;
+        let pos = world.particles[p.index()].position;
         last_three = [last_three[1], last_three[2], (pos.x, pos.y)];
         if pos.y < 0.0 {
             break;
@@ -101,7 +102,7 @@ fn measure_drag_position_errors(integrator: Integrator, dts: &[f64; 4], t_end: f
         for _ in 0..steps {
             world.step(dt).unwrap();
         }
-        let pos = world.particles[p].position;
+        let pos = world.particles[p.index()].position;
         errors[i] = (pos.x - ex).hypot(pos.y - ey);
     }
     errors
@@ -171,8 +172,8 @@ fn linear_drag_projectile_matches_closed_form() {
             current_step += 1;
         }
 
-        let pos = world.particles[p].position;
-        let vel = world.particles[p].velocity;
+        let pos = world.particles[p.index()].position;
+        let vel = world.particles[p.index()].velocity;
         let (ex, ey, evx, evy) = linear_drag_closed_form(t, k, REF_VX0, REF_VY0, REF_G);
 
         assert!(
@@ -238,7 +239,7 @@ fn linear_drag_fall_approaches_terminal_velocity() {
         world.step(dt).unwrap();
     }
 
-    let vy = world.particles[p].velocity.y;
+    let vy = world.particles[p.index()].velocity.y;
     let exact_vy = -(REF_G / k) * (1.0 - (-k * t_end).exp());
     assert!(
         (vy - exact_vy).abs() < 0.01,

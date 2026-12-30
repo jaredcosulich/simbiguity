@@ -103,7 +103,7 @@ struct Frame {
 
 fn frame(j: &Joint, bodies: &[RigidBody]) -> Frame {
     let (pos_a, qa) = pose(bodies, j.a);
-    let body = &bodies[j.b];
+    let body = &bodies[j.b.index()];
     let pa = pos_a + qa.rotate(j.anchor_a);
     let pb = body.to_world(j.anchor_b);
     Frame {
@@ -180,7 +180,7 @@ impl Handle {
 
 /// The handle on joint `j`'s free coordinate (hinge angle or slider travel).
 pub(crate) fn handle(j: &Joint, bodies: &[RigidBody], solver: &[SolverBody]) -> Option<Handle> {
-    if !matches!(j.kind, JointKind::Hinge | JointKind::Slider) || j.b >= bodies.len() {
+    if !matches!(j.kind, JointKind::Hinge | JointKind::Slider) || j.b.index() >= bodies.len() {
         return None;
     }
     let (a, b) = solver_indices(j, bodies.len());
@@ -203,7 +203,7 @@ pub(crate) fn handle(j: &Joint, bodies: &[RigidBody], solver: &[SolverBody]) -> 
 
 /// Indices of the joint's bodies in the solver array (`fixed` for the world).
 pub(crate) fn solver_indices(j: &Joint, fixed: usize) -> (usize, usize) {
-    (j.a.unwrap_or(fixed), j.b)
+    (j.a.map_or(fixed, crate::id::BodyId::index), j.b.index())
 }
 
 /// Applies last sub-step's impulses again (warm starting).
@@ -471,7 +471,14 @@ mod tests {
         let door = RigidBody::new_box(20.0, Vec3::new(0.45, 1.0, 0.02), Vec3::new(0.45, 1.0, 0.0))
             .unwrap();
         let bodies = [door];
-        let j = Joint::hinge(&bodies, None, 0, Vec3::new(0.0, 1.0, 0.0), Vec3::Y).unwrap();
+        let j = Joint::hinge(
+            &bodies,
+            None,
+            crate::id::BodyId(0),
+            Vec3::new(0.0, 1.0, 0.0),
+            Vec3::Y,
+        )
+        .unwrap();
         let f = frame(&j, &bodies);
         let sb = SolverBody {
             v: Vec3::ZERO,
@@ -491,7 +498,7 @@ mod tests {
     #[test]
     fn solver_indices_put_the_world_in_the_fixed_slot() {
         let bodies = [RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap()];
-        let j = Joint::ball(&bodies, None, 0, Vec3::Y).unwrap();
+        let j = Joint::ball(&bodies, None, crate::id::BodyId(0), Vec3::Y).unwrap();
         assert_eq!(solver_indices(&j, 7), (7, 0));
     }
 }

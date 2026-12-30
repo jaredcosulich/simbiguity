@@ -41,6 +41,30 @@ pub use types::{
     SwarmState,
 };
 
+/// Newtype identifier for an external LED/torch in a [`Swarm`], returned by
+/// [`Swarm::add_led`] and [`Swarm::add_led_at`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LedId(pub usize);
+
+impl LedId {
+    /// The zero-based index into [`Swarm::leds`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// Newtype identifier for a line-of-sight [`LineOccluder`] in a [`Swarm`],
+/// returned by [`Swarm::add_occluder`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OccluderId(pub usize);
+
+impl OccluderId {
+    /// The zero-based index into the swarm's occluder list.
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 pub(crate) const MAX_CASCADE_WAVES: usize = 8;
 pub(crate) const FLASH_EPSILON: f64 = 1e-6;
 
@@ -196,11 +220,11 @@ impl Swarm {
     }
 
     /// Adds a globally visible periodic flashing LED/torch with `period`
-    /// seconds and returns its index.
-    pub fn add_led(&mut self, period: f64) -> Result<usize, RhythmsError> {
+    /// seconds and returns its [`LedId`].
+    pub fn add_led(&mut self, period: f64) -> Result<LedId, RhythmsError> {
         check_positive("period", period)?;
         let strength = self.state.params.epsilon.max(0.08);
-        let idx = self.state.leds.len();
+        let id = LedId(self.state.leds.len());
         self.state.leds.push(LedSource {
             position: None,
             period_s: period,
@@ -209,17 +233,17 @@ impl Swarm {
             flash_intensity: 0.0,
             enabled: true,
         });
-        Ok(idx)
+        Ok(id)
     }
 
     /// Adds a positioned periodic flashing LED/torch obeying visibility radius
-    /// and line-of-sight occluders.
+    /// and line-of-sight occluders, returning its [`LedId`].
     pub fn add_led_at(
         &mut self,
         position: Vec3,
         period: f64,
         strength: f64,
-    ) -> Result<usize, RhythmsError> {
+    ) -> Result<LedId, RhythmsError> {
         if !position.is_finite() {
             return Err(RhythmsError::InvalidParameter {
                 name: "led_position",
@@ -228,7 +252,7 @@ impl Swarm {
         }
         check_positive("period", period)?;
         check_non_negative("strength", strength)?;
-        let idx = self.state.leds.len();
+        let id = LedId(self.state.leds.len());
         self.state.leds.push(LedSource {
             position: Some(position),
             period_s: period,
@@ -237,7 +261,7 @@ impl Swarm {
             flash_intensity: 0.0,
             enabled: true,
         });
-        Ok(idx)
+        Ok(id)
     }
 
     /// Removes all LED/torch sources.
@@ -290,11 +314,11 @@ impl Swarm {
         }
     }
 
-    /// Adds a line-of-sight box occluder and returns its index.
-    pub fn add_occluder(&mut self, occluder: LineOccluder) -> usize {
-        let idx = self.state.occluders.len();
+    /// Adds a line-of-sight box occluder and returns its [`OccluderId`].
+    pub fn add_occluder(&mut self, occluder: LineOccluder) -> OccluderId {
+        let id = OccluderId(self.state.occluders.len());
         self.state.occluders.push(occluder);
-        idx
+        id
     }
 
     /// Removes all line-of-sight occluders.
@@ -577,7 +601,7 @@ mod tests {
         let led_idx = swarm
             .add_led_at(Vec3::new(0.0, 1.0, 0.0), 1.1, 0.1)
             .unwrap();
-        assert_eq!(led_idx, 0);
+        assert_eq!(led_idx, LedId(0));
         assert_eq!(swarm.leds().len(), 1);
         swarm.apply(SwarmInput::SetLedPeriod {
             index: 0,
@@ -664,5 +688,24 @@ mod tests {
             .iter()
             .all(|&f| (f - 1.0).abs() < 1e-12));
         assert!(sync_swarm.order().r > 0.999);
+    }
+
+    /// `LedId` and `OccluderId` preserve their zero-based indices across
+    /// `add_led`, `add_led_at`, and `add_occluder`.
+    #[test]
+    fn typed_led_and_occluder_ids_preserve_indices() {
+        let mut swarm = Swarm::new(vec![Vec3::ZERO], FireflyParams::default(), 1).expect("swarm");
+        let l0 = swarm.add_led(1.0).expect("led 0");
+        let l1 = swarm.add_led_at(Vec3::X, 1.2, 0.1).expect("led 1");
+        assert_eq!(l0.index(), 0);
+        assert_eq!(l1.index(), 1);
+        assert!(l0 < l1);
+
+        let wall = LineOccluder::new(Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).expect("wall");
+        let o0 = swarm.add_occluder(wall);
+        let o1 = swarm.add_occluder(wall);
+        assert_eq!(o0.index(), 0);
+        assert_eq!(o1.index(), 1);
+        assert!(o0 < o1);
     }
 }

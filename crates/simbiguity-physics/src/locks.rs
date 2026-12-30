@@ -39,6 +39,7 @@ use core::f64::consts::{PI, TAU};
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
+use crate::id::{CouplingId, JointId};
 use crate::joints::Joint;
 use crate::mechanisms::{CamProfile, Coupling, Rule};
 use crate::rigid::RigidBody;
@@ -49,10 +50,10 @@ use crate::world::World;
 /// its gate height within [`Stump::tolerance`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stump {
-    /// The bolt's slider (joint number); travel out is positive.
-    pub bolt: usize,
+    /// The bolt's slider (joint); travel out is positive.
+    pub bolt: JointId,
     /// Each lever's slider and its gate height (m of lift).
-    pub levers: Vec<(usize, f64)>,
+    pub levers: Vec<(JointId, f64)>,
     /// How far (m) a lever may be from its gate and still let the stump
     /// through.
     pub tolerance: f64,
@@ -62,7 +63,7 @@ pub struct Stump {
 
 impl Stump {
     /// The joints it watches: the bolt, then each lever.
-    pub fn joints(&self) -> Vec<usize> {
+    pub fn joints(&self) -> Vec<JointId> {
         core::iter::once(self.bolt)
             .chain(self.levers.iter().map(|l| l.0))
             .collect()
@@ -70,7 +71,7 @@ impl Stump {
 
     /// Whether every lever's gate lines up, given each joint's
     /// coordinate `q`.
-    pub fn aligned(&self, q: &impl Fn(usize) -> f64) -> bool {
+    pub fn aligned(&self, q: &impl Fn(JointId) -> f64) -> bool {
         self.levers
             .iter()
             .all(|&(j, gate)| (q(j) - gate).abs() <= self.tolerance)
@@ -78,10 +79,10 @@ impl Stump {
 
     /// The rule now: "bolt travel ≤ 0" while it is blocked, none
     /// otherwise.
-    pub(crate) fn rule(&self, q: &impl Fn(usize) -> f64) -> Option<Rule> {
+    pub(crate) fn rule(&self, q: &impl Fn(JointId) -> f64) -> Option<Rule> {
         let x = q(self.bolt);
         if x < self.entry && !self.aligned(q) {
-            Some(Rule::one(self.bolt, -1.0, -x, true))
+            Some(Rule::one(self.bolt.index(), -1.0, -x, true))
         } else {
             None
         }
@@ -176,13 +177,13 @@ pub fn bolt_profile(throw: f64) -> Result<CamProfile, PhysicsError> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct LeverLock {
     /// The key's hinge (turned by [`LeverLock::turn_key`]).
-    pub key: usize,
+    pub key: JointId,
     /// Each lever's slider.
-    pub levers: Vec<usize>,
+    pub levers: Vec<JointId>,
     /// The bolt's slider.
-    pub bolt: usize,
+    pub bolt: JointId,
     /// The stump, in [`World::couplings`].
-    pub stump: usize,
+    pub stump: CouplingId,
     /// The bolt's full throw, m.
     pub throw: f64,
 }
@@ -203,21 +204,22 @@ fn key_body_at(at: Vec3) -> Result<RigidBody, PhysicsError> {
 
 /// Puts a key in the lock at `at`: the key's body on a hinge about z
 /// that turns from 0 to `turn` radians. Returns the hinge.
-fn add_key(world: &mut World, at: Vec3, turn: f64) -> Result<usize, PhysicsError> {
-    let body = world.bodies.len();
-    world.bodies.push(key_body_at(at)?);
+fn add_key(world: &mut World, at: Vec3, turn: f64) -> Result<JointId, PhysicsError> {
+    let body = world.add_body(key_body_at(at)?);
     world.add_joint(Joint::hinge(&world.bodies, None, body, at, Vec3::Z)?.with_limit(0.0, turn)?)
 }
 
 /// Adds a 50 g bolt beside the key at `at`, sliding [`OUT`] up to
 /// `throw` m, thrown by the key's bit ([`bolt_profile`]). Returns the
 /// bolt's slider.
-fn add_bolt(world: &mut World, at: Vec3, throw: f64, key: usize) -> Result<usize, PhysicsError> {
+fn add_bolt(
+    world: &mut World,
+    at: Vec3,
+    throw: f64,
+    key: JointId,
+) -> Result<JointId, PhysicsError> {
     let p = at + Vec3::new(-SPACING, 0.0, 0.0);
-    let body = world.bodies.len();
-    world
-        .bodies
-        .push(RigidBody::new_box(0.05, Vec3::new(0.03, 0.006, 0.004), p)?);
+    let body = world.add_body(RigidBody::new_box(0.05, Vec3::new(0.03, 0.006, 0.004), p)?);
     let bolt = world
         .add_joint(Joint::slider(&world.bodies, None, body, p, OUT)?.with_limit(0.0, throw)?)?;
     world.add_coupling(Coupling::cam(key, bolt, bolt_profile(throw)?)?)?;
@@ -243,10 +245,9 @@ fn add_lever(
     top: f64,
     spring: f64,
     step: f64,
-    key: usize,
-) -> Result<usize, PhysicsError> {
-    let body = world.bodies.len();
-    world.bodies.push(RigidBody::new_box(
+    key: JointId,
+) -> Result<JointId, PhysicsError> {
+    let body = world.add_body(RigidBody::new_box(
         LEVER_MASS,
         Vec3::new(0.02, 0.004, 0.001),
         p,
@@ -317,8 +318,7 @@ impl LeverLock {
     /// A hand turning the key at `speed` rad/s with at most `torque` N·m.
     pub fn turn_key(&self, world: &mut World, speed: f64, torque: f64) -> Result<(), PhysicsError> {
         let j = world
-            .joints
-            .get_mut(self.key)
+            .joint_mut(self.key)
             .ok_or(PhysicsError::IndexOutOfBounds)?;
         *j = j.clone().with_motor(speed, torque)?;
         Ok(())
@@ -382,7 +382,7 @@ impl WardedLock {
         at: Vec3,
         key: &WardedKey,
         throw: f64,
-    ) -> Result<(usize, usize), PhysicsError> {
+    ) -> Result<(JointId, JointId), PhysicsError> {
         let turn = if self.fits(key) { KEY_TURN } else { 0.0 };
         let key_joint = add_key(world, at, turn)?;
         let bolt = add_bolt(world, at, throw, key_joint)?;
@@ -394,9 +394,9 @@ impl WardedLock {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpringLatch {
     /// The handle's hinge (turn it positive to draw the latch).
-    pub handle: usize,
+    pub handle: JointId,
     /// The latch bolt's slider; travel is how far it is drawn *in*, m.
-    pub latch: usize,
+    pub latch: JointId,
     /// How far the handle's cam draws the latch per radian, m/rad.
     pub draw: f64,
 }
@@ -409,10 +409,7 @@ impl SpringLatch {
         if !(draw > 0.0 && depth > 0.0) {
             return Err(PhysicsError::InvalidParameter);
         }
-        let handle_body = world.bodies.len();
-        world
-            .bodies
-            .push(RigidBody::new_box(0.2, Vec3::new(0.06, 0.01, 0.01), at)?);
+        let handle_body = world.add_body(RigidBody::new_box(0.2, Vec3::new(0.06, 0.01, 0.01), at)?);
         let max_turn = (depth / draw).min(1.2);
         let handle = world.add_joint(
             Joint::hinge(&world.bodies, None, handle_body, at, Vec3::Z)?
@@ -420,10 +417,8 @@ impl SpringLatch {
                 .with_spring(0.5, 0.05, 0.0)?,
         )?;
         let p = at + Vec3::new(SPACING, 0.0, 0.0);
-        let latch_body = world.bodies.len();
-        world
-            .bodies
-            .push(RigidBody::new_box(0.02, Vec3::new(0.01, 0.006, 0.004), p)?);
+        let latch_body =
+            world.add_body(RigidBody::new_box(0.02, Vec3::new(0.01, 0.006, 0.004), p)?);
         let latch = world.add_joint(
             Joint::slider(&world.bodies, None, latch_body, p, OUT)?
                 .with_limit(0.0, depth)?
@@ -549,13 +544,26 @@ mod tests {
             bit: alloc::vec![0.004; 5],
         };
         let lock = LeverLock::build(&mut w, &design, &key).unwrap();
-        assert_eq!(lock.key, 0);
-        assert_eq!(lock.levers, alloc::vec![1, 2, 3, 4, 5]);
-        assert_eq!(lock.bolt, 6);
+        assert_eq!(lock.key, JointId(0));
+        assert_eq!(
+            lock.levers,
+            alloc::vec![JointId(1), JointId(2), JointId(3), JointId(4), JointId(5)]
+        );
+        assert_eq!(lock.bolt, JointId(6));
         // Five lever cams, the bolt cam, then the stump.
-        assert_eq!(lock.stump, 6);
-        let stump = w.couplings[lock.stump].as_stump().unwrap();
-        assert_eq!(stump.joints(), alloc::vec![6, 1, 2, 3, 4, 5]);
+        assert_eq!(lock.stump, CouplingId(6));
+        let stump = w.coupling(lock.stump).unwrap().as_stump().unwrap();
+        assert_eq!(
+            stump.joints(),
+            alloc::vec![
+                JointId(6),
+                JointId(1),
+                JointId(2),
+                JointId(3),
+                JointId(4),
+                JointId(5)
+            ]
+        );
     }
 
     /// A warded key that fits gets the key's full 150° turn; one that does
@@ -571,7 +579,7 @@ mod tests {
                 cuts: alloc::vec![cut],
             };
             let (k, _) = lock.build(&mut w, Vec3::ZERO, &key, 0.012).unwrap();
-            w.joints[k].limit.unwrap().upper
+            w.joint(k).unwrap().limit.unwrap().upper
         };
         assert!((turn(0.004) - KEY_TURN).abs() < 1e-15);
         assert_eq!(turn(0.001), 0.0);
@@ -615,10 +623,10 @@ mod tests {
     #[test]
     fn turning_a_missing_key_is_refused() {
         let lock = LeverLock {
-            key: 3,
+            key: JointId(3),
             levers: Vec::new(),
-            bolt: 4,
-            stump: 0,
+            bolt: JointId(4),
+            stump: CouplingId(0),
             throw: 0.012,
         };
         let mut w = World::new();
@@ -636,7 +644,8 @@ mod tests {
         let latch = SpringLatch::build(&mut w, Vec3::ZERO, 0.02, 0.012).unwrap();
         assert!(latch.handle_angle(&w).abs() < 1e-12);
         assert!(latch.drawn(&w).abs() < 1e-12);
-        w.joints[latch.handle] = w.joints[latch.handle].clone().with_motor(2.0, 2.0).unwrap();
+        let h = latch.handle.index();
+        w.joints[h] = w.joints[h].clone().with_motor(2.0, 2.0).unwrap();
         for _ in 0..10 {
             w.step(1.0 / 60.0).unwrap();
         }

@@ -806,6 +806,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`WellId` preserves its zero-based index and `Aquifer::well` / `set_well_rate` look up live wells while rejecting out-of-bounds IDs.",
+      "file": "crates/simbiguity-groundwater/src/aquifer/mod.rs",
+      "format": "cargo",
+      "key": "aquifer::tests::typed_well_id_getters_and_rate_updates_check_bounds",
+      "line": 488,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Advisory performance regression guard: solving a 256x256 steady-state Darcy aquifer stays within a machine-independent same-run ratio against throughput_reference_work_loop across interleaved rounds.",
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
@@ -819,7 +828,7 @@
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
       "key": "aquifer_heterogeneous_controls_and_spring_accounting",
-      "line": 619,
+      "line": 623,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
@@ -828,7 +837,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_bridge_depending_on_another_bridge_fails",
-      "line": 415,
+      "line": 598,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -837,7 +846,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_crate_missing_from_the_layer_table_fails",
-      "line": 440,
+      "line": 623,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -846,7 +855,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_view_may_combine_an_engine_with_render",
-      "line": 472,
+      "line": 655,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -855,7 +864,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_view_missing_from_the_umbrella_fails",
-      "line": 487,
+      "line": 670,
       "registeredAt": "2026-12-15T16:00:45.676654348+00:00",
       "runner": "cargo"
     },
@@ -864,7 +873,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_well_behaved_engine_passes",
-      "line": 367,
+      "line": 550,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -873,7 +882,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_another_engine_fails",
-      "line": 390,
+      "line": 573,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -882,7 +891,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_render_fails",
-      "line": 379,
+      "line": 562,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -891,7 +900,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_from_the_umbrella_fails",
-      "line": 449,
+      "line": 632,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -900,7 +909,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_its_habits_fails",
-      "line": 571,
+      "line": 754,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -909,7 +918,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_external_dependency_fails",
-      "line": 429,
+      "line": 612,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -918,8 +927,26 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::architecture_md_names_every_crate",
-      "line": 519,
+      "line": 702,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`has_bare_usize_return` and `bare_usize_add_fns` flag bare `usize`, `Option<usize>`, and `Result<usize, E>` return types while allowing typed `*Id` newtypes, void builders, and commented-out signatures.",
+      "file": "repo-rules/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::bare_usize_add_fns_detects_bare_handles_and_allows_typed_ids",
+      "line": 828,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`denies_unwrap_used` accepts both direct `#![deny(clippy::unwrap_used)]` and multi-line `#![cfg_attr(not(test), deny(...))]`, while rejecting commented-out attributes and unrelated inner attributes.",
+      "file": "repo-rules/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::denies_unwrap_used_handles_direct_multiline_and_commented_attributes",
+      "line": 802,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -927,7 +954,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::every_crate_denies_missing_docs",
-      "line": 538,
+      "line": 721,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -936,7 +963,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::every_engine_has_an_error_enum_and_implements_simulation",
-      "line": 557,
+      "line": 740,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -945,8 +972,26 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::habit_readers_find_error_enums_and_simulation_impls",
-      "line": 590,
+      "line": 773,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`habit_violations` catches missing `clippy::unwrap_used` deny, missing `Snapshot` impl, and bare-`usize` `add_*` methods while respecting the `NOT_STEPPED` and `ADD_RETURNS_COUNT` exemption lists.",
+      "file": "repo-rules/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::habit_violations_enforces_unwrap_snapshot_and_typed_id_habits",
+      "line": 870,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`implements_snapshot` recognises both unqualified and module-qualified `Snapshot` impl headers and ignores comments.",
+      "file": "repo-rules/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::implements_snapshot_finds_trait_impls_and_ignores_comments",
+      "line": 815,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -954,7 +999,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::layer_table_rows_are_sorted_within_each_layer",
-      "line": 622,
+      "line": 909,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -963,7 +1008,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::manifest_helpers_read_names_features_and_no_std",
-      "line": 502,
+      "line": 685,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -972,7 +1017,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::missing_no_std_or_capabilities_fails",
-      "line": 459,
+      "line": 642,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -981,7 +1026,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::only_a_self_dependency_on_the_umbrella_is_allowed",
-      "line": 401,
+      "line": 584,
       "registeredAt": "2026-12-07T01:17:00.801891118+00:00",
       "runner": "cargo"
     },
@@ -990,7 +1035,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::parse_layer_table_source_and_unsorted_rows_detect_out_of_order",
-      "line": 638,
+      "line": 925,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -999,8 +1044,17 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::reference_crate_not_in_any_wasm",
-      "line": 667,
+      "line": 954,
       "registeredAt": "2026-12-23T10:12:40.927966192+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`strip_line_comments` removes trailing `//` comments while preserving executable code on the same line and keeping line structure intact.",
+      "file": "repo-rules/src/architecture_tests.rs",
+      "format": "cargo",
+      "key": "architecture_tests::tests::strip_line_comments_removes_comments_and_preserves_code",
+      "line": 790,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -1008,7 +1062,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
-      "line": 350,
+      "line": 533,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
@@ -1017,7 +1071,7 @@
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::without_test_module_cuts_only_the_test_module",
-      "line": 608,
+      "line": 895,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
@@ -7645,7 +7699,7 @@
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
       "key": "collide_tests::ball_floor_impact_recorded_on_landing",
-      "line": 605,
+      "line": 608,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -7681,7 +7735,7 @@
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
       "key": "collide_tests::cradle_impacts_per_pass",
-      "line": 579,
+      "line": 582,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -7717,7 +7771,7 @@
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
       "key": "collide_tests::friction_stopping_distance_independent_of_radius_and_speed",
-      "line": 477,
+      "line": 480,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
@@ -7735,7 +7789,7 @@
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
       "key": "collide_tests::head_on_balls_record_one_impact",
-      "line": 517,
+      "line": 520,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -7771,7 +7825,7 @@
       "file": "crates/simbiguity-physics/src/collide_tests.rs",
       "format": "cargo",
       "key": "collide_tests::resting_stack_records_no_impacts",
-      "line": 548,
+      "line": 551,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -10674,7 +10728,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::double_pendulum_energy_holds_through_chaos",
-      "line": 250,
+      "line": 253,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10683,7 +10737,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::double_pendulum_fast_mode_period",
-      "line": 215,
+      "line": 218,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10692,7 +10746,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::double_pendulum_slow_mode_period",
-      "line": 179,
+      "line": 182,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10701,7 +10755,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::downward_crossing_time_interpolates_and_filters",
-      "line": 139,
+      "line": 142,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10710,7 +10764,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::max_rod_length_error_tracks_worst_rod",
-      "line": 158,
+      "line": 161,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10719,7 +10773,7 @@
       "file": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
       "format": "cargo",
       "key": "double_pendulum_tests::normal_mode_projection_recovers_pure_modes",
-      "line": 115,
+      "line": 118,
       "registeredAt": "2026-12-30T11:03:40.972367703+00:00",
       "runner": "cargo"
     },
@@ -10728,7 +10782,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::linear_drag_closed_form_satisfies_initial_and_terminal_limits",
-      "line": 135,
+      "line": 136,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -10737,7 +10791,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::linear_drag_fall_approaches_terminal_velocity",
-      "line": 230,
+      "line": 231,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -10746,7 +10800,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::linear_drag_projectile_matches_closed_form",
-      "line": 159,
+      "line": 160,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -10755,7 +10809,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::linear_drag_projectile_range",
-      "line": 217,
+      "line": 218,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -10764,7 +10818,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::linear_drag_trajectory_order",
-      "line": 256,
+      "line": 257,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -10773,7 +10827,7 @@
       "file": "crates/simbiguity-physics/src/drag_tests.rs",
       "format": "cargo",
       "key": "drag_tests::quadratic_zero_crossing_x_interpolates_parabola_and_line",
-      "line": 113,
+      "line": 114,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "cargo"
     },
@@ -11352,7 +11406,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::a_full_swing_ticks_twice",
-      "line": 314,
+      "line": 319,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -11361,7 +11415,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::a_locked_escapement_holds_the_wheel_at_its_lock",
-      "line": 339,
+      "line": 348,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -11370,7 +11424,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::a_seconds_pendulum_is_just_under_a_metre",
-      "line": 296,
+      "line": 301,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -11379,7 +11433,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::mid_impulse_the_wheel_is_free_by_a_quarter_tooth",
-      "line": 350,
+      "line": 365,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -11388,7 +11442,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::the_pendulum_reads_its_swing_from_straight_down",
-      "line": 328,
+      "line": 334,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -11397,7 +11451,7 @@
       "file": "crates/simbiguity-physics/src/escapement.rs",
       "format": "cargo",
       "key": "escapement::tests::thirty_teeth_turn_once_in_sixty_ticks",
-      "line": 305,
+      "line": 310,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -12385,7 +12439,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::occluder_blocks_line_of_sight_and_isolates_halves",
-      "line": 513,
+      "line": 537,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -12394,7 +12448,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::order_matches_kuramoto_from_phases_bit_identically",
-      "line": 627,
+      "line": 651,
       "registeredAt": "2026-12-30T12:58:17.774574037+00:00",
       "runner": "cargo"
     },
@@ -12403,7 +12457,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::params_and_swarm_constructors_validate_inputs",
-      "line": 462,
+      "line": 486,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -12412,7 +12466,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::point_queries_torch_inputs_and_snapshot_restore",
-      "line": 552,
+      "line": 576,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -12421,8 +12475,17 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::state_function_is_concave_and_invertible",
-      "line": 439,
+      "line": 463,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`LedId` and `OccluderId` preserve their zero-based indices across `add_led`, `add_led_at`, and `add_occluder`.",
+      "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "format": "cargo",
+      "key": "fireflies::tests::typed_led_and_occluder_ids_preserve_indices",
+      "line": 696,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -16648,7 +16711,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::circular_orbit_energy_drift_is_bounded",
-      "line": 68,
+      "line": 69,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16657,7 +16720,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::circular_orbit_euler_explodes",
-      "line": 89,
+      "line": 90,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16666,7 +16729,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::circular_orbit_period_is_two_pi",
-      "line": 48,
+      "line": 49,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16675,7 +16738,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::ellipse_keplers_second_law",
-      "line": 136,
+      "line": 137,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16684,7 +16747,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::ellipse_period_and_aphelion",
-      "line": 115,
+      "line": 116,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16693,7 +16756,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::three_body_figure_eight_returns_to_start",
-      "line": 198,
+      "line": 199,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -16702,7 +16765,7 @@
       "file": "crates/simbiguity-physics/src/gravity_tests.rs",
       "format": "cargo",
       "key": "gravity_tests::two_body_binary_momentum_and_separation",
-      "line": 165,
+      "line": 166,
       "registeredAt": "2026-11-28T13:28:33.598349589+00:00",
       "runner": "cargo"
     },
@@ -17203,7 +17266,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::book_lifted_rises_thirty_centimetres_less_its_sag",
-      "line": 204,
+      "line": 206,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17212,7 +17275,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::box_tilted_rolls_the_marble",
-      "line": 214,
+      "line": 216,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17221,7 +17284,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::door_against_stop_stays_shut",
-      "line": 248,
+      "line": 250,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17230,7 +17293,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::door_pushed_open_swings",
-      "line": 255,
+      "line": 257,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17239,7 +17302,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::drawer_out_stops_at_its_travel",
-      "line": 262,
+      "line": 264,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17248,7 +17311,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::from_index_numbers_presets_in_order",
-      "line": 185,
+      "line": 187,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17257,7 +17320,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::held_pin_hides_rest_highlight_and_shows_grip_marker",
-      "line": 381,
+      "line": 389,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17266,7 +17329,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::pin_highlight_spans_at_least_eight_pixels",
-      "line": 342,
+      "line": 350,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17275,7 +17338,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::pin_in_keyhole_goes_in",
-      "line": 274,
+      "line": 276,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17284,7 +17347,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::pointer_down_at_pin_centre_picks_the_pin",
-      "line": 293,
+      "line": 295,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17293,7 +17356,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::pointer_three_pixels_off_table_top_still_hits_table",
-      "line": 322,
+      "line": 324,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17302,7 +17365,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::pointer_three_pixels_off_the_pin_still_picks_it",
-      "line": 304,
+      "line": 306,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17311,7 +17374,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::preset_keeps_the_pause_switch",
-      "line": 283,
+      "line": 285,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17320,7 +17383,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::start_preset_is_the_room_at_rest",
-      "line": 194,
+      "line": 196,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17329,7 +17392,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::wardrobe_dragged_slides_along_the_floor",
-      "line": 236,
+      "line": 238,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17338,7 +17401,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/controls.rs",
       "format": "cargo",
       "key": "hands::controls::tests::wardrobe_too_heavy_stays_on_the_floor",
-      "line": 223,
+      "line": 225,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17509,7 +17572,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::nearest_keeps_closest_in_range_first_on_ties",
-      "line": 243,
+      "line": 250,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17518,7 +17581,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_distance_reads_either_variant",
-      "line": 261,
+      "line": 268,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17527,7 +17590,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_hits_a_box_at_its_near_face",
-      "line": 180,
+      "line": 181,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17536,7 +17599,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_ignores_things_beyond_max_distance",
-      "line": 219,
+      "line": 226,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17545,7 +17608,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_rejects_malformed_rays",
-      "line": 229,
+      "line": 236,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17554,7 +17617,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_returns_the_nearest_body",
-      "line": 196,
+      "line": 197,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17563,7 +17626,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_wall_in_front_hides_the_body",
-      "line": 204,
+      "line": 211,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17572,7 +17635,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_with_tolerance_catches_near_miss_on_movable_body",
-      "line": 275,
+      "line": 282,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17581,7 +17644,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_with_tolerance_prefers_exact_movable_hit",
-      "line": 298,
+      "line": 305,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17590,7 +17653,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_with_tolerance_rejects_invalid_tolerance",
-      "line": 332,
+      "line": 345,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17599,7 +17662,7 @@
       "file": "crates/simbiguity-physics/src/hands/pick.rs",
       "format": "cargo",
       "key": "hands::pick::tests::pick_with_tolerance_respects_occlusion_and_never_inflates_kinematic",
-      "line": 310,
+      "line": 323,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17608,7 +17671,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::box_tilt_deg_reads_level_and_tilted_angles",
-      "line": 238,
+      "line": 251,
       "registeredAt": "2026-12-28T12:13:49.843195661+00:00",
       "runner": "cargo"
     },
@@ -17617,7 +17680,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::box_tilted_preset_reads_its_tilt",
-      "line": 250,
+      "line": 263,
       "registeredAt": "2026-12-28T12:13:49.843195661+00:00",
       "runner": "cargo"
     },
@@ -17626,7 +17689,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::held_sag_measures_hand_to_held_point",
-      "line": 192,
+      "line": 195,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17635,7 +17698,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::held_sag_of_a_missing_body_reads_empty",
-      "line": 206,
+      "line": 214,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17644,7 +17707,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::held_sag_of_an_empty_hand",
-      "line": 184,
+      "line": 187,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17653,7 +17716,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::marble_at_rest_reads_no_speed",
-      "line": 266,
+      "line": 279,
       "registeredAt": "2026-12-28T12:13:49.843195661+00:00",
       "runner": "cargo"
     },
@@ -17662,7 +17725,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::marble_speed_is_relative_to_the_box_floor",
-      "line": 286,
+      "line": 299,
       "registeredAt": "2026-12-28T12:13:49.843195661+00:00",
       "runner": "cargo"
     },
@@ -17671,7 +17734,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::pin_depth_is_measured_from_the_mouth",
-      "line": 224,
+      "line": 237,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17680,7 +17743,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::slot_order_matches_the_browser_abi",
-      "line": 169,
+      "line": 172,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17689,7 +17752,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/readouts.rs",
       "format": "cargo",
       "key": "hands::readouts::tests::tilted_box_accelerates_marble_above_roll_threshold",
-      "line": 300,
+      "line": 313,
       "registeredAt": "2026-12-28T12:13:49.843195661+00:00",
       "runner": "cargo"
     },
@@ -17698,7 +17761,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/room.rs",
       "format": "cargo",
       "key": "hands::room::tests::build_scene_counts_its_still_nodes",
-      "line": 380,
+      "line": 386,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17707,7 +17770,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/room.rs",
       "format": "cargo",
       "key": "hands::room::tests::build_world_matches_the_documented_order",
-      "line": 364,
+      "line": 370,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17716,7 +17779,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/room.rs",
       "format": "cargo",
       "key": "hands::room::tests::hand_marker_shades_to_red_with_strain",
-      "line": 350,
+      "line": 356,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17725,7 +17788,7 @@
       "file": "crates/simbiguity-physics-view/src/hands/room.rs",
       "format": "cargo",
       "key": "hands::room::tests::keyhole_blocks_leave_the_slot_open",
-      "line": 339,
+      "line": 345,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17734,7 +17797,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::built_in_settings_are_valid",
-      "line": 286,
+      "line": 289,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17743,7 +17806,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::camera_exposes_valid_orbit_camera",
-      "line": 515,
+      "line": 517,
       "registeredAt": "2026-12-22T16:12:26.318291102+00:00",
       "runner": "cargo"
     },
@@ -17752,7 +17815,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::clamp_reach_measures_from_the_eye",
-      "line": 491,
+      "line": 495,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17761,7 +17824,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::dragging_moves_the_book_and_release_lets_go",
-      "line": 450,
+      "line": 452,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17770,7 +17833,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::goal_in_precision_mode_moves_a_fraction",
-      "line": 390,
+      "line": 393,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17779,7 +17842,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::goal_without_precision_is_the_pointer",
-      "line": 378,
+      "line": 381,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17788,7 +17851,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::grab_records_the_local_point_and_wakes_the_body",
-      "line": 426,
+      "line": 429,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17797,7 +17860,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::grab_refuses_kinematic_missing_and_nan",
-      "line": 449,
+      "line": 452,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17806,7 +17869,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::idle_only_when_paused_and_already_drawn",
-      "line": 495,
+      "line": 497,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17815,7 +17878,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::invalid_settings_are_refused",
-      "line": 298,
+      "line": 301,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17824,7 +17887,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::look_turn_rolls_about_the_line_of_sight",
-      "line": 396,
+      "line": 398,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17833,7 +17896,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::move_to_ignores_non_finite_input",
-      "line": 362,
+      "line": 365,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17842,7 +17905,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::move_to_is_clamped_to_reach",
-      "line": 353,
+      "line": 356,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17851,7 +17914,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::move_to_within_reach_goes_where_asked",
-      "line": 342,
+      "line": 345,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17860,7 +17923,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::new_hand_rejects_a_non_finite_target",
-      "line": 334,
+      "line": 337,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17869,7 +17932,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::pick_movable_skips_kinematic_bodies",
-      "line": 433,
+      "line": 435,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17878,7 +17941,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::pick_tolerance_radians_scales_with_viewport_and_guards_invalid_inputs",
-      "line": 525,
+      "line": 527,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -17887,7 +17950,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::pointer_down_on_the_book_takes_hold",
-      "line": 412,
+      "line": 414,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17896,7 +17959,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::pointer_down_on_the_table_or_air_holds_nothing",
-      "line": 421,
+      "line": 423,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17905,7 +17968,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::pointer_for_is_the_inverse_of_goal",
-      "line": 402,
+      "line": 405,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17914,7 +17977,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::push_pull_moves_along_the_look_ray",
-      "line": 466,
+      "line": 468,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17923,7 +17986,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::release_returns_the_grip_and_empties_the_hand",
-      "line": 476,
+      "line": 479,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17932,7 +17995,7 @@
       "file": "crates/simbiguity-physics/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::set_precision_off_restores_full_moves",
-      "line": 415,
+      "line": 418,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17941,7 +18004,7 @@
       "file": "crates/simbiguity-physics-view/src/hands.rs",
       "format": "cargo",
       "key": "hands::tests::wanted_without_a_drag_is_the_hand_itself",
-      "line": 484,
+      "line": 486,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17959,7 +18022,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::a_held_body_never_sleeps",
-      "line": 297,
+      "line": 300,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -17968,7 +18031,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::door_pulled_away_from_its_stop_opens",
-      "line": 220,
+      "line": 221,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -17977,7 +18040,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::door_pushed_against_a_closed_limit_stays_shut",
-      "line": 212,
+      "line": 213,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -17986,7 +18049,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::hand_cannot_lift_beyond_its_force_limit",
-      "line": 86,
+      "line": 87,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -17995,7 +18058,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::held_kilogram_sags_by_weight_over_stiffness",
-      "line": 64,
+      "line": 65,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -18004,7 +18067,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::light_enough_is_lifted",
-      "line": 117,
+      "line": 118,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -18013,7 +18076,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::precision_mode_moves_the_held_body_a_fraction",
-      "line": 307,
+      "line": 310,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -18022,7 +18085,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::released_body_keeps_its_velocity",
-      "line": 229,
+      "line": 230,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -18031,7 +18094,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::step_held_bodies_holds_what_the_hands_grip",
-      "line": 254,
+      "line": 255,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -18040,7 +18103,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::the_same_moves_replay_bit_for_bit",
-      "line": 330,
+      "line": 333,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -18049,7 +18112,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::tilting_a_box_rolls_the_ball_inside",
-      "line": 151,
+      "line": 152,
       "registeredAt": "2026-12-07T05:42:00.275305230+00:00",
       "runner": "cargo"
     },
@@ -18058,7 +18121,7 @@
       "file": "crates/simbiguity-physics/src/hands_tests.rs",
       "format": "cargo",
       "key": "hands_tests::turning_the_hand_tilts_what_it_holds",
-      "line": 129,
+      "line": 130,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -18284,7 +18347,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "hohmann_transfer_time",
-      "line": 230,
+      "line": 232,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -18835,6 +18898,15 @@
       "key": "ice_volume_matches_mass_balance",
       "line": 77,
       "registeredAt": "2026-12-15T01:05:34.856968022+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every typed entity ID preserves its zero-based index, equality, and ordering semantics.",
+      "file": "crates/simbiguity-physics/src/id.rs",
+      "format": "cargo",
+      "key": "id::tests::typed_ids_preserve_index_and_ordering",
+      "line": 135,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -19866,7 +19938,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "integrated_hohmann_arrives_at_mars_radius",
-      "line": 245,
+      "line": 249,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -20307,7 +20379,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::solver_indices_put_the_world_in_the_fixed_slot",
-      "line": 492,
+      "line": 499,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20316,7 +20388,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::a_removed_motor_stops_pushing",
-      "line": 353,
+      "line": 362,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -20325,7 +20397,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::bad_joints_are_refused",
-      "line": 315,
+      "line": 324,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20334,7 +20406,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::ball_joint_keeps_a_lamp_on_its_cord",
-      "line": 260,
+      "line": 268,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20343,7 +20415,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::door_closer_settles_without_overshoot",
-      "line": 151,
+      "line": 159,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20352,7 +20424,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::door_stops_at_hinge_limit",
-      "line": 90,
+      "line": 98,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20361,7 +20433,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::drawer_slides_only_along_its_axis",
-      "line": 179,
+      "line": 187,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20370,7 +20442,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::fixed_joint_holds_two_parts_as_one",
-      "line": 282,
+      "line": 291,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20379,7 +20451,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::hinged_rod_pendulum_period",
-      "line": 49,
+      "line": 57,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20388,7 +20460,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::joints_are_deterministic",
-      "line": 330,
+      "line": 339,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20397,7 +20469,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::locked_hinge_holds_against_200_newtons",
-      "line": 118,
+      "line": 126,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20406,7 +20478,7 @@
       "file": "crates/simbiguity-physics/src/joints_tests.rs",
       "format": "cargo",
       "key": "joints_tests::motor_turns_a_lever_unless_overloaded",
-      "line": 218,
+      "line": 226,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20739,7 +20811,7 @@
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
       "key": "karst_speleothem_and_sim_accessors_work_end_to_end",
-      "line": 658,
+      "line": 662,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
@@ -22569,7 +22641,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_key_must_match_the_locks_levers",
-      "line": 522,
+      "line": 517,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22578,7 +22650,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_latch_handle_reads_its_turn",
-      "line": 634,
+      "line": 642,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -22587,7 +22659,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_lever_cam_lifts_by_the_step_height",
-      "line": 493,
+      "line": 488,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22596,7 +22668,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_lever_lock_builds_key_levers_bolt_and_stump",
-      "line": 545,
+      "line": 540,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22605,7 +22677,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_warded_key_must_clear_every_ward",
-      "line": 476,
+      "line": 471,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22614,7 +22686,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::a_warded_lock_lets_only_a_fitting_key_turn",
-      "line": 564,
+      "line": 572,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22623,7 +22695,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::levers_are_damped_a_touch_over_critical",
-      "line": 503,
+      "line": 498,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22632,7 +22704,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::the_bolt_cam_throws_between_45_and_90_degrees",
-      "line": 583,
+      "line": 591,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -22641,7 +22713,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::the_latch_cam_draws_in_proportion_to_the_turn",
-      "line": 512,
+      "line": 507,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -22650,7 +22722,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::turning_a_missing_key_is_refused",
-      "line": 616,
+      "line": 624,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -22659,7 +22731,7 @@
       "file": "crates/simbiguity-physics/src/locks.rs",
       "format": "cargo",
       "key": "locks::tests::turning_the_right_key_lifts_the_levers_and_throws_the_bolt",
-      "line": 595,
+      "line": 603,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -23938,7 +24010,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_gear_pair_links_its_two_bodies",
-      "line": 353,
+      "line": 354,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23947,7 +24019,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_gear_rules_compliance_weights_each_joint_by_its_ratio_squared",
-      "line": 317,
+      "line": 318,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23956,7 +24028,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_one_sided_rule_past_its_edge_is_soft",
-      "line": 297,
+      "line": 298,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23965,7 +24037,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_one_sided_rule_short_of_its_edge_is_speculative",
-      "line": 287,
+      "line": 288,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23974,7 +24046,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_ratchet_links_nothing",
-      "line": 361,
+      "line": 362,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23983,7 +24055,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_rule_on_a_missing_joint_has_no_handles",
-      "line": 331,
+      "line": 332,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -23992,7 +24064,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::a_two_sided_rule_is_always_soft",
-      "line": 306,
+      "line": 307,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24001,7 +24073,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::relax_pass_has_no_bias_and_full_mass",
-      "line": 269,
+      "line": 270,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24010,7 +24082,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::soft_pass_uses_the_springs_terms",
-      "line": 275,
+      "line": 276,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24019,7 +24091,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "format": "cargo",
       "key": "mechanism_rows::tests::solving_a_gear_rule_makes_its_speed_zero",
-      "line": 340,
+      "line": 341,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24028,7 +24100,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_scenes.rs",
       "format": "cargo",
       "key": "mechanism_scenes::tests::lifts_read_in_millimetres",
-      "line": 347,
+      "line": 343,
       "registeredAt": "2026-12-07T05:34:33.114372470+00:00",
       "runner": "cargo"
     },
@@ -24037,7 +24109,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_scenes.rs",
       "format": "cargo",
       "key": "mechanism_scenes::tests::mean_interval_averages_the_ticks",
-      "line": 361,
+      "line": 357,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24046,7 +24118,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_scenes.rs",
       "format": "cargo",
       "key": "mechanism_scenes::tests::set_motor_on_a_missing_joint_is_refused",
-      "line": 337,
+      "line": 333,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24055,7 +24127,7 @@
       "file": "crates/simbiguity-physics/src/mechanism_scenes.rs",
       "format": "cargo",
       "key": "mechanism_scenes::tests::set_motor_replaces_a_joints_motor",
-      "line": 326,
+      "line": 322,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24316,7 +24388,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
       "format": "cargo",
       "key": "mechanisms::room::tests::placing_the_moving_parts_does_not_pile_up",
-      "line": 561,
+      "line": 568,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -24325,7 +24397,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
       "format": "cargo",
       "key": "mechanisms::room::tests::the_door_has_its_stops_and_closer",
-      "line": 539,
+      "line": 546,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -24334,7 +24406,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
       "format": "cargo",
       "key": "mechanisms::room::tests::the_lever_starts_on_its_stop",
-      "line": 551,
+      "line": 558,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -24343,7 +24415,7 @@
       "file": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
       "format": "cargo",
       "key": "mechanisms::room::tests::the_world_has_a_joint_for_each_mechanism",
-      "line": 513,
+      "line": 520,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -24352,7 +24424,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::a_cam_rule_measures_the_follower_against_the_lift",
-      "line": 522,
+      "line": 546,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24361,7 +24433,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::a_gear_without_backlash_is_one_rigid_rule",
-      "line": 496,
+      "line": 520,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24370,7 +24442,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::a_ratchet_watches_the_last_tooth_passed",
-      "line": 534,
+      "line": 558,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24379,7 +24451,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::as_escapement_finds_only_escapements",
-      "line": 577,
+      "line": 607,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -24388,7 +24460,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::backlash_makes_two_one_sided_rules_either_side_of_the_gap",
-      "line": 509,
+      "line": 533,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24433,7 +24505,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::each_coupling_watches_only_what_it_needs",
-      "line": 547,
+      "line": 571,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -24478,7 +24550,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::rack_and_pinion_ties_a_hinge_to_a_slider",
-      "line": 567,
+      "line": 597,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -24496,7 +24568,7 @@
       "file": "crates/simbiguity-physics/src/mechanisms.rs",
       "format": "cargo",
       "key": "mechanisms::tests::wrap_brings_differences_into_half_a_turn",
-      "line": 487,
+      "line": 511,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -26547,7 +26619,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "neptune_pluto_period_ratio",
-      "line": 271,
+      "line": 275,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -26943,7 +27015,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::append_browser_api_section_groups_exports_and_rejects_duplicates",
-      "line": 319,
+      "line": 357,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -26952,7 +27024,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::apply_rolls_back_on_failure_and_dry_run_formats_edits",
-      "line": 476,
+      "line": 514,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -26961,7 +27033,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::insert_architecture_md_updates_diagram_and_tables_in_sorted_order",
-      "line": 211,
+      "line": 213,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -26970,7 +27042,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::insert_layer_row_keeps_engine_rows_sorted",
-      "line": 183,
+      "line": 185,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -26979,7 +27051,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::insert_umbrella_lib_inserts_reexport_and_sorted_prelude",
-      "line": 272,
+      "line": 274,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -26988,8 +27060,17 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::insert_umbrella_manifest_inserts_sorted_and_rejects_duplicates",
-      "line": 236,
+      "line": 238,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`insert_umbrella_lib` supports an out-of-line `pub mod prelude;` declaration and `insert_umbrella_prelude_file` inserts sorted entries into standalone `crates/simbiguity/src/prelude.rs` while rejecting duplicates.",
+      "file": "xtask/src/new_engine_tests.rs",
+      "format": "cargo",
+      "key": "new_engine_tests::tests::insert_umbrella_prelude_file_inserts_sorted_and_rejects_duplicates",
+      "line": 322,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -26997,7 +27078,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::new_engine_end_to_end_builds_and_tests",
-      "line": 720,
+      "line": 758,
       "registeredAt": "2026-12-16T04:24:59.758102083+00:00",
       "runner": "cargo"
     },
@@ -27006,7 +27087,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::new_engine_refuses_when_any_target_exists",
-      "line": 673,
+      "line": 711,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27015,7 +27096,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::new_engine_scaffold_passes_repo_rules_in_temp_tree",
-      "line": 541,
+      "line": 579,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27024,7 +27105,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::parse_args_handles_flags_defaults_and_errors",
-      "line": 152,
+      "line": 154,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27033,7 +27114,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::preflight_reports_all_conflicts_and_checks_workspace_glob",
-      "line": 519,
+      "line": 557,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27042,7 +27123,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::starter_determinism_golden_constant_matches",
-      "line": 453,
+      "line": 491,
       "registeredAt": "2026-12-16T00:40:17.084077153+00:00",
       "runner": "cargo"
     },
@@ -27051,7 +27132,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::starter_moves_at_constant_speed",
-      "line": 393,
+      "line": 431,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27060,7 +27141,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::starter_snapshot_replays_bit_identically",
-      "line": 418,
+      "line": 456,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27069,7 +27150,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::templates_render_without_unresolved_placeholders",
-      "line": 338,
+      "line": 376,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -27078,7 +27159,7 @@
       "file": "xtask/src/new_engine_tests.rs",
       "format": "cargo",
       "key": "new_engine_tests::tests::validate_name_rejects_bad_and_existing_names",
-      "line": 129,
+      "line": 131,
       "registeredAt": "2026-12-15T19:14:39.657945137+00:00",
       "runner": "cargo"
     },
@@ -28210,7 +28291,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "orbits_1000_particles_step",
-      "line": 343,
+      "line": 347,
       "registeredAt": "2026-12-16T04:24:59.762713483+00:00",
       "runner": "realtime-budget"
     },
@@ -28219,7 +28300,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "orbits_snapshot_bit_exact",
-      "line": 310,
+      "line": 314,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -28228,7 +28309,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::critical_damping_no_overshoot",
-      "line": 408,
+      "line": 412,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28237,7 +28318,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::damped_period",
-      "line": 163,
+      "line": 167,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28246,7 +28327,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::driven_at_20",
-      "line": 277,
+      "line": 281,
       "registeredAt": "2026-12-01T02:15:26.555355104+00:00",
       "runner": "cargo"
     },
@@ -28255,7 +28336,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::driven_at_5",
-      "line": 315,
+      "line": 319,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28264,7 +28345,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::driven_at_9_9",
-      "line": 239,
+      "line": 243,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28273,7 +28354,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::driven_at_resonance",
-      "line": 201,
+      "line": 205,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28282,7 +28363,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::driven_spring_amplitude_scales_linearly_without_saturating",
-      "line": 529,
+      "line": 533,
       "registeredAt": "2026-12-27T20:16:56.559856178+00:00",
       "runner": "cargo"
     },
@@ -28291,7 +28372,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::free_decay_envelope_after_10s",
-      "line": 122,
+      "line": 126,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28300,7 +28381,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::phase_lag_at_resonance",
-      "line": 353,
+      "line": 357,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28309,7 +28390,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::power_balance_at_resonance",
-      "line": 467,
+      "line": 471,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28318,7 +28399,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::step_force_settles_at_f_over_k",
-      "line": 432,
+      "line": 436,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -28327,7 +28408,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::test_add_drag",
-      "line": 11,
+      "line": 12,
       "registeredAt": "2026-11-28T19:54:27.121998399+00:00",
       "runner": "cargo"
     },
@@ -28336,7 +28417,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::test_add_drive",
-      "line": 38,
+      "line": 42,
       "registeredAt": "2026-11-28T19:54:27.121998399+00:00",
       "runner": "cargo"
     },
@@ -28345,7 +28426,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::test_apply_drags",
-      "line": 26,
+      "line": 27,
       "registeredAt": "2026-11-28T19:54:27.121998399+00:00",
       "runner": "cargo"
     },
@@ -28354,7 +28435,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::test_apply_drives",
-      "line": 58,
+      "line": 62,
       "registeredAt": "2026-11-28T19:54:27.121998399+00:00",
       "runner": "cargo"
     },
@@ -28363,7 +28444,7 @@
       "file": "crates/simbiguity-physics/src/oscillator_tests.rs",
       "format": "cargo",
       "key": "oscillator_tests::test_steady_amplitude_synthetic",
-      "line": 80,
+      "line": 84,
       "registeredAt": "2026-12-01T02:14:15.679533629+00:00",
       "runner": "cargo"
     },
@@ -29074,7 +29155,7 @@
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
       "key": "peaceman_borehole_and_transient_stepping",
-      "line": 566,
+      "line": 570,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
@@ -29497,6 +29578,15 @@
       "key": "photometry_assets_tests::photometry_audit_rejects_unlisted_unlicensed_and_tampered_files",
       "line": 56,
       "registeredAt": "2026-12-22T22:02:25.763753963+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`TubeNodeId` and `TubeEdgeId` preserve their zero-based indices and ordering semantics.",
+      "file": "crates/simbiguity-stigmergy/src/physarum_flow/types.rs",
+      "format": "cargo",
+      "key": "physarum_flow::types::tests::tube_node_and_edge_ids_preserve_indices",
+      "line": 160,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -30233,7 +30323,7 @@
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
       "key": "pluto_resonant_angle_librates",
-      "line": 283,
+      "line": 287,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -30831,7 +30921,7 @@
       "file": "crates/simbiguity-physics-wasm/src/presets.rs",
       "format": "cargo",
       "key": "presets::tests::rigid_body_presets_frame_cameras_and_configure_axis_gizmo",
-      "line": 470,
+      "line": 477,
       "registeredAt": "2026-12-30T16:08:11.617861476+00:00",
       "runner": "cargo"
     },
@@ -36194,7 +36284,7 @@
       "file": "crates/simbiguity-physics/src/rope_tests.rs",
       "format": "cargo",
       "key": "rope_tests::capstan_ratio_matches_exponential_law",
-      "line": 14,
+      "line": 15,
       "registeredAt": "2026-12-10T21:13:05.174803570+00:00",
       "runner": "cargo"
     },
@@ -36203,7 +36293,7 @@
       "file": "crates/simbiguity-physics/src/rope_tests.rs",
       "format": "cargo",
       "key": "rope_tests::pulley_world_anchor_and_capstan_ratio_track_body_and_friction",
-      "line": 25,
+      "line": 26,
       "registeredAt": "2026-12-10T21:13:05.174803570+00:00",
       "runner": "cargo"
     },
@@ -36212,7 +36302,7 @@
       "file": "crates/simbiguity-physics/src/rope_tests.rs",
       "format": "cargo",
       "key": "rope_tests::rope_builder_and_inspection_methods_report_geometry_and_state",
-      "line": 45,
+      "line": 46,
       "registeredAt": "2026-12-10T21:13:05.174803570+00:00",
       "runner": "cargo"
     },
@@ -36221,7 +36311,7 @@
       "file": "crates/simbiguity-physics/src/rope_tests.rs",
       "format": "cargo",
       "key": "rope_tests::world_rope_geometry_queries_and_cutting_wake_bodies",
-      "line": 84,
+      "line": 85,
       "registeredAt": "2026-12-10T21:13:05.174803570+00:00",
       "runner": "cargo"
     },
@@ -36829,7 +36919,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_closed_door_muffles_the_sound",
-      "line": 249,
+      "line": 278,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36864,7 +36954,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::closed_door_attenuates_more_than_open",
-      "line": 229,
+      "line": 254,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36873,7 +36963,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::cutoff_lands_between_octave_bands",
-      "line": 381,
+      "line": 431,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36891,7 +36981,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::distance_never_reaches_zero",
-      "line": 391,
+      "line": 441,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36900,7 +36990,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::heard_carries_the_rooms_reverberation_time",
-      "line": 318,
+      "line": 356,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -37016,7 +37106,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pan_follows_the_direction_of_the_sound",
-      "line": 302,
+      "line": 335,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -37050,7 +37140,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::reverberant_levels_fall_room_by_room",
-      "line": 338,
+      "line": 376,
       "registeredAt": "2026-12-06T22:07:52.768903680+00:00",
       "runner": "cargo"
     },
@@ -37059,7 +37149,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::room_at_finds_the_room_on_the_plan",
-      "line": 370,
+      "line": 420,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -37104,7 +37194,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::sound_comes_from_the_source_or_the_doorway",
-      "line": 263,
+      "line": 296,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -37159,11 +37249,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Typed `RoomId`/`PortalId` getters look up live rooms and portals and return `None` for out-of-bounds handles.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::typed_room_and_portal_getters_check_bounds",
+      "line": 452,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Room indices are checked: a portal or a listener naming a room that does not exist is refused.",
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::unknown_rooms_are_refused",
-      "line": 356,
+      "line": 398,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -37172,7 +37271,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::walking_away_gets_quieter_but_the_room_keeps_some_sound",
-      "line": 284,
+      "line": 317,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40367,7 +40466,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::a_new_source_sits_on_a_surface",
-      "line": 327,
+      "line": 367,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40376,7 +40475,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::closing_the_door_raises_the_partition_loss",
-      "line": 289,
+      "line": 313,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40385,7 +40484,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::db_and_undb_round_trip",
-      "line": 277,
+      "line": 301,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40394,7 +40493,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::inverse_square_at_ten_times_the_distance",
-      "line": 267,
+      "line": 291,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40403,7 +40502,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::inverse_square_level_drop",
-      "line": 259,
+      "line": 283,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40412,7 +40511,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::placed_room_contains_its_edges",
-      "line": 312,
+      "line": 352,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -40421,7 +40520,7 @@
       "file": "crates/simbiguity-audio/src/spatial.rs",
       "format": "cargo",
       "key": "spatial::tests::portal_inputs_are_checked",
-      "line": 302,
+      "line": 334,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41271,7 +41370,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::hear_fills_the_shared_array",
-      "line": 259,
+      "line": 263,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41280,7 +41379,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::hearing_from_outside_the_house_is_refused",
-      "line": 269,
+      "line": 273,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41298,7 +41397,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::room_of_finds_the_room_on_the_plan",
-      "line": 234,
+      "line": 238,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41307,7 +41406,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::rooms_sit_side_by_side_with_the_door_between",
-      "line": 225,
+      "line": 229,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41316,7 +41415,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::the_default_hall_rings_far_longer_than_the_library",
-      "line": 245,
+      "line": 249,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -41325,7 +41424,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::unknown_material_index_falls_back_to_brick",
-      "line": 280,
+      "line": 284,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -78713,7 +78812,7 @@
       "file": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::bridge_lifecycle_all_four_scenes_and_errors",
-      "line": 388,
+      "line": 389,
       "registeredAt": "2026-12-14T23:02:37.181265799+00:00",
       "runner": "cargo"
     },
@@ -82735,7 +82834,7 @@
       "file": "crates/simbiguity-orbits/src/tests.rs",
       "format": "cargo",
       "key": "tests::system_pluto_preset_angular_momentum_and_mutators",
-      "line": 259,
+      "line": 268,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
       "runner": "cargo"
     },
@@ -82879,7 +82978,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 740,
+      "line": 423,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -83084,7 +83183,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 749,
+      "line": 432,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },
@@ -88280,7 +88379,7 @@
       "file": "crates/simbiguity-physics/src/world_builders.rs",
       "format": "cargo",
       "key": "world_builders::tests::add_ball_stores_properties_and_rejects_bad_mass",
-      "line": 194,
+      "line": 288,
       "registeredAt": "2026-12-28T12:05:10.878609311+00:00",
       "runner": "cargo"
     },
@@ -88289,7 +88388,7 @@
       "file": "crates/simbiguity-physics/src/world_builders.rs",
       "format": "cargo",
       "key": "world_builders::tests::add_particle_handles_pinned_fallback_and_rejects_bad_mass",
-      "line": 174,
+      "line": 268,
       "registeredAt": "2026-12-28T12:05:10.878609311+00:00",
       "runner": "cargo"
     },
@@ -88298,8 +88397,44 @@
       "file": "crates/simbiguity-physics/src/world_builders.rs",
       "format": "cargo",
       "key": "world_builders::tests::add_spring_and_rod_validate_nan_and_store_constraints",
-      "line": 217,
+      "line": 311,
       "registeredAt": "2026-12-28T12:05:10.878609311+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `World` getters return references and mutable references for live `BodyId` and `ParticleId` handles, and `None` when out of bounds.",
+      "file": "crates/simbiguity-physics/src/world_builders.rs",
+      "format": "cargo",
+      "key": "world_builders::tests::typed_body_and_particle_getters_round_trip_and_check_bounds",
+      "line": 344,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `cloth` and `cloth_mut` getters look up live cloths and return `None` for out-of-bounds `ClothId` handles.",
+      "file": "crates/simbiguity-physics/src/world_builders.rs",
+      "format": "cargo",
+      "key": "world_builders::tests::typed_cloth_getters_round_trip_and_check_bounds",
+      "line": 371,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `grain_set`, `grain_set_mut`, `ground_field`, and `ground_field_mut` getters look up live granular entities and return `None` when out of bounds.",
+      "file": "crates/simbiguity-physics/src/world_builders.rs",
+      "format": "cargo",
+      "key": "world_builders::tests::typed_granular_getters_round_trip_and_check_bounds",
+      "line": 411,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `soft_body` and `soft_body_mut` getters look up live soft bodies and return `None` for out-of-bounds `SoftBodyId` handles.",
+      "file": "crates/simbiguity-physics/src/world_builders.rs",
+      "format": "cargo",
+      "key": "world_builders::tests::typed_soft_body_getters_round_trip_and_check_bounds",
+      "line": 390,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -88307,7 +88442,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::add_hand_returns_indices_and_rejects_bad_settings",
-      "line": 127,
+      "line": 139,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88316,7 +88451,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::apply_hand_input_carries_out_each_hand_input",
-      "line": 181,
+      "line": 216,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88325,7 +88460,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::apply_hand_input_ignores_what_it_cannot_do",
-      "line": 209,
+      "line": 244,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88334,7 +88469,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::grab_holds_jointed_bodies_by_the_point_only",
-      "line": 159,
+      "line": 186,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88343,7 +88478,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::grab_with_a_missing_hand_is_an_error",
-      "line": 173,
+      "line": 208,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88352,7 +88487,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::is_jointed_counts_moving_joints_not_welds",
-      "line": 143,
+      "line": 161,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
       "runner": "cargo"
     },
@@ -88361,8 +88496,17 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::queued_grab_takes_hold_on_the_next_step",
-      "line": 238,
+      "line": 273,
       "registeredAt": "2026-12-07T05:39:38.124607090+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `hand` and `hand_mut` getters look up live hands and return `None` for out-of-bounds `HandId` handles.",
+      "file": "crates/simbiguity-physics/src/world_hands.rs",
+      "format": "cargo",
+      "key": "world_hands::tests::typed_hand_getters_round_trip_and_check_bounds",
+      "line": 305,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -88370,7 +88514,7 @@
       "file": "crates/simbiguity-physics/src/world_hands.rs",
       "format": "cargo",
       "key": "world_hands::tests::world_pick_with_tolerance_catches_near_miss",
-      "line": 253,
+      "line": 288,
       "registeredAt": "2026-12-27T16:43:26.857039467+00:00",
       "runner": "cargo"
     },
@@ -88379,7 +88523,7 @@
       "file": "crates/simbiguity-physics/src/world_integrate.rs",
       "format": "cargo",
       "key": "world_integrate::tests::rod_inv_masses_zeroes_pinned_endpoints",
-      "line": 248,
+      "line": 252,
       "registeredAt": "2026-12-28T12:05:10.878609311+00:00",
       "runner": "cargo"
     },
@@ -88388,7 +88532,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::a_coupling_on_a_missing_joint_is_refused",
-      "line": 296,
+      "line": 327,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -88397,7 +88541,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::add_joint_refuses_a_missing_body",
-      "line": 217,
+      "line": 241,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -88406,7 +88550,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::add_joint_returns_its_index",
-      "line": 208,
+      "line": 232,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -88415,7 +88559,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::an_off_centre_push_adds_force_and_torque",
-      "line": 244,
+      "line": 271,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -88424,7 +88568,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::atwood_machine_accelerates_at_textbook_rate",
-      "line": 326,
+      "line": 360,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88433,7 +88577,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::atwood_tension",
-      "line": 341,
+      "line": 375,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88442,7 +88586,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::balanced_sash_stays_where_it_is_left",
-      "line": 354,
+      "line": 388,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88451,7 +88595,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::capstan_holds_a_bigger_load",
-      "line": 430,
+      "line": 462,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88460,7 +88604,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::disengaging_a_coupling_wakes_its_bodies",
-      "line": 282,
+      "line": 313,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -88469,7 +88613,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::four_falls_lift_with_a_quarter_of_the_weight",
-      "line": 396,
+      "line": 429,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88478,7 +88622,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::joint_coordinate_reads_a_sliders_travel",
-      "line": 269,
+      "line": 300,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -88487,7 +88631,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::pushes_on_kinematic_or_missing_bodies_do_nothing",
-      "line": 258,
+      "line": 289,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -88496,7 +88640,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::queued_body_pushes_picks_only_body_pushes",
-      "line": 228,
+      "line": 252,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -88505,7 +88649,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::rope_never_pushes",
-      "line": 444,
+      "line": 476,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88514,7 +88658,7 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::rope_parts_past_its_breaking_tension",
-      "line": 461,
+      "line": 493,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -88523,8 +88667,17 @@
       "file": "crates/simbiguity-physics/src/world_joints.rs",
       "format": "cargo",
       "key": "world_joints::tests::same_inputs_same_motion",
-      "line": 479,
+      "line": 511,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Typed `joint`, `joint_mut`, `coupling`, and `coupling_mut` getters look up live entities and return `None` for out-of-bounds handles.",
+      "file": "crates/simbiguity-physics/src/world_joints.rs",
+      "format": "cargo",
+      "key": "world_joints::tests::typed_joint_and_coupling_getters_check_bounds",
+      "line": 530,
+      "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
     {
@@ -88532,7 +88685,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::bounce",
-      "line": 193,
+      "line": 196,
       "registeredAt": "2026-11-27T00:47:12.673383582+00:00",
       "runner": "cargo"
     },
@@ -88541,7 +88694,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::determinism",
-      "line": 218,
+      "line": 223,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -88550,7 +88703,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::each_particle_integrator_converges_at_its_order",
-      "line": 465,
+      "line": 470,
       "registeredAt": "2026-12-29T23:41:41Z",
       "runner": "cargo"
     },
@@ -88559,7 +88712,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::error_paths",
-      "line": 246,
+      "line": 251,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -88568,7 +88721,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::observed_order_from_halvings_computes_median_slope",
-      "line": 450,
+      "line": 455,
       "registeredAt": "2026-12-29T23:41:41Z",
       "runner": "cargo"
     },
@@ -88577,7 +88730,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::pendulum_energy_is_conserved_by_verlet",
-      "line": 280,
+      "line": 285,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -88640,7 +88793,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::test_integrate_particles",
-      "line": 341,
+      "line": 346,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -88649,7 +88802,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::test_process_inputs_push",
-      "line": 326,
+      "line": 331,
       "registeredAt": "2026-12-02T21:14:00.642837077+00:00",
       "runner": "cargo"
     },
@@ -88682,7 +88835,7 @@
       "file": "crates/simbiguity-physics/src/world_tests.rs",
       "format": "cargo",
       "key": "world_tests::undamped_spring_energy_grows_under_euler",
-      "line": 304,
+      "line": 309,
       "registeredAt": "2026-11-27T16:17:40.711594748+00:00",
       "runner": "cargo"
     },
@@ -88709,7 +88862,7 @@
       "file": "crates/simbiguity-physics/src/world_unit_tests.rs",
       "format": "cargo",
       "key": "world_unit_tests::test_apply_forces_coverage",
-      "line": 146,
+      "line": 149,
       "registeredAt": "2026-12-03T14:09:01.006419038+00:00",
       "runner": "cargo"
     },
@@ -88727,7 +88880,7 @@
       "file": "crates/simbiguity-physics/src/world_unit_tests.rs",
       "format": "cargo",
       "key": "world_unit_tests::test_apply_spring_forces",
-      "line": 119,
+      "line": 122,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },
@@ -88754,7 +88907,7 @@
       "file": "crates/simbiguity-physics/src/world_unit_tests.rs",
       "format": "cargo",
       "key": "world_unit_tests::test_physics_error_variants",
-      "line": 189,
+      "line": 195,
       "registeredAt": "2026-12-08T02:47:29.032973764+00:00",
       "runner": "cargo"
     },
@@ -88763,7 +88916,7 @@
       "file": "crates/simbiguity-physics/src/world_unit_tests.rs",
       "format": "cargo",
       "key": "world_unit_tests::test_rigid_world_steps_without_optional_subsystems",
-      "line": 255,
+      "line": 265,
       "registeredAt": "2026-12-11T21:42:23.796195226+00:00",
       "runner": "cargo"
     },
@@ -88772,7 +88925,7 @@
       "file": "crates/simbiguity-physics/src/world_unit_tests.rs",
       "format": "cargo",
       "key": "world_unit_tests::test_setup_deterministic_ball_pit",
-      "line": 137,
+      "line": 140,
       "registeredAt": "2026-11-28T03:24:57.708186782+00:00",
       "runner": "cargo"
     },

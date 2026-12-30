@@ -34,8 +34,8 @@ fn run() -> Result<Quickstart, PhysicsError> {
         Simulation::step(&mut world, Seconds(1.0 / 60.0));
     }
     let snap = Snapshot::snapshot(&world);
-    let simulated_drop_m = start_y - snap.particles[ball].position.y;
-    let simulated_speed_mps = -snap.particles[ball].velocity.y;
+    let simulated_drop_m = start_y - snap.particles[ball.index()].position.y;
+    let simulated_speed_mps = -snap.particles[ball.index()].velocity.y;
 
     Ok(Quickstart {
         analytic_drop_m: 0.5 * g,

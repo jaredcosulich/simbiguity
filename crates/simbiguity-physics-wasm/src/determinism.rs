@@ -22,7 +22,7 @@ fn build_sim(scenario: u32, seed: u32) -> Option<World> {
                 .add_particle(1.0, Vec3::new(4.0, 5.0, 0.0), false)
                 .ok()?;
             world.add_rod(pivot, bob, 4.0).ok()?;
-            if let Some(p) = world.particles.get_mut(bob) {
+            if let Some(p) = world.particle_mut(bob) {
                 p.velocity = Vec3::new(0.0, f64::from(seed % 11) * 0.1, 0.0);
             }
         }

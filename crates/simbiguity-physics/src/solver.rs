@@ -199,7 +199,7 @@ fn wake_joined(bodies: &mut [RigidBody], joints: &[Joint], coupled: &[(usize, us
     let awake = |b: &RigidBody| !b.kinematic && !b.sleeping;
     let pairs: Vec<(usize, usize)> = joints
         .iter()
-        .filter_map(|j| j.a.map(|a| (a, j.b)))
+        .filter_map(|j| j.a.map(|a| (a.index(), j.b.index())))
         .chain(coupled.iter().copied())
         .collect();
     loop {
@@ -224,7 +224,7 @@ fn wake_joined(bodies: &mut [RigidBody], joints: &[Joint], coupled: &[(usize, us
 /// Whether a joint names bodies that exist (and two different ones). A
 /// joint that does not is skipped, not trusted.
 fn joint_valid(j: &Joint, n: usize) -> bool {
-    j.b < n && j.a.map_or(true, |a| a < n && a != j.b)
+    j.b.index() < n && j.a.map_or(true, |a| a.index() < n && a != j.b)
 }
 
 /// Prepares the joints for the sleep check: a spring still pulling keeps
@@ -236,14 +236,14 @@ fn joint_sleep_links(bodies: &mut [RigidBody], joints: &[Joint]) -> Vec<(usize, 
     for j in joints.iter().filter(|j| joint_valid(j, n)) {
         if spring_pulling(j, bodies) {
             for i in core::iter::once(j.b).chain(j.a) {
-                bodies[i].still_time = 0.0;
+                bodies[i.index()].still_time = 0.0;
             }
         }
     }
     joints
         .iter()
         .filter(|j| joint_valid(j, n))
-        .filter_map(|j| j.a.map(|a| (a, j.b)))
+        .filter_map(|j| j.a.map(|a| (a.index(), j.b.index())))
         .collect()
 }
 
@@ -627,10 +627,20 @@ mod tests {
         ];
         bodies[0].angular_velocity = Vec3::new(0.0, 0.0, 1.0);
         let mut joints = alloc::vec![
-            Joint::hinge(&bodies, None, 0, Vec3::ZERO, Vec3::Z).unwrap(),
-            Joint::hinge(&bodies, None, 1, Vec3::new(0.2, 0.0, 0.0), Vec3::Z).unwrap(),
+            Joint::hinge(&bodies, None, crate::id::BodyId(0), Vec3::ZERO, Vec3::Z).unwrap(),
+            Joint::hinge(
+                &bodies,
+                None,
+                crate::id::BodyId(1),
+                Vec3::new(0.2, 0.0, 0.0),
+                Vec3::Z
+            )
+            .unwrap(),
         ];
-        let mut couplings = alloc::vec![Coupling::gear_pair(0, 1, 2, 1).unwrap()];
+        let mut couplings =
+            alloc::vec![
+                Coupling::gear_pair(crate::id::JointId(0), crate::id::JointId(1), 2, 1).unwrap()
+            ];
         let settings = RigidSettings::default();
         let mut cache = ContactCache::default();
         step_mechanisms(

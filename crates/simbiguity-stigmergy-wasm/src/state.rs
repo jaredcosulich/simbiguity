@@ -183,17 +183,27 @@ impl BridgeState {
         let edges = network.edges();
         self.tubes.reserve(edges.len() * 7);
         for e in edges {
-            let a = nodes[e.u];
-            let b = nodes[e.v];
-            self.tubes
-                .extend_from_slice(&[a.x, a.z, b.x, b.z, e.conductivity, e.flux, e.length]);
+            if let (Some(a), Some(b)) = (nodes.get(e.u.index()), nodes.get(e.v.index())) {
+                self.tubes.extend_from_slice(&[
+                    a.x,
+                    a.z,
+                    b.x,
+                    b.z,
+                    e.conductivity,
+                    e.flux,
+                    e.length,
+                ]);
+            }
         }
-        let src = nodes[network.source()];
-        let snk = nodes[network.sink()];
-        self.markers
-            .extend_from_slice(&[src.x, src.z, 3.2, 3.0, src.pressure]);
-        self.markers
-            .extend_from_slice(&[snk.x, snk.z, 3.2, 4.0, snk.pressure]);
+        if let (Some(src), Some(snk)) = (
+            nodes.get(network.source().index()),
+            nodes.get(network.sink().index()),
+        ) {
+            self.markers
+                .extend_from_slice(&[src.x, src.z, 3.2, 3.0, src.pressure]);
+            self.markers
+                .extend_from_slice(&[snk.x, snk.z, 3.2, 4.0, snk.pressure]);
+        }
 
         let st = network.state();
         let dijkstra = st.shortest_path_length.unwrap_or(0.0);

@@ -215,9 +215,9 @@ pub(crate) fn coupling_links(couplings: &[Coupling], joints: &[Joint]) -> Vec<(u
     for c in couplings {
         let mut bodies = Vec::new();
         for j in c.joints() {
-            if let Some(j) = joints.get(j) {
-                bodies.push(j.b);
-                bodies.extend(j.a);
+            if let Some(j) = joints.get(j.index()) {
+                bodies.push(j.b.index());
+                bodies.extend(j.a.map(crate::id::BodyId::index));
             }
         }
         for w in bodies.windows(2) {
@@ -235,6 +235,7 @@ mod tests {
 
     use simbiguity_math::Vec3;
 
+    use crate::id::{BodyId, JointId};
     use crate::rigid::RigidBody;
 
     /// Two 1 kg, 10 cm boxes, each on a hinge about z at its centre: the
@@ -246,8 +247,8 @@ mod tests {
             RigidBody::new_box(1.0, half, Vec3::new(1.0, 0.0, 0.0)).unwrap(),
         ];
         let joints = alloc::vec![
-            Joint::hinge(&bodies, None, 0, Vec3::ZERO, Vec3::Z).unwrap(),
-            Joint::hinge(&bodies, None, 1, Vec3::new(1.0, 0.0, 0.0), Vec3::Z).unwrap(),
+            Joint::hinge(&bodies, None, BodyId(0), Vec3::ZERO, Vec3::Z).unwrap(),
+            Joint::hinge(&bodies, None, BodyId(1), Vec3::new(1.0, 0.0, 0.0), Vec3::Z).unwrap(),
         ];
         let mut solver: Vec<SolverBody> = bodies
             .iter()
@@ -340,7 +341,7 @@ mod tests {
     fn solving_a_gear_rule_makes_its_speed_zero() {
         let (bodies, joints, mut solver) = two_hinges();
         solver[0].w = Vec3::new(0.0, 0.0, 1.0);
-        let mut c = Coupling::gear_pair(0, 1, 2, 1).unwrap();
+        let mut c = Coupling::gear_pair(JointId(0), JointId(1), 2, 1).unwrap();
         c.begin_substep(&joints, &bodies);
         solve_coupling(&mut c, &joints, &bodies, &mut solver, 1.0 / 720.0, None);
         let speed = solver[1].w.z + 2.0 * solver[0].w.z;
@@ -352,7 +353,7 @@ mod tests {
     #[test]
     fn a_gear_pair_links_its_two_bodies() {
         let (_, joints, _) = two_hinges();
-        let c = Coupling::gear_pair(0, 1, 21, 9).unwrap();
+        let c = Coupling::gear_pair(JointId(0), JointId(1), 21, 9).unwrap();
         assert_eq!(coupling_links(&[c], &joints), alloc::vec![(0, 1)]);
     }
 
@@ -360,7 +361,7 @@ mod tests {
     #[test]
     fn a_ratchet_links_nothing() {
         let (_, joints, _) = two_hinges();
-        let c = Coupling::ratchet(0, 20).unwrap();
+        let c = Coupling::ratchet(JointId(0), 20).unwrap();
         assert!(coupling_links(&[c], &joints).is_empty());
     }
 }

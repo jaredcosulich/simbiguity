@@ -100,18 +100,22 @@ follows the same habits:
   `with_*` builders fill it in.
 - **One error enum per crate.** Every fallible call returns the crate's own
   `pub enum …Error` (`PhysicsError`, `CircuitError`, `ThermalError`, …),
-  re-exported from its `lib.rs`. No `unwrap()` in library code; no panics
-  on bad input when a `try_*` form can return an error instead.
-- **Ids are newtypes, not bare `usize`.** `ComponentId`, `NodeId`, `LinkId`
-  can't be mixed up with each other or with a count. Some older APIs still
-  hand out plain indices (physics bodies and particles, audio rooms); new
-  APIs use newtypes, and the old ones will move over in a minor release.
-- **Engines implement `Simulation`** from `simbiguity-core`: fixed-step
-  `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
-  save/restore where the engine supports it. That is what lets a program
-  step several engines together on one `Lockstep` clock. The exceptions are
-  engines with nothing to step: `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-ciphers`, `simbiguity-optics`,
-  `simbiguity-sky` and `simbiguity-turbid` are calculators, and `simbiguity-puzzle` is a harness over other engines.
+  re-exported from its `lib.rs`. Every engine crate denies
+  `clippy::unwrap_used` in non-test code; no panics on bad input when a
+  `try_*` form can return an error instead.
+- **Ids are newtypes, not bare `usize`.** `ComponentId`, `NodeId`, `LinkId`,
+  `ParticleId`, `BodyId`, `JointId`, `RoomId`, `PortalId`, `WellId`, and the
+  other handle types across every engine crate can't be mixed up with each
+  other or with a count. Each wraps `usize` with `pub const fn index(self) -> usize`
+  for callers that want the underlying slot index.
+- **Engines implement `Simulation` and `Snapshot`** from `simbiguity-core`:
+  fixed-step `step(dt)`, `apply(input)`, `state()`, and exact `Snapshot`
+  save/restore. That is what lets a program step several engines together on
+  one `Lockstep` clock and replay or rewind them cleanly. The exceptions are
+  engines with nothing to step: `simbiguity-audio`, `simbiguity-bioelectric`,
+  `simbiguity-ciphers`, `simbiguity-optics`, `simbiguity-sky` and
+  `simbiguity-turbid` are calculators, and `simbiguity-puzzle` is a harness
+  over other engines.
 - **SI units**, in the name or the doc comment, as listed in
   [`CONVENTIONS.md`](CONVENTIONS.md).
 - **Every public item is documented**: each crate has
@@ -120,8 +124,11 @@ follows the same habits:
 
 `cargo test -p repo-rules` checks the mechanical habits
 (`every_crate_denies_missing_docs`,
-`every_engine_has_an_error_enum_and_implements_simulation`); the
-exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
+`every_engine_has_an_error_enum_and_implements_simulation`, including
+`Snapshot` coverage, `clippy::unwrap_used` denial, and the rule that engine
+`add_*` constructors return typed `*Id` newtypes rather than bare `usize`);
+the exceptions are listed, with reasons, in `NOT_STEPPED`, `NO_ERRORS`, and
+`ADD_RETURNS_COUNT` in
 [`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
 
 **Combining engines happens in your program.** This repository stays a set

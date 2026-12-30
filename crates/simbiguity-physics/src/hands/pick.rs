@@ -4,16 +4,17 @@
 use simbiguity_geometry::Ray;
 use simbiguity_math::Vec3;
 
+use crate::id::BodyId;
 use crate::rigid::RigidBody;
 use crate::solver::StaticBody;
 
 /// What a look ray touched first.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Pick {
-    /// A rigid body: its index in [`crate::World::bodies`].
+    /// A rigid body in [`crate::World::bodies`].
     Body {
         /// The body hit.
-        index: usize,
+        index: BodyId,
         /// Where, world metres.
         point: Vec3,
         /// How far along the ray, metres.
@@ -85,7 +86,7 @@ pub fn pick_with_tolerance(
         return exact;
     }
     if let Some(Pick::Body { index, .. }) = exact {
-        if !bodies[index].kinematic {
+        if !bodies[index.index()].kinematic {
             return exact;
         }
     }
@@ -97,7 +98,7 @@ pub fn pick_with_tolerance(
         .filter_map(|(index, b)| {
             let (distance, point) = b.ray_cast_inflated(&ray, limit, tolerance)?;
             Some(Pick::Body {
-                index,
+                index: BodyId(index),
                 point,
                 distance,
             })
@@ -114,7 +115,7 @@ fn body_hits<'a>(
     bodies.iter().enumerate().filter_map(move |(index, b)| {
         let distance = b.ray_cast(ray, max_distance)?;
         Some(Pick::Body {
-            index,
+            index: BodyId(index),
             point: ray.at(distance),
             distance,
         })
@@ -152,7 +153,7 @@ mod tests {
 
     fn body_at(z: f64) -> Pick {
         Pick::Body {
-            index: 0,
+            index: BodyId(0),
             point: Vec3::new(0.0, 0.0, z),
             distance: z,
         }
@@ -183,7 +184,7 @@ mod tests {
             Some(Pick::Body {
                 index, distance, ..
             }) => {
-                assert_eq!(index, 0);
+                assert_eq!(index, BodyId(0));
                 assert!((distance - 0.9).abs() < 1e-9);
             }
             other => panic!("expected the box, got {other:?}"),
@@ -195,7 +196,13 @@ mod tests {
     #[test]
     fn pick_returns_the_nearest_body() {
         let p = pick(&[box_at(3.0), box_at(1.0)], &[], Vec3::ZERO, Vec3::Z, 5.0);
-        assert!(matches!(p, Some(Pick::Body { index: 1, .. })));
+        assert!(matches!(
+            p,
+            Some(Pick::Body {
+                index: BodyId(1),
+                ..
+            })
+        ));
     }
 
     /// A wall between the eye and a book hides the book: you touch the
@@ -281,7 +288,7 @@ mod tests {
         );
         match pick_with_tolerance(&[pin], &[], Vec3::ZERO, dir, 5.0, 0.005) {
             Some(Pick::Body { index, point, .. }) => {
-                assert_eq!(index, 0);
+                assert_eq!(index, BodyId(0));
                 assert!(
                     (point - Vec3::new(0.0, 0.0, 2.0)).length() <= 0.0035,
                     "point should be on the sphere's true surface: {point:?}"
@@ -300,7 +307,13 @@ mod tests {
             .expect("rim");
         let marble = RigidBody::new_sphere(0.02, 0.012, Vec3::new(0.0, 0.0, 2.0)).expect("marble");
         let p = pick_with_tolerance(&[rim, marble], &[], Vec3::ZERO, Vec3::Z, 5.0, 0.02);
-        assert!(matches!(p, Some(Pick::Body { index: 1, .. })));
+        assert!(matches!(
+            p,
+            Some(Pick::Body {
+                index: BodyId(1),
+                ..
+            })
+        ));
     }
 
     /// A static wall or kinematic body in front of a movable body occludes

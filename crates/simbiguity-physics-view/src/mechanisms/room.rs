@@ -8,7 +8,7 @@ use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::{Joint, JointLimit};
 use simbiguity_physics::rigid::RigidBody;
-use simbiguity_physics::{Pulley, Rope, World};
+use simbiguity_physics::{BodyId, Pulley, Rope, World};
 use simbiguity_props::RoomPreset;
 use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
@@ -65,21 +65,21 @@ pub(super) fn build_world() -> Result<(World, JointLimit), PhysicsError> {
         lower: 0.0,
         upper: DOOR_OPEN_MAX_DEG.to_radians(),
     };
-    let hinge = Joint::hinge(&world.bodies, None, DOOR, DOOR_HINGE, Vec3::Y)?
+    let hinge = Joint::hinge(&world.bodies, None, BodyId(DOOR), DOOR_HINGE, Vec3::Y)?
         .with_limit(door_limit.lower, door_limit.upper)?
         .with_spring(CLOSER_STIFFNESS, closer_damping(), 0.0)?;
     world.add_joint(hinge)?;
     let front = DRAWER_AT + Vec3::new(0.0, 0.0, DRAWER_HALF.z);
-    let slider = Joint::slider(&world.bodies, None, DRAWER, front, Vec3::Z)?
+    let slider = Joint::slider(&world.bodies, None, BodyId(DRAWER), front, Vec3::Z)?
         .with_limit(0.0, DRAWER_TRAVEL)?
         .with_spring(0.0, DRAWER_DAMPING, 0.0)?;
     world.add_joint(slider)?;
     let throw = LEVER_THROW_DEG.to_radians();
-    let lever = Joint::hinge(&world.bodies, None, LEVER, LEVER_PIVOT, Vec3::Z)?
+    let lever = Joint::hinge(&world.bodies, None, BodyId(LEVER), LEVER_PIVOT, Vec3::Z)?
         .with_limit(-throw, throw)?
         .with_motor(LEVER_SPEED, LEVER_TORQUE)?;
     world.add_joint(lever)?;
-    let lamp = Joint::ball(&world.bodies, None, LAMP, LAMP_ANCHOR)?;
+    let lamp = Joint::ball(&world.bodies, None, BodyId(LAMP), LAMP_ANCHOR)?;
     world.add_joint(lamp)?;
     // Turn the lever onto its left stop (the joint measures from
     // upright, so it now reads +40°) and set its motor holding it there.
@@ -92,9 +92,8 @@ pub(super) fn build_world() -> Result<(World, JointLimit), PhysicsError> {
 }
 
 fn add_rope_mechanisms(world: &mut World) -> Result<(), PhysicsError> {
-    let mut add_slider = |mass, half, at, low, high, damp| -> Result<usize, PhysicsError> {
-        let idx = world.bodies.len();
-        world.bodies.push(RigidBody::new_box(mass, half, at)?);
+    let mut add_slider = |mass, half, at, low, high, damp| -> Result<BodyId, PhysicsError> {
+        let idx = world.add_body(RigidBody::new_box(mass, half, at)?);
         let j = Joint::slider(&world.bodies, None, idx, at, Vec3::Y)?
             .with_limit(low, high)?
             .with_spring(0.0, damp, 0.0)?;
@@ -160,9 +159,9 @@ fn add_rope_mechanisms(world: &mut World) -> Result<(), PhysicsError> {
 
     let atwood = Rope::between(
         &world.bodies,
-        ATWOOD_HEAVY,
+        BodyId(ATWOOD_HEAVY),
         Vec3::new(-1.22, 1.93, -1.9),
-        ATWOOD_LIGHT,
+        BodyId(ATWOOD_LIGHT),
         Vec3::new(-0.98, 1.36, -1.9),
     )?
     .with_pulleys([
@@ -174,9 +173,9 @@ fn add_rope_mechanisms(world: &mut World) -> Result<(), PhysicsError> {
     for (weight, sx, wx) in [(SASH_WEIGHT_L, -0.17, -0.26), (SASH_WEIGHT_R, 0.47, 0.56)] {
         let cord = Rope::between(
             &world.bodies,
-            SASH,
+            BodyId(SASH),
             Vec3::new(sx, 1.49, -2.35),
-            weight,
+            BodyId(weight),
             Vec3::new(wx, 1.76, -2.35),
         )?
         .with_pulleys([
@@ -187,16 +186,24 @@ fn add_rope_mechanisms(world: &mut World) -> Result<(), PhysicsError> {
         world.add_rope(cord)?;
     }
 
-    let p0 = Pulley::on_body(&world.bodies, TACKLE_CRATE, Vec3::new(1.59, 0.78, -1.55))?;
+    let p0 = Pulley::on_body(
+        &world.bodies,
+        BodyId(TACKLE_CRATE),
+        Vec3::new(1.59, 0.78, -1.55),
+    )?;
     let p1 = Pulley::fixed(Vec3::new(1.63, 2.20, -1.55))?;
-    let p2 = Pulley::on_body(&world.bodies, TACKLE_CRATE, Vec3::new(1.67, 0.78, -1.55))?;
+    let p2 = Pulley::on_body(
+        &world.bodies,
+        BodyId(TACKLE_CRATE),
+        Vec3::new(1.67, 0.78, -1.55),
+    )?;
     let p3 = Pulley::fixed(Vec3::new(1.71, 2.20, -1.55))?;
     let p4 = Pulley::fixed(Vec3::new(2.05, 2.20, -1.55))?;
     let tackle = Rope::new(
         &world.bodies,
         None,
         Vec3::new(1.59, 2.20, -1.55),
-        Some(TACKLE_HAUL),
+        Some(BodyId(TACKLE_HAUL)),
         Vec3::new(2.05, 1.65, -1.55),
     )?
     .with_pulleys([p0, p1, p2, p3, p4])?;
@@ -527,7 +534,7 @@ mod tests {
         for (i, j) in w.joints.iter().enumerate() {
             assert_eq!(
                 (j.a, j.b),
-                (None, i),
+                (None, BodyId(i)),
                 "joint {i} holds body {i} to the world"
             );
         }

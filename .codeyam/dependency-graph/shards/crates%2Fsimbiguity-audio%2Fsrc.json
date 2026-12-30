@@ -1307,7 +1307,7 @@
         "crates/simbiguity-audio/src/spatial.rs::Portal::new",
         "crates/simbiguity-audio/src/spatial.rs::Portal::set_open",
         "crates/simbiguity-audio/src/spatial.rs::inverse_square_drop_db",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-audio/src/error.rs::AudioError::InvalidParameter",
@@ -1932,6 +1932,8 @@
         "crates/simbiguity-audio/src/spatial.rs::Heard",
         "crates/simbiguity-audio/src/spatial.rs::Listener",
         "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source",
         "crates/simbiguity-audio/src/spatial.rs::inverse_square_drop_db"
       ],
@@ -2872,8 +2874,10 @@
         "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
         "crates/simbiguity-audio/src/scene.rs::Scene::hear",
         "crates/simbiguity-audio/src/scene.rs::Scene::new",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::portal_mut",
         "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::room_at",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::cutoff",
@@ -2884,6 +2888,8 @@
         "crates/simbiguity-audio/src/spatial.rs::Listener",
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom",
         "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source",
         "crates/simbiguity-audio/src/spatial.rs::db",
         "crates/simbiguity-audio/src/spatial.rs::undb",
@@ -2900,14 +2906,17 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/error.rs::AudioError",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::portals",
         "crates/simbiguity-audio/src/scene.rs::rooms",
-        "crates/simbiguity-audio/src/spatial.rs::Portal"
+        "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId"
       ],
       "inherentMethod": true,
       "name": "Scene::add_portal",
       "namedMethods": [
+        "index",
         "len",
         "push"
       ]
@@ -2928,9 +2937,11 @@
         "crates/simbiguity-audio/src/acoustics.rs::Room::shoebox",
         "crates/simbiguity-audio/src/acoustics.rs::Room::surface_area",
         "crates/simbiguity-audio/src/acoustics.rs::Room::with",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::rooms",
-        "crates/simbiguity-audio/src/spatial.rs::PlacedRoom"
+        "crates/simbiguity-audio/src/spatial.rs::PlacedRoom",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
       ],
       "inherentMethod": true,
       "name": "Scene::add_room",
@@ -2947,6 +2958,7 @@
       "imports": [
         "crates/simbiguity-audio/src/error.rs::AudioError",
         "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::cutoff",
         "crates/simbiguity-audio/src/scene.rs::distance_sq",
@@ -2965,6 +2977,7 @@
       "namedMethods": [
         "enumerate",
         "get",
+        "index",
         "iter_mut",
         "map",
         "min",
@@ -2990,6 +3003,25 @@
         "default"
       ]
     },
+    "crates/simbiguity-audio/src/scene.rs::Scene::portal": {
+      "filePath": "crates/simbiguity-audio/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-audio/src/scene.rs::Scene",
+        "crates/simbiguity-audio/src/scene.rs::Scene::add_portal",
+        "crates/simbiguity-audio/src/scene.rs::Scene::rooms"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/scene.rs::portals",
+        "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::portal",
+      "namedMethods": [
+        "get",
+        "index"
+      ]
+    },
     "crates/simbiguity-audio/src/scene.rs::Scene::portal_mut": {
       "filePath": "crates/simbiguity-audio/src/scene.rs",
       "importedBy": [
@@ -2997,12 +3029,14 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/scene.rs::portals",
-        "crates/simbiguity-audio/src/spatial.rs::Portal"
+        "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId"
       ],
       "inherentMethod": true,
       "name": "Scene::portal_mut",
       "namedMethods": [
-        "get_mut"
+        "get_mut",
+        "index"
       ]
     },
     "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels": {
@@ -3013,6 +3047,7 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/error.rs::AudioError",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::portals",
         "crates/simbiguity-audio/src/scene.rs::rooms",
@@ -3023,12 +3058,35 @@
       "name": "Scene::reverberant_levels",
       "namedMethods": [
         "get",
+        "index",
         "len",
         "min",
         "ok_or",
         "radiated",
         "room_constant",
         "rooms"
+      ]
+    },
+    "crates/simbiguity-audio/src/scene.rs::Scene::room": {
+      "filePath": "crates/simbiguity-audio/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-audio/src/scene.rs::Scene",
+        "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
+        "crates/simbiguity-audio/src/scene.rs::Scene::hear",
+        "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
+        "crates/simbiguity-audio/src/scene.rs::Scene::rooms"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
+        "crates/simbiguity-audio/src/scene.rs::rooms",
+        "crates/simbiguity-audio/src/spatial.rs::PlacedRoom",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::room",
+      "namedMethods": [
+        "get",
+        "index"
       ]
     },
     "crates/simbiguity-audio/src/scene.rs::Scene::room_at": {
@@ -3038,13 +3096,15 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
-        "crates/simbiguity-audio/src/scene.rs::rooms"
+        "crates/simbiguity-audio/src/scene.rs::rooms",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
       ],
       "inherentMethod": true,
       "name": "Scene::room_at",
       "namedMethods": [
         "contains",
         "iter",
+        "map",
         "position"
       ]
     },
@@ -3056,6 +3116,7 @@
         "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
         "crates/simbiguity-audio/src/scene.rs::Scene::hear",
         "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::room_at",
         "crates/simbiguity-audio/src/scene.rs::rooms"
       ],
@@ -3074,10 +3135,14 @@
         "crates/simbiguity-audio/src/scene.rs::Scene::add_portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
         "crates/simbiguity-audio/src/scene.rs::Scene::new",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::portals",
         "crates/simbiguity-audio/src/scene.rs::rooms",
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom",
-        "crates/simbiguity-audio/src/spatial.rs::Portal"
+        "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
       ],
       "inherentMethod": true,
       "name": "Scene::rooms"
@@ -3115,6 +3180,7 @@
         "crates/simbiguity-audio/src/scene.rs::Scene",
         "crates/simbiguity-audio/src/scene.rs::Scene::add_portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::hear",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::portal_mut",
         "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms"
@@ -3132,6 +3198,7 @@
         "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
         "crates/simbiguity-audio/src/scene.rs::Scene::hear",
         "crates/simbiguity-audio/src/scene.rs::Scene::reverberant_levels",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::room_at",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms"
       ],
@@ -3236,6 +3303,7 @@
         "crates/simbiguity-audio/src/spatial.rs::Listener::room",
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
         "crates/simbiguity-audio/src/spatial.rs::Portal::position",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::position",
         "crates/simbiguity-audio/src/spatial.rs::Source::room"
       ],
@@ -3280,6 +3348,7 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::room"
       ],
       "name": "Listener::room"
@@ -3297,6 +3366,7 @@
       "importedBy": [
         "crates/simbiguity-audio/src/scene.rs::Scene",
         "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::rooms"
       ],
@@ -3384,6 +3454,7 @@
         "crates/simbiguity-audio/src/lib.rs::__file_root__",
         "crates/simbiguity-audio/src/scene.rs::Scene",
         "crates/simbiguity-audio/src/scene.rs::Scene::add_portal",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
         "crates/simbiguity-audio/src/scene.rs::Scene::portal_mut",
         "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
         "crates/simbiguity-audio/src/scene.rs::portals",
@@ -3411,6 +3482,7 @@
         "crates/simbiguity-audio/src/spatial.rs::Portal::transmission",
         "crates/simbiguity-audio/src/spatial.rs::Portal::wall_area",
         "crates/simbiguity-audio/src/spatial.rs::Portal::wall_loss",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::new",
         "crates/simbiguity-audio/src/spatial.rs::Source::position",
         "crates/simbiguity-audio/src/spatial.rs::Source::room",
@@ -3466,6 +3538,7 @@
         "crates/simbiguity-audio/src/spatial.rs::Portal::rooms",
         "crates/simbiguity-audio/src/spatial.rs::Portal::wall_area",
         "crates/simbiguity-audio/src/spatial.rs::Portal::wall_loss",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::new",
         "crates/simbiguity-audio/src/spatial.rs::Source::position"
       ],
@@ -3505,6 +3578,7 @@
         "crates/simbiguity-audio/src/spatial.rs::Listener::room",
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
         "crates/simbiguity-audio/src/spatial.rs::Portal::rooms",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::room"
       ],
       "inherentMethod": true,
@@ -3550,7 +3624,9 @@
         "crates/simbiguity-audio/src/spatial.rs::Portal::new",
         "crates/simbiguity-audio/src/spatial.rs::Portal::other"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
+      ],
       "name": "Portal::rooms"
     },
     "crates/simbiguity-audio/src/spatial.rs::Portal::set_open": {
@@ -3609,6 +3685,87 @@
       "imports": [],
       "name": "Portal::wall_loss"
     },
+    "crates/simbiguity-audio/src/spatial.rs::PortalId": {
+      "filePath": "crates/simbiguity-audio/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-audio/src/lib.rs::__file_root__",
+        "crates/simbiguity-audio/src/scene.rs::Scene",
+        "crates/simbiguity-audio/src/scene.rs::Scene::add_portal",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal",
+        "crates/simbiguity-audio/src/scene.rs::Scene::portal_mut",
+        "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
+        "crates/simbiguity-audio/src/soundscape/mod.rs::Soundscape",
+        "crates/simbiguity-audio/src/soundscape/mod.rs::Soundscape::portal_map",
+        "crates/simbiguity-audio/src/soundscape/mod.rs::Soundscape::scene",
+        "crates/simbiguity-audio/src/soundscape/scene_build.rs::build_scene",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/spatial.rs::PortalId::index",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId::index"
+      ],
+      "name": "PortalId"
+    },
+    "crates/simbiguity-audio/src/spatial.rs::PortalId::index": {
+      "filePath": "crates/simbiguity-audio/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-audio/src/spatial.rs::PortalId",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId::index"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/spatial.rs::RoomId::index"
+      ],
+      "inherentMethod": true,
+      "name": "PortalId::index"
+    },
+    "crates/simbiguity-audio/src/spatial.rs::RoomId": {
+      "filePath": "crates/simbiguity-audio/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-audio-wasm/src/state.rs::State::hear",
+        "crates/simbiguity-audio-wasm/src/state.rs::State::scene",
+        "crates/simbiguity-audio/src/lib.rs::__file_root__",
+        "crates/simbiguity-audio/src/scene.rs::Scene",
+        "crates/simbiguity-audio/src/scene.rs::Scene::add_room",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room",
+        "crates/simbiguity-audio/src/scene.rs::Scene::room_at",
+        "crates/simbiguity-audio/src/scene.rs::Scene::rooms",
+        "crates/simbiguity-audio/src/soundscape/scene_build.rs::build_scene",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape::room_for_point",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape::step_clocks",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape::step_curtain",
+        "crates/simbiguity-audio/src/soundscape/step.rs::Soundscape::step_gait",
+        "crates/simbiguity-audio/src/spatial.rs::Listener",
+        "crates/simbiguity-audio/src/spatial.rs::Listener::room",
+        "crates/simbiguity-audio/src/spatial.rs::Portal",
+        "crates/simbiguity-audio/src/spatial.rs::Portal::new",
+        "crates/simbiguity-audio/src/spatial.rs::Portal::other",
+        "crates/simbiguity-audio/src/spatial.rs::Portal::rooms",
+        "crates/simbiguity-audio/src/spatial.rs::Source",
+        "crates/simbiguity-audio/src/spatial.rs::Source::new",
+        "crates/simbiguity-audio/src/spatial.rs::Source::room",
+        "crates/simbiguity/src/prelude.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/spatial.rs::PortalId::index",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId::index"
+      ],
+      "name": "RoomId"
+    },
+    "crates/simbiguity-audio/src/spatial.rs::RoomId::index": {
+      "filePath": "crates/simbiguity-audio/src/spatial.rs",
+      "importedBy": [
+        "crates/simbiguity-audio/src/spatial.rs::PortalId",
+        "crates/simbiguity-audio/src/spatial.rs::PortalId::index",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
+      ],
+      "imports": [
+        "crates/simbiguity-audio/src/spatial.rs::PortalId::index"
+      ],
+      "inherentMethod": true,
+      "name": "RoomId::index"
+    },
     "crates/simbiguity-audio/src/spatial.rs::Source": {
       "filePath": "crates/simbiguity-audio/src/spatial.rs",
       "importedBy": [
@@ -3631,6 +3788,7 @@
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
         "crates/simbiguity-audio/src/spatial.rs::Portal::new",
         "crates/simbiguity-audio/src/spatial.rs::Portal::position",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source::directivity",
         "crates/simbiguity-audio/src/spatial.rs::Source::new",
         "crates/simbiguity-audio/src/spatial.rs::Source::position",
@@ -3661,6 +3819,7 @@
         "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
         "crates/simbiguity-audio/src/spatial.rs::Portal::new",
         "crates/simbiguity-audio/src/spatial.rs::Portal::position",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId",
         "crates/simbiguity-audio/src/spatial.rs::Source",
         "crates/simbiguity-audio/src/spatial.rs::Source::directivity",
         "crates/simbiguity-audio/src/spatial.rs::Source::position",
@@ -3710,7 +3869,8 @@
       ],
       "imports": [
         "crates/simbiguity-audio/src/spatial.rs::Listener::room",
-        "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room"
+        "crates/simbiguity-audio/src/spatial.rs::PlacedRoom::room",
+        "crates/simbiguity-audio/src/spatial.rs::RoomId"
       ],
       "name": "Source::room"
     },
@@ -3911,7 +4071,7 @@
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/prelude.rs"
       ],
       "imports": []
     },
@@ -4046,6 +4206,8 @@
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
+        "crates/simbiguity-audio/src/spatial.rs",
+        "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-materials/src/lib.rs"
       ],
       "namedMethods": [
@@ -4155,6 +4317,8 @@
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-audio/src/spatial.rs",
+        "crates/simbiguity-audio/src/spatial.rs",
+        "crates/simbiguity-audio/src/spatial.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
@@ -4168,6 +4332,10 @@
         "crates/simbiguity-audio-wasm/src/state.rs",
         "crates/simbiguity-audio-wasm/src/state.rs",
         "crates/simbiguity-audio-wasm/src/state.rs",
+        "crates/simbiguity-audio-wasm/src/state.rs",
+        "crates/simbiguity-audio-wasm/src/state.rs",
+        "crates/simbiguity-audio-wasm/src/state.rs",
+        "crates/simbiguity-audio-wasm/src/state.rs",
         "crates/simbiguity-audio/src/impulse.rs",
         "crates/simbiguity-audio/src/lib.rs",
         "crates/simbiguity-audio/src/lib.rs",
@@ -4175,6 +4343,8 @@
         "crates/simbiguity-audio/src/lib.rs",
         "crates/simbiguity-audio/src/lib.rs",
         "crates/simbiguity-audio/src/lib.rs",
+        "crates/simbiguity-audio/src/lib.rs",
+        "crates/simbiguity-audio/src/lib.rs",
         "crates/simbiguity-audio/src/scene.rs",
         "crates/simbiguity-audio/src/scene.rs",
         "crates/simbiguity-audio/src/scene.rs",
@@ -4183,10 +4353,18 @@
         "crates/simbiguity-audio/src/scene.rs",
         "crates/simbiguity-audio/src/scene.rs",
         "crates/simbiguity-audio/src/scene.rs",
+        "crates/simbiguity-audio/src/scene.rs",
+        "crates/simbiguity-audio/src/scene.rs",
+        "crates/simbiguity-audio/src/soundscape/mod.rs",
+        "crates/simbiguity-audio/src/soundscape/scene_build.rs",
+        "crates/simbiguity-audio/src/soundscape/scene_build.rs",
         "crates/simbiguity-audio/src/soundscape/scene_build.rs",
         "crates/simbiguity-audio/src/soundscape/step.rs",
         "crates/simbiguity-audio/src/soundscape/step.rs",
-        "crates/simbiguity-audio/src/soundscape/step.rs"
+        "crates/simbiguity-audio/src/soundscape/step.rs",
+        "crates/simbiguity-audio/src/soundscape/step.rs",
+        "crates/simbiguity/src/prelude.rs",
+        "crates/simbiguity/src/prelude.rs"
       ],
       "imports": [
         "crates/simbiguity-audio/src/acoustics.rs",

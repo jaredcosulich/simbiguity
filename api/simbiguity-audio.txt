@@ -102,7 +102,7 @@ lib.rs: pub use impulse::{impulse_response, measure_rt60, schroeder_decay_db}
 lib.rs: pub use modal::{modes, t60, Ends, Mode, Shape, Solid}
 lib.rs: pub use scene::Scene
 lib.rs: pub use soundscape::{SoundEvent, SoundEventKind, Soundscape, SoundscapeSnapshot, WorldInput, FOOTSTEP_VARIANTS, MAX_VOICES, RUSTLE_THRESHOLD_M_S, STEP_DT, STRIDE_M, TICKS_PER_S}
-lib.rs: pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, Source}
+lib.rs: pub use spatial::{inverse_square_drop_db, Heard, Listener, Portal, PortalId, RoomId, Source}
 lib.rs: pub const BANDS_HZ: [f64; 6] = simbiguity_materials::OCTAVE_BANDS_HZ
 lib.rs: pub const SPEED_OF_SOUND: f64 = 343.0
 lib.rs: pub const SAMPLE_RATE: f64 = 44_100.0
@@ -136,12 +136,14 @@ modal.rs: pub fn drive(modes: &[Mode], input: &[f64], seconds: f64, sample_rate:
 modal.rs: pub fn drive_moving(modes: &[Mode], input: &[f64], gain_at: impl Fn(usize, usize) -> f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
 scene.rs: pub struct Scene
 scene.rs: impl Scene :: pub fn new() -> Scene
-scene.rs: impl Scene :: pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> usize
-scene.rs: impl Scene :: pub fn add_portal(&mut self, portal: Portal) -> Result<usize, AudioError>
+scene.rs: impl Scene :: pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> RoomId
+scene.rs: impl Scene :: pub fn add_portal(&mut self, portal: Portal) -> Result<PortalId, AudioError>
 scene.rs: impl Scene :: pub fn rooms(&self) -> &[PlacedRoom]
+scene.rs: impl Scene :: pub fn room(&self, id: RoomId) -> Option<&PlacedRoom>
 scene.rs: impl Scene :: pub fn portals(&self) -> &[Portal]
-scene.rs: impl Scene :: pub fn portal_mut(&mut self, index: usize) -> Option<&mut Portal>
-scene.rs: impl Scene :: pub fn room_at(&self, p: [f64; 2]) -> Option<usize>
+scene.rs: impl Scene :: pub fn portal(&self, id: PortalId) -> Option<&Portal>
+scene.rs: impl Scene :: pub fn portal_mut(&mut self, id: PortalId) -> Option<&mut Portal>
+scene.rs: impl Scene :: pub fn room_at(&self, p: [f64; 2]) -> Option<RoomId>
 scene.rs: impl Scene :: pub fn reverberant_levels(&self, source: &Source) -> Result<Vec<[f64; 6]>, AudioError>
 scene.rs: impl Scene :: pub fn hear(&self, source: &Source, listener: &Listener) -> Result<Heard, AudioError>
 scene.rs: pub const MUFFLE_DB: f64 = 9.0
@@ -191,26 +193,30 @@ spatial.rs: struct PlacedRoom :: pub room: Room
 spatial.rs: struct PlacedRoom :: pub min: [f64; 2]
 spatial.rs: struct PlacedRoom :: pub max: [f64; 2]
 spatial.rs: impl PlacedRoom :: pub fn contains(&self, p: [f64; 2]) -> bool
+spatial.rs: pub struct RoomId(pub usize)
+spatial.rs: impl RoomId :: pub const fn index(self) -> usize
+spatial.rs: pub struct PortalId(pub usize)
+spatial.rs: impl PortalId :: pub const fn index(self) -> usize
 spatial.rs: pub struct Portal
-spatial.rs: struct Portal :: pub rooms: [usize; 2]
+spatial.rs: struct Portal :: pub rooms: [RoomId; 2]
 spatial.rs: struct Portal :: pub position: [f64; 2]
 spatial.rs: struct Portal :: pub wall_area: f64
 spatial.rs: struct Portal :: pub wall_loss: [f64; 6]
 spatial.rs: struct Portal :: pub opening_area: f64
 spatial.rs: struct Portal :: pub door_loss: [f64; 6]
 spatial.rs: struct Portal :: pub open: f64
-spatial.rs: impl Portal :: pub fn new(rooms: [usize; 2], position: [f64; 2], wall: &str, wall_area: f64, door: &str, opening_area: f64) -> Result<Portal, AudioError>
+spatial.rs: impl Portal :: pub fn new(rooms: [RoomId; 2], position: [f64; 2], wall: &str, wall_area: f64, door: &str, opening_area: f64) -> Result<Portal, AudioError>
 spatial.rs: impl Portal :: pub fn set_open(&mut self, open: f64) -> Result<(), AudioError>
 spatial.rs: impl Portal :: pub fn transmission(&self) -> [f64; 6]
 spatial.rs: impl Portal :: pub fn loss_db(&self) -> [f64; 6]
 spatial.rs: pub struct Source
-spatial.rs: struct Source :: pub room: usize
+spatial.rs: struct Source :: pub room: RoomId
 spatial.rs: struct Source :: pub position: [f64; 2]
 spatial.rs: struct Source :: pub power_db: [f64; 6]
 spatial.rs: struct Source :: pub directivity: f64
-spatial.rs: impl Source :: pub fn new(room: usize, position: [f64; 2], power_db: f64) -> Source
+spatial.rs: impl Source :: pub fn new(room: RoomId, position: [f64; 2], power_db: f64) -> Source
 spatial.rs: pub struct Listener
-spatial.rs: struct Listener :: pub room: usize
+spatial.rs: struct Listener :: pub room: RoomId
 spatial.rs: struct Listener :: pub position: [f64; 2]
 spatial.rs: struct Listener :: pub facing: f64
 spatial.rs: pub struct Heard

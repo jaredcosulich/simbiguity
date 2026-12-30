@@ -3,7 +3,9 @@
 
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
-use simbiguity_physics::PhysicsInput;
+#[cfg(test)]
+use simbiguity_physics::BodyId;
+use simbiguity_physics::{HandId, PhysicsInput};
 
 use super::{
     Hands, BOOK, BOOK_AT, BOX_FLOOR, DOOR, DOOR_HANDLE, DRAWER, DRAWER_AT, DRAWER_HALF, KEYHOLE,
@@ -65,7 +67,7 @@ impl Hands {
             // the hand; ask for the pointer position that lands here.
             let wanted = self.world.hands[0].pointer_for(from + (to - from) * f);
             self.world.apply(PhysicsInput::MoveHand {
-                hand: 0,
+                hand: HandId(0),
                 eye,
                 wanted,
                 turn,
@@ -153,7 +155,7 @@ impl Hands {
         self.glide(mouth + tip_to_back + Vec3::new(0.0, 0.03, 0.0), flat, 1.0)?;
         let wanted = self.world.hands[0].target;
         self.world.apply(PhysicsInput::SetPrecision {
-            hand: 0,
+            hand: HandId(0),
             on: true,
             wanted,
         });
@@ -295,7 +297,7 @@ mod tests {
         let (w, ht) = (960.0, 600.0);
         let (px, py) = h.camera().project(PIN_AT, w, ht).expect("pin in view");
         assert_eq!(h.pointer_down(px, py, w, ht), Some(PIN));
-        assert_eq!(h.world().hands[0].grip.map(|g| g.body), Some(PIN));
+        assert_eq!(h.world().hands[0].grip.map(|g| g.body), Some(BodyId(PIN)));
     }
 
     /// A pointer-down 3 px off the pin's projected centre still picks the
@@ -330,7 +332,13 @@ mod tests {
             h.world()
                 .pick_with_tolerance(ray.origin, ray.dir, crate::hands::POINTER_REACH, tol);
         assert!(
-            matches!(hit, Some(simbiguity_physics::Pick::Body { index: 0, .. })),
+            matches!(
+                hit,
+                Some(simbiguity_physics::Pick::Body {
+                    index: BodyId(0),
+                    ..
+                })
+            ),
             "expected fixed table body 0, got {hit:?}"
         );
         assert_eq!(h.pointer_down(px + 3.0, py, w, ht), None);

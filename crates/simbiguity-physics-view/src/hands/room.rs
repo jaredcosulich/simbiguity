@@ -9,7 +9,7 @@ use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::Joint;
 use simbiguity_physics::rigid::{RigidBody, Shape};
-use simbiguity_physics::{HandSettings, World};
+use simbiguity_physics::{BodyId, HandSettings, World};
 use simbiguity_props::RoomPreset;
 use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
@@ -90,14 +90,20 @@ pub(super) fn build_world() -> Result<World, PhysicsError> {
     b.push(pin);
 
     for wall in 3..=6 {
-        let weld = Joint::fixed(&world.bodies, Some(BOX_FLOOR), wall)?;
+        let weld = Joint::fixed(&world.bodies, Some(BodyId(BOX_FLOOR)), BodyId(wall))?;
         world.add_joint(weld)?;
     }
-    let hinge = Joint::hinge(&world.bodies, None, super::DOOR, DOOR_HINGE, Vec3::Y)?
-        .with_limit(0.0, DOOR_OPEN_MAX_DEG.to_radians())?;
+    let hinge = Joint::hinge(
+        &world.bodies,
+        None,
+        BodyId(super::DOOR),
+        DOOR_HINGE,
+        Vec3::Y,
+    )?
+    .with_limit(0.0, DOOR_OPEN_MAX_DEG.to_radians())?;
     world.add_joint(hinge)?;
     let front = DRAWER_AT + Vec3::new(0.0, 0.0, DRAWER_HALF.z);
-    let slider = Joint::slider(&world.bodies, None, super::DRAWER, front, Vec3::Z)?
+    let slider = Joint::slider(&world.bodies, None, BodyId(super::DRAWER), front, Vec3::Z)?
         .with_limit(0.0, DRAWER_TRAVEL)?
         .with_spring(0.0, 4.0, 0.0)?;
     world.add_joint(slider)?;

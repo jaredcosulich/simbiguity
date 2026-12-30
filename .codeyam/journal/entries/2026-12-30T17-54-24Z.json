@@ -1,0 +1,520 @@
+{
+  "timestamp": "2026-12-30T17:54:24Z",
+  "title": "Finish shared Rust API habits across all 46 engine crates",
+  "feature": "Finish \"API habits\" from Rust API ready for outside programs: docs, shared habits, examples and ver…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-versioning` (\"Rust API ready for outside programs: docs, shared habits, examples and versioning\"): \"2. API habits\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `crates/simbiguity-core/src/simulation.rs`\n\nMake sure `Simulation` and `Snapshot` cover what outside programs need to step several engines together on one clock. Bring each engine crate in line with the habits above, with a test for the mechanical ones.\n\n## Why it was left open\n\nThe reviewer found this only partly done: ARCHITECTURE.md:96\n\n## Implementation\n\n### 1. Finish \"API habits\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict: DELIVERED plan-1-a343-finish-api-habits (1. Finish \"API habits\") — marked delivered, decided by agent (independent plan review verdict; user check-in waived, never user-confirmed); none deferred. Replaced all remaining bare-usize entity handles across all 46 engine crates with 18 typed *Id(pub usize) newtypes and checked getters (simbiguity-physics, simbiguity-audio, simbiguity-groundwater, simbiguity-orbits, simbiguity-rhythms, simbiguity-stigmergy, plus view/WASM callers and examples), added cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)) to the 10 remaining engine crates, re-exported the new typed IDs in simbiguity::prelude (keeping physics::BodyId out of prelude to avoid colliding with orbits::BodyId) and extended xtask new-engine to support both inline and standalone prelude files, switched 4 panicking Vec index lookups in simbiguity-stigmergy-wasm/src/state.rs to bounds-checked .get(...) so simbiguity_stigmergy_wasm.wasm stays under its 86000-byte budget, extended repo-rules/src/architecture_tests.rs to mechanically enforce Snapshot, clippy::unwrap_used deny, and typed *Id add_* returns (with ADD_RETURNS_COUNT exempting only simbiguity-fluids::add_solid_box), and updated ARCHITECTURE.md, 7 api/*.txt listings, changelog.d/api-habits-newtype-ids.md, and CHANGELOG.md. Also registered pre-existing unregistered helper with_session_dyn in crates/simbiguity-physics-wasm/src/session.rs.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver.md\t.codeyam/plans/completed/finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-audio.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-groundwater.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-orbits.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rhythms.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-stigmergy.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/api-habits-newtype-ids.md",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/state.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/spatial.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-bioelectric/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/src/aquifer/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/tests/alloc_free.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/system.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-orbits/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/controls.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/highlight.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/hands/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/clockwork.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/clockwork/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/softbody.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/world_draw.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/determinism.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/examples/physics_quickstart.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/cloth_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/collide_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/constraints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/contact_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/double_pendulum_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/drag_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/escapement.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/forces.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/gravity_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands/grip.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands/pick.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/id.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joint_rows.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joints_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/locks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_rows.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/oscillator_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rope.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rope_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/softbody_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_builders.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_energy.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_forces.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_hands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_integrate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_joints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_unit_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-quakes/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy-wasm/src/state.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_flow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_flow/maze.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/src/physarum_flow/types.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-stigmergy/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/prelude.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_edits.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_plan.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/new_engine_umbrella.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 78,
+    "dependencyGraph": 93
+  },
+  "testResults": {
+    "total": 3606,
+    "passed": 3525,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 81,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3524,
+        "passed": 3524
+      },
+      {
+        "name": "node-browser",
+        "total": 1,
+        "passed": 1
+      },
+      {
+        "name": "realtime-budget",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

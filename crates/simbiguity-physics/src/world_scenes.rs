@@ -14,7 +14,7 @@ impl World {
         self.gravity.acceleration = Vec3::ZERO;
         self.add_attractor(Vec3::ZERO, 1.0, 0.0);
         let p = self.add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)?;
-        self.particles[p].velocity = Vec3::new(0.0, 1.0, 0.0);
+        self.particles[p.index()].velocity = Vec3::new(0.0, 1.0, 0.0);
         Ok(())
     }
 
@@ -24,9 +24,9 @@ impl World {
         self.gravity.acceleration = Vec3::ZERO;
         self.mutual_gravity = Some(1.0);
         let p1 = self.add_particle(1.0, Vec3::new(1.0, 0.0, 0.0), false)?;
-        self.particles[p1].velocity = Vec3::new(0.0, 0.5, 0.0);
+        self.particles[p1.index()].velocity = Vec3::new(0.0, 0.5, 0.0);
         let p2 = self.add_particle(1.0, Vec3::new(-1.0, 0.0, 0.0), false)?;
-        self.particles[p2].velocity = Vec3::new(0.0, -0.5, 0.0);
+        self.particles[p2.index()].velocity = Vec3::new(0.0, -0.5, 0.0);
         Ok(())
     }
 
@@ -44,11 +44,11 @@ impl World {
         let v3 = Vec3::new(-0.93240737, -0.86473146, 0.0);
 
         let idx1 = self.add_particle(1.0, p1, false)?;
-        self.particles[idx1].velocity = v1;
+        self.particles[idx1.index()].velocity = v1;
         let idx2 = self.add_particle(1.0, p2, false)?;
-        self.particles[idx2].velocity = v2;
+        self.particles[idx2.index()].velocity = v2;
         let idx3 = self.add_particle(1.0, p3, false)?;
-        self.particles[idx3].velocity = v3;
+        self.particles[idx3.index()].velocity = v3;
         Ok(())
     }
 
@@ -124,18 +124,18 @@ impl World {
 
         for x in -10..=10 {
             if let Ok(p) = self.add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, 10.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
             if let Ok(p) = self.add_ball(1.0, Vec3::new(x as f64 * 0.2, 0.1, -10.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
         }
         for z in -10..=10 {
             if let Ok(p) = self.add_ball(1.0, Vec3::new(10.2, 0.1, z as f64 * 0.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
             if let Ok(p) = self.add_ball(1.0, Vec3::new(-10.2, 0.1, z as f64 * 0.2), 0.1, 0.2) {
-                self.particles[p].pinned = true;
+                self.particles[p.index()].pinned = true;
             }
         }
 

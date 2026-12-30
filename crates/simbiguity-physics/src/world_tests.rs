@@ -13,7 +13,7 @@ fn projectile_range() {
     let p = world
         .add_particle(1.0, Vec3::new(0.0, 0.0, 0.0), false)
         .unwrap();
-    world.particles[p].velocity = Vec3::new(10.0, 10.0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(10.0, 10.0, 0.0);
 
     // v0 = (10, 10), g = 9.81
     // At t = 1 s (60 steps of 1/60), x = 10 and y = 5.095 to 1e-9
@@ -21,12 +21,12 @@ fn projectile_range() {
     let mut last_three = [(0.0_f64, 0.0_f64); 3];
     for _ in 0..60 {
         world.step(dt).unwrap();
-        let pos = world.particles[p].position;
+        let pos = world.particles[p.index()].position;
         last_three = [last_three[1], last_three[2], (pos.x, pos.y)];
     }
 
-    assert!((world.particles[p].position.x - 10.0).abs() < 1e-9);
-    assert!((world.particles[p].position.y - 5.095).abs() < 1e-9);
+    assert!((world.particles[p.index()].position.x - 10.0).abs() < 1e-9);
+    assert!((world.particles[p.index()].position.y - 5.095).abs() < 1e-9);
 
     // Step until y crosses zero, then interpolate range = 2*vx0*vy0/g = 20.387360 m
     let range = crate::drag_tests::step_until_landing(&mut world, p, dt, last_three);
@@ -56,7 +56,7 @@ fn spring_period() {
         .unwrap();
     world.add_spring(anchor, bob, 1.0, 4.0, 0.0).unwrap();
 
-    world.particles[bob].position = Vec3::new(2.0, 0.0, 0.0);
+    world.particles[bob.index()].position = Vec3::new(2.0, 0.0, 0.0);
 
     let pi = core::f64::consts::PI;
     let dt = 1.0 / 240.0;
@@ -64,7 +64,7 @@ fn spring_period() {
     for _ in 0..steps {
         world.step(dt).unwrap();
     }
-    assert!((world.particles[bob].position.x - 2.0).abs() < 2.0 * 0.001);
+    assert!((world.particles[bob.index()].position.x - 2.0).abs() < 2.0 * 0.001);
 }
 
 /// Verifies pendulum at small angles.
@@ -88,7 +88,7 @@ fn pendulum_small_angle() {
     for _ in 0..steps {
         world.step(dt).unwrap();
     }
-    assert!((world.particles[bob].position.x - angle.sin()).abs() < angle.sin() * 0.005);
+    assert!((world.particles[bob.index()].position.x - angle.sin()).abs() < angle.sin() * 0.005);
 }
 
 /// Verifies pendulum at large angles.
@@ -112,7 +112,7 @@ fn pendulum_large_angle() {
     for _ in 0..steps {
         world.step(dt).unwrap();
     }
-    assert!((world.particles[bob].position.x - 1.0).abs() < 1.0 * 0.01);
+    assert!((world.particles[bob.index()].position.x - 1.0).abs() < 1.0 * 0.01);
 }
 
 /// Verifies rod length is maintained.
@@ -131,8 +131,8 @@ fn rod_length() {
         world.step(0.01).unwrap();
     }
 
-    let p1 = world.particles[anchor].position;
-    let p2 = world.particles[bob].position;
+    let p1 = world.particles[anchor.index()].position;
+    let p2 = world.particles[bob.index()].position;
     assert!(((p2 - p1).length() - 1.0).abs() < 1e-6);
 }
 
@@ -144,11 +144,13 @@ fn rod_length() {
 fn rod_length_drifts_at_large_dt() {
     let make_chain = || {
         let mut w = World::new();
-        w.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true).unwrap();
+        let mut prev = w.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true).unwrap();
         for i in 1..5 {
-            w.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)
+            let next = w
+                .add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)
                 .unwrap();
-            w.add_rod(i - 1, i, 1.0).unwrap();
+            w.add_rod(prev, next, 1.0).unwrap();
+            prev = next;
         }
         w
     };
@@ -156,7 +158,8 @@ fn rod_length_drifts_at_large_dt() {
         w.rods
             .iter()
             .map(|r| {
-                let len = (w.particles[r.p2].position - w.particles[r.p1].position).length();
+                let len = (w.particles[r.p2.index()].position - w.particles[r.p1.index()].position)
+                    .length();
                 (len - r.length).abs()
             })
             .fold(0.0_f64, f64::max)
@@ -205,8 +208,10 @@ fn bounce() {
     let mut max_y = 0.0;
     for _ in 0..150 {
         world.step(0.01).unwrap();
-        if world.particles[p].position.y > max_y && world.particles[p].velocity.y > 0.0 {
-            max_y = world.particles[p].position.y;
+        if world.particles[p.index()].position.y > max_y
+            && world.particles[p.index()].velocity.y > 0.0
+        {
+            max_y = world.particles[p.index()].position.y;
         }
     }
     assert!((max_y - 0.25).abs() < 0.015, "max_y = {}", max_y);
@@ -230,13 +235,13 @@ fn determinism() {
     for _ in 0..10 {
         world.step(0.01).unwrap();
     }
-    let state1 = world.particles[p].position;
+    let state1 = world.particles[p.index()].position;
 
     world.restore(&snap);
     for _ in 0..10 {
         world.step(0.01).unwrap();
     }
-    let state2 = world.particles[p].position;
+    let state2 = world.particles[p.index()].position;
 
     assert_eq!(state1, state2);
 }
@@ -259,7 +264,7 @@ fn error_paths() {
         PhysicsError::SelfConnectedRod
     );
     assert_eq!(
-        world.add_rod(p, 99, 1.0).unwrap_err(),
+        world.add_rod(p, ParticleId(99), 1.0).unwrap_err(),
         PhysicsError::IndexOutOfBounds
     );
     assert_eq!(
@@ -326,12 +331,12 @@ fn undamped_spring_energy_grows_under_euler() {
 fn test_process_inputs_push() {
     let mut w = World::new();
     w.input_queue.push(crate::PhysicsInput::Push {
-        index: 0,
+        index: ParticleId(0),
         force: Vec3::new(1.0, 0.0, 0.0),
     });
     let pushes = w.process_inputs();
     assert_eq!(pushes.len(), 1);
-    assert_eq!(pushes[0].0, 0);
+    assert_eq!(pushes[0].0, ParticleId(0));
     assert_eq!(pushes[0].1, Vec3::new(1.0, 0.0, 0.0));
     assert!(w.input_queue.is_empty());
 }
@@ -385,7 +390,7 @@ pub(crate) fn make_double_pendulum(
     length: f64,
     theta1: f64,
     theta2: f64,
-) -> (World, usize, usize, usize) {
+) -> (World, ParticleId, ParticleId, ParticleId) {
     let mut world = World::new();
     world.integrator = Integrator::VelocityVerlet;
     world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
@@ -427,7 +432,7 @@ fn run_spring_oscillator(integrator: Integrator, dt: f64, t_end: f64) -> f64 {
     for _ in 0..steps {
         world.step(dt).unwrap();
     }
-    world.particles[bob].position.x
+    world.particles[bob.index()].position.x
 }
 
 /// Sweeps four halving time steps and returns `|x_num(t_end) - exact_x|` for each.

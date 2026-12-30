@@ -620,7 +620,7 @@ fn iron_key_on_paper_slip(accel: f64, seconds: f64) -> f64 {
     for _ in 0..steps {
         let at = w.bodies[0].position;
         w.apply(PhysicsInput::PushBody {
-            index: 0,
+            index: crate::id::BodyId(0),
             force: Vec3::new(pull, 0.0, 0.0),
             at,
         });

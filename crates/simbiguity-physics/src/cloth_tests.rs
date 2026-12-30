@@ -322,14 +322,14 @@ fn world_applies_wind_and_counts_cloth_energy() {
     let mut w = World::new();
     let c = Cloth::rope(Vec3::ZERO, Vec3::new(1.0, 0.0, 0.0), 1.2, 8, 1.0).unwrap();
     let i = w.add_cloth(c);
-    assert_eq!(i, 0);
+    assert_eq!(i, crate::id::ClothId(0));
     w.apply(PhysicsInput::SetWind {
-        cloth: 0,
+        cloth: i,
         velocity: Vec3::new(0.0, 0.0, 3.0),
     });
     // An input for a cloth that does not exist is ignored.
     w.apply(PhysicsInput::SetWind {
-        cloth: 7,
+        cloth: crate::id::ClothId(7),
         velocity: Vec3::X,
     });
     w.step(DT).unwrap();

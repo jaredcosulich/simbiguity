@@ -3,7 +3,7 @@
 
 use simbiguity_math::float::{cos, sin};
 use simbiguity_math::vec::Vec3;
-use simbiguity_physics::{constraints::Ground, error::PhysicsError, World};
+use simbiguity_physics::{constraints::Ground, error::PhysicsError, ParticleId, World};
 use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::Material;
 
@@ -21,9 +21,9 @@ fn framed_view(target_y: f64, pitch: f64, distance: f64) -> PhysicsView {
 
 fn create_pendulum() -> Result<Session, PhysicsError> {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
-    world.add_particle(1.0, Vec3::new(4.0, 5.0, 0.0), false)?;
-    world.add_rod(0, 1, 4.0)?;
+    let pivot = world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    let bob = world.add_particle(1.0, Vec3::new(4.0, 5.0, 0.0), false)?;
+    world.add_rod(pivot, bob, 4.0)?;
     // Frame the full 4 m swing arc (x in [-4, 4], y in [1, 5]) in the view.
     Ok(Session::from_world_with_view(
         world,
@@ -51,7 +51,7 @@ pub extern "C" fn physics_set_pendulum_angle(h: u32, angle_deg: f64) -> i32 {
             let pivot_pos = pivot.position;
             let len = rod.length;
             let bob_idx = rod.p2;
-            if let Some(bob) = s.world.particles.get_mut(bob_idx) {
+            if let Some(bob) = s.world.particle_mut(bob_idx) {
                 let rad = angle_deg.to_radians();
                 bob.position = Vec3::new(
                     pivot_pos.x + len * sin(rad),
@@ -85,9 +85,9 @@ pub extern "C" fn physics_set_cradle_speed(h: u32, speed: f64) -> i32 {
 
 fn create_spring_mass() -> Result<Session, PhysicsError> {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
-    world.add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), false)?;
-    world.add_spring(0, 1, 2.0, 10.0, 0.5)?;
+    let anchor = world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    let mass = world.add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), false)?;
+    world.add_spring(anchor, mass, 2.0, 10.0, 0.5)?;
     Ok(Session::from_world_with_view(
         world,
         framed_view(3.0, 0.15, 8.0),
@@ -110,7 +110,7 @@ fn create_projectile() -> Result<Session, PhysicsError> {
         friction: 0.0,
     });
     let p = world.add_particle(1.0, Vec3::new(0.0, 0.05, 0.0), false)?;
-    world.particles[p].velocity = Vec3::new(10.0, 10.0, 0.0);
+    world.particles[p.index()].velocity = Vec3::new(10.0, 10.0, 0.0);
     Ok(Session::from_world(world))
 }
 
@@ -124,10 +124,11 @@ pub extern "C" fn physics_new_projectile() -> u32 {
 
 fn create_chain() -> Result<Session, PhysicsError> {
     let mut world = World::new();
-    world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
+    let mut prev = world.add_particle(1.0, Vec3::new(0.0, 5.0, 0.0), true)?;
     for i in 1..5 {
-        world.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)?;
-        world.add_rod(i - 1, i, 1.0)?;
+        let cur = world.add_particle(1.0, Vec3::new(i as f64, 5.0, 0.0), false)?;
+        world.add_rod(prev, cur, 1.0)?;
+        prev = cur;
     }
     Ok(Session::from_world_with_view(
         world,
@@ -218,11 +219,11 @@ pub(crate) fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsErro
     let mid = Vec3::new(2.0 * cos(release), 5.0 + 2.0 * sin(release), 0.0);
     let tip_a = Vec3::new(mid.x + 2.0 * cos(release), mid.y + 2.0 * sin(release), 0.0);
     // Pendulum A: pivot (0), middle bob (1), lower bob (2).
-    world.add_particle(1.0, pivot, true)?;
-    world.add_particle(1.0, mid, false)?;
-    world.add_particle(1.0, tip_a, false)?;
-    world.add_rod(0, 1, 2.0)?;
-    world.add_rod(1, 2, 2.0)?;
+    let a0 = world.add_particle(1.0, pivot, true)?;
+    let a1 = world.add_particle(1.0, mid, false)?;
+    let a2 = world.add_particle(1.0, tip_a, false)?;
+    world.add_rod(a0, a1, 2.0)?;
+    world.add_rod(a1, a2, 2.0)?;
 
     // Twin B: pivot (3), middle bob (4), lower bob (5), with its lower rod
     // rotated by `offset` radians about its middle bob so the nudge is
@@ -232,11 +233,11 @@ pub(crate) fn create_double_pendulum(offset: f64) -> Result<Session, PhysicsErro
         mid.y + 2.0 * sin(release + offset),
         0.0,
     );
-    world.add_particle(1.0, pivot, true)?;
-    world.add_particle(1.0, mid, false)?;
-    world.add_particle(1.0, tip_b, false)?;
-    world.add_rod(3, 4, 2.0)?;
-    world.add_rod(4, 5, 2.0)?;
+    let b0 = world.add_particle(1.0, pivot, true)?;
+    let b1 = world.add_particle(1.0, mid, false)?;
+    let b2 = world.add_particle(1.0, tip_b, false)?;
+    world.add_rod(b0, b1, 2.0)?;
+    world.add_rod(b1, b2, 2.0)?;
 
     // Aim at the pivot from far enough back that the tip's whole 4 m reach
     // stays in the picture, however wildly the pendulum swings.
@@ -297,12 +298,18 @@ fn create_cloth(n: u32) -> Result<Session, PhysicsError> {
     }
     for z in 0..n {
         for x in 0..n {
-            let i = z * n + x;
+            let i = (z * n + x) as usize;
             if x < n - 1 {
-                world.add_spring(i as usize, (i + 1) as usize, spacing, 100.0, 1.0)?;
+                world.add_spring(ParticleId(i), ParticleId(i + 1), spacing, 100.0, 1.0)?;
             }
             if z < n - 1 {
-                world.add_spring(i as usize, (i + n) as usize, spacing, 100.0, 1.0)?;
+                world.add_spring(
+                    ParticleId(i),
+                    ParticleId(i + n as usize),
+                    spacing,
+                    100.0,
+                    1.0,
+                )?;
             }
         }
     }

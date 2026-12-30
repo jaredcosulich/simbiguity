@@ -22,7 +22,7 @@ use simbiguity_physics::locks::{LeverLock, LeverLockDesign};
 use simbiguity_physics::mechanism_scenes::{keys, G, GATES};
 use simbiguity_physics::mechanisms::Coupling;
 use simbiguity_physics::rigid::RigidBody;
-use simbiguity_physics::World;
+use simbiguity_physics::{CouplingId, JointId, World};
 use simbiguity_render::{MeshId, Scene};
 
 use meshes::{add_bench_statics, ClockworkMeshes};
@@ -75,15 +75,15 @@ pub struct ClockworkReadouts {
 pub struct ClockworkBench {
     // 1. 21:9 gear pair
     gear_world: World,
-    gear_driver: usize,
-    gear_follower: usize,
-    gear_coupling: usize,
+    gear_driver: JointId,
+    gear_follower: JointId,
+    gear_coupling: CouplingId,
     gear_drive_steps: u32,
     gear_brake_steps: u32,
     // 2. 20-tooth ratchet
     ratchet_world: World,
-    ratchet_wheel: usize,
-    ratchet_coupling: usize,
+    ratchet_wheel: JointId,
+    ratchet_coupling: CouplingId,
     ratchet_wind_steps: u32,
     ratchet_release_steps: u32,
     ratchet_active: bool,
@@ -114,25 +114,23 @@ fn empty_world() -> World {
     w
 }
 
-fn add_hinge_wheel(w: &mut World, at: Vec3, r: f64, mass: f64) -> Result<usize, PhysicsError> {
-    let b = w.bodies.len();
-    w.bodies
-        .push(RigidBody::new_box(mass, Vec3::new(r, r, 0.005), at)?);
+fn add_hinge_wheel(w: &mut World, at: Vec3, r: f64, mass: f64) -> Result<JointId, PhysicsError> {
+    let b = w.add_body(RigidBody::new_box(mass, Vec3::new(r, r, 0.005), at)?);
     w.add_joint(Joint::hinge(&w.bodies, None, b, at, Vec3::Z)?)
 }
 
-fn set_motor(w: &mut World, joint: usize, speed: f64, force: f64) -> Result<(), PhysicsError> {
+fn set_motor(w: &mut World, joint: JointId, speed: f64, force: f64) -> Result<(), PhysicsError> {
     let j = w
         .joints
-        .get(joint)
+        .get(joint.index())
         .ok_or(PhysicsError::IndexOutOfBounds)?
         .clone();
-    w.joints[joint] = j.with_motor(speed, force)?;
+    w.joints[joint.index()] = j.with_motor(speed, force)?;
     Ok(())
 }
 
 #[inline(never)]
-fn build_gear_world() -> Result<(World, usize, usize, usize), PhysicsError> {
+fn build_gear_world() -> Result<(World, JointId, JointId, CouplingId), PhysicsError> {
     let mut w = empty_world();
     let driver = add_hinge_wheel(&mut w, Vec3::ZERO, 0.021, 0.05)?;
     let follower = add_hinge_wheel(&mut w, Vec3::new(0.2, 0.0, 0.0), 0.009, 0.01)?;
@@ -141,7 +139,7 @@ fn build_gear_world() -> Result<(World, usize, usize, usize), PhysicsError> {
 }
 
 #[inline(never)]
-fn build_ratchet_world() -> Result<(World, usize, usize), PhysicsError> {
+fn build_ratchet_world() -> Result<(World, JointId, CouplingId), PhysicsError> {
     let mut w = empty_world();
     let wheel = add_hinge_wheel(&mut w, Vec3::ZERO, 0.1, 2.0)?;
     let coupling = w.add_coupling(Coupling::ratchet(wheel, 20)?)?;
@@ -211,7 +209,7 @@ impl ClockworkBench {
     /// Drives the 21-tooth gear one full turn (1 s at 1 rev/s, then braked
     /// for 0.5 s), matching `mechanism_scenes::gear_pair_turns`.
     pub fn crank_gears(&mut self) {
-        self.gear_world.joints[self.gear_driver].spring = None;
+        self.gear_world.joints[self.gear_driver.index()].spring = None;
         let _ = set_motor(&mut self.gear_world, self.gear_driver, TAU, 1.0);
         self.gear_drive_steps = 60;
         self.gear_brake_steps = 30;
@@ -231,7 +229,7 @@ impl ClockworkBench {
 
     /// Lifts the ratchet's pawl so the 5 N·m back-torque runs the wheel back.
     pub fn release_pawl(&mut self) {
-        self.ratchet_held_angle = self.ratchet_world.couplings[self.ratchet_coupling]
+        self.ratchet_held_angle = self.ratchet_world.couplings[self.ratchet_coupling.index()]
             .coordinate(self.ratchet_wheel)
             .unwrap_or(0.0);
         self.ratchet_pawl_engaged = false;
@@ -277,11 +275,11 @@ impl ClockworkBench {
             self.gear_world.step(dt)?;
             self.gear_drive_steps -= 1;
             if self.gear_drive_steps == 0 {
-                self.gear_world.joints[self.gear_driver].motor = None;
-                let j = self.gear_world.joints[self.gear_driver]
+                self.gear_world.joints[self.gear_driver.index()].motor = None;
+                let j = self.gear_world.joints[self.gear_driver.index()]
                     .clone()
                     .with_spring(0.0, 0.5, 0.0)?;
-                self.gear_world.joints[self.gear_driver] = j;
+                self.gear_world.joints[self.gear_driver.index()] = j;
             }
         } else if self.gear_brake_steps > 0 {
             self.gear_world.step(dt)?;
@@ -296,7 +294,7 @@ impl ClockworkBench {
                     set_motor(&mut self.ratchet_world, self.ratchet_wheel, -1.0e3, 5.0)?;
                 }
             } else if !self.ratchet_pawl_engaged {
-                let cur = self.ratchet_world.couplings[self.ratchet_coupling]
+                let cur = self.ratchet_world.couplings[self.ratchet_coupling.index()]
                     .coordinate(self.ratchet_wheel)
                     .unwrap_or(0.0);
                 self.ratchet_released_slip = (self.ratchet_held_angle - cur).max(0.0);
@@ -331,7 +329,7 @@ impl ClockworkBench {
     /// Measures every clockwork readout straight from the physics worlds.
     #[inline(never)]
     pub fn readouts(&self) -> ClockworkReadouts {
-        let gc = &self.gear_world.couplings[self.gear_coupling];
+        let gc = &self.gear_world.couplings[self.gear_coupling.index()];
         let driver_turns = gc.coordinate(self.gear_driver).unwrap_or(0.0) / TAU;
         let follower_turns = -gc.coordinate(self.gear_follower).unwrap_or(0.0) / TAU;
         let gear_ratio = if driver_turns.abs() > 1e-6 {
@@ -340,7 +338,7 @@ impl ClockworkBench {
             0.0
         };
 
-        let rc = &self.ratchet_world.couplings[self.ratchet_coupling];
+        let rc = &self.ratchet_world.couplings[self.ratchet_coupling.index()];
         let clicks = rc.clicks();
         let held_at = TAU * clicks as f64 / 20.0;
         let wheel_angle = rc.coordinate(self.ratchet_wheel).unwrap_or(0.0);

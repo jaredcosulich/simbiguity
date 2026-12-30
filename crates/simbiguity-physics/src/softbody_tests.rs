@@ -392,7 +392,7 @@ fn world_contacts_energy_and_surface_embedding() {
     .unwrap();
 
     let idx = world.add_soft_body(sb);
-    assert_eq!(idx, 0);
+    assert_eq!(idx, crate::id::SoftBodyId(0));
     let e0 = world.compute_energy();
     assert!(e0.kinetic > 0.0);
 

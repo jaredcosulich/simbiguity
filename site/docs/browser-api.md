@@ -57,7 +57,7 @@ What happens, line by line:
    decides what to draw; it only uploads meshes and replays commands.
 
 The page at `site/examples/box-drop/` is this example, runnable, with a
-second engine loaded beside it.
+second engine and the material catalog loaded beside it.
 
 ## Files
 
@@ -86,6 +86,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 |---|---|---|
 | physics | `simbiguity_physics_wasm.wasm` | `engines/physics.js` |
 | render | `simbiguity_render_wasm.wasm` | `engines/render.js` |
+| materials (cited catalog of real materials, finishes and pair friction) | `simbiguity_materials_wasm.wasm` | `engines/materials.js` |
 | circuits | `simbiguity_circuits_wasm.wasm` | `engines/circuits.js` |
 | circuits view (3D circuits, puzzles, sandbox) | `simbiguity_circuits_view_wasm.wasm` | `engines/circuits-view.js` |
 | thermal | `simbiguity_thermal_wasm.wasm` | `engines/thermal.js` |
@@ -742,3 +743,14 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | determinism | `hurricanes_det_probe`, `hurricanes_det_replay` |
 | simulation | `hurricanes_fingerprint`, `hurricanes_free`, `hurricanes_landfall`, `hurricanes_new`, `hurricanes_preset`, `hurricanes_readouts`, `hurricanes_set_camera_mode`, `hurricanes_set_latitude`, `hurricanes_set_outflow`, `hurricanes_set_sst`, `hurricanes_set_track`, `hurricanes_step`, `hurricanes_text_ptr` |
 | drawing & camera | `hurricanes_cloud_volume_len`, `hurricanes_cloud_volume_ptr`, `hurricanes_cloud_volume_size`, `hurricanes_commands_ptr`, `hurricanes_encode`, `hurricanes_mesh_count`, `hurricanes_mesh_indices_len`, `hurricanes_mesh_indices_ptr`, `hurricanes_mesh_surface_len`, `hurricanes_mesh_surface_ptr`, `hurricanes_mesh_version`, `hurricanes_mesh_vertices_len`, `hurricanes_mesh_vertices_ptr`, `hurricanes_orbit`, `hurricanes_texture_count`, `hurricanes_texture_height`, `hurricanes_texture_pixels_len`, `hurricanes_texture_pixels_ptr`, `hurricanes_texture_srgb`, `hurricanes_texture_version`, `hurricanes_texture_width`, `hurricanes_zoom` |
+
+### materials: `simbiguity_materials_wasm.wasm`, `engines/materials.js`
+
+Each query writes a JSON answer into the shared text buffer and returns its
+length in bytes (negative on error).
+
+| Group | Exports |
+|---|---|
+| status | `materials_abi_version`, `materials_last_error_len`, `materials_last_error_ptr` |
+| determinism | `materials_det_probe`, `materials_det_replay`, `materials_fingerprint` |
+| catalog | `materials_count`, `materials_entry`, `materials_friction`, `materials_list`, `materials_surface`, `materials_text_ptr` |

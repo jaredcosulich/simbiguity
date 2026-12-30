@@ -20,6 +20,8 @@
 //! agree bit for bit.
 
 mod advect;
+#[cfg(test)]
+mod heat_kernel_tests;
 mod laplacian;
 mod ops;
 mod rows;

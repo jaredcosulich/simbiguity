@@ -8,6 +8,7 @@
 
 mod determinism;
 mod geometry;
+mod ground;
 mod lighting;
 mod pick;
 mod powder_mesh;
@@ -15,9 +16,11 @@ mod presets;
 mod readouts;
 mod scene;
 mod status;
+mod terrain_tex_cache;
 #[cfg(test)]
 mod tests;
 mod textures;
+mod visual_cache;
 
 use std::boxed::Box;
 use std::format;
@@ -225,10 +228,16 @@ pub extern "C" fn avalanche_set_camera(handle: usize, yaw: f64, pitch: f64, dist
     0
 }
 
-/// Returns the mesh/texture revision counter.
+/// Returns the dynamic mesh revision counter.
 #[no_mangle]
 pub extern "C" fn avalanche_mesh_version(handle: usize) -> u32 {
     ptr_ref(handle).map_or(0, AvalancheView::mesh_version)
+}
+
+/// Returns the dynamic terrain texture revision counter.
+#[no_mangle]
+pub extern "C" fn avalanche_texture_version(handle: usize) -> u32 {
+    ptr_ref(handle).map_or(0, AvalancheView::texture_version)
 }
 
 /// Returns the bit-exact 64-bit state fingerprint for determinism checks.

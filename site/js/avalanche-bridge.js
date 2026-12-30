@@ -86,6 +86,10 @@ export class AvalancheScene {
     return this.w.avalanche_mesh_version(this.handle);
   }
 
+  textureVersion() {
+    return this.w.avalanche_texture_version(this.handle);
+  }
+
   fingerprint() {
     return this.w.avalanche_fingerprint(this.handle);
   }

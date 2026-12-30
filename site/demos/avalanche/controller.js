@@ -19,17 +19,37 @@ export function uploadSceneTextures(sim, exec) {
   uploadSceneTexturesPreservingAtlas(sim, exec);
 }
 
-/** Uploads meshes and dynamic terrain texture whenever `sim.meshVersion()` advances. */
-export function syncSceneVisuals(sim, exec, uploadedVersion) {
+/** Uploads dynamic meshes when `sim.meshVersion()` advances, returning the latest version. */
+export function syncSceneMeshes(sim, exec, uploadedVersion) {
   const v = sim.meshVersion();
   if (v !== uploadedVersion) {
     for (const m of sim.meshes()) {
       exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
     }
+    return v;
+  }
+  return uploadedVersion;
+}
+
+/** Uploads scene textures only when `sim.textureVersion()` advances, returning the latest version. */
+export function syncSceneTextures(sim, exec, uploadedVersion) {
+  const v = typeof sim.textureVersion === "function"
+    ? sim.textureVersion()
+    : uploadedVersion + 1;
+  if (v !== uploadedVersion) {
     uploadSceneTextures(sim, exec);
     return v;
   }
   return uploadedVersion;
+}
+
+/** Uploads meshes and dynamic terrain texture whenever `sim.meshVersion()` advances. */
+export function syncSceneVisuals(sim, exec, uploadedVersion) {
+  const v = syncSceneMeshes(sim, exec, uploadedVersion);
+  if (v !== uploadedVersion) {
+    uploadSceneTextures(sim, exec);
+  }
+  return v;
 }
 
 function buildHandlers(ctx) {
@@ -120,11 +140,13 @@ export function createAvalancheController({
   let sim = null;
   let paused = state.still;
   let uploadedVersion = -1;
+  let uploadedTextureVersion = -1;
   let stepTimer = null;
 
   const draw = () => {
     if (!sim) return;
-    uploadedVersion = syncSceneVisuals(sim, exec, uploadedVersion);
+    uploadedVersion = syncSceneMeshes(sim, exec, uploadedVersion);
+    uploadedTextureVersion = syncSceneTextures(sim, exec, uploadedTextureVersion);
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -170,6 +192,7 @@ export function createAvalancheController({
       sim.setCamera(state.cam[0], state.cam[1], state.cam[2]);
     }
     uploadedVersion = -1;
+    uploadedTextureVersion = -1;
     paused = state.still;
     syncControls(doc, state, paused);
     syncInputs(doc, state);

@@ -3,10 +3,19 @@
 //! chalets, and bit-exact determinism.
 
 use std::slice;
+use std::time::Instant;
 
+use simbiguity_core::timing::{check_ratio_budget, measure_interleaved_ratio};
+use simbiguity_core::Simulation;
 use simbiguity_math::Vec3;
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf};
 
+use crate::geometry::build_chalets_mesh;
+use crate::ground::AvalancheGroundHeightfield;
+use crate::lighting::update_powder_medium;
+use crate::powder_mesh::build_powder_cloud_mesh;
 use crate::presets::PresetKind;
+use crate::textures::bake_terrain_texture;
 use crate::{
     avalanche_abi_version, avalanche_click, avalanche_commands_ptr, avalanche_encode,
     avalanche_fingerprint, avalanche_free, avalanche_last_error_len, avalanche_last_error_ptr,
@@ -16,8 +25,8 @@ use crate::{
     avalanche_orbit, avalanche_place_berm, avalanche_readouts, avalanche_set_camera,
     avalanche_set_params, avalanche_step, avalanche_text_ptr, avalanche_texture_count,
     avalanche_texture_height, avalanche_texture_pixels_len, avalanche_texture_pixels_ptr,
-    avalanche_texture_srgb, avalanche_texture_width, avalanche_trigger_slab, avalanche_zoom,
-    AvalancheView, ABI_VERSION,
+    avalanche_texture_srgb, avalanche_texture_version, avalanche_texture_width,
+    avalanche_trigger_slab, avalanche_zoom, AvalancheView, ABI_VERSION,
 };
 
 fn last_error_string() -> std::string::String {
@@ -51,6 +60,7 @@ fn abi_rejects_invalid_preset_and_null_handles() {
     assert_eq!(avalanche_zoom(0, 1.1), -1);
     assert_eq!(avalanche_set_camera(0, 0.5, 0.4, 18.0), -1);
     assert_eq!(avalanche_mesh_version(0), 0);
+    assert_eq!(avalanche_texture_version(0), 0);
     assert_eq!(avalanche_fingerprint(0), 0);
     assert_eq!(avalanche_mesh_count(0), -1);
     assert!(avalanche_mesh_vertices_ptr(0, 0).is_null());
@@ -115,13 +125,21 @@ fn all_presets_round_trip_through_c_abi() {
         }
 
         let v0 = avalanche_mesh_version(h1);
+        let tv0 = avalanche_texture_version(h1);
+        assert!(v0 >= 1);
+        assert!(tv0 >= 1);
         assert_eq!(avalanche_step(h1, 0.4), 0);
         assert_eq!(avalanche_step(h2, 0.4), 0);
         assert_eq!(avalanche_fingerprint(h1), avalanche_fingerprint(h2));
-        assert!(avalanche_mesh_version(h1) > v0);
+        assert!(
+            avalanche_texture_version(h1) > tv0,
+            "preset {code} should advance texture_version during active flow"
+        );
 
+        let v_before_input = avalanche_mesh_version(h1);
         assert_eq!(avalanche_set_params(h1, 0.20, 1600.0, 2.8, 1), 0);
         assert_eq!(avalanche_trigger_slab(h1, 96.0, 256.0), 0);
+        assert!(avalanche_mesh_version(h1) > v_before_input);
         assert_eq!(avalanche_place_berm(h1, 315.0, 256.0), 0);
         // Center viewport ray hits the alpine terrain cleanly.
         let hit = avalanche_click(h1, 320.0, 240.0, 640.0, 480.0, 0);
@@ -196,4 +214,537 @@ fn berm_protects_chalets_and_noop_step_is_idempotent() {
     assert!(PresetKind::Berm.default_warmup_s() > 10.0);
     assert!(PresetKind::Rock.default_warmup_s() > 10.0);
     assert!(PresetKind::Dry.default_params().mu < PresetKind::Wet.default_params().mu);
+}
+
+struct StageBreakdownMs {
+    step_ms: f64,
+    diff_ms: f64,
+    clipmap_ms: f64,
+    powder_ms: f64,
+    chalets_ms: f64,
+    bake_ms: f64,
+    medium_ms: f64,
+    readouts_ms: f64,
+    terrain_changed: bool,
+    tex_changed: bool,
+    powder_changed: bool,
+    chalets_changed: bool,
+    medium_changed: bool,
+    is_arrested: bool,
+}
+
+fn force_full_rebuild_visuals(view: &mut AvalancheView, clump_time_s: f64) {
+    if let Some(slot) = view.scene.meshes.get_mut(view.powder_mesh.0 as usize) {
+        *slot = build_powder_cloud_mesh(&view.field);
+    }
+    if let Some(slot) = view.scene.meshes.get_mut(view.chalets_mesh.0 as usize) {
+        *slot = build_chalets_mesh(&view.field);
+    }
+    {
+        let hf = AvalancheGroundHeightfield {
+            field: &view.field,
+            kind: view.kind,
+            clump_time_s,
+        };
+        if let Some(t) = view.scene.terrain.as_mut() {
+            t.clipmap.invalidate();
+            t.clipmap.update_layered(0.0, 0.0, &hf);
+        }
+        view.buf.terrain_sent = None;
+    }
+    bake_terrain_texture(
+        &mut view.scene,
+        view.terrain_tex,
+        view.kind,
+        &view.field,
+        clump_time_s,
+    );
+    update_powder_medium(&mut view.scene, &view.field);
+    view.mesh_version = view.mesh_version.wrapping_add(1).max(1);
+    view.texture_version = view.texture_version.wrapping_add(1).max(1);
+    view.refresh_readouts();
+}
+
+fn timed_incremental_tick(view: &mut AvalancheView, dt_s: f64) -> StageBreakdownMs {
+    let t0 = Instant::now();
+    view.step_field_only(dt_s);
+    let step_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    let t1 = Instant::now();
+    let diff = view.visual_cache.diff_and_update(&view.field);
+    let clump_time_s = view.visual_cache.clump_time_s();
+    let diff_ms = t1.elapsed().as_secs_f64() * 1000.0;
+
+    let t2 = Instant::now();
+    if diff.powder_mesh_changed {
+        if let Some(slot) = view.scene.meshes.get_mut(view.powder_mesh.0 as usize) {
+            crate::powder_mesh::build_powder_cloud_mesh_into(&view.field, slot);
+        }
+    }
+    let powder_ms = t2.elapsed().as_secs_f64() * 1000.0;
+
+    let t3 = Instant::now();
+    if diff.chalets_mesh_changed {
+        if let Some(slot) = view.scene.meshes.get_mut(view.chalets_mesh.0 as usize) {
+            crate::geometry::build_chalets_mesh_into(&view.field, slot);
+        }
+    }
+    let chalets_ms = t3.elapsed().as_secs_f64() * 1000.0;
+
+    let t4 = Instant::now();
+    if diff.terrain_changed {
+        let hf = AvalancheGroundHeightfield {
+            field: &view.field,
+            kind: view.kind,
+            clump_time_s,
+        };
+        if let Some(t) = view.scene.terrain.as_mut() {
+            if diff.terrain_full_rebuild {
+                t.clipmap.invalidate();
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+                view.buf.terrain_sent = None;
+            } else {
+                let (r_min_x, r_min_z, r_max_x, r_max_z) = diff.render_dirty_rect();
+                t.clipmap
+                    .update_layered_region(r_min_x, r_min_z, r_max_x, r_max_z, &hf);
+            }
+        }
+    }
+    let clipmap_ms = t4.elapsed().as_secs_f64() * 1000.0;
+
+    let t5 = Instant::now();
+    let tex_changed = if diff.tex_full_rebuild {
+        view.tex_cache.rebuild(view.kind, &view.field);
+        view.tex_cache.bake_full(
+            &mut view.scene,
+            view.terrain_tex,
+            view.kind,
+            &view.field,
+            clump_time_s,
+        )
+    } else if diff.tex_changed {
+        view.tex_cache.bake_dirty(
+            &mut view.scene,
+            view.terrain_tex,
+            view.kind,
+            &view.field,
+            clump_time_s,
+            view.visual_cache.dirty_tex_cells(),
+            diff.t_bounds,
+        )
+    } else {
+        false
+    };
+    let bake_ms = t5.elapsed().as_secs_f64() * 1000.0;
+
+    let t6 = Instant::now();
+    if diff.powder_medium_changed {
+        update_powder_medium(&mut view.scene, &view.field);
+    }
+    let medium_ms = t6.elapsed().as_secs_f64() * 1000.0;
+
+    if diff.powder_mesh_changed || diff.chalets_mesh_changed {
+        view.mesh_version = view.mesh_version.wrapping_add(1).max(1);
+    }
+    if tex_changed {
+        view.texture_version = view.texture_version.wrapping_add(1).max(1);
+    }
+
+    let t7 = Instant::now();
+    view.refresh_readouts();
+    let readouts_ms = t7.elapsed().as_secs_f64() * 1000.0;
+
+    StageBreakdownMs {
+        step_ms,
+        diff_ms,
+        clipmap_ms,
+        powder_ms,
+        chalets_ms,
+        bake_ms,
+        medium_ms,
+        readouts_ms,
+        terrain_changed: diff.terrain_changed,
+        tex_changed: diff.tex_changed,
+        powder_changed: diff.powder_mesh_changed,
+        chalets_changed: diff.chalets_mesh_changed,
+        medium_changed: diff.powder_medium_changed,
+        is_arrested: view.field.state().is_arrested,
+    }
+}
+
+fn encode_fresh_words(view: &AvalancheView, width: u32, height: u32) -> std::vec::Vec<u32> {
+    let mut fb = FrameBuf::new();
+    let mut cmd = CommandBuffer::new();
+    encode_frame(&view.scene, &view.camera, width, height, &mut fb, &mut cmd);
+    cmd.words().to_vec()
+}
+
+fn assert_views_visuals_bit_identical(inc: &AvalancheView, full: &AvalancheView, step_label: &str) {
+    assert_eq!(
+        inc.scene.meshes.len(),
+        full.scene.meshes.len(),
+        "{step_label}: mesh count mismatch"
+    );
+    for (idx, (a, b)) in inc
+        .scene
+        .meshes
+        .iter()
+        .zip(full.scene.meshes.iter())
+        .enumerate()
+    {
+        let a_v: std::vec::Vec<u32> = a.vertices.iter().map(|v| v.to_bits()).collect();
+        let b_v: std::vec::Vec<u32> = b.vertices.iter().map(|v| v.to_bits()).collect();
+        assert_eq!(a_v, b_v, "{step_label}: mesh {idx} vertices differ");
+        let a_s: std::vec::Vec<u32> = a.surface.iter().map(|v| v.to_bits()).collect();
+        let b_s: std::vec::Vec<u32> = b.surface.iter().map(|v| v.to_bits()).collect();
+        assert_eq!(a_s, b_s, "{step_label}: mesh {idx} surface differs");
+        assert_eq!(
+            a.indices, b.indices,
+            "{step_label}: mesh {idx} indices differ"
+        );
+    }
+
+    assert_eq!(
+        inc.scene.textures.len(),
+        full.scene.textures.len(),
+        "{step_label}: texture count mismatch"
+    );
+    for (idx, (a, b)) in inc
+        .scene
+        .textures
+        .iter()
+        .zip(full.scene.textures.iter())
+        .enumerate()
+    {
+        assert_eq!(
+            a.pixels, b.pixels,
+            "{step_label}: texture {idx} pixels differ"
+        );
+    }
+
+    let inc_atlas = inc
+        .scene
+        .terrain
+        .as_ref()
+        .expect("inc terrain")
+        .clipmap
+        .atlas_words();
+    let full_atlas = full
+        .scene
+        .terrain
+        .as_ref()
+        .expect("full terrain")
+        .clipmap
+        .atlas_words();
+    assert_eq!(inc_atlas, full_atlas, "{step_label}: clipmap atlas differs");
+
+    let inc_words = encode_fresh_words(inc, 320, 240);
+    let full_words = encode_fresh_words(full, 320, 240);
+    assert_eq!(
+        inc_words, full_words,
+        "{step_label}: encoded frame words differ"
+    );
+}
+
+fn step_until_arrested(view: &mut AvalancheView, max_steps: usize) {
+    for _ in 0..max_steps {
+        view.step_field_only(2.0);
+        if view.field.state().is_arrested && view.field.state().peak_speed_mps == 0.0 {
+            break;
+        }
+    }
+    // Sync visuals twice so the cache reflects the deposited arrested state.
+    view.step_seconds(0.55);
+    view.step_seconds(0.55);
+}
+
+/// Verifies incremental visual updates produce zero differing bytes in encoded
+/// frame words, mesh buffers, texture pixels, and clipmap atlas compared to a
+/// forced full rebuild across a scripted release -> run-out -> rest sequence
+/// plus interactive slab and berm inputs.
+#[test]
+fn avalanche_incremental_visuals_match_full_rebuild() {
+    for kind in [PresetKind::Dry, PresetKind::Wet, PresetKind::Berm] {
+        let mut inc =
+            AvalancheView::with_initial(kind, kind.default_slab_depth(), 0.5).expect("inc view");
+        let mut full =
+            AvalancheView::with_initial(kind, kind.default_slab_depth(), 0.5).expect("full view");
+
+        // Phase 1: active release and run-out ticks.
+        for tick in 0..4 {
+            inc.step_seconds(0.55);
+            full.step_field_only(0.55);
+            force_full_rebuild_visuals(&mut full, inc.visual_cache.clump_time_s());
+            assert_views_visuals_bit_identical(
+                &inc,
+                &full,
+                &std::format!("{}-active-{tick}", kind.slug()),
+            );
+        }
+
+        // Phase 2: interactive berm placement & fresh slab trigger invalidate and match.
+        inc.place_berm_at(310.0, 256.0);
+        full.place_berm_at(310.0, 256.0);
+        assert_views_visuals_bit_identical(&inc, &full, &std::format!("{}-berm", kind.slug()));
+
+        inc.trigger_slab_at(96.0, 256.0);
+        full.trigger_slab_at(96.0, 256.0);
+        assert_views_visuals_bit_identical(&inc, &full, &std::format!("{}-slab", kind.slug()));
+
+        // Phase 3: run out to arrest and verify rest frames match bit-for-bit.
+        for _ in 0..120 {
+            inc.step_field_only(2.0);
+            full.step_field_only(2.0);
+            if inc.field.state().is_arrested {
+                break;
+            }
+        }
+        for tick in 0..3 {
+            inc.step_seconds(0.55);
+            full.step_field_only(0.55);
+            force_full_rebuild_visuals(&mut full, inc.visual_cache.clump_time_s());
+            assert_views_visuals_bit_identical(
+                &inc,
+                &full,
+                &std::format!("{}-rest-{tick}", kind.slug()),
+            );
+        }
+    }
+}
+
+/// Verifies a stopped avalanche bumps neither `mesh_version` nor `texture_version`
+/// and performs zero reallocations on warm rest frames, while a fresh release
+/// immediately invalidates and advances visuals again.
+#[test]
+fn avalanche_unchanged_tick_bumps_no_version() {
+    // 1) Stopped/cleared mountain (is_arrested == true): zero mesh/texture bumps & zero reallocs.
+    let mut view = AvalancheView::new(PresetKind::Wet).expect("wet view");
+    view.field
+        .apply(simbiguity_avalanche::AvalancheInput::ClearFlow);
+    view.step_seconds(0.55);
+    assert!(
+        view.field.state().is_arrested,
+        "expected cleared avalanche field to be arrested"
+    );
+
+    let mesh_before = view.mesh_version();
+    let tex_before = view.texture_version();
+    let tex_ptr = view.scene.textures[view.terrain_tex.0 as usize]
+        .pixels
+        .as_ptr();
+    let powder_ptr = view.scene.meshes[view.powder_mesh.0 as usize]
+        .vertices
+        .as_ptr();
+    let chalets_ptr = view.scene.meshes[view.chalets_mesh.0 as usize]
+        .vertices
+        .as_ptr();
+
+    let mut mesh_bumps = 0u32;
+    let mut tex_bumps = 0u32;
+    for _ in 0..5 {
+        let m0 = view.mesh_version();
+        let t0 = view.texture_version();
+        view.step_seconds(0.55);
+        mesh_bumps += view.mesh_version().wrapping_sub(m0);
+        tex_bumps += view.texture_version().wrapping_sub(t0);
+    }
+    assert_eq!(
+        mesh_bumps, 0,
+        "stopped avalanche must not bump mesh_version"
+    );
+    assert_eq!(
+        tex_bumps, 0,
+        "stopped avalanche must not bump texture_version"
+    );
+    assert_eq!(view.mesh_version(), mesh_before);
+    assert_eq!(view.texture_version(), tex_before);
+    assert_eq!(
+        view.scene.textures[view.terrain_tex.0 as usize]
+            .pixels
+            .as_ptr(),
+        tex_ptr,
+        "terrain texture buffer must not reallocate on warm frames"
+    );
+    assert_eq!(
+        view.scene.meshes[view.powder_mesh.0 as usize]
+            .vertices
+            .as_ptr(),
+        powder_ptr,
+        "powder mesh buffer must not reallocate on warm frames"
+    );
+    assert_eq!(
+        view.scene.meshes[view.chalets_mesh.0 as usize]
+            .vertices
+            .as_ptr(),
+        chalets_ptr,
+        "chalets mesh buffer must not reallocate on warm frames"
+    );
+
+    // 2) Deposited Wet run-out never bumps mesh_version (chalets & powder unchanged).
+    let mut wet = AvalancheView::new(PresetKind::Wet).expect("wet deposit");
+    let wet_mesh_v0 = wet.mesh_version();
+    for _ in 0..4 {
+        wet.step_seconds(0.55);
+    }
+    assert_eq!(
+        wet.mesh_version(),
+        wet_mesh_v0,
+        "wet preset without powder or chalet disturbance must not rebuild dynamic meshes"
+    );
+
+    // 3) Active Dry preset with lofted powder cloud DOES advance mesh_version,
+    //    and a fresh slab release immediately invalidates and bumps both versions.
+    let mut dry = AvalancheView::new(PresetKind::Dry).expect("dry active");
+    let dry_mesh_v0 = dry.mesh_version();
+    dry.step_seconds(0.55);
+    assert!(
+        dry.mesh_version() > dry_mesh_v0,
+        "active dry preset with moving powder cloud should advance mesh_version"
+    );
+
+    view.trigger_slab_at(96.0, 256.0);
+    assert!(view.mesh_version() > mesh_before);
+    assert!(view.texture_version() > tex_before);
+}
+
+/// Measures the interleaved same-run cost ratio of a rest-state avalanche frame
+/// (`step_seconds(0.55)`) against a forced full visual rebuild (target <= 0.2).
+#[test]
+#[ignore = "same_run_ratio"]
+fn avalanche_rest_frame_cost_ratio() {
+    let mut inc = AvalancheView::new(PresetKind::Wet).expect("wet inc");
+    step_until_arrested(&mut inc, 180);
+
+    let mut full = AvalancheView::new(PresetKind::Wet).expect("wet full");
+    step_until_arrested(&mut full, 180);
+
+    // Warm one tick on each before timing.
+    inc.step_seconds(0.55);
+    let frozen_t = inc.visual_cache.clump_time_s();
+    full.step_field_only(0.55);
+    force_full_rebuild_visuals(&mut full, frozen_t);
+
+    let measurement = measure_interleaved_ratio(
+        9,
+        || {
+            for _ in 0..4 {
+                inc.step_seconds(0.55);
+            }
+        },
+        || {
+            for _ in 0..4 {
+                full.step_field_only(0.55);
+                force_full_rebuild_visuals(&mut full, frozen_t);
+            }
+        },
+    );
+    std::eprintln!(
+        "avalanche_rest_frame_cost_ratio: median={:.4}x (range {:.4}x..{:.4}x; inc={:.3}ms vs full={:.3}ms)",
+        measurement.median_ratio,
+        measurement.min_ratio,
+        measurement.max_ratio,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
+    );
+    check_ratio_budget(&measurement, 0.2, true, "avalanche_rest_frame_cost_ratio")
+        .expect("rest avalanche frame ratio within 0.2x budget");
+}
+
+/// Prints per-stage wall-clock timing (`step`, `diff`, `clipmap`, `powder`,
+/// `chalets`, `bake`, `medium`, `readouts`) for moving and arrested avalanches.
+#[test]
+#[ignore = "same_run_ratio"]
+fn avalanche_rest_frame_stage_breakdown() {
+    let mut moving_dry = AvalancheView::new(PresetKind::Dry).expect("dry");
+    let mut moving_wet = AvalancheView::new(PresetKind::Wet).expect("wet");
+    let mut rest_wet = AvalancheView::new(PresetKind::Wet).expect("wet rest");
+    step_until_arrested(&mut rest_wet, 180);
+    let mut rest_high_mu = AvalancheView::new(PresetKind::Wet).expect("wet high mu");
+    rest_high_mu
+        .set_params(0.85, 340.0, 2.8, false)
+        .expect("high mu");
+    step_until_arrested(&mut rest_high_mu, 60);
+    let mut rest_cleared = AvalancheView::new(PresetKind::Wet).expect("wet cleared");
+    rest_cleared
+        .field
+        .apply(simbiguity_avalanche::AvalancheInput::ClearFlow);
+    rest_cleared.step_seconds(0.55);
+
+    for (label, view) in [
+        ("moving_dry", &mut moving_dry),
+        ("moving_wet", &mut moving_wet),
+        ("rest_wet", &mut rest_wet),
+        ("rest_high_mu", &mut rest_high_mu),
+        ("rest_cleared", &mut rest_cleared),
+    ] {
+        let prev_depth = view.field.state().depth.clone();
+        let prev_snow = view.field.state().snowpack.clone();
+        let b = timed_incremental_tick(view, 0.55);
+        let st = view.field.state();
+        let max_dh = st
+            .depth
+            .iter()
+            .zip(prev_depth.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f64, f64::max);
+        let max_ds = st
+            .snowpack
+            .iter()
+            .zip(prev_snow.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f64, f64::max);
+        let dirty_cells = view
+            .visual_cache
+            .dirty_tex_cells()
+            .iter()
+            .filter(|&&d| d)
+            .count();
+        let total = b.step_ms
+            + b.diff_ms
+            + b.clipmap_ms
+            + b.powder_ms
+            + b.chalets_ms
+            + b.bake_ms
+            + b.medium_ms
+            + b.readouts_ms;
+        let mut fastest = (0usize, 0usize, 0.0_f64, 0.0_f64);
+        let mut wet_cells = 0usize;
+        for iz in 0..64 {
+            for ix in 0..64 {
+                let idx = iz * 64 + ix;
+                let h = st.depth[idx];
+                if h > 0.05 {
+                    wet_cells += 1;
+                    let v = (st.qx[idx].hypot(st.qz[idx])) / h;
+                    if v > fastest.2 {
+                        fastest = (ix, iz, v, h);
+                    }
+                }
+            }
+        }
+        std::eprintln!(
+            "STAGE_BREAKDOWN\t{label}\tt={:.1}s\tpeak_v={:.4}@({},{})h={:.3}\twet={wet_cells}\tmax_dh={:.2e}\tmax_ds={:.2e}\tdirty_cells={dirty_cells}\tarrested={}\tdirty=(t:{},tx:{},p:{},c:{},m:{})\ttotal={total:.3}ms\tstep={:.3}\tdiff={:.3}\tclipmap={:.3}\tpowder={:.3}\tchalets={:.3}\tbake={:.3}\tmedium={:.3}\treadouts={:.3}",
+            st.elapsed_s,
+            st.peak_speed_mps,
+            fastest.0,
+            fastest.1,
+            fastest.3,
+            max_dh,
+            max_ds,
+            b.is_arrested,
+            b.terrain_changed,
+            b.tex_changed,
+            b.powder_changed,
+            b.chalets_changed,
+            b.medium_changed,
+            b.step_ms,
+            b.diff_ms,
+            b.clipmap_ms,
+            b.powder_ms,
+            b.chalets_ms,
+            b.bake_ms,
+            b.medium_ms,
+            b.readouts_ms,
+        );
+    }
 }

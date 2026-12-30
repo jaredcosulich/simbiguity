@@ -174,12 +174,16 @@ fn push_quad(
     indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
 }
 
-/// Builds the 5 valley alpine timber chalets with snow-dusted pitched roofs
-/// sitting on the runout fan below the deflection berm.
-pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
-    let mut vertices = Vec::new();
-    let mut surface = Vec::new();
-    let mut indices = Vec::new();
+/// Rebuilds the 5 valley alpine timber chalets with snow-dusted pitched roofs
+/// sitting on the runout fan below the deflection berm in place, reusing
+/// `mesh`'s existing vertex/surface/index allocations.
+pub(crate) fn build_chalets_mesh_into(field: &AvalancheField, mesh: &mut Mesh) {
+    mesh.vertices.clear();
+    mesh.surface.clear();
+    mesh.indices.clear();
+    let vertices = &mut mesh.vertices;
+    let surface = &mut mesh.surface;
+    let indices = &mut mesh.indices;
 
     let hw = 8.6 * HORIZ_SCALE;
     let hd = 7.0 * HORIZ_SCALE;
@@ -205,56 +209,16 @@ pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
 
         // Timber walls (`v ∈ [0.05, 0.45]` in chalet texture = warm spruce + lit windows).
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            b0,
-            b1,
-            t1,
-            t0,
-            0.05,
-            0.05,
-            0.95,
-            0.45,
+            vertices, surface, indices, b0, b1, t1, t0, 0.05, 0.05, 0.95, 0.45,
         );
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            b1,
-            b2,
-            t2,
-            t1,
-            0.05,
-            0.05,
-            0.95,
-            0.45,
+            vertices, surface, indices, b1, b2, t2, t1, 0.05, 0.05, 0.95, 0.45,
         );
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            b2,
-            b3,
-            t3,
-            t2,
-            0.05,
-            0.05,
-            0.95,
-            0.45,
+            vertices, surface, indices, b2, b3, t3, t2, 0.05, 0.05, 0.95, 0.45,
         );
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            b3,
-            b0,
-            t0,
-            t3,
-            0.05,
-            0.05,
-            0.95,
-            0.45,
+            vertices, surface, indices, b3, b0, t0, t3, 0.05, 0.05, 0.95, 0.45,
         );
 
         // Snow-covered pitched roof slopes (`v ∈ [0.55, 0.95]` = crisp alpine snow roof).
@@ -263,38 +227,20 @@ pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
         let e2 = Vec3::new(c.x + hw * 1.15, c.y + wall_h - 0.04, c.z + hd * 1.18);
         let e3 = Vec3::new(c.x - hw * 1.15, c.y + wall_h - 0.04, c.z + hd * 1.18);
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            e0,
-            e1,
-            r1,
-            r0,
-            0.05,
-            0.55,
-            0.95,
-            0.95,
+            vertices, surface, indices, e0, e1, r1, r0, 0.05, 0.55, 0.95, 0.95,
         );
         push_quad(
-            &mut vertices,
-            &mut surface,
-            &mut indices,
-            e2,
-            e3,
-            r0,
-            r1,
-            0.05,
-            0.55,
-            0.95,
-            0.95,
+            vertices, surface, indices, e2, e3, r0, r1, 0.05, 0.55, 0.95, 0.95,
         );
     }
+}
 
-    Mesh {
-        vertices,
-        surface,
-        indices,
-    }
+/// Builds the 5 valley alpine timber chalets with snow-dusted pitched roofs
+/// sitting on the runout fan below the deflection berm.
+pub(crate) fn build_chalets_mesh(field: &AvalancheField) -> Mesh {
+    let mut mesh = Mesh::default();
+    build_chalets_mesh_into(field, &mut mesh);
+    mesh
 }
 
 #[cfg(test)]
@@ -312,5 +258,23 @@ mod tests {
         assert_eq!(mesh.vertices.len(), mesh.surface.len());
         assert!(!mesh.indices.is_empty());
         assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+
+    /// Verifies `build_chalets_mesh_into` reuses existing mesh buffers without
+    /// reallocating and matches `build_chalets_mesh` bit-for-bit.
+    #[test]
+    fn build_chalets_mesh_into_reuses_buffers_and_matches_fresh_build() {
+        let (field, _) = build_preset_field(PresetKind::Berm, 2.6, 4.0).expect("berm preset");
+        let fresh = build_chalets_mesh(&field);
+        let mut reused = build_chalets_mesh(&field);
+        let v_ptr = reused.vertices.as_ptr();
+        let i_ptr = reused.indices.as_ptr();
+        build_chalets_mesh_into(&field, &mut reused);
+
+        assert_eq!(reused.vertices.as_ptr(), v_ptr);
+        assert_eq!(reused.indices.as_ptr(), i_ptr);
+        assert_eq!(reused.vertices, fresh.vertices);
+        assert_eq!(reused.surface, fresh.surface);
+        assert_eq!(reused.indices, fresh.indices);
     }
 }

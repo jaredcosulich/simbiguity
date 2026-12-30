@@ -2,8 +2,6 @@
 //! dynamic backlit volumetric powder-cloud fog (`Medium::fog` + `DensityVolume`)
 //! under `Look::realistic()`.
 
-use std::vec;
-
 use simbiguity_avalanche::AvalancheField;
 use simbiguity_core::Simulation;
 use simbiguity_math::float::{clamp_f64, sin_cos, sqrt};
@@ -136,24 +134,31 @@ pub(crate) fn update_powder_medium(scene: &mut Scene, field: &AvalancheField) {
     }
 
     if sum_rho <= 0.15 || !min_x.is_finite() {
+        let mut volumes = core::mem::take(&mut scene.medium.volumes);
+        volumes.clear();
         scene.medium = Medium::default();
+        scene.medium.volumes = volumes;
         return;
     }
 
     let pad_xz = 16.0 * HORIZ_SCALE;
     let pad_y = 6.0 * VERT_SCALE;
     let vol_density = clamp_f64(0.38 + 0.45 * sqrt(peak_rho), 0.30, 1.4);
+    let volume = DensityVolume {
+        min: Vec3::new(min_x - pad_xz, (min_y - pad_y).max(0.0), min_z - pad_xz),
+        max: Vec3::new(max_x + pad_xz, max_y + pad_y, max_z + pad_xz),
+        density: vol_density,
+    };
 
+    let mut volumes = core::mem::take(&mut scene.medium.volumes);
+    volumes.clear();
+    volumes.push(volume);
     let mut med = Medium::fog(0.018);
     med.density = 0.015;
     med.absorption = 0.0003;
     med.g = 0.68;
     med.far = 42.0;
-    med.volumes = vec![DensityVolume {
-        min: Vec3::new(min_x - pad_xz, (min_y - pad_y).max(0.0), min_z - pad_xz),
-        max: Vec3::new(max_x + pad_xz, max_y + pad_y, max_z + pad_xz),
-        density: vol_density,
-    }];
+    med.volumes = volumes;
     scene.medium = med;
 }
 
@@ -171,5 +176,26 @@ mod tests {
         assert_eq!(day.tile_inner, fallback.tile_inner);
         assert!(!day.texels.is_empty());
         assert!(!fallback.texels.is_empty());
+    }
+
+    /// Verifies `update_powder_medium` populates a DensityVolume for active powder
+    /// plumes and reuses the `volumes` Vec allocation when clearing and rebuilding.
+    #[test]
+    fn update_powder_medium_reuses_volumes_storage_across_active_and_empty() {
+        use crate::presets::{build_preset_field, PresetKind};
+        use simbiguity_avalanche::AvalancheInput;
+
+        let (mut field, _) = build_preset_field(PresetKind::Dry, 2.6, 8.0).expect("dry");
+        let mut scene = Scene::new();
+        update_powder_medium(&mut scene, &field);
+        assert_eq!(scene.medium.volumes.len(), 1);
+        let cap = scene.medium.volumes.capacity();
+        let ptr = scene.medium.volumes.as_ptr();
+
+        field.apply(AvalancheInput::ClearFlow);
+        update_powder_medium(&mut scene, &field);
+        assert!(scene.medium.volumes.is_empty());
+        assert_eq!(scene.medium.volumes.capacity(), cap);
+        assert_eq!(scene.medium.volumes.as_ptr(), ptr);
     }
 }

@@ -9131,6 +9131,15 @@
     "testFile": "crates/simbiguity-avalanche-wasm/src/lib.rs"
   },
   {
+    "description": "C-ABI export returning the monotonic terrain texture revision counter so JS skips redundant GPU texture uploads.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
+    "name": "avalanche_texture_version",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
     "description": "Width of texture `id` in texels.",
     "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
     "name": "avalanche_texture_width",
@@ -11182,6 +11191,15 @@
       "ocean"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
+    "description": "Evaluates bilinear grid interpolation from precomputed corner index and interpolation weights shared across terrain height and texture sampling.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "bilerp_weights",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/textures.rs"
   },
   {
     "description": "Bilinear lookup of per-texel values at an octahedral point.",
@@ -14952,6 +14970,15 @@
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
+    "description": "Rebuilds the valley alpine timber chalets mesh in place, reusing existing vertex, surface, and index buffer allocations.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/geometry.rs",
+    "name": "build_chalets_mesh_into",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/geometry.rs"
+  },
+  {
     "description": "Builds the carved limestone cavern enclosure mesh for the speleothem chamber preset.",
     "filePath": "crates/simbiguity-groundwater-wasm/src/chamber_geometry.rs",
     "name": "build_chamber_cavern",
@@ -16931,6 +16958,15 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
     "name": "build_powder_cloud_mesh",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Rebuilds the 3D suspended powder-snow cloud mesh in place, reusing existing mesh buffer allocations.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+    "name": "build_powder_cloud_mesh_into",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs"
   },
   {
     "description": "Constructs the 64x64 SpatialPopulations simulation, synchronized 0D PointBaseline, and warmup schedule for a SpatialPreset.",
@@ -20731,6 +20767,15 @@
       "furniture"
     ],
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
+    "description": "Computes an exact 64-bit FNV-1a fingerprint over bedrock and snowpack elevations at all valley chalet positions.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "chalets_fingerprint",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
   },
   {
     "description": "CLI entry point for xtask changelog that regenerates CHANGELOG.md's Unreleased section from changelog.d/.",
@@ -35475,6 +35520,15 @@
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
   },
   {
+    "description": "Maps inclusive dirty simulation grid bounds to clamped 256x256 terrain texel bounds covering every affected bilinear stencil.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "dirty_texel_bounds",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/textures.rs"
+  },
+  {
     "description": "Maps inclusive dirty simulation grid bounds to inclusive texture pixel bounds covering every affected bilinear stencil.",
     "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
     "name": "dirty_texel_bounds",
@@ -43035,6 +43089,15 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Expands inclusive 2D grid bounds to include a dirty cell coordinate.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "extend_bounds",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+  },
+  {
     "description": "Sign-extends a variable-length JPEG Huffman additional-bits value.",
     "filePath": "xtask/src/jpeg_decode.rs",
     "name": "extend_sign",
@@ -49678,6 +49741,24 @@
     "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
+    "description": "Mixes a 64-bit word into an FNV-1a visual input fingerprint hash.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "fnv_mix",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+  },
+  {
+    "description": "Normalizes and mixes an f64 value into an FNV-1a visual input fingerprint hash.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "fnv_mix_f64",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+  },
+  {
     "description": "Mixes one u64 word into a running 64-bit FNV-1a shadow-view fingerprint.",
     "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
     "name": "fnv_u64",
@@ -49808,6 +49889,15 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Iterates qualifying 5x5 block peak powder cells shared by both powder cloud mesh generation and its exact input fingerprint.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs",
+    "name": "for_each_powder_peak",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs"
   },
   {
     "description": "Evaluates a 5-point stencil (center, left, right, up, down) over a row-major width × height grid with boundary policy halo.  Interior columns 1..(width - 1) are processed two cells at a time via simd_fn over.",
@@ -59619,6 +59709,15 @@
       "scene"
     ],
     "testFile": "crates/simbiguity-surf-wasm/src/scene.rs"
+  },
+  {
+    "description": "Registers initial powder-cloud and chalet dynamic meshes and their PBR materials on a newly constructed avalanche scene.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/scene.rs",
+    "name": "init_scene_meshes",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
     "description": "Builds and registers the horizon ocean, sandy beach, and dynamic curling water meshes and materials on a new coastal surf scene.",
@@ -74499,6 +74598,15 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Converts an f64 to canonical bit representation with negative zero normalized to positive zero.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "norm_bits",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+  },
+  {
     "description": "Normalizes a Vec3 or returns fallback when the vector is degenerate.",
     "filePath": "crates/simbiguity-render/src/sky_dome_mesh.rs",
     "name": "norm_or",
@@ -85413,6 +85521,24 @@
       "eeg"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Computes an exact 64-bit FNV-1a fingerprint over all active powder cells read by volumetric powder fog updates.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "powder_medium_fingerprint",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+  },
+  {
+    "description": "Computes an exact 64-bit FNV-1a fingerprint over all 5x5 peak powder cells feeding the powder cloud mesh.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
+    "name": "powder_mesh_fingerprint",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
   },
   {
     "description": "Veach's quadratic power heuristic weight for multiple importance sampling.",
@@ -105013,6 +105139,15 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
+    "description": "Computes preset-specific sRGB albedo for active dry snow, berm, wet slush, and rocky debris flow lobes.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "sample_flow_lobe_rgb",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/textures.rs"
+  },
+  {
     "description": "Steps WeatherSim and queries simbiguity-sky solar position and sunlight to build WeatherInputs for SnowCover.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "sample_forcing",
@@ -118189,6 +118324,15 @@
     "testFile": "site/demos/aurora/controller.test.js"
   },
   {
+    "description": "Uploads dynamic avalanche meshes to WebGL2 only when meshVersion advances.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "syncSceneMeshes",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
     "description": "Uploads changed groundwater scene meshes to the WebGL2 executor when the mesh version advances.",
     "filePath": "site/demos/caves/controller.js",
     "name": "syncSceneMeshes",
@@ -118276,6 +118420,15 @@
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "syncSceneResources",
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Uploads avalanche scene textures to WebGL2 only when textureVersion advances.",
+    "filePath": "site/demos/avalanche/controller.js",
+    "name": "syncSceneTextures",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
     "description": "Uploads scene textures to the WebGL2 executor only when the WASM scene textureVersion counter advances.",
@@ -132565,6 +132718,15 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Quantizes a linear RGB terrain color to RGBA8 in place and reports whether any pixel byte changed.",
+    "filePath": "crates/simbiguity-avalanche-wasm/src/textures.rs",
+    "name": "write_terrain_texel",
+    "tags": [
+      "avalanche-perf"
+    ],
+    "testFile": "crates/simbiguity-avalanche-wasm/src/textures.rs"
   },
   {
     "description": "Writes the per-test results, descriptions, and source locations array into the status report JSON stream.",

@@ -77,7 +77,7 @@ uintptr_t avalanche_mesh_surface_len(uintptr_t handle, uint32_t id);
 /* Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`). */
 const float* avalanche_mesh_surface_ptr(uintptr_t handle, uint32_t id);
 
-/* Returns the mesh/texture revision counter. */
+/* Returns the dynamic mesh revision counter. */
 uint32_t avalanche_mesh_version(uintptr_t handle);
 
 /* Length (in `f32` elements) of mesh `id` vertex buffer. */
@@ -133,6 +133,9 @@ const uint8_t* avalanche_texture_pixels_ptr(uintptr_t handle, uint32_t id);
 
 /* Returns `1` if texture `id` stores sRGB albedo, `0` for linear data, `-1` on error. */
 int32_t avalanche_texture_srgb(uintptr_t handle, uint32_t id);
+
+/* Returns the dynamic terrain texture revision counter. */
+uint32_t avalanche_texture_version(uintptr_t handle);
 
 /* Width of texture `id` in texels. */
 uint32_t avalanche_texture_width(uintptr_t handle, uint32_t id);

@@ -3,18 +3,25 @@ import assert from "node:assert/strict";
 
 import {
   createAvalancheController,
+  syncSceneMeshes,
+  syncSceneTextures,
   syncSceneVisuals,
   uploadSceneTextures,
 } from "./controller.js";
 
 function makeMockSim() {
   let version = 1;
+  let texVersion = 1;
   const calls = [];
   return {
     calls,
     meshVersion: () => version,
+    textureVersion: () => texVersion,
     bumpVersion: () => {
       version += 1;
+    },
+    bumpTextureVersion: () => {
+      texVersion += 1;
     },
     meshes: () => [
       { id: 0, vertices: new Float32Array(6), indices: new Uint32Array(3), surface: new Float32Array(6) },
@@ -143,6 +150,52 @@ describe("uploadSceneTextures and syncSceneVisuals", () => {
     assert.equal(v3, 2);
     assert.equal(meshUploads, 2);
     assert.equal(texUploads, 3);
+  });
+
+  // Uploads meshes and textures independently so unchanged textureVersion skips texture uploads.
+  it("syncSceneMeshes and syncSceneTextures skip redundant GPU uploads independently", () => {
+    const sim = makeMockSim();
+    let meshUploads = 0;
+    let texUploads = 0;
+    const exec = {
+      uploadMesh: () => {
+        meshUploads += 1;
+      },
+      uploadTexture: () => {
+        texUploads += 1;
+      },
+    };
+
+    let mv = syncSceneMeshes(sim, exec, -1);
+    let tv = syncSceneTextures(sim, exec, -1);
+    assert.equal(mv, 1);
+    assert.equal(tv, 1);
+    assert.equal(meshUploads, 1);
+    assert.equal(texUploads, 1);
+
+    // Unchanged versions skip both uploads.
+    mv = syncSceneMeshes(sim, exec, mv);
+    tv = syncSceneTextures(sim, exec, tv);
+    assert.equal(meshUploads, 1);
+    assert.equal(texUploads, 1);
+
+    // Texture-only change uploads textures without re-uploading meshes.
+    sim.bumpTextureVersion();
+    mv = syncSceneMeshes(sim, exec, mv);
+    tv = syncSceneTextures(sim, exec, tv);
+    assert.equal(mv, 1);
+    assert.equal(tv, 2);
+    assert.equal(meshUploads, 1);
+    assert.equal(texUploads, 2);
+
+    // Mesh-only change uploads meshes without re-uploading textures.
+    sim.bumpVersion();
+    mv = syncSceneMeshes(sim, exec, mv);
+    tv = syncSceneTextures(sim, exec, tv);
+    assert.equal(mv, 2);
+    assert.equal(tv, 2);
+    assert.equal(meshUploads, 2);
+    assert.equal(texUploads, 2);
   });
 });
 

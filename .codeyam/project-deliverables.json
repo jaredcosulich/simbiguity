@@ -66777,6 +66777,202 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-aurora/tests/acceptance.rs:260"
+    },
+    {
+      "id": "plan-1-9f5b-cost-test-and-breakdown",
+      "text": "1. Cost test and breakdown",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T16:49:02.062140569+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-avalanche-wasm/src/tests.rs:614)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/tests.rs:614"
+    },
+    {
+      "id": "plan-2-9f5b-fingerprints-and-conditional",
+      "text": "2. Fingerprints and conditional rebuilds",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T16:50:25.793769731+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+      "planSlug": null,
+      "note": "visual_cache.rs (untracked new file) implements VisualInputCache, VisualDiff, and per-visual FNV-1a fingerprints wired into scene.rs::rebuild_visuals; proven bit-identical and zero-bump when unchanged.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/scene.rs:345",
+      "reviewReason": "scene.rs wires conditional rebuilds and invalidation on trigger_slab_at/place_berm_at via VisualInputCache, but visual_cache.rs fingerprinting implementation is not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "visual_cache::tests::unchanged_field_skips_all_stages_and_invalidate_forces_full_rebuild"
+        },
+        {
+          "kind": "test",
+          "value": "tests::avalanche_incremental_visuals_match_full_rebuild"
+        },
+        {
+          "kind": "test",
+          "value": "tests::avalanche_unchanged_tick_bumps_no_version"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/visual_cache.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/scene.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-9f5b-reuse-buffers-and-export-a-texture",
+      "text": "3. Reuse buffers and export a texture version",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T16:51:05.516033955+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+      "planSlug": null,
+      "note": "terrain_tex_cache.rs and textures.rs bake the 256x256 terrain texture in place without reallocating, lib.rs exports avalanche_texture_version, and controller.js syncSceneTextures uploads textures only when textureVersion advances.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/lib.rs:239",
+      "reviewReason": "lib.rs/scene.rs export avalanche_texture_version and geometry/powder_mesh/lighting reuse buffers in place, but in-place terrain texture baking (textures.rs/terrain_tex_cache.rs) and controller.js conditional upload are not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "textures::tests::dirty_terrain_rebake_matches_full_rebake_and_skips_unchanged_pixels"
+        },
+        {
+          "kind": "test",
+          "value": "terrain_tex_cache::tests::terrain_texture_cache_matches_reference_bake_bit_for_bit"
+        },
+        {
+          "kind": "test",
+          "value": "tests::all_presets_round_trip_through_c_abi"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/textures.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/avalanche/controller.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-9f5b-re-measure-and-lower-the-ceilings",
+      "text": "4. Re-measure and lower the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T16:49:02.062140569+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:170)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:170"
+    },
+    {
+      "id": "plan-value-9f5b-determinism-golden-matches",
+      "text": "Test `determinism_golden_matches` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
+        "test": "determinism_golden_matches"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; no deferral reason given",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-9f5b-avalanche-rest-frame-cost-ratio",
+      "text": "Test `avalanche_rest_frame_cost_ratio` pins ≤ 0.2",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
+        "test": "avalanche_rest_frame_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/tests.rs:649"
+    },
+    {
+      "id": "plan-value-9f5b-berm-protects-chalets-and-noop",
+      "text": "Test `berm_protects_chalets_and_noop_step_is_idempotent` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
+        "test": "berm_protects_chalets_and_noop_step_is_idempotent"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; no deferral reason given",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-9f5b-avalanche-browser-ratio",
+      "text": "Test `avalanche_browser_ratio` pins ≤ 45",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
+        "test": "avalanche_browser_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:170"
     }
   ]
 }

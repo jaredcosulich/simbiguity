@@ -153,6 +153,8 @@ mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
 #[cfg(test)]
+mod double_pendulum_tests;
+#[cfg(test)]
 mod drag_tests;
 #[cfg(all(test, feature = "fracture"))]
 mod fracture_tests;

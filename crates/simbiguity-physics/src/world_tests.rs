@@ -370,6 +370,28 @@ fn test_setup_box_drop() {
     assert_eq!(w.bodies.len(), 1);
 }
 
+/// Builds a planar equal-mass (`1 kg`) double pendulum with rod lengths `length`
+/// hanging from `pivot`, at angles `theta1` and `theta2` (radians from straight
+/// down toward `+x`), using [`Integrator::VelocityVerlet`].
+pub(crate) fn make_double_pendulum(
+    pivot: Vec3,
+    length: f64,
+    theta1: f64,
+    theta2: f64,
+) -> (World, usize, usize, usize) {
+    let mut world = World::new();
+    world.integrator = Integrator::VelocityVerlet;
+    world.gravity.acceleration = Vec3::new(0.0, -9.81, 0.0);
+    let p0 = world.add_particle(1.0, pivot, true).unwrap();
+    let pos1 = pivot + Vec3::new(length * theta1.sin(), -length * theta1.cos(), 0.0);
+    let p1 = world.add_particle(1.0, pos1, false).unwrap();
+    let pos2 = pos1 + Vec3::new(length * theta2.sin(), -length * theta2.cos(), 0.0);
+    let p2 = world.add_particle(1.0, pos2, false).unwrap();
+    world.add_rod(p0, p1, length).unwrap();
+    world.add_rod(p1, p2, length).unwrap();
+    (world, p0, p1, p2)
+}
+
 /// Computes the three halving ratios `log2(err[i] / err[i + 1])` and their median.
 pub(crate) fn observed_order_from_halvings(errors: &[f64; 4]) -> ([f64; 3], f64) {
     let mut ratios = [

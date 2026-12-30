@@ -608,6 +608,10 @@ mod tests_physics_wasm_extra {
     fn double_pendulum_preset_holds_two_pendulums() {
         let offset = 1e-9;
         let s = create_double_pendulum(offset).expect("double pendulum builds");
+        assert_eq!(
+            s.world.integrator,
+            simbiguity_physics::Integrator::VelocityVerlet
+        );
         assert_eq!(s.world.particles.len(), 6);
         assert_eq!(s.world.rods.len(), 4);
 

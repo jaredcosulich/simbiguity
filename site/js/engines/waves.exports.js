@@ -28,6 +28,7 @@ export const EXPORTS = Object.freeze([
   "waves_ocean_detail_size",
   "waves_ocean_dominant_wavelength",
   "waves_ocean_encode",
+  "waves_ocean_fingerprint",
   "waves_ocean_foam_coverage",
   "waves_ocean_foam_tex_id",
   "waves_ocean_foam_tex_ptr",
@@ -61,6 +62,7 @@ export const EXPORTS = Object.freeze([
   "waves_render_tank",
   "waves_resonance",
   "waves_sample_rate",
+  "waves_set_threads",
   "waves_spectrum",
   "waves_string_new",
   "waves_tank_advance",
@@ -70,4 +72,5 @@ export const EXPORTS = Object.freeze([
   "waves_tank_reset_intensity",
   "waves_tank_settle_time",
   "waves_tank_time",
+  "waves_threads",
 ]);

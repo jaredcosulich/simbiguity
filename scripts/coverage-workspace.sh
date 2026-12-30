@@ -18,6 +18,7 @@
 #   sh scripts/coverage-workspace.sh               # run tests + export LCOV
 #   sh scripts/coverage-workspace.sh -p <pkg> ...  # narrowed coverage run + export LCOV
 #   sh scripts/coverage-workspace.sh --export-only # re-export from profraw/profdata
+#   sh scripts/coverage-workspace.sh -p <crate>    # run scoped crate coverage + export LCOV
 set -eu
 
 export_only=0

@@ -4418,8 +4418,29 @@
       "file": "crates/simbiguity-waves/src/cascades4.rs",
       "format": "cargo",
       "key": "cascades4::tests::four_cascade_ocean_partitions_spectrum_and_grows_with_wind",
-      "line": 129,
+      "line": 294,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan target acceptance test (`ocean4_128_pool_speedup >= 2.5x`): measures same-run interleaved serial ÷ 4-thread `ThreadPool` step time on 128² four-cascade `OceanCascades4F32` and asserts bit-identical state.",
+      "format": "cargo",
+      "key": "cascades4::tests::ocean4_128_pool_speedup",
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan advisory acceptance test (`ocean4_128_step_cost <= 1.0x`): serial step-cost ratio guard for 128² four-cascade `OceanCascades4F32` against `throughput_reference_work_loop(500_000)`.",
+      "format": "cargo",
+      "key": "cascades4::tests::ocean4_128_step_cost",
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan required acceptance test (`ocean4_hash_identical_serial_vs_pool`): stepping `OceanCascades4F32` for 30 frames on 1-, 2-, and 4-thread `ThreadPool`s produces 0 differing bits across displacement, normals, and foam compared with single-threaded serial execution, and preserves `Clone`/`Debug`/`clear_executor` invariants.",
+      "format": "cargo",
+      "key": "cascades4::tests::ocean4_hash_identical_serial_vs_pool",
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "cargo"
     },
     {
@@ -4427,7 +4448,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::cascades_partition_spectrum_and_grow_waves_with_wind",
-      "line": 255,
+      "line": 265,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -4436,7 +4457,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::default_test_build_enables_optimized_waves",
-      "line": 409,
+      "line": 419,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -4445,7 +4466,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::measure_step_cost_records_ordered_positive_ratios",
-      "line": 422,
+      "line": 432,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -4454,7 +4475,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::ocean_256_step_cost",
-      "line": 450,
+      "line": 460,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -4463,7 +4484,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::step_cost_budget_check_enforces_limit_when_enabled",
-      "line": 370,
+      "line": 380,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -4472,7 +4493,7 @@
       "file": "crates/simbiguity-waves/src/cascades.rs",
       "format": "cargo",
       "key": "cascades::tests::step_cost_budget_enforcement_gate",
-      "line": 359,
+      "line": 369,
       "registeredAt": "2026-12-11T03:52:21.823553573+00:00",
       "runner": "cargo"
     },
@@ -27704,8 +27725,15 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
       "format": "cargo",
       "key": "ocean_bridge::tests::ocean_bridge_lifecycle_and_validation",
-      "line": 368,
+      "line": 414,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `waves_set_threads`, `waves_threads`, and `waves_ocean_fingerprint`: clamping thread counts to `1..=4`, returning `0` for invalid handles, and producing bit-identical fingerprints across 1, 2, and 4 threads.",
+      "format": "cargo",
+      "key": "ocean_bridge::tests::ocean_bridge_threads_and_fingerprint_match_serial",
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "cargo"
     },
     {
@@ -27713,7 +27741,7 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
       "format": "cargo",
       "key": "ocean_bridge::tests::ocean_deterministic",
-      "line": 430,
+      "line": 476,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
       "runner": "cargo"
     },
@@ -27781,6 +27809,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `build_ocean_cascades` validates parameters and `attach_ocean_layer` populates clipmap meshes, four distinct texture IDs, and correctly sized buffers.",
+      "format": "cargo",
+      "key": "ocean_layer::tests::attach_ocean_layer_initializes_textures_and_clipmap",
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies low sunset sun warms the light colour and lowers EV100, while Force-7 gale wind dims direct sunlight via storm turbidity.",
       "file": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
       "format": "cargo",
@@ -27839,8 +27874,15 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
       "format": "cargo",
       "key": "ocean_pack::tests::byte_encoders_map_extremes_and_midpoint",
-      "line": 392,
+      "line": 390,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies parallel half-float atlas packing and foam stepping produce bit-identical `atlas_f16`, detail maps, and `slope_variance` compared with single-threaded serial packing.",
+      "format": "cargo",
+      "key": "ocean_pack::tests::parallel_ocean_pack_matches_serial_bit_for_bit",
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "cargo"
     },
     {
@@ -27875,7 +27917,7 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "format": "cargo",
       "key": "ocean_scene::tests::ocean_cascade_resolution",
-      "line": 428,
+      "line": 470,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
       "runner": "cargo"
     },
@@ -27884,8 +27926,15 @@
       "file": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
       "format": "cargo",
       "key": "ocean_scene::tests::ocean_world_methods_and_textures",
-      "line": 371,
+      "line": 413,
       "registeredAt": "2026-12-09T14:41:24.280059535+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `OceanWorld` produces bit-identical `fingerprint()`, half-float atlas, and detail maps on a 4-thread `ThreadPool` vs serial, and preserves its executor across `set_params` cascade rebuilds.",
+      "format": "cargo",
+      "key": "ocean_scene::tests::ocean_world_parallel_matches_serial_and_preserves_executor_on_rebuild",
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "cargo"
     },
     {
@@ -41256,7 +41305,7 @@
       "file": "crates/simbiguity-waves-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::fail_records_the_message_for_the_page",
-      "line": 65,
+      "line": 167,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -41351,11 +41400,18 @@
       "runner": "cargo"
     },
     {
+      "description": "`wave_error_message` and `refuse` format all `WaveError` variants cleanly without relying on `core::fmt`, handling NaN, negatives, and zero.",
+      "format": "cargo",
+      "key": "status::tests::wave_error_message_formats_all_variants",
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "cargo"
+    },
+    {
       "description": "A web page asks the bridge which version of its API it speaks before calling anything else. This proves the export reports the same number as the `ABI_VERSION` constant, and that this first named version is 1; if an export is ever renamed, both must go up together.",
       "file": "crates/simbiguity-waves-wasm/src/status.rs",
       "format": "cargo",
       "key": "status::tests::waves_bridge_reports_abi_version_1",
-      "line": 82,
+      "line": 184,
       "registeredAt": "2026-12-06T22:58:45.824872295+00:00",
       "runner": "cargo"
     },
@@ -44826,6 +44882,15 @@
       "runner": "node-browser"
     },
     {
+      "description": "Builds demo URLs and bench globals for both sea and fluids parity legs.",
+      "file": "site/js/engines/wasm-threads.test.js",
+      "format": "junit-xml",
+      "key": "test › builds legConfigFor URLs and bench globals for sea and fluids",
+      "line": 484,
+      "registeredAt": "2026-12-30T04:22:24.348667879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies linear and sRGB mip chain generation produces expected downsampled levels.",
       "file": "site/js/wgpu-texture-pack.test.js",
       "format": "junit-xml",
@@ -45924,11 +45989,20 @@
       "runner": "node"
     },
     {
+      "description": "Directly exercises orbit and zoom clamping, GPU rebuild detection, settle stepping, and live playback loops.",
+      "file": "site/demos/sea/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps orbit and zoom detects GPU rebuilds settles handles and drives live playback",
+      "line": 224,
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "node"
+    },
+    {
       "description": "Orbit and zoom clamp pitch and distance and forward camera updates to WASM.",
       "file": "site/demos/sea/controller.test.js",
       "format": "junit-xml",
       "key": "test › clamps orbit pitch and zoom distance and updates camera",
-      "line": 75,
+      "line": 88,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -47739,6 +47813,15 @@
       "key": "test › creates handles copies wire bytes applies and encodes command words",
       "line": 53,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Directly exercises ocean handle creation, parameter updates, view drawing, and controller initialization.",
+      "file": "site/demos/sea/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › creates handles updates params draws ocean views and runs initialization",
+      "line": 275,
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "node"
     },
     {
@@ -51702,6 +51785,15 @@
       "runner": "node"
     },
     {
+      "description": "Exercises Waves thread-pool controls, Ocean fingerprint fallback, and SharedArrayBuffer-safe unsharedView copies.",
+      "file": "site/js/simbiguity-waves.test.js",
+      "format": "junit-xml",
+      "key": "test › exposes setThreads threads fingerprint and copies SharedArrayBuffer views",
+      "line": 258,
+      "registeredAt": "2026-12-30T04:22:24.348667879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Static spectral photo banner names hero wavelength x3 and CIE 1931.",
       "file": "site/demos/materials/readouts.test.js",
       "format": "junit-xml",
@@ -55216,7 +55308,7 @@
       "file": "site/demos/sea/controller.test.js",
       "format": "junit-xml",
       "key": "test › forwards shore preset parameters and runs scheduleCpuCompare once per tick",
-      "line": 111,
+      "line": 124,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55344,6 +55436,15 @@
       "key": "test › frees every image, the depth image and the framebuffer",
       "line": 114,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Stops live playback loop via stopLoop and verifies elapsed simulation time is frozen without further stepping.",
+      "file": "site/demos/sea/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › freezes live playback via stopLoop and preserves elapsed simulation time",
+      "line": 151,
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "node"
     },
     {
@@ -57151,7 +57252,7 @@
       "file": "site/demos/sea/controller.test.js",
       "format": "junit-xml",
       "key": "test › initializes, settles to fixed time and draws without starting rAF loop",
-      "line": 61,
+      "line": 74,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -59883,6 +59984,15 @@
       "runner": "node"
     },
     {
+      "description": "Runs fixed-step parity measurements across both threaded worker and non-isolated main-thread fallback paths.",
+      "file": "site/demos/sea/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › measures fixed steps in worker mode and main-thread fallback mode",
+      "line": 165,
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "node"
+    },
+    {
       "description": "A click a quarter of the way across a 400-pixel picture that starts 100 pixels in is at 0.25.",
       "file": "site/demos/fluids/components/components.test.js",
       "format": "junit-xml",
@@ -60607,7 +60717,7 @@
       "file": "site/integration/waves-wasm.test.js",
       "format": "junit-xml",
       "key": "test › ocean_deterministic matches native Rust bit-for-bit in WASM",
-      "line": 48,
+      "line": 86,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -64621,7 +64731,7 @@
       "file": "site/demos/sea/controller.test.js",
       "format": "junit-xml",
       "key": "test › rebuilds ocean on preset change and toggles weather wind in place",
-      "line": 89,
+      "line": 102,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -69994,7 +70104,7 @@
       "file": "site/js/engines/wasm-threads.test.js",
       "format": "junit-xml",
       "key": "test › runs runMtParityBench with mocked Playwright and validates output JSON",
-      "line": 484,
+      "line": 500,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71610,6 +71720,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies compiled multithreaded waves WASM matches serial and SIMD fingerprints bit-for-bit across 1, 2, and 4 Node worker threads.",
+      "file": "site/integration/waves-wasm.test.js",
+      "format": "junit-xml",
+      "key": "test › simbiguity_waves_wasm.mt.wasm matches serial fingerprint across 1 2 and 4 threads",
+      "line": 100,
+      "registeredAt": "2026-12-30T01:40:40Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies SIMD builds of surf, avalanche, and rivers step no slower than their plain scalar builds in headless Chromium and that bench-budget.txt ceilings are not inverted.",
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
@@ -72082,7 +72201,7 @@
       "file": "site/demos/sea/controller.test.js",
       "format": "junit-xml",
       "key": "test › starts live animation loop when no fixed time is in the hash",
-      "line": 100,
+      "line": 113,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77354,7 +77473,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_nonsense_spectrum_is_refused",
-      "line": 765,
+      "line": 554,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -77363,7 +77482,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_plucked_string_records_110_hz",
-      "line": 631,
+      "line": 420,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -77426,7 +77545,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_tank_predicts_at_once_and_measures_later",
-      "line": 696,
+      "line": 485,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -77658,7 +77777,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::an_unstable_tank_is_refused_with_the_cfl_explanation",
-      "line": 685,
+      "line": 474,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -79541,7 +79660,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::handles_are_checked_and_reused",
-      "line": 777,
+      "line": 566,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -80293,7 +80412,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::no_recording_means_no_measured_note",
-      "line": 662,
+      "line": 451,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -80624,7 +80743,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::pipes_report_their_textbook_resonances",
-      "line": 672,
+      "line": 461,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -80912,7 +81031,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::recordings_are_normalised_with_headroom",
-      "line": 647,
+      "line": 436,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -80939,7 +81058,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::rendering_the_tank_crops_the_sponge_and_shows_the_barrier",
-      "line": 731,
+      "line": 520,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -80948,7 +81067,7 @@
       "file": "crates/simbiguity-waves-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_an_rgba_buffer_of_the_asked_size",
-      "line": 710,
+      "line": 499,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -82867,6 +82986,13 @@
       "key": "thousand_rung_ladder_draws_one_over_phi_amps",
       "line": 9,
       "registeredAt": "2026-11-28T14:42:07.119741631+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `set_pool_threads` clamps counts to `1..=4`, reports the active count via `active_pool_threads`, and attaches the active pool to newly created `OceanWorld` instances.",
+      "format": "cargo",
+      "key": "threads::tests::pool_threads_clamp_and_attach_to_ocean_world",
+      "registeredAt": "2026-12-30T01:40:40Z",
       "runner": "cargo"
     },
     {
@@ -86081,7 +86207,7 @@
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
-      "line": 287,
+      "line": 288,
       "platformGate": "unix",
       "registeredAt": "2026-12-17T18:06:09.518447480+00:00",
       "runner": "cargo"
@@ -86118,7 +86244,7 @@
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::ocean_step_speedup_from_opt_level",
-      "line": 388,
+      "line": 407,
       "registeredAt": "2026-12-17T18:06:09.654347947+00:00",
       "runner": "cargo"
     },
@@ -86136,7 +86262,7 @@
       "file": "repo-rules/src/wasm_profile_tests.rs",
       "format": "cargo",
       "key": "wasm_profile::tests::wasm_size_growth_per_bridge",
-      "line": 473,
+      "line": 492,
       "registeredAt": "2026-12-17T18:06:09.791931325+00:00",
       "runner": "cargo"
     },

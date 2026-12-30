@@ -174,7 +174,6 @@
       "filePath": "site/js/boot.js",
       "importedBy": [
         "site/demos/air/demo.js::__file_root__",
-        "site/demos/air/demo.js::main",
         "site/demos/analogies/analogies.js::__file_root__",
         "site/demos/ants/demo.js::__file_root__",
         "site/demos/aurora/demo.js::__file_root__",
@@ -2046,7 +2045,7 @@
         "site/demos/obscura/demo.js::main",
         "site/demos/quakes/demo.js::main",
         "site/demos/quakes/worker-live.test.js::__file_root__",
-        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/controller.js::createSeaController",
         "site/demos/sea/worker-loop.test.js::__file_root__",
         "site/demos/smoothness/demo.js::__file_root__",
         "site/demos/softbodies/demo.js::main",
@@ -2128,7 +2127,7 @@
         "site/demos/forest/viewport.js::__file_root__",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/quakes/demo.js::main",
-        "site/demos/sea/controller.js::__file_root__",
+        "site/demos/sea/controller.js::createSeaController",
         "site/js/frame-pacer.js::startFrameLoop",
         "site/js/frame-pacer.test.js::__file_root__"
       ],
@@ -2571,7 +2570,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileProgramsParallel"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
         "site/js/gl-bindings.js::PASS_SLOTS",
@@ -3259,7 +3258,7 @@
       "importedBy": [
         "site/js/gl-setup.js::compileShader",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileProgramsParallel"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [],
       "name": "checkShader"
@@ -3308,7 +3307,7 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileProgramsParallel"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
@@ -3320,7 +3319,7 @@
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileProgramsParallel"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [],
       "name": "getOrStartShader"
@@ -3344,7 +3343,7 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-programs.js::compileProgramsParallel"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
         "site/js/gl-setup.js::linkProgram"
@@ -4806,8 +4805,7 @@
         "site/js/ice-bridge.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/ice-bridge.js::LOADS",
-        "site/js/ice-bridge.js::copySceneMeshes"
+        "site/js/ice-bridge.js::LOADS"
       ],
       "name": "IceScene"
     },
@@ -5997,7 +5995,6 @@
       "imports": [
         "site/js/quakes-bridge.js::SCENES",
         "site/js/quakes-bridge.js::readBuildingSummaries",
-        "site/js/quakes-bridge.js::readMeshDescriptor",
         "site/js/quakes-bridge.js::readMeshDescriptors"
       ],
       "name": "QuakesBridge"
@@ -6052,9 +6049,7 @@
         "site/js/quakes-bridge.js::QuakesBridge",
         "site/js/quakes-bridge.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/quakes-bridge.js::readMeshDescriptor"
-      ],
+      "imports": [],
       "name": "readMeshDescriptors"
     },
     "site/js/quakes-bridge.js::readTextureDescriptor": {
@@ -6080,11 +6075,7 @@
         "site/js/quakes-bridge.js::QuakesBridge",
         "site/js/quakes-bridge.js::SCENES",
         "site/js/quakes-bridge.js::readBuildingSummaries",
-        "site/js/quakes-bridge.js::readChangedMeshDescriptors",
-        "site/js/quakes-bridge.js::readChangedTextureDescriptors",
-        "site/js/quakes-bridge.js::readMeshDescriptor",
         "site/js/quakes-bridge.js::readMeshDescriptors",
-        "site/js/quakes-bridge.js::readTextureDescriptor",
         "site/js/quakes-bridge.js::readTextureDescriptors"
       ],
       "name": "__file_root__"
@@ -6926,7 +6917,9 @@
       "importedBy": [
         "site/js/simbiguity-waves.js::Waves"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/simbiguity-waves.js::unsharedView"
+      ],
       "name": "Ocean"
     },
     "site/js/simbiguity-waves.js::Tank": {
@@ -6985,6 +6978,15 @@
       "imports": [],
       "name": "play"
     },
+    "site/js/simbiguity-waves.js::unsharedView": {
+      "filePath": "site/js/simbiguity-waves.js",
+      "importedBy": [
+        "site/js/simbiguity-waves.js::Ocean",
+        "site/js/simbiguity-waves.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "unsharedView"
+    },
     "site/js/simbiguity-waves.test.js::__file_root__": {
       "filePath": "site/js/simbiguity-waves.test.js",
       "importedBy": [],
@@ -6992,7 +6994,8 @@
         "site/js/simbiguity-waves.js::Waves",
         "site/js/simbiguity-waves.js::WavesError",
         "site/js/simbiguity-waves.js::loadWaves",
-        "site/js/simbiguity-waves.js::play"
+        "site/js/simbiguity-waves.js::play",
+        "site/js/simbiguity-waves.js::unsharedView"
       ],
       "name": "__file_root__"
     },
@@ -8973,7 +8976,7 @@
         "site/demos/physics/ui-controller.js::setupUI",
         "site/demos/rc-charging/demo.js::main",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
-        "site/examples/box-drop/main.js::__file_root__",
+        "site/examples/box-drop/main.js::main",
         "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-readback.test.js::__file_root__",
@@ -9097,7 +9100,13 @@
         "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/gl-bindings.js::bindOneProgramSamplers",
+        "site/js/gl-setup.js::checkShader",
+        "site/js/gl-setup.js::finishProgram",
+        "site/js/gl-setup.js::getOrStartShader",
+        "site/js/gl-setup.js::startProgram"
+      ],
       "name": "compileEagerPrograms"
     },
     "site/js/webgl2-programs.js::compileProgramAsync": {
@@ -9308,7 +9317,6 @@
     "site/js/webgpu-executor.js::WebGPUExecutor": {
       "filePath": "site/js/webgpu-executor.js",
       "importedBy": [
-        "site/demos/air/startup.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-bundles.test.js::__file_root__",
         "site/js/wgpu-gi-verify-page.js::runSingleGiJob",
@@ -11526,7 +11534,6 @@
     "site/js/wgpu-pipeline-prewarm.js::parsePipelineKey": {
       "filePath": "site/js/wgpu-pipeline-prewarm.js",
       "importedBy": [
-        "site/demos/air/startup.test.js::__file_root__",
         "site/js/wgpu-pipeline-prewarm.test.js::__file_root__"
       ],
       "imports": [
@@ -15799,7 +15806,6 @@
     },
     "site/js/webgpu-executor.js": {
       "importedBy": [
-        "site/demos/air/startup.test.js",
         "site/js/renderer-select.js",
         "site/js/webgpu-executor.test.js",
         "site/js/wgpu-bundles.test.js",
@@ -16205,7 +16211,6 @@
     },
     "site/js/wgpu-pipeline-prewarm.js": {
       "importedBy": [
-        "site/demos/air/startup.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",
         "site/js/wgpu-pipeline-prewarm.test.js"

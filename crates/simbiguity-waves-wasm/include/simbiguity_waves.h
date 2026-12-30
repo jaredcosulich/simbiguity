@@ -112,6 +112,12 @@ double waves_ocean_dominant_wavelength(uint32_t h);
 /* Encodes one 3D frame into the draw-command buffer; returns word count. */
 int32_t waves_ocean_encode(uint32_t h, uint32_t width, uint32_t height);
 
+/*
+ * Deterministic 64-bit FNV-1a fingerprint of ocean handle `h`'s four-cascade
+ * surface state and buoy pose, or `0` for an invalid handle.
+ */
+uint64_t waves_ocean_fingerprint(uint32_t h);
+
 /* Fraction of ocean surface currently covered by whitecap foam (`0..1`). */
 double waves_ocean_foam_coverage(uint32_t h);
 
@@ -236,6 +242,13 @@ double waves_resonance(uint32_t h, uint32_t n);
 double waves_sample_rate(void);
 
 /*
+ * Configures the number of worker threads used by the four-cascade ocean
+ * stepper (`1..=16`; `0` or `1` runs single-threaded). Returns the number of
+ * threads actually started (`1` on non-threads WASM targets).
+ */
+uint32_t waves_set_threads(uint32_t n);
+
+/*
  * Computes `bins` spectrum amplitudes from 0 to `max_frequency` Hz over the
  * recording. Returns the bin count.
  */
@@ -277,6 +290,12 @@ double waves_tank_settle_time(uint32_t h);
 
 /* Simulated seconds in the tank. */
 double waves_tank_time(uint32_t h);
+
+/*
+ * Returns the active thread count for the four-cascade ocean stepper (`1`
+ * when serial or on non-threads targets).
+ */
+uint32_t waves_threads(void);
 
 #ifdef __cplusplus
 }

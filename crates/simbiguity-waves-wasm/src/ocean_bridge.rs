@@ -1,6 +1,7 @@
 //! `extern "C"` browser bridge exports (`waves_ocean_*`) for the 3-cascade FFT
 //! ocean, floating buoy, sea-spray and sky-lit 3D renderer.
 
+#[cfg(not(target_os = "wasi"))]
 use std::cell::RefCell;
 use std::string::ToString;
 use std::vec::Vec;
@@ -8,13 +9,42 @@ use std::vec::Vec;
 use crate::ocean_scene::OceanWorld;
 use crate::status::{fail, ERR_HANDLE, ERR_PARAM, OK};
 
+#[cfg(not(target_os = "wasi"))]
 thread_local! {
     static OCEAN_SLOTS: RefCell<Vec<Option<OceanWorld>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn insert_ocean(world: OceanWorld) -> u32 {
-    OCEAN_SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
+#[cfg(target_os = "wasi")]
+struct WasiOceanSlots(std::sync::Mutex<Vec<Option<OceanWorld>>>);
+
+#[cfg(target_os = "wasi")]
+// SAFETY: On `wasm32-wasip1-threads`, `OceanCascades4F32` holds
+// `Option<Arc<dyn Executor>>` populated with `Arc<ThreadPool>` (`Send + Sync`),
+// and all `extern "C"` bridge exports run on the main host thread while
+// `OCEAN_SLOTS` is synchronized by `Mutex`.
+unsafe impl Sync for WasiOceanSlots {}
+
+#[cfg(target_os = "wasi")]
+static OCEAN_SLOTS: WasiOceanSlots = WasiOceanSlots(std::sync::Mutex::new(Vec::new()));
+
+pub(crate) fn with_ocean_slots_mut<R>(f: impl FnOnce(&mut Vec<Option<OceanWorld>>) -> R) -> R {
+    #[cfg(not(target_os = "wasi"))]
+    {
+        OCEAN_SLOTS.with(|slots| f(&mut slots.borrow_mut()))
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let mut guard = match OCEAN_SLOTS.0.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        f(&mut guard)
+    }
+}
+
+fn insert_ocean(mut world: OceanWorld) -> u32 {
+    crate::threads::attach_current_pool(&mut world);
+    with_ocean_slots_mut(|slots| {
         if let Some(i) = slots.iter().position(Option::is_none) {
             slots[i] = Some(world);
             return i as u32 + 1;
@@ -25,12 +55,9 @@ fn insert_ocean(world: OceanWorld) -> u32 {
 }
 
 fn with_ocean<R>(h: u32, missing: impl FnOnce() -> R, f: impl FnOnce(&mut OceanWorld) -> R) -> R {
-    OCEAN_SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(Some(w)) => f(w),
-            _ => missing(),
-        }
+    with_ocean_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
+        Some(Some(w)) => f(w),
+        _ => missing(),
     })
 }
 
@@ -80,16 +107,35 @@ pub extern "C" fn waves_ocean_new(
 /// Releases an ocean handle.
 #[no_mangle]
 pub extern "C" fn waves_ocean_free(h: u32) -> i32 {
-    OCEAN_SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => bad_ocean_handle(),
+    with_ocean_slots_mut(|slots| match slots.get_mut((h as usize).wrapping_sub(1)) {
+        Some(slot @ Some(_)) => {
+            *slot = None;
+            OK
         }
+        _ => bad_ocean_handle(),
     })
+}
+
+/// Configures the number of worker threads used by the four-cascade ocean
+/// stepper (`1..=16`; `0` or `1` runs single-threaded). Returns the number of
+/// threads actually started (`1` on non-threads WASM targets).
+#[no_mangle]
+pub extern "C" fn waves_set_threads(n: u32) -> u32 {
+    crate::threads::set_pool_threads(n)
+}
+
+/// Returns the active thread count for the four-cascade ocean stepper (`1`
+/// when serial or on non-threads targets).
+#[no_mangle]
+pub extern "C" fn waves_threads() -> u32 {
+    crate::threads::active_pool_threads()
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of ocean handle `h`'s four-cascade
+/// surface state and buoy pose, or `0` for an invalid handle.
+#[no_mangle]
+pub extern "C" fn waves_ocean_fingerprint(h: u32) -> u64 {
+    with_ocean(h, || 0, |w| w.fingerprint())
 }
 
 /// Updates wind speed (m/s), depth (m), fetch (m) and solar time (hours).
@@ -455,5 +501,37 @@ mod tests {
             a, 467_032_317_834_247_188_u64,
             "native ocean hash must match scalar and SIMD WASM bit-for-bit"
         );
+    }
+
+    /// Verifies `waves_set_threads`, `waves_threads`, and `waves_ocean_fingerprint`:
+    /// clamping thread counts to `1..=4`, returning `0` for invalid handles, and
+    /// producing bit-identical fingerprints across 1, 2, and 4 threads.
+    #[test]
+    fn ocean_bridge_threads_and_fingerprint_match_serial() {
+        assert_eq!(waves_ocean_fingerprint(999_999), 0);
+
+        let run_with_threads = |requested: u32, expected: u32| {
+            assert_eq!(waves_set_threads(requested), expected);
+            assert_eq!(waves_threads(), expected);
+            let h = waves_ocean_new(9.0, 80.0, 250_000.0, 18.85, 42);
+            assert_ne!(h, 0);
+            for _ in 0..8 {
+                assert_eq!(waves_ocean_step(h, 1.0 / 60.0), OK);
+            }
+            let fp = waves_ocean_fingerprint(h);
+            assert_ne!(fp, 0);
+            assert_eq!(waves_ocean_free(h), OK);
+            fp
+        };
+
+        let fp1 = run_with_threads(0, 1);
+        let fp2 = run_with_threads(2, 2);
+        let fp4 = run_with_threads(8, 4);
+        assert_eq!(fp1, fp2);
+        assert_eq!(fp1, fp4);
+
+        // Leave thread-local pool in serial state for sibling tests.
+        assert_eq!(waves_set_threads(1), 1);
+        assert_eq!(waves_threads(), 1);
     }
 }

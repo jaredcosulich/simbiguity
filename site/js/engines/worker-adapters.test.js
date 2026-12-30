@@ -116,6 +116,16 @@ describe("engine worker adapters", () => {
     const tick = adapter.loopStep({ dt: 1 / 60 }, []);
     assert.equal(tick.done, false);
     assert.equal(tick.state.buffers.foam, undefined);
+    assert.equal(adapter.handleCmd("setThreads", { threads: 4 }, []).threads, 1);
+    const stepNoEncode = adapter.handleCmd("step", { dt: 1 / 60, encode: false }, []);
+    assert.equal(stepNoEncode.buffers.commands, undefined);
+    assert.equal(stepNoEncode.fingerprintHex.length, 16);
+    assert.equal(stepNoEncode.threads, 1);
+    const fpRes = adapter.handleCmd("fingerprint", {}, []);
+    assert.equal(fpRes.fingerprintHex, stepNoEncode.fingerprintHex);
+    assert.equal(fpRes.threads, 1);
+    assert.deepEqual(adapter.handleCmd("free", {}, []), { freed: true });
+    assert.equal(adapter.handleCmd("fingerprint", {}, []).fingerprint, 0n);
     assert.throws(() => adapter.handleCmd("badSea", {}, []), /unknown cmd/);
     adapter.dispose();
   });

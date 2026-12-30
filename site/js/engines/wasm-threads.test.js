@@ -23,7 +23,7 @@ import {
 import { resolveWorkerInitPayload } from "./worker-gpu-queue.js";
 import { TransferPool } from "./worker-protocol.js";
 import { createFluidsBenchHook } from "../../demos/fluids/bench-hook.js";
-import { evaluateMtParityResult, runMtParityBench } from "../../../scripts/browser-bench/mt-parity.js";
+import { evaluateMtParityResult, legConfigFor, runMtParityBench } from "../../../scripts/browser-bench/mt-parity.js";
 
 /**
  * Hand-assembled minimal WebAssembly module with:
@@ -478,6 +478,22 @@ describe("worker init and bench hook helpers", () => {
     assert.equal(mismatch.ok, false);
     assert.equal(mismatch.differingHashes, 1);
     assert.equal(mismatch.failures.length, 2);
+  });
+
+  // Builds demo URLs and bench globals for both sea and fluids parity legs.
+  it("builds legConfigFor URLs and bench globals for sea and fluids", () => {
+    assert.deepEqual(legConfigFor("sea", 8080, 64, true), {
+      url: "http://127.0.0.1:8080/site/demos/sea/index.html?sim=cpu&mt=0#sim=cpu",
+      benchGlobal: "__seaBench",
+    });
+    assert.deepEqual(legConfigFor("sea", 8080, 64, false), {
+      url: "http://127.0.0.1:8080/site/demos/sea/index.html?sim=cpu#sim=cpu",
+      benchGlobal: "__seaBench",
+    });
+    assert.deepEqual(legConfigFor("fluids", 8080, 48, true), {
+      url: "http://127.0.0.1:8080/site/demos/fluids/index.html?sim=cpu&res=48&mt=0#view=candle&res=48",
+      benchGlobal: "__fluidsBench",
+    });
   });
 
   // runMtParityBench rejects unsupported slugs and runs both legs via injected Playwright to emit a verified report.

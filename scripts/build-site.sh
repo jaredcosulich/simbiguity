@@ -21,7 +21,7 @@ cd "$root"
 
 bridges="$(for d in crates/*-wasm/Cargo.toml; do d=${d%/Cargo.toml}; basename $d; done)"
 MT_BRIDGES=""
-for _mt_candidate in simbiguity-fluids-wasm; do
+for _mt_candidate in simbiguity-fluids-wasm simbiguity-waves-wasm; do
   for _b in $bridges; do
     if [ "$_b" = "$_mt_candidate" ]; then
       MT_BRIDGES="${MT_BRIDGES:+$MT_BRIDGES }$_mt_candidate"

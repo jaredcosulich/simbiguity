@@ -3,7 +3,7 @@
 
 use simbiguity_render::{encode_frame, Mesh, OrbitCamera, Scene};
 
-use crate::ocean_pack::FOAM_TEX_SIZE;
+use crate::ocean_layer::FOAM_TEX_SIZE;
 use crate::ocean_scene::{OceanWorld, LIVE_OCEAN_CASCADES, LIVE_OCEAN_RES};
 
 impl OceanWorld {

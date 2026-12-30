@@ -65507,6 +65507,207 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/examples/box-drop/main.js:32"
+    },
+    {
+      "id": "plan-1-eda3-executor-seam-on-the-cascades",
+      "text": "1. Executor seam on the cascades",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T01:51:37.710560020+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/cascades4.rs:98)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:98"
+    },
+    {
+      "id": "plan-2-eda3-bit-identity-and-speedup-tests",
+      "text": "2. Bit-identity and speedup tests",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T01:51:37.710560020+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/cascades4.rs:339)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:339"
+    },
+    {
+      "id": "plan-3-eda3-threaded-sea-bridge",
+      "text": "3. Threaded sea bridge",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T01:52:07.382961657+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "All threaded sea bridge parts are in the diff (split across reviewer chunks): threads.rs pool wiring, ocean_bridge/ocean_pack parallel WASI exports, simbiguity-waves-wasm in MT_BRIDGES (scripts/build-site.sh sourcing scripts/build-site-mt.sh), and cross-origin-isolated threaded loading with serial fallback in site/demos/sea/demo.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs:46",
+      "reviewReason": "Part 1 wires pool attachment, WASI mutex slots, ABI exports, and parallel atlas packing, but threads.rs, scripts/build-site-mt.sh, and site/demos/sea/demo.js cross-origin-isolated loading are not in this part (no reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ocean_bridge::tests::ocean_bridge_threads_and_fingerprint_match_serial"
+        },
+        {
+          "kind": "test",
+          "value": "test › simbiguity_waves_wasm.mt.wasm matches serial fingerprint across 1 2 and 4 threads"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-waves-wasm/src/threads.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/build-site.sh"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/sea/demo.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-eda3-browser-measurement-and-budgets",
+      "text": "4. Browser measurement and budgets",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T01:52:07.475946105+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Both site/bench-budget.txt (sea and sea_simd ceilings tightened from 75.0 to 25.0) and CLAUDE.md (measured Chromium 3.69x scalar, 2.86x SIMD, 2.37x 4-thread speedup) are in this diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "CLAUDE.md:63",
+      "reviewReason": "Part 1 updates the CLAUDE.md performance note with measured results, but the site/bench-budget.txt ceiling updates are not in this part (no reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/bench-budget.txt"
+        },
+        {
+          "kind": "file",
+          "value": "CLAUDE.md"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-eda3-ocean4-hash-identical-serial-vs",
+      "text": "Test `ocean4_hash_identical_serial_vs_pool` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T01:51:37.710560020+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-waves/src/cascades4.rs:370)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread",
+        "test": "ocean4_hash_identical_serial_vs_pool"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:370"
+    },
+    {
+      "id": "plan-value-eda3-ocean4-128-pool-speedup",
+      "text": "Test `ocean4_128_pool_speedup` pins ≥ 2.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:15:17.560758879+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Measured median 2.86x (range 2.61x..3.19x, >= 2.5x target) with 0 differing bits in realtime-budget pass (84/84 green).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread",
+        "test": "ocean4_128_pool_speedup"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:448",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "cascades4::tests::ocean4_128_pool_speedup"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-waves/src/cascades4.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-eda3-ocean4-128-step-cost",
+      "text": "Test `ocean4_128_step_cost` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:15:31.117012971+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Measured median 0.401x of throughput_reference_work_loop(500_000) (range 0.358x..0.429x, <= 1.0x advisory) in realtime-budget pass (84/84 green).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread",
+        "test": "ocean4_128_step_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-waves/src/cascades4.rs:463",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "cascades4::tests::ocean4_128_step_cost"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-waves/src/cascades4.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-eda3-sea",
+      "text": "Test `sea` pins ≤ 35",
+      "status": "dropped",
+      "resolvedAt": "2026-12-30T04:16:24.248615743+00:00",
+      "resolvedInFeature": "perf -- The open sea's four wave cascades step in parallel, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Plan acceptance line refers to the site/bench-budget.txt max_ratio sea row (tightened from 75.0 to 25.0; measured 3.69x scalar / 2.86x SIMD in Chromium), not a standalone test named 'sea'; enforced by browser-bench.test.js and covered by plan-4-eda3-browser-measurement-and-budgets.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-open-sea-s-four-wave-cascades-step-in-parallel-bit-identical-to-one-thread",
+        "test": "sea"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:104",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

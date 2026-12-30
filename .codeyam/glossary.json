@@ -3014,6 +3014,17 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Returns the currently active ocean solver thread count (1 when serial or non-threads WASM).",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "active_pool_threads",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
     "description": "Radiated power in watts when a filament is warm enough to emit visible light (`kelvin > ROOM_KELVIN` and `rated_power > 0`), or `None` when cold or invalid.",
     "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
     "name": "active_radiated_watts",
@@ -6011,9 +6022,13 @@
     "testFile": "site/js/repeat-visit.test.js"
   },
   {
-    "description": "Clamps an orbit/zoom update onto a copy of `state`.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Applies clamped yaw and pitch orbit deltas onto a copy of sea demo state.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "applyOrbitDelta",
+    "tags": [
+      "waves",
+      "sea"
+    ],
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
@@ -6265,9 +6280,13 @@
     "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
-    "description": "Clamps a multiplicative zoom factor onto a copy of `state`.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Applies a clamped multiplicative camera distance zoom factor onto sea demo state.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "applyZoomFactor",
+    "tags": [
+      "waves",
+      "sea"
+    ],
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
@@ -7888,6 +7907,17 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Attaches the active waves thread pool to a newly constructed OceanWorld.",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "attach_current_pool",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
     "description": "Attaches the raised garden soil bed and Beer-Lambert meadow grass strip (`x ∈ [3.4, 11.4] m`, `z ∈ [-4, 4] m`) outside the retaining wall.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_room_build.rs",
     "name": "attach_garden_strip",
@@ -7913,16 +7943,31 @@
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
-    "description": "Attaches clipmap meshes, textures and [`OceanLayer`] to `scene`.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "description": "Attaches clipmap meshes, half-float atlas, detail maps, cellular foam texture, and OceanLayer to a scene.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
     "name": "attach_ocean_layer",
-    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+    "tags": [
+      "waves",
+      "ocean"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_layer.rs"
   },
   {
     "description": "Sets or clears the shared ThreadPool executor on a Room or Tank fluids WASM session.",
     "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
     "name": "attach_pool",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets or clears the parallel Executor on an OceanWorld from an optional ThreadPool.",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "attach_pool",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
   },
   {
     "description": "Attaches the detected reference workload expression from each test's source file to its matching [`SurveyRow`].",
@@ -16459,7 +16504,7 @@
   },
   {
     "description": "Constructs a three-cascade JONSWAP OceanCascades with wind-scaled choppiness and Jacobian foam threshold.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
     "name": "build_ocean_cascades",
     "tags": [
       "waves",
@@ -16470,7 +16515,7 @@
   },
   {
     "description": "Constructs the 8-level ocean clipmap and uploads its center and concentric ring meshes to the Scene.",
-    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
     "name": "build_ocean_clipmap",
     "tags": [
       "flight-simulator-sea",
@@ -30783,11 +30828,10 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
-    "description": "Instantiates a WASM or worker ocean handle with initial weather wind, shore slope, camera pose and GPU meshes uploaded.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Creates a WASM or worker ocean handle configured with weather, shore, camera, and static meshes.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "createOceanHandle",
     "tags": [
-      "flight-simulator-sea",
       "waves",
       "sea"
     ],
@@ -31060,6 +31104,17 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Creates the window.__seaBench fixed-step parity and timing harness over worker or main-thread ocean handles.",
+    "filePath": "site/demos/sea/bench-hook.js",
+    "name": "createSeaBenchHook",
+    "tags": [
+      "waves",
+      "sea",
+      "parallel"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
   },
   {
     "description": "Creates the sea demo controller managing the WASM ocean handle, camera, readouts, parameter updates and live frame loop.",
@@ -37471,8 +37526,8 @@
     ]
   },
   {
-    "description": "Measures the ocean canvas, executes GPU or CPU fallback rendering, schedules side-by-side CPU compare, and updates readouts.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Resizes the sea canvas, executes one ocean frame on GPU or CPU, updates readouts, and schedules CPU compare.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "drawOceanView",
     "tags": [
       "waves",
@@ -51846,6 +51901,15 @@
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
   },
   {
+    "description": "Releases a 1D instrument or 2D ripple-tank handle slot for reuse.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
+    "name": "free_session",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
     "description": "Maps each non-fixed thermal node to its dense unknown index in the reduced linear system.",
     "filePath": "crates/simbiguity-thermal/src/solver.rs",
     "name": "free_slots",
@@ -58486,8 +58550,8 @@
     "testFile": "crates/simbiguity-optics/src/aperture.rs"
   },
   {
-    "description": "The last rendered picture of a string, pipe or tank session, for the image pointer and size exports.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Returns the rendered RGBA canvas buffer for a waves line or tank session.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "image_of",
     "tags": [
       "waves"
@@ -59458,8 +59522,8 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
-    "description": "Stores a new session in the bridge's handle table, reusing a freed slot, and returns its 1-based handle.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Inserts a waves line or tank session into the first free slot and returns its 1-based handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "insert",
     "tags": [
       "waves"
@@ -63373,6 +63437,18 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
+  },
+  {
+    "description": "Builds the demo URL and window bench global name for a single-thread or multithreaded parity leg.",
+    "filePath": "scripts/browser-bench/mt-parity.js",
+    "name": "legConfigFor",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel",
+      "bench"
+    ],
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Catalogue entry: lemon-juice invisible ink browning, Ea 100 kJ/mol fitted to readable after 30 s at 180 C.",
@@ -73459,9 +73535,13 @@
     "testFile": "crates/simbiguity-render/src/taa.rs"
   },
   {
-    "description": "Checks whether an `applyParams` patch requires re-initializing the GPU ocean cascades.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Determines whether a parameter patch requires rebuilding GPU ocean cascades.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "needsGpuOceanRebuild",
+    "tags": [
+      "waves",
+      "sea"
+    ],
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
@@ -73739,8 +73819,8 @@
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
-    "description": "Wraps a string or pipe in a fresh session with empty recording, spectrum and picture, and returns its handle.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Wraps a 1D waves instrument in a LineSession and registers a handle.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "new_line",
     "tags": [
       "waves"
@@ -76177,6 +76257,17 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Packs the half-float ocean cascade atlas, detail normal/roughness maps, and one-time foam texture into transfer buffers.",
+    "filePath": "site/js/engines/worker-adapter-sea.js",
+    "name": "packOceanTextures",
+    "tags": [
+      "waves",
+      "worker",
+      "ocean"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Packs the 96-byte uniform struct for ocean_fft.wgsl into u32 and f32 views.",
     "filePath": "site/js/gpu-ocean-pipelines.js",
     "name": "packOceanUniformData",
@@ -76360,6 +76451,39 @@
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "pack_camera_uniform_f32",
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Packs one row of a single ocean cascade into half-float atlas slices and returns the row slope-squared sum.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "pack_cascade_row_f16",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Steps persistent foam fields and packs all four ocean cascades into the half-float atlas in parallel, bit-identical to serial.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "pack_cascades_parallel",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Serially steps persistent foam fields and packs all four ocean cascades into the half-float atlas.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "pack_cascades_serial",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
     "description": "Binary-searches for the maximum uniform texels-per-metre scale that fits every chart with gutter padding.",
@@ -87633,7 +87757,7 @@
   },
   {
     "description": "Appends a float formatted to 3 decimal places for CFL error messages without linking core::fmt.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "push_fixed3",
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
@@ -88374,7 +88498,7 @@
   },
   {
     "description": "Appends a base-10 unsigned 64-bit integer to a waves error message without core::fmt.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "push_u64",
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
@@ -92723,13 +92847,13 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
-    "description": "Records an engine error such as a CFL violation as the last error message and returns handle 0.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Records a formatted WaveError message as the last error and returns handle 0.",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "refuse",
     "tags": [
       "waves"
     ],
-    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
     "description": "Determines whether a / token following the previous JS token starts a regex literal rather than division.",
@@ -103417,8 +103541,8 @@
     ]
   },
   {
-    "description": "Builds the ocean handle, settles to initial time, initializes GPU cascades, renders initial frames, and starts the live loop.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Runs initial sea ocean creation, settling, GPU cascade setup, readout sync, and playback startup.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "runSeaInitialize",
     "tags": [
       "waves",
@@ -103428,7 +103552,7 @@
   },
   {
     "description": "Starts the live `requestAnimationFrame` loop for an unfrozen sea controller.",
-    "filePath": "site/demos/sea/controller.js",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "runSeaLiveLoop",
     "testFile": "site/demos/sea/controller.test.js"
   },
@@ -105654,11 +105778,10 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
-    "description": "Schedules one deferred side-by-side CPU reference ocean draw when GPU-vs-CPU compare mode is active.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Debounces and schedules one deferred side-by-side CPU ocean reference render.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "scheduleCpuCompare",
     "tags": [
-      "flight-simulator-sea",
       "waves",
       "sea"
     ],
@@ -107326,6 +107449,17 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Creates or clears the waves ThreadPool clamped to 1..=4 workers and updates every live OceanWorld.",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "set_pool_threads",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
     "description": "Applies live parameter changes to the active quakes WASM scene.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
     "name": "set_scene_params",
@@ -107429,9 +107563,13 @@
     "testFile": "site/js/input-latency.test.js"
   },
   {
-    "description": "Steps `ocean` forward to `targetSeconds` in `SETTLE_STEP` chunks, yielding between batches.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Advances a main-thread ocean handle to a target settle time in responsive macrotask chunks.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "settleOceanHandle",
+    "tags": [
+      "waves",
+      "sea"
+    ],
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
@@ -112833,6 +112971,16 @@
     "testFile": "site/js/surface-controller.test.js"
   },
   {
+    "description": "Starts either the dedicated worker playback loop or main-thread requestAnimationFrame loop for the sea controller.",
+    "filePath": "site/demos/sea/controller-helpers.js",
+    "name": "startSeaPlayback",
+    "tags": [
+      "waves",
+      "sea"
+    ],
+    "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
     "description": "Starts the display-rate interpolated frame loop paired with the ocean worker's fixed-step simulation loop.",
     "filePath": "site/demos/sea/worker-loop.js",
     "name": "startSeaWorkerLoop",
@@ -114002,6 +114150,17 @@
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
+    "description": "Advances the four independent ocean persistent foam fields concurrently across the executor pool.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
+    "name": "step_foam_fields_parallel",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
     "description": "Captures one cube face per step of the Foyer live reflection probe against GiScene so specular reflections follow chandelier dimming live.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
     "name": "step_foyer_reflection_probe",
@@ -114083,6 +114242,17 @@
     "filePath": "crates/simbiguity-surf/src/circulation.rs",
     "name": "step_momentum_substep",
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
+    "description": "Advances one f32 spectral ocean cascade through spectrum update, batched SIMD radix-4 IFFT, and surface finalization.",
+    "filePath": "crates/simbiguity-waves/src/cascades.rs",
+    "name": "step_one_f32_cascade",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves/src/cascades4.rs"
   },
   {
     "description": "Updates the flagship frame-time overload quality ladder and render scale.",
@@ -121159,6 +121329,16 @@
     }
   },
   {
+    "description": "Returns a typed-array view into WASM linear memory, copying out when backed by a SharedArrayBuffer.",
+    "filePath": "site/js/simbiguity-waves.js",
+    "name": "unsharedView",
+    "tags": [
+      "waves",
+      "parallel"
+    ],
+    "testFile": "site/js/simbiguity-waves.test.js"
+  },
+  {
     "description": "Checks parsed LAYER_TABLE entries and returns diagnostics for any crate name not strictly sorted alphabetically within its layer.",
     "filePath": "repo-rules/src/layers.rs",
     "name": "unsorted_layer_rows",
@@ -121491,13 +121671,12 @@
     "testFile": "site/demos/tides/readouts.test.js"
   },
   {
-    "description": "Pushes wind, depth, fetch, hour, and weather-wind parameter patches to either a worker or main-thread ocean handle.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Forwards updated wind, depth, fetch, hour, weather, and shore parameters to a worker or main-thread ocean.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "updateOceanHandleParams",
     "tags": [
       "waves",
-      "sea",
-      "worker"
+      "sea"
     ],
     "testFile": "site/demos/sea/controller.test.js"
   },
@@ -124935,10 +125114,13 @@
     }
   },
   {
-    "description": "Formats a WaveError including Courant numbers into a readable string without core::fmt.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Formats a WaveError into a human-readable bridge error message without core::fmt bloat.",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
     "name": "wave_error_message",
-    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+    "tags": [
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
     "description": "Computes the Longuet-Higgins & Stewart analytical shoaling wave setdown outside the breaker line.",
@@ -125231,6 +125413,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
+    "description": "Returns a deterministic 64-bit FNV-1a fingerprint of the four-cascade ocean surface and buoy pose.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_ocean_fingerprint",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Fraction of ocean surface currently covered by whitecap foam (`0..1`).",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "waves_ocean_foam_coverage",
@@ -125475,6 +125668,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Configures the worker thread pool size (clamped 1..=4) for all active and future ocean worlds.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_set_threads",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Computes evenly spaced spectrum amplitudes over the recording, refusing a nonsense range or bin count.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "waves_spectrum",
@@ -125557,6 +125761,17 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the active worker thread count configured for the four-cascade ocean stepper.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "waves_threads",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
     "description": "Paraffin / beeswax candle wax: deep warm red/amber penetration with strong blue absorption so candle crowns glow amber (`g = 0.65`, `n = 1.44`).",
@@ -128280,8 +128495,26 @@
     }
   },
   {
-    "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Reads the waves bridge last-error string across single-threaded and WASI threads targets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
+    "name": "with_last_error",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
+  },
+  {
+    "description": "Mutates the waves bridge last-error string across single-threaded and WASI threads targets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/status.rs",
+    "name": "with_last_error_mut",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
+  },
+  {
+    "description": "Runs a callback against a 1D string/pipe session handle or records ERR_HANDLE.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "with_line",
     "tags": [
       "waves"
@@ -128327,6 +128560,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
+    "description": "Locks or borrows the global ocean handle table across native, wasm32, and wasip1-threads targets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "with_ocean_slots_mut",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
     "description": "Dispatches a status-returning closure against an OceanWorld handle, recording ERR_HANDLE if the handle is invalid or freed.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "with_ocean_status",
@@ -128365,6 +128609,28 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Reads the global waves ThreadPool slot across native and WASI threads targets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "with_pool",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
+    "description": "Mutates the global waves ThreadPool slot across native and WASI threads targets.",
+    "filePath": "crates/simbiguity-waves-wasm/src/threads.rs",
+    "name": "with_pool_mut",
+    "tags": [
+      "waves",
+      "ocean",
+      "parallel"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
   },
   {
     "description": "Dispatches a two-u32-argument pointer-returning indirect view FFI handler over a handle slot, returning null on invalid handle.",
@@ -128431,8 +128697,8 @@
     }
   },
   {
-    "description": "Looks up a handle in the session table and runs a closure on it, or a fallback when the handle is not live.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Looks up a waves session handle in the slot table and invokes a callback or fallback.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "with_session",
     "tags": [
       "waves"
@@ -128497,6 +128763,15 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Borrows or locks the waves session slot table across single-threaded and WASI threads builds.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
+    "name": "with_slots_mut",
+    "tags": [
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
     "description": "Runs a closure with shared immutable access to the fluids WASM session slot table, using thread-local RefCell on native/wasm32-unknown-unknown and a Mutex-guarded static on wasm32-wasip1-threads.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "with_slots_ref",
@@ -128527,8 +128802,8 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
-    "description": "Runs a closure on a ripple-tank session, or returns ERR_HANDLE with a message for a missing or string handle.",
-    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "description": "Runs a callback against a 2D ripple-tank session handle or records ERR_HANDLE.",
+    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
     "name": "with_tank",
     "tags": [
       "waves"
@@ -132192,9 +132467,13 @@
     }
   },
   {
-    "description": "Yields once to the macrotask queue so the browser stays responsive during settle.",
-    "filePath": "site/demos/sea/controller.js",
+    "description": "Yields once to the browser macrotask queue so settle loops keep the UI responsive.",
+    "filePath": "site/demos/sea/controller-helpers.js",
     "name": "yieldTask",
+    "tags": [
+      "waves",
+      "sea"
+    ],
     "testFile": "site/demos/sea/controller.test.js"
   },
   {

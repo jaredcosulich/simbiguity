@@ -35,229 +35,33 @@ pub mod measure;
 mod ocean_accessors;
 pub mod ocean_bridge;
 pub mod ocean_buoy;
+mod ocean_layer;
 pub mod ocean_lighting;
 mod ocean_pack;
 pub mod ocean_scene;
 mod ocean_shore;
 pub mod raster;
 pub mod render;
+mod session;
 pub mod status;
+mod threads;
 
 pub use ocean_bridge::*;
+pub(crate) use status::wave_error_message;
 
-use std::cell::RefCell;
 use std::string::ToString;
-use std::vec::Vec;
 
-use raster::Canvas;
 use render::Frame;
-use simbiguity_waves::audio::{self, SAMPLE_RATE};
-use simbiguity_waves::{
-    DoubleSlit, Pipe, PipeEnd, PipeParams, StringParams, Tank, WaveError, WaveString,
+use session::{
+    free_session, image_of, insert, new_line, with_line, with_session, with_tank, Instrument,
+    Session, TankSession,
 };
-use status::{fail, ERR_HANDLE, ERR_PARAM, OK};
-
-/// Where a string's pickup sits, as a fraction of its length from one end
-/// (near the bridge, like an electric guitar's, so it hears every harmonic).
-const PICKUP: f64 = 0.13;
+use simbiguity_waves::audio::{self, SAMPLE_RATE};
+use simbiguity_waves::{DoubleSlit, Pipe, PipeEnd, PipeParams, StringParams, WaveString};
+use status::{fail, refuse, ERR_HANDLE, ERR_PARAM, OK};
 
 /// The loudest sample handed to the sound card (leaves headroom below 1).
 const HEADROOM: f64 = 0.8;
-
-/// A string or a pipe: something 1D that sounds.
-enum Instrument {
-    String(WaveString),
-    Pipe(Pipe),
-}
-
-impl Instrument {
-    fn advance(&mut self) {
-        match self {
-            Instrument::String(s) => s.advance(),
-            Instrument::Pipe(p) => p.advance(),
-        }
-    }
-
-    /// The sound at this instant.
-    fn listen(&self) -> f64 {
-        match self {
-            Instrument::String(s) => {
-                let line = s.line();
-                line.sample(PICKUP * line.params().length).unwrap_or(0.0)
-            }
-            Instrument::Pipe(p) => p.listen(),
-        }
-    }
-
-    fn displacement(&self) -> &[f64] {
-        match self {
-            Instrument::String(s) => s.line().displacement(),
-            Instrument::Pipe(p) => p.line().displacement(),
-        }
-    }
-
-    /// The first `count` resonances the textbook predicts.
-    fn resonance(&self, n: u32) -> f64 {
-        match self {
-            Instrument::String(s) => s.harmonic(n),
-            Instrument::Pipe(p) => p.params().resonance(n),
-        }
-    }
-}
-
-struct LineSession {
-    instrument: Instrument,
-    /// The height a full-scale picture is drawn at (the excitation size).
-    scale: f64,
-    recorded: Vec<f64>,
-    audio: Vec<f32>,
-    spectrum: Vec<f64>,
-    spectrum_max_frequency: f64,
-    image: Canvas,
-}
-
-struct TankSession {
-    tank: Tank,
-    setup: DoubleSlit,
-    image: Canvas,
-    /// Whether the start-up transient has passed and the intensity on the
-    /// screen is being averaged.
-    settled: bool,
-}
-
-enum Session {
-    Line(LineSession),
-    Tank(TankSession),
-}
-
-thread_local! {
-    static SLOTS: RefCell<Vec<Option<Session>>> = const { RefCell::new(Vec::new()) };
-}
-
-fn insert(session: Session) -> u32 {
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        if let Some(i) = slots.iter().position(Option::is_none) {
-            slots[i] = Some(session);
-            return i as u32 + 1;
-        }
-        slots.push(Some(session));
-        slots.len() as u32
-    })
-}
-
-/// Runs `f` on session `h`, or returns `missing()` if there is none.
-fn with_session<R>(h: u32, missing: impl FnOnce() -> R, f: impl FnOnce(&mut Session) -> R) -> R {
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(Some(s)) => f(s),
-            _ => missing(),
-        }
-    })
-}
-
-fn with_line(h: u32, f: impl FnOnce(&mut LineSession) -> i32) -> i32 {
-    with_session(
-        h,
-        || fail(ERR_HANDLE, "no such string or pipe".to_string()),
-        |s| match s {
-            Session::Line(l) => f(l),
-            Session::Tank(_) => fail(
-                ERR_HANDLE,
-                "that handle is a tank, not a string or pipe".to_string(),
-            ),
-        },
-    )
-}
-
-fn with_tank(h: u32, f: impl FnOnce(&mut TankSession) -> i32) -> i32 {
-    with_session(
-        h,
-        || fail(ERR_HANDLE, "no such tank".to_string()),
-        |s| match s {
-            Session::Tank(t) => f(t),
-            Session::Line(_) => fail(
-                ERR_HANDLE,
-                "that handle is a string or pipe, not a tank".to_string(),
-            ),
-        },
-    )
-}
-
-fn push_u64(out: &mut String, mut n: u64) {
-    if n == 0 {
-        out.push('0');
-        return;
-    }
-    let mut buf = [0u8; 20];
-    let mut i = buf.len();
-    while n > 0 {
-        i -= 1;
-        buf[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-    }
-    for &b in &buf[i..] {
-        out.push(b as char);
-    }
-}
-
-fn push_fixed3(out: &mut String, value: f64) {
-    if !value.is_finite() {
-        out.push_str("NaN");
-        return;
-    }
-    let abs = simbiguity_math::float::abs(value);
-    let scaled = simbiguity_math::float::round(abs * 1000.0) as u64;
-    if value < 0.0 && scaled != 0 {
-        out.push('-');
-    }
-    push_u64(out, scaled / 1000);
-    out.push('.');
-    let frac = scaled % 1000;
-    out.push((b'0' + (frac / 100) as u8) as char);
-    out.push((b'0' + ((frac / 10) % 10) as u8) as char);
-    out.push((b'0' + (frac % 10) as u8) as char);
-}
-
-pub(crate) fn wave_error_message(e: WaveError) -> String {
-    match e {
-        WaveError::InvalidParameter(what) => {
-            let mut s = String::from("invalid parameter: ");
-            s.push_str(what);
-            s
-        }
-        WaveError::CflViolated { courant, limit } => {
-            let mut s = String::from("time step too large: the wave would cross ");
-            push_fixed3(&mut s, courant);
-            s.push_str(" grid cells per step, but this scheme is only stable up to ");
-            push_fixed3(&mut s, limit);
-            s.push_str(". Shrink the time step or use a coarser grid.");
-            s
-        }
-        WaveError::StiffnessNeedsFixedEnds => {
-            String::from("stiffness needs both ends of the line to be fixed")
-        }
-        WaveError::OutOfBounds => String::from("position is outside the medium"),
-    }
-}
-
-fn refuse(e: WaveError) -> u32 {
-    fail(ERR_PARAM, wave_error_message(e));
-    0
-}
-
-fn new_line(instrument: Instrument) -> u32 {
-    insert(Session::Line(LineSession {
-        instrument,
-        scale: 1.0,
-        recorded: Vec::new(),
-        audio: Vec::new(),
-        spectrum: Vec::new(),
-        spectrum_max_frequency: 0.0,
-        image: Canvas::default(),
-    }))
-}
 
 /// A string `length` metres long with wave speed `wave_speed` m/s, damping
 /// rate `damping` (1/s) and bending stiffness `stiffness` (m²/s), stepped
@@ -470,7 +274,7 @@ pub extern "C" fn waves_tank_double_slit(separation: f64, wavelength: f64, coura
         Ok(tank) => insert(Session::Tank(TankSession {
             tank,
             setup,
-            image: Canvas::default(),
+            image: raster::Canvas::default(),
             settled: false,
         })),
         Err(e) => refuse(e),
@@ -589,31 +393,16 @@ pub extern "C" fn waves_image_height(h: u32) -> u32 {
     with_session(h, || 0, |s| image_of(s).height as u32)
 }
 
-fn image_of(s: &Session) -> &Canvas {
-    match s {
-        Session::Line(l) => &l.image,
-        Session::Tank(t) => &t.image,
-    }
-}
-
 /// Releases a string, pipe or tank. Its handle may be reused.
 #[no_mangle]
 pub extern "C" fn waves_free(h: u32) -> i32 {
-    SLOTS.with(|slots| {
-        let mut slots = slots.borrow_mut();
-        match slots.get_mut((h as usize).wrapping_sub(1)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => fail(ERR_HANDLE, "no such handle".to_string()),
-        }
-    })
+    free_session(h)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use raster::Canvas;
     use status::last_error;
 
     /// The page's guitar string: 65 cm at 143 m/s, a little damping.

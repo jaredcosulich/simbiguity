@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
+import { isMtDisabled, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { loadWaves } from "../../js/engines/waves.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
@@ -7,6 +7,7 @@ import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
 import { bindControls } from "./controls.js";
+import { createSeaBenchHook } from "./bench-hook.js";
 import { createSeaController, yieldTask } from "./controller.js";
 import { stateFromHash } from "./state.js";
 
@@ -16,12 +17,17 @@ async function main() {
   const unsupported = document.getElementById("unsupported");
 
   const initialState = stateFromHash(location.hash);
-  const { waves, isWorker } = await loadWaves(
+  const useWorker = preferWorker();
+  const mtDisabled = isMtDisabled(location.search, location.hash);
+  const { waves, isWorker, threads = 1 } = await loadWaves(
     new URL("../../pkg/simbiguity_waves_wasm.wasm", import.meta.url),
-    { worker: preferWorker() },
+    { worker: useWorker, threads: useWorker, mtDisabled },
   );
+  const isolated = Boolean(globalThis.crossOriginIsolated);
   if (document.body?.dataset) {
     document.body.dataset.simThread = isWorker ? "worker" : "main";
+    document.body.dataset.simThreads = String(threads);
+    document.body.dataset.crossOriginIsolated = String(isolated);
   }
   const exec = await pickExecutor(
     canvas,
@@ -89,6 +95,8 @@ async function main() {
   }
 
   window.addEventListener("hashchange", () => { void ctrl.handleHashChange(); });
+
+  window.__seaBench = createSeaBenchHook({ ctrl, waves, threads, isolated });
 
   await ctrl.initialize();
   document.body.dataset.ready = "true";

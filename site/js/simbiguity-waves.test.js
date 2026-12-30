@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { Waves, WavesError, loadWaves, play } from "./simbiguity-waves.js";
+import { Waves, WavesError, loadWaves, play, unsharedView } from "./simbiguity-waves.js";
 
 /**
  * A stand-in for the WASM exports: 64 KB of memory with an error message at
@@ -252,5 +252,42 @@ describe("Ocean", () => {
     // Static cellular foam texture (id 3) is uploaded only once per executor.
     assert.equal(mock.uploads.filter((u) => u[0] === "u8" && u[1] === 3 && u[4] === 64).length, 1);
     ocean.free();
+  });
+
+  // Exercises Waves thread-pool controls, Ocean fingerprint fallback, and SharedArrayBuffer-safe unsharedView copies.
+  it("exposes setThreads threads fingerprint and copies SharedArrayBuffer views", () => {
+    const { w } = fakeBridge({
+      waves_set_threads: (n) => Math.min(4, Math.max(1, n)),
+      waves_threads: () => 4,
+      waves_ocean_new: () => 5,
+      waves_ocean_fingerprint: (h) => (h === 5 ? 0x2778fe3e36e8b82dn : 0n),
+      waves_ocean_free: () => 0,
+    });
+    const waves = new Waves(w);
+    assert.equal(waves.setThreads(8), 4);
+    assert.equal(waves.threads(), 4);
+    const ocean = waves.ocean();
+    assert.equal(ocean.fingerprint(), 0x2778fe3e36e8b82dn);
+    ocean.free();
+
+    // Missing optional exports fall back cleanly to 1 thread and 0n fingerprint.
+    const minimal = new Waves(fakeBridge({ waves_ocean_new: () => 6, waves_ocean_free: () => 0 }).w);
+    assert.equal(minimal.setThreads(4), 1);
+    assert.equal(minimal.threads(), 1);
+    assert.equal(minimal.ocean().fingerprint(), 0n);
+
+    // ArrayBuffer stays a zero-copy view; SharedArrayBuffer is copied out to an unshared ArrayBuffer.
+    const ab = new ArrayBuffer(16);
+    new Uint16Array(ab).set([1, 2, 3, 4]);
+    const direct = unsharedView(Uint16Array, ab, 0, 4);
+    assert.equal(direct.buffer, ab);
+    assert.deepEqual(Array.from(direct), [1, 2, 3, 4]);
+
+    const sab = new SharedArrayBuffer(16);
+    new Uint16Array(sab).set([5, 6, 7, 8]);
+    const copied = unsharedView(Uint16Array, sab, 0, 4);
+    assert.equal(copied.buffer instanceof ArrayBuffer, true);
+    assert.notEqual(copied.buffer, sab);
+    assert.deepEqual(Array.from(copied), [5, 6, 7, 8]);
   });
 });

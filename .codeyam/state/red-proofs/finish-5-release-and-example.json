@@ -1,0 +1,51 @@
+{
+  "provenAt": "2026-12-30T20:57:29Z",
+  "slug": "finish-5-release-and-example",
+  "paths": [],
+  "runScope": [
+    "site/examples/box-drop/draw-frame.js",
+    "site/examples/box-drop/draw-frame.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/examples/box-drop/draw-frame.js",
+      "find": "const textureCount = typeof world.textureCount === \"number\" ? world.textureCount : 0;",
+      "replace": "const textureCount = 0;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 20
+    },
+    "withFix": {
+      "wallSecs": 25
+    }
+  },
+  "tests": {
+    "draw_frame_uploads_textures_referenced_by_box_drop_wasm": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-30T20:57:29Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/examples/box-drop/draw-frame.js",
+            "find": "const textureCount = typeof world.textureCount === \"number\" ? world.textureCount : 0;",
+            "replace": "const textureCount = 0;"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "draw_frame_uploads_textures_referenced_by_box_drop_wasm"
+    ]
+  }
+}

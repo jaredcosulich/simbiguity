@@ -34,7 +34,15 @@ Unreal, and C/C++ hosts — see [native-api.md](native-api.md).
     world.step(DT);
     const words = world.encode(canvas.width, canvas.height);
     for (let i = 0; i < world.meshCount; i++) {
-      if (!gpu.hasMesh(i)) gpu.uploadMesh(i, world.meshVertices(i), world.meshIndices(i));
+      if (!gpu.hasMesh(i)) {
+        gpu.uploadMesh(i, world.meshVertices(i), world.meshIndices(i), world.meshSurface(i));
+      }
+    }
+    for (let i = 0; i < world.textureCount; i++) {
+      if (!gpu.hasTexture(i)) {
+        const tex = world.texture(i);
+        gpu.uploadTexture(tex.id, tex.width, tex.height, tex.pixels, tex.srgb);
+      }
     }
     gpu.execute(words);
     requestAnimationFrame(frame);

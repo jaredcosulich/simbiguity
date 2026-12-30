@@ -144,6 +144,7 @@ pub(super) fn projector_texture_layout(
 /// bit pattern is always a positive normal finite number in `[0.5, 2.0)`
 /// (`0x3f00_0000 | r | (g << 8) | (b << 16)`), preventing GPU NaN/subnormal
 /// canonicalization when read from `luts: array<f32>` via `bitcast<u32>`.
+#[inline(never)]
 pub(super) fn pack_projector_texel_word(px: [u8; 4]) -> u32 {
     0x3f00_0000 | u32::from(px[0]) | (u32::from(px[1]) << 8) | (u32::from(px[2]) << 16)
 }

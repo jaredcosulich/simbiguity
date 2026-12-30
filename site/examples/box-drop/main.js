@@ -5,10 +5,12 @@
 // `?expect=2` to see what happens when a module and a .wasm come from
 // different releases: the load is refused with a readable message.
 
+import { isSoftwareExecutor } from "../../js/engines/bridge.js";
 import { loadMaterials } from "../../js/engines/materials.js";
 import { loadRender } from "../../js/engines/render.js";
+import { flushAndAwaitFence } from "../../js/gl-pace.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
-import { drawFrame } from "./draw-frame.js";
+import { drawFrame, drawFramePaced } from "./draw-frame.js";
 import { showLoadError } from "./error-panel.js";
 import { loadPhysicsForPage } from "./load-physics.js";
 import { bridgesLabel, contactFrictionLabel, materialLabel, readoutText } from "./readouts.js";
@@ -50,16 +52,36 @@ async function main() {
   });
   const canvas = $("view");
   const gpu = await WebGL2Executor.create(canvas.getContext("webgl2"));
+  const soft = isSoftwareExecutor(gpu);
+  const yieldTurn = () => new Promise((r) => setTimeout(r, 0));
+  let ready = false;
 
-  function frame() {
-    world.step(DT);
-    drawFrame(world, gpu, canvas);
-    const text = readoutText(world.time, DT);
-    $("time").textContent = text.time;
-    $("steps").textContent = text.steps;
-    requestAnimationFrame(frame);
+  async function frame() {
+    try {
+      world.step(DT);
+      if (soft && ready) {
+        await yieldTurn();
+        await drawFramePaced(world, gpu, canvas);
+      } else {
+        drawFrame(world, gpu, canvas);
+      }
+      const text = readoutText(world.time, DT);
+      $("time").textContent = text.time;
+      $("steps").textContent = text.steps;
+      if (!ready) {
+        ready = true;
+        document.body.dataset.ready = "true";
+      }
+      if (soft && gpu.gl) {
+        await flushAndAwaitFence(gpu.gl);
+        await yieldTurn();
+      }
+      requestAnimationFrame(() => { void frame(); });
+    } catch (err) {
+      showLoadError($, err);
+    }
   }
-  frame();
+  void frame();
 }
 
 main().catch((err) => showLoadError($, err));

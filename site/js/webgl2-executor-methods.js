@@ -35,6 +35,9 @@ export function installWebGL2ExecutorMethods(proto, programs, uploadHalfFloat, e
     uploadTexture(id, width, height, pixels, srgb) {
       replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
     },
+    hasTexture(id) {
+      return this.textures.has(id);
+    },
     uploadHalfFloatTexture(id, width, height, halfPixels) {
       uploadHalfFloat(this, id, width, height, halfPixels);
     },

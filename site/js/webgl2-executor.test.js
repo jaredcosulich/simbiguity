@@ -1825,7 +1825,13 @@ describe("WebGL2Executor face culling", () => {
     const proto = {};
     installWebGL2ExecutorMethods(proto, [], () => {}, () => {});
     assert.equal(typeof proto.uploadTexture, "function");
+    assert.equal(typeof proto.hasTexture, "function");
     assert.equal(typeof proto.getTarget, "function");
+
+    assert.equal(exec.hasTexture(7), false);
+    exec.uploadTexture(7, 1, 1, new Uint8Array([255, 128, 64, 255]), true);
+    assert.equal(exec.hasTexture(7), true);
+    assert.equal(exec.hasTexture(8), false);
   });
 
   // Batches KHR_parallel_shader_compile links before polling and allows empty glShaderNames and eagerPrograms for noFloat startup.

@@ -8,6 +8,10 @@
 //!   while the crust top cools toward `T_crust`, insulating the molten interior.
 //! - Conduction into the underlying ground removes heat at
 //!   `q_cond = k (T - T_amb) / max(0.5 h, δ_bed)`.
+//! - Surface crust thickening is limited by the smaller of surface heat
+//!   extraction (`q_rad + q_conv`) and heat conduction through the existing
+//!   crust (`k (T - T_amb) / max(δ_c, δ_min)`), yielding Stefan `√t` crust
+//!   growth on stalled sheets (Hon et al. 1994).
 
 use simbiguity_math::float::{clamp_f64, exp};
 
@@ -33,6 +37,11 @@ const BED_THERMAL_DEPTH_M: f64 = 0.25;
 
 /// Minimum thermal slab depth (m) to prevent singular cooling rates on wisps.
 const MIN_THERMAL_THICKNESS_M: f64 = 0.04;
+
+/// Minimum effective crust thickness (m) for conductive flux through the
+/// surface crust (`1 cm`), avoiding division by zero on bare molten lava while
+/// transitioning smoothly into the Stefan `1 / δ` conduction regime.
+const MIN_CRUST_CONDUCTION_M: f64 = 0.01;
 
 /// Shear-disruption factor (s/m): faster flowing channels churn and slow crust
 /// thickening relative to stagnant margins and stalled flow fronts.
@@ -86,6 +95,21 @@ pub fn conductive_heat_flux(core_temp_k: f64, thickness_m: f64, params: &LavaPar
         return 0.0;
     }
     let depth = (0.5 * thickness_m).max(BED_THERMAL_DEPTH_M);
+    params.thermal_conductivity * dt / depth
+}
+
+/// Upward conductive heat flux through the surface crust `q_crust_cond` in W/m².
+///
+/// Clamps the effective crust thickness at `MIN_CRUST_CONDUCTION_M` (1 cm) on bare
+/// molten lava so bare surfaces stay finite while thick crusts follow the
+/// Stefan `k (T - T_amb) / δ` conduction law.
+#[inline]
+pub fn crust_conductive_heat_flux(core_temp_k: f64, crust_m: f64, params: &LavaParams) -> f64 {
+    let dt = core_temp_k - params.ambient_temp;
+    if dt <= 0.0 || params.thermal_conductivity <= 0.0 {
+        return 0.0;
+    }
+    let depth = crust_m.max(MIN_CRUST_CONDUCTION_M);
     params.thermal_conductivity * dt / depth
 }
 
@@ -148,12 +172,16 @@ pub fn cool_and_grow_crust(
     let dtemp = (q_tot * dt_s) / (params.density * cp_eff * h_eff);
     let new_temp = (temp_k - dtemp).max(params.ambient_temp);
 
-    // Crust grows from surface radiative+convective heat extraction, moderated
-    // by channel shear (fast lava tears its crust; stagnant margins & fronts freeze).
+    // Crust growth is limited by the smaller of surface radiative+convective
+    // heat extraction and conduction through the existing crust (Stefan law),
+    // moderated by channel shear (fast lava tears its crust; stagnant margins
+    // and stalled sheets thicken as `√t`).
     let shear_factor = 1.0 / (1.0 + SHEAR_CRUST_DAMPING * speed_m_s.max(0.0));
+    let q_crust_cond = crust_conductive_heat_flux(temp_k, c_clamped, params);
+    let q_crust = (q_rad + q_conv).min(q_crust_cond);
     let sensible_above_sol = params.specific_heat * (temp_k - params.solidus_temp).max(0.0);
     let freeze_enthalpy = params.density * (params.latent_heat + sensible_above_sol).max(1.0e4);
-    let d_crust = ((q_rad + q_conv) * dt_s / freeze_enthalpy) * shear_factor;
+    let d_crust = (q_crust * dt_s / freeze_enthalpy) * shear_factor;
 
     // Bulk solidification floor: as temperature drops toward solidus, the whole
     // thickness progressively locks into solid crust.

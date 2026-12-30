@@ -7,11 +7,11 @@ use simbiguity_core::{FixedClock, Lockstep, Seconds, Simulation, Snapshot};
 
 use crate::{
     bingham_flux, bingham_velocity, conductive_heat_flux, convective_heat_flux,
-    cool_and_grow_crust, crust_surface_temp, crystal_fraction, crystal_fraction_slope,
-    effective_viscosity, jeffreys_velocity, open_crust_fraction, radiative_heat_flux, sin_slope,
-    total_heat_flux, vft_melt_viscosity, yield_stress, yield_thickness, Boundary, LavaError,
-    LavaFlow, LavaInput, LavaKind, LavaParams, Vent, DEFAULT_SEED, GRAVITY, H_DRY,
-    MAX_VISCOSITY_PA_S, MAX_YIELD_STRESS_PA, STEFAN_BOLTZMANN,
+    cool_and_grow_crust, crust_conductive_heat_flux, crust_surface_temp, crystal_fraction,
+    crystal_fraction_slope, effective_viscosity, jeffreys_velocity, open_crust_fraction,
+    radiative_heat_flux, sin_slope, total_heat_flux, vft_melt_viscosity, yield_stress,
+    yield_thickness, Boundary, LavaError, LavaFlow, LavaInput, LavaKind, LavaParams, Vent,
+    DEFAULT_SEED, GRAVITY, H_DRY, MAX_VISCOSITY_PA_S, MAX_YIELD_STRESS_PA, STEFAN_BOLTZMANN,
 };
 
 /// Verifies Bingham/Jeffreys velocity, flux, slope sine, and critical yield
@@ -195,6 +195,89 @@ fn cooling_fluxes_and_crust_growth_behave_physically() {
     assert_eq!(
         cool_and_grow_crust(1440.0, 1.0, 0.2, 0.0, 10.0, &no_cool),
         (1440.0, 0.2)
+    );
+}
+
+/// Verifies `crust_conductive_heat_flux` handles zero/cold/non-conductive edge
+/// cases, clamps bare surfaces at the minimum conduction depth, obeys `1 / δ`
+/// Stefan scaling, and caps surface radiative extraction once a crust forms.
+#[test]
+fn crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling() {
+    let p = LavaParams::basalt();
+
+    // Cold or ambient core and zero conductivity yield zero flux.
+    assert_eq!(crust_conductive_heat_flux(p.ambient_temp, 0.1, &p), 0.0);
+    assert_eq!(
+        crust_conductive_heat_flux(p.ambient_temp - 50.0, 0.1, &p),
+        0.0
+    );
+    let mut no_k = p;
+    no_k.thermal_conductivity = 0.0;
+    assert_eq!(crust_conductive_heat_flux(1440.0, 0.1, &no_k), 0.0);
+
+    // Bare and negative crust thicknesses clamp to the same finite minimum depth (0.01 m).
+    let q_bare = crust_conductive_heat_flux(1440.0, 0.0, &p);
+    let q_neg = crust_conductive_heat_flux(1440.0, -0.05, &p);
+    let q_cm = crust_conductive_heat_flux(1440.0, 0.01, &p);
+    assert!(q_bare.is_finite() && q_bare > 0.0);
+    assert_eq!(q_bare, q_neg);
+    assert_eq!(q_bare, q_cm);
+
+    // Exact 1 / δ Stefan scaling in the conductive regime.
+    let q_10cm = crust_conductive_heat_flux(1440.0, 0.10, &p);
+    let q_20cm = crust_conductive_heat_flux(1440.0, 0.20, &p);
+    assert!((q_10cm / q_20cm - 2.0).abs() < 1.0e-12);
+
+    // Once an 8 cm basalt crust forms, conduction limits growth below surface radiation + convection.
+    let q_surf = radiative_heat_flux(1440.0, 0.08, &p) + convective_heat_flux(1440.0, 0.08, &p);
+    let q_cond = crust_conductive_heat_flux(1440.0, 0.08, &p);
+    assert!(q_cond < q_surf);
+}
+
+/// A stalled basalt sheet should freeze from the top like a Stefan problem:
+/// crust thickness grows as √t (16 h is 4× the 1 h crust) and matches Hon
+/// et al. 1994's Hawaiian fit C = 0.0779 √t_hours m within 30% at 1 h.
+#[test]
+fn stalled_basalt_crust_grows_as_root_time() {
+    let p = LavaParams::basalt();
+    let dt = 10.0;
+    // Use a 30 m ponded sheet so core cooling stays far above bulk solidification
+    // over 16 hours and the measurement isolates top-down surface crust growth.
+    let thickness = 30.0;
+    let (mut t, mut c) = (p.eruption_temp, 0.0);
+    let mut at_1h = 0.0;
+    let mut at_4h = 0.0;
+    for step in 1..=(16 * 360) {
+        let next = cool_and_grow_crust(t, thickness, c, 0.0, dt, &p);
+        t = next.0;
+        c = next.1;
+        if step == 360 {
+            at_1h = c;
+        }
+        if step == 4 * 360 {
+            at_4h = c;
+        }
+    }
+    let rel_phi = crystal_fraction(t, &p) / p.max_crystal_fraction;
+    let bulk_floor = thickness * rel_phi * rel_phi;
+    assert!(
+        bulk_floor < c,
+        "bulk solidification floor ({bulk_floor:.3} m) overtook surface crust ({c:.3} m)"
+    );
+    let ratio = c / at_1h;
+    assert!(
+        (ratio - 4.0).abs() <= 1.0,
+        "16 h / 1 h crust ratio {ratio:.2}, expected 4 ± 1"
+    );
+    let hon_1h = 0.0779;
+    assert!(
+        (at_1h - hon_1h).abs() / hon_1h <= 0.3,
+        "1 h crust {at_1h:.3} m vs Hon 0.078 m"
+    );
+    let hon_4h = hon_1h * 2.0;
+    assert!(
+        (at_4h - hon_4h).abs() / hon_4h <= 0.3,
+        "4 h crust {at_4h:.3} m vs Hon {hon_4h:.3} m"
     );
 }
 

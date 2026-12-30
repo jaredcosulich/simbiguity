@@ -205,6 +205,14 @@
       "imports": [],
       "name": "MIN_CRACK_FRACTION"
     },
+    "crates/simbiguity-lava/src/cooling.rs::MIN_CRUST_CONDUCTION_M": {
+      "filePath": "crates/simbiguity-lava/src/cooling.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux"
+      ],
+      "imports": [],
+      "name": "MIN_CRUST_CONDUCTION_M"
+    },
     "crates/simbiguity-lava/src/cooling.rs::MIN_THERMAL_THICKNESS_M": {
       "filePath": "crates/simbiguity-lava/src/cooling.rs",
       "importedBy": [
@@ -254,7 +262,8 @@
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
         "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
-        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically"
+        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically",
+        "crates/simbiguity-lava/src/tests.rs::crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling"
       ],
       "imports": [
         "crates/simbiguity-lava/src/cooling.rs::crust_surface_temp",
@@ -269,7 +278,8 @@
         "crates/simbiguity-lava/src/solver.rs::LavaFlow",
         "crates/simbiguity-lava/src/solver.rs::LavaFlow::apply_vents_and_cool",
         "crates/simbiguity-lava/src/solver.rs::finalize_cell_scalar",
-        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically"
+        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically",
+        "crates/simbiguity-lava/src/tests.rs::stalled_basalt_crust_grows_as_root_time"
       ],
       "imports": [
         "crates/simbiguity-lava/src/bingham.rs::H_DRY",
@@ -277,6 +287,7 @@
         "crates/simbiguity-lava/src/cooling.rs::SHEAR_CRUST_DAMPING",
         "crates/simbiguity-lava/src/cooling.rs::conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::convective_heat_flux",
+        "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::radiative_heat_flux",
         "crates/simbiguity-lava/src/params.rs::LavaParams",
         "crates/simbiguity-lava/src/rheology.rs::crystal_fraction",
@@ -284,6 +295,23 @@
         "crates/simbiguity-math/src/float.rs::clamp_f64"
       ],
       "name": "cool_and_grow_crust",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux": {
+      "filePath": "crates/simbiguity-lava/src/cooling.rs",
+      "importedBy": [
+        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
+        "crates/simbiguity-lava/src/lib.rs::__file_root__",
+        "crates/simbiguity-lava/src/tests.rs::crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling"
+      ],
+      "imports": [
+        "crates/simbiguity-lava/src/cooling.rs::MIN_CRUST_CONDUCTION_M",
+        "crates/simbiguity-lava/src/params.rs::LavaParams"
+      ],
+      "name": "crust_conductive_heat_flux",
       "namedMethods": [
         "max"
       ]
@@ -326,7 +354,8 @@
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
         "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
-        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically"
+        "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically",
+        "crates/simbiguity-lava/src/tests.rs::crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling"
       ],
       "imports": [
         "crates/simbiguity-lava/src/cooling.rs::STEFAN_BOLTZMANN",
@@ -1347,6 +1376,7 @@
         "crates/simbiguity-lava/src/cooling.rs::conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::convective_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
+        "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::crust_surface_temp",
         "crates/simbiguity-lava/src/cooling.rs::open_crust_fraction",
         "crates/simbiguity-lava/src/cooling.rs::radiative_heat_flux",
@@ -1556,6 +1586,7 @@
         "crates/simbiguity-lava/src/cooling.rs::conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::convective_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
+        "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::radiative_heat_flux",
         "crates/simbiguity-lava/src/cooling.rs::total_heat_flux",
         "crates/simbiguity-lava/src/lib.rs::LavaFlow",
@@ -1575,8 +1606,10 @@
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot",
         "crates/simbiguity-lava/src/state.rs::LavaSnapshot::params",
         "crates/simbiguity-lava/src/tests.rs::cooling_fluxes_and_crust_growth_behave_physically",
+        "crates/simbiguity-lava/src/tests.rs::crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling",
         "crates/simbiguity-lava/src/tests.rs::flow_queries_inputs_snapshot_restore_and_lockstep_determinism",
         "crates/simbiguity-lava/src/tests.rs::rheology_curves_presets_and_validation",
+        "crates/simbiguity-lava/src/tests.rs::stalled_basalt_crust_grows_as_root_time",
         "crates/simbiguity-lava/tests/acceptance.rs::basalt_runs_farther_than_andesite",
         "crates/simbiguity-lava/tests/acceptance.rs::flow_stops_at_yield_thickness",
         "crates/simbiguity-lava/tests/acceptance.rs::jeffreys_sheet_velocity",
@@ -2118,7 +2151,8 @@
         "crates/simbiguity-lava/src/lib.rs::__file_root__",
         "crates/simbiguity-lava/src/rheology.rs::effective_viscosity",
         "crates/simbiguity-lava/src/rheology.rs::yield_stress",
-        "crates/simbiguity-lava/src/tests.rs::rheology_curves_presets_and_validation"
+        "crates/simbiguity-lava/src/tests.rs::rheology_curves_presets_and_validation",
+        "crates/simbiguity-lava/src/tests.rs::stalled_basalt_crust_grows_as_root_time"
       ],
       "imports": [
         "crates/simbiguity-lava/src/params.rs::LavaParams",
@@ -3401,6 +3435,23 @@
         "basalt"
       ]
     },
+    "crates/simbiguity-lava/src/tests.rs::crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling": {
+      "filePath": "crates/simbiguity-lava/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava/src/cooling.rs::convective_heat_flux",
+        "crates/simbiguity-lava/src/cooling.rs::crust_conductive_heat_flux",
+        "crates/simbiguity-lava/src/cooling.rs::radiative_heat_flux",
+        "crates/simbiguity-lava/src/params.rs::LavaParams"
+      ],
+      "name": "crust_conductive_heat_flux_handles_edge_cases_and_stefan_scaling",
+      "namedMethods": [
+        "abs",
+        "ambient_temp",
+        "basalt",
+        "is_finite"
+      ]
+    },
     "crates/simbiguity-lava/src/tests.rs::error_display_and_constructor_validation": {
       "filePath": "crates/simbiguity-lava/src/tests.rs",
       "importedBy": [],
@@ -3510,6 +3561,20 @@
         "validate",
         "vft_c"
       ]
+    },
+    "crates/simbiguity-lava/src/tests.rs::stalled_basalt_crust_grows_as_root_time": {
+      "filePath": "crates/simbiguity-lava/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lava/src/cooling.rs::cool_and_grow_crust",
+        "crates/simbiguity-lava/src/params.rs::LavaParams",
+        "crates/simbiguity-lava/src/rheology.rs::crystal_fraction"
+      ],
+      "name": "stalled_basalt_crust_grows_as_root_time",
+      "namedMethods": [
+        "abs",
+        "basalt"
+      ]
     }
   },
   "files": {
@@ -3579,8 +3644,10 @@
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/lib.rs",
+        "crates/simbiguity-lava/src/lib.rs",
         "crates/simbiguity-lava/src/queries.rs",
         "crates/simbiguity-lava/src/solver.rs",
+        "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
         "crates/simbiguity-lava/src/tests.rs",
@@ -3665,6 +3732,7 @@
         "crates/simbiguity-lava/src/bingham.rs",
         "crates/simbiguity-lava/src/bingham.rs",
         "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",
@@ -3904,6 +3972,7 @@
         "crates/simbiguity-lava/src/bingham.rs",
         "crates/simbiguity-lava/src/bingham.rs",
         "crates/simbiguity-lava/src/bingham.rs",
+        "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",
         "crates/simbiguity-lava/src/cooling.rs",

@@ -75,8 +75,9 @@ pub use bingham::{
     bingham_flux, bingham_velocity, jeffreys_velocity, sin_slope, yield_thickness, GRAVITY, H_DRY,
 };
 pub use cooling::{
-    conductive_heat_flux, convective_heat_flux, cool_and_grow_crust, crust_surface_temp,
-    open_crust_fraction, radiative_heat_flux, total_heat_flux, STEFAN_BOLTZMANN,
+    conductive_heat_flux, convective_heat_flux, cool_and_grow_crust, crust_conductive_heat_flux,
+    crust_surface_temp, open_crust_fraction, radiative_heat_flux, total_heat_flux,
+    STEFAN_BOLTZMANN,
 };
 pub use error::LavaError;
 pub use rheology::{

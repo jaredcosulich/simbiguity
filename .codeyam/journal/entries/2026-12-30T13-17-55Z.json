@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-30T13:17:55Z",
+  "title": "Validate realtime-budget testPartitions coverage in repo-rules (simbiguity-lava-wasm)",
+  "feature": "Add simbiguity-lava-wasm to the realtime-budget partition and runner patterns",
+  "type": "feature",
+  "userRequest": "## Root cause\nThe `realtime-budget` test runner (`scripts/check-realtime-budgets.sh`) discovers crates dynamically via `repo-rules/src/bin/realtime_budget_crates.rs`, but `.codeyam/editor.json` hardcodes per-crate glob lists in both `testPartitions` (`realtime-budget`) and `testRunners` (`realtime-budget`). When a new crate adds `#[ignore = \"same_run_ratio\"]` tests without also updating both hardcoded pattern lists (and `repo-rules/src/realtime_budget_gate.rs` only checks `testRunners` when `repo-rules` runs), targeted test runs skip the new ignored tests and leave them missing from the test cache.\n\n## Evidence\n- `fnd-54b185197f46`: `crates/simbiguity-lava-wasm/src/tests.rs:515` (`lava_live_tick_cost_ratio`) and `crates/simbiguity-lava-wasm/src/tests.rs:557` (`lava_live_tick_stage_breakdown`) carry `#[ignore = \"same_run_ratio\"]`.\n- `.codeyam/editor.json:2214-2320` (`testPartitions` `realtime-budget`) and `.codeyam/editor.json:3559-3670` (`testRunners` `realtime-budget`) both include `crates/simbiguity-lava/**/*.rs` but omit `crates/simbiguity-lava-wasm/**/*.rs`.\n- `repo-rules/src/realtime_budget_gate.rs:195` only validates `.codeyam/editor.json` `testRunners` and does not validate `testPartitions`.\n\n## Smallest fix\n- Add `\"crates/simbiguity-lava-wasm/**/*.rs\"` to `sourceFilePatterns` and `testFilePatterns` in both the `realtime-budget` `testPartitions` and `testRunners` entries in `.codeyam/editor.json`.\n- Extend `repo-rules/src/realtime_budget_gate.rs` to also check that `.codeyam/editor.json` `testPartitions` (`realtime-budget`) matches every discovered crate.\n\n## Cost of leaving it\n`lava_live_tick_cost_ratio` and `lava_live_tick_stage_breakdown` stay missing from cached test evidence, and any future crate that adds `#[ignore = \"same_run_ratio\"]` or `#[ignore = \"realtime_budget\"]` tests can silently hit the same delivery block in fast-commit sessions.",
+  "description": "Scope verdict: this cycle owns no project deliverables and none were deferred. Extended repo-rules/src/realtime_budget_gate.rs with editor_partition_covers_realtime_test (composed from runner_command_by_name and partition_matches_file) and wired it into find_uncovered_realtime_budget_tests so every discovered #[ignore = \"realtime_budget\"] or #[ignore = \"same_run_ratio\"] crate must be covered by .codeyam/editor.json testPartitions (sourceFilePatterns and testFilePatterns without excludePatterns) as well as testRunners. Disclosure: the four .codeyam/editor.json lines adding crates/simbiguity-lava-wasm/**/*.rs to realtime-budget testPartitions and testRunners landed identically upstream in 9683a0bb5 during sync-upstream (reconciled cleanly to a no-op) and are now verified on the real workspace by audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files. Also split the oversized 552-line repo-rules/src/realtime_budget_gate_tests.rs into realtime_budget_crates_tests.rs, realtime_budget_gate_tests.rs, and realtime_budget_gate_editor_tests.rs so every touched file stays well below the 500-line ceiling.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/add-simbiguity-lava-wasm-to-the-realtime-budget-partition-and-runner-patterns.md\t.codeyam/plans/completed/add-simbiguity-lava-wasm-to-the-realtime-budget-partition-and-runner-patterns.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_crates.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 14
+  },
+  "testResults": {
+    "total": 3498,
+    "passed": 3424,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 74,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3394,
+        "passed": 3394
+      },
+      {
+        "name": "node-browser",
+        "total": 30,
+        "passed": 30
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

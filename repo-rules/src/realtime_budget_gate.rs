@@ -11,8 +11,6 @@ use std::path::Path;
 pub use crate::ci_workflow::extract_ci_run_commands;
 use crate::ignored_test_gate::load_workspace_gate_sources;
 use crate::json::Json;
-#[cfg(test)]
-pub(crate) use crate::realtime_budget_crates::package_dir_for_source_path;
 pub(crate) use crate::realtime_budget_crates::read_text;
 pub use crate::realtime_budget_crates::{
     crate_name_for_source_path, format_cargo_package_flags, format_crate_output,
@@ -172,11 +170,71 @@ pub fn editor_runner_covers_realtime_test(
     })
 }
 
+/// Finds the `command` string for the first `testRunners` entry matching `runner_name`.
+fn runner_command_by_name<'a>(runners: &'a [Json], runner_name: &str) -> Option<&'a str> {
+    runners.iter().find_map(|runner| {
+        (runner.get("name").and_then(Json::as_str) == Some(runner_name))
+            .then(|| runner.get("command").and_then(Json::as_str))
+            .flatten()
+    })
+}
+
+/// Returns `true` when `partition` matches `sample_file` in both
+/// `sourceFilePatterns` and `testFilePatterns` and does not match
+/// `excludePatterns`.
+fn partition_matches_file(partition: &Json, sample_file: &str) -> bool {
+    let matches_field = |field: &str| {
+        static_checks::json_string_array(partition, field)
+            .into_iter()
+            .any(|pat| static_checks::glob_matches(pat, sample_file))
+    };
+    matches_field("sourceFilePatterns")
+        && matches_field("testFilePatterns")
+        && !matches_field("excludePatterns")
+}
+
+/// Returns `true` when `.codeyam/editor.json`'s `testPartitions` contains a
+/// partition whose referenced `testRunners` entry runs `crate_name`'s ignored
+/// tests serially and whose `sourceFilePatterns` and `testFilePatterns` both
+/// match `sample_file` (without `excludePatterns` excluding it).
+pub fn editor_partition_covers_realtime_test(
+    root: &Path,
+    editor_json: &Json,
+    crate_name: &str,
+    sample_file: &str,
+) -> Result<bool, String> {
+    let runners = editor_json
+        .get("testRunners")
+        .map(Json::items)
+        .unwrap_or(&[]);
+    let partitions = editor_json
+        .get("testPartitions")
+        .map(Json::items)
+        .unwrap_or(&[]);
+
+    for partition in partitions {
+        let Some(runner_name) = partition.get("runner").and_then(Json::as_str) else {
+            continue;
+        };
+        let Some(runner_cmd) = runner_command_by_name(runners, runner_name) else {
+            continue;
+        };
+        if !command_covers_realtime_crate(root, runner_cmd, crate_name)? {
+            continue;
+        }
+        if partition_matches_file(partition, sample_file) {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
 /// Returns a human-readable list of every `#[ignore = "realtime_budget"]` or
 /// `#[ignore = "same_run_ratio"]` test in `scanned` that is NOT covered
-/// serially by all three gates: `.github/workflows/ci.yml`,
-/// `scripts/check-all.sh` (after parallel tests), and `.codeyam/editor.json`
-/// `testRunners`.
+/// serially by all four gates: `.github/workflows/ci.yml`,
+/// `scripts/check-all.sh` (after parallel tests), `.codeyam/editor.json`
+/// `testRunners`, and `.codeyam/editor.json` `testPartitions`.
 pub fn find_uncovered_realtime_budget_tests(
     root: &Path,
     scanned: &[ScannedTimingTest],
@@ -197,6 +255,9 @@ pub fn find_uncovered_realtime_budget_tests(
         }
         if !editor_runner_covers_realtime_test(root, editor_json, &crate_name, &test.file)? {
             missing_gates.push(".codeyam/editor.json testRunners");
+        }
+        if !editor_partition_covers_realtime_test(root, editor_json, &crate_name, &test.file)? {
+            missing_gates.push(".codeyam/editor.json testPartitions");
         }
         if !missing_gates.is_empty() {
             uncovered.push(format!(
@@ -235,3 +296,7 @@ pub fn audit_workspace_realtime_budget_gates(root: &Path) -> Result<(usize, Vec<
 #[cfg(test)]
 #[path = "realtime_budget_gate_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "realtime_budget_gate_editor_tests.rs"]
+mod editor_tests;

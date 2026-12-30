@@ -8539,7 +8539,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
     "description": "Loads CI, scripts/check-all.sh, and .codeyam/editor.json under root and audits coverage for every workspace #[ignore = \"reference_convergence\"] test.",
@@ -29987,7 +29987,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Compares each publishable crate's README.md on disk against the generated contents and lists missing or stale files.",
@@ -39327,6 +39327,17 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Returns `true` when `.codeyam/editor.json`'s `testPartitions` contains a partition whose referenced `testRunners` entry runs `crate_name`'s ignored tests serially and whose `sourceFilePatterns` and `testFilePatterns` both match `sample_file` (without `excludePatterns` excluding it).",
+    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "name": "editor_partition_covers_realtime_test",
+    "tags": [
+      "repo-rules",
+      "timing-tests",
+      "realtime-budget"
+    ],
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
+  },
+  {
     "description": "Returns true when .codeyam/editor.json testRunners contains a runner executing crate_name's convergence test_name and matching sample_file in sourceFilePatterns and testFilePatterns.",
     "filePath": "repo-rules/src/reference_convergence_gate.rs",
     "name": "editor_runner_covers_convergence_test",
@@ -39346,7 +39357,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
     "description": "Returns true when an editor.json testRunners entry satisfies a command predicate and matches sample_file in both pattern lists.",
@@ -46472,7 +46483,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
     "description": "Returns human-readable descriptions of every #[ignore = \"reference_convergence\"] test missing coverage in CI, scripts/check-all.sh, or .codeyam/editor.json.",
@@ -51484,7 +51495,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Formats the caustics HUD status string without pulling core::fmt::float into WASM.",
@@ -51517,7 +51528,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Formats a human-readable --dry-run preview listing every file to be created and every inserted line in modified files.",
@@ -77336,7 +77347,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Walks a crate directory and returns all files matching its include whitelist with byte sizes sorted by path.",
@@ -77364,7 +77375,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Sums the uncompressed byte sizes of all files selected for a crate tarball.",
@@ -80342,6 +80353,17 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
+    "description": "Returns `true` when `partition` matches `sample_file` in both `sourceFilePatterns` and `testFilePatterns` and does not match `excludePatterns`.",
+    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "name": "partition_matches_file",
+    "tags": [
+      "repo-rules",
+      "timing-tests",
+      "realtime-budget"
+    ],
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
     "description": "Capitalizes the leading ASCII letter of a lowercase engine identifier to produce its Rust type prefix.",
@@ -92028,7 +92050,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Reads one little-endian u16 from a powitacq tensor_file binary buffer and advances the cursor.",
@@ -92476,7 +92498,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Collects sorted deduplicated Cargo package names for scanned tests marked ignored_realtime_budget.",
@@ -92487,7 +92509,7 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/realtime_budget_crates_tests.rs"
   },
   {
     "description": "Refreshes the dynamic albedo and metal/roughness Scene textures for every panel in a moisture view.",
@@ -104529,6 +104551,17 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Finds the `command` string for the first `testRunners` entry matching `runner_name`.",
+    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "name": "runner_command_by_name",
+    "tags": [
+      "repo-rules",
+      "timing-tests",
+      "realtime-budget"
+    ],
+    "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
     "description": "Turns a libtest Running header into the binary's source root, e.g. src/lib.rs.",

@@ -33930,12 +33930,111 @@
       "runner": "cargo"
     },
     {
-      "description": "`audit_workspace_realtime_budget_gates` succeeds on the real repository and errors cleanly when a required gate file is missing.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "description": "`crate_name_for_source_path` prefers `[package].name` from `Cargo.toml` when present and falls back to the directory name when no manifest exists.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
       "format": "cargo",
-      "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
-      "line": 497,
+      "key": "realtime_budget_crates::tests::crate_name_for_source_path_prefers_manifest_name_with_dir_fallback",
+      "line": 80,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_cargo_package_flags` and `format_crate_output` format package lists as `-p <crate>` flags or newline-separated names, including empty lists.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_crates::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
+      "line": 173,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`package_dir_for_source_path` maps `crates/<dir>/...` and `xtask/...` paths (with POSIX or Windows separators) and rejects paths outside both trees.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_crates::tests::package_dir_for_source_path_resolves_crates_xtask_and_rejects_outside",
+      "line": 53,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`package_name_from_manifest` reads `name` only from `[package]`, ignoring comments, other tables, and unquoted or missing values.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_crates::tests::package_name_from_manifest_parses_package_table_only",
+      "line": 21,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`realtime_budget_crates` discovers the real workspace crates owning `#[ignore = \"realtime_budget\"]` tests dynamically from the repository tree.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_crates::tests::realtime_budget_crates_discovers_workspace_crates",
+      "line": 144,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`realtime_budget_crates_from_scanned` filters to `ignored_realtime_budget` tests only, deduplicates crates, and sorts them deterministically.",
+      "file": "repo-rules/src/realtime_budget_crates_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_crates::tests::realtime_budget_crates_from_scanned_filters_dedups_and_sorts",
+      "line": 105,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`audit_workspace_realtime_budget_gates` succeeds on the real repository and errors cleanly when a required gate file is missing.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
+      "line": 329,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`editor_partition_covers_realtime_test` verifies that a `testPartitions` entry references a serial runner covering the crate and matches the test file in both `sourceFilePatterns` and `testFilePatterns` without excluding it.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::editor_partition_covers_realtime_test_checks_runner_and_partition_patterns",
+      "line": 138,
+      "registeredAt": "2026-12-30T13:11:17.826364725+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`editor_runner_covers_realtime_test` requires a `testRunners` entry that executes the crate's ignored tests serially and matches the test's file in both `sourceFilePatterns` and `testFilePatterns`.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
+      "line": 86,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_uncovered_realtime_budget_tests` reports every missing gate per `realtime_budget` test and returns empty when all three gates cover it.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
+      "line": 248,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`partition_matches_file` requires both `sourceFilePatterns` and `testFilePatterns` to match the file while `excludePatterns` does not.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::partition_matches_file_checks_source_test_and_exclude_patterns",
+      "line": 41,
+      "registeredAt": "2026-12-30T13:11:17.826364725+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`runner_command_by_name` returns the matching runner's `command` string and ignores unnamed entries, missing commands, and non-matching runner names.",
+      "file": "repo-rules/src/realtime_budget_gate_editor_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::editor_tests::runner_command_by_name_resolves_named_runner_command",
+      "line": 19,
+      "registeredAt": "2026-12-30T13:11:17.826364725+00:00",
       "runner": "cargo"
     },
     {
@@ -33943,7 +34042,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
-      "line": 365,
+      "line": 190,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -33959,7 +34058,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
-      "line": 275,
+      "line": 100,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -33968,25 +34067,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
-      "line": 184,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`crate_name_for_source_path` prefers `[package].name` from `Cargo.toml` when present and falls back to the directory name when no manifest exists.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::crate_name_for_source_path_prefers_manifest_name_with_dir_fallback",
-      "line": 80,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`editor_runner_covers_realtime_test` requires a `testRunners` entry that executes the crate's ignored tests serially and matches the test's file in both `sourceFilePatterns` and `testFilePatterns`.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
-      "line": 401,
+      "line": 9,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -33995,61 +34076,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
-      "line": 332,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`find_uncovered_realtime_budget_tests` reports every missing gate per `realtime_budget` test and returns empty when all three gates cover it.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
-      "line": 452,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`format_cargo_package_flags` and `format_crate_output` format package lists as `-p <crate>` flags or newline-separated names, including empty lists.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
-      "line": 171,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`package_dir_for_source_path` maps `crates/<dir>/...` and `xtask/...` paths (with POSIX or Windows separators) and rejects paths outside both trees.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::package_dir_for_source_path_resolves_crates_xtask_and_rejects_outside",
-      "line": 53,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`package_name_from_manifest` reads `name` only from `[package]`, ignoring comments, other tables, and unquoted or missing values.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::package_name_from_manifest_parses_package_table_only",
-      "line": 21,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`realtime_budget_crates` discovers the real workspace crates owning `#[ignore = \"realtime_budget\"]` tests dynamically from the repository tree.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::realtime_budget_crates_discovers_workspace_crates",
-      "line": 143,
-      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "`realtime_budget_crates_from_scanned` filters to `ignored_realtime_budget` tests only, deduplicates crates, and sorts them deterministically.",
-      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
-      "format": "cargo",
-      "key": "realtime_budget_gate::tests::realtime_budget_crates_from_scanned_filters_dedups_and_sorts",
-      "line": 105,
+      "line": 157,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -34058,7 +34085,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
-      "line": 211,
+      "line": 36,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },

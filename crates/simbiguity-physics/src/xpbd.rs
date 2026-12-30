@@ -55,6 +55,43 @@ use alloc::vec::Vec;
 use simbiguity_math::vec::Vec3;
 use simbiguity_math::F64x2;
 
+/// IEEE-754 correctly-rounded `f64` square root for cloth/XPBD projection.
+///
+/// On plain `wasm32` (`-simd128`) with `std`, emits WebAssembly 1.0's native
+/// `f64.sqrt` instruction (0-ulp bit-identical to hardware `sqrtsd`/`fsqrt`/
+/// `f64x2.sqrt`) instead of the pure-Rust `no_std` software routine, eliminating
+/// the ~5x scalar cloth gap without perturbing other crates' scalar/SIMD parity.
+#[inline(always)]
+pub(crate) fn cloth_sqrt(x: f64) -> f64 {
+    #[cfg(all(
+        target_arch = "wasm32",
+        not(target_feature = "simd128"),
+        feature = "std"
+    ))]
+    {
+        x.sqrt()
+    }
+    #[cfg(not(all(
+        target_arch = "wasm32",
+        not(target_feature = "simd128"),
+        feature = "std"
+    )))]
+    {
+        simbiguity_math::float::sqrt(x)
+    }
+}
+
+/// Bit-identical twin of [`Vec3::normalize`] using [`cloth_sqrt`].
+#[inline(always)]
+pub(crate) fn cloth_normalize(v: Vec3) -> Option<Vec3> {
+    let len = cloth_sqrt(v.length_squared());
+    if len > 0.0 && len.is_finite() {
+        Some(v / len)
+    } else {
+        None
+    }
+}
+
 /// What a distance constraint stands for in a cloth. The solver treats all
 /// three the same way; the kind only decides which compliance it gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,7 +197,7 @@ impl DistanceConstraint {
             return;
         }
         let d = positions[self.a] - positions[self.b];
-        let len = d.length();
+        let len = cloth_sqrt(d.length_squared());
         if len <= 1e-12 {
             return;
         }
@@ -450,7 +487,7 @@ fn project_one_soa(
     let dx = px[c.a] - px[c.b];
     let dy = py[c.a] - py[c.b];
     let dz = pz[c.a] - pz[c.b];
-    let len = simbiguity_math::float::sqrt(((0.0 + dx * dx) + dy * dy) + dz * dz);
+    let len = cloth_sqrt(((0.0 + dx * dx) + dy * dy) + dz * dz);
     if len <= 1e-12 {
         return;
     }
@@ -530,7 +567,7 @@ pub fn project_chain(
     rhs.clear();
     for (k, c) in links.iter().enumerate() {
         let d = positions[c.a] - positions[c.b];
-        let len = d.length();
+        let len = cloth_sqrt(d.length_squared());
         let n = if len > 1e-12 {
             d * (1.0 / len)
         } else {

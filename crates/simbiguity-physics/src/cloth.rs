@@ -32,7 +32,9 @@
 pub use crate::cloth_collider::Collider;
 use crate::energy::Energy;
 use crate::error::PhysicsError;
-use crate::xpbd::{color_constraints, ConstraintKind, DistanceConstraint, Pin};
+use crate::xpbd::{
+    cloth_normalize, cloth_sqrt, color_constraints, ConstraintKind, DistanceConstraint, Pin,
+};
 use crate::xpbd_grid::build_grid_batches;
 #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 use crate::xpbd_packed::PackedStepScratch;
@@ -373,7 +375,7 @@ impl Cloth {
             let [a, b, c] = [t[0] as usize, t[1] as usize, t[2] as usize];
             let cross = (self.positions[b] - self.positions[a])
                 .cross(self.positions[c] - self.positions[a]);
-            let len = cross.length();
+            let len = cloth_sqrt(cross.length_squared());
             if len <= 0.0 {
                 continue;
             }
@@ -745,7 +747,7 @@ impl Cloth {
             normals[c] += n;
         }
         for (p, n) in self.positions.iter().zip(&normals) {
-            let n = n.normalize().unwrap_or(Vec3::Y);
+            let n = cloth_normalize(*n).unwrap_or(Vec3::Y);
             out.extend_from_slice(&[
                 p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
             ]);

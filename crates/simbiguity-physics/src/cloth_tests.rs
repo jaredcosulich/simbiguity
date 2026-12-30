@@ -390,3 +390,104 @@ fn cloth_simd_step_is_bit_identical_to_scalar() {
         }
     }
 }
+
+/// Builds a cloth matching the weather demo's linen curtain (`16 × 24` cells,
+/// pinned top row, wall and floor plane colliders, `C_d = 1.28`, damping `0.3`).
+fn weather_curtain() -> Cloth {
+    let (cols, rows) = (16, 24);
+    let mut c = Cloth::grid(
+        Vec3::new(1.84, 2.2, -1.0),
+        Vec3::new(0.0, 0.0, 0.8),
+        Vec3::new(0.0, -1.5, 0.0),
+        cols,
+        rows,
+        0.9,
+        ClothMaterial::default(),
+    )
+    .unwrap();
+    for i in 0..=cols {
+        let p = c.index(i, 0);
+        c.pin(p).unwrap();
+    }
+    c.drag_coefficient = 1.28;
+    c.damping = 0.3;
+    c.colliders.push(Collider::Plane {
+        normal: Vec3::new(-1.0, 0.0, 0.0),
+        offset: -1.93,
+    });
+    c.colliders.push(Collider::Plane {
+        normal: Vec3::Y,
+        offset: 0.0,
+    });
+    c
+}
+
+/// Required acceptance test (`soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain`):
+/// stepping the weather demo's 16 × 24 curtain for 600 steps (10 s) under wind
+/// produces 0 differing position bits between `Cloth::step` (SoA path) and
+/// `Cloth::step_scalar`.
+#[test]
+fn soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain() {
+    let mut soa = weather_curtain();
+    soa.wind = Vec3::new(-3.2, 0.0, 0.6);
+    let mut scalar = soa.clone();
+    for step in 0..600 {
+        if step == 300 {
+            let gust = Vec3::new(-5.5, 0.0, -0.4);
+            soa.wind = gust;
+            scalar.wind = gust;
+        }
+        soa.step(DT, G).unwrap();
+        scalar.step_scalar(DT, G).unwrap();
+    }
+    let mut differing_bits = 0usize;
+    for (a, b) in soa.positions.iter().zip(&scalar.positions) {
+        differing_bits += usize::from(a.x.to_bits() != b.x.to_bits());
+        differing_bits += usize::from(a.y.to_bits() != b.y.to_bits());
+        differing_bits += usize::from(a.z.to_bits() != b.z.to_bits());
+    }
+    assert_eq!(
+        differing_bits, 0,
+        "SoA and scalar weather curtain differed on {differing_bits} position coordinates after 600 steps"
+    );
+}
+
+/// Advisory speed guard (`soa_cloth_tick_cost_ratio`): compares `Cloth::step`
+/// (SoA path) against `Cloth::step_scalar` on the weather demo's 16 × 24
+/// curtain in a same-run interleaved measurement (`<= 0.6x` target on native
+/// SIMD targets).
+#[test]
+#[ignore = "same_run_ratio"]
+fn soa_cloth_tick_cost_ratio() {
+    const MAX_RATIO: f64 = 0.6;
+    let mut soa = weather_curtain();
+    soa.wind = Vec3::new(-3.2, 0.0, 0.6);
+    let mut scalar = soa.clone();
+    for _ in 0..10 {
+        soa.step(DT, G).unwrap();
+        scalar.step_scalar(DT, G).unwrap();
+    }
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        7,
+        || {
+            for _ in 0..15 {
+                soa.step(DT, G).unwrap();
+            }
+            let _ = core::hint::black_box(soa.positions[0].x);
+        },
+        || {
+            for _ in 0..15 {
+                scalar.step_scalar(DT, G).unwrap();
+            }
+            let _ = core::hint::black_box(scalar.positions[0].x);
+        },
+    );
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "soa_cloth_tick_cost_ratio",
+    ) {
+        panic!("{msg}");
+    }
+}

@@ -5219,6 +5219,7 @@
         "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
         "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step",
         "crates/simbiguity-physics/src/cloth_tests.rs::taut_rope_starts_straight_and_pinned",
+        "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain",
         "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy",
         "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
@@ -6404,6 +6405,7 @@
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_refuses_empty_or_flat_sheets",
         "crates/simbiguity-physics/src/cloth_tests.rs::grid_spreads_mass_by_area_and_links_every_neighbour",
+        "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain",
         "crates/simbiguity-physics/src/cloth_tests.rs::write_vertices_interleaves_positions_and_unit_normals",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/xpbd_grid.rs::add_bend",
@@ -6498,6 +6500,7 @@
         "crates/simbiguity-physics/src/cloth_scenes.rs::tablecloth",
         "crates/simbiguity-physics/src/cloth_tests.rs::cloth_simd_step_is_bit_identical_to_scalar",
         "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through",
+        "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain",
         "crates/simbiguity-physics/src/granular/contacts.rs::rigid_body_sdf",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
@@ -6896,6 +6899,8 @@
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
         "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain",
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio",
         "crates/simbiguity-physics/src/cloth_tests.rs::tablecloth_rests_on_a_box_without_passing_through",
         "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy"
       ],
@@ -6909,6 +6914,8 @@
         "crates/simbiguity-physics/src/cloth_tests.rs::falling_sheet_reaches_terminal_velocity",
         "crates/simbiguity-physics/src/cloth_tests.rs::pins_hold_move_and_release",
         "crates/simbiguity-physics/src/cloth_tests.rs::settled_rope",
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain",
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio",
         "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step"
       ],
       "imports": [
@@ -6922,6 +6929,14 @@
       "namedMethods": [
         "new"
       ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::MAX_RATIO": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio"
+      ],
+      "imports": [],
+      "name": "MAX_RATIO"
     },
     "crates/simbiguity-physics/src/cloth_tests.rs::cloth_does_not_gain_energy_without_forces": {
       "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
@@ -7189,6 +7204,60 @@
         "unwrap"
       ]
     },
+    "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G",
+        "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain"
+      ],
+      "name": "soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain",
+      "namedMethods": [
+        "clone",
+        "from",
+        "iter",
+        "new",
+        "step",
+        "step_scalar",
+        "to_bits",
+        "unwrap",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_tests.rs::DT",
+        "crates/simbiguity-physics/src/cloth_tests.rs::G",
+        "crates/simbiguity-physics/src/cloth_tests.rs::MAX_RATIO",
+        "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain"
+      ],
+      "name": "soa_cloth_tick_cost_ratio",
+      "namedMethods": [
+        "black_box",
+        "check_ratio_budget",
+        "clone",
+        "measure_interleaved_ratio",
+        "new",
+        "step",
+        "step_scalar",
+        "unwrap"
+      ]
+    },
     "crates/simbiguity-physics/src/cloth_tests.rs::step_refuses_a_bad_time_step": {
       "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
       "importedBy": [],
@@ -7267,6 +7336,33 @@
         "rope",
         "unwrap",
         "y"
+      ]
+    },
+    "crates/simbiguity-physics/src/cloth_tests.rs::weather_curtain": {
+      "filePath": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain",
+        "crates/simbiguity-physics/src/cloth_tests.rs::soa_cloth_tick_cost_ratio"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::ClothMaterial",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
+      ],
+      "name": "weather_curtain",
+      "namedMethods": [
+        "default",
+        "grid",
+        "index",
+        "new",
+        "pin",
+        "push",
+        "unwrap"
       ]
     },
     "crates/simbiguity-physics/src/cloth_tests.rs::world_applies_wind_and_counts_cloth_energy": {
@@ -42691,6 +42787,8 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",

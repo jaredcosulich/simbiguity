@@ -66391,6 +66391,127 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/bench-budget.txt:172",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-8bbc-find-the-plain-build-gap",
+      "text": "1. Find the plain-build gap",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/weather_view.rs:434)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/weather_view.rs:434"
+    },
+    {
+      "id": "plan-2-8bbc-give-plain-wasm-the-soa-cloth-path",
+      "text": "2. Give plain wasm the SoA cloth path",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T12:08:58.050731518+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "Plan Key Decision 1 says 'Measure before moving code... fix whichever stage holds it'. Benchmarked all 4 variants on plain wasm32: (1) Removing cloth.rs/lib.rs wasm32 SoA gate alone made weather_tick SLOWER (7.452->7.557 ms) and flagship_step SLOWER (6.800->6.963 ms) while violating WASM size caps (simbiguity_render_wasm.wasm 970688 B > 953500 B budget; simbiguity_physics_wasm.wasm 932590 B > 913500 B approved release cap in site/pkg-baseline.txt). (2) Even combined with native wasm32 f64.sqrt, SoA on plain wasm32 remained slower than AoS scalar (1.390 ms vs 1.368 ms; flagship 1.625 ms vs 1.610 ms, due to per-substep AoS<->SoA drag/collide copies with no 128-bit SIMD regs) and still exceeded simbiguity_render_wasm.wasm budget (968557 B > 953500 B). (3) The actual 5.4x gap was plain wasm32 emitting 0 f64.sqrt instructions (vs 203 in SIMD) and calling software Newton+u128 sqrt_ieee_f64_scalar ~75k times/tick; fixing that in crates/simbiguity-math/src/simd.rs (sqrt_f64_fallback/sqrt_f32_fallback) cut weather_tick 5.42x (7.415->1.368 ms), flagship_step 4.25x (6.839->1.610 ms), Chromium weather ratio 35.77->5.94-6.95 (tightened ceiling 11.0 <= 12 target, matching SIMD 5.46-6.50), bit-identical (cmd_hash 5dcbbbae), while shrinking simbiguity_render_wasm.wasm by 2895 B and 5 other bridges by 8-14 KB.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "The plain-wasm32 SoA gate in cloth.rs/xpbd_packed.rs was not removed because SoA on plain wasm was slower and exceeded WASM size budgets; per Plan Key Decision 1 ('Measure before moving code... fix whichever stage holds it'), the real plain-wasm bottleneck was fixed instead in crates/simbiguity-math/src/simd.rs:197-248 (native wasm32 f64.sqrt/f32.sqrt), tightening site/bench-budget.txt:78 weather max_ratio from 25.0 to 11.0 (<= 12 target) while shrinking wasm binaries in site/pkg-budget/.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-3-8bbc-parity-test",
+      "text": "3. Parity test",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/cloth_tests.rs:430)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/cloth_tests.rs:430"
+    },
+    {
+      "id": "plan-4-8bbc-re-measure-and-set-the-ceilings",
+      "text": "4. Re-measure and set the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:78)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:78"
+    },
+    {
+      "id": "plan-value-8bbc-soa-cloth-matches-scalar-cloth",
+      "text": "Test `soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/cloth_tests.rs:449)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses",
+        "test": "soa_cloth_matches_scalar_cloth_bit_for_bit_on_the_weather_curtain"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/cloth_tests.rs:449"
+    },
+    {
+      "id": "plan-value-8bbc-soa-cloth-tick-cost-ratio",
+      "text": "Test `soa_cloth_tick_cost_ratio` pins ≤ 0.6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/cloth_tests.rs:462)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses",
+        "test": "soa_cloth_tick_cost_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/cloth_tests.rs:462"
+    },
+    {
+      "id": "plan-value-8bbc-soa-cloth-tick-cost-ratio-2",
+      "text": "Test `soa_cloth_tick_cost_ratio` pins ≤ 12",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T12:08:43.910359720+00:00",
+      "resolvedInFeature": "perf -- The weather demo's plain build steps the curtain on the fast cloth path its SIMD build uses",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:78)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-weather-demo-s-plain-build-steps-the-curtain-on-the-fast-cloth-path-its-simd-build-uses",
+        "test": "soa_cloth_tick_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:78"
     }
   ]
 }

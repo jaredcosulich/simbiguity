@@ -77,7 +77,7 @@ uintptr_t ice_mesh_surface_len(uintptr_t handle, uint32_t id);
 /* Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`). */
 const float* ice_mesh_surface_ptr(uintptr_t handle, uint32_t id);
 
-/* Returns the mesh/texture revision counter. */
+/* Returns the mesh revision counter (advances only when a dynamic mesh changes). */
 uint32_t ice_mesh_version(uintptr_t handle);
 
 /* Length (in `f32` elements) of mesh `id` vertex buffer. */
@@ -146,6 +146,9 @@ const uint8_t* ice_texture_pixels_ptr(uintptr_t handle, uint32_t id);
 
 /* Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on invalid handle/id. */
 int32_t ice_texture_srgb(uintptr_t handle, uint32_t id);
+
+/* Returns the texture revision counter (advances only when a dynamic texture changes). */
+uint32_t ice_texture_version(uintptr_t handle);
 
 /* Width in pixels of texture `id`. */
 uint32_t ice_texture_width(uintptr_t handle, uint32_t id);

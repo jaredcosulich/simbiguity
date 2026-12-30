@@ -704,7 +704,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `ice_abi_version`, `ice_last_error_len`, `ice_last_error_ptr` |
 | determinism | `ice_det_probe`, `ice_det_replay` |
 | simulation | `ice_advance`, `ice_fingerprint`, `ice_free`, `ice_new`, `ice_orbit`, `ice_profile_len`, `ice_profile_ptr`, `ice_readouts`, `ice_set_load`, `ice_set_salinity`, `ice_set_snow_depth`, `ice_set_thickness`, `ice_set_weather`, `ice_text_ptr`, `ice_zoom` |
-| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_skin_len`, `ice_mesh_skin_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_width` |
+| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_skin_len`, `ice_mesh_skin_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_version`, `ice_texture_width` |
 
 ### groundwater: `simbiguity_groundwater_wasm.wasm`, `engines/groundwater.js`
 

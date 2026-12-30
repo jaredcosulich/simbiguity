@@ -4,19 +4,25 @@ import assert from "node:assert/strict";
 import {
   createIceController,
   syncSceneMeshes,
+  syncSceneTextures,
   uploadSceneTextures,
 } from "./controller.js";
 
 function makeStubSim() {
   let version = 1;
+  let texVersion = 1;
   let freed = false;
   const calls = [];
   return {
     calls,
     isFreed: () => freed,
     meshVersion: () => version,
+    textureVersion: () => texVersion,
     bumpVersion: () => {
       version += 1;
+    },
+    bumpTextureVersion: () => {
+      texVersion += 1;
     },
     meshes: () => [{ id: 0, vertices: new Float32Array(6), indices: new Uint32Array(3), surface: null }],
     textures: () => [{ id: 0, width: 2, height: 2, pixels: new Uint8Array(16), srgb: true }],
@@ -101,6 +107,31 @@ describe("uploadSceneTextures", () => {
     const { exec, execCalls } = makeStubEnv();
     uploadSceneTextures(sim, exec);
     assert.equal(execCalls.filter((c) => c[0] === "tex").length, 1);
+  });
+});
+
+describe("syncSceneTextures", () => {
+  // Uploads textures only when textureVersion advances and falls back when absent.
+  it("uploads textures only when textureVersion changes", () => {
+    const sim = makeStubSim();
+    const { exec, execCalls } = makeStubEnv();
+    const v1 = syncSceneTextures(sim, exec, -1);
+    assert.equal(v1, 1);
+    assert.equal(execCalls.filter((c) => c[0] === "tex").length, 1);
+
+    const v2 = syncSceneTextures(sim, exec, v1);
+    assert.equal(v2, 1);
+    assert.equal(execCalls.filter((c) => c[0] === "tex").length, 1);
+
+    sim.bumpTextureVersion();
+    const v3 = syncSceneTextures(sim, exec, v2);
+    assert.equal(v3, 2);
+    assert.equal(execCalls.filter((c) => c[0] === "tex").length, 2);
+
+    const legacySim = { textures: sim.textures };
+    const v4 = syncSceneTextures(legacySim, exec, 0);
+    assert.equal(v4, 1);
+    assert.equal(execCalls.filter((c) => c[0] === "tex").length, 3);
   });
 });
 

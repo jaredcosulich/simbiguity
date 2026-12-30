@@ -72825,7 +72825,7 @@
       "file": "site/js/ice-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded WASM error messages on invalid handle or failing call",
-      "line": 128,
+      "line": 130,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "node"
     },
@@ -74414,6 +74414,15 @@
       "runner": "node"
     },
     {
+      "description": "Uploads textures only when textureVersion advances and falls back when absent.",
+      "file": "site/demos/frozen-lake/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads textures only when textureVersion changes",
+      "line": 115,
+      "registeredAt": "2026-12-29T23:58:31Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies uploadSkyIblAtlas, bindSkyIblAtlas, uploadLightLutAtlas and bindLightLutAtlas allocate, update in place, reallocate on resize and bind their texture units.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
@@ -75525,7 +75534,7 @@
       "file": "site/js/ice-bridge.test.js",
       "format": "junit-xml",
       "key": "test › wraps setters buffer copies and cleanup for a valid ice scene",
-      "line": 89,
+      "line": 90,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "node"
     },
@@ -76918,7 +76927,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::all_five_presets_build_and_encode_cleanly",
-      "line": 62,
+      "line": 67,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "cargo"
     },
@@ -78589,6 +78598,27 @@
       "runner": "cargo"
     },
     {
+      "description": "Same-run interleaved ratio regression guard verifying that an incremental frozen-lake live tick (`BlackIce` + `PolarSea`, `advance_days(0.35)`) achieves at least 4.0× speedup (`median_ratio <= 0.25`) over the uncached full-rebuild baseline in the same run.",
+      "format": "cargo",
+      "key": "tests::frozen_lake_live_tick_cost",
+      "registeredAt": "2026-12-29T23:58:31Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Prints per-phase millisecond timings (`column`, `walker`, `pack`, `rebuild_visuals`, `total`) for `advance_days(0.35)` on both `BlackIce` and `PolarSea`, comparing incremental rebuilds against the uncached baseline.",
+      "format": "cargo",
+      "key": "tests::frozen_lake_tick_phase_breakdown",
+      "registeredAt": "2026-12-29T23:58:31Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Runs a 20-tick scripted sequence with weather, salinity, snow, thickness, and load control changes across freshwater (`BlackIce`) and polar (`PolarSea`) presets, proving 0 differing bytes vs an uncached full rebuild at every single step.",
+      "format": "cargo",
+      "key": "tests::frozen_lake_visuals_identical_to_full_rebuild",
+      "registeredAt": "2026-12-29T23:58:31Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Anderson Fuel Model 1 at 8% dead moisture spreads at R_0 ~= 0.0202 m/s with no wind or slope, matches BehavePlus 78 ch/h at 5 mi/h wind, drops to zero at 12% moisture of extinction, and expands on a flat grid.",
       "file": "crates/simbiguity-wildfire/examples/wildfire_quickstart.rs",
       "format": "cargo",
@@ -78877,7 +78907,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::ice_abi_exposes_walker_skin_buffers",
-      "line": 182,
+      "line": 187,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
       "runner": "cargo"
     },
@@ -78886,7 +78916,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::ice_and_snow_stefan_thickness_match_exactly",
-      "line": 31,
+      "line": 36,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "cargo"
     },
@@ -79030,7 +79060,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::interactive_setters_update_scene_and_fingerprint",
-      "line": 112,
+      "line": 117,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "cargo"
     },
@@ -79048,7 +79078,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::invalid_handles_and_presets_report_errors",
-      "line": 142,
+      "line": 147,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "cargo"
     },
@@ -79960,7 +79990,7 @@
       "file": "crates/simbiguity-ice-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::polar_mode_predicates_track_preset_and_salinity",
-      "line": 165,
+      "line": 170,
       "registeredAt": "2026-12-15T21:33:41.915170576+00:00",
       "runner": "cargo"
     },
@@ -81520,6 +81550,13 @@
       "key": "tests::vis_viva_and_areal_velocity_identities",
       "line": 89,
       "registeredAt": "2026-12-16T04:09:21.303149523+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `VisualCache` dirty keys, per-asset skip semantics, and `mesh_version` / `texture_version` / `ice_texture_version` revision tracking across control edits and live ticks.",
+      "format": "cargo",
+      "key": "tests::visual_cache_skips_unchanged_assets_and_tracks_versions",
+      "registeredAt": "2026-12-29T23:58:31Z",
       "runner": "cargo"
     },
     {

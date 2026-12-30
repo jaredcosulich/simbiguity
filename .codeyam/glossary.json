@@ -9454,9 +9454,25 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
-    "description": "Bakes the 256x256 ice surface albedo (bubbles, cracks, snow-ice, polar floes) and crack normal map.",
+    "description": "Bakes the 256x256 ice surface albedo texture from precomputed static noise fields and current column/pack state.",
     "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
-    "name": "bake_ice_surface_textures",
+    "name": "bake_ice_albedo",
+    "tags": [
+      "ice",
+      "texture",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the 256x256 tangent-space ice crack normal map from cached static noise fields and current crack intensity.",
+    "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
+    "name": "bake_ice_normal",
+    "tags": [
+      "ice",
+      "texture",
+      "perf"
+    ],
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
@@ -27492,6 +27508,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Computes a 128-bit dirty key from the column temperature, salinity, and brine-rejection state driving the cutaway wall texture.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "compute_cutaway_key",
+    "tags": [
+      "ice",
+      "cache",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes cosine-weighted daylight factor (0..=1) at a surface point through room windows or open sky.",
     "filePath": "crates/simbiguity-render/src/wear/sampling.rs",
     "name": "compute_daylight_factor",
@@ -27687,6 +27714,39 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes a 128-bit dirty key from the ice-thickness and snow-ice fraction inputs driving the ice node PBR material.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "compute_ice_material_key",
+    "tags": [
+      "ice",
+      "cache",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes a 128-bit dirty key from the ice surface height, visual thickness, or polar pack fingerprint driving the ice cover mesh.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "compute_ice_mesh_key",
+    "tags": [
+      "ice",
+      "cache",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes dirty keys for both the ice surface albedo and crack normal map plus the shared crack intensity scalar.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "compute_ice_texture_keys",
+    "tags": [
+      "ice",
+      "cache",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Computes kinetic energy of unpinned particles",
@@ -27958,6 +28018,17 @@
       "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Computes a 128-bit dirty key from lake ice top height and snow depth driving the dynamic snow drift mesh.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "compute_snow_mesh_key",
+    "tags": [
+      "ice",
+      "cache",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Computes before_ms / after_ms speedup ratio while rejecting non-finite or non-positive timings.",
@@ -28725,6 +28796,26 @@
       "recorder"
     ],
     "testFile": "site/js/executor-recorder.test.js"
+  },
+  {
+    "description": "Copies every mesh vertex, index, surface attribute, and optional skinning typed array out of WASM linear memory.",
+    "filePath": "site/js/ice-bridge.js",
+    "name": "copySceneMeshes",
+    "tags": [
+      "ice",
+      "wasm"
+    ],
+    "testFile": "site/js/ice-bridge.test.js"
+  },
+  {
+    "description": "Copies every scene texture descriptor and RGBA8 pixel buffer out of WASM linear memory.",
+    "filePath": "site/js/ice-bridge.js",
+    "name": "copySceneTextures",
+    "tags": [
+      "ice",
+      "wasm"
+    ],
+    "testFile": "site/js/ice-bridge.test.js"
   },
   {
     "description": "Clones draw-command Uint32Array buffers out of worker snapshots so transfer-pool recycling cannot detach cached commands.",
@@ -44389,6 +44480,17 @@
     "testFile": "site/js/table.test.js"
   },
   {
+    "description": "Shades one saline cutaway wall pixel row by blending cached vertical brine-rejection streamers into the depth-interpolated water color.",
+    "filePath": "crates/simbiguity-ice-wasm/src/cutaway_texture.rs",
+    "name": "fill_brine_cutaway_row",
+    "tags": [
+      "ice",
+      "texture",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
     "description": "Rasterizes a procedural optical specimen card into an RGBA buffer at given inverse scale",
     "filePath": "crates/simbiguity-optics-wasm/src/lenses/render.rs",
     "name": "fill_card",
@@ -44491,6 +44593,17 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Shades one freshwater cutaway wall pixel row using precomputed row colors and a cached binary sparkle mask.",
+    "filePath": "crates/simbiguity-ice-wasm/src/cutaway_texture.rs",
+    "name": "fill_freshwater_cutaway_row",
+    "tags": [
+      "ice",
+      "texture",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Packs grains deterministically inside a conical pouring funnel.",
@@ -46465,6 +46578,16 @@
       "shell-script"
     ],
     "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
+    "description": "Applies the 4 C density-maximum highlight tint and depth grid-line overlay to a cutaway RGB sample and packs it as RGBA8.",
+    "filePath": "crates/simbiguity-ice-wasm/src/cutaway_texture.rs",
+    "name": "finish_cutaway_rgba",
+    "tags": [
+      "ice",
+      "texture"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Validates that required title and blurb fields are non-empty and constructs a DemoMeta value.",
@@ -57594,6 +57717,16 @@
     "testFile": "crates/simbiguity-ice-wasm/src/lib.rs"
   },
   {
+    "description": "Computes the normalized thermal crack intensity scalar from total ice thickness in meters.",
+    "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
+    "name": "ice_crack_intensity",
+    "tags": [
+      "ice",
+      "texture"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds a seeded frozen-lake or polar-sea column simulation, advances it `steps` fixed steps, and returns its canonical FNV-1a 64 fingerprint.",
     "filePath": "crates/simbiguity-ice-wasm/src/determinism.rs",
     "name": "ice_det_probe",
@@ -57808,6 +57941,17 @@
     "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
     "name": "ice_texture_srgb",
     "testFile": "crates/simbiguity-ice-wasm/src/lib.rs"
+  },
+  {
+    "description": "C-ABI export returning the scene's dynamic texture revision counter so JS uploads textures only when a texture actually changes.",
+    "filePath": "crates/simbiguity-ice-wasm/src/lib.rs",
+    "name": "ice_texture_version",
+    "tags": [
+      "ice",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Width in pixels of texture `id`.",
@@ -61178,6 +61322,26 @@
       "clockwork"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/clockwork/tests.rs"
+  },
+  {
+    "description": "Initializes a 128-bit FNV/golden-ratio dirty-key accumulator with a domain tag.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "key_init",
+    "tags": [
+      "ice",
+      "cache"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Mixes a 64-bit word into a 128-bit collision-resistant dirty key.",
+    "filePath": "crates/simbiguity-ice-wasm/src/visual_cache.rs",
+    "name": "key_mix",
+    "tags": [
+      "ice",
+      "cache"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "A brass door key: a 6 x 0.3 x 2 cm box.",
@@ -106750,6 +106914,16 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Shades a single freshwater lake ice albedo pixel combining black ice tint, trapped bubbles, thermal cracks, snow-ice patches, and snow drifts.",
+    "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
+    "name": "shade_lake_albedo_pixel",
+    "tags": [
+      "ice",
+      "texture"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
     "description": "Shades a primary ray hit using the CPU live PBR model including direct lights, indirect IBL, and atmospheric fog.",
     "filePath": "crates/simbiguity-reference/src/render/shade.rs",
     "name": "shade_live_hit",
@@ -106769,6 +106943,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-texture/src/stone.rs"
+  },
+  {
+    "description": "Shades a single polar sea-ice pack albedo pixel from local pack concentration, ridge thickness, land mask, and crack intensity.",
+    "filePath": "crates/simbiguity-ice-wasm/src/textures.rs",
+    "name": "shade_polar_albedo_pixel",
+    "tags": [
+      "ice",
+      "texture"
+    ],
+    "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
     "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
@@ -116462,6 +116646,17 @@
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "syncSceneResources",
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Uploads scene textures to the WebGL2 executor only when the WASM scene textureVersion counter advances.",
+    "filePath": "site/demos/frozen-lake/controller.js",
+    "name": "syncSceneTextures",
+    "tags": [
+      "ice",
+      "webgl",
+      "perf"
+    ],
+    "testFile": "site/demos/frozen-lake/controller.test.js"
   },
   {
     "description": "Uploads updated hurricane cloud coverage and ocean wave textures when textureVersion advances.",

@@ -534,8 +534,9 @@ fn wasm_size_growth_per_bridge() {
         ("simbiguity_fireflies_wasm.wasm", 240_000),
         ("simbiguity_rhythms_wasm.wasm", 79_000),
         ("simbiguity_weather_wasm.wasm", 169_500),
-        // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B.
-        ("simbiguity_render_wasm.wasm", 952_000),
+        // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B
+        // plus the +2,000 B `air-probe-cache.txt` allowance from 91cc6b2bc.
+        ("simbiguity_render_wasm.wasm", 954_000),
     ];
     let sim_pairs: Vec<(&str, u64, u64)> = sim_only_bridges
         .iter()

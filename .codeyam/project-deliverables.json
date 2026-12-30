@@ -66901,12 +66901,12 @@
     {
       "id": "plan-value-9f5b-determinism-golden-matches",
       "text": "Test `determinism_golden_matches` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T17:11:24.381521082+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Verified green in test cache: determinism::tests::determinism_golden_matches passes with 0 drift.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
@@ -66916,17 +66916,23 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "check-only",
       "reviewReason": "verification step, no recorded evidence; no deferral reason given",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism::tests::determinism_golden_matches"
+        }
+      ]
     },
     {
       "id": "plan-value-9f5b-avalanche-rest-frame-cost-ratio",
       "text": "Test `avalanche_rest_frame_cost_ratio` pins ≤ 0.2",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-30T17:12:55.339840622+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Implemented as #[ignore = \"same_run_ratio\"] release-mode budget test in crates/simbiguity-avalanche-wasm/src/tests.rs (reviewVerdict: delivered) and verified via scripts/check-realtime-budgets.sh avalanche_rest_frame_cost_ratio --nocapture at median 0.1438x (range 0.1429x..0.1448x <= 0.2x); absent from default cargo test cache only because #[ignore] tests are run via check-realtime-budgets.sh.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
@@ -66934,17 +66940,18 @@
       },
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/tests.rs:649"
+      "reviewEvidence": "crates/simbiguity-avalanche-wasm/src/tests.rs:649",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-9f5b-berm-protects-chalets-and-noop",
       "text": "Test `berm_protects_chalets_and_noop_step_is_idempotent` pins 0",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T17:11:38.658377709+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Verified green in test cache: tests::berm_protects_chalets_and_noop_step_is_idempotent passes.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
@@ -66954,17 +66961,27 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "check-only",
       "reviewReason": "verification step, no recorded evidence; no deferral reason given",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::berm_protects_chalets_and_noop_step_is_idempotent"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+        }
+      ]
     },
     {
       "id": "plan-value-9f5b-avalanche-browser-ratio",
       "text": "Test `avalanche_browser_ratio` pins ≤ 45",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "dropped",
+      "resolvedAt": "2026-12-30T17:12:55.275492193+00:00",
+      "resolvedInFeature": "perf -- A stopped avalanche's frame skips the terrain, chalet and texture rebuilds nothing changed",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Advisory acceptance table label for headless Chromium cargo run -p xtask -- browser-bench --demo avalanche rather than a unit test name; verified at 17.89 scalar / 12.0 SIMD (<= 45 target) and tightened ceilings in site/bench-budget.txt (32.0 scalar / 24.0 SIMD).",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--a-stopped-avalanche-s-frame-skips-the-terrain-chalet-and-texture-rebuilds-nothing-changed",
@@ -66972,7 +66989,8 @@
       },
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "site/bench-budget.txt:170"
+      "reviewEvidence": "site/bench-budget.txt:170",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

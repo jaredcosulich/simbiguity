@@ -67895,6 +67895,225 @@
       "reviewReason": "verification step, no recorded evidence; the Acceptance Values table marks wind_browser_p95_frame as an advisory browser p95 measurement (24.4 ms in v0.6.0) with no named test required in Implementation, so a dedicated test is genuinely not needed",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-a6a3-stage-timings",
+      "text": "1. Stage timings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:55:19.125996568+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion-wasm/src/lib.rs:754)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:754"
+    },
+    {
+      "id": "plan-2-a6a3-fix-the-dominant-stage",
+      "text": "2. Fix the dominant stage",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:58:54.340813422+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "Fixed both step and encode hot paths: in-place terrain/fence/bone/dust updates, fast 6-plane grass frustum culling, yaw-only quaternion packing, and compact push_f32_bits (split across Part 1 and Part 2 of the diff).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/frame_outdoor.rs:226",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "frame_outdoor::tests::fast_frustum_matches_aabb_culling_and_handles_multi_frustums"
+        },
+        {
+          "kind": "test",
+          "value": "tests::gaits_paddock_stage_timings"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame_outdoor.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-a6a3-tighten-the-gates",
+      "text": "3. Tighten the gates",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:59:10.227050923+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "Lowered gaits_paddock_frame_pacing BUDGET_MS from 16.7 to 8.0 ms and tightened site/bench-budget.txt max_ratio gaits from 25.0 to 8.0 and gaits_simd from 20.0 to 6.0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:731",
+      "reviewReason": "Lowers gaits_paddock_frame_pacing BUDGET_MS from 16.7 to 8.0 and adds ratio tests, but the site/bench-budget.txt change is not in this part; no reason was given for setting it aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::gaits_browser_ratio"
+        },
+        {
+          "kind": "test",
+          "value": "tests::gaits_simd_browser_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "site/bench-budget.txt"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-a6a3-gaits-paddock-frame-pacing",
+      "text": "Test `gaits_paddock_frame_pacing` pins ≤ 8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:55:19.125996568+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion-wasm/src/lib.rs:731)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_paddock_frame_pacing"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:731"
+    },
+    {
+      "id": "plan-value-a6a3-gaits-paddock-stage-timings",
+      "text": "Test `gaits_paddock_stage_timings` pins ≤ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:59:25.872749488+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "gaits_paddock_stage_timings prints per-stage p50/p99 and asserts every stage <= 4.0 ms p99 (passed under realtime-budget).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_paddock_stage_timings"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:756",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::gaits_paddock_stage_timings"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-a6a3-gaits-paddock-deterministic",
+      "text": "Test `gaits_paddock_deterministic` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:55:19.125996568+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion-wasm/src/lib.rs:862)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_paddock_deterministic"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:944"
+    },
+    {
+      "id": "plan-value-a6a3-gaits-browser-ratio",
+      "text": "Test `gaits_browser_ratio` pins ≤ 8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:59:41.595487451+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "gaits_browser_ratio verifies site/bench-budget.txt max_ratio gaits <= 8.0 and recorded Chromium Linux x64 ratio 5.39 <= 8.0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:847",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::gaits_browser_ratio"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-a6a3-gaits-simd-browser-ratio",
+      "text": "Test `gaits_simd_browser_ratio` pins ≤ 6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T22:59:57.541648343+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "gaits_simd_browser_ratio verifies site/bench-budget.txt max_ratio gaits_simd <= 6.0 and recorded Chromium Linux x64 SIMD ratio 4.11 <= 6.0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_simd_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/lib.rs:865",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::gaits_simd_browser_ratio"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-a6a3-gaits-interaction-p95-ms",
+      "text": "Test `gaits_interaction_p95_ms` pins ≤ 18",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T23:00:04.367003712+00:00",
+      "resolvedInFeature": "perf -- A gaits paddock frame steps and encodes in 8 ms and the demo's browser ratio drops from 25 to 8",
+      "planSlug": null,
+      "note": "Advisory demo-health p95 <= 18 ms requires running the demo-health browser harness on the reference macOS machine; this Linux x64 container has no macOS hardware to measure site/status/demo-health.json.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-gaits-paddock-frame-steps-and-encodes-in-8-ms-and-the-demo-s-browser-ratio-drops-from-25-to-8",
+        "test": "gaits_interaction_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No gaits_interaction_p95_ms test or site/status/demo-health.json update in diff; justified because the plan specifies 'demo-health p95 on the reference Mac' and the build agent notes 'this Linux x64 container has no macOS hardware to measure site/status/demo-health.json', while the native and browser-budget parts doable here were completed.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

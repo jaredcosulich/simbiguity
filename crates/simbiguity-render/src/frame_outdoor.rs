@@ -6,8 +6,7 @@ use alloc::vec::Vec;
 use simbiguity_math::Vec3;
 
 use crate::commands::{CommandBuffer, Cull, Uniform, INSTANCE_TRANSFORM_STRIDE};
-use crate::cull::Frustum;
-use crate::pick::Aabb;
+use crate::cull::{Frustum, Plane, CULL_EPSILON};
 use crate::scene::{GrassLayer, Impostor, Material, NO_TEXTURE};
 
 /// Emits material/foliage/impostor uniforms and the instanced quad draw for `imp`.
@@ -110,6 +109,56 @@ pub(crate) fn pack_grass_instances(
     )
 }
 
+/// Tests whether the axis-aligned cube `[center - r, center + r]` lies on the
+/// kept side of `plane`, bit-identical to `Plane::keeps_aabb` without building an `Aabb`.
+#[inline(always)]
+fn plane_keeps_cube(p: &Plane, c: Vec3, r: f64) -> bool {
+    let n = p.normal;
+    let px = if n.x >= 0.0 { c.x + r } else { c.x - r };
+    let py = if n.y >= 0.0 { c.y + r } else { c.y - r };
+    let pz = if n.z >= 0.0 { c.z + r } else { c.z - r };
+    (n.x * px + n.y * py + n.z * pz) + p.d >= -CULL_EPSILON
+}
+
+/// Tests whether the cube `[center - r, center + r]` intersects any frustum in `frustums`.
+#[inline(always)]
+fn frustums_keep_cube(frustums: &[Frustum], center: Vec3, r: f64) -> bool {
+    frustums
+        .iter()
+        .any(|f| f.planes.iter().all(|p| plane_keeps_cube(p, center, r)))
+}
+
+/// Evaluates distance-band thinning for grass instance `idx`, returning `Some(width_scale)`
+/// for kept tufts or `None` when thinned/beyond `thin_end`.
+#[inline(always)]
+fn grass_thin_width_scale(
+    idx: usize,
+    pos: Vec3,
+    world_eye: Vec3,
+    thin_start: f64,
+    thin_start_sq: f64,
+    thin_end_sq: f64,
+    inv_thin_band: f64,
+) -> Option<f32> {
+    let delta = pos - world_eye;
+    let dist_sq = delta.dot(delta);
+    if dist_sq > thin_end_sq {
+        return None;
+    }
+    if dist_sq <= thin_start_sq {
+        return Some(1.0_f32);
+    }
+    let d = simbiguity_math::float::sqrt(dist_sq);
+    let frac = simbiguity_math::float::clamp_f64((d - thin_start) * inv_thin_band, 0.0, 1.0);
+    // Keep drops smoothly from 1.0 to 1/3 so 1/keep <= 3.0 stays exact.
+    let keep = 1.0 - (2.0 / 3.0) * frac;
+    let hash = f64::from((idx as u32).wrapping_mul(2_654_435_761) >> 16) / 65_536.0;
+    if hash > keep {
+        return None;
+    }
+    Some((1.0 / keep).min(3.0) as f32)
+}
+
 #[inline(never)]
 pub(crate) fn pack_grass_instances_multi(
     grass: &GrassLayer,
@@ -130,36 +179,28 @@ pub(crate) fn pack_grass_instances_multi(
     let thin_start_sq = thin_start * thin_start;
     let thin_end_sq = thin_end * thin_end;
     let inv_thin_band = 1.0 / (thin_end - thin_start);
+
     for (idx, t) in grass.transforms.iter().enumerate() {
         let r = (t.scale.max(0.25) * 1.4).max(0.5);
-        let ext = Vec3::new(r, r, r);
-        let aabb = Aabb {
-            min: t.translation - ext,
-            max: t.translation + ext,
-        };
-        if !frustums.iter().any(|f| f.intersects_aabb(&aabb)) {
+        if !frustums_keep_cube(frustums, t.translation, r) {
             continue;
         }
-        let mut width_scale = 1.0_f32;
-        if thin_active {
-            let delta = t.translation - world_eye;
-            let dist_sq = delta.dot(delta);
-            if dist_sq > thin_end_sq {
-                continue;
+        let width_scale = if thin_active {
+            match grass_thin_width_scale(
+                idx,
+                t.translation,
+                world_eye,
+                thin_start,
+                thin_start_sq,
+                thin_end_sq,
+                inv_thin_band,
+            ) {
+                Some(w) => w,
+                None => continue,
             }
-            if dist_sq > thin_start_sq {
-                let d = simbiguity_math::float::sqrt(dist_sq);
-                let frac =
-                    simbiguity_math::float::clamp_f64((d - thin_start) * inv_thin_band, 0.0, 1.0);
-                // Keep drops smoothly from 1.0 to 1/3 so 1/keep <= 3.0 stays exact.
-                let keep = 1.0 - (2.0 / 3.0) * frac;
-                let hash = f64::from((idx as u32).wrapping_mul(2_654_435_761) >> 16) / 65_536.0;
-                if hash > keep {
-                    continue;
-                }
-                width_scale = (1.0 / keep).min(3.0) as f32;
-            }
-        }
+        } else {
+            1.0_f32
+        };
         let mut row = t.pack(origin);
         row[11] = width_scale;
         packed.push(row);
@@ -314,5 +355,104 @@ mod tests {
             c,
             Command::SetUniformVec4(Uniform::GrassParams, v) if v[0] > 0.5 && v[2] > 50.0
         )));
+    }
+
+    /// Verifies `frustums_keep_cube` matches `Frustum::intersects_aabb` across
+    /// interior, edge, and exterior points and handles empty and multi-frustum slices.
+    #[test]
+    fn fast_frustum_matches_aabb_culling_and_handles_multi_frustums() {
+        use crate::pick::Aabb;
+        let cam = OrbitCamera {
+            target: Vec3::new(0.0, 1.0, 0.0),
+            yaw: 0.35,
+            pitch: 0.2,
+            distance: 10.0,
+            fov_y: 45f64.to_radians(),
+            near: 0.1,
+            far: 80.0,
+            ..OrbitCamera::default()
+        };
+        let vp = cam.projection(16.0 / 9.0) * cam.view();
+        let frustum = Frustum::from_view_projection(&vp);
+        assert!(!frustums_keep_cube(&[], Vec3::ZERO, 0.75));
+        let single = core::slice::from_ref(&frustum);
+        let multi = [frustum.clone(), frustum.clone()];
+
+        for ix in -15..=15 {
+            for iz in -15..=15 {
+                let c = Vec3::new(f64::from(ix) * 3.0, 0.5, f64::from(iz) * 3.0);
+                let r = 0.75;
+                let ext = Vec3::new(r, r, r);
+                let aabb = Aabb {
+                    min: c - ext,
+                    max: c + ext,
+                };
+                let want = frustum.intersects_aabb(&aabb);
+                assert_eq!(
+                    frustums_keep_cube(single, c, r),
+                    want,
+                    "single frustum diverged at {c:?}"
+                );
+                assert_eq!(
+                    frustums_keep_cube(&multi, c, r),
+                    want,
+                    "multi frustum diverged at {c:?}"
+                );
+            }
+        }
+    }
+
+    /// Verifies `grass_thin_width_scale` returns 1.0 inside near field, `None` beyond
+    /// `thin_end`, and width compensation in `[1.0, 3.0]` inside the thinning band.
+    #[test]
+    fn grass_thin_width_scale_covers_near_band_and_far_zones() {
+        let eye = Vec3::ZERO;
+        let thin_start = 30.0;
+        let thin_end = 112.0;
+        let inv_band = 1.0 / (thin_end - thin_start);
+        assert_eq!(
+            grass_thin_width_scale(
+                0,
+                Vec3::new(10.0, 0.0, 0.0),
+                eye,
+                thin_start,
+                thin_start * thin_start,
+                thin_end * thin_end,
+                inv_band
+            ),
+            Some(1.0)
+        );
+        assert_eq!(
+            grass_thin_width_scale(
+                0,
+                Vec3::new(120.0, 0.0, 0.0),
+                eye,
+                thin_start,
+                thin_start * thin_start,
+                thin_end * thin_end,
+                inv_band
+            ),
+            None
+        );
+        let mut kept = 0usize;
+        let mut dropped = 0usize;
+        for idx in 0..200 {
+            match grass_thin_width_scale(
+                idx,
+                Vec3::new(90.0, 0.0, 0.0),
+                eye,
+                thin_start,
+                thin_start * thin_start,
+                thin_end * thin_end,
+                inv_band,
+            ) {
+                Some(w) => {
+                    assert!((1.0..=3.0).contains(&w));
+                    kept += 1;
+                }
+                None => dropped += 1,
+            }
+        }
+        assert!(kept > 0 && dropped > 0);
     }
 }

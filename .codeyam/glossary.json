@@ -6401,6 +6401,12 @@
     "testFile": "crates/simbiguity-life/src/spatial.rs"
   },
   {
+    "description": "Applies a curated camera preset (`0` = side 3/4, `1` = low hoof-level, `2` = rear chase) to `camera` and snaps `cam_y` to hoof height on preset `1`.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+    "name": "apply_camera_preset",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs"
+  },
+  {
     "description": "Integrates glacier abrasion rates into a terrain Heightfield to carve a U-shaped trough.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/valley.rs",
     "name": "apply_carving_step",
@@ -16050,13 +16056,13 @@
   },
   {
     "description": "Places deterministic seeded grass tuft instances on both meadow shoulders beyond the dirt track.",
-    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
     "name": "build_grass_instances",
     "tags": [
       "locomotion",
       "paddock-3d"
     ],
-    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs"
   },
   {
     "description": "Builds the GPU-instanced meadow GrassLayer projected onto the preset terrain with an initial packed bend texture.",
@@ -28700,6 +28706,12 @@
       "terrain-material"
     ],
     "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
+    "description": "Precomputes the separable X profile (world position, UV, height, slope, tangent) once per terrain column around `center_x`.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "name": "compute_terrain_x_profile",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
   },
   {
     "description": "Computes mean linear RGB multipliers for every scene texture to match render_live material resolution.",
@@ -45617,6 +45629,12 @@
     "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
   },
   {
+    "description": "Fills `vertices` and `surface` buffers for the paddock terrain strip around `center_x` without reallocating or touching the constant grid index buffer.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "name": "fill_terrain_vertex_buffers",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
+  },
+  {
     "description": "Evaluates the top-resolution octahedral sky radiance grid, clamps extreme solar spikes, copies mip 0 into the atlas, and wraps its octahedral border.",
     "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
     "name": "fill_top_mip_and_copy",
@@ -52746,6 +52764,12 @@
     "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
+    "description": "Tests whether the cube `[center - r, center + r]` intersects any frustum in `frustums`.",
+    "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+    "name": "frustums_keep_cube",
+    "testFile": "crates/simbiguity-render/src/frame_outdoor.rs"
+  },
+  {
     "description": "The fuel source row for the flames page: name, measured or fitted, and source.",
     "filePath": "site/demos/flames/readouts.js",
     "name": "fuelRows",
@@ -54516,6 +54540,12 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates distance-band thinning for grass instance `idx`, returning `Some(width_scale)` for kept tufts or `None` when thinned/beyond `thin_end`.",
+    "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+    "name": "grass_thin_width_scale",
+    "testFile": "crates/simbiguity-render/src/frame_outdoor.rs"
   },
   {
     "description": "Computes per-tuft seasonal and sun-exposure RGBA tint for forest understory and sunlit meadow grass blades.",
@@ -59810,13 +59840,13 @@
   },
   {
     "description": "Initializes the paddock GrassLayer with tuft mesh, transforms, and breeze bend texels.",
-    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
     "name": "init_grass_layer",
     "tags": [
       "locomotion",
       "paddock-3d"
     ],
-    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs"
   },
   {
     "description": "Initializes a spatially coherent wind-bend vector field over the forest stand grid for smooth grass sway animation.",
@@ -77021,13 +77051,13 @@
   },
   {
     "description": "Packs time-varying RGBA8 wind bend texels for the paddock GrassLayer.",
-    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
     "name": "pack_breeze_texels",
     "tags": [
       "locomotion",
       "paddock-3d"
     ],
-    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs"
   },
   {
     "description": "Packs BuildingRow readouts and tier peak drift ratios into flat bridge buffers",
@@ -77591,6 +77621,12 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Normalizes `q` to `[qx, qy, qz, qw]` in `f32`, taking a bit-identical fast path for yaw-only rotations (`qx == +0.0 && qz == +0.0`).",
+    "filePath": "crates/simbiguity-render/src/scene.rs",
+    "name": "pack_unit_quat_f32",
+    "testFile": "crates/simbiguity-render/src/scene.rs"
   },
   {
     "description": "Packs per-cell cloud coverage, cloud type, height scale, and active flag into an RGBA8 weather-map texel.",
@@ -83702,6 +83738,12 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-colour/src/cct.rs"
+  },
+  {
+    "description": "Tests whether the axis-aligned cube `[center - r, center + r]` lies on the kept side of `plane`, bit-identical to `Plane::keeps_aabb` without building an `Aabb`.",
+    "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+    "name": "plane_keeps_cube",
+    "testFile": "crates/simbiguity-render/src/frame_outdoor.rs"
   },
   {
     "description": "Performs a conservative AABB-versus-frustum intersection test against six unnormalized shadow clip planes with an L1 epsilon margin.",
@@ -92965,6 +93007,12 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Refills `out` in place with slope-aligned wooden post-and-rail paddock fence instances along the far verge, avoiding heap allocation on terrain re-centres.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "name": "rebuild_fence_instances",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
+  },
+  {
     "description": "The receiving surface's distance from the light at an offset across the rays, so soft filtering follows tilted surfaces.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "receiver_depth_at",
@@ -93971,9 +94019,9 @@
   },
   {
     "description": "Shifts existing grass tuft transforms in place across terrain strip re-centring or terrain kind switches.",
-    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
     "name": "relocate_grass_instances",
-    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs"
   },
   {
     "description": "The fraction left unchanged after a time at a constant rate, exp(-kt).",
@@ -101961,6 +102009,24 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the actual world-space Y coordinate of the bottom sole of `leg_idx`'s skinned foot mesh transformed by the active bone palette and root node.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+    "name": "rig_foot_sole_world_y",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs"
+  },
+  {
+    "description": "Returns the world-space `(top, bottom)` endpoints of the upper-leg and lower-leg skinned bones for `leg_idx`.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+    "name": "rig_leg_segment_endpoints",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs"
+  },
+  {
+    "description": "Returns the `(upper_leg_length, lower_leg_length)` spanned by the bind-pose leg skeleton matching the skinned mesh joint rings.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+    "name": "rig_leg_segment_lengths",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs"
   },
   {
     "description": "Computes signed distance and outward unit normal from a rigid body shape to a world-space point.",
@@ -123011,6 +123077,12 @@
     "testFile": "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs"
   },
   {
+    "description": "Updates `scene.medium` for gallop/canter dust clouds while reusing the existing `volumes` vector allocation across frames.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
+    "name": "update_gallop_medium",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs"
+  },
+  {
     "description": "Evaluates the time-varying skewed wave elevation, swash runup, breaking curl fraction, and wet-sand inundation map.",
     "filePath": "crates/simbiguity-surf/src/surface.rs",
     "name": "update_instantaneous_surface",
@@ -123109,6 +123181,12 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
+    "description": "Updates an existing paddock terrain strip mesh in place around `center_x`, reusing its vertex, surface, and constant grid index allocations.",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+    "name": "update_terrain_mesh_in_place",
+    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
   },
   {
     "description": "Helper for update_view",
@@ -132330,6 +132408,12 @@
       "wire"
     ],
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
+  },
+  {
+    "description": "Appends `(upper_leg, lower_leg, foot)` COM-local bone transforms for `leg_count` legs, optionally snapping stance foot bones onto `ground_at(x, z)`.",
+    "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+    "name": "write_leg_bone_transforms",
+    "testFile": "crates/simbiguity-locomotion/src/skeleton.rs"
   },
   {
     "description": "Serializes an area LightShape variant onto the wire.",

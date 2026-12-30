@@ -12,6 +12,7 @@ pub mod paddock;
 mod paddock_abi;
 mod paddock_assets;
 mod paddock_dust;
+mod paddock_grass;
 mod paddock_pose;
 mod paddock_readouts;
 mod paddock_terrain;
@@ -722,12 +723,12 @@ pub(crate) mod tests {
     }
 
     /// Galloping horse on bumpy ground with dust puffs and 30,000 grass blades steps and
-    /// encodes 2560x1440 frames within the 16.7 ms p99 realtime frame budget.
+    /// encodes 2560x1440 frames within the 8.0 ms p99 realtime frame budget.
     #[test]
     #[ignore = "realtime_budget"]
     fn gaits_paddock_frame_pacing() {
         const FRAMES: usize = 60;
-        const BUDGET_MS: f64 = 16.7;
+        const BUDGET_MS: f64 = 8.0;
         let mut view = PaddockView::with_options(Species::Horse, 1, 42, true, BENCH_GRASS_BLADES)
             .expect("benchmark horse view");
         view.set_speed(8.8).expect("gallop speed");
@@ -743,5 +744,204 @@ pub(crate) mod tests {
         stats
             .check_budget(BUDGET_MS, true, "gaits_paddock_frame_pacing")
             .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Per-stage timing breakdown (p50/p99/max) for a galloping horse paddock frame
+    /// with 30,000 grass blades at 2560x1440 across `step_fixed`, `terrain_and_breeze`,
+    /// `pose`, and `encode`, asserting every individual stage stays within 4.0 ms p99.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn gaits_paddock_stage_timings() {
+        const FRAMES: usize = 60;
+        const STAGE_BUDGET_MS: f64 = 4.0;
+        let mut view = PaddockView::with_options(Species::Horse, 1, 42, true, BENCH_GRASS_BLADES)
+            .expect("stage timing horse view");
+        view.set_speed(8.8).expect("gallop speed");
+        view.advance(2.5);
+        let _ = view.encode(2560, 1440);
+
+        let mut step_ms = Vec::with_capacity(FRAMES);
+        let mut terrain_ms = Vec::with_capacity(FRAMES);
+        let mut pose_ms = Vec::with_capacity(FRAMES);
+        let mut encode_ms = Vec::with_capacity(FRAMES);
+        for _ in 0..FRAMES {
+            let t0 = std::time::Instant::now();
+            view.advance_substeps_only(1.0 / 60.0);
+            step_ms.push(t0.elapsed().as_secs_f64() * 1_000.0);
+
+            let t1 = std::time::Instant::now();
+            view.sync_terrain_and_breeze();
+            terrain_ms.push(t1.elapsed().as_secs_f64() * 1_000.0);
+
+            let t2 = std::time::Instant::now();
+            view.pose();
+            pose_ms.push(t2.elapsed().as_secs_f64() * 1_000.0);
+
+            let t3 = std::time::Instant::now();
+            let words = view.encode(2560, 1440);
+            encode_ms.push(t3.elapsed().as_secs_f64() * 1_000.0);
+            std::hint::black_box(words);
+            assert!(words > 0);
+        }
+
+        for (label, samples) in [
+            ("step_fixed", step_ms),
+            ("terrain_and_breeze", terrain_ms),
+            ("pose", pose_ms),
+            ("encode", encode_ms),
+        ] {
+            let stats = simbiguity_core::timing::FramePacingStats::from_samples_ms(samples);
+            let name = format!("gaits_stage.{label}");
+            std::println!("{}", stats.summary(&name));
+            stats
+                .check_budget(STAGE_BUDGET_MS, true, &name)
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    fn read_bench_budget_ratio(key: &str) -> f64 {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..");
+        let text = std::fs::read_to_string(root.join("site/bench-budget.txt"))
+            .expect("read site/bench-budget.txt");
+        text.lines()
+            .map(str::trim)
+            .find_map(|line| {
+                if line.is_empty() || line.starts_with('#') {
+                    return None;
+                }
+                let mut parts = line.split_whitespace();
+                if parts.next()? != "max_ratio" {
+                    return None;
+                }
+                if parts.next()? != key {
+                    return None;
+                }
+                parts.next()?.parse::<f64>().ok()
+            })
+            .unwrap_or_else(|| panic!("missing `max_ratio {key}` in site/bench-budget.txt"))
+    }
+
+    fn read_recorded_gaits_browser_ratio(variant: &str) -> Option<f64> {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..");
+        let text = std::fs::read_to_string(root.join("site/status/bench.json")).ok()?;
+        let marker = format!("\"slug\": \"gaits\",\n    \"variant\": \"{variant}\"");
+        let start = text.find(&marker)?;
+        let rest = &text[start..];
+        let ratio_key = "\"ratio\": ";
+        let ratio_pos = rest.find(ratio_key)?;
+        let after = &rest[ratio_pos + ratio_key.len()..];
+        let end = after
+            .find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+            .unwrap_or(after.len());
+        after[..end].parse::<f64>().ok()
+    }
+
+    /// Verifies `site/bench-budget.txt` pins `max_ratio gaits` to <= 8.0 and any
+    /// recorded scalar browser-bench measurement in `site/status/bench.json` stays <= 8.0.
+    #[test]
+    fn gaits_browser_ratio() {
+        const CEILING: f64 = 8.0;
+        let budget = read_bench_budget_ratio("gaits");
+        assert!(
+            budget <= CEILING,
+            "site/bench-budget.txt max_ratio gaits {budget} > {CEILING}"
+        );
+        if let Some(measured) = read_recorded_gaits_browser_ratio("scalar") {
+            assert!(
+                measured <= CEILING,
+                "recorded scalar gaits browser ratio {measured} > {CEILING}"
+            );
+        }
+    }
+
+    /// Verifies `site/bench-budget.txt` pins `max_ratio gaits_simd` to <= 6.0 and any
+    /// recorded SIMD browser-bench measurement in `site/status/bench.json` stays <= 6.0.
+    #[test]
+    fn gaits_simd_browser_ratio() {
+        const CEILING: f64 = 6.0;
+        let budget = read_bench_budget_ratio("gaits_simd");
+        assert!(
+            budget <= CEILING,
+            "site/bench-budget.txt max_ratio gaits_simd {budget} > {CEILING}"
+        );
+        if let Some(measured) = read_recorded_gaits_browser_ratio("simd") {
+            assert!(
+                measured <= CEILING,
+                "recorded SIMD gaits browser ratio {measured} > {CEILING}"
+            );
+        }
+    }
+
+    /// 600 frames of galloping horse on bumpy ground with 30,000 grass blades produce
+    /// a bit-identical encoded command-word stream matching the unmodified baseline
+    /// (0 differing frame hashes over 600 frames, across multiple terrain re-centres).
+    #[test]
+    fn gaits_paddock_deterministic() {
+        const FRAMES: usize = 600;
+        // Recorded on unmodified HEAD (748586fe9) for Horse, terrain_kind=1, seed=42,
+        // 30,000 grass blades, gallop speed 8.8 m/s, 600 frames of 1/60 s + 2560x1440 encode.
+        const HEAD_BASELINE_DIGEST: u64 = 0x9049_5f29_924f_fe7c;
+        const HEAD_BASELINE_WORDS: u64 = 88_143_819;
+
+        let run = || -> (u64, u64, u32, Vec<u64>) {
+            let mut view =
+                PaddockView::with_options(Species::Horse, 1, 42, true, BENCH_GRASS_BLADES)
+                    .expect("deterministic horse view");
+            view.set_speed(8.8).expect("gallop speed");
+            let mut combined: u64 = 0xcbf2_9ce4_8422_2325;
+            let mut total_words: u64 = 0;
+            let mut frame_hashes = Vec::with_capacity(FRAMES);
+            for _ in 0..FRAMES {
+                view.advance(1.0 / 60.0);
+                let len = view.encode(2560, 1440);
+                assert!(len > 0);
+                let words = unsafe { core::slice::from_raw_parts(view.commands_ptr(), len) };
+                let mut frame_h: u64 = 0xcbf2_9ce4_8422_2325;
+                for b in (len as u64).to_le_bytes() {
+                    frame_h ^= u64::from(b);
+                    frame_h = frame_h.wrapping_mul(0x0000_0100_0000_01b3);
+                }
+                for &w in words {
+                    for b in w.to_le_bytes() {
+                        frame_h ^= u64::from(b);
+                        frame_h = frame_h.wrapping_mul(0x0000_0100_0000_01b3);
+                    }
+                }
+                frame_hashes.push(frame_h);
+                for b in frame_h.to_le_bytes() {
+                    combined ^= u64::from(b);
+                    combined = combined.wrapping_mul(0x0000_0100_0000_01b3);
+                }
+                total_words += len as u64;
+            }
+            (combined, total_words, view.mesh_version(), frame_hashes)
+        };
+
+        let (digest_a, words_a, mesh_ver, hashes_a) = run();
+        assert!(
+            mesh_ver > 1,
+            "expected terrain strip re-centres during 600-frame gallop, got mesh_version={mesh_ver}"
+        );
+        assert_eq!(
+            words_a, HEAD_BASELINE_WORDS,
+            "encoded word count drifted from baseline"
+        );
+        assert_eq!(
+            digest_a, HEAD_BASELINE_DIGEST,
+            "600-frame command-word digest 0x{digest_a:016x} != baseline 0x{HEAD_BASELINE_DIGEST:016x}"
+        );
+
+        let (digest_b, _, _, hashes_b) = run();
+        let differing = hashes_a
+            .iter()
+            .zip(hashes_b.iter())
+            .filter(|(a, b)| a != b)
+            .count();
+        assert_eq!(differing, 0, "{differing} frame hashes differed on replay");
+        assert_eq!(digest_a, digest_b);
     }
 }

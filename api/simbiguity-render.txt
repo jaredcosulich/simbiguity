@@ -2303,6 +2303,7 @@ scene.rs: impl Scene :: pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, sk
 scene.rs: impl Scene :: pub fn add_bone_palette(&mut self, palette: BonePalette) -> BonePaletteId
 scene.rs: impl Scene :: pub fn set_bone_palette(&mut self, id: BonePaletteId, palette: BonePalette)
 scene.rs: impl Scene :: pub fn bone_palette(&self, id: BonePaletteId) -> Option<&BonePalette>
+scene.rs: impl Scene :: pub fn bone_palette_mut(&mut self, id: BonePaletteId) -> Option<&mut BonePalette>
 scene.rs: impl Scene :: pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId
 scene.rs: impl Scene :: pub fn add_skinned_node(&mut self, mesh: MeshId, transform: Mat4, material: Material, palette: BonePaletteId) -> NodeId
 scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
@@ -2464,6 +2465,7 @@ skinning.rs: struct BonePalette :: pub matrices: Vec<[f32; 16]>
 skinning.rs: impl BonePalette :: pub fn identity(bone_count: usize) -> Self
 skinning.rs: impl BonePalette :: pub fn from_mat4s(mats: &[Mat4]) -> Self
 skinning.rs: impl BonePalette :: pub fn from_world_and_inv_bind(world: &[Mat4], inv_bind: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn update_from_world_and_inv_bind(&mut self, world: &[Mat4], inv_bind: &[Mat4])
 skinning.rs: impl BonePalette :: pub fn from_world_and_bind(world: &[Mat4], bind: &[Mat4]) -> Self
 skinning.rs: impl BonePalette :: pub fn len(&self) -> usize
 skinning.rs: impl BonePalette :: pub fn is_empty(&self) -> bool

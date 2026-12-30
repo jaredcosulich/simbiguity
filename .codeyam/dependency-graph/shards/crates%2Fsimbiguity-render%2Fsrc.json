@@ -3595,6 +3595,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::camera",
+        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::apply_camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::default_camera_for",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_cloth",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_glass",
@@ -6434,7 +6435,7 @@
         "crates/simbiguity-terrain-wasm/src/clipmap_field.rs::__file_root__",
         "crates/simbiguity-terrain-wasm/src/view.rs::__file_root__",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::__file_root__",
-        "crates/simbiguity-wind-wasm/src/environment.rs::__file_root__",
+        "crates/simbiguity-wind-wasm/src/scene.rs::__file_root__",
         "xtask/src/realism_builders.rs::__file_root__",
         "xtask/src/realism_tests.rs::world_hillside_vs_landscape_flip"
       ],
@@ -10907,7 +10908,6 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_mat4_f64",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_op0",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_upload_texture",
-        "crates/simbiguity-render/src/commands.rs::push_f32_bits",
         "crates/simbiguity-render/src/commands.rs::write_upload_texture_payload"
       ],
       "imports": [
@@ -13881,14 +13881,12 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_cmd_f32",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push_lights"
       ],
-      "imports": [
-        "crates/simbiguity-render/src/commands.rs::CommandBuffer::push"
-      ],
+      "imports": [],
       "name": "push_f32_bits",
       "namedMethods": [
-        "len",
-        "push",
-        "reserve",
+        "extend",
+        "iter",
+        "map",
         "to_bits"
       ]
     },
@@ -13941,6 +13939,8 @@
         "crates/simbiguity-render/src/cull.rs::Frustum::contains_point",
         "crates/simbiguity-render/src/cull.rs::Plane",
         "crates/simbiguity-render/src/cull.rs::Plane::keeps_aabb",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube",
         "crates/simbiguity-render/src/portals.rs::in_polygon"
       ],
       "imports": [],
@@ -13966,6 +13966,8 @@
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw_instance_set",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::encode_outdoor_passes",
         "crates/simbiguity-render/src/frame.rs::encode",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
         "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances",
         "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
@@ -14398,6 +14400,7 @@
       "filePath": "crates/simbiguity-render/src/cull.rs",
       "importedBy": [
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::lod_choice",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
         "crates/simbiguity-render/src/scene.rs::InstanceSet::lod_choice",
         "crates/simbiguity-render/src/scene.rs::Node::lod_choice"
       ],
@@ -19941,6 +19944,225 @@
         "total_cmp"
       ]
     },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/cull.rs::Frustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::planes",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "name": "FastFrustum"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/cull.rs::Frustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::planes",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane"
+      ],
+      "inherentMethod": true,
+      "name": "FastFrustum::from_frustums",
+      "namedMethods": [
+        "default",
+        "from_plane",
+        "iter",
+        "iter_mut",
+        "len",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::planes",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "inherentMethod": true,
+      "name": "FastFrustum::keeps_cube",
+      "namedMethods": [
+        "all",
+        "iter",
+        "keeps_cube"
+      ]
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::planes": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane"
+      ],
+      "name": "FastFrustum::planes"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::planes"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/cull.rs::CULL_EPSILON",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::d",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::ny",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nz",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sy",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sz"
+      ],
+      "name": "FastPlane"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::d": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::grass_thin_width_scale"
+      ],
+      "imports": [],
+      "name": "FastPlane::d"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/cull.rs::__file_root__",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::d",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::ny",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nz",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sy",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sz"
+      ],
+      "inherentMethod": true,
+      "name": "FastPlane::from_plane",
+      "namedMethods": [
+        "cull"
+      ]
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/cull.rs::CULL_EPSILON",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::d",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::ny",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nz",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sx",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sy",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sz"
+      ],
+      "inherentMethod": true,
+      "name": "FastPlane::keeps_cube"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nx": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::nx"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::ny": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::ny"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::nz": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::nz"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sx": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::sx"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sy": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::sy"
+    },
+    "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::sz": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::from_plane",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube"
+      ],
+      "imports": [],
+      "name": "FastPlane::sz"
+    },
     "crates/simbiguity-render/src/frame_outdoor.rs::encode_grass_draw": {
       "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
       "importedBy": [
@@ -19991,6 +20213,31 @@
         "push_vec4"
       ]
     },
+    "crates/simbiguity-render/src/frame_outdoor.rs::grass_thin_width_scale": {
+      "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances_multi"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::d"
+      ],
+      "name": "grass_thin_width_scale",
+      "namedMethods": [
+        "clamp_f64",
+        "dot",
+        "from",
+        "min",
+        "sqrt",
+        "wrapping_mul"
+      ]
+    },
     "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances": {
       "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
       "importedBy": [
@@ -20021,8 +20268,6 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -20030,27 +20275,28 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/commands.rs::INSTANCE_TRANSFORM_STRIDE",
         "crates/simbiguity-render/src/cull.rs::Frustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::from_frustums",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastFrustum::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::FastPlane::keeps_cube",
+        "crates/simbiguity-render/src/frame_outdoor.rs::grass_thin_width_scale",
         "crates/simbiguity-render/src/meadow.rs::DEFAULT_GRASS_THIN_START",
         "crates/simbiguity-render/src/scene.rs::GrassLayer"
       ],
       "name": "pack_grass_instances_multi",
       "namedMethods": [
         "any",
-        "clamp_f64",
         "clear",
-        "dot",
         "enumerate",
-        "from",
+        "from_frustums",
         "intersects_aabb",
         "iter",
+        "keeps_cube",
         "len",
         "max",
-        "min",
         "new",
         "pack",
-        "push",
-        "sqrt",
-        "wrapping_mul"
+        "push"
       ]
     },
     "crates/simbiguity-render/src/froxel_volume.rs::FroxelCamera": {
@@ -20507,7 +20753,7 @@
         "crates/simbiguity-render/src/terrain_material.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/ground.rs::RiversGroundHeightfield<'_>::ground_layers_at",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at",
-        "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield<'_>::ground_layers_at"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindGroundHeightfield<'_>::ground_layers_at"
       ],
       "imports": [
         "crates/simbiguity-render/src/ground_layers.rs::GroundFieldSample::basalt_cover",
@@ -20763,7 +21009,7 @@
         "crates/simbiguity-render/src/terrain_material.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/ground.rs::RiversGroundHeightfield<'_>::ground_layers_at",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at",
-        "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield<'_>::ground_layers_at"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindGroundHeightfield<'_>::ground_layers_at"
       ],
       "imports": [
         "crates/simbiguity-render/src/ground_layers.rs::GroundLayerWeights::basalt_weight",
@@ -21021,7 +21267,7 @@
         "crates/simbiguity-render/src/terrain_material.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/ground.rs::RiversGroundHeightfield<'_>::ground_layers_at",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at",
-        "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield<'_>::ground_layers_at"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindGroundHeightfield<'_>::ground_layers_at"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs::blackbody_rgb",
@@ -30434,7 +30680,7 @@
       "filePath": "crates/simbiguity-render/src/meadow.rs",
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::build_grass_instances",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::rebuild_grass_blades",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
@@ -30532,7 +30778,7 @@
       "filePath": "crates/simbiguity-render/src/meadow.rs",
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::build_grass_instances",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::rebuild_grass_blades",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
@@ -31314,9 +31560,7 @@
         "crates/simbiguity-house-wasm/src/house_air.rs::house_interior_dust",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_lead_steam_medium",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_storm_lighting",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
         "crates/simbiguity-quakes-wasm/src/scene3d/sync_waves.rs::QuakesView3d",
         "crates/simbiguity-quakes-wasm/src/scene3d/sync_waves.rs::QuakesView3d::update_dust_medium",
         "crates/simbiguity-render-wasm/src/air_scene.rs::room_medium",
@@ -31927,9 +32171,7 @@
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_lead_steam_medium",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_storm_lighting",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_workshop_lighting",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
-        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
         "crates/simbiguity-plants-wasm/src/forest_sync.rs::apply_forest_sun",
         "crates/simbiguity-render-wasm/src/air_scene.rs::room_medium",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_lamplight",
@@ -33463,6 +33705,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs::shift_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_terrain_mesh",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::sample_drawn_terrain_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::update_terrain_mesh_in_place",
         "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder",
         "crates/simbiguity-locomotion-wasm/src/skin_builder.rs::SkinnedMeshBuilder::finish",
         "crates/simbiguity-moisture-wasm/src/perf_tests.rs::moisture_phase_breakdown",
@@ -33736,14 +33979,12 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_ember_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh",
+        "crates/simbiguity-wind-wasm/src/geometry.rs::append_ribbon",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_grass_tuft_mesh",
+        "crates/simbiguity-wind-wasm/src/geometry.rs::build_streamline_meshes",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_tree_canopy_mesh",
         "crates/simbiguity-wind-wasm/src/geometry.rs::build_tree_trunk_mesh",
-        "crates/simbiguity-wind-wasm/src/perf_tests.rs::uncached_build_streamline_meshes",
-        "crates/simbiguity-wind-wasm/src/streamlines.rs::append_ribbon",
-        "crates/simbiguity-wind-wasm/src/streamlines.rs::build_streamline_meshes",
-        "crates/simbiguity-wind-wasm/src/streamlines.rs::create_streamline_mesh",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "xtask/src/bake_tests.rs::two_light_box_room",
         "xtask/src/glb_write.rs::Prim",
@@ -36426,7 +36667,7 @@
         "crates/simbiguity-render/src/terrain_material.rs::__file_root__",
         "crates/simbiguity-rivers-wasm/src/ground.rs::apply_valley_lighting",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::apply_wildfire_lighting",
-        "crates/simbiguity-wind-wasm/src/environment.rs::apply_wind_sky"
+        "crates/simbiguity-wind-wasm/src/scene.rs::apply_wind_sky"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -43316,8 +43557,6 @@
       "filePath": "crates/simbiguity-render/src/projector.rs",
       "importedBy": [
         "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights",
-        "crates/simbiguity-render/src/spectral.rs::strength_at",
-        "crates/simbiguity-render/src/spectral.rs::strength_at",
         "crates/simbiguity-render/src/spectral.rs::strength_at"
       ],
       "imports": [
@@ -45179,7 +45418,7 @@
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_foliage_layers",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::init_grass_layer",
         "crates/simbiguity-plants-wasm/src/forest_grass.rs::build_forest_grass_layer",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
@@ -45194,7 +45433,9 @@
         "crates/simbiguity-render/src/trace/outdoor.rs::sample_grass_bend",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-render/src/wire/tests.rs::wire_refuses_unsupported_layer",
-        "crates/simbiguity-wind-wasm/src/environment.rs::build_grass_layer",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
       ],
       "imports": [
@@ -45759,7 +46000,9 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
-        "crates/simbiguity-wind-wasm/src/environment.rs::attach_forest_stand",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
         "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_preserves_outdoor_alpha_cutoffs_and_shadow_flags"
       ],
       "imports": [
@@ -45983,9 +46226,10 @@
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_treeline_instances",
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView",
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::sync_scene_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::build_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::relocate_grass_instances",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_fence_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::build_grass_instances",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::relocate_grass_instances",
+        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::rebuild_fence_instances",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::collect_leaf_instances",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::collect_samara_instances",
@@ -46016,7 +46260,6 @@
         "crates/simbiguity-render/src/scene.rs::InstanceTransform::unpack",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
-        "crates/simbiguity-wind-wasm/src/environment.rs::attach_forest_stand",
         "crates/simbiguity-wind-wasm/src/geometry.rs::collect_forest_instances",
         "crates/simbiguity-wind-wasm/src/geometry.rs::project_grass_instances",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow",
@@ -46043,7 +46286,8 @@
         "crates/simbiguity-render/src/scene.rs::Scene::default",
         "crates/simbiguity-render/src/scene.rs::Scene::floating_origin",
         "crates/simbiguity-render/src/scene.rs::Scene::new",
-        "crates/simbiguity-render/src/scene.rs::Subsurface::scale"
+        "crates/simbiguity-render/src/scene.rs::Subsurface::scale",
+        "crates/simbiguity-render/src/scene.rs::pack_unit_quat_f32"
       ],
       "name": "InstanceTransform"
     },
@@ -46098,13 +46342,11 @@
         "crates/simbiguity-render/src/scene.rs::Instances::scale",
         "crates/simbiguity-render/src/scene.rs::LightSource::pack",
         "crates/simbiguity-render/src/scene.rs::Scene::floating_origin",
-        "crates/simbiguity-render/src/scene.rs::Subsurface::scale"
+        "crates/simbiguity-render/src/scene.rs::Subsurface::scale",
+        "crates/simbiguity-render/src/scene.rs::pack_unit_quat_f32"
       ],
       "inherentMethod": true,
-      "name": "InstanceTransform::pack",
-      "namedMethods": [
-        "normalize"
-      ]
+      "name": "InstanceTransform::pack"
     },
     "crates/simbiguity-render/src/scene.rs::InstanceTransform::rotation": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
@@ -47523,7 +47765,7 @@
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_rod_scene",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_storm_village",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::species_materials",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::init_grass_layer",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_terrain_and_fence",
         "crates/simbiguity-moisture-wasm/src/presets.rs::add_panel",
         "crates/simbiguity-optics-wasm/src/caustics_geometry.rs::build_creek_environment",
@@ -47611,8 +47853,9 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
-        "crates/simbiguity-wind-wasm/src/environment.rs::attach_forest_stand",
-        "crates/simbiguity-wind-wasm/src/environment.rs::build_grass_layer",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow",
         "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_preserves_outdoor_alpha_cutoffs_and_shadow_flags"
       ],
@@ -47954,7 +48197,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::new",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::init_grass_layer",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_terrain_and_fence",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel",
         "crates/simbiguity-moisture-wasm/src/bake.rs::Panel::dry_material",
@@ -48328,8 +48571,6 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
-        "crates/simbiguity-wind-wasm/src/environment.rs::attach_forest_stand",
-        "crates/simbiguity-wind-wasm/src/environment.rs::build_grass_layer",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
@@ -50412,7 +50653,6 @@
         "crates/simbiguity-surf-wasm/src/scene.rs::SurfView::water_mesh",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::flame_mesh",
-        "crates/simbiguity-wind-wasm/src/environment.rs::build_grass_layer",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::stream_ambient_mesh",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::stream_fast_mesh",
@@ -51301,8 +51541,9 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::new",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs::init_grass_layer",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_grass_layer",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::init_terrain_and_fence",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs::setup_paddock_lighting",
         "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs::build_skinned_quadruped",
@@ -52043,14 +52284,13 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::scene",
         "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures",
         "crates/simbiguity-wildfire-wasm/src/textures.rs::create_surface_texture",
-        "crates/simbiguity-wind-wasm/src/cache.rs::bake_terrain_texture_cached",
-        "crates/simbiguity-wind-wasm/src/environment.rs::apply_wind_sky",
-        "crates/simbiguity-wind-wasm/src/environment.rs::attach_forest_stand",
+        "crates/simbiguity-wind-wasm/src/geometry.rs::bake_terrain_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::create_terrain_texture",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::scene",
+        "crates/simbiguity-wind-wasm/src/scene.rs::apply_wind_sky",
         "xtask/src/bake_tests.rs::two_light_box_room",
         "xtask/src/realism_breakdown.rs::analyze_scene",
         "xtask/src/realism_breakdown.rs::build_material_breakdown",
@@ -52205,6 +52445,7 @@
         "crates/simbiguity-render/src/scene.rs::Scene::atmosphere",
         "crates/simbiguity-render/src/scene.rs::Scene::baked_light",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palette",
+        "crates/simbiguity-render/src/scene.rs::Scene::bone_palette_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palettes",
         "crates/simbiguity-render/src/scene.rs::Scene::bump_mesh_version",
         "crates/simbiguity-render/src/scene.rs::Scene::caustics",
@@ -52577,12 +52818,29 @@
         "get"
       ]
     },
+    "crates/simbiguity-render/src/scene.rs::Scene::bone_palette_mut": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene::bone_palettes",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::BonePaletteId"
+      ],
+      "inherentMethod": true,
+      "name": "Scene::bone_palette_mut",
+      "namedMethods": [
+        "get_mut"
+      ]
+    },
     "crates/simbiguity-render/src/scene.rs::Scene::bone_palettes": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::add_bone_palette",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palette",
+        "crates/simbiguity-render/src/scene.rs::Scene::bone_palette_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::default",
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
         "crates/simbiguity-render/src/scene.rs::Scene::set_bone_palette"
@@ -54522,7 +54780,7 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::terrain_tex",
         "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures",
         "crates/simbiguity-wildfire-wasm/src/textures.rs::create_surface_texture",
-        "crates/simbiguity-wind-wasm/src/cache.rs::bake_terrain_texture_cached",
+        "crates/simbiguity-wind-wasm/src/geometry.rs::bake_terrain_texture",
         "crates/simbiguity-wind-wasm/src/geometry.rs::create_terrain_texture",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::terrain_tex",
@@ -54661,6 +54919,24 @@
         "crates/simbiguity-render/src/ocean.rs::OceanLayer"
       ],
       "name": "pack"
+    },
+    "crates/simbiguity-render/src/scene.rs::pack_unit_quat_f32": {
+      "filePath": "crates/simbiguity-render/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform",
+        "crates/simbiguity-render/src/scene.rs::InstanceTransform::pack"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat"
+      ],
+      "name": "pack_unit_quat_f32",
+      "namedMethods": [
+        "is_finite",
+        "normalize",
+        "sqrt",
+        "to_bits"
+      ]
     },
     "crates/simbiguity-render/src/scene.rs::resolve_textured_material": {
       "filePath": "crates/simbiguity-render/src/scene.rs",
@@ -58592,11 +58868,11 @@
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::new",
         "crates/simbiguity-ice-wasm/src/scene_visuals.rs::update_safe_load_nodes",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs::build_animal_rig",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::add_bone_palette",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palette",
+        "crates/simbiguity-render/src/scene.rs::Scene::bone_palette_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palettes",
         "crates/simbiguity-render/src/scene.rs::Scene::mesh_lightmap_uvs",
         "crates/simbiguity-render/src/scene.rs::Scene::set_bone_palette",
@@ -58614,6 +58890,7 @@
         "crates/simbiguity-render/src/skinning.rs::BonePalette::is_empty",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::len",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::matrices",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind",
         "crates/simbiguity-render/src/skinning.rs::IDENTITY_MAT4_F32",
         "crates/simbiguity-render/src/skinning.rs::MAX_BONES",
         "crates/simbiguity-render/src/skinning.rs::invert_affine_mat4",
@@ -58696,15 +58973,15 @@
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::len",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::matrices",
-        "crates/simbiguity-render/src/skinning.rs::MAX_BONES",
-        "crates/simbiguity-render/src/skinning.rs::mat4_to_f32"
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind",
+        "crates/simbiguity-render/src/skinning.rs::MAX_BONES"
       ],
       "inherentMethod": true,
       "name": "BonePalette::from_world_and_inv_bind",
       "namedMethods": [
         "len",
         "min",
-        "push",
+        "update_from_world_and_inv_bind",
         "with_capacity"
       ]
     },
@@ -58749,6 +59026,7 @@
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_mat4s",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_bind",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_inv_bind",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind",
         "crates/simbiguity-render/src/skinning.rs::pack_skin_buffer",
         "crates/simbiguity-render/src/skinning.rs::skin_mesh_cpu",
         "crates/simbiguity-render/src/skinning.rs::skin_vertex_cpu"
@@ -58773,11 +59051,35 @@
         "crates/simbiguity-render/src/skinning.rs::BonePalette::identity",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::is_empty",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::len",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind",
         "crates/simbiguity-render/src/skinning.rs::skin_mesh_cpu",
         "crates/simbiguity-render/src/skinning.rs::skin_vertex_cpu"
       ],
       "imports": [],
       "name": "BonePalette::matrices"
+    },
+    "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind": {
+      "filePath": "crates/simbiguity-render/src/skinning.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/skinning.rs::BonePalette",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_inv_bind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::len",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::matrices",
+        "crates/simbiguity-render/src/skinning.rs::MAX_BONES",
+        "crates/simbiguity-render/src/skinning.rs::mat4_to_f32"
+      ],
+      "inherentMethod": true,
+      "name": "BonePalette::update_from_world_and_inv_bind",
+      "namedMethods": [
+        "clear",
+        "len",
+        "min",
+        "push",
+        "reserve"
+      ]
     },
     "crates/simbiguity-render/src/skinning.rs::BonePaletteId": {
       "filePath": "crates/simbiguity-render/src/skinning.rs",
@@ -58802,6 +59104,7 @@
         "crates/simbiguity-render/src/scene.rs::Scene::add_bone_palette",
         "crates/simbiguity-render/src/scene.rs::Scene::add_skinned_node",
         "crates/simbiguity-render/src/scene.rs::Scene::bone_palette",
+        "crates/simbiguity-render/src/scene.rs::Scene::bone_palette_mut",
         "crates/simbiguity-render/src/scene.rs::Scene::set_bone_palette"
       ],
       "imports": [],
@@ -58828,6 +59131,7 @@
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_bind",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_inv_bind",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::identity",
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind",
         "crates/simbiguity-render/src/skinning.rs::SkinVertex",
         "crates/simbiguity-render/src/skinning.rs::SkinVertex::new",
         "crates/simbiguity-render/src/skinning.rs::SkinVertex::rigid",
@@ -59054,7 +59358,7 @@
         "crates/simbiguity-render/src/skinning.rs::BonePalette",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_mat4s",
         "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_bind",
-        "crates/simbiguity-render/src/skinning.rs::BonePalette::from_world_and_inv_bind"
+        "crates/simbiguity-render/src/skinning.rs::BonePalette::update_from_world_and_inv_bind"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4"
@@ -66267,15 +66571,10 @@
         "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
         "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
         "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "xtask/src/assets_compress_tests.rs",
         "xtask/src/realism_builders.rs",
@@ -66949,6 +67248,8 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame_outdoor.rs",
+        "crates/simbiguity-render/src/frame_outdoor.rs",
+        "crates/simbiguity-render/src/frame_outdoor.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
@@ -67531,6 +67832,8 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/cull.rs",
+        "crates/simbiguity-render/src/cull.rs",
+        "crates/simbiguity-render/src/cull.rs",
         "crates/simbiguity-render/src/meadow.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -67630,6 +67933,9 @@
         "crates/simbiguity-lava-wasm/src/ground.rs",
         "crates/simbiguity-lava-wasm/src/ground.rs",
         "crates/simbiguity-lava-wasm/src/ground.rs",
+        "crates/simbiguity-lava-wasm/src/scene.rs",
+        "crates/simbiguity-lava-wasm/src/scene.rs",
+        "crates/simbiguity-lava-wasm/src/scene.rs",
         "crates/simbiguity-render/src/clipmap.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
@@ -67658,9 +67964,9 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs"
+        "crates/simbiguity-wind-wasm/src/scene.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs",
@@ -68768,8 +69074,8 @@
       "importedBy": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
@@ -69191,8 +69497,6 @@
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
-        "crates/simbiguity-wind-wasm/src/perf_tests.rs",
-        "crates/simbiguity-wind-wasm/src/streamlines.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/bake_tests.rs",
         "xtask/src/glb_write.rs",
@@ -69257,9 +69561,7 @@
         "crates/simbiguity-render/src/wire/tests.rs",
         "crates/simbiguity-render/src/wire/tests.rs",
         "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_layer.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -69326,8 +69628,7 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/ocean.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_layer.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_layer.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -69386,7 +69687,7 @@
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs"
       ],
       "imports": [
@@ -70411,8 +70712,12 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+        "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
@@ -71331,19 +71636,13 @@
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "crates/simbiguity-wind-wasm/src/cache.rs",
-        "crates/simbiguity-wind-wasm/src/cache.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
-        "crates/simbiguity-wind-wasm/src/environment.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
+        "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
@@ -71425,6 +71724,7 @@
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-geometry/src/bvh.rs",
         "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -72020,7 +72320,6 @@
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
         "crates/simbiguity-locomotion-wasm/src/body_meshes.rs",
-        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
         "crates/simbiguity-locomotion-wasm/src/quadruped_mesh.rs",

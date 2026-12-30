@@ -1796,10 +1796,7 @@ impl CommandBuffer {
 
 #[inline(never)]
 fn push_f32_bits(w: &mut Vec<u32>, vals: &[f32]) {
-    w.reserve(vals.len());
-    for &f in vals {
-        w.push(f.to_bits());
-    }
+    w.extend(vals.iter().map(|f| f.to_bits()));
 }
 
 fn write_upload_texture_payload(

@@ -1170,22 +1170,34 @@ impl Default for InstanceTransform {
     }
 }
 
+/// Normalizes `q` to `[qx, qy, qz, qw]` in `f32`, taking a bit-identical fast
+/// path for unit yaw-only rotations (`qx == +0.0 && qz == +0.0 && w*w + y*y == 1.0`).
+#[inline]
+fn pack_unit_quat_f32(q: Quat) -> [f32; 4] {
+    if q.x.to_bits() == 0 && q.z.to_bits() == 0 && (q.w * q.w + q.y * q.y) == 1.0 {
+        [0.0_f32, q.y as f32, 0.0_f32, q.w as f32]
+    } else {
+        let n = q.normalize();
+        [n.x as f32, n.y as f32, n.z as f32, n.w as f32]
+    }
+}
+
 impl InstanceTransform {
     /// Packs this transform relative to `floating_origin` into three 4-float
     /// rows for [`crate::commands::Command::DrawInstancedTransforms`]:
     /// `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
     pub fn pack(&self, floating_origin: Vec3) -> [f32; INSTANCE_TRANSFORM_STRIDE] {
         let rel = self.translation - floating_origin;
-        let q = self.rotation.normalize();
+        let [qx, qy, qz, qw] = pack_unit_quat_f32(self.rotation);
         [
             rel.x as f32,
             rel.y as f32,
             rel.z as f32,
             self.scale as f32,
-            q.x as f32,
-            q.y as f32,
-            q.z as f32,
-            q.w as f32,
+            qx,
+            qy,
+            qz,
+            qw,
             self.tint[0],
             self.tint[1],
             self.tint[2],
@@ -2613,6 +2625,12 @@ impl Scene {
         self.bone_palettes.get(id.0)
     }
 
+    /// Mutably looks up a registered [`BonePalette`] by [`BonePaletteId`].
+    #[cfg(feature = "skinning")]
+    pub fn bone_palette_mut(&mut self, id: BonePaletteId) -> Option<&mut BonePalette> {
+        self.bone_palettes.get_mut(id.0)
+    }
+
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
     #[inline(never)]
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
@@ -3446,5 +3464,43 @@ mod tests {
                 },
             ]
         );
+    }
+
+    /// Verifies `pack_unit_quat_f32` matches `Quat::normalize` bit-for-bit across
+    /// unit yaw-only, scaled yaw-only, zero, and general 3D quaternions.
+    #[test]
+    fn pack_unit_quat_f32_matches_general_normalize_bit_for_bit() {
+        let cases = [
+            Quat::IDENTITY,
+            Quat::from_axis_angle(Vec3::Y, 1.2345),
+            Quat::new(2.0, 0.0, 3.0, 0.0),
+            Quat::new(0.0, 0.0, 0.0, 0.0),
+            Quat::from_axis_angle(Vec3::new(0.3, 0.7, -0.2).normalize().unwrap(), 0.9),
+        ];
+        for q in cases {
+            let got = pack_unit_quat_f32(q);
+            let n = q.normalize();
+            let want = [n.x as f32, n.y as f32, n.z as f32, n.w as f32];
+            for (a, b) in got.iter().zip(want.iter()) {
+                assert_eq!(a.to_bits(), b.to_bits(), "mismatch for {q:?}");
+            }
+        }
+    }
+
+    /// Verifies `Scene::bone_palette_mut` returns mutable access for registered
+    /// palette ids and `None` for out-of-range ids.
+    #[cfg(feature = "skinning")]
+    #[test]
+    fn scene_bone_palette_mut_updates_registered_and_rejects_missing() {
+        let mut s = Scene::new();
+        assert!(s.bone_palette_mut(BonePaletteId(0)).is_none());
+        let id = s.add_bone_palette(BonePalette::identity(2));
+        let pal = s.bone_palette_mut(id).expect("registered palette");
+        pal.update_from_world_and_inv_bind(
+            &[Mat4::translation(Vec3::new(3.0, 0.0, 0.0)), Mat4::IDENTITY],
+            &[Mat4::IDENTITY, Mat4::IDENTITY],
+        );
+        assert!((s.bone_palette(id).unwrap().matrices[0][12] - 3.0).abs() < 1e-6);
+        assert!(s.bone_palette_mut(BonePaletteId(99)).is_none());
     }
 }

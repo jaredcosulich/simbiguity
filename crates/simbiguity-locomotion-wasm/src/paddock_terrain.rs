@@ -3,14 +3,10 @@
 
 use std::vec::Vec;
 
-use simbiguity_math::float::{atan2, clamp_f64, cos, floor, sin};
+use simbiguity_math::float::{atan2, clamp_f64, floor, sin, sqrt};
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::meadow::{
-    build_blade_clump_mesh, scatter_meadow, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO,
-};
 use simbiguity_render::{
-    Daylight, GrassLayer, InstanceSet, InstanceTransform, Maps, Material, Mesh, MeshId, NodeId,
-    Scene, SkyIbl,
+    Daylight, InstanceSet, InstanceTransform, Maps, Material, Mesh, MeshId, NodeId, Scene, SkyIbl,
 };
 
 use crate::paddock_assets::{
@@ -27,10 +23,6 @@ pub(crate) const TERRAIN_BACK_M: f64 = 16.0;
 pub(crate) const TERRAIN_AHEAD_M: f64 = 20.0;
 /// Terrain mesh half-width in Z, metres.
 pub(crate) const TERRAIN_HALF_Z: f64 = 18.0;
-/// Packed dirt track half-width where grass is cleared, metres.
-pub(crate) const TRACK_HALF_WIDTH_M: f64 = 1.40;
-/// Breeze bend texture resolution for `GrassLayer`.
-pub(crate) const BREEZE_GRID: u32 = 16;
 
 /// Shared terrain elevation `y(x, z)` used by both `Animal::step` and the drawn
 /// terrain mesh so planted feet never float above or sink into the ground.
@@ -79,7 +71,11 @@ pub(crate) fn sample_ground_profile_x(center_x: f64, terrain_kind: u32) -> [f64;
 }
 
 /// Linearly interpolates a precomputed X ground profile at world coordinate `x`.
-fn interp_ground_profile_x(profile: &[f64; TERRAIN_COLS + 1], center_x: f64, x: f64) -> f64 {
+pub(crate) fn interp_ground_profile_x(
+    profile: &[f64; TERRAIN_COLS + 1],
+    center_x: f64,
+    x: f64,
+) -> f64 {
     let x0 = center_x - TERRAIN_BACK_M;
     let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M;
     let fx = clamp_f64(
@@ -92,39 +88,66 @@ fn interp_ground_profile_x(profile: &[f64; TERRAIN_COLS + 1], center_x: f64, x: 
     profile[ix] + t * (profile[ix + 1] - profile[ix])
 }
 
-/// Builds the sunlit paddock terrain strip mesh around `center_x`.
-pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: bool) -> Mesh {
+/// Separable per-column terrain samples along X reused across every Z row.
+struct TerrainXProfile {
+    xs_f32: [f32; TERRAIN_COLS + 1],
+    u_worlds: [f32; TERRAIN_COLS + 1],
+    base_ys: [f64; TERRAIN_COLS + 1],
+    neg_slope_xs: [f64; TERRAIN_COLS + 1],
+    sx2_plus_1: [f64; TERRAIN_COLS + 1],
+    tangents: [[f32; 3]; TERRAIN_COLS + 1],
+}
+
+/// Precomputes the separable X profile (world position, UV, height, slope, tangent)
+/// once per terrain column around `center_x`.
+fn compute_terrain_x_profile(center_x: f64, terrain_kind: u32, eps: f64) -> TerrainXProfile {
     let x0 = center_x - TERRAIN_BACK_M;
     let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M;
-    let z0 = -TERRAIN_HALF_Z;
-    let span_z = 2.0 * TERRAIN_HALF_Z;
-
-    let v_count = (TERRAIN_COLS + 1) * (TERRAIN_ROWS + 1);
-    let mut vertices = Vec::with_capacity(v_count * 6);
-    let mut surface = Vec::with_capacity(v_count * 6);
-    let mut indices = Vec::with_capacity(TERRAIN_COLS * TERRAIN_ROWS * 6);
-
-    let eps = 0.05;
     let inv_2eps = 1.0 / (2.0 * eps);
-
-    // Precompute separable X profile (base height, slope, tangent) once per column.
-    let mut xs = [0.0f64; TERRAIN_COLS + 1];
-    let mut base_ys = [0.0f64; TERRAIN_COLS + 1];
-    let mut slope_xs = [0.0f64; TERRAIN_COLS + 1];
-    let mut tangents = [[1.0f32, 0.0f32, 0.0f32]; TERRAIN_COLS + 1];
+    let mut profile = TerrainXProfile {
+        xs_f32: [0.0f32; TERRAIN_COLS + 1],
+        u_worlds: [0.0f32; TERRAIN_COLS + 1],
+        base_ys: [0.0f64; TERRAIN_COLS + 1],
+        neg_slope_xs: [0.0f64; TERRAIN_COLS + 1],
+        sx2_plus_1: [1.0f64; TERRAIN_COLS + 1],
+        tangents: [[1.0f32, 0.0f32, 0.0f32]; TERRAIN_COLS + 1],
+    };
     for ix in 0..=TERRAIN_COLS {
         let ux = (ix as f64) / (TERRAIN_COLS as f64);
         let x = x0 + ux * span_x;
-        let by = crate::ground_fn(terrain_kind, x);
-        let sx = (crate::ground_fn(terrain_kind, x + eps)
-            - crate::ground_fn(terrain_kind, x - eps))
-            * inv_2eps;
-        let t = Vec3::new(1.0, sx, 0.0).normalize().unwrap_or(Vec3::X);
-        xs[ix] = x;
-        base_ys[ix] = by;
-        slope_xs[ix] = sx;
-        tangents[ix] = [t.x as f32, t.y as f32, t.z as f32];
+        profile.xs_f32[ix] = x as f32;
+        profile.u_worlds[ix] = (x * 0.25) as f32;
+        if terrain_kind != 0 {
+            let by = crate::ground_fn(terrain_kind, x);
+            let sx = (crate::ground_fn(terrain_kind, x + eps)
+                - crate::ground_fn(terrain_kind, x - eps))
+                * inv_2eps;
+            let t = Vec3::new(1.0, sx, 0.0).normalize().unwrap_or(Vec3::X);
+            profile.base_ys[ix] = by;
+            let nsx = -sx;
+            profile.neg_slope_xs[ix] = nsx;
+            profile.sx2_plus_1[ix] = nsx * nsx + 1.0;
+            profile.tangents[ix] = [t.x as f32, t.y as f32, t.z as f32];
+        }
     }
+    profile
+}
+
+/// Fills `vertices` and `surface` buffers for the paddock terrain strip around `center_x`
+/// without reallocating or touching the constant grid index buffer.
+fn fill_terrain_vertex_buffers(
+    vertices: &mut [f32],
+    surface: &mut [f32],
+    center_x: f64,
+    terrain_kind: u32,
+    lateral_on: bool,
+) {
+    let z0 = -TERRAIN_HALF_Z;
+    let span_z = 2.0 * TERRAIN_HALF_Z;
+    let eps = 0.05;
+    let inv_2eps = 1.0 / (2.0 * eps);
+    let cols_plus_1 = TERRAIN_COLS + 1;
+    let col = compute_terrain_x_profile(center_x, terrain_kind, eps);
 
     for iz in 0..=TERRAIN_ROWS {
         let vz = (iz as f64) / (TERRAIN_ROWS as f64);
@@ -135,24 +158,60 @@ pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: b
         } else {
             0.0
         };
+        let neg_sz = -slope_z;
+        let sz2 = neg_sz * neg_sz;
+        let flat_n = if terrain_kind == 0 {
+            let n = Vec3::new(0.0, 1.0, neg_sz).normalize().unwrap_or(Vec3::Y);
+            (n.x as f32, n.y as f32, n.z as f32)
+        } else {
+            (0.0f32, 1.0f32, 0.0f32)
+        };
         let z_f32 = z as f32;
         let vz_f32 = vz as f32;
-        for ix in 0..=TERRAIN_COLS {
-            let x = xs[ix];
-            let y = base_ys[ix] + lat_y;
-            let n = Vec3::new(-slope_xs[ix], 1.0, -slope_z)
-                .normalize()
-                .unwrap_or(Vec3::Y);
-            vertices.extend_from_slice(&[
-                x as f32, y as f32, z_f32, n.x as f32, n.y as f32, n.z as f32,
-            ]);
-            // World-anchored U along X so dirt grain stays pinned to the ground as the strip shifts.
-            let u_world = (x * 0.25) as f32;
-            let t = tangents[ix];
-            surface.extend_from_slice(&[u_world, vz_f32, t[0], t[1], t[2], 1.0]);
+        let row_base = iz * cols_plus_1 * 6;
+        let v_row = &mut vertices[row_base..row_base + cols_plus_1 * 6];
+        let s_row = &mut surface[row_base..row_base + cols_plus_1 * 6];
+        for (ix, (v, s)) in v_row
+            .chunks_exact_mut(6)
+            .zip(s_row.chunks_exact_mut(6))
+            .enumerate()
+        {
+            let y = col.base_ys[ix] + lat_y;
+            let (nx, ny, nz) = if terrain_kind == 0 {
+                flat_n
+            } else {
+                let len = sqrt(col.sx2_plus_1[ix] + sz2);
+                if len > 0.0 && len.is_finite() {
+                    (
+                        (col.neg_slope_xs[ix] / len) as f32,
+                        (1.0 / len) as f32,
+                        (neg_sz / len) as f32,
+                    )
+                } else {
+                    (0.0f32, 1.0f32, 0.0f32)
+                }
+            };
+            v.copy_from_slice(&[col.xs_f32[ix], y as f32, z_f32, nx, ny, nz]);
+            let t = col.tangents[ix];
+            s.copy_from_slice(&[col.u_worlds[ix], vz_f32, t[0], t[1], t[2], 1.0]);
         }
     }
+}
 
+/// Builds the sunlit paddock terrain strip mesh around `center_x`.
+pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: bool) -> Mesh {
+    let v_count = (TERRAIN_COLS + 1) * (TERRAIN_ROWS + 1);
+    let mut vertices = std::vec![0.0f32; v_count * 6];
+    let mut surface = std::vec![0.0f32; v_count * 6];
+    fill_terrain_vertex_buffers(
+        &mut vertices,
+        &mut surface,
+        center_x,
+        terrain_kind,
+        lateral_on,
+    );
+
+    let mut indices = Vec::with_capacity(TERRAIN_COLS * TERRAIN_ROWS * 6);
     let stride = (TERRAIN_COLS + 1) as u32;
     for iz in 0..(TERRAIN_ROWS as u32) {
         for ix in 0..(TERRAIN_COLS as u32) {
@@ -169,6 +228,28 @@ pub(crate) fn build_terrain_mesh(center_x: f64, terrain_kind: u32, lateral_on: b
         indices,
         surface,
     }
+}
+
+/// Updates an existing paddock terrain strip mesh in place around `center_x`,
+/// reusing its vertex, surface, and constant grid index allocations.
+pub(crate) fn update_terrain_mesh_in_place(
+    mesh: &mut Mesh,
+    center_x: f64,
+    terrain_kind: u32,
+    lateral_on: bool,
+) {
+    let need = (TERRAIN_COLS + 1) * (TERRAIN_ROWS + 1) * 6;
+    if mesh.vertices.len() != need || mesh.surface.len() != need {
+        *mesh = build_terrain_mesh(center_x, terrain_kind, lateral_on);
+        return;
+    }
+    fill_terrain_vertex_buffers(
+        &mut mesh.vertices,
+        &mut mesh.surface,
+        center_x,
+        terrain_kind,
+        lateral_on,
+    );
 }
 
 /// Evaluates the exact drawn terrain triangle surface Y at `(x, z)` by
@@ -205,17 +286,19 @@ pub(crate) fn sample_drawn_terrain_y(mesh: &Mesh, center_x: f64, x: f64, z: f64)
     }
 }
 
-/// Builds slope-aligned wooden post-and-rail paddock fence instances along the far verge.
-pub(crate) fn build_fence_instances(
+/// Refills `out` in place with slope-aligned wooden post-and-rail paddock fence
+/// instances along the far verge, avoiding heap allocation on terrain re-centres.
+pub(crate) fn rebuild_fence_instances(
     center_x: f64,
     terrain_kind: u32,
     lateral_on: bool,
-) -> Vec<InstanceTransform> {
+    out: &mut Vec<InstanceTransform>,
+) {
     let spacing = 3.0;
     let first_idx = floor((center_x - TERRAIN_BACK_M) / spacing) as i64;
     let last_idx = floor((center_x + TERRAIN_AHEAD_M - spacing) / spacing) as i64;
     let z = -3.4;
-    let mut out = Vec::new();
+    out.clear();
     for idx in first_idx..=last_idx {
         let x = (idx as f64) * spacing;
         let y0 = paddock_ground_at(terrain_kind, lateral_on, x, z);
@@ -228,107 +311,17 @@ pub(crate) fn build_fence_instances(
             tint: [1.0, 1.0, 1.0, 1.0],
         });
     }
-    out
 }
 
-/// Number of curved blades baked into each paddock pasture clump mesh.
-pub(crate) const PADDOCK_BLADES_PER_CLUMP: u32 = 9;
-
-/// Places deterministic clumped pasture grass on both shoulders beyond the dirt track.
-pub(crate) fn build_grass_instances(
-    count: usize,
+/// Builds slope-aligned wooden post-and-rail paddock fence instances along the far verge.
+pub(crate) fn build_fence_instances(
     center_x: f64,
     terrain_kind: u32,
     lateral_on: bool,
-    seed: u64,
 ) -> Vec<InstanceTransform> {
-    if count == 0 {
-        return Vec::new();
-    }
-    let x_min = center_x - TERRAIN_BACK_M + 0.4;
-    let span_x = TERRAIN_BACK_M + TERRAIN_AHEAD_M - 0.8;
-    let shoulder_w = (TERRAIN_HALF_Z - TRACK_HALF_WIDTH_M - 1.5).min(11.0);
-    let blade_height_m = [0.22, 0.38];
-    let blade_width_m = [
-        blade_height_m[0] * DEFAULT_BLADE_WIDTH_RATIO,
-        blade_height_m[1] * DEFAULT_BLADE_WIDTH_RATIO,
-    ];
-    let near_budget = count / 2;
-    let far_budget = count - near_budget;
-    let height_at = |x: f64, z: f64| paddock_ground_at(terrain_kind, lateral_on, x, z) - 0.015;
-
-    let near_spec = MeadowSpec {
-        origin_xz: [x_min, TRACK_HALF_WIDTH_M],
-        span_xz: [span_x, shoulder_w],
-        target_cover: 0.85,
-        view_elevation_rad: 0.16,
-        blade_width_m,
-        blade_height_m,
-        blades_per_clump: PADDOCK_BLADES_PER_CLUMP,
-        clump_radius_m: 0.65,
-        children_per_parent: 2,
-        max_instances: near_budget,
-        base_tint: [0.16, 0.33, 0.08],
-        dry_tip_fraction: 0.12,
-        seed,
-    };
-    let far_spec = MeadowSpec {
-        origin_xz: [x_min, -TRACK_HALF_WIDTH_M - shoulder_w],
-        max_instances: far_budget,
-        seed: seed ^ 0x51a7_9921,
-        ..near_spec
-    };
-
-    let mut out = scatter_meadow(&near_spec, height_at, &[]);
-    out.extend(scatter_meadow(&far_spec, height_at, &[]));
+    let mut out = Vec::new();
+    rebuild_fence_instances(center_x, terrain_kind, lateral_on, &mut out);
     out
-}
-
-/// Shifts existing grass tuft transforms in place when the terrain strip re-centres
-/// or switches `terrain_kind`, reusing rotation, scale, tint, and lateral Z offset.
-pub(crate) fn relocate_grass_instances(
-    transforms: &mut [InstanceTransform],
-    old_center_x: f64,
-    old_kind: u32,
-    new_center_x: f64,
-    new_kind: u32,
-) {
-    let dx = new_center_x - old_center_x;
-    let old_profile = sample_ground_profile_x(old_center_x, old_kind);
-    let new_profile = sample_ground_profile_x(new_center_x, new_kind);
-    for tf in transforms.iter_mut() {
-        let old_x = tf.translation.x;
-        let new_x = old_x + dx;
-        let old_base = if old_kind == 0 {
-            0.0
-        } else {
-            interp_ground_profile_x(&old_profile, old_center_x, old_x)
-        };
-        let new_base = if new_kind == 0 {
-            0.0
-        } else {
-            interp_ground_profile_x(&new_profile, new_center_x, new_x)
-        };
-        tf.translation.x = new_x;
-        tf.translation.y += new_base - old_base;
-    }
-}
-
-/// Packs animated breeze bend texels (`RGBA8` in `u32`) for `GrassLayer`.
-pub(crate) fn pack_breeze_texels(time_s: f64, width: u32, height: u32, out: &mut Vec<u32>) {
-    out.clear();
-    out.reserve((width * height) as usize);
-    for iy in 0..height {
-        let fy = (iy as f64) / (height.max(1) as f64);
-        for ix in 0..width {
-            let fx = (ix as f64) / (width.max(1) as f64);
-            let wave = sin(time_s * 1.8 + fx * core::f64::consts::TAU + fy * core::f64::consts::PI);
-            let bx = ((0.5 + 0.22 * wave).clamp(0.0, 1.0) * 255.0) as u32;
-            let bz = ((0.5 + 0.14 * cos(time_s * 1.3 + fy * 5.0)).clamp(0.0, 1.0) * 255.0) as u32;
-            let gust = ((0.35 + 0.25 * wave).clamp(0.0, 1.0) * 255.0) as u32;
-            out.push(bx | (bz << 8) | (gust << 16) | (255u32 << 24));
-        }
-    }
 }
 
 /// Adds the textured paddock terrain strip and wooden post-and-rail fence instances to `scene`.
@@ -373,38 +366,72 @@ pub(crate) fn init_terrain_and_fence(
     (terrain_mesh, terrain_node, fence_set_idx)
 }
 
-/// Initializes the shoulder meadow `GrassLayer` on `scene` when `grass_count > 0`.
-pub(crate) fn init_grass_layer(
-    scene: &mut Scene,
-    grass_count: usize,
-    center_x: f64,
-    terrain_kind: u32,
-    lateral_on: bool,
-    seed: u64,
-) {
-    if grass_count == 0 {
-        return;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `compute_terrain_x_profile` produces unit tangents and zero height/slope
+    /// for flat terrain and non-zero elevation/slope for bumpy terrain.
+    #[test]
+    fn compute_terrain_x_profile_matches_flat_and_bumpy() {
+        let flat = compute_terrain_x_profile(5.0, 0, 0.05);
+        assert!(flat.base_ys.iter().all(|&y| y == 0.0));
+        assert!(flat.neg_slope_xs.iter().all(|&s| s == 0.0));
+        assert_eq!(flat.tangents[0], [1.0, 0.0, 0.0]);
+
+        let bumpy = compute_terrain_x_profile(5.0, 1, 0.05);
+        assert!(bumpy.base_ys.iter().any(|&y| y.abs() > 0.05));
+        for t in &bumpy.tangents {
+            let len = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
+            assert!((len - 1.0).abs() < 1e-5);
+        }
     }
-    let grass_mesh = scene.add_mesh(build_blade_clump_mesh(PADDOCK_BLADES_PER_CLUMP, 3));
-    let transforms = build_grass_instances(
-        grass_count,
-        center_x,
-        terrain_kind,
-        lateral_on,
-        seed ^ 0x9988_7766,
-    );
-    let mut bend_texels = Vec::new();
-    pack_breeze_texels(0.0, BREEZE_GRID, BREEZE_GRID, &mut bend_texels);
-    scene.grass = Some(GrassLayer {
-        mesh: grass_mesh,
-        material: Material::textured(Maps::NONE, 0.64, 0.0).with_transmission_diffuse(0.28),
-        origin_xz: [center_x - TERRAIN_BACK_M, -TERRAIN_HALF_Z],
-        span_xz: [TERRAIN_BACK_M + TERRAIN_AHEAD_M, 2.0 * TERRAIN_HALF_Z],
-        max_bend: 0.24,
-        thin_start: 32.0,
-        grid_width: BREEZE_GRID,
-        grid_height: BREEZE_GRID,
-        bend_texels,
-        transforms,
-    });
+
+    /// Verifies `update_terrain_mesh_in_place` matches a fresh `build_terrain_mesh`
+    /// bit-for-bit across flat/bumpy modes, reuses allocations, and recovers on empty mesh.
+    #[test]
+    fn update_terrain_mesh_in_place_reuses_buffers_and_matches_fresh_build() {
+        let mut mesh = build_terrain_mesh(0.0, 0, true);
+        let v_ptr = mesh.vertices.as_ptr();
+        let s_ptr = mesh.surface.as_ptr();
+        let i_ptr = mesh.indices.as_ptr();
+
+        for (center_x, kind, lat) in [(8.5, 1, true), (16.0, 1, false), (-3.0, 0, false)] {
+            update_terrain_mesh_in_place(&mut mesh, center_x, kind, lat);
+            assert_eq!(mesh.vertices.as_ptr(), v_ptr);
+            assert_eq!(mesh.surface.as_ptr(), s_ptr);
+            assert_eq!(mesh.indices.as_ptr(), i_ptr);
+            let fresh = build_terrain_mesh(center_x, kind, lat);
+            assert_eq!(mesh.vertices, fresh.vertices);
+            assert_eq!(mesh.surface, fresh.surface);
+            assert_eq!(mesh.indices, fresh.indices);
+        }
+
+        // Mismatched buffer size falls back to full rebuild cleanly.
+        let mut empty = Mesh {
+            vertices: Vec::new(),
+            indices: Vec::new(),
+            surface: Vec::new(),
+        };
+        update_terrain_mesh_in_place(&mut empty, 2.0, 1, true);
+        assert_eq!(empty.vertices, build_terrain_mesh(2.0, 1, true).vertices);
+    }
+
+    /// Verifies `rebuild_fence_instances` matches `build_fence_instances` bit-for-bit
+    /// and reuses vector capacity across terrain re-centres.
+    #[test]
+    fn rebuild_fence_instances_reuses_vec_and_matches_build() {
+        let mut buf = Vec::with_capacity(32);
+        let ptr = buf.as_ptr();
+        for (center_x, kind, lat) in [(0.0, 0, true), (9.5, 1, true), (21.0, 1, false)] {
+            rebuild_fence_instances(center_x, kind, lat, &mut buf);
+            assert_eq!(buf.as_ptr(), ptr);
+            let expected = build_fence_instances(center_x, kind, lat);
+            assert_eq!(buf.len(), expected.len());
+            for (a, b) in buf.iter().zip(expected.iter()) {
+                assert_eq!(a.translation, b.translation);
+                assert_eq!(a.rotation, b.rotation);
+            }
+        }
+    }
 }

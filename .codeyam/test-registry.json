@@ -15744,8 +15744,17 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::encode_impostor_draw_emits_foliage_and_normal_depth_uniforms",
-      "line": 215,
+      "line": 312,
       "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `FastFrustum::keeps_cube` matches `Frustum::intersects_aabb` across interior, edge, and exterior points and rejects empty/multi-frustum slices.",
+      "file": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "format": "cargo",
+      "key": "frame_outdoor::tests::fast_frustum_matches_aabb_culling_and_handles_multi_frustums",
+      "line": 419,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
     {
@@ -15753,8 +15762,17 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::grass_pack_and_draw_thin_distant_tufts_and_emit_bounds",
-      "line": 258,
+      "line": 355,
       "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `grass_thin_width_scale` returns 1.0 inside near field, `None` beyond `thin_end`, and width compensation in `[1.0, 3.0]` inside the thinning band.",
+      "file": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "format": "cargo",
+      "key": "frame_outdoor::tests::grass_thin_width_scale_covers_near_band_and_far_zones",
+      "line": 458,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
     {
@@ -28773,6 +28791,96 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `update_gallop_medium` populates a dust `DensityVolume` for gallop/canter, clears volumes for slower gaits or low opacity, and reuses the `volumes` allocation.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs",
+      "format": "cargo",
+      "key": "paddock_dust::tests::update_gallop_medium_reuses_volumes_buffer_across_gaits",
+      "line": 198,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies grass instance scattering returns empty for zero budget, keeps the packed dirt track clear, and is deterministic for a fixed seed.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+      "format": "cargo",
+      "key": "paddock_grass::tests::build_grass_instances_respects_budget_and_track_corridor",
+      "line": 170,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `init_grass_layer` leaves `scene.grass` unset when count is 0 and populates bounds, bend texels, and transforms when count > 0.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+      "format": "cargo",
+      "key": "paddock_grass::tests::init_grass_layer_skips_zero_and_populates_nonzero",
+      "line": 237,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies breeze bend texel packing reuses buffer capacity, sets opaque alpha, and changes smoothly over time.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+      "format": "cargo",
+      "key": "paddock_grass::tests::pack_breeze_texels_reuses_buffer_and_animates_over_time",
+      "line": 217,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies in-place grass relocation handles flat fast-path, flat-to-bumpy switch, and bumpy-to-bumpy shifts while preserving rotation, scale, and tint.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_grass.rs",
+      "format": "cargo",
+      "key": "paddock_grass::tests::relocate_grass_instances_handles_flat_and_bumpy_transitions",
+      "line": 189,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `apply_camera_preset` configures side, hoof-level (with ground snap), rear chase, and default fallback angles for every species.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+      "format": "cargo",
+      "key": "paddock_pose::tests::apply_camera_preset_sets_angles_and_snaps_hoof_height",
+      "line": 179,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `pose_animal_rig` reuses the bone palette and local transform buffers and that extracted rig geometry helpers match `BodyPlan` and clamp indices.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs",
+      "format": "cargo",
+      "key": "paddock_pose::tests::pose_animal_rig_reuses_buffers_and_rig_queries_clamp_leg_index",
+      "line": 229,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `compute_terrain_x_profile` produces unit tangents and zero height/slope for flat terrain and non-zero elevation/slope for bumpy terrain.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "format": "cargo",
+      "key": "paddock_terrain::tests::compute_terrain_x_profile_matches_flat_and_bumpy",
+      "line": 376,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `rebuild_fence_instances` matches `build_fence_instances` bit-for-bit and reuses vector capacity across terrain re-centres.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "format": "cargo",
+      "key": "paddock_terrain::tests::rebuild_fence_instances_reuses_vec_and_matches_build",
+      "line": 423,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `update_terrain_mesh_in_place` matches a fresh `build_terrain_mesh` bit-for-bit across flat/bumpy modes, reuses allocations, and recovers on empty mesh.",
+      "file": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
+      "format": "cargo",
+      "key": "paddock_terrain::tests::update_terrain_mesh_in_place_reuses_buffers_and_matches_fresh_build",
+      "line": 393,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The critically damped chase camera spring never overshoots a 5 m step in target.",
       "file": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs",
       "format": "cargo",
@@ -37315,7 +37423,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 2750,
+      "line": 2775,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37332,7 +37440,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::area_light_shadow_size_and_scene_ies_profiles",
-      "line": 3278,
+      "line": 3303,
       "registeredAt": "2026-12-09T18:38:54.604198252+00:00",
       "runner": "cargo"
     },
@@ -37359,7 +37467,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 2787,
+      "line": 2812,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37386,7 +37494,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 2740,
+      "line": 2765,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37395,7 +37503,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 2760,
+      "line": 2785,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37404,7 +37512,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::impostor_atlas_bake_and_instance_set_lod_thresholds",
-      "line": 3173,
+      "line": 3198,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -37413,7 +37521,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::instance_transform_roundtrip",
-      "line": 3121,
+      "line": 3146,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -37422,7 +37530,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 2873,
+      "line": 2898,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -37431,7 +37539,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_subsurface_builders_and_burley_d",
-      "line": 3091,
+      "line": 3116,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -37440,7 +37548,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_texture_slot_accessors_and_builders_sync_with_maps",
-      "line": 3304,
+      "line": 3329,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37449,7 +37557,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_transmission_builders_and_sigma_a",
-      "line": 3068,
+      "line": 3093,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -37458,7 +37566,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 2770,
+      "line": 2795,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37467,7 +37575,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 2928,
+      "line": 2953,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -37476,7 +37584,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 2939,
+      "line": 2964,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -37486,6 +37594,15 @@
       "format": "cargo",
       "key": "scene::tests::only_a_projector_has_a_projected_image",
       "registeredAt": "2026-12-07T03:21:18.619996919+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `pack_unit_quat_f32` matches `Quat::normalize` bit-for-bit across unit yaw-only, scaled yaw-only, zero, and general 3D quaternions.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::pack_unit_quat_f32_matches_general_normalize_bit_for_bit",
+      "line": 3466,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
     {
@@ -37502,7 +37619,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 2725,
+      "line": 2750,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37541,11 +37658,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `Scene::bone_palette_mut` returns mutable access for registered palette ids and `None` for out-of-range ids.",
+      "file": "crates/simbiguity-render/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::scene_bone_palette_mut_updates_registered_and_rejects_missing",
+      "line": 3488,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`Scene::encode_texture_upload` and `Scene::encode_texture_uploads` emit `Command::UploadTexture` only for valid in-range RGBA8 textures and skip malformed or missing entries cleanly.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::scene_encode_texture_upload_and_uploads_emit_valid_entries_only",
-      "line": 3377,
+      "line": 3402,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37554,7 +37680,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 2958,
+      "line": 2983,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37563,7 +37689,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 2982,
+      "line": 3007,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37572,7 +37698,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 3001,
+      "line": 3026,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37631,7 +37757,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::texture_has_valid_rgba8_pixels_checks_dimensions_and_byte_length",
-      "line": 3335,
+      "line": 3360,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37640,7 +37766,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 2856,
+      "line": 2881,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -37676,7 +37802,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 2887,
+      "line": 2912,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -39809,8 +39935,26 @@
       "file": "crates/simbiguity-locomotion/src/skeleton.rs",
       "format": "cargo",
       "key": "skeleton::tests::skeleton_bones_are_finite_and_ground_snapped",
-      "line": 385,
+      "line": 447,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `write_bone_local_transforms_with_ground` matches allocating `bone_local_transforms_with_ground` bit-for-bit across biped and quadruped species, clears stale entries, and reuses the caller's vector allocation.",
+      "file": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "format": "cargo",
+      "key": "skeleton::tests::write_bone_local_transforms_with_ground_reuses_buffer_and_matches_allocating",
+      "line": 485,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `BonePalette::update_from_world_and_inv_bind` matches `from_world_and_inv_bind` bit-for-bit, reuses its `matrices` buffer, and handles empty or mismatched slices.",
+      "file": "crates/simbiguity-render/src/skinning.rs",
+      "format": "cargo",
+      "key": "skinning::tests::bone_palette_update_in_place_reuses_capacity_and_matches_constructor",
+      "line": 672,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
     {
@@ -39818,7 +39962,7 @@
       "file": "crates/simbiguity-render/src/skinning.rs",
       "format": "cargo",
       "key": "skinning::tests::skinning_identity_palette_leaves_mesh_unchanged",
-      "line": 452,
+      "line": 464,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
       "runner": "cargo"
     },
@@ -39827,7 +39971,7 @@
       "file": "crates/simbiguity-render/src/skinning.rs",
       "format": "cargo",
       "key": "skinning::tests::skinning_invert_segment_and_command_stream_roundtrip",
-      "line": 541,
+      "line": 553,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
       "runner": "cargo"
     },
@@ -39836,7 +39980,7 @@
       "file": "crates/simbiguity-render/src/skinning.rs",
       "format": "cargo",
       "key": "skinning::tests::skinning_weights_normalise_to_one",
-      "line": 503,
+      "line": 515,
       "registeredAt": "2026-12-22T19:29:15.583565745+00:00",
       "runner": "cargo"
     },
@@ -81145,13 +81289,49 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies site/bench-budget.txt pins max_ratio gaits <= 8.0 and any recorded scalar browser-bench ratio stays <= 8.0.",
+      "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::gaits_browser_ratio",
+      "line": 846,
+      "registeredAt": "2026-12-30T22:58:00.692446230+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "600 frames of galloping horse on bumpy ground with 30,000 grass blades produce a bit-identical encoded command-word stream matching the unmodified baseline (0 differing frame hashes over 600 frames, across multiple terrain re-centres).",
+      "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::gaits_paddock_deterministic",
+      "line": 801,
+      "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Real-time pacing test: galloping horse on bumpy ground with dust puffs and 30,000 grass blades steps and encodes 2560x1440 frames within 16 ms.",
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::gaits_paddock_frame_pacing",
-      "line": 728,
+      "line": 729,
       "registeredAt": "2026-12-16T04:24:59.786600511+00:00",
       "runner": "realtime-budget"
+    },
+    {
+      "description": "Per-stage p50/p99 timings across step_fixed, terrain_and_breeze, pose, and encode assert every stage stays within 4.0 ms p99.",
+      "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::gaits_paddock_stage_timings",
+      "line": 754,
+      "registeredAt": "2026-12-30T22:58:19.486669170+00:00",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "Verifies site/bench-budget.txt pins max_ratio gaits_simd <= 6.0 and any recorded SIMD browser-bench ratio stays <= 6.0.",
+      "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::gaits_simd_browser_ratio",
+      "line": 864,
+      "registeredAt": "2026-12-30T22:58:10.519417137+00:00",
+      "runner": "cargo"
     },
     {
       "description": "Checks ln_gamma exact identities (factorials and reflection formula) and gamma_pdf normalisation.",
@@ -84243,7 +84423,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_eval_and_ground_height",
-      "line": 550,
+      "line": 551,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },
@@ -84270,7 +84450,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_live_and_diagrams",
-      "line": 577,
+      "line": 578,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },
@@ -84288,7 +84468,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_bridge_swimmers_and_flyers",
-      "line": 625,
+      "line": 626,
       "registeredAt": "2026-12-14T22:01:06.167783056+00:00",
       "runner": "cargo"
     },
@@ -84315,7 +84495,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_size_locomotion",
-      "line": 675,
+      "line": 676,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
       "runner": "cargo"
     },

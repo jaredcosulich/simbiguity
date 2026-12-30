@@ -489,7 +489,7 @@
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_names",
         "crates/simbiguity-locomotion/src/state.rs::LegId",
         "crates/simbiguity-locomotion/src/state.rs::LegId::for_arrangement",
@@ -554,9 +554,9 @@
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::new",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::species",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options",
+        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::apply_camera_preset",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::camera_focus_point",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::default_camera_for",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::format_readouts_json",
@@ -586,7 +586,7 @@
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
         "crates/simbiguity-locomotion/tests/acceptance.rs::presets_allometry_and_error_guards",
         "xtask/src/realism_builders.rs::build_outdoor_demo"
       ],
@@ -704,16 +704,16 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs::pack_animal",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::sample_row",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::advance",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::animal",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::foot_sole_world_y",
-        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::leg_segment_endpoints",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_follow",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::set_terrain",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::step_chase_camera",
+        "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::sync_terrain_and_breeze",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::PaddockView::with_options",
         "crates/simbiguity-locomotion-wasm/src/paddock.rs::animal",
         "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::pose_animal_rig",
+        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::rig_foot_sole_world_y",
+        "crates/simbiguity-locomotion-wasm/src/paddock_pose.rs::rig_leg_segment_endpoints",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::compute_fingerprint",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::format_readouts_json",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::sample_history_row",
@@ -1904,6 +1904,7 @@
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::spawn",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::sync_visuals",
         "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::DustSystem::total_spawned",
+        "crates/simbiguity-locomotion-wasm/src/paddock_dust.rs::update_gallop_medium",
         "crates/simbiguity-locomotion-wasm/src/paddock_readouts.rs::gait_slug",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::horse_walk_trot_speed_at_froude_half",
         "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs::human_walk_run_speed_at_froude_half",
@@ -1934,7 +1935,7 @@
         "crates/simbiguity-locomotion/src/cpg.rs::Gait::target_phase_offsets",
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput",
         "crates/simbiguity-locomotion/src/state.rs::AnimalInput::SetGaitOverride",
         "crates/simbiguity-locomotion/src/state.rs::AnimalState",
@@ -2852,15 +2853,20 @@
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_with_ground",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_names",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_world_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_bone_local_transforms_with_ground",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_COUNT",
         "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_NAMES",
         "crates/simbiguity-locomotion/src/skeleton.rs::QUADRUPED_BONE_COUNT",
         "crates/simbiguity-locomotion/src/skeleton.rs::QUADRUPED_BONE_NAMES",
         "crates/simbiguity-locomotion/src/skeleton.rs::bone_segment_frame",
         "crates/simbiguity-locomotion/src/skeleton.rs::human_arm_angles",
+        "crates/simbiguity-locomotion/src/skeleton.rs::write_leg_bone_transforms",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::sin",
@@ -2872,7 +2878,10 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
-      "name": "Animal"
+      "name": "Animal",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms": {
       "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
@@ -2904,7 +2913,9 @@
     "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count": {
       "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
       "importedBy": [
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal"
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_with_ground"
       ],
       "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
@@ -2934,18 +2945,34 @@
       "importedBy": [
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_with_ground",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_world_transforms"
       ],
       "imports": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "inherentMethod": true,
+      "name": "Animal::bone_local_transforms_inner",
+      "namedMethods": [
+        "bone_count",
+        "bone_local_transforms_into",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into": {
+      "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_with_ground",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_bone_local_transforms_with_ground"
+      ],
+      "imports": [
         "crates/simbiguity-locomotion/src/allometry.rs::LimbArrangement",
-        "crates/simbiguity-locomotion/src/allometry.rs::Species",
         "crates/simbiguity-locomotion/src/cpg.rs::Gait",
-        "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_COUNT",
-        "crates/simbiguity-locomotion/src/skeleton.rs::QUADRUPED_BONE_COUNT",
-        "crates/simbiguity-locomotion/src/skeleton.rs::bone_segment_frame",
-        "crates/simbiguity-locomotion/src/skeleton.rs::human_arm_angles",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
         "crates/simbiguity-math/src/float.rs::cos",
         "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -2957,19 +2984,15 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
       "inherentMethod": true,
-      "name": "Animal::bone_local_transforms_inner",
+      "name": "Animal::bone_local_transforms_into",
       "namedMethods": [
-        "foot_contacts",
+        "clear",
         "from_axis_angle",
-        "leg_angles",
         "new",
         "normalize",
         "phase_cycle",
-        "push",
-        "rotate",
-        "rotation",
-        "translation",
-        "with_capacity"
+        "write_biped_bone_transforms",
+        "write_quadruped_bone_transforms"
       ]
     },
     "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_with_ground": {
@@ -2978,13 +3001,16 @@
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal"
       ],
       "imports": [
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
         "crates/simbiguity-math/src/mat.rs::Mat4"
       ],
       "inherentMethod": true,
       "name": "Animal::bone_local_transforms_with_ground",
       "namedMethods": [
-        "bone_local_transforms_inner"
+        "bone_count",
+        "bone_local_transforms_into",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_names": {
@@ -3019,6 +3045,92 @@
         "translation"
       ]
     },
+    "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms": {
+      "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_COUNT",
+        "crates/simbiguity-locomotion/src/skeleton.rs::bone_segment_frame",
+        "crates/simbiguity-locomotion/src/skeleton.rs::human_arm_angles",
+        "crates/simbiguity-locomotion/src/skeleton.rs::write_leg_bone_transforms",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Animal::write_biped_bone_transforms",
+      "namedMethods": [
+        "foot_contacts",
+        "leg_angles",
+        "new",
+        "phase_cycle",
+        "push",
+        "reserve",
+        "rotate",
+        "rotation",
+        "translation"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_bone_local_transforms_with_ground": {
+      "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into",
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "inherentMethod": true,
+      "name": "Animal::write_bone_local_transforms_with_ground",
+      "namedMethods": [
+        "bone_local_transforms_into"
+      ]
+    },
+    "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms": {
+      "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_into"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/allometry.rs::Species",
+        "crates/simbiguity-locomotion/src/skeleton.rs::QUADRUPED_BONE_COUNT",
+        "crates/simbiguity-locomotion/src/skeleton.rs::bone_segment_frame",
+        "crates/simbiguity-locomotion/src/skeleton.rs::write_leg_bone_transforms",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Animal::write_quadruped_bone_transforms",
+      "namedMethods": [
+        "foot_contacts",
+        "from_axis_angle",
+        "leg_angles",
+        "new",
+        "normalize",
+        "push",
+        "reserve",
+        "rotate",
+        "rotation",
+        "translation"
+      ]
+    },
     "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_COUNT": {
       "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
       "importedBy": [
@@ -3026,7 +3138,7 @@
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::BIPED_BONE_NAMES"
       ],
       "imports": [],
@@ -3051,7 +3163,7 @@
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_count",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
         "crates/simbiguity-locomotion/src/skeleton.rs::QUADRUPED_BONE_NAMES"
       ],
       "imports": [],
@@ -3075,7 +3187,9 @@
         "crates/simbiguity-locomotion/src/lib.rs::__file_root__",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bind_pose_transforms",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner"
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::write_leg_bone_transforms"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -3096,13 +3210,38 @@
       "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
       "importedBy": [
         "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
-        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::bone_local_transforms_inner"
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin"
       ],
       "name": "human_arm_angles"
+    },
+    "crates/simbiguity-locomotion/src/skeleton.rs::write_leg_bone_transforms": {
+      "filePath": "crates/simbiguity-locomotion/src/skeleton.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_biped_bone_transforms",
+        "crates/simbiguity-locomotion/src/skeleton.rs::Animal::write_quadruped_bone_transforms"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/skeleton.rs::bone_segment_frame",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "write_leg_bone_transforms",
+      "namedMethods": [
+        "new",
+        "push",
+        "rotation",
+        "translation"
+      ]
     },
     "crates/simbiguity-locomotion/src/slip.rs::SlipModel": {
       "filePath": "crates/simbiguity-locomotion/src/slip.rs",
@@ -4727,6 +4866,9 @@
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-locomotion/src/slip.rs": {

@@ -154,19 +154,7 @@ impl DustSystem {
             max_op = max_op.max(op);
         }
 
-        if matches!(gait, Gait::Gallop | Gait::Canter) && max_op > 0.05 && min_p.x.is_finite() {
-            let mut med = Medium::dust(0.08);
-            med.density = 0.0;
-            med.far = 35.0;
-            med.volumes.push(DensityVolume {
-                min: min_p - Vec3::new(0.45, 0.05, 0.45),
-                max: max_p + Vec3::new(0.45, 0.55, 0.45),
-                density: 0.65 * max_op,
-            });
-            scene.medium = med;
-        } else {
-            scene.medium = Medium::default();
-        }
+        update_gallop_medium(scene, gait, min_p, max_p, max_op);
     }
 
     pub(crate) fn total_spawned(&self) -> u64 {
@@ -175,5 +163,71 @@ impl DustSystem {
 
     pub(crate) fn active_count(&self) -> usize {
         self.puffs.len()
+    }
+}
+
+/// Updates `scene.medium` for gallop/canter dust clouds while reusing the existing
+/// `volumes` vector allocation across frames.
+fn update_gallop_medium(scene: &mut Scene, gait: Gait, min_p: Vec3, max_p: Vec3, max_op: f64) {
+    let mut volumes = core::mem::take(&mut scene.medium.volumes);
+    volumes.clear();
+    if matches!(gait, Gait::Gallop | Gait::Canter) && max_op > 0.05 && min_p.x.is_finite() {
+        volumes.push(DensityVolume {
+            min: min_p - Vec3::new(0.45, 0.05, 0.45),
+            max: max_p + Vec3::new(0.45, 0.55, 0.45),
+            density: 0.65 * max_op,
+        });
+        let mut med = Medium::dust(0.08);
+        med.density = 0.0;
+        med.far = 35.0;
+        med.volumes = volumes;
+        scene.medium = med;
+    } else {
+        scene.medium = Medium::default();
+        scene.medium.volumes = volumes;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `update_gallop_medium` populates a dust `DensityVolume` for gallop/canter,
+    /// clears volumes for slower gaits or low opacity, and reuses the `volumes` allocation.
+    #[test]
+    fn update_gallop_medium_reuses_volumes_buffer_across_gaits() {
+        let mut scene = Scene::new();
+        scene.medium.volumes.reserve(4);
+        let ptr = scene.medium.volumes.as_ptr();
+
+        update_gallop_medium(
+            &mut scene,
+            Gait::Gallop,
+            Vec3::new(1.0, 0.0, -0.2),
+            Vec3::new(2.0, 0.4, 0.2),
+            0.7,
+        );
+        assert_eq!(scene.medium.volumes.as_ptr(), ptr);
+        assert_eq!(scene.medium.volumes.len(), 1);
+        assert!((scene.medium.volumes[0].density - 0.65 * 0.7).abs() < 1e-12);
+
+        update_gallop_medium(
+            &mut scene,
+            Gait::Trot,
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(2.0, 0.4, 0.0),
+            0.8,
+        );
+        assert_eq!(scene.medium.volumes.as_ptr(), ptr);
+        assert!(scene.medium.volumes.is_empty());
+
+        update_gallop_medium(
+            &mut scene,
+            Gait::Canter,
+            Vec3::new(f64::INFINITY, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            0.8,
+        );
+        assert!(scene.medium.volumes.is_empty());
     }
 }

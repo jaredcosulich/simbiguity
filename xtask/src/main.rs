@@ -24,6 +24,7 @@ mod bake;
 mod bake_tests;
 mod bench;
 mod bench_fixtures;
+mod bench_ratios;
 mod browser_bench;
 mod browser_bench_cli;
 mod browser_bench_load;

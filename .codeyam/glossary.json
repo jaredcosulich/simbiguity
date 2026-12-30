@@ -10729,6 +10729,20 @@
     }
   },
   {
+    "description": "Measure one Smoothness walk-path benchmark frame (1440p, TAA on) against the calibration workload and log any exceeded tail or calibration ratio warnings",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_smoothness_walk_path_frame",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs",
+    "untestabilityReason": {
+      "justification": "Heavy 1440p Smoothness walk-path benchmark fixture for site/bench.json; its frame-cost sampler (frame_costs::<Smooth>) and calibration workload run under #[ignore = \"xtask_perf\"] (walk_path_p99_frame_ratio) and its summary/warning logic is unit-tested via summarize_walk_path_frame.",
+      "kind": "test-fixture"
+    }
+  },
+  {
     "description": "Helper bench surf 128 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
     "filePath": "xtask/src/stencil_bench.rs",
     "name": "bench_surf_128",
@@ -19182,6 +19196,26 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Measure median CPU microseconds of the deterministic reference_work_loop calibration workload on the current thread",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "calibration_cost_us",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Divide a measured duration by a positive finite calibration duration, returning infinity for invalid denominators",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "calibration_ratio",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
   },
   {
     "description": "A cam coupling's one-sided rule: the follower stays at or above the lift at the cam's angle, with the profile's slope as the cam's coefficient.",
@@ -39838,6 +39872,16 @@
     "testFile": "crates/simbiguity-texture/src/wood_rings.rs"
   },
   {
+    "description": "Enforce a single upper-bound metric ratio ceiling with bounded retries and formatted single- or multi-try failure diagnostics",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "enforce_max_ratio_entry",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Renders the starter capabilities/<name>-starter-model.toml model card satisfying model_card_gaps.",
     "filePath": "xtask/src/new_engine_templates_meta.rs",
     "name": "engine_capability_toml",
@@ -52101,6 +52145,16 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Compare budgeted benchmark metrics against the calibration_work_loop median using max_cal_ratio ceilings with bounded same-run retries",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "gate_calibration_ratios",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Compare SIMD-over-scalar speedup ratios from simd_speedup_summary against minimum floors with bounded retries",
     "filePath": "xtask/src/bench.rs",
     "name": "gate_ratios",
@@ -52109,6 +52163,16 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Compare budgeted p95/median and p99/median tail ratios against max_tail_ratio ceilings with bounded retries",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "gate_tail_ratios",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
   },
   {
     "description": "Maps a stage-1 output index to its mixed radix-2/4 bit-reversed source slot for length 2^bits.",
@@ -67008,6 +67072,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Look up a benchmark entry and extract the requested median, p95, or p99 duration from parsed BenchMetrics",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "lookup_metric_value",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Resolves a live HouseView handle slot or records ERR_HANDLE.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "lookup_slot",
@@ -75483,6 +75557,16 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Compute the p95-to-median tail frame-cost ratio of a walk-path measurement",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "p95_ratio",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
+  },
+  {
     "description": "p99 over median of a walk's frame costs, the machine-independent smoothness budget; infinite when the median is 0.",
     "filePath": "xtask/src/walk_path.rs",
     "name": "p99_ratio",
@@ -77581,6 +77665,16 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Parse medianUs, optional p95Us, and optional p99Us for every non-browser benchmark row in bench.json",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "parse_bench_metrics",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Parses the benchmark results from JSON.",
     "filePath": "xtask/src/bench.rs",
     "name": "parse_bench_results",
@@ -77660,6 +77754,16 @@
       "budgets"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Parse max_cal_ratio calibration-normalized ceiling directives from site/bench-budget.txt",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "parse_calibration_ratio_budget",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
   },
   {
     "description": "Parses a POSIX shell case pattern header and any trailing inline body text on the same line.",
@@ -78284,6 +78388,16 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Parse and validate four-token metric ratio budget directives sorted deterministically by benchmark name and metric",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "parse_metric_ratio_lines",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Parses and validates the --min-percent CLI threshold flag in [0, 100].",
     "filePath": "xtask/src/coverage_args.rs",
     "name": "parse_min_percent",
@@ -78799,6 +78913,16 @@
     "filePath": "xtask/src/timing_survey.rs",
     "name": "parse_survey_output",
     "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Parse max_tail_ratio p95/p99 tail ceiling directives from site/bench-budget.txt",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "parse_tail_ratio_budget",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
   },
   {
     "description": "Parses a single Markdown table row from the Round 6 Target Files section into FileCoverage and its reported percentage.",
@@ -92328,10 +92452,30 @@
     "testFile": "xtask/src/caustics_tests.rs"
   },
   {
+    "description": "Re-run one benchmark fixture alongside calibration_work_loop and return the updated metric-to-calibration ratio for retry gating",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "remeasure_calibration_ratio",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
+  },
+  {
     "description": "Invokes the headless Chromium harness on a single over-budget demo key to supply real retry re-measurements to gate_browser_ratios.",
     "filePath": "xtask/src/browser_bench.rs",
     "name": "remeasure_demo_ratio",
     "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Re-run one benchmark fixture and return its updated metric-to-median tail ratio for retry gating",
+    "filePath": "xtask/src/bench_ratios.rs",
+    "name": "remeasure_tail_ratio",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_ratios.rs"
   },
   {
     "description": "Drops the chemistry scene behind a handle, or reports the handle error.",
@@ -114757,6 +114901,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Compute median, p95, and p99 BenchResult quantiles and budget-violation warning messages from walk-path frame costs and calibration duration",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "summarize_walk_path_frame",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
     "description": "Aggregates living stand basal area, stem counts, density, mean biomass, floor light, and LAI into a year record.",
     "filePath": "crates/simbiguity-plants/src/forest/dynamics.rs",
     "name": "summarize_year",
@@ -117102,6 +117256,16 @@
       "patterns",
       "render"
     ]
+  },
+  {
+    "description": "Compute the ratio of an arbitrary quantile p to the median frame cost, returning infinity when median is non-positive",
+    "filePath": "xtask/src/walk_path.rs",
+    "name": "tail_ratio",
+    "tags": [
+      "bench",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/walk_path.rs"
   },
   {
     "description": "Takes and removes a pre-started WebAssembly.Module promise by normalized URL, returning null if none exists.",

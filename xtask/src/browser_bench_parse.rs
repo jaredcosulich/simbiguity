@@ -118,7 +118,7 @@ pub(crate) fn json_string_field(obj: &str, key: &str) -> Option<String> {
     Some(val.to_string())
 }
 
-fn json_f64_field(obj: &str, key: &str) -> Option<f64> {
+pub(crate) fn json_f64_field(obj: &str, key: &str) -> Option<f64> {
     let needle = format!("\"{key}\"");
     let (_, after_key) = obj.split_once(&needle)?;
     let (_, after_colon) = after_key.split_once(':')?;

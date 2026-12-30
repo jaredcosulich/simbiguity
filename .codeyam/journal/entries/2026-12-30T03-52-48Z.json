@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-12-30T03:52:48Z",
+  "title": "Finish Smoothness frame budgets (p95/p99 tail and calibration ratios)",
+  "feature": "Finish \"Budgets\" from Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing an…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets` (\"Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets\"): \"4. Budgets\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `xtask/src/bench.rs`\n\n## Why it was left open\n\nThe reviewer found this only partly done: xtask/src/walk_path.rs:33\n\n## Implementation\n\n### 1. Finish \"Budgets\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict — Delivered: plan-1-4c17-finish-budgets (Finish \"Budgets\" from Smoothness; marked delivered, decided by agent under scheduled no-approval run). Deferred: none deferred (disclosure: browser GPU timing is already enforced via existing `max_ratio smoothness 3.0` and `smoothness_simd 3.0` in `site/bench-budget.txt`, while paravirtual macOS CI GPU gallery intervals stay advisory).\n\nImplemented machine-independent Smoothness frame-budget enforcement across walk-path tests and `xtask check-bench`:\n- `xtask/src/walk_path.rs`: added `P95_RATIO_BUDGET` (1.4), `CALIBRATION_ITERS` (100_000), `P95_CALIBRATION_RATIO_BUDGET` (4.0), and `P99_CALIBRATION_RATIO_BUDGET` (5.0), deduplicated `p95_ratio`/`p99_ratio` via `tail_ratio`, added `calibration_cost_us`/`calibration_ratio`, and enforced both p95 and p99 ratios across all six `simbiguity-physics-view` walk-path tests while preserving `P99_RATIO_BUDGET = 1.5`.\n- `xtask/src/bench_fixtures.rs` & `xtask/src/simd_tests.rs`: added the `calibration_work_loop` fixture, optional `\"p99Us\"` JSON serialization on `BenchResult`, and `summarize_walk_path_frame` + `bench_smoothness_walk_path_frame` helpers for `smoothness_walk_path_frame`.\n- `xtask/src/bench_ratios.rs`, `xtask/src/bench.rs`, `xtask/src/browser_bench_parse.rs`, `xtask/src/main.rs`: extracted tail/calibration ratio parsing and retry gating (`max_tail_ratio`, `max_cal_ratio`) into `bench_ratios.rs` (keeping `bench.rs` under 300 production lines) and wired them into `xtask check-bench`.\n- `site/bench-budget.txt`: added `max_tail_ratio smoothness_walk_path_frame p95 1.4 / p99 1.5` and `max_cal_ratio smoothness_walk_path_frame p95 1.5 / p99 2.0` (all new Smoothness entries are machine-independent ratios; pre-existing legacy absolute lines were left untouched).\n- `scripts/coverage-workspace.sh`: forwarded narrowed package arguments (e.g., `-p xtask`) to `cargo llvm-cov --no-fail-fast --no-report \"$@\"` so partition-scoped `--with-coverage` runs succeed without hitting the workspace timeout.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/bench-budget.txt — absolute timing budget, checked by xtask/src/bench_ratios.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 32s, 38889 tokens\n  - `plan-1-4c17-finish-budgets`: delivered (xtask/src/bench.rs:119)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an.md\t.codeyam/plans/completed/finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/coverage-workspace.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/simd_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/walk_path.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_ratios.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 16,
+    "dependencyGraph": 4
+  },
+  "testResults": {
+    "total": 3854,
+    "passed": 3711,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 126,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3476,
+        "passed": 3476
+      },
+      {
+        "name": "node-browser",
+        "total": 252,
+        "passed": 235
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

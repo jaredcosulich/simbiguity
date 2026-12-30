@@ -2498,7 +2498,14 @@
         "xtask/src/bench.rs::parse_ratio_budget",
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS",
-        "xtask/src/bench_fixtures.rs::run_single"
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
+        "xtask/src/bench_ratios.rs::parse_calibration_ratio_budget",
+        "xtask/src/bench_ratios.rs::parse_tail_ratio_budget",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
       ],
       "name": "check_bench",
       "namedMethods": [
@@ -2704,12 +2711,16 @@
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::bench_with_setup",
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::simd_speedup_summary",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/bench_fixtures.rs::to_json",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
         "xtask/src/circuit_bench.rs::bench_ladder",
         "xtask/src/circuit_bench.rs::bench_lu",
         "xtask/src/circuit_bench.rs::run_single",
@@ -2728,7 +2739,8 @@
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
-        "xtask/src/bench_fixtures.rs::BenchResult::p95_us"
+        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::p99_us"
       ],
       "name": "BenchResult"
     },
@@ -2737,8 +2749,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench_with_setup",
-        "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::simd_speedup_summary",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -2755,11 +2767,13 @@
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/bench_fixtures.rs::bench_with_setup",
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::simd_speedup_summary",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
@@ -2770,11 +2784,33 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::bench_with_setup",
-        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/bench_fixtures.rs::to_json"
       ],
       "imports": [],
       "name": "BenchResult::p95_us"
+    },
+    "xtask/src/bench_fixtures.rs::BenchResult::p99_us": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::bench_with_setup",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/bench_fixtures.rs::to_json"
+      ],
+      "imports": [],
+      "name": "BenchResult::p99_us"
+    },
+    "xtask/src/bench_fixtures.rs::CALIBRATION_WORK_LOOP_NAME": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_all",
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio"
+      ],
+      "imports": [],
+      "name": "CALIBRATION_WORK_LOOP_NAME"
     },
     "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS": {
       "filePath": "xtask/src/bench_fixtures.rs",
@@ -3001,6 +3037,28 @@
         "water"
       ]
     },
+    "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::__file_root__",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/walk_path.rs::calibration_cost_us",
+        "xtask/src/walk_path.rs::frame_costs"
+      ],
+      "name": "bench_smoothness_walk_path_frame",
+      "namedMethods": [
+        "calibration_cost_us",
+        "frame_costs",
+        "map",
+        "ok",
+        "smooth"
+      ]
+    },
     "xtask/src/bench_fixtures.rs::bench_with_counts": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
@@ -3038,6 +3096,7 @@
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
         "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::p99_us",
         "xtask/src/bench_fixtures.rs::compute_stats",
         "xtask/src/cpu_clock.rs::CpuStopwatch",
         "xtask/src/cpu_clock.rs::prefer_performance_cores"
@@ -3075,6 +3134,7 @@
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::CALIBRATION_WORK_LOOP_NAME",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/stencil_bench.rs::STENCIL_BENCH_NAMES"
       ],
@@ -3093,20 +3153,21 @@
       "importedBy": [
         "xtask/src/bench.rs::check_bench",
         "xtask/src/bench.rs::run",
-        "xtask/src/bench_fixtures.rs::run_all"
+        "xtask/src/bench_fixtures.rs::run_all",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
       ],
       "imports": [
+        "crates/simbiguity-core/src/timing.rs::reference_work_loop",
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
-        "crates/simbiguity-physics-view/src/smooth.rs::__file_root__",
         "crates/simbiguity-physics/src/world.rs::World",
         "crates/simbiguity-texture/src/stone.rs::marble",
         "crates/simbiguity-texture/src/wood.rs::Species",
         "crates/simbiguity-texture/src/wood.rs::wood",
         "crates/simbiguity-texture/src/wood.rs::wood_scalar",
         "xtask/src/bench_fixtures.rs::BenchResult",
-        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
-        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::CALIBRATION_WORK_LOOP_NAME",
         "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
@@ -3114,28 +3175,20 @@
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/circuit_bench.rs::run_single",
         "xtask/src/stencil_bench.rs::run_single",
-        "xtask/src/walk_path.rs::P99_RATIO_BUDGET",
-        "xtask/src/walk_path.rs::frame_costs",
-        "xtask/src/walk_path.rs::p99_ratio",
-        "xtask/src/walk_path.rs::quantile"
+        "xtask/src/walk_path.rs::CALIBRATION_ITERS"
       ],
       "name": "run_single",
       "namedMethods": [
-        "frame_costs",
-        "map",
+        "black_box",
         "new",
-        "ok",
-        "p99_ratio",
-        "quantile",
+        "reference_work_loop",
         "run_single",
         "setup_deterministic_ball_pit",
-        "smooth",
         "step",
-        "to_string",
-        "unwrap",
-        "walk_path"
+        "unwrap"
       ]
     },
     "xtask/src/bench_fixtures.rs::simd_speedup_summary": {
@@ -3159,6 +3212,38 @@
         "then_some"
       ]
     },
+    "xtask/src/bench_fixtures.rs::summarize_walk_path_frame": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::median_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::p99_us",
+        "xtask/src/walk_path.rs::P95_CALIBRATION_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::P95_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::P99_CALIBRATION_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::P99_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::calibration_ratio",
+        "xtask/src/walk_path.rs::p95_ratio",
+        "xtask/src/walk_path.rs::p99_ratio",
+        "xtask/src/walk_path.rs::quantile"
+      ],
+      "name": "summarize_walk_path_frame",
+      "namedMethods": [
+        "calibration_ratio",
+        "new",
+        "p95_ratio",
+        "p99_ratio",
+        "push",
+        "quantile",
+        "to_string",
+        "walk_path"
+      ]
+    },
     "xtask/src/bench_fixtures.rs::to_json": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
@@ -3168,7 +3253,8 @@
         "xtask/src/bench_fixtures.rs::BenchResult",
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
         "xtask/src/bench_fixtures.rs::BenchResult::name",
-        "xtask/src/bench_fixtures.rs::BenchResult::p95_us"
+        "xtask/src/bench_fixtures.rs::BenchResult::p95_us",
+        "xtask/src/bench_fixtures.rs::BenchResult::p99_us"
       ],
       "name": "to_json",
       "namedMethods": [
@@ -3180,6 +3266,491 @@
         "new",
         "p95_us",
         "push_str"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::P95",
+        "xtask/src/bench_ratios.rs::BenchMetric::P99",
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric"
+      ],
+      "name": "BenchMetric"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric::Median": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines"
+      ],
+      "imports": [],
+      "name": "BenchMetric::Median"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric::P95": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get"
+      ],
+      "imports": [],
+      "name": "BenchMetric::P95"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric::P99": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get"
+      ],
+      "imports": [],
+      "name": "BenchMetric::P99"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric::as_str": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::lookup_metric_value"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::P95",
+        "xtask/src/bench_ratios.rs::BenchMetric::P99"
+      ],
+      "inherentMethod": true,
+      "name": "BenchMetric::as_str"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetric::parse": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::P95",
+        "xtask/src/bench_ratios.rs::BenchMetric::P99",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric"
+      ],
+      "inherentMethod": true,
+      "name": "BenchMetric::parse"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::P95",
+        "xtask/src/bench_ratios.rs::BenchMetric::P99",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p95_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p99_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric"
+      ],
+      "name": "BenchMetrics"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics::from_result": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p95_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p99_us"
+      ],
+      "inherentMethod": true,
+      "name": "BenchMetrics::from_result"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics::get": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::P95",
+        "xtask/src/bench_ratios.rs::BenchMetric::P99",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p95_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p99_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric"
+      ],
+      "inherentMethod": true,
+      "name": "BenchMetrics::get"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics::median_us": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [],
+      "name": "BenchMetrics::median_us"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics::p95_us": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics"
+      ],
+      "imports": [],
+      "name": "BenchMetrics::p95_us"
+    },
+    "xtask/src/bench_ratios.rs::BenchMetrics::p99_us": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics"
+      ],
+      "imports": [],
+      "name": "BenchMetrics::p99_us"
+    },
+    "xtask/src/bench_ratios.rs::MetricRatioBudget": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/bench_ratios.rs::parse_calibration_ratio_budget",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines",
+        "xtask/src/bench_ratios.rs::parse_tail_ratio_budget"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::limit",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "MetricRatioBudget"
+    },
+    "xtask/src/bench_ratios.rs::MetricRatioBudget::limit": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines"
+      ],
+      "imports": [],
+      "name": "MetricRatioBudget::limit"
+    },
+    "xtask/src/bench_ratios.rs::MetricRatioBudget::metric": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric"
+      ],
+      "name": "MetricRatioBudget::metric"
+    },
+    "xtask/src/bench_ratios.rs::MetricRatioBudget::name": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines",
+        "xtask/src/bench_ratios.rs::remeasure_calibration_ratio",
+        "xtask/src/bench_ratios.rs::remeasure_tail_ratio"
+      ],
+      "imports": [],
+      "name": "MetricRatioBudget::name"
+    },
+    "xtask/src/bench_ratios.rs::enforce_max_ratio_entry": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::limit",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "enforce_max_ratio_entry",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "is_finite",
+        "is_some_and",
+        "iter",
+        "join",
+        "last",
+        "len",
+        "limit",
+        "map",
+        "metric",
+        "name",
+        "push"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::gate_calibration_ratios": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::CALIBRATION_WORK_LOOP_NAME",
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::lookup_metric_value",
+        "xtask/src/walk_path.rs::calibration_ratio"
+      ],
+      "name": "gate_calibration_ratios",
+      "namedMethods": [
+        "calibration_ratio",
+        "get",
+        "is_empty",
+        "is_finite",
+        "max",
+        "median_us",
+        "ok_or_else"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::gate_tail_ratios": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name",
+        "xtask/src/bench_ratios.rs::enforce_max_ratio_entry",
+        "xtask/src/bench_ratios.rs::lookup_metric_value"
+      ],
+      "name": "gate_tail_ratios",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "median_us",
+        "name"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::lookup_metric_value": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios",
+        "xtask/src/bench_ratios.rs::gate_tail_ratios"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric::as_str",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "lookup_metric_value",
+      "namedMethods": [
+        "as_str",
+        "get",
+        "metric",
+        "name",
+        "ok_or_else"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::parse_bench_metrics": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p95_us",
+        "xtask/src/bench_ratios.rs::BenchMetrics::p99_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name",
+        "xtask/src/browser_bench_parse.rs::json_f64_field",
+        "xtask/src/browser_bench_parse.rs::json_string_field",
+        "xtask/src/browser_bench_parse.rs::split_json_objects"
+      ],
+      "name": "parse_bench_metrics",
+      "namedMethods": [
+        "insert",
+        "is_some",
+        "new"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::parse_calibration_ratio_budget": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines"
+      ],
+      "name": "parse_calibration_ratio_budget"
+    },
+    "xtask/src/bench_ratios.rs::parse_metric_ratio_lines": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench_ratios.rs::parse_calibration_ratio_budget",
+        "xtask/src/bench_ratios.rs::parse_tail_ratio_budget"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetric::Median",
+        "xtask/src/bench_ratios.rs::BenchMetric::parse",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::limit",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "parse_metric_ratio_lines",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "copied",
+        "first",
+        "is_empty",
+        "is_finite",
+        "len",
+        "lines",
+        "map_err",
+        "new",
+        "parse",
+        "push",
+        "sort_by",
+        "split_whitespace",
+        "starts_with",
+        "then_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::parse_tail_ratio_budget": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_ratios.rs::MetricRatioBudget",
+        "xtask/src/bench_ratios.rs::parse_metric_ratio_lines"
+      ],
+      "name": "parse_tail_ratio_budget"
+    },
+    "xtask/src/bench_ratios.rs::remeasure_calibration_ratio": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::CALIBRATION_WORK_LOOP_NAME",
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "remeasure_calibration_ratio",
+      "namedMethods": [
+        "from_result",
+        "get",
+        "run_single",
+        "then_some"
+      ]
+    },
+    "xtask/src/bench_ratios.rs::remeasure_tail_ratio": {
+      "filePath": "xtask/src/bench_ratios.rs",
+      "importedBy": [
+        "xtask/src/bench.rs::check_bench"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_ratios.rs::BenchMetric",
+        "xtask/src/bench_ratios.rs::BenchMetrics",
+        "xtask/src/bench_ratios.rs::BenchMetrics::from_result",
+        "xtask/src/bench_ratios.rs::BenchMetrics::get",
+        "xtask/src/bench_ratios.rs::BenchMetrics::median_us",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::metric",
+        "xtask/src/bench_ratios.rs::MetricRatioBudget::name"
+      ],
+      "name": "remeasure_tail_ratio",
+      "namedMethods": [
+        "from_result",
+        "get",
+        "run_single",
+        "then_some"
       ]
     },
     "xtask/src/browser_bench.rs::DemoTimingRow": {
@@ -4102,6 +4673,7 @@
     "xtask/src/browser_bench_parse.rs::json_f64_field": {
       "filePath": "xtask/src/browser_bench_parse.rs",
       "importedBy": [
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
       ],
       "imports": [],
@@ -4120,6 +4692,7 @@
     "xtask/src/browser_bench_parse.rs::json_string_field": {
       "filePath": "xtask/src/browser_bench_parse.rs",
       "importedBy": [
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
         "xtask/src/browser_bench_load.rs::merge_cold_load_rows_into_bench",
         "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
@@ -4191,6 +4764,7 @@
     "xtask/src/browser_bench_parse.rs::split_json_objects": {
       "filePath": "xtask/src/browser_bench_parse.rs",
       "importedBy": [
+        "xtask/src/bench_ratios.rs::parse_bench_metrics",
         "xtask/src/browser_bench_load.rs::merge_cold_load_rows_into_bench",
         "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
@@ -5951,6 +6525,7 @@
         "xtask/src/bench_fixtures.rs::bench_with_setup",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
         "xtask/src/cpu_clock.rs::start",
+        "xtask/src/walk_path.rs::calibration_cost_us",
         "xtask/src/walk_path.rs::measure_single_walk"
       ],
       "imports": [
@@ -6063,6 +6638,7 @@
       "filePath": "xtask/src/cpu_clock.rs",
       "importedBy": [
         "xtask/src/bench_fixtures.rs::bench_with_setup",
+        "xtask/src/walk_path.rs::calibration_cost_us",
         "xtask/src/walk_path.rs::frame_costs"
       ],
       "imports": [
@@ -40521,6 +41097,15 @@
         "char_indices"
       ]
     },
+    "xtask/src/walk_path.rs::CALIBRATION_ITERS": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/walk_path.rs::calibration_cost_us"
+      ],
+      "imports": [],
+      "name": "CALIBRATION_ITERS"
+    },
     "xtask/src/walk_path.rs::FRAMES": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
@@ -40537,10 +41122,35 @@
       "imports": [],
       "name": "MAX_SETTLE_ROUNDS"
     },
+    "xtask/src/walk_path.rs::P95_CALIBRATION_RATIO_BUDGET": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame"
+      ],
+      "imports": [],
+      "name": "P95_CALIBRATION_RATIO_BUDGET"
+    },
+    "xtask/src/walk_path.rs::P95_RATIO_BUDGET": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/walk_path.rs::merge_walks_until_settled"
+      ],
+      "imports": [],
+      "name": "P95_RATIO_BUDGET"
+    },
+    "xtask/src/walk_path.rs::P99_CALIBRATION_RATIO_BUDGET": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame"
+      ],
+      "imports": [],
+      "name": "P99_CALIBRATION_RATIO_BUDGET"
+    },
     "xtask/src/walk_path.rs::P99_RATIO_BUDGET": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/walk_path.rs::merge_walks_until_settled"
       ],
       "imports": [],
@@ -40563,10 +41173,45 @@
       "imports": [],
       "name": "WARMUP_FRAMES"
     },
+    "xtask/src/walk_path.rs::calibration_cost_us": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::reference_work_loop",
+        "xtask/src/cpu_clock.rs::CpuStopwatch",
+        "xtask/src/cpu_clock.rs::prefer_performance_cores",
+        "xtask/src/walk_path.rs::CALIBRATION_ITERS",
+        "xtask/src/walk_path.rs::quantile"
+      ],
+      "name": "calibration_cost_us",
+      "namedMethods": [
+        "black_box",
+        "elapsed_us",
+        "prefer_performance_cores",
+        "push",
+        "reference_work_loop",
+        "start",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/walk_path.rs::calibration_ratio": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/bench_ratios.rs::gate_calibration_ratios"
+      ],
+      "imports": [],
+      "name": "calibration_ratio",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
     "xtask/src/walk_path.rs::frame_costs": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_single"
+        "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs::prefer_performance_cores",
@@ -40614,7 +41259,9 @@
       ],
       "imports": [
         "xtask/src/walk_path.rs::FRAMES",
+        "xtask/src/walk_path.rs::P95_RATIO_BUDGET",
         "xtask/src/walk_path.rs::P99_RATIO_BUDGET",
+        "xtask/src/walk_path.rs::p95_ratio",
         "xtask/src/walk_path.rs::p99_ratio"
       ],
       "name": "merge_walks_until_settled",
@@ -40622,22 +41269,34 @@
         "max"
       ]
     },
-    "xtask/src/walk_path.rs::p99_ratio": {
+    "xtask/src/walk_path.rs::p95_ratio": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
         "xtask/src/walk_path.rs::merge_walks_until_settled"
       ],
       "imports": [
-        "xtask/src/walk_path.rs::quantile"
+        "xtask/src/walk_path.rs::tail_ratio"
+      ],
+      "name": "p95_ratio"
+    },
+    "xtask/src/walk_path.rs::p99_ratio": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/walk_path.rs::merge_walks_until_settled"
+      ],
+      "imports": [
+        "xtask/src/walk_path.rs::tail_ratio"
       ],
       "name": "p99_ratio"
     },
     "xtask/src/walk_path.rs::quantile": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::run_single",
-        "xtask/src/walk_path.rs::p99_ratio"
+        "xtask/src/bench_fixtures.rs::summarize_walk_path_frame",
+        "xtask/src/walk_path.rs::calibration_cost_us",
+        "xtask/src/walk_path.rs::tail_ratio"
       ],
       "imports": [],
       "name": "quantile",
@@ -40650,6 +41309,17 @@
         "to_vec",
         "total_cmp"
       ]
+    },
+    "xtask/src/walk_path.rs::tail_ratio": {
+      "filePath": "xtask/src/walk_path.rs",
+      "importedBy": [
+        "xtask/src/walk_path.rs::p95_ratio",
+        "xtask/src/walk_path.rs::p99_ratio"
+      ],
+      "imports": [
+        "xtask/src/walk_path.rs::quantile"
+      ],
+      "name": "tail_ratio"
     },
     "xtask/src/walk_path.rs::warm_up_scene": {
       "filePath": "xtask/src/walk_path.rs",
@@ -44816,6 +45486,13 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/browser_bench_parse.rs"
       ]
     },
@@ -44837,6 +45514,17 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/circuit_bench.rs",
         "xtask/src/circuit_bench.rs",
         "xtask/src/main.rs",
@@ -44850,6 +45538,7 @@
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-fluids/src/advect/cells.rs",
         "crates/simbiguity-fluids/src/advect/cells.rs",
         "crates/simbiguity-fluids/src/emitters.rs",
@@ -44888,6 +45577,50 @@
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/walk_path.rs"
+      ]
+    },
+    "xtask/src/bench_ratios.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_parse.rs",
         "xtask/src/walk_path.rs"
       ]
     },
@@ -44955,6 +45688,9 @@
       ],
       "importedBy": [
         "xtask/src/bench.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
@@ -45148,6 +45884,7 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/main.rs",
+        "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs"
       ],
@@ -45915,6 +46652,7 @@
         "xtask/src/bake_tests.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_cli.rs",
         "xtask/src/browser_bench_load.rs",
@@ -46058,6 +46796,7 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_cli.rs",
@@ -49431,15 +50170,31 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/bench_ratios.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-physics-view/src/breakage.rs",
         "crates/simbiguity-physics-view/src/granular.rs",
         "crates/simbiguity-physics-view/src/hands.rs",
         "crates/simbiguity-physics-view/src/mechanisms.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
+        "xtask/src/cpu_clock.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/test_support.rs",

@@ -1,0 +1,112 @@
+{
+  "timestamp": "2026-12-30T20:08:52Z",
+  "title": "Pin projected_image_cost_at_1440p <= 0.5 ms budget in simbiguity-render",
+  "feature": "Finish \"Test `projected_image_cost_at_1440p` pins ≤ 0.5\" from Optics: lenses, pinholes and mirrors…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `optics-lenses-pinholes-and-mirrors-that-form-real-images` (\"Optics: lenses, pinholes and mirrors that form real images\"): \"Test `projected_image_cost_at_1440p` pins ≤ 0.5\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nThe plan's `### Test `projected_image_cost_at_1440p` pins ≤ 0.5` section could not be found in its Implementation section, so it is not quoted here. Read the plan at `.codeyam/plans/completed/optics-lenses-pinholes-and-mirrors-that-form-real-images.md`.\n\n## Why it was left open\n\nThe reviewer found this missing: absent\n\n## Implementation\n\n### 1. Finish \"Test `projected_image_cost_at_1440p` pins ≤ 0.5\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict: delivered plan-1-4649-finish-test-projected-image-cost-at (1. Finish \"Test `projected_image_cost_at_1440p` pins <= 0.5\", decided by agent via independent plan review at crates/simbiguity-render/tests/projector_budget.rs:60); none deferred.\n\nAdded integration test crates/simbiguity-render/tests/projector_budget.rs (with scene-builder and 1440p projector frame-verification helpers extracted into crates/simbiguity-render/tests/projector_budget_support/mod.rs — a [superseded] deviation from the plan's single-file expectation to keep every file under 300 production lines, matching tests/shadow_budget_support/) and extracted the shared shadow-capable FrameBuf helper into crates/simbiguity-render/tests/common/mod.rs (reused by shadow_budget.rs). The regular test projected_image_1440p_encodes_projector_light_and_texture_binding verifies 2560x1440 SCENE_TARGET, packed LightSource::Projector centre_candela/blur/shadow-slot words, Command::BindProjector after Command::SetLights, final 1440p viewport, and zero target feedback loops across both Rayleigh 2.44 mm and widened 10 mm pinhole optics. The serial #[ignore = \"realtime_budget\"] test projected_image_cost_at_1440p runs 120 frames after warm-up via FramePacingStats::record and pins raw per-frame CPU encoding p99 and max <= 0.5 ms. Classified the budget test in crates/simbiguity-render/timing-inventory.toml (verified by repo-rules timing_budget_tests). Also cleared branch-owned findings from prior commits on this branch: registered nested helper consider in crates/simbiguity-physics/src/mesh_collider.rs, refreshed simbiguity-avalanche-wasm coverage, and confirmed node test outdoor_demo_interaction_frame_ms_p95 passes.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 32s, 25534 tokens\n  - `plan-1-4649-finish-test-projected-image-cost-at`: delivered (crates/simbiguity-render/tests/projector_budget.rs:60)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors.md\t.codeyam/plans/completed/finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/tests/common/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/tests/shadow_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/tests/projector_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/tests/projector_budget_support/mod.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 35,
+    "dependencyGraph": 76
+  },
+  "testResults": {
+    "total": 91,
+    "passed": 4,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 87,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

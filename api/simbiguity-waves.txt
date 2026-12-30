@@ -40,6 +40,21 @@ cascades4.rs: impl OceanCascades4F32 :: pub fn significant_wave_height(&self) ->
 cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_wavelength(&self) -> f64
 cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_phase_speed(&self) -> f64
 cascades4.rs: impl OceanCascades4F32 :: pub fn foam_coverage(&self) -> f64
+double_slit.rs: pub fn fringe_spacing(profile: &[f64], spacing: f64) -> Option<f64>
+double_slit.rs: pub struct DoubleSlit
+double_slit.rs: struct DoubleSlit :: pub wavelength: f64
+double_slit.rs: struct DoubleSlit :: pub separation: f64
+double_slit.rs: struct DoubleSlit :: pub slit_width: f64
+double_slit.rs: struct DoubleSlit :: pub screen_distance: f64
+double_slit.rs: struct DoubleSlit :: pub half_height: f64
+double_slit.rs: struct DoubleSlit :: pub cells_per_wavelength: f64
+double_slit.rs: struct DoubleSlit :: pub courant: f64
+double_slit.rs: impl DoubleSlit :: pub fn predicted_spacing(&self) -> f64
+double_slit.rs: impl DoubleSlit :: pub fn barrier_x(&self) -> f64
+double_slit.rs: impl DoubleSlit :: pub fn screen_x(&self) -> f64
+double_slit.rs: impl DoubleSlit :: pub const WAVE_SPEED: f64 = 0.25
+double_slit.rs: impl DoubleSlit :: pub fn settle_time(&self) -> f64
+double_slit.rs: impl DoubleSlit :: pub fn build(&self) -> Result<Tank, WaveError>
 error.rs: pub enum WaveError
 error.rs: WaveError :: InvalidParameter(&'static str)
 error.rs: WaveError :: CflViolated
@@ -205,22 +220,8 @@ string.rs: impl WaveString :: pub fn fundamental(&self) -> f64
 string.rs: impl WaveString :: pub fn pluck(&mut self, position: f64, amplitude: f64)
 string.rs: impl WaveString :: pub fn line(&self) -> &Line
 string.rs: impl WaveString :: pub fn advance(&mut self)
-tank.rs: pub const TANK_CFL_LIMIT: f64 = 0.866_025_403_784_438_6
-tank.rs: pub struct TankParams
-tank.rs: struct TankParams :: pub width: f64
-tank.rs: struct TankParams :: pub height: f64
-tank.rs: struct TankParams :: pub spacing: f64
-tank.rs: struct TankParams :: pub wave_speed: f64
-tank.rs: struct TankParams :: pub dt: f64
-tank.rs: struct TankParams :: pub absorbing_width: f64
-tank.rs: pub struct Source
-tank.rs: struct Source :: pub i: usize
-tank.rs: struct Source :: pub j: usize
-tank.rs: struct Source :: pub frequency: f64
-tank.rs: struct Source :: pub amplitude: f64
-tank.rs: pub enum TankInput
-tank.rs: TankInput :: PointSource
-tank.rs: TankInput :: Calm
+tank.rs: pub use crate::double_slit::{fringe_spacing, DoubleSlit}
+tank.rs: pub use crate::tank_params::{Source, TankInput, TankParams, TANK_CFL_LIMIT}
 tank.rs: pub struct Tank
 tank.rs: impl Tank :: pub fn new(params: TankParams) -> Result<Tank, WaveError>
 tank.rs: impl Tank :: pub fn params(&self) -> &TankParams
@@ -242,18 +243,19 @@ tank.rs: impl Tank :: pub fn advance(&mut self)
 tank.rs: impl Tank :: pub fn reset_intensity(&mut self)
 tank.rs: impl Tank :: pub fn intensity(&self, i: usize, j: usize) -> f64
 tank.rs: impl Tank :: pub fn screen(&self, x: f64) -> Result<Vec<f64>, WaveError>
-tank.rs: pub fn fringe_spacing(profile: &[f64], spacing: f64) -> Option<f64>
-tank.rs: pub struct DoubleSlit
-tank.rs: struct DoubleSlit :: pub wavelength: f64
-tank.rs: struct DoubleSlit :: pub separation: f64
-tank.rs: struct DoubleSlit :: pub slit_width: f64
-tank.rs: struct DoubleSlit :: pub screen_distance: f64
-tank.rs: struct DoubleSlit :: pub half_height: f64
-tank.rs: struct DoubleSlit :: pub cells_per_wavelength: f64
-tank.rs: struct DoubleSlit :: pub courant: f64
-tank.rs: impl DoubleSlit :: pub fn predicted_spacing(&self) -> f64
-tank.rs: impl DoubleSlit :: pub fn barrier_x(&self) -> f64
-tank.rs: impl DoubleSlit :: pub fn screen_x(&self) -> f64
-tank.rs: impl DoubleSlit :: pub const WAVE_SPEED: f64 = 0.25
-tank.rs: impl DoubleSlit :: pub fn settle_time(&self) -> f64
-tank.rs: impl DoubleSlit :: pub fn build(&self) -> Result<Tank, WaveError>
+tank_params.rs: pub const TANK_CFL_LIMIT: f64 = 0.866_025_403_784_438_6
+tank_params.rs: pub struct TankParams
+tank_params.rs: struct TankParams :: pub width: f64
+tank_params.rs: struct TankParams :: pub height: f64
+tank_params.rs: struct TankParams :: pub spacing: f64
+tank_params.rs: struct TankParams :: pub wave_speed: f64
+tank_params.rs: struct TankParams :: pub dt: f64
+tank_params.rs: struct TankParams :: pub absorbing_width: f64
+tank_params.rs: pub struct Source
+tank_params.rs: struct Source :: pub i: usize
+tank_params.rs: struct Source :: pub j: usize
+tank_params.rs: struct Source :: pub frequency: f64
+tank_params.rs: struct Source :: pub amplitude: f64
+tank_params.rs: pub enum TankInput
+tank_params.rs: TankInput :: PointSource
+tank_params.rs: TankInput :: Calm

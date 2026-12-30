@@ -105,6 +105,9 @@ uintptr_t quakes_mesh_indices_len(uint32_t id);
 /* Pointer to mesh `id`'s `u32` triangle indices. */
 const uint32_t* quakes_mesh_indices_ptr(uint32_t id);
 
+/* Per-mesh dynamic version counter for mesh `id` (`0` if out of range). */
+uint32_t quakes_mesh_item_version(uint32_t id);
+
 /* Length in `f32`s of mesh `id`'s surface buffer. */
 uintptr_t quakes_mesh_surface_len(uint32_t id);
 
@@ -189,6 +192,9 @@ int32_t quakes_texture_count(void);
 
 /* Height of 3D texture `id` in pixels. */
 uint32_t quakes_texture_height(uint32_t id);
+
+/* Per-texture dynamic version counter for texture `id` (`0` if out of range). */
+uint32_t quakes_texture_item_version(uint32_t id);
 
 /* Byte length of texture `id`'s RGBA8 pixel buffer. */
 uintptr_t quakes_texture_pixels_len(uint32_t id);

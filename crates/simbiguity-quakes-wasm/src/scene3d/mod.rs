@@ -1,33 +1,40 @@
 //! Photorealistic 3D earthquake cutaway, wavefronts, and resonating valley town
 //! built on `simbiguity-render` and `simbiguity-colour`.
 
+mod buildings;
 mod geometry;
+mod setup;
 mod sync;
+#[cfg(test)]
+mod sync_tests;
+mod sync_waves;
 mod textures;
+mod wave_geometry;
 
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_math::{Mat4, Vec2, Vec3};
-use simbiguity_quakes::BuildingRow;
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, Daylight, FrameBuf, Heightfield, Look, Maps, Material, Mesh,
-    MeshId, Motes, NodeId, OrbitCamera, Ray, Scene, SkyIbl, Texture, TextureId,
+    encode_frame, CommandBuffer, FrameBuf, Look, Maps, Material, Mesh, MeshId, Motes, NodeId,
+    OrbitCamera, Ray, Scene, TextureId,
 };
 
 pub use crate::scene3d::geometry::{
-    surface_ring_radius_km, valley_elevation, valley_heightfield, CRUST_BOTTOM_Y, CUT_Z,
-    DOMAIN_MAX_X, DOMAIN_MIN_X, DOMAIN_MIN_Z,
+    valley_elevation, valley_heightfield, CRUST_BOTTOM_Y, CUT_Z, DOMAIN_MAX_X, DOMAIN_MIN_X,
+    DOMAIN_MIN_Z,
 };
 pub use crate::scene3d::textures::quantize_stress_u16;
+pub use crate::scene3d::wave_geometry::surface_ring_radius_km;
 
 use crate::scene3d::geometry::{
-    build_building_mesh, build_crust_block_mesh, build_fault_cutaway_quad, build_terrain_mesh,
-    building_dims,
+    build_crust_block_mesh, build_fault_cutaway_quad, build_terrain_mesh,
 };
-use crate::scene3d::textures::{
-    bake_building_texture, bake_strata_texture, bake_terrain_texture, sky_radiance, FAULT_TEX_SIZE,
+use crate::scene3d::setup::{
+    add_block_props, add_scene_textures, add_town_buildings, add_triangulate_props, add_wave_props,
+    setup_outdoor_lighting,
 };
+use crate::scene3d::sync_waves::TerrainWaveKey;
 
 /// Default terrain mesh resolution per side (64×64 for responsive browser WebGL2).
 pub const DEFAULT_TERRAIN_GRID: usize = 64;
@@ -49,8 +56,18 @@ pub struct QuakesView3d {
     last_aspect: f64,
     pub(crate) mesh_version: u32,
     pub(crate) texture_version: u32,
+    pub(crate) mesh_versions: Vec<u32>,
+    pub(crate) texture_versions: Vec<u32>,
     pub(crate) fault_stress_u16: Vec<u16>,
+    pub(crate) fault_flash_bits: Vec<u32>,
+    pub(crate) fault_baked: bool,
     pub(crate) fault_grid_dims: (usize, usize),
+    pub(crate) terrain_displaced: bool,
+    pub(crate) terrain_force_rebuild: bool,
+    pub(crate) terrain_wave_key: Option<TerrainWaveKey>,
+    pub(crate) wave_mesh_keys: [Option<[u64; 3]>; 4],
+    pub(crate) building_sway_bits: Vec<(u64, u64)>,
+    pub(crate) sp_circle_keys: [Option<[u64; 3]>; 3],
 
     pub(crate) terrain_mesh: MeshId,
     pub(crate) base_terrain_y: Vec<f64>,
@@ -73,147 +90,6 @@ pub struct QuakesView3d {
 
     buf: FrameBuf,
     out: CommandBuffer,
-}
-
-struct SceneTextures {
-    terrain: TextureId,
-    strata: TextureId,
-    bldg_low: TextureId,
-    bldg_mid: TextureId,
-    bldg_high: TextureId,
-    fault: TextureId,
-}
-
-fn setup_outdoor_lighting(scene: &mut Scene) {
-    scene.clear = [0.46, 0.65, 0.87, 1.0];
-    let sun_toward = Vec3::new(-0.52, 0.48, 0.71).normalize().unwrap_or(Vec3::Y);
-    scene.set_daylight(&Daylight {
-        sun_toward,
-        sun_lux: 64_000.0,
-        sun_color: [1.0, 0.95, 0.86],
-        ambient_lux: 15_000.0,
-    });
-    scene.ev100 = 13.7;
-
-    let mut sky_ibl = SkyIbl::from_radiance(16, |d| sky_radiance(d, sun_toward), 1);
-    sky_ibl.outdoor = true;
-    scene.sky_ibl = Some(sky_ibl);
-}
-
-fn add_scene_textures(scene: &mut Scene, hf: &impl Heightfield) -> SceneTextures {
-    SceneTextures {
-        terrain: scene.add_texture(bake_terrain_texture(hf)),
-        strata: scene.add_texture(bake_strata_texture()),
-        bldg_low: scene.add_texture(bake_building_texture(0)),
-        bldg_mid: scene.add_texture(bake_building_texture(1)),
-        bldg_high: scene.add_texture(bake_building_texture(2)),
-        fault: scene.add_texture(Texture {
-            width: FAULT_TEX_SIZE,
-            height: FAULT_TEX_SIZE,
-            pixels: vec![28u8; (FAULT_TEX_SIZE * FAULT_TEX_SIZE * 4) as usize],
-            srgb: true,
-        }),
-    }
-}
-
-fn add_town_buildings(
-    scene: &mut Scene,
-    hf: &impl Heightfield,
-    tex: &SceneTextures,
-) -> Vec<(MeshId, NodeId, u32, f64, f64)> {
-    let default_row = BuildingRow::valley_town(Vec2::new(-10.0, 0.0))
-        .expect("default valley town layout is valid");
-    let mut building_meshes = Vec::with_capacity(default_row.buildings().len());
-    for (idx, b) in default_row.buildings().iter().enumerate() {
-        let (bw, bh, bd) = building_dims(b.storeys);
-        let mid = scene.add_mesh(build_building_mesh(bw, bh, bd, 0.0, 0.0));
-        let (tid, rough, metal) = if b.storeys <= 3 {
-            (tex.bldg_low, 0.85, 0.0)
-        } else if b.storeys <= 10 {
-            (tex.bldg_mid, 0.72, 0.02)
-        } else {
-            (tex.bldg_high, 0.28, 0.25)
-        };
-        let mat = Material::textured(
-            Maps {
-                albedo: Some(tid),
-                ..Maps::NONE
-            },
-            rough,
-            metal,
-        );
-        let gx = b.position_km.x;
-        let gz = b.position_km.y;
-        let gy = hf.height_at(gx, gz) - 0.25;
-        let nid = scene.add_node(mid, Mat4::translation(Vec3::new(gx, gy, gz)), mat);
-        scene.nodes[nid.0].pick = Some(100 + idx as u32);
-        building_meshes.push((mid, nid, b.storeys, gx, gz));
-    }
-    building_meshes
-}
-
-fn add_triangulate_props(
-    scene: &mut Scene,
-    bldg_tex_mid: TextureId,
-) -> (Vec<NodeId>, Vec<(MeshId, NodeId)>) {
-    let hut_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.2, 1.1, 1.2)));
-    let hut_colors: [[f32; 3]; 3] = [[0.22, 0.74, 0.97], [0.65, 0.55, 0.98], [0.20, 0.83, 0.60]];
-    let mut hut_nodes = Vec::with_capacity(3);
-    let mut sp_circle_meshes = Vec::with_capacity(3);
-    for &col in &hut_colors {
-        let hmat = Material::textured(
-            Maps {
-                albedo: Some(bldg_tex_mid),
-                ..Maps::NONE
-            },
-            0.65,
-            0.05,
-        );
-        let hn = scene.add_node(hut_mesh, Mat4::IDENTITY, hmat);
-        scene.nodes[hn.0].visible = false;
-        hut_nodes.push(hn);
-
-        let cm = scene.add_mesh(Mesh::default());
-        let cmat = Material::emissive(col, 0.4, 1.8).with_alpha(0.65);
-        let cn = scene.add_node(cm, Mat4::IDENTITY, cmat);
-        scene.nodes[cn.0].visible = false;
-        sp_circle_meshes.push((cm, cn));
-    }
-    (hut_nodes, sp_circle_meshes)
-}
-
-fn add_block_props(
-    scene: &mut Scene,
-    strata_tex: TextureId,
-    bldg_tex_high: TextureId,
-) -> (Vec<NodeId>, NodeId) {
-    let block_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(2.2, 1.4, 2.2)));
-    let mut block_nodes = Vec::with_capacity(12);
-    for _ in 0..12 {
-        let bmat = Material::textured(
-            Maps {
-                albedo: Some(strata_tex),
-                ..Maps::NONE
-            },
-            0.82,
-            0.05,
-        );
-        let bn = scene.add_node(block_mesh, Mat4::IDENTITY, bmat);
-        scene.nodes[bn.0].visible = false;
-        block_nodes.push(bn);
-    }
-    let driver_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(24.0, 0.55, 0.7)));
-    let driver_mat = Material::textured(
-        Maps {
-            albedo: Some(bldg_tex_high),
-            ..Maps::NONE
-        },
-        0.38,
-        0.72,
-    );
-    let driver_node = scene.add_node(driver_mesh, Mat4::IDENTITY, driver_mat);
-    scene.nodes[driver_node.0].visible = false;
-    (block_nodes, driver_node)
 }
 
 impl QuakesView3d {
@@ -281,31 +157,7 @@ impl QuakesView3d {
         scene.nodes[fault_node.0].visible = false;
 
         let building_meshes = add_town_buildings(&mut scene, &hf, &tex);
-
-        let p_mat = Material::emissive([0.20, 0.82, 1.0], 0.30, 3.4).with_alpha(0.84);
-        let s_mat = Material::emissive([1.0, 0.48, 0.12], 0.30, 4.0).with_alpha(0.90);
-        let p_ring_mesh = scene.add_mesh(Mesh::default());
-        let p_ring_node = scene.add_node(p_ring_mesh, Mat4::IDENTITY, p_mat);
-        scene.nodes[p_ring_node.0].visible = false;
-        let s_ring_mesh = scene.add_mesh(Mesh::default());
-        let s_ring_node = scene.add_node(s_ring_mesh, Mat4::IDENTITY, s_mat);
-        scene.nodes[s_ring_node.0].visible = false;
-        let p_arc_mesh = scene.add_mesh(Mesh::default());
-        let p_arc_node = scene.add_node(p_arc_mesh, Mat4::IDENTITY, p_mat);
-        scene.nodes[p_arc_node.0].visible = false;
-        let s_arc_mesh = scene.add_mesh(Mesh::default());
-        let s_arc_node = scene.add_node(s_arc_mesh, Mat4::IDENTITY, s_mat);
-        scene.nodes[s_arc_node.0].visible = false;
-
-        let hypo_mesh = scene.add_mesh(Mesh::sphere(0.65, 16, 12));
-        let hypo_mat = Material::emissive([1.0, 0.35, 0.10], 0.3, 4.5);
-        let hypo_node = scene.add_node(
-            hypo_mesh,
-            Mat4::translation(Vec3::new(-10.0, -8.5, CUT_Z + 0.15)),
-            hypo_mat,
-        );
-        scene.nodes[hypo_node.0].visible = false;
-
+        let waves = add_wave_props(&mut scene);
         let (hut_nodes, sp_circle_meshes) = add_triangulate_props(&mut scene, tex.bldg_mid);
         let (block_nodes, driver_node) = add_block_props(&mut scene, tex.strata, tex.bldg_high);
 
@@ -320,6 +172,11 @@ impl QuakesView3d {
         ));
         Look::realistic().apply_to_scene(&mut scene);
 
+        let mesh_versions = vec![1u32; scene.meshes.len()];
+        let texture_versions = vec![1u32; scene.textures.len()];
+        let zero_bits = 0.0_f64.to_bits();
+        let building_sway_bits = vec![(zero_bits, zero_bits); building_meshes.len()];
+
         Self {
             scene,
             camera: Self::default_town_camera(),
@@ -328,21 +185,31 @@ impl QuakesView3d {
             last_aspect: 1.5,
             mesh_version: 1,
             texture_version: 1,
+            mesh_versions,
+            texture_versions,
             fault_stress_u16: Vec::new(),
+            fault_flash_bits: Vec::new(),
+            fault_baked: false,
             fault_grid_dims: (0, 0),
+            terrain_displaced: false,
+            terrain_force_rebuild: false,
+            terrain_wave_key: None,
+            wave_mesh_keys: [None; 4],
+            building_sway_bits,
+            sp_circle_keys: [None; 3],
             terrain_mesh,
             base_terrain_y,
             fault_tex: tex.fault,
             fault_node,
-            p_ring_mesh,
-            p_ring_node,
-            s_ring_mesh,
-            s_ring_node,
-            p_arc_mesh,
-            p_arc_node,
-            s_arc_mesh,
-            s_arc_node,
-            hypo_node,
+            p_ring_mesh: waves.p_ring_mesh,
+            p_ring_node: waves.p_ring_node,
+            s_ring_mesh: waves.s_ring_mesh,
+            s_ring_node: waves.s_ring_node,
+            p_arc_mesh: waves.p_arc_mesh,
+            p_arc_node: waves.p_arc_node,
+            s_arc_mesh: waves.s_arc_mesh,
+            s_arc_node: waves.s_arc_node,
+            hypo_node: waves.hypo_node,
             building_meshes,
             hut_nodes,
             sp_circle_meshes,
@@ -491,6 +358,31 @@ impl QuakesView3d {
     /// Current dynamic texture version counter.
     pub const fn texture_version(&self) -> u32 {
         self.texture_version
+    }
+
+    /// Per-mesh dynamic version counter for `id` (0 if out of range).
+    pub fn mesh_item_version(&self, id: usize) -> u32 {
+        self.mesh_versions.get(id).copied().unwrap_or(0)
+    }
+
+    /// Per-texture dynamic version counter for `id` (0 if out of range).
+    pub fn texture_item_version(&self, id: usize) -> u32 {
+        self.texture_versions.get(id).copied().unwrap_or(0)
+    }
+
+    /// Invalidates all incremental dirty-tracking caches so the next `sync_*`
+    /// calls perform a full unconditional rebuild of every dynamic mesh and
+    /// texture (used by differential tests and benchmarks).
+    #[cfg(test)]
+    pub fn invalidate_sync_caches(&mut self) {
+        self.fault_baked = false;
+        self.terrain_displaced = true;
+        self.terrain_force_rebuild = true;
+        self.terrain_wave_key = None;
+        self.wave_mesh_keys = [None; 4];
+        let nan_bits = f64::NAN.to_bits();
+        self.building_sway_bits.fill((nan_bits, nan_bits));
+        self.sp_circle_keys = [None; 3];
     }
 
     /// Underlying OFC fault grid dimensions `(width, height)` last synced.

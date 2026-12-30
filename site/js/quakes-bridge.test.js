@@ -4,7 +4,11 @@ import { describe, it } from "node:test";
 import {
   QuakesBridge,
   readBuildingSummaries,
+  readChangedMeshDescriptors,
+  readChangedTextureDescriptors,
+  readMeshDescriptor,
   readMeshDescriptors,
+  readTextureDescriptor,
   readTextureDescriptors,
   SCENES,
 } from "./quakes-bridge.js";
@@ -164,5 +168,67 @@ describe("readBuildingSummaries", () => {
   it("returns empty array for short building readout buffers", () => {
     const w = makeFakeWasm({ quakes_buildings_len: () => 4 });
     assert.deepEqual(readBuildingSummaries(w), []);
+  });
+});
+
+describe("incremental mesh and texture readers", () => {
+  // Copies only meshes whose per-item version changed and skips quiet frames
+  it("returns only dirty meshes across quiet and partial update frames", () => {
+    const meshVers = [1, 1, 1];
+    const w = makeFakeWasm({
+      quakes_mesh_count: () => 3,
+      quakes_mesh_item_version: (id) => meshVers[id] ?? 0,
+    });
+    const bridge = new QuakesBridge(w);
+    const seen = new Map();
+
+    // First sync returns all 3 meshes
+    assert.deepEqual(
+      bridge.changedMeshes(seen).map((m) => m.id),
+      [0, 1, 2],
+    );
+    // Quiet frame returns nothing
+    assert.deepEqual(bridge.changedMeshes(seen), []);
+    // Bumping mesh 2 returns only mesh 2
+    meshVers[2] = 2;
+    assert.deepEqual(
+      readChangedMeshDescriptors(w, (c) => c, seen).map((m) => m.id),
+      [2],
+    );
+    assert.equal(bridge.meshCount(), 3);
+    assert.equal(bridge.meshItemVersion(2), 2);
+    assert.equal(bridge.meshAt(1).id, 1);
+    assert.equal(readMeshDescriptor(w, 0).vertices.length, 6);
+  });
+
+  // Copies only textures whose per-item version changed and falls back without item export
+  it("returns only dirty textures and falls back when item version export is absent", () => {
+    const texVers = [1, 1];
+    const w = makeFakeWasm({
+      quakes_texture_count: () => 2,
+      quakes_texture_item_version: (id) => texVers[id] ?? 0,
+    });
+    const bridge = new QuakesBridge(w);
+    const seen = new Map();
+
+    assert.deepEqual(
+      bridge.changedTextures(seen).map((t) => t.id),
+      [0, 1],
+    );
+    assert.deepEqual(bridge.changedTextures(seen), []);
+    texVers[1] = 2;
+    assert.deepEqual(
+      readChangedTextureDescriptors(w, (c) => c, seen).map((t) => t.id),
+      [1],
+    );
+    assert.equal(bridge.textureCount(), 2);
+    assert.equal(bridge.textureItemVersion(1), 2);
+    assert.equal(bridge.textureAt(0).id, 0);
+    assert.equal(readTextureDescriptor(w, (c) => c, 0).pixels.length, 4);
+
+    // Fallback when item-version exports are unavailable
+    const legacy = makeFakeWasm({ quakes_mesh_count: () => 2, quakes_texture_count: () => 2 });
+    assert.equal(readChangedMeshDescriptors(legacy, (c) => c, new Map()).length, 2);
+    assert.equal(readChangedTextureDescriptors(legacy, (c) => c, new Map()).length, 2);
   });
 });

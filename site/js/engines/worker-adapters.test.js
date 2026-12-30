@@ -56,6 +56,10 @@ describe("engine worker adapters", () => {
     const tick = adapter.loopStep({ scene: "block" }, []);
     assert.equal(tick.done, false);
     assert.ok(tick.state.buffers.commands.length > 0);
+    // Quiet re-encode after scene sync transfers no redundant meshes or textures
+    const quiet = adapter.encodeOnly([]);
+    assert.equal(quiet.meshes, null);
+    assert.equal(quiet.textures, null);
     assert.throws(() => adapter.handleCmd("badOp", {}, []), /unknown cmd/);
     adapter.dispose();
   });

@@ -3,3 +3,15 @@ file = "tests/bridge.rs"
 test = "quakes_town_frame_pacing"
 kind = "RealtimeBudget"
 guards = "Town preset 2560x1440 M6.5 S-wave crossing with 128x128 terrain heave + 30 buildings step + encode p99 <= 16.7 ms"
+
+[[entry]]
+file = "src/scene3d/sync_tests.rs"
+test = "quakes_quiet_frame_cost_ratio"
+kind = "SameRunRatio"
+guards = "Quiet incremental 3D sync frame ratio <= 0.2x vs forced full-rebuild frame"
+
+[[entry]]
+file = "src/scene3d/sync_tests.rs"
+test = "quakes_sync_per_part_timing_breakdown"
+kind = "PrintOnly"
+guards = "Diagnostic per-part sync timing breakdown for fault bake, terrain heave + rings, and buildings"

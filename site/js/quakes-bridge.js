@@ -14,31 +14,69 @@ export const SCENES = Object.freeze({
   town: 4,
 });
 
+/** Copies a single 3D mesh descriptor from WASM linear memory. */
+export function readMeshDescriptor(w, id) {
+  const vLen = w.quakes_mesh_vertices_len(id) >>> 0;
+  const iLen = w.quakes_mesh_indices_len(id) >>> 0;
+  const sLen = w.quakes_mesh_surface_len(id) >>> 0;
+  return {
+    id,
+    vertices:
+      vLen > 0
+        ? new Float32Array(w.memory.buffer, w.quakes_mesh_vertices_ptr(id), vLen).slice()
+        : new Float32Array(0),
+    indices:
+      iLen > 0
+        ? new Uint32Array(w.memory.buffer, w.quakes_mesh_indices_ptr(id), iLen).slice()
+        : new Uint32Array(0),
+    surface:
+      sLen > 0
+        ? new Float32Array(w.memory.buffer, w.quakes_mesh_surface_ptr(id), sLen).slice()
+        : null,
+  };
+}
+
 /** Copies all 3D mesh vertex, index, and surface descriptors from WASM linear memory. */
 export function readMeshDescriptors(w, check) {
   const count = check(w.quakes_mesh_count());
   const out = [];
   for (let id = 0; id < count; id++) {
-    const vLen = w.quakes_mesh_vertices_len(id) >>> 0;
-    const iLen = w.quakes_mesh_indices_len(id) >>> 0;
-    const sLen = w.quakes_mesh_surface_len(id) >>> 0;
-    out.push({
-      id,
-      vertices:
-        vLen > 0
-          ? new Float32Array(w.memory.buffer, w.quakes_mesh_vertices_ptr(id), vLen).slice()
-          : new Float32Array(0),
-      indices:
-        iLen > 0
-          ? new Uint32Array(w.memory.buffer, w.quakes_mesh_indices_ptr(id), iLen).slice()
-          : new Uint32Array(0),
-      surface:
-        sLen > 0
-          ? new Float32Array(w.memory.buffer, w.quakes_mesh_surface_ptr(id), sLen).slice()
-          : null,
-    });
+    out.push(readMeshDescriptor(w, id));
   }
   return out;
+}
+
+/** Copies only 3D meshes whose per-item version changed relative to `seenVersions`. */
+export function readChangedMeshDescriptors(w, check, seenVersions) {
+  if (typeof w.quakes_mesh_item_version !== "function") {
+    return readMeshDescriptors(w, check);
+  }
+  const count = check(w.quakes_mesh_count());
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const ver = w.quakes_mesh_item_version(id >>> 0) >>> 0;
+    if (seenVersions.get(id) !== ver) {
+      seenVersions.set(id, ver);
+      out.push(readMeshDescriptor(w, id));
+    }
+  }
+  return out;
+}
+
+/** Copies a single 3D texture descriptor from WASM linear memory. */
+export function readTextureDescriptor(w, check, id) {
+  const srgb = check(w.quakes_texture_srgb(id)) === 1;
+  const pLen = w.quakes_texture_pixels_len(id) >>> 0;
+  return {
+    id,
+    width: w.quakes_texture_width(id) >>> 0,
+    height: w.quakes_texture_height(id) >>> 0,
+    srgb,
+    pixels:
+      pLen > 0
+        ? new Uint8Array(w.memory.buffer, w.quakes_texture_pixels_ptr(id), pLen).slice()
+        : new Uint8Array(0),
+  };
 }
 
 /** Copies all 3D texture metadata and RGBA8 pixel arrays from WASM linear memory. */
@@ -46,18 +84,24 @@ export function readTextureDescriptors(w, check) {
   const count = check(w.quakes_texture_count());
   const out = [];
   for (let id = 0; id < count; id++) {
-    const srgb = check(w.quakes_texture_srgb(id)) === 1;
-    const pLen = w.quakes_texture_pixels_len(id) >>> 0;
-    out.push({
-      id,
-      width: w.quakes_texture_width(id) >>> 0,
-      height: w.quakes_texture_height(id) >>> 0,
-      srgb,
-      pixels:
-        pLen > 0
-          ? new Uint8Array(w.memory.buffer, w.quakes_texture_pixels_ptr(id), pLen).slice()
-          : new Uint8Array(0),
-    });
+    out.push(readTextureDescriptor(w, check, id));
+  }
+  return out;
+}
+
+/** Copies only 3D textures whose per-item version changed relative to `seenVersions`. */
+export function readChangedTextureDescriptors(w, check, seenVersions) {
+  if (typeof w.quakes_texture_item_version !== "function") {
+    return readTextureDescriptors(w, check);
+  }
+  const count = check(w.quakes_texture_count());
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const ver = w.quakes_texture_item_version(id >>> 0) >>> 0;
+    if (seenVersions.get(id) !== ver) {
+      seenVersions.set(id, ver);
+      out.push(readTextureDescriptor(w, check, id));
+    }
   }
   return out;
 }
@@ -154,21 +198,19 @@ export class QuakesBridge {
     };
   }
 
-  meshVersion() {
-    return this.w.quakes_mesh_version() >>> 0;
-  }
+  meshVersion() { return this.w.quakes_mesh_version() >>> 0; }
+  meshCount() { return this.check(this.w.quakes_mesh_count()); }
+  meshItemVersion(id) { return this.w.quakes_mesh_item_version(id >>> 0) >>> 0; }
+  meshAt(id) { return readMeshDescriptor(this.w, id >>> 0); }
+  changedMeshes(seenVersions) { return readChangedMeshDescriptors(this.w, (c) => this.check(c), seenVersions); }
+  meshes() { return readMeshDescriptors(this.w, (c) => this.check(c)); }
 
-  textureVersion() {
-    return this.w.quakes_texture_version() >>> 0;
-  }
-
-  meshes() {
-    return readMeshDescriptors(this.w, (c) => this.check(c));
-  }
-
-  textures() {
-    return readTextureDescriptors(this.w, (c) => this.check(c));
-  }
+  textureVersion() { return this.w.quakes_texture_version() >>> 0; }
+  textureCount() { return this.check(this.w.quakes_texture_count()); }
+  textureItemVersion(id) { return this.w.quakes_texture_item_version(id >>> 0) >>> 0; }
+  textureAt(id) { return readTextureDescriptor(this.w, (c) => this.check(c), id >>> 0); }
+  changedTextures(seenVersions) { return readChangedTextureDescriptors(this.w, (c) => this.check(c), seenVersions); }
+  textures() { return readTextureDescriptors(this.w, (c) => this.check(c)); }
 
   frame(width, height) {
     const { w } = this;
@@ -177,11 +219,6 @@ export class QuakesBridge {
     return new Uint32Array(w.memory.buffer, w.quakes_commands_ptr(), words).slice();
   }
 
-  buildings() {
-    return readBuildingSummaries(this.w);
-  }
-
-  fingerprint() {
-    return this.w.quakes_fingerprint();
-  }
+  buildings() { return readBuildingSummaries(this.w); }
+  fingerprint() { return this.w.quakes_fingerprint(); }
 }

@@ -2,7 +2,73 @@
 // `simbiguity_quakes_wasm.wasm`.
 
 import { quakesFromExports } from "./quakes.js";
-import { createAssetPacker, formatFingerprintHex } from "./worker-adapter-shared.js";
+import {
+  formatFingerprintHex,
+  packAllTextures,
+  packMeshes,
+} from "./worker-adapter-shared.js";
+
+/** Tracks viewport and per-item mesh/texture versions so only changed assets transfer. */
+function createQuakesAssetPacker(pool, nowMs) {
+  let viewport = { width: 720, height: 450 };
+  let lastMeshVer = -1;
+  let lastTexVer = -1;
+  const seenMeshVers = new Map();
+  const seenTexVers = new Map();
+
+  return {
+    reset() {
+      lastMeshVer = -1;
+      lastTexVer = -1;
+      seenMeshVers.clear();
+      seenTexVers.clear();
+    },
+    updateViewport(args) {
+      if (args?.width > 0 && args?.height > 0) {
+        viewport = { width: args.width | 0, height: args.height | 0 };
+      }
+    },
+    packFrame(scene, buffers, includeFrame, transfer) {
+      let encodeMs = 0;
+      let meshes = null;
+      let textures = null;
+      let meshVersion = lastMeshVer;
+      let textureVersion = lastTexVer;
+
+      if (includeFrame && viewport.width > 0 && viewport.height > 0) {
+        const t0 = nowMs();
+        const cmds = scene.frame(viewport.width, viewport.height);
+        encodeMs = nowMs() - t0;
+        buffers.commands = pool.pack("commands", cmds, transfer);
+
+        meshVersion = scene.meshVersion();
+        if (meshVersion !== lastMeshVer) {
+          const dirtyMeshes =
+            typeof scene.changedMeshes === "function"
+              ? scene.changedMeshes(seenMeshVers)
+              : scene.meshes();
+          if (dirtyMeshes.length > 0) {
+            meshes = packMeshes(dirtyMeshes, pool, transfer);
+          }
+          lastMeshVer = meshVersion;
+        }
+        textureVersion = scene.textureVersion();
+        if (textureVersion !== lastTexVer) {
+          const dirtyTextures =
+            typeof scene.changedTextures === "function"
+              ? scene.changedTextures(seenTexVers)
+              : scene.textures();
+          if (dirtyTextures.length > 0) {
+            textures = packAllTextures(dirtyTextures, pool, transfer);
+          }
+          lastTexVer = textureVersion;
+        }
+      }
+
+      return { encodeMs, meshes, textures, meshVersion, textureVersion };
+    },
+  };
+}
 
 /** Packs a quakes snapshot and changed 3D assets into transferable descriptors. */
 function packQuakeSnapshot(engine, assets, pool, raw, { includeFrame = true, stepMs = 0 }, transfer) {
@@ -99,7 +165,7 @@ function dispatchQuakesCmd(ctx, op, args, transfer) {
 /** Creates the Earthquakes & resonance worker adapter over `simbiguity_quakes_wasm.wasm`. */
 export function createQuakesAdapter(exports, pool, nowMs) {
   const engine = quakesFromExports(exports);
-  const assets = createAssetPacker(pool, nowMs, { defaultWidth: 720, defaultHeight: 450, versionedTextures: true });
+  const assets = createQuakesAssetPacker(pool, nowMs);
   const ctx = { engine, assets, pool, nowMs, activeScene: "town", activeMagnitude: 6.0 };
 
   return {

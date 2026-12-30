@@ -23,11 +23,12 @@ use simbiguity_quakes::{BkInput, SingleBlockInput};
 pub use crate::ffi_3d::{
     quakes_buildings_len, quakes_buildings_ptr, quakes_commands_len, quakes_commands_ptr,
     quakes_encode, quakes_mesh_count, quakes_mesh_indices_len, quakes_mesh_indices_ptr,
-    quakes_mesh_surface_len, quakes_mesh_surface_ptr, quakes_mesh_version,
-    quakes_mesh_vertices_len, quakes_mesh_vertices_ptr, quakes_orbit, quakes_pick, quakes_pick_x,
-    quakes_pick_y, quakes_set_camera, quakes_texture_count, quakes_texture_height,
-    quakes_texture_pixels_len, quakes_texture_pixels_ptr, quakes_texture_srgb,
-    quakes_texture_version, quakes_texture_width, quakes_zoom,
+    quakes_mesh_item_version, quakes_mesh_surface_len, quakes_mesh_surface_ptr,
+    quakes_mesh_version, quakes_mesh_vertices_len, quakes_mesh_vertices_ptr, quakes_orbit,
+    quakes_pick, quakes_pick_x, quakes_pick_y, quakes_set_camera, quakes_texture_count,
+    quakes_texture_height, quakes_texture_item_version, quakes_texture_pixels_len,
+    quakes_texture_pixels_ptr, quakes_texture_srgb, quakes_texture_version, quakes_texture_width,
+    quakes_zoom,
 };
 pub use crate::scene3d::{
     quantize_stress_u16, surface_ring_radius_km, valley_elevation, valley_heightfield,

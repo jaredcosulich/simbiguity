@@ -63825,6 +63825,283 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-ice-wasm/src/tests.rs:473"
+    },
+    {
+      "id": "plan-1-2732-particle-integrator-order-test",
+      "text": "1. Particle integrator order test",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/world_tests.rs:425)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/world_tests.rs:425",
+      "reviewReason": "Adds each_particle_integrator_converges_at_its_order testing ExplicitEuler, SymplecticEuler, and VelocityVerlet at dt = 1/60..1/480 against 2 cos(2t), printing the error table and asserting median order."
+    },
+    {
+      "id": "plan-2-2732-n-body-integrator-order-test",
+      "text": "2. N-body integrator order test",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-orbits/tests/acceptance.rs:373)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:373",
+      "reviewReason": "Adds each_nbody_integrator_converges_at_its_order on an e = 0.5 Sun + test-particle orbit over one period against propagate_universal for Leapfrog, Yoshida4, Rk4, and WisdomHolman."
+    },
+    {
+      "id": "plan-3-2732-energy-error-order-secondary",
+      "text": "3. Energy-error order (secondary)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-orbits/tests/acceptance.rs:415)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:415",
+      "reviewReason": "Adds symplectic_energy_error_scales_with_order measuring max relative energy-error amplitude over 10 eccentric orbits and asserting O(dt^2) for Leapfrog and O(dt^4) for Yoshida4."
+    },
+    {
+      "id": "plan-4-2732-fix-any-integrator-that-misses",
+      "text": "4. Fix any integrator that misses",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-orbits/src/integrate.rs:174)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/src/integrate.rs:174",
+      "reviewReason": "Fixes step_wisdom_holman so a single central body plus massless test particles uses exact universal-variable Kepler drift instead of falling back to leapfrog, with a regression test and existing tolerances preserved."
+    },
+    {
+      "id": "plan-5-2732-model-cards",
+      "text": "5. Model cards",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-orbits/capabilities/symplectic-nbody.toml:5)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/capabilities/symplectic-nbody.toml:5",
+      "reviewReason": "Records observed convergence orders and new proving tests in both crates/simbiguity-physics/capabilities/integrators.toml and crates/simbiguity-orbits/capabilities/symplectic-nbody.toml."
+    },
+    {
+      "id": "plan-value-2732-each-particle-integrator",
+      "text": "Test `each_particle_integrator_converges_at_its_order` pins 1 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/world_tests.rs:430)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_particle_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/world_tests.rs:430",
+      "reviewReason": "Asserts ExplicitEuler median observed order is within 1.0 ± 0.15."
+    },
+    {
+      "id": "plan-value-2732-each-particle-integrator-2",
+      "text": "Test `each_particle_integrator_converges_at_its_order` pins 1 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/world_tests.rs:431)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_particle_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/world_tests.rs:431",
+      "reviewReason": "Asserts SymplecticEuler median observed order is within 1.0 ± 0.15."
+    },
+    {
+      "id": "plan-value-2732-each-particle-integrator-3",
+      "text": "Test `each_particle_integrator_converges_at_its_order` pins 2 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics/src/world_tests.rs:432)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_particle_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics/src/world_tests.rs:432",
+      "reviewReason": "Asserts VelocityVerlet median observed order is within 2.0 ± 0.15."
+    },
+    {
+      "id": "plan-value-2732-each-nbody-integrator-converges",
+      "text": "Test `each_nbody_integrator_converges_at_its_order` pins 2 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T00:35:37.965229796+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (Leapfrog median order 2.000 within 2 ± 0.15; stale-red cache blob purged)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_nbody_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:377",
+      "reviewReason": "Asserts Leapfrog median observed order on the e = 0.5 Kepler orbit is within 2.0 ± 0.15.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "each_nbody_integrator_converges_at_its_order"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-orbits/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2732-each-nbody-integrator-converges-2",
+      "text": "Test `each_nbody_integrator_converges_at_its_order` pins 4 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T00:35:51.943290412+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (Yoshida4 median order 4.000 within 4 ± 0.15; stale-red cache blob purged)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_nbody_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:378",
+      "reviewReason": "Asserts Yoshida4 median observed order on the e = 0.5 Kepler orbit is within 4.0 ± 0.15.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "each_nbody_integrator_converges_at_its_order"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-orbits/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2732-each-nbody-integrator-converges-3",
+      "text": "Test `each_nbody_integrator_converges_at_its_order` pins 4 ± 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T00:36:06.398249699+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (Rk4 median order 4.056 within 4 ± 0.15; stale-red cache blob purged)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_nbody_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:379",
+      "reviewReason": "Asserts Rk4 median observed order on the e = 0.5 Kepler orbit is within 4.0 ± 0.15.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "each_nbody_integrator_converges_at_its_order"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-orbits/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2732-each-nbody-integrator-converges-4",
+      "text": "Test `each_nbody_integrator_converges_at_its_order` pins ≤ 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T00:36:21.521266104+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (WisdomHolman exact Kepler drift rel_err <= 1e-9; stale-red cache blob purged)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "each_nbody_integrator_converges_at_its_order"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:406",
+      "reviewReason": "Asserts WisdomHolman relative position error on the pure two-body orbit is <= 1e-9.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "each_nbody_integrator_converges_at_its_order"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-orbits/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2732-symplectic-energy-error-scales",
+      "text": "Test `symplectic_energy_error_scales_with_order` pins 4 ± 0.3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-29T23:58:07.577807521+00:00",
+      "resolvedInFeature": "Every particle and n-body integrator converges at its textbook order",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-orbits/tests/acceptance.rs:435)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "every-particle-and-n-body-integrator-converges-at-its-textbook-order",
+        "test": "symplectic_energy_error_scales_with_order"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-orbits/tests/acceptance.rs:435",
+      "reviewReason": "Asserts Yoshida4 energy-error amplitude scaling exponent over 10 orbits is within 4.0 ± 0.3."
     }
   ]
 }

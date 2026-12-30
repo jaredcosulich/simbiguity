@@ -26,16 +26,19 @@
         "crates/simbiguity-orbits/src/tests.rs::system_pluto_preset_angular_momentum_and_mutators",
         "crates/simbiguity-orbits/src/tests.rs::system_simulation_apply_queries_and_wisdom_holman",
         "crates/simbiguity-orbits/src/tests.rs::vis_viva_and_areal_velocity_identities",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
         "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
-        "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
         "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_1000_particles_step",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_snapshot_bit_exact",
         "crates/simbiguity-orbits/tests/acceptance.rs::sun_earth_l1_distance",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_l1_max_disp_au",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_trojan_l4_max_dev_deg",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -68,12 +71,12 @@
         "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
         "crates/simbiguity-orbits/tests/acceptance.rs::nbody_earth_sidereal_period",
-        "crates/simbiguity-orbits/tests/acceptance.rs::neptune_pluto_period_ratio",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_1000_particles_step",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_snapshot_bit_exact",
-        "crates/simbiguity-orbits/tests/acceptance.rs::pluto_resonant_angle_librates",
         "crates/simbiguity-orbits/tests/acceptance.rs::rk4_energy_drifts_secularly",
-        "crates/simbiguity-orbits/tests/acceptance.rs::yoshida_energy_drift_solar_system",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_neptune_pluto_ratio",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_energy_bounds",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_pluto_resonant_angles",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -107,7 +110,8 @@
         "crates/simbiguity-orbits/src/constants.rs::JPL_J2000_PLANETS",
         "crates/simbiguity-orbits/src/tests.rs::lagrange_points_and_jacobi_integral",
         "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes"
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_l1_max_disp_au"
       ],
       "imports": [],
       "name": "GM_JUPITER"
@@ -174,14 +178,19 @@
         "crates/simbiguity-orbits/src/tests.rs::propagate_universal_elliptic_and_hyperbolic",
         "crates/simbiguity-orbits/src/tests.rs::system_simulation_apply_queries_and_wisdom_holman",
         "crates/simbiguity-orbits/src/tests.rs::vis_viva_and_areal_velocity_identities",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
         "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
-        "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
         "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes",
         "crates/simbiguity-orbits/tests/acceptance.rs::sun_earth_l1_distance",
+        "crates/simbiguity-orbits/tests/acceptance.rs::symplectic_energy_error_scales_with_order",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_two_body_system",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_energy_error_amplitudes",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_l1_max_disp_au",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -240,8 +249,7 @@
         "crates/simbiguity-orbits/src/presets.rs::System::build_j2000_subset",
         "crates/simbiguity-orbits/src/presets.rs::System::outer_solar_system_with_pluto_j2000",
         "crates/simbiguity-orbits/src/tests.rs::jpl_j2000_table_valid_for_all_planets",
-        "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes"
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric"
       ],
       "imports": [
         "crates/simbiguity-orbits/src/constants.rs::GM_EARTH_MOON",
@@ -908,16 +916,19 @@
         "crates/simbiguity-orbits/src/system_sim.rs::SystemSnapshot",
         "crates/simbiguity-orbits/src/system_sim.rs::SystemSnapshot::integrator",
         "crates/simbiguity-orbits/src/tests.rs::system_simulation_apply_queries_and_wisdom_holman",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
+        "crates/simbiguity-orbits/tests/acceptance.rs::each_nbody_integrator_converges_at_its_order",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
-        "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
-        "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes",
-        "crates/simbiguity-orbits/tests/acceptance.rs::neptune_pluto_period_ratio",
-        "crates/simbiguity-orbits/tests/acceptance.rs::pluto_resonant_angle_librates",
         "crates/simbiguity-orbits/tests/acceptance.rs::rk4_energy_drifts_secularly",
+        "crates/simbiguity-orbits/tests/acceptance.rs::symplectic_energy_error_scales_with_order",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_two_body_system",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_energy_error_amplitudes",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_neptune_pluto_ratio",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_position_errors",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_pluto_resonant_angles",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1263,6 +1274,7 @@
       "name": "step_wisdom_holman",
       "namedMethods": [
         "collect",
+        "is_empty",
         "iter",
         "len",
         "map"
@@ -1329,7 +1341,9 @@
         "crates/simbiguity-orbits/src/system.rs::System::particle_osculating_elements",
         "crates/simbiguity-orbits/src/tests.rs::elements_state_round_trip",
         "crates/simbiguity-orbits/src/tests.rs::propagate_universal_elliptic_and_hyperbolic",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1523,7 +1537,9 @@
         "crates/simbiguity-orbits/src/presets.rs::System::seed_asteroid_belt",
         "crates/simbiguity-orbits/src/tests.rs::elements_state_round_trip",
         "crates/simbiguity-orbits/src/tests.rs::propagate_universal_elliptic_and_hyperbolic",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1564,10 +1580,12 @@
         "crates/simbiguity-orbits/src/tests.rs::propagate_universal_elliptic_and_hyperbolic",
         "crates/simbiguity-orbits/src/tests.rs::resonance_classifier_librating_vs_circulating",
         "crates/simbiguity-orbits/src/tests.rs::vis_viva_and_areal_velocity_identities",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
         "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
         "crates/simbiguity-orbits/tests/acceptance.rs::nbody_earth_sidereal_period",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1895,10 +1913,8 @@
         "crates/simbiguity-orbits/src/system.rs::__file_root__",
         "crates/simbiguity-orbits/src/tests.rs::system_simulation_apply_queries_and_wisdom_holman",
         "crates/simbiguity-orbits/src/tests.rs::vis_viva_and_areal_velocity_identities",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
-        "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2015,7 +2031,7 @@
         "crates/simbiguity-orbits-wasm/src/scene_dynamics.rs::OrbitsView::record_resonance_sample",
         "crates/simbiguity-orbits/src/lib.rs::__file_root__",
         "crates/simbiguity-orbits/src/tests.rs::resonance_classifier_librating_vs_circulating",
-        "crates/simbiguity-orbits/tests/acceptance.rs::pluto_resonant_angle_librates",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_pluto_resonant_angles",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2172,7 +2188,7 @@
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_1000_particles_step",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_snapshot_bit_exact",
-        "crates/simbiguity-orbits/tests/acceptance.rs::pluto_resonant_angle_librates",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_pluto_resonant_angles",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -2202,21 +2218,22 @@
         "crates/simbiguity-orbits/src/system_sim.rs::System",
         "crates/simbiguity-orbits/src/tests.rs::system_pluto_preset_angular_momentum_and_mutators",
         "crates/simbiguity-orbits/src/tests.rs::system_simulation_apply_queries_and_wisdom_holman",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/tests/acceptance.rs::equal_areas_in_equal_times",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
-        "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
-        "crates/simbiguity-orbits/tests/acceptance.rs::jupiter_l4_trojan_stays_bound",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_equation_solver_accuracy",
         "crates/simbiguity-orbits/tests/acceptance.rs::kepler_third_law_earth_period",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes",
         "crates/simbiguity-orbits/tests/acceptance.rs::nbody_earth_sidereal_period",
-        "crates/simbiguity-orbits/tests/acceptance.rs::neptune_pluto_period_ratio",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_1000_particles_step",
         "crates/simbiguity-orbits/tests/acceptance.rs::orbits_snapshot_bit_exact",
-        "crates/simbiguity-orbits/tests/acceptance.rs::pluto_resonant_angle_librates",
         "crates/simbiguity-orbits/tests/acceptance.rs::rk4_energy_drifts_secularly",
         "crates/simbiguity-orbits/tests/acceptance.rs::yoshida_energy_drift_solar_system",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_sun_jupiter_barycentric",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_two_body_system",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_mean_period_days",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_neptune_pluto_ratio",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_energy_bounds",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::sample_pluto_resonant_angles",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3706,6 +3723,40 @@
         "new"
       ]
     },
+    "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks": {
+      "filePath": "crates/simbiguity-orbits/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-orbits/src/constants.rs::AU",
+        "crates/simbiguity-orbits/src/constants.rs::GM_SUN",
+        "crates/simbiguity-orbits/src/integrate.rs::Integrator",
+        "crates/simbiguity-orbits/src/kepler.rs::Elements",
+        "crates/simbiguity-orbits/src/kepler.rs::elements_to_state",
+        "crates/simbiguity-orbits/src/kepler.rs::period",
+        "crates/simbiguity-orbits/src/system.rs::System",
+        "crates/simbiguity-orbits/src/universal.rs::propagate_universal"
+      ],
+      "name": "wisdom_holman_handles_single_central_body_and_fallbacks",
+      "namedMethods": [
+        "add_body",
+        "add_test_particle",
+        "bodies",
+        "expect",
+        "length",
+        "new",
+        "particles",
+        "pos",
+        "try_step",
+        "x"
+      ]
+    },
     "crates/simbiguity-orbits/src/tests.rs::wrap_two_pi_normalises_angles": {
       "filePath": "crates/simbiguity-orbits/src/tests.rs",
       "importedBy": [],
@@ -3864,8 +3915,8 @@
         "crates/simbiguity-orbits/examples/orbits_quickstart.rs::run",
         "crates/simbiguity-orbits/src/lib.rs::__file_root__",
         "crates/simbiguity-orbits/src/tests.rs::lagrange_points_and_jacobi_integral",
-        "crates/simbiguity-orbits/tests/acceptance.rs::l1_parked_particle_escapes",
         "crates/simbiguity-orbits/tests/acceptance.rs::sun_earth_l1_distance",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::measure_l1_max_disp_au",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4004,6 +4055,7 @@
       "importedBy": [
         "crates/simbiguity-orbits/src/lib.rs::__file_root__",
         "crates/simbiguity-orbits/src/transfer.rs::hohmann",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4080,9 +4132,7 @@
         "crates/simbiguity-orbits/examples/orbits_quickstart.rs::run",
         "crates/simbiguity-orbits/src/lib.rs::__file_root__",
         "crates/simbiguity-orbits/src/tests.rs::hohmann_and_synodic_period_cases",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_earth_to_mars_dv",
-        "crates/simbiguity-orbits/tests/acceptance.rs::hohmann_transfer_time",
-        "crates/simbiguity-orbits/tests/acceptance.rs::integrated_hohmann_arrives_at_mars_radius",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::make_earth_mars_hohmann_craft",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4157,7 +4207,9 @@
         "crates/simbiguity-orbits/src/system.rs::System",
         "crates/simbiguity-orbits/src/system.rs::System::position_of",
         "crates/simbiguity-orbits/src/tests.rs::propagate_universal_elliptic_and_hyperbolic",
+        "crates/simbiguity-orbits/src/tests.rs::wisdom_holman_handles_single_central_body_and_fallbacks",
         "crates/simbiguity-orbits/src/universal.rs::solve_universal_chi",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs::eccentric_kepler_setup",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -4305,7 +4357,11 @@
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
-        "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4359,6 +4415,7 @@
         "crates/simbiguity-orbits/src/system_sim.rs",
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -4411,6 +4468,9 @@
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4552,6 +4612,7 @@
         "crates/simbiguity-orbits/src/system.rs",
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -4590,7 +4651,7 @@
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
-        "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4637,6 +4698,8 @@
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4765,6 +4828,7 @@
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
         "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -4793,7 +4857,8 @@
         "crates/simbiguity-orbits/src/lib.rs",
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/src/tests.rs",
-        "crates/simbiguity-orbits/tests/acceptance.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
@@ -4821,6 +4886,7 @@
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/src/tests.rs",
         "crates/simbiguity-orbits/src/tests.rs",
+        "crates/simbiguity-orbits/tests/acceptance_helpers.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"

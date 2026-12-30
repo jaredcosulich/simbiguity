@@ -1,3 +1,5 @@
+extern crate std;
+
 use super::*;
 use crate::constraints::Ground;
 use crate::integrate::Integrator;
@@ -355,4 +357,94 @@ fn test_setup_box_drop() {
     let mut w = World::new();
     w.setup_box_drop().unwrap();
     assert_eq!(w.bodies.len(), 1);
+}
+
+/// Computes the three halving ratios `log2(err[i] / err[i + 1])` and their median.
+fn observed_order_from_halvings(errors: &[f64; 4]) -> ([f64; 3], f64) {
+    let mut ratios = [
+        (errors[0] / errors[1]).log2(),
+        (errors[1] / errors[2]).log2(),
+        (errors[2] / errors[3]).log2(),
+    ];
+    let raw = ratios;
+    ratios.sort_by(|a, b| a.total_cmp(b));
+    (raw, ratios[1])
+}
+
+/// Builds an undamped 1 kg / 4 N·m harmonic oscillator starting at `x = 2 m`
+/// (`x(t) = 2 cos(2t)`) and advances it to `t_end` with fixed step `dt`.
+fn run_spring_oscillator(integrator: Integrator, dt: f64, t_end: f64) -> f64 {
+    let mut world = World::new();
+    world.gravity.acceleration = Vec3::ZERO;
+    world.integrator = integrator;
+    let anchor = world.add_particle(1.0, Vec3::ZERO, true).unwrap();
+    let bob = world
+        .add_particle(1.0, Vec3::new(2.0, 0.0, 0.0), false)
+        .unwrap();
+    world.add_spring(anchor, bob, 0.0, 4.0, 0.0).unwrap();
+
+    let steps = (t_end / dt).round() as usize;
+    for _ in 0..steps {
+        world.step(dt).unwrap();
+    }
+    world.particles[bob].position.x
+}
+
+/// Sweeps four halving time steps and returns `|x_num(t_end) - exact_x|` for each.
+fn measure_particle_errors(
+    integrator: Integrator,
+    dts: &[f64; 4],
+    t_end: f64,
+    exact_x: f64,
+) -> [f64; 4] {
+    let mut errors = [0.0_f64; 4];
+    for (i, &dt) in dts.iter().enumerate() {
+        errors[i] = (run_spring_oscillator(integrator, dt, t_end) - exact_x).abs();
+    }
+    errors
+}
+
+/// Verifies `observed_order_from_halvings` returns exact slopes 1, 2, and 4 on
+/// synthetic halving error sequences and picks the median when one ratio is noisy.
+#[test]
+fn observed_order_from_halvings_computes_median_slope() {
+    let (r1, m1) = observed_order_from_halvings(&[0.8, 0.4, 0.2, 0.1]);
+    assert!((m1 - 1.0).abs() < 1e-12 && r1.iter().all(|&r| (r - 1.0).abs() < 1e-12));
+    let (_, m2) = observed_order_from_halvings(&[1.0, 0.25, 0.0625, 0.015_625]);
+    assert!((m2 - 2.0).abs() < 1e-12);
+    let (_, m4) = observed_order_from_halvings(&[4096.0, 256.0, 16.0, 1.0]);
+    assert!((m4 - 4.0).abs() < 1e-12);
+    let (_, m_noisy) = observed_order_from_halvings(&[16.0, 4.0, 1.0, 0.0625]);
+    assert!((m_noisy - 2.0).abs() < 1e-12);
+}
+
+/// Every particle integrator converges at its textbook order against the exact
+/// undamped harmonic oscillator `x(t) = 2 cos(2t)` (`k = 4 N/m`, `m = 1 kg`,
+/// `ω = 2 rad/s`): `ExplicitEuler` (1), `SymplecticEuler` (1), `VelocityVerlet` (2).
+#[test]
+fn each_particle_integrator_converges_at_its_order() {
+    let t_end = 2.5_f64;
+    let dts = [1.0 / 60.0, 1.0 / 120.0, 1.0 / 240.0, 1.0 / 480.0];
+    let exact_x = 2.0 * (2.0 * t_end).cos();
+    let cases = [
+        (Integrator::ExplicitEuler, "ExplicitEuler", 1.0_f64),
+        (Integrator::SymplecticEuler, "SymplecticEuler", 1.0_f64),
+        (Integrator::VelocityVerlet, "VelocityVerlet", 2.0_f64),
+    ];
+
+    std::println!(
+        "Particle integrator convergence (k=4 N/m, m=1 kg, T={t_end} s, exact x={exact_x:.12}):"
+    );
+    for (integrator, name, expected_order) in cases {
+        let errors = measure_particle_errors(integrator, &dts, t_end, exact_x);
+        let (ratios, median) = observed_order_from_halvings(&errors);
+        std::println!(
+            "  {name:<16} dt=1/60..1/480 errs=[{:.3e}, {:.3e}, {:.3e}, {:.3e}] orders=[{:.3}, {:.3}, {:.3}] median={:.3} (expected {expected_order:.1})",
+            errors[0], errors[1], errors[2], errors[3], ratios[0], ratios[1], ratios[2], median,
+        );
+        assert!(
+            (median - expected_order).abs() <= 0.15,
+            "{name} observed order {median:.4} outside expected {expected_order:.1} ± 0.15 (ratios={ratios:?}, errors={errors:?})"
+        );
+    }
 }

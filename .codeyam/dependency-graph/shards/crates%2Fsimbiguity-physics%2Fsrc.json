@@ -19828,7 +19828,10 @@
         "crates/simbiguity-physics/src/world.rs::World::new",
         "crates/simbiguity-physics/src/world_integrate.rs::World",
         "crates/simbiguity-physics/src/world_integrate.rs::World::integrate_particles",
+        "crates/simbiguity-physics/src/world_tests.rs::each_particle_integrator_converges_at_its_order",
+        "crates/simbiguity-physics/src/world_tests.rs::measure_particle_errors",
         "crates/simbiguity-physics/src/world_tests.rs::pendulum_energy_is_conserved_by_verlet",
+        "crates/simbiguity-physics/src/world_tests.rs::run_spring_oscillator",
         "crates/simbiguity-physics/src/world_tests.rs::undamped_spring_energy_grows_under_euler"
       ],
       "imports": [
@@ -38756,6 +38759,21 @@
         "unwrap"
       ]
     },
+    "crates/simbiguity-physics/src/world_tests.rs::each_particle_integrator_converges_at_its_order": {
+      "filePath": "crates/simbiguity-physics/src/world_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/world_tests.rs::measure_particle_errors",
+        "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings"
+      ],
+      "name": "each_particle_integrator_converges_at_its_order",
+      "namedMethods": [
+        "abs",
+        "cos",
+        "println"
+      ]
+    },
     "crates/simbiguity-physics/src/world_tests.rs::error_paths": {
       "filePath": "crates/simbiguity-physics/src/world_tests.rs",
       "importedBy": [],
@@ -38775,6 +38793,49 @@
         "step",
         "unwrap",
         "unwrap_err"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_tests.rs::measure_particle_errors": {
+      "filePath": "crates/simbiguity-physics/src/world_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world_tests.rs::each_particle_integrator_converges_at_its_order"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/integrate.rs::Integrator",
+        "crates/simbiguity-physics/src/world_tests.rs::run_spring_oscillator"
+      ],
+      "name": "measure_particle_errors",
+      "namedMethods": [
+        "abs",
+        "enumerate",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings": {
+      "filePath": "crates/simbiguity-physics/src/world_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world_tests.rs::each_particle_integrator_converges_at_its_order",
+        "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings_computes_median_slope"
+      ],
+      "imports": [],
+      "name": "observed_order_from_halvings",
+      "namedMethods": [
+        "log2",
+        "sort_by",
+        "total_cmp"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings_computes_median_slope": {
+      "filePath": "crates/simbiguity-physics/src/world_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-physics/src/world_tests.rs::observed_order_from_halvings"
+      ],
+      "name": "observed_order_from_halvings_computes_median_slope",
+      "namedMethods": [
+        "abs",
+        "all",
+        "iter"
       ]
     },
     "crates/simbiguity-physics/src/world_tests.rs::pendulum_energy_is_conserved_by_verlet": {
@@ -38917,6 +38978,29 @@
         "map",
         "max",
         "new",
+        "step",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/world_tests.rs::run_spring_oscillator": {
+      "filePath": "crates/simbiguity-physics/src/world_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/world_tests.rs::measure_particle_errors"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/integrate.rs::Integrator"
+      ],
+      "name": "run_spring_oscillator",
+      "namedMethods": [
+        "add_particle",
+        "add_spring",
+        "new",
+        "round",
         "step",
         "unwrap"
       ]

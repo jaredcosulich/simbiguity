@@ -1,20 +1,34 @@
-//! Acceptance tests for `simbiguity-orbits` verifying all 16 physical,
-//! numerical, and performance acceptance values from the feature plan.
+//! Acceptance tests for `simbiguity-orbits` verifying all physical,
+//! numerical, convergence-order, and performance acceptance values.
 
-use std::f64::consts::{PI, TAU};
+#[path = "acceptance_helpers.rs"]
+mod common;
+
+use std::f64::consts::TAU;
 use std::time::Instant;
 
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 use simbiguity_math::{
-    float::{abs, atan2, cos, sin, sin_cos, sqrt},
+    float::{abs, cos, sin},
     Vec3,
 };
 use simbiguity_orbits::{
-    areal_velocity, circular_speed, classify_resonance, elements_to_state, hohmann,
-    l1_distance_from_secondary, period, resonant_angle, routh_stable, solve_kepler, BodyId,
-    Elements, Integrator, ResonanceBehaviour, System, AU, DAY, GM_EARTH_MOON, GM_JUPITER, GM_SUN,
-    JPL_J2000_PLANETS,
+    areal_velocity, circular_speed, classify_resonance, elements_to_state,
+    l1_distance_from_secondary, period, routh_stable, solve_kepler, BodyId, Elements, Integrator,
+    ResonanceBehaviour, System, AU, DAY, GM_EARTH_MOON, GM_JUPITER, GM_SUN,
 };
+
+/// Computes the three halving ratios `log2(err[i] / err[i + 1])` and their median.
+fn observed_order_from_halvings(errors: &[f64; 4]) -> ([f64; 3], f64) {
+    let mut ratios = [
+        (errors[0] / errors[1]).log2(),
+        (errors[1] / errors[2]).log2(),
+        (errors[2] / errors[3]).log2(),
+    ];
+    let raw = ratios;
+    ratios.sort_by(|a, b| a.total_cmp(b));
+    (raw, ratios[1])
+}
 
 /// Kepler's third law for `a = 1 AU` around `GM_SUN` equals `365.2569 d ± 1e-6`.
 #[test]
@@ -39,32 +53,8 @@ fn kepler_third_law_earth_period() {
 #[test]
 fn nbody_earth_sidereal_period() {
     let mut sys = System::solar_system_j2000();
-    let dt = DAY;
     let total_days = (100.0 * 365.256) as usize;
-
-    let mut prev_theta = {
-        let r = sys.bodies()[3].pos - sys.bodies()[0].pos;
-        atan2(r.y, r.x)
-    };
-    let mut unwrapped = prev_theta;
-    let start_theta = unwrapped;
-
-    for _ in 0..total_days {
-        sys.step(Seconds(dt));
-        let r = sys.bodies()[3].pos - sys.bodies()[0].pos;
-        let theta = atan2(r.y, r.x);
-        let mut d = theta - prev_theta;
-        if d < -PI {
-            d += TAU;
-        } else if d > PI {
-            d -= TAU;
-        }
-        unwrapped += d;
-        prev_theta = theta;
-    }
-
-    let orbits = (unwrapped - start_theta) / TAU;
-    let mean_period_days = (total_days as f64) / orbits;
+    let mean_period_days = common::measure_mean_period_days(&mut sys, 3, total_days, DAY);
     assert!(
         abs(mean_period_days - 365.256) <= 0.01,
         "100-yr N-body Earth sidereal period = {mean_period_days:.5} d (expected 365.256 ± 0.01 d)"
@@ -81,10 +71,7 @@ fn kepler_equation_solver_accuracy() {
         for k in 0..200 {
             let m = (k as f64 / 200.0) * TAU;
             let ea = solve_kepler(m, e).expect("solve_kepler converges");
-            let res = abs(ea - e * sin(ea) - m);
-            if res > max_res {
-                max_res = res;
-            }
+            max_res = max_res.max(abs(ea - e * sin(ea) - m));
         }
     }
     let solar = System::solar_system_j2000();
@@ -116,10 +103,8 @@ fn equal_areas_in_equal_times() {
     sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
     sys.add_body(1e-6, r0, v0).expect("planet");
 
-    let n_wedges = 12usize;
-    let substeps = 40usize;
+    let (n_wedges, substeps) = (12usize, 40usize);
     let dt = t_orb / ((n_wedges * substeps) as f64);
-
     let mut areas = Vec::with_capacity(n_wedges);
     for _ in 0..n_wedges {
         let mut area = 0.0;
@@ -146,30 +131,8 @@ fn equal_areas_in_equal_times() {
 #[test]
 fn yoshida_energy_drift_solar_system() {
     let mut sys = System::solar_system_j2000();
-    let e0 = sys.energy();
-    let n_days = 365_250usize; // ~1,000 yr
-    let sample_every = 365usize;
-    let tenth = n_days / 10;
-
-    let mut overall_max = 0.0_f64;
-    let mut first_tenth_max = 0.0_f64;
-    let mut last_tenth_max = 0.0_f64;
-
-    for day in 1..=n_days {
-        sys.step(Seconds(DAY));
-        if day % sample_every == 0 {
-            let err = abs((sys.energy() - e0) / e0);
-            if err > overall_max {
-                overall_max = err;
-            }
-            if day <= tenth && err > first_tenth_max {
-                first_tenth_max = err;
-            }
-            if day > n_days - tenth && err > last_tenth_max {
-                last_tenth_max = err;
-            }
-        }
-    }
+    let (overall_max, first_tenth_max, last_tenth_max) =
+        common::sample_energy_bounds(&mut sys, 365_250, 365);
 
     assert!(
         overall_max <= 1e-6,
@@ -190,10 +153,8 @@ fn rk4_energy_drifts_secularly() {
     let e0 = sys.energy();
 
     let mut checkpoints = Vec::new();
-    // 20 years at dt = 2 d gives clean monotonic secular climb in milliseconds.
-    let steps_per_block = 365usize; // 2 years per block
     for _ in 0..10 {
-        for _ in 0..steps_per_block {
+        for _ in 0..365 {
             sys.step(Seconds(2.0 * DAY));
         }
         checkpoints.push(abs((sys.energy() - e0) / e0));
@@ -234,52 +195,7 @@ fn sun_earth_l1_distance() {
 fn jupiter_l4_trojan_stays_bound() {
     let mu = GM_JUPITER / (GM_SUN + GM_JUPITER);
     assert!(routh_stable(mu).expect("routh"));
-
-    let a_j = JPL_J2000_PLANETS[4].a_au * AU;
-    let gm_tot = GM_SUN + GM_JUPITER;
-    let omega = sqrt(gm_tot / (a_j * a_j * a_j));
-    let t_jup = TAU / omega;
-
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    sys.add_body(
-        GM_JUPITER,
-        Vec3::new(a_j, 0.0, 0.0),
-        Vec3::new(0.0, omega * a_j, 0.0),
-    )
-    .expect("jupiter");
-    sys.shift_to_barycentre();
-
-    // Place Trojan 0.01 AU radially offset from exact L4 (60° ahead of Jupiter).
-    let (s60, c60) = sin_cos(PI / 3.0);
-    let r_l4 = a_j + 0.01 * AU;
-    let p_pos = sys.bodies()[0].pos + Vec3::new(r_l4 * c60, r_l4 * s60, 0.0);
-    let v_mag = omega * a_j * (1.0 - 0.5 * (0.01 * AU / a_j));
-    let p_vel = sys.bodies()[0].vel + Vec3::new(-v_mag * s60, v_mag * c60, 0.0);
-    sys.add_test_particle(p_pos, p_vel).expect("trojan");
-
-    let steps_per_orbit = 48usize;
-    let dt = t_jup / (steps_per_orbit as f64);
-    let mut max_dev_deg = 0.0_f64;
-
-    for _ in 0..(1_000 * steps_per_orbit) {
-        sys.step(Seconds(dt));
-        let sun = sys.bodies()[0].pos;
-        let rj = sys.bodies()[1].pos - sun;
-        let rp = sys.particles()[0].pos - sun;
-        let mut diff = (atan2(rp.y, rp.x) - (atan2(rj.y, rj.x) + PI / 3.0)) % TAU;
-        if diff > PI {
-            diff -= TAU;
-        }
-        if diff < -PI {
-            diff += TAU;
-        }
-        let dev_deg = abs(diff).to_degrees();
-        if dev_deg > max_dev_deg {
-            max_dev_deg = dev_deg;
-        }
-    }
-
+    let max_dev_deg = common::measure_trojan_l4_max_dev_deg(1_000, 48);
     assert!(
         max_dev_deg <= 20.0,
         "L4 Trojan drifted {max_dev_deg:.2}° (> 20°) over 1,000 Jupiter orbits"
@@ -289,43 +205,7 @@ fn jupiter_l4_trojan_stays_bound() {
 /// A test particle parked near collinear L1 escapes by `>= 0.1 AU` within 50 orbits.
 #[test]
 fn l1_parked_particle_escapes() {
-    let a_j = JPL_J2000_PLANETS[4].a_au * AU;
-    let mu = GM_JUPITER / (GM_SUN + GM_JUPITER);
-    let gm_tot = GM_SUN + GM_JUPITER;
-    let omega = sqrt(gm_tot / (a_j * a_j * a_j));
-    let t_jup = TAU / omega;
-
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    sys.add_body(
-        GM_JUPITER,
-        Vec3::new(a_j, 0.0, 0.0),
-        Vec3::new(0.0, omega * a_j, 0.0),
-    )
-    .expect("jupiter");
-    sys.shift_to_barycentre();
-
-    let d_l1 = l1_distance_from_secondary(mu, a_j).expect("L1");
-    let r_l1 = a_j - d_l1;
-    let p_pos = sys.bodies()[0].pos + Vec3::new(r_l1 + 1e-4 * AU, 0.0, 0.0);
-    let p_vel = sys.bodies()[0].vel + Vec3::new(0.0, omega * r_l1, 0.0);
-    sys.add_test_particle(p_pos, p_vel).expect("l1 particle");
-
-    let steps_per_orbit = 48usize;
-    let dt = t_jup / (steps_per_orbit as f64);
-    let mut max_disp_au = 0.0_f64;
-
-    for _ in 0..(50 * steps_per_orbit) {
-        sys.step(Seconds(dt));
-        let sun = sys.bodies()[0].pos;
-        let rj = sys.bodies()[1].pos - sun;
-        let l1_now = sun + rj * ((rj.length() - d_l1) / rj.length());
-        let disp_au = (sys.particles()[0].pos - l1_now).length() / AU;
-        if disp_au > max_disp_au {
-            max_disp_au = disp_au;
-        }
-    }
-
+    let max_disp_au = common::measure_l1_max_disp_au(50, 48);
     assert!(
         max_disp_au >= 0.1,
         "L1 particle only displaced {max_disp_au:.4} AU (< 0.1 AU) in 50 orbits"
@@ -336,21 +216,10 @@ fn l1_parked_particle_escapes() {
 /// (`Δv₁ ≈ 2.945 km/s`, `Δv₂ ≈ 2.649 km/s`).
 #[test]
 fn hohmann_earth_to_mars_dv() {
-    let r1 = 1.000_002_61 * AU;
-    let r2 = 1.523_710_34 * AU;
-    let tr = hohmann(r1, r2, GM_SUN).expect("hohmann");
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    sys.add_test_particle(
-        Vec3::new(r1, 0.0, 0.0),
-        Vec3::new(0.0, circular_speed(r1, GM_SUN) + tr.dv1, 0.0),
-    )
-    .expect("craft");
+    let (sys, tr, r2) = common::make_earth_mars_hohmann_craft();
     let el = sys.particle_osculating_elements(0).expect("transfer el");
     assert!(abs(el.apoapsis() - r2) / r2 < 1e-12);
-    let dv1 = tr.dv1 / 1000.0;
-    let dv2 = tr.dv2 / 1000.0;
-    let total = tr.total / 1000.0;
+    let (dv1, dv2, total) = (tr.dv1 / 1000.0, tr.dv2 / 1000.0, tr.total / 1000.0);
     assert!(abs(dv1 - 2.945) <= 0.005, "dv1 = {dv1:.4} km/s");
     assert!(abs(dv2 - 2.649) <= 0.005, "dv2 = {dv2:.4} km/s");
     assert!(abs(total - 5.594) <= 0.005, "total = {total:.4} km/s");
@@ -359,16 +228,7 @@ fn hohmann_earth_to_mars_dv() {
 /// Earth-to-Mars Hohmann transfer half-ellipse time equals `258.87 ± 0.1 d`.
 #[test]
 fn hohmann_transfer_time() {
-    let r1 = 1.000_002_61 * AU;
-    let r2 = 1.523_710_34 * AU;
-    let tr = hohmann(r1, r2, GM_SUN).expect("hohmann");
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    sys.add_test_particle(
-        Vec3::new(r1, 0.0, 0.0),
-        Vec3::new(0.0, circular_speed(r1, GM_SUN) + tr.dv1, 0.0),
-    )
-    .expect("craft");
+    let (sys, tr, _) = common::make_earth_mars_hohmann_craft();
     let el = sys.particle_osculating_elements(0).expect("transfer el");
     let half_period_d = 0.5 * period(el.a, GM_SUN).expect("period") / DAY;
     let days = tr.transfer_time / DAY;
@@ -383,22 +243,10 @@ fn hohmann_transfer_time() {
 /// carries the spacecraft to aphelion at `1.5237 ± 0.001 AU` at `t = 258.87 ± 0.5 d`.
 #[test]
 fn integrated_hohmann_arrives_at_mars_radius() {
-    let r1 = 1.000_002_61 * AU;
-    let r2 = 1.523_710_34 * AU;
-    let tr = hohmann(r1, r2, GM_SUN).expect("hohmann");
-
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    let v_launch = circular_speed(r1, GM_SUN) + tr.dv1;
-    sys.add_test_particle(Vec3::new(r1, 0.0, 0.0), Vec3::new(0.0, v_launch, 0.0))
-        .expect("craft");
-
+    let (mut sys, _, _) = common::make_earth_mars_hohmann_craft();
     let dt = 0.25 * DAY;
-    let mut max_r = 0.0_f64;
-    let mut t_at_max_d = 0.0_f64;
-    let n_steps = (270.0 / 0.25) as usize;
-
-    for _ in 0..n_steps {
+    let (mut max_r, mut t_at_max_d) = (0.0_f64, 0.0_f64);
+    for _ in 0..((270.0 / 0.25) as usize) {
         sys.step(Seconds(dt));
         let r_au = sys.particles()[0].pos.length() / AU;
         if r_au > max_r {
@@ -421,46 +269,7 @@ fn integrated_hohmann_arrives_at_mars_radius() {
 /// `dt = 30 d`) matches the 3:2 resonance (`1.500 ± 0.01`).
 #[test]
 fn neptune_pluto_period_ratio() {
-    let mut sys = System::outer_solar_system_with_pluto_j2000();
-    sys.set_integrator(Integrator::WisdomHolman);
-
-    let dt = 30.0 * DAY;
-    let total_steps = ((50_000.0 * 365.25) / 30.0) as usize;
-    let nep_idx = 4usize;
-    let plu_idx = 5usize;
-
-    let mut prev_n = atan2(sys.bodies()[nep_idx].pos.y, sys.bodies()[nep_idx].pos.x);
-    let mut prev_p = atan2(sys.bodies()[plu_idx].pos.y, sys.bodies()[plu_idx].pos.x);
-    let mut total_n = 0.0_f64;
-    let mut total_p = 0.0_f64;
-
-    for _ in 0..total_steps {
-        sys.step(Seconds(dt));
-        let sun = sys.bodies()[0].pos;
-        let rn = sys.bodies()[nep_idx].pos - sun;
-        let rp = sys.bodies()[plu_idx].pos - sun;
-        let tn = atan2(rn.y, rn.x);
-        let tp = atan2(rp.y, rp.x);
-
-        let mut dn = tn - prev_n;
-        if dn < -PI {
-            dn += TAU;
-        } else if dn > PI {
-            dn -= TAU;
-        }
-        let mut dp = tp - prev_p;
-        if dp < -PI {
-            dp += TAU;
-        } else if dp > PI {
-            dp -= TAU;
-        }
-        total_n += dn;
-        total_p += dp;
-        prev_n = tn;
-        prev_p = tp;
-    }
-
-    let ratio = total_n / total_p;
+    let ratio = common::measure_neptune_pluto_ratio(50_000.0, 30.0);
     assert!(
         abs(ratio - 1.500) <= 0.01,
         "50,000-yr Neptune/Pluto mean-motion ratio = {ratio:.4} (expected 1.500 ± 0.01)"
@@ -472,30 +281,7 @@ fn neptune_pluto_period_ratio() {
 /// half-amplitude `<= 120°` (published ≈ 80–90°).
 #[test]
 fn pluto_resonant_angle_librates() {
-    let mut sys = System::outer_solar_system_with_pluto_j2000();
-    sys.set_integrator(Integrator::WisdomHolman);
-
-    let dt = 30.0 * DAY;
-    let total_steps = ((50_000.0 * 365.25) / 30.0) as usize;
-    let sample_every = 120usize; // ~10 yr
-    let mut phi_samples = Vec::with_capacity(total_steps / sample_every + 2);
-
-    for step in 0..total_steps {
-        if step % sample_every == 0 {
-            let el_n = sys.osculating_elements(BodyId(4)).expect("Neptune");
-            let el_p = sys.osculating_elements(BodyId(5)).expect("Pluto");
-            let phi = resonant_angle(
-                2,
-                1,
-                el_n.mean_longitude(),
-                el_p.mean_longitude(),
-                el_p.longitude_of_periapsis(),
-            );
-            phi_samples.push(phi);
-        }
-        sys.step(Seconds(dt));
-    }
-
+    let phi_samples = common::sample_pluto_resonant_angles(50_000.0, 30.0, 120);
     match classify_resonance(&phi_samples).expect("classify") {
         ResonanceBehaviour::Librating {
             center_rad,
@@ -558,7 +344,6 @@ fn orbits_1000_particles_step() {
     let mut sys = System::solar_system_j2000();
     sys.seed_asteroid_belt(BodyId(0), 1_000, 2.0 * AU, 3.5 * AU, 0.12)
         .expect("1000 particles");
-    // Warm up caches.
     sys.step(Seconds(DAY));
 
     let mut samples_ms = Vec::with_capacity(25);
@@ -574,4 +359,81 @@ fn orbits_1000_particles_step() {
         p99_ms <= 2.0,
         "9 bodies + 1000 particles Yoshida4 step p99 = {p99_ms:.3} ms (budget <= 2.0 ms)"
     );
+}
+
+/// Every n-body integrator converges at its textbook order on an eccentric
+/// (`e = 0.5`) two-body Kepler orbit over one orbital period, compared against
+/// exact universal-variable propagation (`propagate_universal`):
+///
+/// - `Leapfrog`: order 2 (`±0.15`)
+/// - `Yoshida4`: order 4 (`±0.15`)
+/// - `Rk4`: order 4 (`±0.15`)
+/// - `WisdomHolman`: exact for pure two-body Kepler motion (relative error `<= 1e-9`)
+#[test]
+fn each_nbody_integrator_converges_at_its_order() {
+    let setup = common::eccentric_kepler_setup();
+    let step_counts = [512usize, 1024, 2048, 4096];
+    let cases = [
+        (Integrator::Leapfrog, "Leapfrog", 2.0_f64),
+        (Integrator::Yoshida4, "Yoshida4", 4.0_f64),
+        (Integrator::Rk4, "Rk4", 4.0_f64),
+    ];
+
+    println!("N-body integrator convergence (e=0.5 Kepler, 1 orbit, N={step_counts:?}):");
+    for (integrator, name, expected_order) in cases {
+        let errors = common::measure_position_errors(integrator, &setup, &step_counts);
+        let (ratios, median) = observed_order_from_halvings(&errors);
+        println!(
+            "  {name:<14} rel_errs=[{:.3e}, {:.3e}, {:.3e}, {:.3e}] orders=[{:.3}, {:.3}, {:.3}] median={:.3} (expected {expected_order:.1})",
+            errors[0], errors[1], errors[2], errors[3], ratios[0], ratios[1], ratios[2], median,
+        );
+        assert!(
+            abs(median - expected_order) <= 0.15,
+            "{name} observed order {median:.4} outside expected {expected_order:.1} ± 0.15 (ratios={ratios:?}, errors={errors:?})"
+        );
+    }
+
+    let mut wh = common::make_two_body_system(Integrator::WisdomHolman, setup.r0, setup.v0);
+    let wh_steps = 64usize;
+    let wh_dt = setup.t_orb / (wh_steps as f64);
+    for _ in 0..wh_steps {
+        wh.step(Seconds(wh_dt));
+    }
+    let r_wh = wh.particles()[0].pos - wh.bodies()[0].pos;
+    let wh_rel_err = (r_wh - setup.r_exact).length() / setup.a;
+    println!("  WisdomHolman   N={wh_steps} rel_err={wh_rel_err:.3e} (expected <= 1e-9)");
+    assert!(
+        wh_rel_err <= 1e-9,
+        "WisdomHolman two-body relative position error {wh_rel_err:.3e} > 1e-9"
+    );
+}
+
+/// For symplectic integrators, the bounded energy-error amplitude over 10
+/// eccentric (`e = 0.5`) orbital periods scales as `O(dt^p)`: exponent 2 for
+/// `Leapfrog` and exponent 4 (`±0.3`) for `Yoshida4`.
+#[test]
+fn symplectic_energy_error_scales_with_order() {
+    let setup = common::eccentric_kepler_setup();
+    let e0 = common::specific_orbital_energy(setup.r0, setup.v0, GM_SUN);
+    let orbits = 10usize;
+    let step_counts = [128usize, 256, 512, 1024];
+    let cases = [
+        (Integrator::Leapfrog, "Leapfrog", 2.0_f64),
+        (Integrator::Yoshida4, "Yoshida4", 4.0_f64),
+    ];
+
+    println!("Symplectic energy-error scaling (e=0.5 Kepler, {orbits} orbits, N={step_counts:?}):");
+    for (integrator, name, expected_order) in cases {
+        let max_errs =
+            common::measure_energy_error_amplitudes(integrator, &setup, e0, orbits, &step_counts);
+        let (ratios, median) = observed_order_from_halvings(&max_errs);
+        println!(
+            "  {name:<14} max_|dE/E0|=[{:.3e}, {:.3e}, {:.3e}, {:.3e}] orders=[{:.3}, {:.3}, {:.3}] median={:.3} (expected {expected_order:.1})",
+            max_errs[0], max_errs[1], max_errs[2], max_errs[3], ratios[0], ratios[1], ratios[2], median,
+        );
+        assert!(
+            abs(median - expected_order) <= 0.3,
+            "{name} energy-error scaling {median:.4} outside expected {expected_order:.1} ± 0.3 (ratios={ratios:?}, max_errs={max_errs:?})"
+        );
+    }
 }

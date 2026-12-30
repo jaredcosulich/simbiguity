@@ -394,7 +394,9 @@ pub extern "C" fn physics_set_driven_oscillator_c(h: u32, c: f64) -> i32 {
 fn create_tennis_racket() -> Result<Session, PhysicsError> {
     let mut world = World::new();
     world.setup_tennis_racket()?;
-    Ok(Session::from_world(world))
+    let mut view = framed_view(5.0, 0.2, 11.0);
+    view.axis_gizmo = true;
+    Ok(Session::from_world_with_view(world, view))
 }
 
 /// Demo: the tennis-racket flip ([`World::setup_tennis_racket`]).
@@ -407,7 +409,10 @@ pub extern "C" fn physics_new_tennis_racket() -> u32 {
 fn create_rolling_ramp() -> Result<Session, PhysicsError> {
     let mut world = World::new();
     world.setup_rolling_ramp()?;
-    Ok(Session::from_world(world))
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(1.5, 0.25, 11.0),
+    ))
 }
 
 /// Demo: a sphere landing and rolling on the ground
@@ -421,7 +426,10 @@ pub extern "C" fn physics_new_rolling_ramp() -> u32 {
 fn create_box_drop() -> Result<Session, PhysicsError> {
     let mut world = World::new();
     world.setup_box_drop()?;
-    Ok(Session::from_world(world))
+    Ok(Session::from_world_with_view(
+        world,
+        framed_view(2.5, 0.25, 11.0),
+    ))
 }
 
 /// Demo: a tilted box dropped onto the ground ([`World::setup_box_drop`]).
@@ -453,5 +461,29 @@ mod tests {
         let chain = create_chain().unwrap();
         assert_eq!(chain.view.camera.target, Vec3::new(0.0, 3.0, 0.0));
         assert!((chain.view.camera.distance - 11.5).abs() < 1e-9);
+    }
+
+    /// Verifies rigid-body presets frame their scenes and enable the local-axis
+    /// gizmo on the spinning tennis-racket demo while keeping it off on ground
+    /// drop demos.
+    #[test]
+    fn rigid_body_presets_frame_cameras_and_configure_axis_gizmo() {
+        let racket = create_tennis_racket().unwrap();
+        assert_eq!(racket.world.bodies.len(), 1);
+        assert!(racket.view.axis_gizmo);
+        assert_eq!(racket.view.camera.target, Vec3::new(0.0, 5.0, 0.0));
+        assert!((racket.view.camera.distance - 11.0).abs() < 1e-9);
+
+        let ramp = create_rolling_ramp().unwrap();
+        assert_eq!(ramp.world.bodies.len(), 1);
+        assert!(!ramp.view.axis_gizmo);
+        assert_eq!(ramp.view.camera.target, Vec3::new(0.0, 1.5, 0.0));
+        assert!((ramp.view.camera.distance - 11.0).abs() < 1e-9);
+
+        let drop = create_box_drop().unwrap();
+        assert_eq!(drop.world.bodies.len(), 1);
+        assert!(!drop.view.axis_gizmo);
+        assert_eq!(drop.view.camera.target, Vec3::new(0.0, 2.5, 0.0));
+        assert!((drop.view.camera.distance - 11.0).abs() < 1e-9);
     }
 }

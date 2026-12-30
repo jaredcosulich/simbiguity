@@ -346,20 +346,27 @@ fn test_integrate_particles() {
     assert!(w.particles[0].position.x > 0.0);
 }
 
-/// Verifies setup_tennis_racket sets up the world correctly.
+/// Verifies setup_tennis_racket spins the box primarily about its intermediate
+/// principal axis (X) in zero gravity so the Dzhanibekov flip occurs.
 #[test]
 fn test_setup_tennis_racket() {
     let mut w = World::new();
     w.setup_tennis_racket().unwrap();
     assert_eq!(w.bodies.len(), 1);
+    let b = &w.bodies[0];
+    assert!(b.angular_velocity.x.abs() > 5.0);
+    assert!(b.angular_velocity.y.abs() < 1.0);
 }
 
-/// Verifies setup_rolling_ramp sets up the world correctly.
+/// Verifies setup_rolling_ramp spawns a sphere with horizontal velocity over a
+/// frictional ground so landing turns its fall into rolling.
 #[test]
 fn test_setup_rolling_ramp() {
     let mut w = World::new();
     w.setup_rolling_ramp().unwrap();
     assert_eq!(w.bodies.len(), 1);
+    assert!(w.bodies[0].linear_velocity.x > 0.0);
+    assert!(w.ground.is_some());
 }
 
 /// Verifies setup_box_drop sets up the world correctly.

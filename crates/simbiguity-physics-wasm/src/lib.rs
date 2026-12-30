@@ -741,17 +741,152 @@ mod tests_driven_oscillator {
         assert_eq!(physics_set_driven_oscillator_omega(h, 2.0), OK);
         assert_eq!(physics_set_driven_oscillator_c(h, 0.2), OK);
         assert_eq!(physics_free(h), OK);
+    }
 
+    /// Exercises the `physics_new_tennis_racket` bridge end to end: verifies
+    /// the local-axis gizmo is enabled, stepping flips the body-frame spin
+    /// axis past 150° (Dzhanibekov intermediate-axis instability) while
+    /// conserving world angular momentum, and `physics_encode` emits a valid
+    /// frame including the body and its 3 gizmo rods.
+    #[test]
+    fn tennis_racket_bridge_flips_conserves_angular_momentum_and_enables_gizmo() {
         let h = physics_new_tennis_racket();
-        assert!(h > 0);
-        assert_eq!(physics_free(h), OK);
+        assert_ne!(h, 0);
 
+        let mut initial_l = Vec3::ZERO;
+        let mut gizmo_on = false;
+        with_session(h, |s| {
+            gizmo_on = s.view.axis_gizmo;
+            assert_eq!(s.world.bodies.len(), 1);
+            let b = &s.world.bodies[0];
+            initial_l = b.apply_inertia_world(b.angular_velocity);
+            OK
+        });
+        assert!(gizmo_on, "tennis_racket preset must enable axis_gizmo");
+        assert!(initial_l.length() > 1.0);
+
+        let mut flipped = false;
+        let mut final_l = initial_l;
+        for _ in 0..2500 {
+            assert_eq!(physics_advance(h, 0.002), OK);
+            with_session(h, |s| {
+                let b = &s.world.bodies[0];
+                let w_body = b.orientation.conjugate().rotate(b.angular_velocity);
+                if w_body.x < -0.866 * w_body.length() {
+                    flipped = true;
+                }
+                final_l = b.apply_inertia_world(b.angular_velocity);
+                OK
+            });
+            if flipped {
+                break;
+            }
+        }
+        assert!(
+            flipped,
+            "tennis_racket bridge preset never flipped past 150° in body frame"
+        );
+        let rel_l_err = (final_l - initial_l).length() / initial_l.length();
+        assert!(
+            rel_l_err < 1e-2,
+            "world angular momentum drifted by {:.4} relative",
+            rel_l_err
+        );
+
+        assert!(physics_encode(h, 640, 400) > 2);
+        assert!(!physics_commands_ptr(h).is_null());
+        with_session(h, |s| {
+            // 1 box body + 3 axis gizmo rods (no ground in zero gravity).
+            assert_eq!(s.view.scene.nodes.len(), 4);
+            OK
+        });
+        assert_eq!(physics_free(h), OK);
+    }
+
+    /// Exercises the `physics_new_rolling_ramp` bridge end to end: the sphere
+    /// drops onto the ground, friction spins it into rolling motion along +X
+    /// without sinking through the floor, and `physics_encode` emits a valid
+    /// frame.
+    #[test]
+    fn rolling_ramp_bridge_lands_rolls_and_encodes() {
         let h = physics_new_rolling_ramp();
-        assert!(h > 0);
-        assert_eq!(physics_free(h), OK);
+        assert_ne!(h, 0);
 
+        let mut start_x = 0.0;
+        let mut start_y = 0.0;
+        with_session(h, |s| {
+            assert_eq!(s.world.bodies.len(), 1);
+            start_x = s.world.bodies[0].position.x;
+            start_y = s.world.bodies[0].position.y;
+            OK
+        });
+
+        for _ in 0..300 {
+            assert_eq!(physics_advance(h, 1.0 / 120.0), OK);
+        }
+
+        with_session(h, |s| {
+            let b = &s.world.bodies[0];
+            assert!(
+                b.position.x > start_x + 1.0,
+                "sphere should travel along +X"
+            );
+            assert!(b.position.y < start_y, "sphere should drop toward ground");
+            assert!(
+                b.position.y >= 0.45,
+                "sphere (r=0.5) sank into ground: y={}",
+                b.position.y
+            );
+            assert!(
+                b.angular_velocity.z < -0.5,
+                "ground friction should spin sphere forward: wz={}",
+                b.angular_velocity.z
+            );
+            OK
+        });
+
+        assert!(physics_encode(h, 640, 400) > 2);
+        assert!(!physics_commands_ptr(h).is_null());
+        assert_eq!(physics_free(h), OK);
+    }
+
+    /// Exercises the `physics_new_box_drop` bridge end to end: the tilted cube
+    /// falls from 5 m onto the ground, gains angular velocity on corner impact,
+    /// stays above the ground plane, and encodes a valid frame.
+    #[test]
+    fn box_drop_bridge_tumbles_gains_spin_and_settles_on_ground() {
         let h = physics_new_box_drop();
-        assert!(h > 0);
+        assert_ne!(h, 0);
+
+        let mut max_spin = 0.0_f64;
+        for _ in 0..600 {
+            assert_eq!(physics_advance(h, 1.0 / 120.0), OK);
+            with_session(h, |s| {
+                let w = s.world.bodies[0].angular_velocity.length();
+                if w > max_spin {
+                    max_spin = w;
+                }
+                OK
+            });
+        }
+
+        assert!(
+            max_spin > 0.5,
+            "tilted box should gain spin on corner impact; max |ω| = {max_spin}"
+        );
+        with_session(h, |s| {
+            let b = &s.world.bodies[0];
+            assert!(b.position.y.is_finite());
+            assert!(
+                b.position.y >= 0.45 && b.position.y <= 1.5,
+                "box should settle near ground (y≈0.5), got y={}",
+                b.position.y
+            );
+            OK
+        });
+
+        assert!(physics_encode(h, 640, 400) > 2);
+        assert!(!physics_commands_ptr(h).is_null());
         assert_eq!(physics_free(h), OK);
     }
 

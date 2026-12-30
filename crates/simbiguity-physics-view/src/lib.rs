@@ -58,6 +58,10 @@ pub struct PhysicsView {
     /// When `true`, each particle leaves a trail of its recent positions, so
     /// orbits are visible as curves.
     pub orbit_trail: bool,
+    /// When `true`, draws each rigid body's local principal axes (+X red,
+    /// +Y green, +Z blue) anchored at its centre of mass and rotated by its
+    /// orientation so spin and flipping are easy to read.
+    pub axis_gizmo: bool,
     /// The recorded trail positions, in metres, one list per particle (the
     /// most recent 500 points).
     pub trails: alloc::vec::Vec<alloc::vec::Vec<Vec3>>,
@@ -116,6 +120,7 @@ impl PhysicsView {
             cloth_grid: None,
             cloth_mesh: None,
             orbit_trail: false,
+            axis_gizmo: false,
             trails: alloc::vec::Vec::new(),
             norms_buf: alloc::vec::Vec::new(),
             rope_mesh,
@@ -278,6 +283,7 @@ mod tests_physics_view {
     fn test_physics_view_creation() {
         let view = PhysicsView::default();
         assert!(!view.orbit_trail);
+        assert!(!view.axis_gizmo);
     }
 
     /// Verifies physics view updates successfully with a complex world.
@@ -374,5 +380,96 @@ mod tests_physics_view {
         view.update(&world);
         assert!((view.scene.nodes[2].material.alpha - 0.75).abs() < 1e-6);
         assert_eq!(view.scene.nodes[2].material.color, replacement_bob.color);
+    }
+
+    /// Rigid spheres and boxes render with their world position, orientation
+    /// quaternion, and shape-specific scale (`r` for the unit sphere mesh,
+    /// `2 * half_extents` for the unit cuboid mesh).
+    #[test]
+    fn rigid_body_sphere_and_box_transforms_apply_position_orientation_and_scale() {
+        use simbiguity_physics::rigid::RigidBody;
+
+        let mut sphere = RigidBody::new_sphere(1.0, 0.75, Vec3::new(1.5, 2.0, -0.5)).unwrap();
+        sphere.orientation = Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2);
+
+        let he = Vec3::new(0.5, 1.5, 0.25);
+        let mut bx = RigidBody::new_box(1.0, he, Vec3::new(-2.0, 3.5, 1.0)).unwrap();
+        bx.orientation = Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2);
+
+        let mut world = World::new();
+        world.bodies.push(sphere.clone());
+        world.bodies.push(bx.clone());
+
+        let mut view = PhysicsView::new();
+        view.update(&world);
+        assert_eq!(view.scene.nodes.len(), 2);
+
+        let sn = &view.scene.nodes[0];
+        assert_eq!(sn.mesh, view.particle_mesh);
+        assert!((sn.transform.transform_point(Vec3::ZERO) - sphere.position).length() < 1e-9);
+        let expected_sx = sphere.orientation.rotate(Vec3::new(0.75, 0.0, 0.0));
+        assert!((sn.transform.transform_vector(Vec3::X) - expected_sx).length() < 1e-9);
+
+        let bn = &view.scene.nodes[1];
+        assert_eq!(bn.mesh, view.box_mesh);
+        assert!((bn.transform.transform_point(Vec3::ZERO) - bx.position).length() < 1e-9);
+        // Unit cuboid corner (0.5, 0.5, 0.5) maps to position + R * half_extents.
+        let corner = bn.transform.transform_point(Vec3::new(0.5, 0.5, 0.5));
+        let expected_corner = bx.position + bx.orientation.rotate(he);
+        assert!((corner - expected_corner).length() < 1e-9);
+    }
+
+    /// Enabling `axis_gizmo` draws three local-axis indicator rods (+X red,
+    /// +Y green, +Z blue) anchored at each rigid body's centre and rotated by
+    /// its orientation, with a 0.25 m minimum length for small bodies; leaving
+    /// `axis_gizmo` off emits no gizmo nodes.
+    #[test]
+    fn rigid_body_axis_gizmo_draws_rotated_local_axes_only_when_enabled() {
+        use simbiguity_physics::rigid::RigidBody;
+
+        let he = Vec3::new(1.0, 3.0, 0.2);
+        let mut bx = RigidBody::new_box(1.0, he, Vec3::new(0.0, 5.0, 0.0)).unwrap();
+        bx.orientation =
+            Quat::from_axis_angle(Vec3::new(1.0, 2.0, 0.5).normalize().unwrap_or(Vec3::Y), 0.9);
+        let small = RigidBody::new_sphere(1.0, 0.1, Vec3::new(3.0, 1.0, 0.0)).unwrap();
+
+        let mut world = World::new();
+        world.bodies.push(bx.clone());
+        world.bodies.push(small.clone());
+
+        let mut view = PhysicsView::new();
+        view.update(&world);
+        assert_eq!(view.scene.nodes.len(), 2);
+
+        view.axis_gizmo = true;
+        view.update(&world);
+        // 2 body meshes + 3 axis rods per body = 8 nodes.
+        assert_eq!(view.scene.nodes.len(), 8);
+
+        let expected_box_axes = [
+            (Vec3::X, he.x * 1.5, [0.92_f32, 0.18, 0.18]),
+            (Vec3::Y, he.y * 1.5, [0.18_f32, 0.85, 0.25]),
+            (Vec3::Z, he.z * 1.5, [0.20_f32, 0.45, 0.95]),
+        ];
+        for (i, (dir, len, color)) in expected_box_axes.into_iter().enumerate() {
+            let node = &view.scene.nodes[1 + i];
+            assert_eq!(node.mesh, view.rope_mesh);
+            assert_eq!(node.material.color, color);
+            let p1 = node.transform.transform_point(Vec3::new(0.0, -0.5, 0.0));
+            let p2 = node.transform.transform_point(Vec3::new(0.0, 0.5, 0.0));
+            let expected_tip = bx.position + bx.orientation.rotate(dir * len);
+            assert!((p1 - bx.position).length() < 1e-9);
+            assert!((p2 - expected_tip).length() < 1e-9);
+        }
+
+        // Small sphere (r = 0.1 => 1.5 * r = 0.15) clamps each gizmo axis to 0.25 m.
+        for i in 0..3 {
+            let node = &view.scene.nodes[5 + i];
+            assert_eq!(node.mesh, view.rope_mesh);
+            let p1 = node.transform.transform_point(Vec3::new(0.0, -0.5, 0.0));
+            let p2 = node.transform.transform_point(Vec3::new(0.0, 0.5, 0.0));
+            assert!((p1 - small.position).length() < 1e-9);
+            assert!(((p2 - p1).length() - 0.25).abs() < 1e-9);
+        }
     }
 }

@@ -23,7 +23,8 @@
 //! Core components:
 //! - [`sia`]: Shallow-Ice Approximation (SIA) physics — Glen's flow law,
 //!   temperature-dependent rate factor `A(T)`, inclined-slab surface velocity,
-//!   nonlinear diffusivity, and the analytical Vialov (1958) ice-cap profile.
+//!   nonlinear diffusivity, the analytical Vialov (1958) ice-cap profile, and
+//!   the Halfar (1983) time-dependent spreading dome solution.
 //! - [`balance`]: Linear elevation mass balance around the ELA with climate
 //!   temperature anomaly (via atmospheric lapse rate) and precipitation scaling.
 //! - [`sliding`]: Weertman (1957) basal sliding law and Hallet (1979)
@@ -81,9 +82,10 @@ pub use error::GlacierError;
 pub use glacier::Glacier;
 pub use params::{Boundary, GlacierParams, DEFAULT_SEED};
 pub use sia::{
-    deformational_diffusivity, deformational_mean_velocity, driving_stress, rate_factor_a,
-    sin_slope, slab_surface_velocity, vialov_dome_height, vialov_thickness, GLEN_N, GRAVITY, H_DRY,
-    ICE_DENSITY, MELTING_TEMP_K, SECONDS_PER_YEAR, TEMPERATE_A,
+    deformational_diffusivity, deformational_mean_velocity, driving_stress, halfar_t0,
+    halfar_thickness, rate_factor_a, sin_slope, slab_surface_velocity, vialov_dome_height,
+    vialov_thickness, GLEN_N, GRAVITY, H_DRY, ICE_DENSITY, MELTING_TEMP_K, SECONDS_PER_YEAR,
+    TEMPERATE_A,
 };
 pub use sliding::{
     abrasion_rate, basal_sliding_speed, sliding_diffusivity, SlidingParams, DEFAULT_ABRASION_COEFF,

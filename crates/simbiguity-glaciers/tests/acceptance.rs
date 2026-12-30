@@ -6,8 +6,9 @@ use std::time::Instant;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_glaciers::{
-    slab_surface_velocity as sia_slab_surface_velocity, vialov_thickness, Boundary, Glacier,
-    GlacierParams, MassBalanceParams, SlidingParams, SECONDS_PER_YEAR, TEMPERATE_A,
+    halfar_t0, halfar_thickness, slab_surface_velocity as sia_slab_surface_velocity,
+    vialov_thickness, Boundary, Glacier, GlacierParams, MassBalanceParams, SlidingParams, H_DRY,
+    SECONDS_PER_YEAR, TEMPERATE_A,
 };
 
 /// Analytical inclined ice slab (`H = 100 m`, `α = 5°`, `n = 3`,
@@ -181,6 +182,249 @@ fn vialov_steady_profile() {
         );
     }
     assert!(max_rel_err <= 0.02);
+}
+
+/// Summary metrics for one 2D Halfar (1983) spreading-dome benchmark run.
+struct HalfarRunResult {
+    dx: f64,
+    t0_years: f64,
+    center_sim_16: f64,
+    center_exact_16: f64,
+    central_rel_err: f64,
+    interior_max_rel_err: f64,
+    volume_rel_change: f64,
+    margin_radius_sim_m: f64,
+    margin_radius_exact_m: f64,
+    margin_radius_err_cells: f64,
+    profile_t0: Vec<(f64, f64, f64)>,
+    profile_4t0: Vec<(f64, f64, f64)>,
+    profile_16t0: Vec<(f64, f64, f64)>,
+}
+
+/// Runs the 2D axisymmetric Halfar (1983) spreading-dome benchmark from `t = t0`
+/// to `t = 16 * t0` on a square flat-bed grid of spacing `dx` and half-width
+/// `half_width_m`, returning accuracy, volume-conservation, and profile metrics.
+fn run_halfar_dome(dx: f64, half_width_m: f64, r0_m: f64, h0_m: f64) -> HalfarRunResult {
+    let half_idx = (half_width_m / dx).round() as usize;
+    let n = 2 * half_idx + 1;
+    let t0_s = halfar_t0(r0_m, h0_m, TEMPERATE_A);
+    let t0_years = t0_s / SECONDS_PER_YEAR;
+
+    let bed = vec![0.0; n * n];
+    let mut params = GlacierParams::pure_sia();
+    params.balance = MassBalanceParams {
+        uniform_balance_m_per_yr: Some(0.0),
+        ..MassBalanceParams::default()
+    };
+
+    let mut glacier = Glacier::with_params(n, n, &bed, dx, params).expect("halfar grid");
+    glacier.set_boundary(Boundary::OpenEnds);
+
+    let mut seed = vec![0.0; n * n];
+    for iz in 0..n {
+        let dz = (iz as f64 - half_idx as f64) * dx;
+        for ix in 0..n {
+            let dx_c = (ix as f64 - half_idx as f64) * dx;
+            let r = dx_c.hypot(dz);
+            seed[iz * n + ix] = halfar_thickness(r, t0_s, r0_m, h0_m, TEMPERATE_A);
+        }
+    }
+    glacier.set_thickness(&seed).expect("seed halfar dome");
+    let v_init = glacier.total_volume();
+    assert!(v_init > 0.0, "seeded Halfar dome must have positive volume");
+
+    let sample_profile = |g: &Glacier, t_s: f64| -> Vec<(f64, f64, f64)> {
+        let mut pts = Vec::new();
+        for ix in half_idx..n {
+            let r = (ix - half_idx) as f64 * dx;
+            let sim_h = g.thickness()[half_idx * n + ix];
+            let exact_h = halfar_thickness(r, t_s, r0_m, h0_m, TEMPERATE_A);
+            pts.push((r, sim_h, exact_h));
+        }
+        pts
+    };
+
+    let profile_t0 = sample_profile(&glacier, t0_s);
+
+    // Step in small chunks so adaptive CFL substeps stay far below MAX_SUBSTEPS_PER_STEP.
+    let step_to_factor = |g: &mut Glacier, from_factor: f64, to_factor: f64| {
+        let delta_years = (to_factor - from_factor) * t0_years;
+        let chunks = ((delta_years / 20.0).ceil() as usize).max(1);
+        let chunk_years = delta_years / chunks as f64;
+        for _ in 0..chunks {
+            g.step_years(chunk_years);
+        }
+    };
+
+    step_to_factor(&mut glacier, 1.0, 4.0);
+    let profile_4t0 = sample_profile(&glacier, 4.0 * t0_s);
+
+    step_to_factor(&mut glacier, 4.0, 16.0);
+    let t_end = 16.0 * t0_s;
+    let profile_16t0 = sample_profile(&glacier, t_end);
+
+    let expected_elapsed_s = 15.0 * t0_s;
+    assert!(
+        (glacier.elapsed_seconds() - expected_elapsed_s).abs() / expected_elapsed_s < 1e-9,
+        "elapsed time clipped (substep cap hit?): got {} s, expected {} s",
+        glacier.elapsed_seconds(),
+        expected_elapsed_s
+    );
+    assert_eq!(
+        glacier.calving_outflow_volume(),
+        0.0,
+        "Halfar dome reached an open boundary; widen the domain"
+    );
+
+    let center_sim_16 = glacier.thickness()[half_idx * n + half_idx];
+    let center_exact_16 = halfar_thickness(0.0, t_end, r0_m, h0_m, TEMPERATE_A);
+    let central_rel_err = (center_sim_16 - center_exact_16).abs() / center_exact_16;
+
+    let r_end = r0_m * 16.0_f64.powf(1.0 / 18.0);
+    let r_interior = 0.75 * r_end;
+    let mut interior_max_rel_err = 0.0_f64;
+    let mut wet_cells = 0usize;
+    for iz in 0..n {
+        let dz = (iz as f64 - half_idx as f64) * dx;
+        for ix in 0..n {
+            let dx_c = (ix as f64 - half_idx as f64) * dx;
+            let r = dx_c.hypot(dz);
+            let sim_h = glacier.thickness()[iz * n + ix];
+            if sim_h > H_DRY {
+                wet_cells += 1;
+            }
+            if r <= r_interior {
+                let exact_h = halfar_thickness(r, t_end, r0_m, h0_m, TEMPERATE_A);
+                let rel = (sim_h - exact_h).abs() / exact_h;
+                if rel > interior_max_rel_err {
+                    interior_max_rel_err = rel;
+                }
+            }
+        }
+    }
+
+    let v_end = glacier.total_volume();
+    let volume_rel_change = (v_end - v_init).abs() / v_init;
+
+    let wet_area = wet_cells as f64 * dx * dx;
+    let margin_radius_sim_m = (wet_area / std::f64::consts::PI).sqrt();
+    let margin_radius_err_cells = (margin_radius_sim_m - r_end).abs() / dx;
+
+    HalfarRunResult {
+        dx,
+        t0_years,
+        center_sim_16,
+        center_exact_16,
+        central_rel_err,
+        interior_max_rel_err,
+        volume_rel_change,
+        margin_radius_sim_m,
+        margin_radius_exact_m: r_end,
+        margin_radius_err_cells,
+        profile_t0,
+        profile_4t0,
+        profile_16t0,
+    }
+}
+
+/// Time-dependent 2D Halfar (1983) spreading-dome benchmark (Bueler et al. 2005,
+/// Test B): an isothermal flat-bed ice dome with zero mass balance and zero basal
+/// sliding evolves from `t0` to `16 * t0`, matching the analytic central thickness
+/// within 2%, interior thickness (`r <= 0.75 R(t)`) within 5%, and conserving ice
+/// volume to `1e-9`.
+#[test]
+fn halfar_dome_spreads_at_the_analytic_rate() {
+    let r0_m = 20_000.0;
+    let h0_m = 500.0;
+    let res = run_halfar_dome(1000.0, 32_000.0, r0_m, h0_m);
+
+    println!(
+        "Halfar dx={:.0} m, t0={:.2} yr | center(16*t0): sim={:.2} m, exact={:.2} m (rel err {:.3}%) | interior max rel err (r<=0.75 R): {:.3}% | vol rel change: {:.3e} | margin R: sim={:.0} m, exact={:.0} m (err {:.2} cells)",
+        res.dx,
+        res.t0_years,
+        res.center_sim_16,
+        res.center_exact_16,
+        res.central_rel_err * 100.0,
+        res.interior_max_rel_err * 100.0,
+        res.volume_rel_change,
+        res.margin_radius_sim_m,
+        res.margin_radius_exact_m,
+        res.margin_radius_err_cells
+    );
+    for (label, prof) in [
+        ("t0", &res.profile_t0),
+        ("4*t0", &res.profile_4t0),
+        ("16*t0", &res.profile_16t0),
+    ] {
+        let samples: Vec<String> = prof
+            .iter()
+            .step_by(4)
+            .map(|(r, sim, exact)| format!("r={:.0}km:{:.1}/{:.1}m", r / 1000.0, sim, exact))
+            .collect();
+        println!("  [{label}] {}", samples.join("  "));
+    }
+
+    assert!(
+        (res.central_rel_err - 0.0).abs() <= 0.02,
+        "Halfar central thickness rel err {:.4}% > 2% (sim={:.2} m, exact={:.2} m)",
+        res.central_rel_err * 100.0,
+        res.center_sim_16,
+        res.center_exact_16
+    );
+    assert!(
+        (res.interior_max_rel_err - 0.0).abs() <= 0.05,
+        "Halfar interior max rel err {:.4}% > 5%",
+        res.interior_max_rel_err * 100.0
+    );
+    assert!(
+        (res.volume_rel_change - 0.0).abs() <= 1.0e-9,
+        "Halfar relative ice-volume change {:.3e} > 1e-9",
+        res.volume_rel_change
+    );
+    assert!(
+        res.margin_radius_err_cells <= 1.5,
+        "Halfar margin radius error {:.2} cells > 1.5 cells (sim={:.0} m, exact={:.0} m)",
+        res.margin_radius_err_cells,
+        res.margin_radius_sim_m,
+        res.margin_radius_exact_m
+    );
+}
+
+/// Grid-refinement convergence on the 2D Halfar (1983) dome: halving the cell
+/// spacing from `dx = 2000 m` to `dx = 1000 m` reduces the interior (`r <= 0.75 R`)
+/// relative thickness error by at least a factor of `1.5`.
+#[test]
+fn halfar_error_shrinks_with_grid_refinement() {
+    let r0_m = 20_000.0;
+    let h0_m = 500.0;
+    let coarse = run_halfar_dome(2000.0, 32_000.0, r0_m, h0_m);
+    let fine = run_halfar_dome(1000.0, 32_000.0, r0_m, h0_m);
+
+    let ratio = coarse.interior_max_rel_err / fine.interior_max_rel_err;
+    println!(
+        "Halfar grid refinement: coarse(dx={:.0} m) interior err={:.4}% (center={:.4}%) vs fine(dx={:.0} m) interior err={:.4}% (center={:.4}%) => ratio={:.3}",
+        coarse.dx,
+        coarse.interior_max_rel_err * 100.0,
+        coarse.central_rel_err * 100.0,
+        fine.dx,
+        fine.interior_max_rel_err * 100.0,
+        fine.central_rel_err * 100.0,
+        ratio
+    );
+
+    assert!(
+        fine.interior_max_rel_err < coarse.interior_max_rel_err,
+        "fine grid error ({:.4}%) did not shrink below coarse grid error ({:.4}%)",
+        fine.interior_max_rel_err * 100.0,
+        coarse.interior_max_rel_err * 100.0
+    );
+    assert!(
+        ratio >= 1.5,
+        "Halfar grid-refinement error ratio {:.3} < 1.5 (coarse={:.4}%, fine={:.4}%)",
+        ratio,
+        coarse.interior_max_rel_err * 100.0,
+        fine.interior_max_rel_err * 100.0
+    );
 }
 
 /// Raising the equilibrium-line altitude (ELA) causes a steady valley glacier's

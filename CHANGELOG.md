@@ -57,6 +57,7 @@ update.
 ## [Unreleased]
 
 ### Added
+- **Analytic Halfar (1983) time-dependent ice-dome similarity solution (`simbiguity-glaciers`, `simbiguity`).** Added `halfar_t0` and `halfar_thickness` to `simbiguity_glaciers::sia` (re-exported at the crate root and in `simbiguity::prelude`), backed by 2D spreading and grid-refinement acceptance benchmarks (Bueler et al. 2005, Test B).
 - **Battery cell at arbitrary starting charge (`simbiguity-circuits-wasm`, `site/js/simbiguity.js`, `site/demos/rc-charging`).** Added `circuits_add_cell_at` and `Circuit.cellAt` to place a battery cell at any state of charge in `0..=1`, plus a **Recharging from a bench supply** preset (`#recharge`) comparing a flat NiMH AA that recharges against a flat alkaline AA that refuses charge with the engine's `charge-refused` warning.
 
 ### Breaking

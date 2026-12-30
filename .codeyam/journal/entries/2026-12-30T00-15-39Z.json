@@ -1,0 +1,112 @@
+{
+  "timestamp": "2026-12-30T00:15:39Z",
+  "title": "Ice domes spread at the rate the Halfar solution predicts",
+  "feature": "Ice domes spread at the rate the Halfar solution predicts",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA dome of ice left on flat ground slowly sags and spreads under its own weight, and there is an exact formula (Halfar, 1983) for how fast its centre sinks and its edge creeps outward. Today the glacier engine is only checked against frozen-in-time answers (the steady Vialov ice cap in `vialov_steady_profile`, an inclined slab, Glen's-law tables). Nothing checks that the solver gets the *timing* of ice flow right in two dimensions. This plan adds the Halfar dome as a time-dependent, fully 2D accuracy test (the standard ice-sheet code benchmark, \"test B\" in Bueler et al. 2005), shows that the error falls when the grid is refined, and fixes the solver if it misses.\n\n## Key Decisions\n\n- **Halfar, not another steady state.** Vialov checks only where the solver settles. Halfar checks the rate of change and the radial (2D) flux on the staggered grid. Those are the parts a diffusivity-averaging or flux-limiter bug would break while the steady test still passes.\n- **Analytic solution (n = 3, flat bed, zero mass balance).** `H(r,t) = H0 (t0/t)^(1/9) [1 − ((t0/t)^(1/18) r/R0)^(4/3)]^(3/7)`, with `Γ = 2A(ρg)³/5` and `t0 = (1/18Γ)(7/4)³ R0⁴/H0⁷`. Use the crate's own `ICE_DENSITY`, `GRAVITY` and `TEMPERATE_A`, so the test cannot pass by using different constants.\n- **Suggested geometry, to be confirmed at execution.** R0 = 20 km and H0 = 500 m with temperate `A` give t0 ≈ 280 years. Seed with the exact profile at t0, run to 16·t0 (the centre sinks to about 0.73·H0 and the margin moves out about 17%), and make the domain wide enough that ice never reaches the edge. These numbers come from a hand calculation. Before trusting them, check that the seeded dome actually evolves over the run.\n- **Judge the interior and the volume, not the margin pixel.** The analytic margin has an infinite slope that no grid resolves, so the margin position is only advisory. The Vialov test uses the same convention (it compares |x| ≤ 0.75 L).\n- **Grid convergence is part of the claim.** The same run at half the cell size must have a smaller interior error. A solver whose error does not shrink is wrong even if one resolution happens to land inside the tolerance.\n- **No tolerance is loosened.** If the solver misses, the fix goes in the solver (diffusivity staggering, substep CFL or the limiter in `update.rs` / `solver.rs`). Existing glacier tests keep their current bounds.\n\n## Implementation\n\n### 1. Analytic Halfar helper\n\n**File**: `crates/simbiguity-glaciers/src/sia.rs`\n\nAdd a public `halfar_thickness(r_m, t_s, r0_m, h0_m, a)` and `halfar_t0(r0_m, h0_m, a)`, documented as teaching items next to `vialov_thickness`. Add unit tests for: the value at t = t0 is the seed profile; the centre height scales as `(t0/t)^(1/9)`; thickness is zero beyond the margin.\n\n### 2. Halfar acceptance test\n\n**File**: `crates/simbiguity-glaciers/tests/acceptance.rs`\n\nAdd `halfar_dome_spreads_at_the_analytic_rate`. Use `GlacierParams::pure_sia()`, a uniform balance of `Some(0.0)`, a flat bed, and `Boundary::OpenEnds` with margin to spare. Seed `set_thickness` from `halfar_thickness` at t0, then `step_years` to 16·t0. Assert the central-height error, the maximum relative error for r ≤ 0.75·R(t), and volume conservation through `total_volume`. Print the margin radius error and report it.\n\n### 3. Grid-refinement check\n\n**File**: `crates/simbiguity-glaciers/tests/acceptance.rs`\n\nAdd `halfar_error_shrinks_with_grid_refinement`. Run the same dome at dx and dx/2 and assert that the interior error ratio is at least the target below. If this runs slowly in debug builds, gate it the way the other heavy acceptance tests in the crate are gated.\n\n### 4. Fix the solver if either test is red\n\n**File**: `crates/simbiguity-glaciers/src/update.rs`\n\nIf the dome spreads too fast or too slowly, find the cause (for example the diffusivity is averaged onto faces incorrectly, a surface-gradient stencil is wrong on diagonals, or the substep CFL lets the time error dominate) and fix it there. `vialov_steady_profile` and `ice_volume_matches_mass_balance` must stay green at their current tolerances.\n\n### 5. Model card\n\n**File**: `crates/simbiguity-glaciers/capabilities/shallow-ice-approximation-sia-with-glens-flow-law.toml`\n\nAdd the Halfar benchmark and its measured error to the capability's references and validation list.\n\n## Reused existing code\n\n- `vialov_thickness`, `vialov_dome_height`, `TEMPERATE_A`, `ICE_DENSITY`, `GRAVITY` in `crates/simbiguity-glaciers/src/sia.rs`\n- `Glacier::with_params`, `Glacier::set_thickness`, `Glacier::step_years` in `crates/simbiguity-glaciers/src/glacier.rs`; `total_volume` in `crates/simbiguity-glaciers/src/queries.rs`\n- The seeding and interior-comparison pattern of `vialov_steady_profile` in `crates/simbiguity-glaciers/tests/acceptance.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `halfar_dome_spreads_at_the_analytic_rate` | 0 | 2% | required | central thickness relative error at t = 16·t0 |\n| `halfar_dome_spreads_at_the_analytic_rate` | 0 | 5% | target | max relative error over r ≤ 0.75·R(t) |\n| `halfar_dome_spreads_at_the_analytic_rate` | 0 | 1e-9 | required | relative ice-volume change (zero mass balance) |\n| `halfar_error_shrinks_with_grid_refinement` | ≥ 1.5 | — | target | interior error at dx ÷ error at dx/2 |\n| `halfar_dome_spreads_at_the_analytic_rate` | ≤ 1.5 | — | advisory | margin radius error in cells |\n\n## Scenarios to Demonstrate\n\n- The dome at t0, 4·t0 and 16·t0 beside the analytic curve (the test prints both)\n- The coarse and fine grids side by side, showing the error shrinking\n- Zero mass balance: the volume stays constant to 1e-9",
+  "description": "Added the analytical Halfar (1983) time-dependent axisymmetric ice-dome similarity solution (halfar_t0 and halfar_thickness in simbiguity_glaciers::sia, re-exported from simbiguity-glaciers and simbiguity) and 2D spreading and grid-refinement acceptance benchmarks (Bueler et al. 2005, Test B) verifying the Mahaffy staggered-grid SIA solver. At dx = 1000 m and t = 16*t0, central thickness error is 0.015% (limit <= 2%), interior max relative error for r <= 0.75*R is 0.227% (limit <= 5%), relative volume drift is 1.239e-15 (limit <= 1e-9), and margin radius error is 0.80 cells (limit <= 1.5 cells). Refining dx = 2000 m to dx = 1000 m reduces interior error by 3.443x (limit >= 1.5x). Updated the SIA capability model card with references, measured results, and proves links.\n\nSCOPE VERDICT:\n- Delivered (9/10 deliverables, all marked 'decided by agent' because this ran in a scheduled run with approvals off and were not confirmed by the user): plan-1-a4eb-analytic-halfar-helper (Analytic Halfar helper), plan-2-a4eb-halfar-acceptance-test (Halfar acceptance test), plan-3-a4eb-grid-refinement-check (Grid-refinement check), plan-5-a4eb-model-card (Model card), and all five numeric test pins (plan-value-a4eb-halfar-dome-spreads-at-the, plan-value-a4eb-halfar-dome-spreads-at-the-2, plan-value-a4eb-halfar-dome-spreads-at-the-3, plan-value-a4eb-halfar-dome-spreads-at-the-4, plan-value-a4eb-halfar-error-shrinks-with-grid).\n- Not applicable (1/10, listed open): plan-4-a4eb-fix-the-solver-if-either-test-is-red (conditional solver fix was unneeded because the existing Mahaffy staggered-grid SIA solver passed both acceptance tests on the first run).\n- Deferred: none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 0 partly, 0 missing, 1 not applicable — 66s, 41370 tokens\n  - `plan-1-a4eb-analytic-halfar-helper`: delivered (crates/simbiguity-glaciers/src/sia.rs:213)\n  - `plan-2-a4eb-halfar-acceptance-test`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:336)\n  - `plan-3-a4eb-grid-refinement-check`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:397)\n  - `plan-4-a4eb-fix-the-solver-if-either-test-is-red`: not-applicable (crates/simbiguity-glaciers/capabilities/shallow-ice-approximation-sia-with-glens-flow-law.toml:3) — Conditional on either Halfar test failing; recorded results pass all bounds (0.015% central error, 0.227% interior error, 1.2e-15 volume drift, 0.80-cell margin error, 3.44x refinement ratio) so no solver fix was needed.\n  - `plan-5-a4eb-model-card`: delivered (crates/simbiguity-glaciers/capabilities/shallow-ice-approximation-sia-with-glens-flow-law.toml:3)\n  - `plan-value-a4eb-halfar-dome-spreads-at-the`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:368)\n  - `plan-value-a4eb-halfar-dome-spreads-at-the-2`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:375)\n  - `plan-value-a4eb-halfar-dome-spreads-at-the-3`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:380)\n  - `plan-value-a4eb-halfar-error-shrinks-with-grid`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:422)\n  - `plan-value-a4eb-halfar-dome-spreads-at-the-4`: delivered (crates/simbiguity-glaciers/tests/acceptance.rs:385)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/ice-domes-spread-at-the-rate-the-halfar-solution-predicts.md\t.codeyam/plans/completed/ice-domes-spread-at-the-rate-the-halfar-solution-predicts.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/capabilities/shallow-ice-approximation-sia-with-glens-flow-law.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/sia.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 3854,
+    "passed": 3711,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 127,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3476,
+        "passed": 3476
+      },
+      {
+        "name": "node-browser",
+        "total": 252,
+        "passed": 235
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -505,10 +505,10 @@ pub mod prelude {
     };
     #[cfg(feature = "glaciers")]
     pub use simbiguity_glaciers::{
-        abrasion_rate, basal_sliding_speed, rate_factor_a, slab_surface_velocity,
-        vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary, Glacier, GlacierError,
-        GlacierInput, GlacierParams, GlacierSnapshot, GlacierState, MassBalanceParams,
-        SlidingParams, Terminus,
+        abrasion_rate, basal_sliding_speed, halfar_t0, halfar_thickness, rate_factor_a,
+        slab_surface_velocity, vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary,
+        Glacier, GlacierError, GlacierInput, GlacierParams, GlacierSnapshot, GlacierState,
+        MassBalanceParams, SlidingParams, Terminus,
     };
     #[cfg(feature = "groundwater")]
     pub use simbiguity_groundwater::{

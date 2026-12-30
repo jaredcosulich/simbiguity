@@ -49,7 +49,7 @@ lib.rs: pub use balance::{MassBalanceParams, DEFAULT_BALANCE_GRADIENT_PER_YR, DE
 lib.rs: pub use error::GlacierError
 lib.rs: pub use glacier::Glacier
 lib.rs: pub use params::{Boundary, GlacierParams, DEFAULT_SEED}
-lib.rs: pub use sia::{deformational_diffusivity, deformational_mean_velocity, driving_stress, rate_factor_a, sin_slope, slab_surface_velocity, vialov_dome_height, vialov_thickness, GLEN_N, GRAVITY, H_DRY, ICE_DENSITY, MELTING_TEMP_K, SECONDS_PER_YEAR, TEMPERATE_A}
+lib.rs: pub use sia::{deformational_diffusivity, deformational_mean_velocity, driving_stress, halfar_t0, halfar_thickness, rate_factor_a, sin_slope, slab_surface_velocity, vialov_dome_height, vialov_thickness, GLEN_N, GRAVITY, H_DRY, ICE_DENSITY, MELTING_TEMP_K, SECONDS_PER_YEAR, TEMPERATE_A}
 lib.rs: pub use sliding::{abrasion_rate, basal_sliding_speed, sliding_diffusivity, SlidingParams, DEFAULT_ABRASION_COEFF, DEFAULT_SLIDING_COEFF, DEFAULT_WEERTMAN_M}
 lib.rs: pub use state::{GlacierInput, GlacierSnapshot, GlacierState, Terminus}
 params.rs: pub const DEFAULT_SEED: u64 = 0x474C_4143_4945_5253
@@ -109,6 +109,8 @@ sia.rs: pub fn deformational_mean_velocity(thickness_m: f64, sin_alpha: f64, rat
 sia.rs: pub fn deformational_diffusivity(thickness_m: f64, grad_sq: f64, rate_factor_a: f64) -> f64
 sia.rs: pub fn vialov_dome_height(half_span_m: f64, accum_m_per_s: f64, rate_factor_a: f64) -> f64
 sia.rs: pub fn vialov_thickness(x_from_divide_m: f64, half_span_m: f64, accum_m_per_s: f64, rate_factor_a: f64) -> f64
+sia.rs: pub fn halfar_t0(r0_m: f64, h0_m: f64, rate_factor_a: f64) -> f64
+sia.rs: pub fn halfar_thickness(r_m: f64, t_s: f64, r0_m: f64, h0_m: f64, rate_factor_a: f64) -> f64
 sliding.rs: pub const DEFAULT_SLIDING_COEFF: f64 = 4.0e-17
 sliding.rs: pub const DEFAULT_WEERTMAN_M: f64 = 2.0
 sliding.rs: pub const DEFAULT_ABRASION_COEFF: f64 = 1.0e-4

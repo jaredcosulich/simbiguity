@@ -1,7 +1,8 @@
 //! Shallow-ice approximation (SIA) physics: Glen's flow law (`n = 3`),
 //! Cuffey & Paterson (2010) Arrhenius rate factor `A(T)`, inclined-slab
-//! analytical velocity, nonlinear ice diffusivity, and the Vialov (1958)
-//! steady-state ice-cap profile.
+//! analytical velocity, nonlinear ice diffusivity, the Vialov (1958)
+//! steady-state ice-cap profile, and the Halfar (1983) time-dependent
+//! axisymmetric ice-dome similarity solution.
 
 use simbiguity_math::float::{abs, clamp_f64, exp, powf, sqrt};
 use simbiguity_math::F64x2;
@@ -197,4 +198,81 @@ pub fn vialov_thickness(
         return 0.0;
     }
     h0 * powf(inner, GLEN_N / (2.0 * GLEN_N + 2.0))
+}
+
+/// Characteristic time scale `t_0` (seconds) of the Halfar (1983)
+/// time-dependent axisymmetric isothermal (`n = 3`) ice-dome similarity
+/// solution on a flat bed with zero mass balance and zero basal sliding:
+///
+/// `Γ = 2 A (ρ g)^3 / 5`, `t_0 = (1 / (18 Γ)) · (7 / 4)^3 · R_0^4 / H_0^7`,
+///
+/// where `r0_m` is the initial dome margin radius `R_0` (metres), `h0_m` is
+/// the initial central thickness `H_0` (metres), and `rate_factor_a` is Glen's
+/// flow-law rate factor `A` (`Pa⁻³ s⁻¹`). Returns `0.0` if any input is
+/// non-positive or non-finite.
+pub fn halfar_t0(r0_m: f64, h0_m: f64, rate_factor_a: f64) -> f64 {
+    if !(r0_m.is_finite()
+        && r0_m > 0.0
+        && h0_m.is_finite()
+        && h0_m > 0.0
+        && rate_factor_a.is_finite()
+        && rate_factor_a > 0.0)
+    {
+        return 0.0;
+    }
+    let rg = ICE_DENSITY * GRAVITY;
+    let rg3 = rg * rg * rg;
+    let gamma = (2.0 * rate_factor_a / (GLEN_N + 2.0)) * rg3;
+    let seven_quarters = 7.0 / 4.0;
+    let coeff = (seven_quarters * seven_quarters * seven_quarters) / (18.0 * gamma);
+    let r2 = r0_m * r0_m;
+    let r4 = r2 * r2;
+    let h2 = h0_m * h0_m;
+    let h4 = h2 * h2;
+    let h7 = h4 * h2 * h0_m;
+    coeff * (r4 / h7)
+}
+
+/// Analytical Halfar (1983) time-dependent thickness `H(r, t)` (metres) of an
+/// axisymmetric isothermal (`n = 3`) ice dome spreading under its own weight on
+/// a flat bed with zero surface mass balance and zero basal sliding (Bueler
+/// et al. 2005, Test B):
+///
+/// `H(r, t) = H_0 · (t_0 / t)^(1/9) · [1 - ((t_0 / t)^(1/18) · |r| / R_0)^(4/3)]^(3/7)`,
+///
+/// with characteristic time `t_0 = halfar_t0(r0_m, h0_m, rate_factor_a)`. At
+/// `t_s = t_0`, the dome has central thickness `h0_m` and margin radius `r0_m`;
+/// for `t_s > t_0`, the centre thins as `(t_0 / t_s)^(1/9)` while the margin
+/// spreads outward as `R(t_s) = R_0 · (t_s / t_0)^(1/18)` at constant total
+/// ice volume. Returns `0.0` at or beyond the margin, or for non-positive /
+/// non-finite inputs.
+pub fn halfar_thickness(r_m: f64, t_s: f64, r0_m: f64, h0_m: f64, rate_factor_a: f64) -> f64 {
+    if !(r_m.is_finite()
+        && t_s.is_finite()
+        && t_s > 0.0
+        && r0_m.is_finite()
+        && r0_m > 0.0
+        && h0_m.is_finite()
+        && h0_m > 0.0
+        && rate_factor_a.is_finite()
+        && rate_factor_a > 0.0)
+    {
+        return 0.0;
+    }
+    let t0 = halfar_t0(r0_m, h0_m, rate_factor_a);
+    if !(t0.is_finite() && t0 > 0.0) {
+        return 0.0;
+    }
+    let tau = t0 / t_s;
+    let height_scale = powf(tau, 1.0 / 9.0);
+    let radius_scale = powf(tau, 1.0 / 18.0);
+    let eta = radius_scale * (abs(r_m) / r0_m);
+    if eta >= 1.0 {
+        return 0.0;
+    }
+    let inner = 1.0 - powf(eta, 4.0 / 3.0);
+    if inner <= 0.0 {
+        return 0.0;
+    }
+    h0_m * height_scale * powf(inner, 3.0 / 7.0)
 }

@@ -11282,6 +11282,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `exponential_integral_e1` against Abramowitz & Stegun / Theis tabulated values (including `W(0.01) = 4.0379` within 1e-5 relative error and `W(1) = 0.21938`), checks continuity across the `u = 1` power-series / continued-fraction switch, confirms `theis_drawdown` matches the large-time Cooper–Jacob asymptote, and validates error rejection on non-positive inputs.",
+      "format": "cargo",
+      "key": "exponential_integral_e1_matches_tables",
+      "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Every triangle in lathed and swept solids winds counter-clockwise to agree with its outward vertex normals, and degenerate inputs return empty.",
       "file": "crates/simbiguity-geometry/src/extrude.rs",
       "format": "cargo",
@@ -16368,6 +16375,13 @@
       "runner": "cargo"
     },
     {
+      "description": "2D confined finite-volume aquifer (251×251, 2 m cells, `T = 2e-3 m²/s`, `S = 1e-2`, `Q = 0.01 m³/s`) stepped transiently from rest with geometrically growing backward-Euler steps up to 6 hours (boundary `u ≈ 3.6 >= 3`): ring-averaged drawdown at `r = 10, 50, 100 m` across three observation times matches `theis_drawdown` within `±3%` relative error.",
+      "format": "cargo",
+      "key": "grid_well_matches_theis",
+      "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
       "description": "2D confined finite-volume aquifer (2 m cells, `T = 2e-3 m²/s`) around a central well pumping `Q = 0.01 m³/s`: simulated head difference between `r = 10 m` and `r = 100 m` matches Thiem's analytical `1.832 m` within `±3%`.",
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
@@ -20692,6 +20706,13 @@
       "key": "laplace::tests::laplace_validation_errors",
       "line": 103,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Late-time drawdown at `r = 10 m` (where `u < 0.025`, well inside the Cooper–Jacob straight-line regime while the outer boundary remains undisturbed at `u_boundary >= 3.1`): drawdown gained per tenfold increase in time matches `ln(10) · Q / (4πT) ≈ 0.9163 m/decade` within `±2%`.",
+      "format": "cargo",
+      "key": "late_drawdown_follows_cooper_jacob_slope",
+      "registeredAt": "2026-12-29T23:37:51Z",
       "runner": "cargo"
     },
     {
@@ -81962,6 +81983,13 @@
       "runner": "cargo"
     },
     {
+      "description": "Backward-Euler temporal convergence: halving every time step in the transient Theis run reduces the drawdown error against the analytical Theis curve by at least `1.5×` (first-order convergence approaching `2×`), cleanly separating temporal discretization error from spatial grid error.",
+      "format": "cargo",
+      "key": "theis_error_shrinks_when_steps_halve",
+      "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Analytical Thiem steady-state drawdown formula `Q / (2πT) · ln(r₂ / r₁)` for `Q = 0.01 m³/s`, `T = 2e-3 m²/s`, `r₁ = 10 m`, `r₂ = 100 m` matches `1.832339 m` within `±1e-4 m`.",
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
@@ -85749,6 +85777,27 @@
       "format": "cargo",
       "key": "webgpu_prototype_tests::pack_trace_scene_preserves_outdoor_alpha_cutoffs_and_shadow_flags",
       "registeredAt": "2026-12-17T16:20:12Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `e1_power_series` and `e1_continued_fraction` agree at the `u = 1` branch seam and match known reference values across both regimes.",
+      "format": "cargo",
+      "key": "wells::tests::e1_branches_agree_at_seam_and_endpoints",
+      "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `exponential_integral_e1` handles extreme large-u underflow and rejects zero, negative, NaN, and infinite inputs.",
+      "format": "cargo",
+      "key": "wells::tests::exponential_integral_e1_edge_and_error_cases",
+      "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `theis_drawdown` scales linearly with pumping rate (including zero and negative injection rates) and rejects invalid parameters.",
+      "format": "cargo",
+      "key": "wells::tests::theis_drawdown_linearity_and_validation",
+      "registeredAt": "2026-12-29T23:37:51Z",
       "runner": "cargo"
     },
     {

@@ -95,21 +95,26 @@ async function fetchWgslText(name, baseUrl, fetchImpl) {
   return res.text();
 }
 
-/** Loads all unique WGSL shader source files referenced by `WGSL_PROGRAMS` plus compute shaders. */
+/** Loads WGSL shader source files referenced by `WGSL_PROGRAMS` (or `options.wgslShaderNames`) plus compute shaders. */
 export async function loadWgslSources(options = {}) {
   if (options.sources) return options.sources;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const baseUrl = options.shaderBaseUrl ?? import.meta.url;
-  const names = [...new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"])];
+  const requested = options.wgslShaderNames ?? options.shaderNames;
+  const names =
+    Array.isArray(requested) && requested.length > 0
+      ? [...new Set(requested)]
+      : [...new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"])];
   const entries = await Promise.all(
     names.map(async (n) => [n, await fetchWgslText(n, baseUrl, fetchImpl)]),
   );
   return Object.fromEntries(entries);
 }
 
-async function precompileModules(device, modules, sources) {
+async function precompileModules(device, modules, sources, moduleNames = EAGER_MODULES) {
+  const list = Array.isArray(moduleNames) ? moduleNames : EAGER_MODULES;
   const entries = [];
-  for (const name of EAGER_MODULES) {
+  for (const name of list) {
     if (!sources[name]) continue;
     entries.push([name, getOrCompileModule(device, modules, sources, name)]);
   }
@@ -184,9 +189,17 @@ export class WebGPUExecutor {
     if (!canvas || !device) throw new Error("WebGPU canvas and device are required");
     const sources = await loadWgslSources(options);
     const modules = new Map();
-    if (options.verifyShaders !== false) await precompileModules(device, modules, sources);
+    if (options.verifyShaders !== false) {
+      await precompileModules(device, modules, sources, options.eagerModules);
+    }
     const exec = new WebGPUExecutor(canvas, adapter, device, sources, { ...options, modules });
-    if (options.prewarm !== false) exec.prewarmPipelines(options.prewarmKeys);
+    if (options.prewarm !== false) {
+      const prewarmKeys =
+        typeof options.prewarmKeys === "function"
+          ? options.prewarmKeys(exec.format)
+          : options.prewarmKeys;
+      exec.prewarmPipelines(prewarmKeys);
+    }
     return exec;
   }
 

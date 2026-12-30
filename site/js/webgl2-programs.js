@@ -63,29 +63,59 @@ export function initExecutorGlState(exec, gl, options) {
   resetGlFrameTracking(exec);
 }
 
-/** Pre-compiles core PBR + HDR/GI programs one per event-loop turn. */
-export async function compileEagerPrograms(gl, programsSpec, sources) {
-  const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
-  const parallel = gl.getExtension("KHR_parallel_shader_compile");
-  const shaders = new Map();
-  const programs = new Array(programsSpec.length).fill(null);
-  for (const i of EAGER_PROGRAMS) {
+async function compileProgramsParallel(gl, programsSpec, sources, ids, shaders, programs, parallel, yieldTask) {
+  const pending = [];
+  for (const i of ids) {
+    if (i < 0 || i >= programsSpec.length) continue;
     const [vs, fs] = programsSpec[i];
     const label = `${vs}+${fs}`;
     const vsShader = getOrStartShader(gl, shaders, gl.VERTEX_SHADER, vs, sources);
     const fsShader = getOrStartShader(gl, shaders, gl.FRAGMENT_SHADER, fs, sources);
     const prog = startProgram(gl, vsShader, fsShader);
-    if (parallel) {
-      while (!gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
-        await yieldTask(16);
-      }
-    }
+    pending.push({ i, label, vsShader, fsShader, prog });
+  }
+  while (pending.some((p) => !gl.getProgramParameter(p.prog, parallel.COMPLETION_STATUS_KHR))) {
+    await yieldTask(4);
+  }
+  for (const p of pending) {
+    checkShader(gl, p.vsShader, p.label);
+    checkShader(gl, p.fsShader, p.label);
+    const entry = finishProgram(gl, p.prog, p.label);
+    bindOneProgramSamplers(gl, entry.prog);
+    programs[p.i] = entry;
+  }
+}
+
+async function compileProgramsSequential(gl, programsSpec, sources, ids, shaders, programs, yieldTask) {
+  for (const i of ids) {
+    if (i < 0 || i >= programsSpec.length) continue;
+    const [vs, fs] = programsSpec[i];
+    const label = `${vs}+${fs}`;
+    const vsShader = getOrStartShader(gl, shaders, gl.VERTEX_SHADER, vs, sources);
+    const fsShader = getOrStartShader(gl, shaders, gl.FRAGMENT_SHADER, fs, sources);
+    const prog = startProgram(gl, vsShader, fsShader);
     checkShader(gl, vsShader, label);
     checkShader(gl, fsShader, label);
     const entry = finishProgram(gl, prog, label);
     bindOneProgramSamplers(gl, entry.prog);
     programs[i] = entry;
     await yieldTask(0);
+  }
+}
+
+/** Pre-compiles core PBR + HDR/GI (or caller-specified) programs, in parallel when supported. */
+export async function compileEagerPrograms(gl, programsSpec, sources, programIds = EAGER_PROGRAMS) {
+  const ids = Array.isArray(programIds) ? programIds : EAGER_PROGRAMS;
+  const shaders = new Map();
+  const programs = new Array(programsSpec.length).fill(null);
+  if (ids.length === 0) return { programs, shaders };
+
+  const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  if (parallel) {
+    await compileProgramsParallel(gl, programsSpec, sources, ids, shaders, programs, parallel, yieldTask);
+  } else {
+    await compileProgramsSequential(gl, programsSpec, sources, ids, shaders, programs, yieldTask);
   }
   gl.useProgram(null);
   return { programs, shaders };

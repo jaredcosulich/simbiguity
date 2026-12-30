@@ -3981,14 +3981,16 @@
         "site/js/engines/quakes.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/engines/quakes-readouts.js::decodeReadouts",
         "site/js/engines/quakes.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
     },
     "site/js/engines/quakes.js::decodeReadouts": {
       "filePath": "site/js/engines/quakes.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/quakes.js::wrapBridge",
+        "site/js/engines/quakes.test.js::__file_root__"
+      ],
       "imports": [],
       "name": "decodeReadouts"
     },
@@ -4050,7 +4052,7 @@
         "site/js/engines/quakes.js::quakesFromExports"
       ],
       "imports": [
-        "site/js/engines/quakes.js::readQuakesSnapshot",
+        "site/js/engines/quakes.js::decodeReadouts",
         "site/js/engines/quakes.js::sceneCodeFor",
         "site/js/quakes-bridge.js::QuakesBridge"
       ],
@@ -4063,9 +4065,9 @@
         "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/quakes.js::SCENE_CODES",
         "site/js/engines/quakes.js::__file_root__",
+        "site/js/engines/quakes.js::decodeReadouts",
         "site/js/engines/quakes.js::loadQuakes",
         "site/js/engines/quakes.js::quakesFromExports",
-        "site/js/engines/quakes.js::readQuakesSnapshot",
         "site/js/engines/quakes.js::sceneCodeFor"
       ],
       "name": "__file_root__"
@@ -4104,6 +4106,7 @@
       "filePath": "site/js/engines/render.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
+        "site/demos/air/startup.test.js::__file_root__",
         "site/demos/camera/demo.js::main",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-worker.js::createRoomWorkerHandler",
@@ -6093,7 +6096,7 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/quakes.js::quakesFromExports",
-        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker"
       ],
       "name": "__file_root__"
     },
@@ -6114,6 +6117,24 @@
         "site/js/engines/worker-adapter-shared.js::packMeshes"
       ],
       "name": "createQuakesAssetPacker"
+    },
+    "site/js/engines/worker-adapter-quakes.js::dispatchQuakesCmd": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot"
+      ],
+      "name": "dispatchQuakesCmd"
+    },
+    "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-quakes.js::dispatchQuakesCmd"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+      ],
+      "name": "packQuakeSnapshot"
     },
     "site/js/engines/worker-adapter-sea.js::__file_root__": {
       "filePath": "site/js/engines/worker-adapter-sea.js",
@@ -6162,6 +6183,7 @@
         "site/js/engines/worker-adapter-fireflies.js::__file_root__",
         "site/js/engines/worker-adapter-forest.js::__file_root__",
         "site/js/engines/worker-adapter-gaits.js::__file_root__",
+        "site/js/engines/worker-adapter-quakes.js::__file_root__",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
@@ -6182,7 +6204,7 @@
         "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd",
         "site/js/engines/worker-adapter-gaits.js::packPaddockSnapshot",
         "site/js/engines/worker-adapter-lightning.js::__file_root__",
-        "site/js/engines/worker-adapter-quakes.js::__file_root__",
+        "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [],
@@ -6200,7 +6222,6 @@
     "site/js/engines/worker-adapter-shared.js::packAllTextures": {
       "filePath": "site/js/engines/worker-adapter-shared.js",
       "importedBy": [
-        "site/js/engines/worker-adapter-quakes.js::createQuakesAssetPacker",
         "site/js/engines/worker-adapter-shared.js::createAssetPacker",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
@@ -6224,7 +6245,6 @@
       "importedBy": [
         "site/js/engines/worker-adapter-fluids.js::packRoomSnapshot",
         "site/js/engines/worker-adapter-lightning.js::__file_root__",
-        "site/js/engines/worker-adapter-quakes.js::createQuakesAssetPacker",
         "site/js/engines/worker-adapter-shared.js::createAssetPacker",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
@@ -7676,7 +7696,6 @@
       ],
       "imports": [
         "site/js/engines/bridge.js",
-        "site/js/engines/quakes-readouts.js",
         "site/js/engines/quakes-worker.js",
         "site/js/engines/quakes.exports.js",
         "site/js/quakes-bridge.js"
@@ -7698,6 +7717,7 @@
     "site/js/engines/render.js": {
       "importedBy": [
         "site/demos/air/demo.js",
+        "site/demos/air/startup.test.js",
         "site/demos/camera/demo.js",
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/room-worker.js",

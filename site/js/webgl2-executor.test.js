@@ -1827,4 +1827,80 @@ describe("WebGL2Executor face culling", () => {
     assert.equal(typeof proto.uploadTexture, "function");
     assert.equal(typeof proto.getTarget, "function");
   });
+
+  // Batches KHR_parallel_shader_compile links before polling and allows empty glShaderNames and eagerPrograms for noFloat startup.
+  it("batches parallel eager shader compilation and supports empty shader and program subsets", async () => {
+    const events = [];
+    let pollCount = 0;
+    const parallelExt = { COMPLETION_STATUS_KHR: 0x91b1 };
+    const makeFakeGl = (withParallel) => {
+      const noop = () => {};
+      return new Proxy({
+        VERTEX_SHADER: 3, FRAGMENT_SHADER: 4, LINK_STATUS: 5, COMPILE_STATUS: 6,
+        CULL_FACE: 1, BACK: 2, TEXTURE0: 0x84c0,
+        getExtension: (name) => (withParallel && name === "KHR_parallel_shader_compile" ? parallelExt : null),
+        createShader: (type) => ({ type }),
+        createProgram: () => ({ id: events.length }),
+        linkProgram: () => { events.push("link"); },
+        getShaderParameter: () => true,
+        getProgramParameter: (_prog, pname) => {
+          if (pname === parallelExt.COMPLETION_STATUS_KHR) {
+            events.push("poll");
+            pollCount += 1;
+            return pollCount > 3;
+          }
+          return true;
+        },
+        getUniformLocation: () => null,
+        createTexture: () => ({}),
+        createBuffer: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+    };
+
+    const specs = [
+      ["a.vert", "a.frag"],
+      ["b.vert", "b.frag"],
+      ["c.vert", "c.frag"],
+    ];
+    const sources = {
+      "a.vert": "v", "a.frag": "f",
+      "b.vert": "v", "b.frag": "f",
+      "c.vert": "v", "c.frag": "f",
+    };
+
+    const parRes = await compileEagerPrograms(makeFakeGl(true), specs, sources, [0, 1, 2, 99]);
+    assert.equal(parRes.programs.filter(Boolean).length, 3);
+    // All 3 linkProgram calls must be submitted before the first COMPLETION_STATUS_KHR poll.
+    assert.deepEqual(events.slice(0, 4), ["link", "link", "link", "poll"]);
+
+    const seqEvents = [];
+    const seqGl = makeFakeGl(false);
+    const seqRes = await compileEagerPrograms(seqGl, specs, sources, [0, 2]);
+    assert.equal(seqRes.programs[0] !== null, true);
+    assert.equal(seqRes.programs[1], null);
+    assert.equal(seqRes.programs[2] !== null, true);
+    assert.equal(seqEvents.length, 0);
+
+    const emptyRes = await compileEagerPrograms(seqGl, specs, sources, []);
+    assert.equal(emptyRes.programs.every((p) => p === null), true);
+
+    const originalFetch = global.fetch;
+    let fetches = 0;
+    global.fetch = async () => {
+      fetches += 1;
+      return new Response("shader");
+    };
+    try {
+      const exec = await WebGL2Executor.create(makeFakeGl(false), {
+        floatTargets: false,
+        glShaderNames: [],
+        eagerPrograms: [],
+      });
+      assert.equal(fetches, 0);
+      assert.equal(exec.supportsHdr, false);
+      assert.equal(exec.programs.every((p) => p === null), true);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
 });

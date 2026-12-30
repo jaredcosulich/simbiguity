@@ -64907,6 +64907,111 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/bench-budget.txt:164"
+    },
+    {
+      "id": "plan-1-10e7-phase-timings",
+      "text": "1. Phase timings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T07:44:07.126534390+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/air/demo.js:19-103)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/air/demo.js:20"
+    },
+    {
+      "id": "plan-2-10e7-cut-the-dominant-phase",
+      "text": "2. Cut the dominant phase",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T07:44:07.126534390+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/air/demo.js:25-108)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/air/demo.js:37"
+    },
+    {
+      "id": "plan-3-10e7-gate-the-load-time",
+      "text": "3. Gate the load time",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T07:44:22.589664978+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "This Linux container has only a software SwiftShader GPU; scripts/browser-bench/demo-health.js intentionally refuses software adapters by default and site/status/demo-health.json records Apple Metal reference Mac hardware runs, so overwriting it here would corrupt the hardware baseline. Implemented and tested the per-demo advisory load ceiling (loadAdvisoryMsBySlug: { air: 1500 }) in scripts/browser-bench/demo-health-entry.js, scripts/browser-bench/demo-health-metrics.js, and site/integration/demo-health.test.js; re-recording site/status/demo-health.json requires running the demo-health sweep on the reference Apple Metal Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:13",
+      "reviewReason": "Implemented and tested the air <= 1500 ms advisory load gate in demo-health-entry.js, demo-health-metrics.js, and demo-health.test.js, but did not re-record site/status/demo-health.json; justified because re-recording the Apple Metal reference Mac hardware baseline requires hardware this Linux SwiftShader container lacks, and the portion doable here was completed.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-10e7-air-view-build-and-first-encode",
+      "text": "Test `air_view_build_and_first_encode_cost` pins ≤ 50",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T07:44:07.126534390+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/air.rs:436-474)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture",
+        "test": "air_view_build_and_first_encode_cost"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/air.rs:438"
+    },
+    {
+      "id": "plan-value-10e7-air-first-frame-hash-unchanged",
+      "text": "Test `air_first_frame_hash_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T07:44:07.126534390+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/air.rs:412-430)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture",
+        "test": "air_first_frame_hash_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/air.rs:413"
+    },
+    {
+      "id": "plan-value-10e7-air-view-build-and-first-encode-2",
+      "text": "Test `air_view_build_and_first_encode_cost` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T07:44:07.126534390+00:00",
+      "resolvedInFeature": "perf -- The light-in-the-air demo opens in under 1.5 s instead of 4 s, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/demo-health.test.js:390-424)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-light-in-the-air-demo-opens-in-under-1-5-s-instead-of-4-s-with-the-same-first-picture",
+        "test": "air_view_build_and_first_encode_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:14"
     }
   ]
 }

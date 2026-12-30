@@ -1285,4 +1285,65 @@ describe("createWgpuFramePacer", () => {
     assert.equal(typeof proto.ensureTarget, "function");
     exec.destroy();
   });
+
+  // Loads only caller-specified deduplicated WGSL shaders and supports verifyShaders false plus dynamic prewarmKeys functions.
+  it("scopes WGSL fetches skips verification when requested and invokes prewarmKeys with swapchain format", async () => {
+    const fetched = [];
+    const subset = await loadWgslSources({
+      wgslShaderNames: ["mesh_vert.wgsl", "pbr.wgsl", "mesh_vert.wgsl"],
+      fetchImpl: async (url) => {
+        fetched.push(String(url));
+        return { ok: true, status: 200, async text() { return "// wgsl"; } };
+      },
+    });
+    assert.deepEqual(Object.keys(subset).sort(), ["mesh_vert.wgsl", "pbr.wgsl"]);
+    assert.equal(fetched.length, 2);
+
+    const env = makeMockWebGpuEnv();
+    let infoChecks = 0;
+    const origCreateModule = env.device.createShaderModule;
+    env.device.createShaderModule = (desc) => {
+      const m = origCreateModule(desc);
+      return {
+        ...m,
+        async getCompilationInfo() {
+          infoChecks += 1;
+          return { messages: [] };
+        },
+      };
+    };
+    let seenFormat = null;
+    const execNoVerify = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      {
+        sources: env.sources,
+        format: "rgba8unorm",
+        verifyShaders: false,
+        prewarmKeys: (fmt) => {
+          seenFormat = fmt;
+          return [`7:${fmt}:1:1:0:0:0:0`];
+        },
+      },
+    );
+    await execNoVerify.waitForPrewarm();
+    assert.equal(infoChecks, 0);
+    assert.equal(seenFormat, "rgba8unorm");
+    execNoVerify.destroy();
+
+    const execEagerSubset = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      {
+        sources: env.sources,
+        format: "bgra8unorm",
+        prewarm: false,
+        eagerModules: ["mesh_vert.wgsl", "missing_shader.wgsl"],
+      },
+    );
+    assert.equal(infoChecks, 1);
+    execEagerSubset.destroy();
+  });
 });

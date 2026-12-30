@@ -4759,6 +4759,50 @@
     "testFile": "site/js/air-bridge.test.js"
   },
   {
+    "description": "Returns post-ready WebGL2 program IDs to warm asynchronously for other air rooms, air toggle, and motion blur.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "airDeferredGlPrograms",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
+  },
+  {
+    "description": "Returns deduplicated post-ready WebGPU pipeline keys to prewarm for unshown air rooms, air toggle, and frame 1+ passes.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "airDeferredPrewarmKeys",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
+  },
+  {
+    "description": "Builds scoped pickExecutor options for the air demo, including WGSL shader subset, frame-0 prewarm keys, and noFloat fast path.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "airExecutorOptions",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
+  },
+  {
+    "description": "Returns initial frame-0 WebGL2 program IDs for the active air room and air toggle, or empty under noFloat.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "airInitialGlPrograms",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
+  },
+  {
     "description": "Formats rounded room temperature and relative humidity slider values and text labels.",
     "filePath": "site/demos/moisture/controls.js",
     "name": "airLabels",
@@ -4766,6 +4810,17 @@
       "moisture"
     ],
     "testFile": "site/demos/moisture/controls.test.js"
+  },
+  {
+    "description": "Returns exact frame-0 WebGPU pipeline keys for the active air room, air toggle, and swapchain color format.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "airPrewarmKeys",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
   },
   {
     "description": "Names the slots of the air readouts buffer: room, air on, extinction, light through 10 m, visibility, motes and seconds; rejects a short buffer.",
@@ -25828,6 +25883,17 @@
     "testFile": "crates/simbiguity-snow/tests/crystal_acceptance.rs"
   },
   {
+    "description": "Collects advisory interaction p95 and per-slug load time ceiling issues for a normalized demo-health entry.",
+    "filePath": "scripts/browser-bench/demo-health-entry.js",
+    "name": "collectAdvisoryIssues",
+    "tags": [
+      "browser-bench",
+      "demo-health",
+      "perf"
+    ],
+    "testFile": "site/integration/demo-health.test.js"
+  },
+  {
     "description": "Collects sorted runnable site test file paths from dependency-graph shards without scanning the site directory tree",
     "filePath": "scripts/node-test-select.js",
     "name": "collectAllSiteTestFiles",
@@ -26908,6 +26974,26 @@
     "tags": [
       "layered-terrain",
       "webgl2"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Batches WebGL2 shader compilation and linking before polling KHR_parallel_shader_compile completion status.",
+    "filePath": "site/js/webgl2-programs.js",
+    "name": "compileProgramsParallel",
+    "tags": [
+      "webgl2",
+      "perf"
+    ],
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Compiles and links WebGL2 programs sequentially with macrotask yields when KHR_parallel_shader_compile is unavailable.",
+    "filePath": "site/js/webgl2-programs.js",
+    "name": "compileProgramsSequential",
+    "tags": [
+      "webgl2",
+      "perf"
     ],
     "testFile": "site/js/webgl2-executor.test.js"
   },
@@ -29714,6 +29800,17 @@
     "filePath": "site/demos/avalanche/controller.js",
     "name": "createAvalancheController",
     "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
+    "description": "Creates a fault-tolerant performance mark and measure timer bag for recording air demo startup phase durations.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "createBootTimer",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
   },
   {
     "description": "Creates an empty browser-side stage timing accumulator (ms).",
@@ -76753,6 +76850,17 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Parks static irradiance probes for an AirRoom so subsequent AirView rebuilds reuse them without re-baking or cloning Probes.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "park_room_probes",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
+  },
+  {
     "description": "Parses a capabilities.toml manifest into capabilities, reporting the line of anything it cannot read.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "parse",
@@ -105099,6 +105207,17 @@
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
+    "description": "Starts non-blocking post-ready WebGPU pipeline or WebGL2 program prewarming after frame 0 is rendered.",
+    "filePath": "site/demos/air/startup.js",
+    "name": "scheduleDeferredPrewarm",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "site/demos/air/startup.test.js"
+  },
+  {
     "description": "Schedules a low-priority prefetch of `simbiguity_frame_wasm` (selecting the `.simd.wasm` variant when WebAssembly SIMD is supported) once the page is idle. @param {{ fetchFn?: typeof fetch, scheduleFn?: (cb: () => void) => void, baseUrl?: URL | string, simd?: boolean, }} [options] @returns {boolean} `true` if a prefetch callback was scheduled, `false` otherwise.",
     "filePath": "site/js/home/prefetch-frame.js",
     "name": "scheduleFrameHostPrefetch",
@@ -117454,6 +117573,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Takes previously parked irradiance probes for an AirRoom or bakes them via Probes::auto_for on first build.",
+    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
+    "name": "take_or_bake_room_probes",
+    "tags": [
+      "3d-rendering",
+      "air",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
   },
   {
     "description": "Reads one quoted string with escapes from the front of a value, returning the rest.",

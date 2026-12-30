@@ -862,7 +862,8 @@ describe("browser-bench live Chromium harness", () => {
   });
 
   // Acceptance invariant simd_builds_step_no_slower_than_plain_builds: verifies SIMD builds of surf, avalanche, and rivers step no slower than their plain scalar builds in headless Chromium and that bench-budget.txt ceilings are not inverted.
-  it("simd_builds_step_no_slower_than_plain_builds", { timeout: 180_000 }, async () => {
+  // Two full attempts of 3 demos x 2 variants x 5 rounds take ~200s on software WebGL, so allow 300s for a retry to finish cleanly.
+  it("simd_builds_step_no_slower_than_plain_builds", { timeout: 300_000 }, async () => {
     const slugs = ["surf", "avalanche", "rivers"];
     const budgets = parseMaxRatioBudgets(
       fs.readFileSync(path.join(REPO_ROOT, "site/bench-budget.txt"), "utf8"),

@@ -370,6 +370,26 @@ describe("wasm-size analyze budget and report helpers", () => {
         { file: "simbiguity_beta_wasm.wasm", budgetBytes: 2000 },
       ]);
 
+      const allowAlpha = path.join(budgetDir, "allowances", "simbiguity_alpha_wasm.wasm");
+      fs.mkdirSync(allowAlpha, { recursive: true });
+      fs.writeFileSync(path.join(allowAlpha, "feat-a.txt"), "# comment\n+250 feature a\n");
+      fs.writeFileSync(path.join(allowAlpha, "feat-b.txt"), "+50 feature b\n");
+      assert.deepEqual(loadBudgetEntries(budgetDir), [
+        { file: "simbiguity_alpha_wasm.wasm", budgetBytes: 1300 },
+        { file: "simbiguity_alpha_wasm.simd.wasm", budgetBytes: 950 },
+        { file: "simbiguity_beta_wasm.wasm", budgetBytes: 2000 },
+      ]);
+
+      const allowUnknown = path.join(budgetDir, "allowances", "unknown.wasm");
+      fs.mkdirSync(allowUnknown, { recursive: true });
+      fs.writeFileSync(path.join(allowUnknown, "bad.txt"), "+10 orphan\n");
+      assert.throws(() => loadBudgetEntries(budgetDir), /unknown budget artifact/);
+      fs.rmSync(allowUnknown, { recursive: true, force: true });
+
+      fs.writeFileSync(path.join(allowAlpha, "bad.txt"), "not-a-delta\n");
+      assert.throws(() => loadBudgetEntries(budgetDir), /Malformed allowance file/);
+      fs.rmSync(path.join(budgetDir, "allowances"), { recursive: true, force: true });
+
       const singleFile = path.join(tmp, "pkg-budget.txt");
       fs.writeFileSync(singleFile, "solo.wasm 500\n");
       assert.deepEqual(loadBudgetEntries(singleFile), [

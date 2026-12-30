@@ -6,6 +6,7 @@ use simbiguity_math::{Quat, Vec3};
 
 use crate::id::BodyId;
 use crate::joints::Joint;
+use crate::phase_fit::PhaseRateFit;
 use crate::rigid::RigidBody;
 use crate::world::{PhysicsInput, World};
 
@@ -380,4 +381,77 @@ fn a_removed_motor_stops_pushing() {
     }
     let speed = w.joints[j.index()].coordinate_speed(&w.bodies);
     assert!(speed.abs() < 0.05, "still turning at {speed} rad/s");
+}
+
+/// Runs a 1 kg square plate (half extents 0.01 × 0.1 × 0.1 m, symmetry axis
+/// along +x, I₃ = 1/150 kg·m²) hung on a ball joint at the world origin with
+/// its centre at (0.15, 0, 0) and steady horizontal precession initial
+/// velocities (`ω₃ = 150 rad/s`, `Ω = m g r / (I₃ ω₃) = 1.4715 rad/s`) for
+/// `duration` seconds at time step `dt`. Returns `(fitted_omega, max_y_drift)`
+/// in `(rad/s, m)`.
+fn run_horizontal_top(dt: f64, duration: f64) -> (f64, f64) {
+    let mut w = World::new();
+    w.rigid.sleep = false;
+
+    let mass = 1.0;
+    let r = 0.15;
+    let omega_spin = 150.0;
+    let mut plate = RigidBody::new_box(mass, Vec3::new(0.01, 0.1, 0.1), Vec3::new(r, 0.0, 0.0))
+        .expect("a valid plate");
+    let i3 = 1.0 / plate.inv_inertia_body.x;
+    let g = w.gravity.acceleration.length();
+    let omega_prec = mass * g * r / (i3 * omega_spin);
+
+    plate.angular_velocity = Vec3::new(omega_spin, omega_prec, 0.0);
+    plate.linear_velocity = Vec3::new(0.0, omega_prec, 0.0).cross(Vec3::new(r, 0.0, 0.0));
+
+    let plate_id = w.add_body(plate);
+    let ball = Joint::ball(&w.bodies, None, plate_id, Vec3::ZERO).expect("a valid ball joint");
+    w.add_joint(ball).expect("bodies exist");
+
+    let steps = (duration / dt).round() as usize;
+    let mut fit = PhaseRateFit::new(0.0);
+    let mut max_y_drift = 0.0_f64;
+
+    for step in 1..=steps {
+        w.step(dt).expect("a valid step");
+        let b = &w.bodies[plate_id.index()];
+        max_y_drift = max_y_drift.max(b.position.y.abs());
+
+        let axis = b.orientation.rotate(Vec3::X);
+        fit.record(step as f64 * dt, (-axis.z).atan2(axis.x));
+    }
+
+    (fit.slope(), max_y_drift)
+}
+
+/// A fast-spinning heavy top held at one point with its axis horizontal
+/// precesses at the exact classical rate `Ω = m g r / (I₃ ω₃)`. For a 1 kg
+/// square plate with half extents 0.1 × 0.1 × 0.01 m (`I₃ = 1/150 kg·m²`),
+/// centre 0.15 m from the ball joint and `ω₃ = 150 rad/s` (`I₃ ω₃ = 1.0`),
+/// `Ω = 1.4715 rad/s`. Over 10 s at 240 Hz the fitted azimuth rate matches
+/// within 2% and the centre of mass stays within 2 mm of its starting height;
+/// at the demos' 60 Hz step it matches within 5%.
+#[test]
+fn horizontal_top_precesses_at_mgr_over_i3_omega3() {
+    let expected = 1.4715;
+
+    let (omega_240, max_y_drift) = run_horizontal_top(1.0 / 240.0, 10.0);
+    let err_240 = (omega_240 - expected).abs() / expected;
+    assert!(
+        err_240 <= 0.02,
+        "240 Hz precession rate {omega_240:.5} rad/s vs {expected:.5} rad/s (rel err {err_240:.4})"
+    );
+    let max_y_drift_mm = max_y_drift * 1e3;
+    assert!(
+        max_y_drift_mm <= 2.0,
+        "240 Hz centre-of-mass height drifted by {max_y_drift_mm:.3} mm (limit 2 mm)"
+    );
+
+    let (omega_60, _) = run_horizontal_top(DT, 10.0);
+    let err_60 = (omega_60 - expected).abs() / expected;
+    assert!(
+        err_60 <= 0.05,
+        "60 Hz precession rate {omega_60:.5} rad/s vs {expected:.5} rad/s (rel err {err_60:.4})"
+    );
 }

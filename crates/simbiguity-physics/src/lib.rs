@@ -89,6 +89,7 @@ mod sleep;
 #[cfg(feature = "softbody")]
 pub mod softbody;
 pub mod solver;
+mod solver_cache;
 pub mod surface;
 pub mod world;
 mod world_builders;
@@ -182,6 +183,10 @@ mod mechanism_tests;
 mod mesh_collider_tests;
 #[cfg(test)]
 mod oscillator_tests;
+#[cfg(test)]
+mod phase_fit;
+#[cfg(test)]
+mod rigid_body_tests;
 #[cfg(test)]
 mod rigid_tests;
 #[cfg(test)]

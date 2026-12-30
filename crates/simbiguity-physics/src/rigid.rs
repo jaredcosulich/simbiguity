@@ -1,72 +1,17 @@
 //! Rigid bodies: solid objects that both move and spin, and never bend.
 
+mod gyro;
 mod ray_cast;
 mod shape;
 
+pub use gyro::{implicit_gyroscopic, GYRO_NEWTON_STEPS};
 pub use shape::Shape;
 
 use crate::contacts::ConvexCore;
 use crate::error::PhysicsError;
-use crate::joint_rows::solve3;
 use simbiguity_geometry::Aabb;
 use simbiguity_materials::{Finish, DEFAULT_KINETIC_RATIO};
 use simbiguity_math::{Quat, Vec3};
-
-/// One step `h` (seconds) of a torque-free body's spin, ω̇ = −I⁻¹(ω × Iω),
-/// in its own frame, where the inertia is diagonal (`inv` holds 1/I for
-/// each axis). Returns the new body-frame ω.
-///
-/// **Why implicit.** The simple step ω += h·ω̇ evaluates the gyroscopic
-/// term at the *old* ω. That always adds a little energy, and for a thin
-/// body whose moments differ a lot (a key's are about 40 : 1) at a high
-/// spin, the "little" is enough to double the spin every few steps: a
-/// key spinning at 80 rad/s became NaN within a second. Implicit Euler
-/// instead solves for the new ω that satisfies
-///
-/// f(ω₂) = I(ω₂ − ω₁) + h·ω₂ × Iω₂ = 0,
-///
-/// which never gains energy: dotting it with ω₂ gives ω₂·Iω₂ = ω₂·Iω₁,
-/// and by Cauchy–Schwarz that is at most √(ω₂·Iω₂)·√(ω₁·Iω₁). It is
-/// solved by Newton's method (Erin Catto, *Numerical Methods*, GDC 2015)
-/// with the Jacobian J = I + h(\[ω\]ₓ·I − \[Iω\]ₓ), repeating
-/// ω ← ω − J⁻¹·f(ω) until the correction vanishes. Catto stops after one
-/// step; for a key that one step can still gain a few percent, so this
-/// runs to convergence (at most [`GYRO_NEWTON_STEPS`], in a fixed order,
-/// so the result is still deterministic).
-///
-/// A body with an axis that cannot turn (zero inverse inertia) has no
-/// finite I to work with and keeps its ω.
-pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
-    if inv.x <= 0.0 || inv.y <= 0.0 || inv.z <= 0.0 {
-        return w;
-    }
-    let i = [1.0 / inv.x, 1.0 / inv.y, 1.0 / inv.z];
-    let inertia = |v: Vec3| Vec3::new(i[0] * v.x, i[1] * v.y, i[2] * v.z);
-    let w1 = w;
-    let mut w2 = w;
-    for _ in 0..GYRO_NEWTON_STEPS {
-        let iw = inertia(w2);
-        let f = inertia(w2 - w1) + w2.cross(iw) * h;
-        // J = I + h(skew(ω)·I − skew(Iω)), written out column by column.
-        let j = [
-            Vec3::new(i[0], h * (w2.z * i[0] - iw.z), h * (-w2.y * i[0] + iw.y)),
-            Vec3::new(h * (-w2.z * i[1] + iw.z), i[1], h * (w2.x * i[1] - iw.x)),
-            Vec3::new(h * (w2.y * i[2] - iw.y), h * (-w2.x * i[2] + iw.x), i[2]),
-        ];
-        let Some(dw) = solve3(j, f) else {
-            break;
-        };
-        w2 -= dw;
-        if dw.length() <= 1e-14 * (1.0 + w2.length()) {
-            break;
-        }
-    }
-    w2
-}
-
-/// Most Newton steps [`implicit_gyroscopic`] takes. It converges
-/// quadratically, so three or four are typical even for a tumbling key.
-pub const GYRO_NEWTON_STEPS: usize = 8;
 
 /// Seconds a body must stay nearly still before it may fall asleep.
 pub const TIME_TO_SLEEP: f64 = 0.5;
@@ -358,50 +303,5 @@ impl RigidBody {
             v_body.z / self.inv_inertia_body.z,
         );
         self.orientation.rotate(i_v_body)
-    }
-
-    /// Advances the angular velocity by `dt` seconds using Euler's rotation
-    /// equations in the body frame, I·dω/dt = τ − ω × (I·ω). The gyroscopic
-    /// ω × (I·ω) term is what makes a spinning racket flip; it is stepped
-    /// implicitly ([`implicit_gyroscopic`]) so a thin spinning key cannot
-    /// gain energy from it. Stores and returns the new world-frame ω.
-    pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3 {
-        let w_body = self.orientation.conjugate().rotate(self.angular_velocity);
-        let torque_body = self.orientation.conjugate().rotate(self.torque);
-        let inv = self.inv_inertia_body;
-        let spun = implicit_gyroscopic(w_body, inv, dt);
-        let w_body_new = spun
-            + Vec3::new(
-                torque_body.x * inv.x,
-                torque_body.y * inv.y,
-                torque_body.z * inv.z,
-            ) * dt;
-        let w_new = self.orientation.rotate(w_body_new);
-        self.angular_velocity = w_new;
-        w_new
-    }
-
-    /// Advances the orientation by one step of the *world-frame* angular
-    /// velocity `w`, using dq/dt = ½·(0, ω)·q.
-    ///
-    /// The order matters: a world-frame ω multiplies on the **left**. The
-    /// right-multiplied form ½·q·(0, ω) is only correct when ω is measured in
-    /// the body frame. Mixing them up turns the body about the wrong axis
-    /// whenever it is already rotated, and that hides effects like the
-    /// tennis-racket flip.
-    pub fn integrate_orientation(&mut self, dt: f64, w: Vec3) {
-        let q = self.orientation;
-        let dq_w = -w.x * q.x - w.y * q.y - w.z * q.z;
-        let dq_x = w.x * q.w + w.y * q.z - w.z * q.y;
-        let dq_y = w.y * q.w + w.z * q.x - w.x * q.z;
-        let dq_z = w.z * q.w + w.x * q.y - w.y * q.x;
-
-        let new_q = Quat::new(
-            self.orientation.w + dq_w * dt * 0.5,
-            self.orientation.x + dq_x * dt * 0.5,
-            self.orientation.y + dq_y * dt * 0.5,
-            self.orientation.z + dq_z * dt * 0.5,
-        );
-        self.orientation = new_q.normalize();
     }
 }

@@ -12825,6 +12825,12 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Rotates the three canonical unit vectors by a body quaternion to build its world-frame principal axes.",
+    "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
+    "name": "body_axes",
+    "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
+  },
+  {
     "description": "Builds the dark rubber PBR material used for component housings on the circuit board.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "body_charcoal",
@@ -55186,7 +55192,7 @@
     "tags": [
       "rigid-body-contacts"
     ],
-    "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
+    "testFile": "crates/simbiguity-physics/src/rigid_body_tests.rs"
   },
   {
     "description": "The half-life of a first-order reaction from its rate constant, ln 2 / k.",
@@ -59036,8 +59042,8 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
-    "description": "One implicit-Euler step of torque-free spin (Euler's equations) solved by Newton's method to convergence; never gains energy, so thin spinning bodies stay finite.",
-    "filePath": "crates/simbiguity-physics/src/rigid.rs",
+    "description": "One implicit-midpoint step of torque-free spin solved by Newton's method to convergence; conserves energy and angular momentum magnitude to machine precision.",
+    "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
     "name": "implicit_gyroscopic",
     "tags": [
       "continuous-collision"
@@ -60401,7 +60407,7 @@
   },
   {
     "description": "Integrates angular velocity",
-    "filePath": "crates/simbiguity-physics/src/rigid.rs",
+    "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
     "name": "integrate_angular_velocity",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
@@ -60423,7 +60429,7 @@
   },
   {
     "description": "Integrates orientation",
-    "filePath": "crates/simbiguity-physics/src/rigid.rs",
+    "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
     "name": "integrate_orientation",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
@@ -93077,7 +93083,7 @@
   },
   {
     "description": "Records rigid-body impact events and writes converged contact impulses back into the contact cache.",
-    "filePath": "crates/simbiguity-physics/src/solver.rs",
+    "filePath": "crates/simbiguity-physics/src/solver_cache.rs",
     "name": "record_impacts_and_cache",
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
   },
@@ -129359,6 +129365,12 @@
       "justification": "WASM FFI handle dispatch helper",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Temporarily updates the joined solver bodies' world axes to their current-substep orientations during a joint solve and restores step-start axes afterward so precomputed contact effective masses stay consistent.",
+    "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
+    "name": "with_frame_axes",
+    "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
     "description": "Reads the waves bridge last-error string across single-threaded and WASI threads targets.",

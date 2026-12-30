@@ -310,7 +310,7 @@ impl Swarm {
         let params = self.state.params;
         let n = self.state.phases.len();
         for _ in 0..MAX_CASCADE_WAVES {
-            if self.wave_firers.is_empty() {
+            if self.wave_firers.is_empty() || self.all_fired.len() == n {
                 break;
             }
             let k = self.wave_firers.len();

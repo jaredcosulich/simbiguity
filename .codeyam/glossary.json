@@ -11174,6 +11174,28 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Buckets every firefly in a swarm into 8 caller-owned brightness bin vectors, clearing in place to avoid warm-frame heap allocations.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/glow.rs",
+    "name": "bin_flashes_into",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Buckets every firefly into 8 caller-owned brightness bins while adding precomputed terrain heights to each firefly's y coordinate without heap allocation.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/glow.rs",
+    "name": "bin_flashes_with_ground_into",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
     "description": "Accumulates radially averaged RMS amplitudes from a 2D FFT into L1-normalised frequency rings.",
     "filePath": "crates/simbiguity-texture/src/stats.rs",
     "name": "bin_radial_amplitudes",
@@ -39526,6 +39548,17 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Computes flash-weighted centroids for the winning firefly cluster peaks in a single pass and appends spherical point lights to the output buffer.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "emit_cluster_lights",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
     "description": "Normalizes shadow-view clip planes and emits a CullSegment command for GPU-driven shadow caster culling.",
     "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
     "name": "emit_cull_planes",
@@ -47490,6 +47523,17 @@
     "description": "Extracts up to 7 spherical cluster point lights from non-maximum-suppressed peaks of Swarm flash intensity and local order.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/glow.rs",
     "name": "firelight",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Extracts up to MAX_FIRELIGHTS spherical cluster point lights into a caller-owned buffer without heap allocation on warm frames.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "firelight_into",
     "tags": [
       "fireflies",
       "wasm",
@@ -61084,6 +61128,17 @@
       "probes"
     ],
     "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
+  },
+  {
+    "description": "Checks whether an 8x8 firelight grid cell is a strict 3x3 local maximum with deterministic index tie-breaking.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "is_local_maximum",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
     "description": "Whether the moon rather than the sun is the light shining in: only when the sun is at or below the horizon and the moon is giving light.",
@@ -100061,6 +100116,17 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Pre-reserves dynamic light and instance offset buffers on the meadow Scene so warm per-frame visual syncs never reallocate.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/scene_sync.rs",
+    "name": "reserve_dynamic_buffers",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
     "description": "Unbinds transient pass, shadow and volume texture units and binds neutral white on projector and LUT units.",
     "filePath": "site/js/gl-bindings.js",
     "name": "resetFrameTextures",
@@ -105610,6 +105676,17 @@
     "testFile": "crates/simbiguity-thermal/src/solver.rs"
   },
   {
+    "description": "Scatters glowing fireflies into the 8x8 coarse meadow grid cells within query radius to record per-cell peak flash intensity.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "scatter_cell_peaks",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
     "description": "Rotates a photon unit direction vector by deflection cosine and azimuth angle following MCML scattering geometry.",
     "filePath": "crates/simbiguity-turbid/src/tracer.rs",
     "name": "scatter_direction",
@@ -105984,6 +106061,17 @@
       "realism"
     ],
     "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Computes local Kuramoto order on active meadow grid cells using at most one sin_cos per firefly and combines coherence with peak intensity.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "score_active_cells",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
     "description": "Renders baked, live-probe, and path-traced reference views for a preset and reports FLIP metrics.",
@@ -106617,6 +106705,17 @@
       "lod"
     ],
     "testFile": "crates/simbiguity-render/src/cull.rs"
+  },
+  {
+    "description": "Applies 3x3 non-maximum suppression over the scored 8x8 meadow grid and selects up to MAX_FIRELIGHTS winning cluster peaks in deterministic order.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/firelight.rs",
+    "name": "select_top_cluster_peaks",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "glow"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
     "description": "Selects up to `target_count` susceptible individuals from `network` under `strategy`, returning them in deterministic application order.",
@@ -118037,6 +118136,17 @@
     "testFile": "site/demos/wind/controls.test.js"
   },
   {
+    "description": "Rebakes grass breeze bend texels onto the meadow Scene lazily, skipping work when the simulation timestamp matches the last baked value bit-for-bit.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/scene_sync.rs",
+    "name": "sync_breeze_to_scene",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
     "description": "Updates the five buoy scene-node transforms from `buoy`'s pose.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
     "name": "sync_buoy_nodes",
@@ -118164,8 +118274,19 @@
   },
   {
     "description": "Updates the 8 firefly brightness bins, up to 7 cluster firelights, torch flame light, and grass breeze texels each frame.",
-    "filePath": "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/scene_sync.rs",
     "name": "sync_swarm_to_scene",
+    "tags": [
+      "fireflies",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates the amber torch flame instance and injects its dynamic point light into the caller-owned light scratch buffer.",
+    "filePath": "crates/simbiguity-fireflies-wasm/src/scene_sync.rs",
+    "name": "sync_torch_visual",
     "tags": [
       "fireflies",
       "wasm",

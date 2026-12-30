@@ -2,6 +2,7 @@
 //! and deterministic 64-bit FNV-1a fingerprinting for the firefly meadow.
 
 use std::string::String;
+use std::vec::Vec;
 
 use simbiguity_core::determinism::Fingerprint;
 use simbiguity_core::Simulation;
@@ -9,6 +10,52 @@ use simbiguity_rhythms::Swarm;
 use simbiguity_sky::night::NightSky;
 
 use crate::presets::PresetKind;
+
+/// Maximum rolling history samples kept for the 2D order chart.
+pub(crate) const HISTORY_CAPACITY: usize = 240;
+
+/// Fixed-capacity O(1) ring buffer of `[t, r, flash_frac, mean_freq_hz]` rows.
+///
+/// Pre-allocates `HISTORY_CAPACITY` slots once so warm `advance` calls push
+/// without shifting elements or growing the backing buffer.
+pub(crate) struct HistoryRing {
+    buf: Vec<[f64; 4]>,
+    head: usize,
+}
+
+impl HistoryRing {
+    /// Creates an empty ring buffer with `HISTORY_CAPACITY` pre-allocated slots.
+    pub(crate) fn new() -> Self {
+        Self {
+            buf: Vec::with_capacity(HISTORY_CAPACITY),
+            head: 0,
+        }
+    }
+
+    /// Appends one history row, overwriting the oldest entry in O(1) once full.
+    #[inline]
+    pub(crate) fn push(&mut self, row: [f64; 4]) {
+        if self.buf.len() < HISTORY_CAPACITY {
+            self.buf.push(row);
+        } else {
+            self.buf[self.head] = row;
+            self.head += 1;
+            if self.head == HISTORY_CAPACITY {
+                self.head = 0;
+            }
+        }
+    }
+
+    /// Returns the stored rows in chronological order as two contiguous slices.
+    #[inline]
+    pub(crate) fn as_slices(&self) -> (&[[f64; 4]], &[[f64; 4]]) {
+        if self.head == 0 || self.buf.len() < HISTORY_CAPACITY {
+            (&self.buf, &[])
+        } else {
+            (&self.buf[self.head..], &self.buf[..self.head])
+        }
+    }
+}
 
 /// Samples one `[time, r, flash_frac, mean_freq_hz]` history row from `swarm`.
 pub(crate) fn sample_history(swarm: &Swarm) -> [f64; 4] {
@@ -36,7 +83,7 @@ pub(crate) fn write_readouts_json(
     eye_level: bool,
     night_jd: f64,
     night: &NightSky,
-    history: &[[f64; 4]],
+    history: &HistoryRing,
 ) -> usize {
     let order = swarm.order();
     let mean_freq = swarm.mean_frequency_hz();
@@ -70,7 +117,8 @@ pub(crate) fn write_readouts_json(
     push_f64_field(out, "moonIllum", moon_illum, 3);
     push_f64_field(out, "colorTempK", color_temp, 0);
     out.push_str(",\"history\":[");
-    for (i, row) in history.iter().enumerate() {
+    let (first, second) = history.as_slices();
+    for (i, row) in first.iter().chain(second.iter()).enumerate() {
         if i > 0 {
             out.push(',');
         }

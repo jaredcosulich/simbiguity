@@ -122,22 +122,24 @@ pub(crate) fn refresh_mesh_bounds(mesh_bounds: &mut Vec<CachedMeshBounds>, scene
         if !slot.matches(m, sv) {
             let next_ver = slot.version.wrapping_add(1).max(1);
             let mut entry = CachedMeshBounds::from_mesh(m, sv, next_ver);
-            if scene.dynamic_meshes.contains(&id) {
+            if scene.is_dynamic_mesh(id) {
                 entry.vertex_hash = hash_f32_slice(&m.vertices);
             }
             *slot = entry;
         }
     }
-    for &id in &scene.dynamic_meshes {
-        let idx = id.0 as usize;
-        if let (Some(m), Some(slot)) = (scene.meshes.get(idx), mesh_bounds.get_mut(idx)) {
-            let vhash = hash_f32_slice(&m.vertices);
-            if slot.vertex_hash != vhash {
-                let next_ver = slot.version.wrapping_add(1).max(1);
-                let mut entry =
-                    CachedMeshBounds::from_mesh(m, scene.mesh_version(id) as u32, next_ver);
-                entry.vertex_hash = vhash;
-                *slot = entry;
+    for ids in [&scene.dynamic_meshes, &scene.variable_meshes] {
+        for &id in ids {
+            let idx = id.0 as usize;
+            if let (Some(m), Some(slot)) = (scene.meshes.get(idx), mesh_bounds.get_mut(idx)) {
+                let vhash = hash_f32_slice(&m.vertices);
+                if slot.vertex_hash != vhash {
+                    let next_ver = slot.version.wrapping_add(1).max(1);
+                    let mut entry =
+                        CachedMeshBounds::from_mesh(m, scene.mesh_version(id) as u32, next_ver);
+                    entry.vertex_hash = vhash;
+                    *slot = entry;
+                }
             }
         }
     }
@@ -146,17 +148,43 @@ pub(crate) fn refresh_mesh_bounds(mesh_bounds: &mut Vec<CachedMeshBounds>, scene
 /// Updates the cached per-mesh local AABBs for `scene`, recomputing only
 /// meshes that were added, reallocated, resized, or marked dynamic.
 #[cfg(not(feature = "shadow-cache"))]
+#[inline(never)]
 pub(crate) fn refresh_mesh_bounds(mesh_bounds: &mut Vec<CachedMeshBounds>, scene: &Scene) {
     mesh_bounds.resize(scene.meshes.len(), CachedMeshBounds::EMPTY);
-    for (slot, m) in mesh_bounds.iter_mut().zip(scene.meshes.iter()) {
-        if !slot.matches(m) {
+    for (i, (slot, m)) in mesh_bounds.iter_mut().zip(scene.meshes.iter()).enumerate() {
+        if !slot.matches(m) || scene.is_dynamic_mesh(crate::scene::MeshId(i as u32)) {
             *slot = CachedMeshBounds::from_mesh(m);
         }
     }
-    for id in &scene.dynamic_meshes {
-        let idx = id.0 as usize;
-        if let (Some(m), Some(slot)) = (scene.meshes.get(idx), mesh_bounds.get_mut(idx)) {
-            *slot = CachedMeshBounds::from_mesh(m);
+}
+
+/// Emits [`crate::commands::Command::UpdateMesh`] for `scene.dynamic_meshes`
+/// and [`crate::commands::Command::ReplaceMesh`] for `scene.variable_meshes`
+/// before any pass draws them, skipping unchanged meshes under `gpu-driven`.
+pub(crate) fn upload_dynamic_meshes(scene: &Scene, buf: &mut FrameBuf, out: &mut CommandBuffer) {
+    let _ = buf;
+    for (replace, ids) in [
+        (false, &scene.dynamic_meshes),
+        (true, &scene.variable_meshes),
+    ] {
+        for &id in ids {
+            #[cfg(all(feature = "gpu-driven", feature = "shadow-cache"))]
+            if buf.static_segments.is_enabled()
+                && !buf
+                    .static_segments
+                    .should_upload_dynamic_mesh(id.0, scene.mesh_version(id))
+            {
+                continue;
+            }
+            if let Some(m) = scene.meshes.get(id.0 as usize) {
+                let prefix_buf = [id.0, m.vertices.len() as u32];
+                let (op, prefix, tail): (u32, &[u32], &[u32]) = if replace {
+                    (50, &prefix_buf[..2], &m.indices)
+                } else {
+                    (21, &prefix_buf[..1], &[])
+                };
+                out.push_cmd(op, prefix, &m.vertices, tail);
+            }
         }
     }
 }

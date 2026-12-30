@@ -63,6 +63,7 @@
 //! | 47 | `DrawBounds`     | min xyz, max xyz (`6 × f32`) world AABB of the next draw |
 //! | 48 | `BuildCausticMap`| target, resolution, photons, seed, rev_lo, rev_hi (`6 × u32`), frame mat4 (`16 × f32`) |
 //! | 49 | `BindCausticMap` | target (`u32`), slot (`0` shared `t_projMap`, `1` dedicated) |
+//! | 50 | `ReplaceMesh`    | mesh id (`u32`), vertex_floats (`u32`), `vertex_floats` × `f32`, then index `u32`s |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -1114,6 +1115,19 @@ pub enum Command {
         /// `1` = [`crate::trace::CausticTextureSlot::Dedicated`]).
         slot: u32,
     },
+    /// Replaces both the vertices and triangle indices of mesh `mesh`. Unlike
+    /// [`Command::UpdateMesh`], which keeps fixed triangle topology and only
+    /// moves existing vertices, `ReplaceMesh` allows both vertex count and
+    /// triangle count to change every frame (e.g. a marching-tetrahedra liquid
+    /// surface mesh whose topology changes each step).
+    ReplaceMesh {
+        /// The mesh to replace.
+        mesh: u32,
+        /// New interleaved positions and normals ([`crate::mesh::VERTEX_STRIDE`] floats each).
+        vertices: Vec<f32>,
+        /// New triangle indices (three per triangle).
+        indices: Vec<u32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1188,9 +1202,7 @@ impl CommandBuffer {
             }
             Command::DrawInstanced { count, offsets } => {
                 w.push(*count);
-                for o in offsets {
-                    w.extend(o.iter().map(|f| f.to_bits()));
-                }
+                push_f32_bits(w, offsets.as_flattened());
                 9
             }
             Command::SetBlend(b) => {
@@ -1202,9 +1214,7 @@ impl CommandBuffer {
                 11
             }
             Command::SetLights(lights) => {
-                for l in lights {
-                    w.extend(l.iter().map(|f| f.to_bits()));
-                }
+                push_f32_bits(w, lights.as_flattened());
                 13
             }
             Command::BindTextures(ids) => {
@@ -1250,7 +1260,7 @@ impl CommandBuffer {
             }
             Command::UpdateMesh { mesh, vertices } => {
                 w.push(*mesh);
-                w.extend(vertices.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, vertices);
                 21
             }
             Command::BindVolume(id) => {
@@ -1283,10 +1293,7 @@ impl CommandBuffer {
             }
             Command::DrawInstancedTransforms { count, transforms } => {
                 w.push(*count);
-                w.reserve(transforms.len() * INSTANCE_TRANSFORM_STRIDE);
-                for t in transforms {
-                    w.extend(t.iter().map(|f| f.to_bits()));
-                }
+                push_f32_bits(w, transforms.as_flattened());
                 30
             }
             Command::UploadTerrain {
@@ -1328,7 +1335,7 @@ impl CommandBuffer {
                 texels,
             } => {
                 w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, texels);
                 match c {
                     Command::UploadProbes { .. } => 24,
                     Command::UploadSkyIbl { .. } => 33,
@@ -1362,7 +1369,7 @@ impl CommandBuffer {
                 texels,
             } => {
                 w.extend([*width, *height, *layers]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, texels);
                 38
             }
             Command::UploadTexture {
@@ -1376,10 +1383,7 @@ impl CommandBuffer {
                 41
             }
             Command::SetBonePalette(matrices) => {
-                w.reserve(matrices.len() * 16);
-                for m in matrices {
-                    w.extend(m.iter().map(|f| f.to_bits()));
-                }
+                push_f32_bits(w, matrices.as_flattened());
                 42
             }
             Command::BeginSegment { id, hash } | Command::ReplaySegment { id, hash } => {
@@ -1426,27 +1430,50 @@ impl CommandBuffer {
                 w.extend_from_slice(&[*target, *slot]);
                 49
             }
+            Command::ReplaceMesh {
+                mesh,
+                vertices,
+                indices,
+            } => {
+                w.push(*mesh);
+                w.push(vertices.len() as u32);
+                push_f32_bits(w, vertices);
+                w.extend_from_slice(indices);
+                50
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
     }
 
     #[inline(never)]
-    fn push_cmd_u32(&mut self, op: u32, prefix: &[u32], tail: &[u32]) {
-        let payload = (prefix.len() + tail.len()) as u32;
+    pub(crate) fn push_cmd(&mut self, op: u32, prefix: &[u32], floats: &[f32], tail: &[u32]) {
+        let payload = (prefix.len() + floats.len() + tail.len()) as u32;
         self.words.reserve(1 + payload as usize);
         self.words.push(op | (payload << 8));
-        self.words.extend_from_slice(prefix);
-        self.words.extend_from_slice(tail);
+        for &w in prefix {
+            self.words.push(w);
+        }
+        for &f in floats {
+            self.words.push(f.to_bits());
+        }
+        for &w in tail {
+            self.words.push(w);
+        }
     }
 
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn push_small(&mut self, op: u32, n: u32, a: u32, b: u32, c: u32, d: u32, e: u32) {
+        self.push_cmd(op, &[a, b, c, d, e][..n as usize], &[], &[]);
+    }
+
+    fn push_cmd_u32(&mut self, op: u32, prefix: &[u32], tail: &[u32]) {
+        self.push_cmd(op, prefix, &[], tail);
+    }
+
     fn push_cmd_f32(&mut self, op: u32, prefix: &[u32], floats: &[f32]) {
-        let payload = (prefix.len() + floats.len()) as u32;
-        self.words.reserve(1 + payload as usize);
-        self.words.push(op | (payload << 8));
-        self.words.extend_from_slice(prefix);
-        push_f32_bits(&mut self.words, floats);
+        self.push_cmd(op, prefix, floats, &[]);
     }
 
     /// Appends a [`Command::SetUniformVec4`] directly without building the large
@@ -1458,17 +1485,13 @@ impl CommandBuffer {
 
     #[inline(never)]
     fn push_vec4_raw(&mut self, u: u32, x: f32, y: f32, z: f32, w: f32) {
-        self.push_cmd_u32(
-            5,
-            &[u, x.to_bits(), y.to_bits(), z.to_bits(), w.to_bits()],
-            &[],
-        );
+        self.push_small(5, 5, u, x.to_bits(), y.to_bits(), z.to_bits(), w.to_bits());
     }
 
     /// Appends a zeroed `[0.0; 4]` [`Command::SetUniformVec4`] directly.
     #[inline(never)]
     pub(crate) fn push_vec4_zero(&mut self, u: Uniform) {
-        self.push_cmd_u32(5, &[u as u32, 0, 0, 0, 0], &[]);
+        self.push_vec4_raw(u as u32, 0.0, 0.0, 0.0, 0.0);
     }
 
     /// Appends a slice of `(slot, vec4)` pairs directly.
@@ -1484,7 +1507,7 @@ impl CommandBuffer {
     /// Appends a [`Command::SetUniformF32`] directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_f32(&mut self, u: Uniform, f: f32) {
-        self.push_cmd_u32(6, &[u as u32, f.to_bits()], &[]);
+        self.push_op2(6, u as u32, f.to_bits());
     }
 
     /// Appends a [`Command::SetUniformMat4`] directly without building `Command`.
@@ -1494,15 +1517,14 @@ impl CommandBuffer {
     }
 
     /// Appends a [`Command::SetUniformMat4`] directly from an `f64` matrix
-    /// without staging an intermediate `[f32; 16]` on the stack.
+    /// without staging a `Command` enum on the stack.
     #[inline(never)]
     pub(crate) fn push_mat4_f64(&mut self, u: Uniform, m: &[f64; 16]) {
-        self.words.reserve(18);
-        self.words.push(4 | (17 << 8));
-        self.words.push(u as u32);
-        for &v in m {
-            self.words.push((v as f32).to_bits());
+        let mut f = [0.0f32; 16];
+        for (dst, &src) in f.iter_mut().zip(m) {
+            *dst = src as f32;
         }
+        self.push_mat4(u, &f);
     }
 
     /// Appends a 0-word-payload command `(op)` directly without building `Command`.
@@ -1514,7 +1536,7 @@ impl CommandBuffer {
     /// Appends a 1-word-payload command `(op, a)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op1(&mut self, op: u32, a: u32) {
-        self.push_cmd_u32(op, &[a], &[]);
+        self.push_small(op, 1, a, 0, 0, 0, 0);
     }
 
     /// Appends a [`Command::BeginSegment`] command directly.
@@ -1586,19 +1608,19 @@ impl CommandBuffer {
     /// Appends a 2-word-payload command `(op, a, b)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op2(&mut self, op: u32, a: u32, b: u32) {
-        self.push_cmd_u32(op, &[a, b], &[]);
+        self.push_small(op, 2, a, b, 0, 0, 0);
     }
 
     /// Appends a 3-word-payload command `(op, a, b, c)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op3(&mut self, op: u32, a: u32, b: u32, c: u32) {
-        self.push_cmd_u32(op, &[a, b, c], &[]);
+        self.push_small(op, 3, a, b, c, 0, 0);
     }
 
     /// Appends a 4-word-payload command `(op, a, b, c, d)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op4(&mut self, op: u32, a: u32, b: u32, c: u32, d: u32) {
-        self.push_cmd_u32(op, &[a, b, c, d], &[]);
+        self.push_small(op, 4, a, b, c, d, 0);
     }
 
     /// Appends `SetDepth(test, write)` followed by `SetBlend(blend)`.
@@ -1752,13 +1774,18 @@ impl CommandBuffer {
         self.push_cmd_f32(21, &[mesh], vertices);
     }
 
+    /// Appends a [`Command::ReplaceMesh`] command straight from vertex and
+    /// index slices, without copying them into intermediate `Vec`s first.
+    pub fn push_replace_mesh(&mut self, mesh: u32, vertices: &[f32], indices: &[u32]) {
+        self.push_cmd(50, &[mesh, vertices.len() as u32], vertices, indices);
+    }
+
     /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
     /// `DrawIndexed { count, first: 0 }` directly for hot shadow-caster loops.
     #[inline(never)]
     pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
         self.push_mat4_f64(Uniform::Model, model);
-        self.push_op1(7, mesh);
-        self.push_op2(8, count, 0);
+        self.bind_and_draw(mesh, count);
     }
 
     /// The capacity of the underlying buffer.

@@ -87,9 +87,7 @@ pub(crate) fn is_dynamic_for_segments(scene: &Scene, id: NodeId) -> bool {
     if n.bone_palette.is_some() {
         return true;
     }
-    n.prev_transform.is_some()
-        || n.step_transforms.is_some()
-        || scene.dynamic_meshes.contains(&n.mesh)
+    n.prev_transform.is_some() || n.step_transforms.is_some() || scene.is_dynamic_mesh(n.mesh)
 }
 
 /// Computes the camera-relative world-space AABB for `node_id` using

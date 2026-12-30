@@ -582,3 +582,42 @@ describe("decodeCommands static segments and frustum culling", () => {
     assert.throws(() => decodeCommands(words([head(47, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 47/);
   });
 });
+
+describe("decodeCommands replaceMesh", () => {
+  // Decodes opcode 50 ReplaceMesh payloads with variable vertex and index counts and validates stream integrity.
+  it("decodes opcode 50 replaceMesh payloads and rejects malformed lengths", () => {
+    const verts = [
+      0, 0, 0, 0, 1, 0,
+      1, 0, 0, 0, 1, 0,
+      0, 0, 1, 0, 1, 0,
+    ];
+    const indices = [0, 1, 2];
+    const buf = words(
+      [head(50, 2 + verts.length + indices.length), 3, verts.length, ...verts.map(f), ...indices],
+      [head(50, 2), 4, 0],
+    );
+    const cmds = decodeCommands(buf);
+    assert.equal(cmds.length, 2);
+    assert.equal(cmds[0].op, "replaceMesh");
+    assert.equal(cmds[0].id, 3);
+    assert.deepEqual(Array.from(cmds[0].vertices), verts);
+    assert.deepEqual(Array.from(cmds[0].indices), indices);
+    assert.equal(cmds[1].op, "replaceMesh");
+    assert.equal(cmds[1].id, 4);
+    assert.equal(cmds[1].vertices.length, 0);
+    assert.equal(cmds[1].indices.length, 0);
+
+    const collectStreamOps = (stream) => {
+      const seen = [];
+      validateCommandStream(stream, (op) => seen.push(op));
+      return seen;
+    };
+    assert.deepEqual(collectStreamOps(buf), [50, 50]);
+
+    // Fewer than 2 header words, unaligned vertex stride, vlen overflow, or unaligned index count.
+    assert.throws(() => decodeCommands(words([head(50, 1), 3])), /bad length 1 for opcode 50/);
+    assert.throws(() => decodeCommands(words([head(50, 5), 3, 3, 0, 0, 0])), /bad length 5 for opcode 50/);
+    assert.throws(() => decodeCommands(words([head(50, 2), 3, 6])), /bad length 2 for opcode 50/);
+    assert.throws(() => decodeCommands(words([head(50, 4), 3, 0, 0, 1])), /bad length 4 for opcode 50/);
+  });
+});

@@ -68,7 +68,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(50, 0)])), /unknown opcode 50 at word 2/);
+    assert.throws(() => decodeCommands(words([head(51, 0)])), /unknown opcode 51 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -1905,6 +1905,62 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(fetches, 0);
       assert.equal(exec.supportsHdr, false);
       assert.equal(exec.programs.every((p) => p === null), true);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Opcode 50 ReplaceMesh updates both vertex and index buffers across both word-stream and decoded-object dispatch paths.
+  it("replaces variable-topology mesh geometry via opcode 50 in word and decoded dispatch", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const makeUploadGl = () => {
+        const log = [];
+        let nextId = 1;
+        const noop = () => {};
+        const gl = new Proxy({
+          ARRAY_BUFFER: "AB",
+          ELEMENT_ARRAY_BUFFER: "EB",
+          STATIC_DRAW: "STATIC",
+          DYNAMIC_DRAW: "DYNAMIC",
+          FLOAT: "FLOAT",
+          TEXTURE0: 33984,
+          createVertexArray: () => ({ vao: nextId++ }),
+          createBuffer: () => ({ buf: nextId++ }),
+          bufferData: (target, data, usage) => log.push([target, data.length, usage]),
+          getShaderParameter: () => true,
+          getProgramParameter: () => true,
+          createShader: () => ({}),
+          createProgram: () => ({}),
+        }, { get: (t, k) => (k in t ? t[k] : noop) });
+        return { gl, clearLog: () => { log.length = 0; }, readLog: () => log.slice() };
+      };
+      const { gl, clearLog, readLog } = makeUploadGl();
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      exec.uploadMesh(5, new Float32Array(18), Uint32Array.of(0, 1, 2));
+      clearLog();
+
+      const verts = Array(24).fill(0).map((_, i) => i * 0.25);
+      const indices = [0, 1, 2, 1, 3, 2];
+      exec.execute(words(
+        [head(50, 2 + verts.length + indices.length), 5, verts.length, ...verts.map(f), ...indices],
+      ));
+      const m = exec.meshes.get(5);
+      assert.equal(m.floats, 24);
+      assert.equal(m.indexCount, 6);
+      assert.deepEqual(readLog(), [["AB", 24, "DYNAMIC"], ["EB", 6, "DYNAMIC"]]);
+
+      clearLog();
+      dispatchCommand(exec, PASS_PROGRAMS, {
+        op: "replaceMesh",
+        id: 5,
+        vertices: new Float32Array(18),
+        indices: Uint32Array.of(0, 1, 2),
+      });
+      assert.equal(m.floats, 18);
+      assert.equal(m.indexCount, 3);
+      assert.deepEqual(readLog(), [["AB", 18, "DYNAMIC"], ["EB", 3, "DYNAMIC"]]);
     } finally {
       global.fetch = originalFetch;
     }

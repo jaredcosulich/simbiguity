@@ -438,22 +438,9 @@ fn encode_inner(
     let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
     let eye = camera.eye;
     let rel_eye = eye - origin;
-    // Deforming meshes go first, so every pass below (shadows included)
-    // draws this frame's shape. Under `gpu_driven`, skip redundant uploads
-    // when a dynamic mesh's version has not changed since the last frame.
-    for id in &scene.dynamic_meshes {
-        #[cfg(all(feature = "gpu-driven", feature = "shadow-cache"))]
-        if buf.static_segments.is_enabled()
-            && !buf
-                .static_segments
-                .should_upload_dynamic_mesh(id.0, scene.mesh_version(*id))
-        {
-            continue;
-        }
-        if let Some(m) = scene.meshes.get(id.0 as usize) {
-            out.push_update_mesh(id.0, &m.vertices);
-        }
-    }
+    // Deforming and variable-topology meshes go first, so every pass below
+    // (shadows included) draws this frame's shape.
+    mesh_bounds::upload_dynamic_meshes(scene, buf, out);
     #[cfg(feature = "texture-uploads")]
     textures::upload_scene_textures(scene, &mut buf.textures_sent, out);
     gi::upload_probes(scene, &mut buf.probes_sent, out);
@@ -4542,5 +4529,82 @@ mod tests {
         s.upload_textures_in_frame = false;
         encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
         assert_eq!(buf.textures_sent, 0);
+    }
+
+    /// Meshes listed in `Scene::variable_meshes` report as dynamic and emit
+    /// `Command::ReplaceMesh` before draws, reflecting topology changes across frames.
+    #[test]
+    fn variable_meshes_emit_replace_mesh_before_draws_and_report_dynamic() {
+        let mut s = Scene::new();
+        let static_id = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let var_id = s.add_mesh(Mesh {
+            vertices: alloc::vec![
+                0.0, 0.0, 0.0, 0.0, 1.0, 0.0, // v0
+                1.0, 0.0, 0.0, 0.0, 1.0, 0.0, // v1
+                0.0, 0.0, 1.0, 0.0, 1.0, 0.0, // v2
+            ],
+            indices: alloc::vec![0, 1, 2],
+            ..Mesh::default()
+        });
+        s.variable_meshes.push(var_id);
+        let static_node = s.add_node(static_id, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.5, 0.0));
+        let var_node = s.add_node(
+            var_id,
+            Mat4::IDENTITY,
+            Material::pbr([0.2, 0.5, 0.8], 0.1, 0.0),
+        );
+
+        assert!(!s.is_dynamic_mesh(static_id));
+        assert!(s.is_dynamic_mesh(var_id));
+        assert!(!s.is_dynamic_node(static_node));
+        assert!(s.is_dynamic_node(var_node));
+
+        let cam = OrbitCamera::default();
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 160, 120, &mut buf, &mut out);
+        let cmds0 = CommandBuffer::decode(out.words()).unwrap();
+        let rep0_pos = cmds0
+            .iter()
+            .position(|c| matches!(c, Command::ReplaceMesh { mesh, .. } if *mesh == var_id.0))
+            .expect("ReplaceMesh emitted for variable mesh");
+        let draw0_pos = cmds0
+            .iter()
+            .position(|c| matches!(c, Command::DrawIndexed { .. }))
+            .expect("DrawIndexed emitted");
+        assert!(rep0_pos < draw0_pos, "ReplaceMesh must precede draws");
+        match &cmds0[rep0_pos] {
+            Command::ReplaceMesh {
+                vertices, indices, ..
+            } => {
+                assert_eq!(vertices.len(), 18);
+                assert_eq!(indices, &[0, 1, 2]);
+            }
+            _ => unreachable!(),
+        }
+
+        // Grow the variable mesh to 2 triangles and verify the next frame carries the new topology.
+        let m = &mut s.meshes[var_id.0 as usize];
+        m.vertices
+            .extend_from_slice(&[1.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
+        m.indices.extend_from_slice(&[1, 3, 2]);
+        #[cfg(feature = "shadow-cache")]
+        s.bump_mesh_version(var_id);
+
+        encode_frame(&s, &cam, 160, 120, &mut buf, &mut out);
+        let cmds1 = CommandBuffer::decode(out.words()).unwrap();
+        let rep1 = cmds1
+            .iter()
+            .find(|c| matches!(c, Command::ReplaceMesh { mesh, .. } if *mesh == var_id.0))
+            .expect("ReplaceMesh emitted after topology change");
+        match rep1 {
+            Command::ReplaceMesh {
+                vertices, indices, ..
+            } => {
+                assert_eq!(vertices.len(), 24);
+                assert_eq!(indices, &[0, 1, 2, 1, 3, 2]);
+            }
+            _ => unreachable!(),
+        }
     }
 }

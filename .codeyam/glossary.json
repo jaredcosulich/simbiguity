@@ -7825,7 +7825,7 @@
   },
   {
     "description": "Attaches a cube-map shadow render target face to COLOR_ATTACHMENT0 after validating the target is a cube.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "attachCubeFace",
     "tags": [
       "3d-rendering"
@@ -7875,7 +7875,7 @@
   },
   {
     "description": "Attaches one layer of the shared 4-layer flat shadow-map TEXTURE_2D_ARRAY target onto COLOR_ATTACHMENT0 and returns the target to mark bound.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "attachShadowLayer",
     "tags": [
       "3d-rendering",
@@ -12170,7 +12170,7 @@
   },
   {
     "description": "Binds an uploaded mesh VAO by id or throws CommandBufferError if missing.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "bindUploadedMesh",
     "tags": [
       "3d-rendering"
@@ -16401,6 +16401,16 @@
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
+    "description": "Builds the 3D FLIP/PIC liquid simulation configured for a PoolKind (Fill, Drain, or Ripple) with multigrid solver settings and initial emitters or fills.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+    "name": "build_liquid",
+    "tags": [
+      "fluids",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
+  },
+  {
     "description": "Builds a local triangle-mesh terrain collider patch around the player for walking over the clipmap heightfield.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
     "name": "build_local_collider",
@@ -17441,6 +17451,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Builds the 3D render scene with Look::realistic lighting, a catalog-material basin floor, and a variable-topology water mesh registered in Scene::variable_meshes.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+    "name": "build_scene",
+    "tags": [
+      "fluids",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
   },
   {
     "description": "Builds the Hands demo's still scenery: floor, doorway wall, table, keyhole blocks and lights; returns the scene, its meshes and the still-node count.",
@@ -25265,7 +25285,7 @@
   },
   {
     "description": "Clears color and depth on the bound framebuffer and zeros extra attachments on scene and GI targets.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "clearBoundTarget",
     "tags": [
       "3d-rendering"
@@ -30327,6 +30347,15 @@
     "testFile": "site/demos/winter/crystal-studio.test.js"
   },
   {
+    "description": "Allocates default surface, lightmap-UV, and wear WebGPU vertex buffers sized for a given vertex count.",
+    "filePath": "site/js/wgpu-mesh-resources.js",
+    "name": "createDefaultAuxBuffers",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Wires a demo's Take the tour button and URL query parameters to lazy tour.json loading and rAF playback.",
     "filePath": "site/js/tour-controller.js",
     "name": "createDemoTourController",
@@ -31634,7 +31663,7 @@
   },
   {
     "description": "Allocates a 4-byte-aligned GPUBuffer and uploads a typed array via queue.writeBuffer.",
-    "filePath": "site/js/wgpu-resources.js",
+    "filePath": "site/js/wgpu-mesh-resources.js",
     "name": "createUploadedBuffer",
     "tags": [
       "webgpu-renderer"
@@ -31736,7 +31765,7 @@
   },
   {
     "description": "Creates GPU vertex, surface, lightmap UV, and index buffers for an uploaded mesh.",
-    "filePath": "site/js/wgpu-resources.js",
+    "filePath": "site/js/wgpu-mesh-resources.js",
     "name": "createWgpuMesh",
     "tags": [
       "webgpu-renderer"
@@ -33571,6 +33600,15 @@
     "testFile": "site/js/engines/wildfire.test.js"
   },
   {
+    "description": "Decodes an opcode 50 ReplaceMesh payload into a plain command object with id, Float32Array vertices, and Uint32Array indices.",
+    "filePath": "site/js/command-decode.js",
+    "name": "decodeReplaceMesh",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
     "description": "Decodes the flat f64 buffer from perception_retinotopy_compare into Jaccard IoU and bitmasked scotoma grid points.",
     "filePath": "site/js/engines/perception.js",
     "name": "decodeRetinotopyCompareOutput",
@@ -33955,6 +33993,15 @@
       "stars"
     ],
     "testFile": "crates/simbiguity-sky/src/stars_compact.rs"
+  },
+  {
+    "description": "Decodes opcode 50 ReplaceMesh command payload into mesh id, interleaved vertex floats, and triangle indices while rejecting malformed lengths.",
+    "filePath": "crates/simbiguity-render/src/decode.rs",
+    "name": "decode_replace_mesh",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/decode.rs"
   },
   {
     "description": "Decodes a shared-exponent RGB9E5 32-bit word back into linear HDR RGB floats.",
@@ -34372,6 +34419,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
+  },
+  {
+    "description": "Constructs the default orbiting camera framing the 3D liquid surface tank.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+    "name": "default_camera",
+    "tags": [
+      "fluids",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
   },
   {
     "description": "Returns the default 3D OrbitCamera framing for each lightning preset scene.",
@@ -35152,7 +35209,7 @@
   },
   {
     "description": "Destroys the vertex, surface, lightmap, and index buffers of a WebGPU mesh.",
-    "filePath": "site/js/wgpu-resources.js",
+    "filePath": "site/js/wgpu-mesh-resources.js",
     "name": "destroyWgpuMesh",
     "tags": [
       "webgpu-renderer"
@@ -37279,7 +37336,7 @@
   },
   {
     "description": "Validates the bound full-screen pass program and issues a 3-vertex full-screen triangle draw.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "drawFullscreenPass",
     "tags": [
       "3d-rendering"
@@ -43580,6 +43637,15 @@
       "parallel-startup"
     ],
     "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
+    "description": "Extracts a watertight 3D free-surface triangle mesh directly from FLIP particles and narrow-band interior cells via particle_density_narrow_band and marching_tetrahedra.",
+    "filePath": "crates/simbiguity-fluids/src/surface/mesh.rs",
+    "name": "extract_surface",
+    "tags": [
+      "fluids"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/surface/mesh.rs"
   },
   {
     "description": "Extracts outward boundary triangles (those appearing in only one tet).",
@@ -70439,12 +70505,12 @@
   },
   {
     "description": "The watertight triangle mesh where a 3D field equals an iso value, cutting each cube into six tetrahedra with only three crossing cases.",
-    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "filePath": "crates/simbiguity-fluids/src/surface/mesh.rs",
     "name": "marching_tetrahedra",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+    "testFile": "crates/simbiguity-fluids/src/surface/mesh.rs"
   },
   {
     "description": "Where black-body mark `i` sits under the strip: `at` (0–1 along it) as a CSS left, and a staggered top in three rows so neighbouring labels do not overlap.",
@@ -88734,12 +88800,12 @@
   },
   {
     "description": "Adds a triangle wound anticlockwise seen from outside, flipping it to agree with its vertex normals; zero-area triangles are skipped.",
-    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "filePath": "crates/simbiguity-fluids/src/surface/mesh.rs",
     "name": "push_oriented",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+    "testFile": "crates/simbiguity-fluids/src/surface/mesh.rs"
   },
   {
     "description": "Appends the Overall Before vs. After Markdown table and gain summary bullets to the coverage report.",
@@ -99794,6 +99860,25 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Replaces a WebGL2 mesh's VBO and IBO contents with DYNAMIC_DRAW for variable-topology surfaces and updates floats and indexCount.",
+    "filePath": "site/js/gl-ops.js",
+    "name": "replaceMeshGeometry",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Validates opcode 50 ReplaceMesh payload word count, vertex stride alignment, and triangle index alignment.",
+    "filePath": "site/js/command-decode.js",
+    "name": "replaceMeshLengthOk",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
     "description": "Applies a required anchor replacement to pbr.frag GLSL source with PBR-specific error reporting.",
     "filePath": "scripts/shader-parity/pbr-mutations.js",
     "name": "replacePbr",
@@ -99821,6 +99906,34 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Replaces an uploaded WebGL2 mesh's vertex and index buffers for variable-topology geometry, throwing CommandBufferError on unknown ids or invalid counts.",
+    "filePath": "site/js/gl-draw-bindings.js",
+    "name": "replaceUploadedMesh",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Replaces a WebGPU mesh's vertex and index buffers for variable-topology geometry, growing auxiliary attribute buffers when vertex count exceeds current capacity.",
+    "filePath": "site/js/wgpu-mesh-resources.js",
+    "name": "replaceWgpuMesh",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches opcode 50 ReplaceMesh on WebGPUExecutor, flushing pending pass work before replacing the mesh's GPU vertex and index buffers.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "replaceWgpuMeshOp",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Replaces a tracked WebGPU texture entry while destroying any prior GPUTexture allocation.",
@@ -107571,7 +107684,7 @@
   },
   {
     "description": "Uploads the PBR light uniform array and light count onto the currently bound shader program.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "setLightsUniform",
     "tags": [
       "3d-rendering"
@@ -122607,7 +122720,7 @@
   },
   {
     "description": "Overwrites an uploaded mesh vertex buffer in place after validating vertex float count.",
-    "filePath": "site/js/gl-bindings.js",
+    "filePath": "site/js/gl-draw-bindings.js",
     "name": "updateUploadedMesh",
     "tags": [
       "3d-rendering"
@@ -122678,7 +122791,7 @@
   },
   {
     "description": "Updates an uploaded mesh position-and-normal vertex buffer in place when float count matches.",
-    "filePath": "site/js/wgpu-resources.js",
+    "filePath": "site/js/wgpu-mesh-resources.js",
     "name": "updateWgpuMesh",
     "tags": [
       "webgpu-renderer"
@@ -122697,7 +122810,7 @@
   },
   {
     "description": "Updates a WebGPU mesh's normalized RGBA8 wear vertex buffer in place when byte count matches.",
-    "filePath": "site/js/wgpu-resources.js",
+    "filePath": "site/js/wgpu-mesh-resources.js",
     "name": "updateWgpuMeshWear",
     "tags": [
       "webgpu",
@@ -123581,6 +123694,15 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "Emits UpdateMesh for Scene::dynamic_meshes and ReplaceMesh for Scene::variable_meshes before frame draw passes, honoring static-segment version gating.",
+    "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+    "name": "upload_dynamic_meshes",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
     "description": "Lazily builds and uploads the combined LTC plus IES polar lighting LUT atlas when a scene uses area lights or IES profiles.",
@@ -124707,12 +124829,12 @@
   },
   {
     "description": "The shared mesh vertex where the surface crosses an edge between two samples, with its normal from the interpolated gradient.",
-    "filePath": "crates/simbiguity-fluids/src/surface.rs",
+    "filePath": "crates/simbiguity-fluids/src/surface/mesh.rs",
     "name": "vertex_on_edge",
     "tags": [
       "fluids"
     ],
-    "testFile": "crates/simbiguity-fluids/src/surface.rs"
+    "testFile": "crates/simbiguity-fluids/src/surface/mesh.rs"
   },
   {
     "description": "Evaluates packed RGBA8 [dust, worn, smudge, tint] lived-in vertex wear for a surface point.",
@@ -129605,6 +129727,10 @@
     "description": "Non-generic dynamic dispatch core for with_session that looks up a physics session slot and invokes a callback or records ERR_HANDLE.",
     "filePath": "crates/simbiguity-physics-wasm/src/session.rs",
     "name": "with_session_dyn",
+    "tags": [
+      "wasm-bridges",
+      "physics"
+    ],
     "testFile": "crates/simbiguity-physics-wasm/src/session.rs"
   },
   {

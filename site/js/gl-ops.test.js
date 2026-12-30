@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   createCompressedTexture, createMesh, createMeshVao, createMipChainTexture, createTexture, drawInstanced,
-  drawInstancedTransforms, probeGlCompressedFormats, setBlend, setCull, setDepth, setSurfaceDefaults,
+  drawInstancedTransforms, probeGlCompressedFormats, replaceMeshGeometry, setBlend, setCull, setDepth, setSurfaceDefaults,
   updateMeshVertices, uploadCloudDetailTexture, uploadGradingLutTexture, uploadGrassTexture,
   uploadHalfFloatTexture, uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
@@ -427,5 +427,36 @@ describe("uploadHalfFloatTexture", () => {
     assert.equal(same, tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage2D" && c[5] === 4 && c[6] === 2 && c[8] === "HALF_FLOAT"));
     assert.ok(!calls.some((c) => c[0] === "texImage2D"));
+  });
+});
+
+describe("replaceMeshGeometry", () => {
+  // Replaces both vertex and index buffers with new topology sizes via DYNAMIC_DRAW and rejects invalid strides.
+  it("replaces vertex and index buffers for variable topology and rejects bad counts", () => {
+    const { gl, calls } = recordingGl();
+    const m = createMesh(gl, new Float32Array(18), Uint32Array.of(0, 1, 2));
+    assert.equal(m.indexCount, 3);
+    assert.ok(m.ibo);
+    calls.length = 0;
+
+    const verts = new Float32Array(24);
+    const indices = Uint32Array.of(0, 1, 2, 1, 3, 2);
+    assert.equal(replaceMeshGeometry(gl, m, verts, indices), true);
+    assert.equal(m.floats, 24);
+    assert.equal(m.indexCount, 6);
+    assert.deepEqual(calls, [
+      ["bindVertexArray", m.vao],
+      ["bindBuffer", "ARRAY", m.vbo],
+      ["bufferData", "ARRAY", verts, "DYNAMIC"],
+      ["bindBuffer", "ELEMENTS", m.ibo],
+      ["bufferData", "ELEMENTS", indices, "DYNAMIC"],
+      ["bindVertexArray", null],
+    ]);
+
+    calls.length = 0;
+    assert.equal(replaceMeshGeometry(gl, null, verts, indices), false);
+    assert.equal(replaceMeshGeometry(gl, m, new Float32Array(5), indices), false);
+    assert.equal(replaceMeshGeometry(gl, m, verts, Uint32Array.of(0, 1)), false);
+    assert.deepEqual(calls, []);
   });
 });

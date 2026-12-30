@@ -199,7 +199,7 @@ impl TraceScene {
                 return false;
             }
             let was_dynamic = *r_dyn != 0;
-            let is_dynamic = was_dynamic || scene.dynamic_meshes.contains(&node.mesh);
+            let is_dynamic = was_dynamic || scene.is_dynamic_mesh(node.mesh);
             let tf_hash = hash_mat4(&node.transform);
             let mesh_hash = if is_dynamic {
                 hash_mesh_vertices(&mesh.vertices)

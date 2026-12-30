@@ -47,6 +47,7 @@ error.rs: FluidError :: NotConverged
 flip/measure.rs: impl Liquid :: pub fn volume(&self) -> f64
 flip/measure.rs: impl Liquid :: pub fn occupied_volume(&self) -> f64
 flip/measure.rs: impl Liquid :: pub fn surface_volume(&self) -> f64
+flip/measure.rs: impl Liquid :: pub fn surface_mesh(&self, samples_per_cell: usize, radius: f64, iso: f64) -> crate::surface::SurfaceMesh
 flip/measure.rs: impl Liquid :: pub fn column_depth(&self, i: usize, k: usize) -> f64
 flip/measure.rs: impl Liquid :: pub fn pressure_pa(&self, ijk: [usize; 3]) -> f64
 flip/measure.rs: impl Liquid :: pub fn velocity_at(&self, p: [f64; 3]) -> [f64; 3]
@@ -198,7 +199,7 @@ lib.rs: pub use grid::{Boundaries, Boundary, Face, Grid}
 lib.rs: pub use multigrid::{CellKind, MultigridHierarchy, MultigridScratch}
 lib.rs: pub use poisson::{conjugate_gradient, project, project_on, project_with_preconditioner, project_with_preconditioner_on, project_with_sources, Preconditioner, PressureSystem, SolveStats}
 lib.rs: pub use stable::{Advection, Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY}
-lib.rs: pub use surface::{marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh}
+lib.rs: pub use surface::{extract_surface, marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh}
 multigrid/vcycle.rs: impl MultigridHierarchy :: pub fn v_cycle(&self, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
 multigrid/vcycle.rs: impl MultigridHierarchy :: pub fn v_cycle_on(&self, exec: &dyn Executor, r: &[f64], out: &mut [f64], scratch: &mut MultigridScratch)
 multigrid.rs: pub enum CellKind
@@ -327,6 +328,16 @@ stable.rs: impl Fluid :: pub fn add_solid_box(&mut self, lo: [f64; 3], hi: [f64;
 stable.rs: impl Fluid :: pub fn set_solid(&mut self, ijk: [usize; 3], solid: bool) -> Result<(), FluidError>
 stable.rs: impl Fluid :: pub fn try_advance(&mut self) -> Result<SolveStats, FluidError>
 stable.rs: impl Fluid :: pub fn advance(&mut self) -> SolveStats
+surface/mesh.rs: pub struct SurfaceMesh
+surface/mesh.rs: struct SurfaceMesh :: pub positions: Vec<[f64; 3]>
+surface/mesh.rs: struct SurfaceMesh :: pub normals: Vec<[f64; 3]>
+surface/mesh.rs: struct SurfaceMesh :: pub indices: Vec<u32>
+surface/mesh.rs: impl SurfaceMesh :: pub fn triangle_count(&self) -> usize
+surface/mesh.rs: impl SurfaceMesh :: pub fn interleaved(&self) -> Vec<f32>
+surface/mesh.rs: impl SurfaceMesh :: pub fn write_into(&self, vertices: &mut Vec<f32>, indices: &mut Vec<u32>)
+surface/mesh.rs: pub fn extract_surface(grid: &Grid, particles: &[Particle], interior: &[bool], particles_per_cell: usize, samples_per_cell: usize, radius: f64, iso: f64) -> SurfaceMesh
+surface/mesh.rs: pub fn marching_tetrahedra(field: &ScalarField, iso: f64) -> SurfaceMesh
+surface.rs: pub use mesh::{extract_surface, marching_tetrahedra, SurfaceMesh}
 surface.rs: pub struct ScalarField
 surface.rs: struct ScalarField :: pub dims: [usize; 3]
 surface.rs: struct ScalarField :: pub spacing: f64
@@ -339,10 +350,3 @@ surface.rs: impl ScalarField :: pub fn sample(&self, p: [f64; 3]) -> f64
 surface.rs: impl ScalarField :: pub fn gradient(&self, ijk: [usize; 3]) -> [f64; 3]
 surface.rs: pub fn particle_density(grid: &Grid, particles: &[Particle], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
 surface.rs: pub fn particle_density_narrow_band(grid: &Grid, particles: &[Particle], interior: &[bool], particles_per_cell: usize, samples_per_cell: usize, radius: f64) -> ScalarField
-surface.rs: pub struct SurfaceMesh
-surface.rs: struct SurfaceMesh :: pub positions: Vec<[f64; 3]>
-surface.rs: struct SurfaceMesh :: pub normals: Vec<[f64; 3]>
-surface.rs: struct SurfaceMesh :: pub indices: Vec<u32>
-surface.rs: impl SurfaceMesh :: pub fn triangle_count(&self) -> usize
-surface.rs: impl SurfaceMesh :: pub fn interleaved(&self) -> Vec<f32>
-surface.rs: pub fn marching_tetrahedra(field: &ScalarField, iso: f64) -> SurfaceMesh

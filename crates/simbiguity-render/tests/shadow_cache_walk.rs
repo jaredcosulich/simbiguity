@@ -58,6 +58,16 @@ impl CpuShadowTargets {
                         v.clone_from(vertices);
                     }
                 }
+                Command::ReplaceMesh {
+                    mesh,
+                    vertices,
+                    indices,
+                } => {
+                    if let Some((v, idx)) = self.meshes.get_mut(*mesh as usize) {
+                        v.clone_from(vertices);
+                        idx.clone_from(indices);
+                    }
+                }
                 Command::CreateTarget {
                     id,
                     width,

@@ -658,6 +658,7 @@ commands.rs: Command :: CullSegment
 commands.rs: Command :: DrawBounds
 commands.rs: Command :: BuildCausticMap
 commands.rs: Command :: BindCausticMap
+commands.rs: Command :: ReplaceMesh
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -685,6 +686,7 @@ commands.rs: impl CommandBuffer :: pub fn push_upload_grading_lut(&mut self, siz
 commands.rs: impl CommandBuffer :: pub fn push_upload_cloud_detail(&mut self, size: u32, texels: &[u32])
 commands.rs: impl CommandBuffer :: pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>)
 commands.rs: impl CommandBuffer :: pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32])
+commands.rs: impl CommandBuffer :: pub fn push_replace_mesh(&mut self, mesh: u32, vertices: &[f32], indices: &[u32])
 commands.rs: impl CommandBuffer :: pub fn capacity(&self) -> usize
 cull.rs: pub const CULL_EPSILON: f64 = 1e-7
 cull.rs: pub struct Plane
@@ -2245,6 +2247,7 @@ scene.rs: struct Scene :: pub clear: [f32; 4]
 scene.rs: struct Scene :: pub post: Post
 scene.rs: struct Scene :: pub shadows: Vec<Shadow>
 scene.rs: struct Scene :: pub dynamic_meshes: Vec<MeshId>
+scene.rs: struct Scene :: pub variable_meshes: Vec<MeshId>
 scene.rs: struct Scene :: pub rain_mm_per_h: f64
 scene.rs: struct Scene :: pub outdoor: Vec<(NodeId, Material)>
 scene.rs: struct Scene :: pub medium: Medium
@@ -2280,6 +2283,7 @@ scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> u
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn bump_mesh_version(&mut self, mesh: MeshId)
 scene.rs: impl Scene :: pub fn mesh_version(&self, mesh: MeshId) -> u64
+scene.rs: impl Scene :: pub fn is_dynamic_mesh(&self, id: MeshId) -> bool
 scene.rs: impl Scene :: pub fn is_dynamic_node(&self, id: NodeId) -> bool
 scene.rs: impl Scene :: pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain
 scene.rs: impl Scene :: pub fn add_instance_set(&mut self, set: InstanceSet) -> usize

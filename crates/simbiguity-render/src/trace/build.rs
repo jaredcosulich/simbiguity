@@ -339,7 +339,7 @@ fn append_scene_node(
     let tri_count = acc.triangles.len() - tri_start;
     let _ = base_resolved;
 
-    let is_dynamic_mesh = scene.dynamic_meshes.contains(&node.mesh);
+    let is_dynamic_mesh = scene.is_dynamic_mesh(node.mesh);
     let mesh_hash = if is_dynamic_mesh {
         hash_mesh_vertices(&mesh.vertices)
     } else {

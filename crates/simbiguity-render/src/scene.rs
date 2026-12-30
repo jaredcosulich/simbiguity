@@ -2154,6 +2154,11 @@ pub struct Scene {
     /// current vertices, so the backend only has to upload the mesh's
     /// triangles once.
     pub dynamic_meshes: Vec<MeshId>,
+    /// Meshes whose vertices and triangle topology both change from frame to
+    /// frame (for example an iso-surface extracted from liquid particles).
+    /// Each frame begins with a [`crate::commands::Command::ReplaceMesh`] for
+    /// each, carrying its current vertices and indices.
+    pub variable_meshes: Vec<MeshId>,
     /// The rain rate the scene was last given with [`Scene::set_rain`],
     /// mm/h (0 when dry).
     pub rain_mm_per_h: f64,
@@ -2271,6 +2276,7 @@ impl Default for Scene {
             post: Post::default(),
             shadows: Vec::new(),
             dynamic_meshes: Vec::new(),
+            variable_meshes: Vec::new(),
             rain_mm_per_h: 0.0,
             outdoor: Vec::new(),
             medium: Medium::default(),
@@ -2419,13 +2425,20 @@ impl Scene {
         )
     }
 
+    /// `true` when mesh `id` can change between frames (listed in either
+    /// [`Self::dynamic_meshes`] or [`Self::variable_meshes`]).
+    pub fn is_dynamic_mesh(&self, id: MeshId) -> bool {
+        self.dynamic_meshes.contains(&id) || self.variable_meshes.contains(&id)
+    }
+
     /// `true` when node `id` can move or deform (either [`Node::is_dynamic`]
-    /// holds or its mesh is listed in [`Self::dynamic_meshes`]).
+    /// holds or its mesh is listed in [`Self::dynamic_meshes`] or
+    /// [`Self::variable_meshes`]).
     pub fn is_dynamic_node(&self, id: NodeId) -> bool {
         let Some(node) = self.nodes.get(id.0) else {
             return false;
         };
-        node.is_dynamic() || self.dynamic_meshes.contains(&node.mesh)
+        node.is_dynamic() || self.is_dynamic_mesh(node.mesh)
     }
 
     /// Registers a geometry-clipmap terrain on this scene, uploading its shared

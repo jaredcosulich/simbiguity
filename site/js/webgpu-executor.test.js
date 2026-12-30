@@ -36,6 +36,7 @@ import {
   createWgpuTexture,
   deleteWgpuTarget,
   destroyWgpuMesh,
+  replaceWgpuMesh,
   updateWgpuMesh,
   updateWgpuMeshWear,
   uploadWgpuFloat2d,
@@ -1345,5 +1346,82 @@ describe("createWgpuFramePacer", () => {
     );
     assert.equal(infoChecks, 1);
     execEagerSubset.destroy();
+  });
+
+  // Replaces vertex and index buffers for variable-topology meshes, growing auxiliary attribute buffers when vertex count rises.
+  it("replaces WebGPU mesh geometry via replaceWgpuMesh and opcode 50", async () => {
+    const env = makeMockWebGpuEnv();
+    const mesh = createWgpuMesh(env.device, new Float32Array(18), Uint32Array.of(0, 1, 2));
+    assert.equal(mesh.floats, 18);
+    assert.equal(mesh.indexCount, 3);
+    assert.equal(mesh.wearBytes, 12);
+
+    const oldVbo = mesh.vbo;
+    const oldIbo = mesh.ibo;
+    const oldSbo = mesh.sbo;
+    // Growing from 3 to 5 vertices destroys and reallocates vbo, ibo, and auxiliary buffers.
+    assert.equal(replaceWgpuMesh(env.device, mesh, new Float32Array(30), Uint32Array.of(0, 1, 2, 2, 3, 4)), true);
+    assert.notEqual(mesh.vbo, oldVbo);
+    assert.notEqual(mesh.ibo, oldIbo);
+    assert.notEqual(mesh.sbo, oldSbo);
+    assert.equal(mesh.floats, 30);
+    assert.equal(mesh.indexCount, 6);
+    assert.equal(mesh.wearBytes, 20);
+
+    // Shrinking back to 3 vertices keeps the larger auxiliary buffers without reallocating them.
+    const bigSbo = mesh.sbo;
+    assert.equal(replaceWgpuMesh(env.device, mesh, new Float32Array(18), Uint32Array.of(0, 1, 2)), true);
+    assert.equal(mesh.sbo, bigSbo);
+    assert.equal(mesh.floats, 18);
+    assert.equal(mesh.indexCount, 3);
+    assert.equal(replaceWgpuMesh(env.device, mesh, new Float32Array(5), Uint32Array.of(0, 1, 2)), false);
+    assert.equal(replaceWgpuMesh(env.device, mesh, new Float32Array(18), Uint32Array.of(0, 1)), false);
+
+    // Full WebGPUExecutor handles opcode 50 via both word-stream execute and decoded dispatchWgpuCommand.
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm", prewarm: false, verifyShaders: false },
+    );
+    exec.uploadMesh(2, new Float32Array(18), Uint32Array.of(0, 1, 2));
+    const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
+    const head = (op, len) => op | (len << 8);
+    const verts24 = Array(24).fill(0).map((_, i) => i * 0.5);
+    const idx6 = [0, 1, 2, 1, 3, 2];
+    const stream = Uint32Array.from([
+      MAGIC, VERSION,
+      head(50, 2 + verts24.length + idx6.length), 2, verts24.length, ...verts24.map(f), ...idx6,
+    ]);
+    exec.execute(stream);
+    assert.equal(exec.meshes.get(2).floats, 24);
+    assert.equal(exec.meshes.get(2).indexCount, 6);
+
+    const frame = {
+      encoder: env.device.createCommandEncoder(),
+      pass: null,
+      passTarget: null,
+      hasOps: false,
+      drawDirty: true,
+      passDirty: true,
+    };
+    dispatchWgpuCommand(exec, frame, {
+      op: "replaceMesh",
+      id: 2,
+      vertices: new Float32Array(18),
+      indices: Uint32Array.of(0, 1, 2),
+    });
+    assert.equal(exec.meshes.get(2).floats, 18);
+    assert.equal(exec.meshes.get(2).indexCount, 3);
+    assert.throws(
+      () => dispatchWgpuCommand(exec, frame, {
+        op: "replaceMesh",
+        id: 99,
+        vertices: new Float32Array(18),
+        indices: Uint32Array.of(0, 1, 2),
+      }),
+      /mesh 99 was never uploaded/,
+    );
+    exec.destroy();
   });
 });

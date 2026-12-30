@@ -26,6 +26,7 @@ import {
   bindUploadedVolume,
   clearBoundTarget,
   drawFullscreenPass,
+  replaceUploadedMesh,
   updateUploadedMesh,
   uploadBakedArrayAtlas,
   uploadCloudDetailAtlas,
@@ -300,6 +301,18 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
       exec._boundMeshId = -1;
       updateUploadedMesh(gl, exec.meshes, words[p], f32.subarray(p + 1, p + len));
       break;
+    case 50: { // replaceMesh
+      exec._boundMeshId = -1;
+      const vlen = words[p + 1];
+      replaceUploadedMesh(
+        gl,
+        exec.meshes,
+        words[p],
+        f32.subarray(p + 2, p + 2 + vlen),
+        words.subarray(p + 2 + vlen, p + len),
+      );
+      break;
+    }
     case 14: // textures
       bindTexturesWordOp(exec, gl, words[p], words[p + 1], words[p + 2]);
       break;

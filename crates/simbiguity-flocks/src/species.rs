@@ -152,30 +152,39 @@ impl Species {
     }
 
     /// Validates that all parameters are finite and physically consistent.
+    #[inline(never)]
     pub fn validate(self) -> Result<Species, FlockError> {
-        positive(self.min_speed, "min_speed")?;
-        positive(self.cruise_speed, "cruise_speed")?;
-        positive(self.max_speed, "max_speed")?;
+        for &(val, name) in &[
+            (self.min_speed, "min_speed"),
+            (self.cruise_speed, "cruise_speed"),
+            (self.max_speed, "max_speed"),
+            (self.max_turn_rate, "max_turn_rate"),
+            (self.max_accel, "max_accel"),
+            (self.separation_radius, "separation_radius"),
+            (self.perception_radius, "perception_radius"),
+            (self.body_scale, "body_scale"),
+        ] {
+            positive(val, name)?;
+        }
         if self.min_speed > self.cruise_speed || self.cruise_speed > self.max_speed {
             return Err(FlockError::InvalidParameter("speed ordering"));
         }
-        positive(self.max_turn_rate, "max_turn_rate")?;
-        positive(self.max_accel, "max_accel")?;
-        positive(self.separation_radius, "separation_radius")?;
-        positive(self.perception_radius, "perception_radius")?;
         if self.topological_k == 0 {
             return Err(FlockError::InvalidParameter("topological_k"));
         }
-        in_range(self.fov_cos, -1.0, 1.0, "fov_cos")?;
-        in_range(self.separation_weight, 0.0, 1e6, "separation_weight")?;
-        in_range(self.alignment_weight, 0.0, 1e6, "alignment_weight")?;
-        in_range(self.cohesion_weight, 0.0, 1e6, "cohesion_weight")?;
-        in_range(self.boundary_weight, 0.0, 1e6, "boundary_weight")?;
-        in_range(self.predator_weight, 0.0, 1e6, "predator_weight")?;
-        in_range(self.obstacle_weight, 0.0, 1e6, "obstacle_weight")?;
-        in_range(self.bank_gain, 0.0, 10.0, "bank_gain")?;
-        in_range(self.wander_noise, 0.0, 20.0, "wander_noise")?;
-        positive(self.body_scale, "body_scale")?;
+        for &(val, lo, hi, name) in &[
+            (self.fov_cos, -1.0, 1.0, "fov_cos"),
+            (self.separation_weight, 0.0, 1e6, "separation_weight"),
+            (self.alignment_weight, 0.0, 1e6, "alignment_weight"),
+            (self.cohesion_weight, 0.0, 1e6, "cohesion_weight"),
+            (self.boundary_weight, 0.0, 1e6, "boundary_weight"),
+            (self.predator_weight, 0.0, 1e6, "predator_weight"),
+            (self.obstacle_weight, 0.0, 1e6, "obstacle_weight"),
+            (self.bank_gain, 0.0, 10.0, "bank_gain"),
+            (self.wander_noise, 0.0, 20.0, "wander_noise"),
+        ] {
+            in_range(val, lo, hi, name)?;
+        }
         Ok(self)
     }
 }

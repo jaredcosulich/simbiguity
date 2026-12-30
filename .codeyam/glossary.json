@@ -9281,6 +9281,16 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Orders centre, near, and far neighbour cell indices along one axis with conservative squared wall distances for octant-first pruning.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "axis_order",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
+  },
+  {
     "description": "Computes a Q10-safe integration step dt in ms for a given temperature.",
     "filePath": "site/demos/neurons/state.js",
     "name": "axonDtForTemp",
@@ -20629,7 +20639,7 @@
   },
   {
     "description": "Converts a 3D world position into integer spatial hash cell coordinates.",
-    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
     "name": "cell_coords",
     "tags": [
       "flocks",
@@ -25650,6 +25660,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Runs one personal-space clearance projection pass over active close-watch candidates and clamps displaced boids above the ground floor.",
+    "filePath": "crates/simbiguity-flocks/src/clearance.rs",
+    "name": "clearance_pass",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/clearance.rs"
+  },
+  {
     "description": "Const constructor for a cited ClearcoatLayer block in the material catalog.",
     "filePath": "crates/simbiguity-materials/src/catalog_layers.rs",
     "name": "clearcoat",
@@ -26505,6 +26525,16 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/tests/alloc_free.rs"
+  },
+  {
+    "description": "Populates the active clearance worklist for a pass via half-neighbourhood dense pair scans on pass 0 or neighbour expansion on later passes.",
+    "filePath": "crates/simbiguity-flocks/src/clearance.rs",
+    "name": "collect_clearance_candidates",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/clearance.rs"
   },
   {
     "description": "Recursively walks site/ in sorted order, skipping symlinks and excluded paths, and hashes each shipped file with SHA-256.",
@@ -28051,7 +28081,7 @@
   },
   {
     "description": "Computes one boid's next velocity, banking angle, agitation and clearance-watch flag.",
-    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "filePath": "crates/simbiguity-flocks/src/steering.rs",
     "name": "compute_boid_step",
     "tags": [
       "flocks",
@@ -28088,6 +28118,26 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Computes the minimum and maximum integer grid cell coordinates spanning a non-empty slice of world positions.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+    "name": "compute_cell_bounds",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/mod.rs"
+  },
+  {
+    "description": "Computes the deterministic personal-space clearance displacement for one boid in exact coarse-cell and agent-index summation order.",
+    "filePath": "crates/simbiguity-flocks/src/clearance.rs",
+    "name": "compute_clearance_push",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/clearance.rs"
   },
   {
     "description": "Computes Fedkiw-Stam-Jensen vorticity confinement force along normalized vorticity magnitude gradients.",
@@ -29504,6 +29554,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+  },
+  {
+    "description": "Copies boid world positions into a contiguous Vec3 scratch buffer for cache-friendly spatial indexing.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "copy_positions",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Copies a trail channel f64 slice into a linear-memory staging buffer without reallocating when capacity suffices.",
@@ -39135,6 +39195,16 @@
     "testFile": "crates/simbiguity-epidemics/src/gillespie.rs"
   },
   {
+    "description": "Draws per-agent wander noise vectors in deterministic 0..n agent order so spatial-order stepping preserves exact RNG consumption.",
+    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "name": "draw_wander",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Places a seeded woven rug on an open floor surface when Textiles are allowed and free of keep-out overlaps.",
     "filePath": "crates/simbiguity-props/src/dress/surfaces.rs",
     "name": "dress_floor",
@@ -42575,6 +42645,16 @@
     "description": "Computes radial and path-lateral flash-expansion steering and alarm intensity near a predator.",
     "filePath": "crates/simbiguity-flocks/src/predator.rs",
     "name": "evasion_response",
+    "tags": [
+      "flocks",
+      "predator"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Out-of-line slow path of evasion_response computing radial and lateral split steering plus urgency for an agent inside predator fear radius.",
+    "filePath": "crates/simbiguity-flocks/src/predator.rs",
+    "name": "evasion_response_inner",
     "tags": [
       "flocks",
       "predator"
@@ -56424,7 +56504,7 @@
   },
   {
     "description": "Hashes integer 3D cell coordinates deterministically into a power-of-two bucket index.",
-    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
     "name": "hash_cell",
     "tags": [
       "flocks",
@@ -60343,7 +60423,7 @@
   },
   {
     "description": "Maintains a deterministic sorted top-k neighbour list breaking distance ties by smaller index.",
-    "filePath": "crates/simbiguity-flocks/src/neighbours.rs",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/scan.rs",
     "name": "insert_sorted",
     "tags": [
       "flocks",
@@ -61991,6 +62071,16 @@
       "justification": "Spawns live cargo package/info/publish subprocesses against crates.io; pure parsing, retry, and ordering logic in publish.rs is unit-tested in xtask/src/publish_tests.rs.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Tests whether a neighbour offset lies within an agent's forward field-of-view cone without calling sqrt.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+    "name": "is_visible_xyz",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/scan.rs"
   },
   {
     "description": "Reports whether a scene node is eligible to receive baked lived-in vertex wear.",
@@ -65798,6 +65888,16 @@
       "advect"
     ],
     "testFile": "crates/simbiguity-fluids/src/advect/maccormack.rs"
+  },
+  {
+    "description": "Applies species turn-rate, acceleration, and speed limits to a steering acceleration and computes smoothed coordinated banking roll.",
+    "filePath": "crates/simbiguity-flocks/src/steering.rs",
+    "name": "limit_velocity_and_bank",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/steering.rs"
   },
   {
     "description": "Maps camera exposure EV100 to the faintest visible star magnitude from dark-adapted moonless night to bright daylight.",
@@ -70749,6 +70849,16 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
+    "description": "Marks a close-watch agent active and pushes its index once into the clearance violator worklist.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+    "name": "mark_active",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/scan.rs"
   },
   {
     "description": "Marks simulation grid cells and rows whose swash wetness changed since the previous beach texture bake.",
@@ -87420,7 +87530,7 @@
   },
   {
     "description": "Applies deterministic multi-pass short-range personal-space clearance projection over close boids.",
-    "filePath": "crates/simbiguity-flocks/src/boids.rs",
+    "filePath": "crates/simbiguity-flocks/src/clearance.rs",
     "name": "project_clearance",
     "tags": [
       "flocks",
@@ -93333,6 +93443,16 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-core/tests/alloc_count.rs"
+  },
+  {
+    "description": "Updates minimum distance, short-range separation terms, and visible top-k neighbours for one in-range candidate during cell scanning.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "record_boid_hit",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
   },
   {
     "description": "Runs Jansen-Rit cortical column warm-up and records the EEG voltage trace alongside its min, max, and mean summary statistics.",
@@ -101086,6 +101206,16 @@
     "testFile": "site/demos/wildfire/components/viewport-3d.test.js"
   },
   {
+    "description": "Resizes a reusable scratch Vec to a target length out-of-line when its length differs so growth code is not duplicated per caller.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+    "name": "resize_buf",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/mod.rs"
+  },
+  {
     "description": "Resizes a tileable RGBA8 image with wrap-aware filtering in sRGB, linear, or tangent-normal space.",
     "filePath": "xtask/src/assets_compress.rs",
     "name": "resize_image",
@@ -103088,9 +103218,19 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
-    "description": "Rotates a unit heading vector toward a target direction clamped to a maximum turn angle.",
+    "description": "Rotates a unit heading toward a target direction within max_angle using a precomputed Taylor cosine bound to skip acos on small turns.",
     "filePath": "crates/simbiguity-flocks/src/environment.rs",
-    "name": "rotate_toward",
+    "name": "rotate_toward_cos",
+    "tags": [
+      "flocks",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Out-of-line slow path of rotate_toward_cos that clamps larger heading turns via acos and axis-angle quaternion rotation.",
+    "filePath": "crates/simbiguity-flocks/src/environment.rs",
+    "name": "rotate_toward_slow",
     "tags": [
       "flocks",
       "math"
@@ -106444,6 +106584,26 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Scans a contiguous slice of spatially sorted boid positions against CellScanState with optional sparse-hash cell filtering.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "scan_boid_slice",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
+  },
+  {
+    "description": "Scans the querying agent's own grid cell split around self_slot so the inner distance loop omits self-index checks.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "scan_centre_cell",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
+  },
+  {
     "description": "Scans one Rust source file and returns every #[test] function carrying #[ignore = \"reference_convergence\"].",
     "filePath": "repo-rules/src/reference_convergence_gate.rs",
     "name": "scan_convergence_tests_in_source",
@@ -106470,6 +106630,26 @@
     "filePath": "repo-rules/src/ignored_test_gate.rs",
     "name": "scan_ignored_tests_in_source",
     "testFile": "repo-rules/src/ignored_test_gate.rs"
+  },
+  {
+    "description": "Scans the 26 surrounding cells in near-octant-first order and skips cells whose lower-bound squared distance exceeds the active threshold.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "scan_octant_cells",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
+  },
+  {
+    "description": "Checks all boid pairs across two spatially sorted cell ranges for personal-space violations and flags active violators.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+    "name": "scan_pair_ranges",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/scan.rs"
   },
   {
     "description": "Scans a CSV dataset's leading provenance comment block and counts non-comment lines.",
@@ -107684,6 +107864,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Computes the short-range separation repulsion force vector from one nearby neighbour within sep_reach.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
+    "name": "separation_term",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/query.rs"
   },
   {
     "description": "Serializes active Bioelectric demo view state into a compact URL hash string.",
@@ -111990,6 +112180,16 @@
     "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
+    "description": "Combines separation, topological alignment, cohesion steering, and peak neighbour agitation over an agent's visible k-nearest neighbours.",
+    "filePath": "crates/simbiguity-flocks/src/steering.rs",
+    "name": "social_steering",
+    "tags": [
+      "flocks",
+      "boids"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
     "description": "Builds the polished brass PBR material used for bulb sockets and terminals.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "socket_brass",
@@ -112499,6 +112699,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
+    "description": "Insertion-sorts keyed Vec3 force terms ascending by u64 key and accumulates them in deterministic order for bit-identical summation.",
+    "filePath": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+    "name": "sort_and_sum_keyed",
+    "tags": [
+      "flocks",
+      "spatial-hash"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/neighbours/mod.rs"
   },
   {
     "description": "Sorts a slice of transparent or transmissive node indices back-to-front by distance from the camera eye.",
@@ -122395,6 +122605,16 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
+  },
+  {
+    "description": "Normalizes a Vec3 or returns a fallback unit vector out-of-line to avoid code duplication across hot steering and orientation callers.",
+    "filePath": "crates/simbiguity-flocks/src/environment.rs",
+    "name": "unit_or",
+    "tags": [
+      "flocks",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
     "description": "Builds a unit horizontal quad mesh facing +y with full 0..1 UV mapping.",

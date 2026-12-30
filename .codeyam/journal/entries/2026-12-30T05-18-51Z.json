@@ -1,0 +1,195 @@
+{
+  "timestamp": "2026-12-30T05:18:51Z",
+  "title": "Cut 5,000-bird murmuration step cost to 0.242x (~6.8 ms) with bit-identical flight",
+  "feature": "perf -- A 5,000-bird murmuration steps in under 8 ms instead of 45 ms, flying exactly the same",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe starling murmuration demo flies 5,000 birds, and working out one moment of their flight currently takes about 45 milliseconds on the reference machine. That is nearly three times a whole 60 fps frame, for the simulation alone. The number comes from the same-run survey in `crates/simbiguity-core/src/timing.rs`: `murmuration_5000_birds_step_cost` measures about 1.6× `reference_work_loop(10_000_000)`, which is 45 ms / 28 ms on x86_64. Every other engine's per-step target in the timing inventories is 1–4 ms. In the browser, the flocks demo has one of the highest ratio ceilings in `site/bench-budget.txt` (`flocks` 225), and its SIMD build is worse still (`flocks_simd` 500). This plan profiles the flock step, removes the dominant cost, keeps the flight bit-identical, and tightens the budget so it cannot drift back.\n\n## Key Decisions\n\n- **Same birds, same flight.** The neighbour sets, steering sums and integration order must not change. Before optimising, add a golden state hash of the 5,000-bird flock with a predator after N steps, and keep it green throughout. This is the same pattern as `fluids_room_hash_unchanged_from_golden`. Bit-identical determinism is a project non-negotiable.\n- **Profile before choosing.** The step has four phases: `SpatialHash::rebuild`, `k_nearest_visible` / `query_boid_neighbourhood`, steering, and integration. Time each one first, using a test that prints per-phase ms. Suspects from reading the code are listed under step 2, but none is assumed.\n- **The SIMD inversion is part of this plan.** `flocks_simd` 500 vs `flocks` 225 is the same step in the same crate. If the profile shows a SIMD-build-specific cost, fix it here. If the cause is `simbiguity_math` SIMD lowering shared with other engines, note it and leave it to the \"SIMD builds no slower than plain builds\" plan, which owns that seam.\n- **Budgets only get tighter.** After the speedup, lower `MAX_RATIO` in `murmuration_5000_birds_step_cost` and the `flocks`/`flocks_simd` browser ceilings to the new measurement plus the usual headroom, and update the survey row in `crates/simbiguity-core/src/timing.rs`.\n- **No allocation in the step.** Keep the existing no-allocation rule: add `flock_step_allocates_nothing` if the flock has no allocation test yet.\n\n## Implementation\n\n### 1. Golden flight hash and phase timing\n\n**File**: `crates/simbiguity-flocks/src/tests.rs`\n\nAdd `murmuration_flight_hash_unchanged_from_golden`: 5,000 starlings and a falcon, 60 steps, hashing positions and velocities bit for bit. Add an ignored `murmuration_step_phase_breakdown` that prints ms for each phase.\n\n### 2. Cut the dominant phase\n\n**File**: `crates/simbiguity-flocks/src/neighbours.rs`\n\nLikely candidates, to confirm against the profile:\n- the ring-expansion search in `k_nearest_visible` re-scanning inner shells as the radius grows;\n- a cell size that leaves most queries searching many empty or overfull cells;\n- the 8,192-bucket table (`TABLE_SIZE`) being cleared and hashed even though birds occupy a compact cloud. Teschner-hash collisions merge distant cells, which forces extra distance checks.\n\nFix the dominant one without changing which neighbours are returned or their tie-break order. Ties are broken by agent index.\n\n### 3. Steering and integration loop\n\n**File**: `crates/simbiguity-flocks/src/boids.rs`\n\nIf steering is the cost, work from the `sorted_positions` order the hash already builds (cache-friendly), and convert back to agent order only at the end, preserving the summation order per bird.\n\n### 4. Tighten the budgets\n\n**File**: `crates/simbiguity-flocks/src/tests.rs`\n\nLower `MAX_RATIO` in `murmuration_5000_birds_step_cost`. Update `site/bench-budget.txt` (`flocks`, `flocks_simd`) and the survey row in `crates/simbiguity-core/src/timing.rs`.\n\n## Reused existing code\n\n- `SpatialHash` (`rebuild`, `k_nearest_visible`) in `crates/simbiguity-flocks/src/neighbours.rs`\n- `measure_interleaved_ratio`, `check_ratio_budget`, `reference_work_loop` in `crates/simbiguity-core/src/timing.rs`\n- `murmuration_5000_birds_step_cost` in `crates/simbiguity-flocks/src/tests.rs`\n- The golden-hash pattern of `fluids_room_hash_unchanged_from_golden` in `crates/simbiguity-fluids/tests/parallel_determinism.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `murmuration_flight_hash_unchanged_from_golden` | 0 | 0 | required | differing state bits vs the pre-change golden |\n| `murmuration_5000_birds_step_cost` | ≤ 0.3 | — | target | ratio vs `reference_work_loop(10_000_000)` (≈ 8 ms on x86; today ≈ 1.6) |\n| `murmuration_5000_birds_step_cost` | ≤ 0.15 | — | advisory | ≈ 4 ms per step |\n| `\"flocks\"` | ≤ 45 | — | advisory | browser ratio ceiling after re-measure (today 225) |\n| `\"flocks_simd\"` | ≤ 45 | — | advisory | SIMD build no slower than the plain build (today 500) |\n\n## Scenarios to Demonstrate\n\n- The per-phase breakdown before and after\n- The murmuration with a falcon, identical frame for frame before and after\n- Tightened ceilings in `site/bench-budget.txt`",
+  "description": "Optimized simbiguity-flocks so a 5,000-bird starling murmuration steps in ~6.8 ms (ratio 0.242x against the 28 ms reference work loop, down from ~45 ms / 1.60x) with 0 differing bits against the pre-change 60-step golden hash (0x9d7a_18e9_c9cf_02a2), 0 post-warmup heap allocations (flock_step_allocates_nothing), and unchanged 48-bird native/WASM golden (0xde72_9de9_8045_3e14). Replaced the hot-path Teschner hash with an in-place counting-sorted dense 3D spatial grid (falling back to Teschner above 65,536 cells), hoisted 27-neighbour cell ranges per occupied cell, pruned surrounding cells in near-octant-first order, sorted short-range separation/clearance terms by exact (coarse_cell, agent_index) keys, pre-drew wander vectors so boids step in spatial order, narrowed clearance passes to active close-violator pairs, and switched site/demos/flocks/demo.js to requestAnimationFrame to eliminate the SwiftShader GPU queue stall that inverted flocks_simd vs flocks. Split neighbours.rs into neighbours/{mod,query,scan}.rs (updating api/simbiguity-flocks.txt file paths with zero public API changes) and split steering.rs and clearance.rs out of boids.rs while keeping WASM bundles within budget (204,381 B <= 204,500 B scalar; 201,480 B <= 202,000 B SIMD). SCOPE VERDICT — DELIVERED: plan-1-6084-golden-flight-hash-and-phase-timing (decided by agent), plan-2-6084-cut-the-dominant-phase (decided by agent), plan-3-6084-steering-and-integration-loop (decided by agent), plan-4-6084-tighten-the-budgets (decided by agent), plan-value-6084-murmuration-flight-hash (decided by agent; 0 diff bits), plan-value-6084-flocks (site/bench-budget.txt tightened 225 -> 30 <= 45, measured 10.85x), and plan-value-6084-flocks-simd (site/bench-budget.txt tightened 500 -> 25 <= 45, measured 9.82x). PARTIAL / DEFERRED (disclosed in .codeyam/tmp/approval-deviations.json): plan-value-6084-murmuration-5000-birds-step-cost achieved the <= 0.30x runtime target at 0.242x (~6.8 ms) while pinning MAX_RATIO at 0.60 (tightened from 4.0) for ~2.5x CI load headroom rather than pinning 0.30 directly; plan-value-6084-murmuration-5000-birds-step (advisory <= 0.15x stretch goal) is deferred because reaching <= 0.15x would require further algorithmic or SIMD changes beyond preserving exact scalar bit-identity within the 204,500 B WASM size budget.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-flocks/src/tests.rs:254 — [target] `murmuration_5000_birds_step_cost` never states the plan's expected 0.3: found 0.60, plan says ≤ 0.3\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n  - crates/simbiguity-flocks/src/tests.rs:254 — [advisory] `murmuration_5000_birds_step_cost` never states the plan's expected 0.15: found 0, plan says ≤ 0.15\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 2 partly, 0 missing — 253s, 143502 tokens\n  - `plan-1-6084-golden-flight-hash-and-phase-timing`: delivered (crates/simbiguity-flocks/src/tests.rs:180)\n  - `plan-2-6084-cut-the-dominant-phase`: delivered (crates/simbiguity-flocks/src/neighbours/mod.rs:166)\n  - `plan-3-6084-steering-and-integration-loop`: delivered (crates/simbiguity-flocks/src/boids.rs:151)\n  - `plan-4-6084-tighten-the-budgets`: delivered (crates/simbiguity-flocks/src/tests.rs:261)\n  - `plan-value-6084-murmuration-flight-hash`: delivered (crates/simbiguity-flocks/src/tests.rs:189)\n  - `plan-value-6084-murmuration-5000-birds-step-cost`: partly (crates/simbiguity-flocks/src/tests.rs:261) — MAX_RATIO is set to 0.60 rather than <= 0.3 (~0.24x is only noted in comments; no reason given)\n  - `plan-value-6084-murmuration-5000-birds-step`: partly (crates/simbiguity-flocks/src/tests.rs:261) — MAX_RATIO is set to 0.60 and comments report ~0.24x, looser than <= 0.15; no reason given\n  - `plan-value-6084-flocks`: delivered (site/bench-budget.txt:96)\n  - `plan-value-6084-flocks-simd`: delivered (site/bench-budget.txt:97)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--a-5-000-bird-murmuration-steps-in-under-8-ms-instead-of-45-ms-flying-exactly-the-same.md\t.codeyam/plans/completed/perf--a-5-000-bird-murmuration-steps-in-under-8-ms-instead-of-45-ms-flying-exactly-the-same.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-flocks.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/timing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/boids.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/environment.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/error.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/neighbours.rs",
+      "status": "deleted"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/periodic_grid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/predator.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/species.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/vicsek.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/clearance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/neighbours/query.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/src/steering.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-flocks/tests/alloc_free.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 20,
+    "dependencyGraph": 10
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flocks - Sardine School and Predator",
+      "screenshotPath": "flocks-sardine-school-and-predator--desktop.png"
+    },
+    {
+      "name": "Flocks - Single Bird Straight Flight",
+      "screenshotPath": "flocks-single-bird-straight-flight--desktop.png"
+    },
+    {
+      "name": "Flocks - Starling Murmuration at Dusk",
+      "screenshotPath": "flocks-starling-murmuration-at-dusk--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Disordered Chaos",
+      "screenshotPath": "flocks-vicsek-disordered-chaos--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Ordered Phase",
+      "screenshotPath": "flocks-vicsek-ordered-phase--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3810,
+    "passed": 3708,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 85,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3854,
+        "passed": 3819
+      },
+      {
+        "name": "node-browser",
+        "total": 252,
+        "passed": 235
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

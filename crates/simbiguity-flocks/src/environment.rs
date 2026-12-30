@@ -6,13 +6,20 @@ use simbiguity_math::{Quat, Vec3};
 
 use crate::error::{positive, FlockError};
 
+/// Returns `v.normalize().unwrap_or(fallback)` out-of-line so hot callers do
+/// not duplicate normalization boilerplate under `opt-level = 3`.
+#[inline(never)]
+pub(crate) fn unit_or(v: Vec3, fallback: Vec3) -> Vec3 {
+    v.normalize().unwrap_or(fallback)
+}
+
 /// Converts a forward velocity vector and banking roll angle (rad) into a
 /// deterministic unit quaternion (local `+Z` forward, `+Y` up, `+X` right).
 pub fn orientation_from_velocity(velocity: Vec3, bank_rad: f64) -> Quat {
-    let fwd = velocity.normalize().unwrap_or(Vec3::Z);
+    let fwd = unit_or(velocity, Vec3::Z);
     let world_up = if fwd.y.abs() > 0.96 { Vec3::X } else { Vec3::Y };
-    let right0 = world_up.cross(fwd).normalize().unwrap_or(Vec3::X);
-    let up0 = fwd.cross(right0).normalize().unwrap_or(Vec3::Y);
+    let right0 = unit_or(world_up.cross(fwd), Vec3::X);
+    let up0 = unit_or(fwd.cross(right0), Vec3::Y);
 
     let (sb, cb) = sin_cos(bank_rad);
     let right = right0 * cb + up0 * sb;
@@ -51,9 +58,9 @@ fn quat_from_basis(x: Vec3, y: Vec3, z: Vec3) -> Quat {
     q.normalize()
 }
 
-/// Rotates unit vector `from` toward unit vector `to` by at most `max_angle` rad.
-pub(crate) fn rotate_toward(from: Vec3, to: Vec3, max_angle: f64) -> Vec3 {
-    let dot = from.dot(to).clamp(-1.0, 1.0);
+/// Slow path of [`rotate_toward_cos`] invoked only when `dot < cos_max_angle_safe`.
+#[inline(never)]
+fn rotate_toward_slow(from: Vec3, to: Vec3, dot: f64, max_angle: f64) -> Vec3 {
     let angle = acos(dot);
     if angle <= max_angle || angle < 1e-9 {
         return to;
@@ -71,6 +78,23 @@ pub(crate) fn rotate_toward(from: Vec3, to: Vec3, max_angle: f64) -> Vec3 {
         .rotate(from)
         .normalize()
         .unwrap_or(to)
+}
+
+/// Rotates unit vector `from` toward unit vector `to` by at most `max_angle` rad,
+/// using a conservative precomputed `cos_max_angle_safe >= cos(max_angle)` to
+/// skip `acos` when the requested turn is strictly within `max_angle`.
+#[inline]
+pub(crate) fn rotate_toward_cos(
+    from: Vec3,
+    to: Vec3,
+    max_angle: f64,
+    cos_max_angle_safe: f64,
+) -> Vec3 {
+    let dot = simbiguity_math::clamp_f64(from.dot(to), -1.0, 1.0);
+    if dot >= cos_max_angle_safe {
+        return to;
+    }
+    rotate_toward_slow(from, to, dot, max_angle)
 }
 
 /// An analytical obstacle that agents steer around.
@@ -95,6 +119,7 @@ pub enum Obstacle {
 impl Obstacle {
     /// Computes an avoidance steering vector for an agent at `pos` with
     /// personal clearance `clearance` (m).
+    #[inline(never)]
     pub fn avoidance_force(&self, pos: Vec3, clearance: f64) -> Vec3 {
         match *self {
             Obstacle::Sphere { center, radius } => {
@@ -204,6 +229,7 @@ impl Bounds {
     }
 
     /// Soft turn-back steering vector inside the box and above `ground_y`.
+    #[inline(never)]
     pub fn turn_back(&self, pos: Vec3) -> Vec3 {
         let mut f = Vec3::ZERO;
         let m = self.margin.max(1e-3);

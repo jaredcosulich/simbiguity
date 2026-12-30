@@ -26,7 +26,7 @@
 //! | Test | Reference | Rounds | x86_64 median | Budget |
 //! |------|-----------|--------|---------------|--------|
 //! | `marble_512_generation_time` | `throughput_reference_work_loop(2_000_000)` | 5 | ~1.83× (1380 ms / 752 ms) | 2.75× |
-//! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~1.60× (45 ms / 28 ms; ~1.6× Mac) | 4.0× |
+//! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~0.24× (~6.8 ms / 28 ms; down from ~1.60×) | 0.60× |
 //! | `erode_512_by_1000_steps_time` | `throughput_reference_work_loop(5_000_000)` | 5 | ~1.52× (63 ms / 42 ms) | 4.0× |
 //! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(3_000_000)` | 5 | ~1.67× (14 ms / 8.4 ms) | 5.0× |
 //! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_200_000)` | 5 | ~1.47× (5.0 ms / 3.4 ms) | 4.0× |

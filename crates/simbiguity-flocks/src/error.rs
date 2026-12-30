@@ -32,6 +32,7 @@ impl fmt::Display for FlockError {
 impl std::error::Error for FlockError {}
 
 /// Checks that `v` is finite and within `[lo, hi]`.
+#[inline(never)]
 pub(crate) fn in_range(v: f64, lo: f64, hi: f64, name: &'static str) -> Result<f64, FlockError> {
     if v.is_finite() && v >= lo && v <= hi {
         Ok(v)
@@ -41,6 +42,7 @@ pub(crate) fn in_range(v: f64, lo: f64, hi: f64, name: &'static str) -> Result<f
 }
 
 /// Checks that `v` is finite and strictly greater than zero.
+#[inline(never)]
 pub(crate) fn positive(v: f64, name: &'static str) -> Result<f64, FlockError> {
     if v.is_finite() && v > 0.0 {
         Ok(v)

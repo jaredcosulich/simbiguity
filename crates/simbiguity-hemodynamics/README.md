@@ -4,8 +4,6 @@
 
 A deterministic hemodynamics engine: the canonical fMRI hemodynamic response function, the four-state Balloon-Windkessel model and Otto Frank's arterial windkessel.
 
-A deterministic, zero-dependency, `#![no_std]` hemodynamics engine for blood flow responses following neural activity and the arterial pressure pulse:
-
 ## Install
 
 ```toml

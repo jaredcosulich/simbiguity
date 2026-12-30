@@ -4,8 +4,6 @@
 
 Classical ciphers: Caesar shift, keyword substitution, Vigenere and frequency analysis.
 
-Ciphers crate
-
 ## Install
 
 ```toml

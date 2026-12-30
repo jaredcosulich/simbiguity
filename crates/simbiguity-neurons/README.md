@@ -4,8 +4,6 @@
 
 A deterministic excitable-cell engine: leaky integrate-and-fire, Hodgkin-Huxley squid axon with Q10 temperature dependence, passive and active compartmental cables, myelinated saltatory conduction, and alpha-synapse networks.
 
-A deterministic, zero-dependency, `#![no_std]` excitable-cell engine covering electrophysiology from an RC membrane to saltatory conduction and small spiking networks:
-
 ## Install
 
 ```toml

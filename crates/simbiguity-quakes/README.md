@@ -4,8 +4,6 @@
 
 Earthquake fault mechanics and seismic waves: single spring-block stick-slip, Olami-Feder-Christensen (OFC) cellular fault self-organized criticality, Burridge-Knopoff velocity-weakening block chains, Hanks-Kanamori moment magnitude, Aki b-value MLE, S-P epicentre triangulation, and analytic P/S ground-shaking attenuation.
 
-Earthquakes from sticking faults: spring-block models, the Gutenberg–Richter law, and analytic seismic waves.
-
 ## Install
 
 ```toml

@@ -53,6 +53,33 @@ impl GillespieSirParams {
     pub fn r0(&self) -> f64 {
         self.beta / self.gamma
     }
+
+    /// Analytic Whittle (1955) branching-process probability that a stochastic
+    /// SIR outbreak starting from `initial_infected` cases fades out early
+    /// (a minor outbreak) in a large susceptible population:
+    /// `min(1, 1 / R0)^initial_infected`.
+    ///
+    /// For `R0 <= 1` every outbreak is subcritical and returns `1.0`. For
+    /// `initial_infected == 0`, returns `1.0`.
+    pub fn minor_outbreak_probability(&self, initial_infected: u32) -> f64 {
+        let r0 = self.r0();
+        if r0 <= 1.0 || initial_infected == 0 {
+            return 1.0;
+        }
+        let mut base = 1.0 / r0;
+        let mut exp = initial_infected;
+        let mut result = 1.0;
+        while exp > 0 {
+            if exp & 1 == 1 {
+                result *= base;
+            }
+            exp >>= 1;
+            if exp > 0 {
+                base *= base;
+            }
+        }
+        result
+    }
 }
 
 /// Observable state of a [`GillespieSir`] stochastic epidemic.
@@ -293,6 +320,31 @@ mod tests {
         );
         let p = GillespieSirParams::from_r0(2.4, 0.2, 100).unwrap();
         assert!((p.r0() - 2.4).abs() < 1e-12);
+    }
+
+    /// `GillespieSirParams::minor_outbreak_probability` returns `1.0` for `R0 <= 1`
+    /// and `initial_infected == 0`, and exact `(1 / R0)^initial_infected` for `R0 > 1`.
+    #[test]
+    fn gillespie_minor_outbreak_probability_formula() {
+        for &r0 in &[0.0, 0.8, 1.0] {
+            let p = GillespieSirParams::from_r0(r0, 0.2, 1_000).unwrap();
+            for i0 in [0, 1, 2, 5] {
+                assert_eq!(p.minor_outbreak_probability(i0), 1.0);
+            }
+        }
+
+        let p2 = GillespieSirParams::from_r0(2.0, 0.2, 1_000).unwrap();
+        assert_eq!(p2.minor_outbreak_probability(0), 1.0);
+        assert!((p2.minor_outbreak_probability(1) - 0.5).abs() < 1e-15);
+        assert!((p2.minor_outbreak_probability(2) - 0.25).abs() < 1e-15);
+        assert!((p2.minor_outbreak_probability(3) - 0.125).abs() < 1e-15);
+        assert!((p2.minor_outbreak_probability(10) - (1.0 / 1024.0)).abs() < 1e-15);
+
+        let p15 = GillespieSirParams::from_r0(1.5, 0.2, 1_000).unwrap();
+        assert_eq!(p15.minor_outbreak_probability(0), 1.0);
+        assert!((p15.minor_outbreak_probability(1) - (2.0 / 3.0)).abs() < 1e-15);
+        assert!((p15.minor_outbreak_probability(2) - (4.0 / 9.0)).abs() < 1e-15);
+        assert!((p15.minor_outbreak_probability(3) - (8.0 / 27.0)).abs() < 1e-15);
     }
 
     /// `GillespieSir` handles inputs, extinction, conservation, and bit-exact snapshots.

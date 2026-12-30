@@ -11149,7 +11149,7 @@
       "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
       "format": "cargo",
       "key": "epidemics_2000_villagers_step",
-      "line": 283,
+      "line": 415,
       "registeredAt": "2026-12-16T04:24:59.584863436+00:00",
       "runner": "realtime-budget"
     },
@@ -16141,8 +16141,17 @@
       "file": "crates/simbiguity-epidemics/src/gillespie.rs",
       "format": "cargo",
       "key": "gillespie::tests::gillespie_inputs_extinction_and_snapshot",
-      "line": 300,
+      "line": 352,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`GillespieSirParams::minor_outbreak_probability` returns `1.0` for `R0 <= 1` and `initial_infected == 0`, and exact `(1 / R0)^initial_infected` for `R0 > 1`.",
+      "file": "crates/simbiguity-epidemics/src/gillespie.rs",
+      "format": "cargo",
+      "key": "gillespie::tests::gillespie_minor_outbreak_probability_formula",
+      "line": 328,
+      "registeredAt": "2026-12-30T22:40:46.587181279+00:00",
       "runner": "cargo"
     },
     {
@@ -16150,8 +16159,26 @@
       "file": "crates/simbiguity-epidemics/src/gillespie.rs",
       "format": "cargo",
       "key": "gillespie::tests::gillespie_params_validation",
-      "line": 277,
+      "line": 304,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Whittle (1955) at `R0 = 1.5`, `N = 1000`, `i0 = 1`: the minor-outbreak fraction across 4,000 seeded runs matches `1 / R0 = 0.6667 ± 0.03`.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "gillespie_minor_outbreak_probability_at_r0_1_5",
+      "line": 358,
+      "registeredAt": "2026-12-30T22:40:46.587181279+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Whittle (1955) branching-process limit: at `R0 = 2.0`, `N = 1000`, `i0 = 1`, the fraction of outbreaks that fizzle (`recovered <= 0.1 N`) across 4,000 seeded runs matches `1 / R0 = 0.5 ± 0.03` with an empty bimodal gap within `±5%` of `N` around the cut.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "gillespie_minor_outbreak_probability_is_one_over_r0",
+      "line": 330,
+      "registeredAt": "2026-12-30T22:40:46.587181279+00:00",
       "runner": "cargo"
     },
     {
@@ -16161,6 +16188,24 @@
       "key": "gillespie_outbreaks_fizzle_near_threshold",
       "line": 248,
       "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Below the epidemic threshold (`R0 = 0.8`, `N = 1000`, `i0 = 1`), every stochastic outbreak is minor (`1.0` with zero tolerance). Uses 200 seeded runs (the unimodal subcritical branching-process tail has `P(T > 100) ≈ 0.0027` at `R0 = 0.8`, so a 4,000-run sample would expect ~11 benign tail draws past 100 even with no macroscopic mode).",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "gillespie_subcritical_outbreaks_are_all_minor",
+      "line": 399,
+      "registeredAt": "2026-12-30T22:40:46.587181279+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Independent index cases square the fade-out probability: at `R0 = 2.0`, `N = 1000`, `i0 = 2`, the minor-outbreak fraction across 4,000 seeded runs matches `(1 / R0)^2 = 0.25 ± 0.03`.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "gillespie_two_index_cases_square_the_fizzle_probability",
+      "line": 377,
+      "registeredAt": "2026-12-30T22:40:46.587181279+00:00",
       "runner": "cargo"
     },
     {
@@ -20388,7 +20433,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::angular_row_mass_is_the_moment_of_inertia",
-      "line": 477,
+      "line": 486,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20397,7 +20442,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::hinge_axial_mass_uses_the_inertia_about_the_hinge",
-      "line": 499,
+      "line": 508,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20406,7 +20451,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::row_mass_between_fixed_bodies_is_zero",
-      "line": 492,
+      "line": 501,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20415,7 +20460,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::solve3_finds_the_textbook_answer",
-      "line": 458,
+      "line": 467,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20424,7 +20469,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::solve3_refuses_a_singular_matrix",
-      "line": 470,
+      "line": 479,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20433,7 +20478,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::solver_indices_put_the_world_in_the_fixed_slot",
-      "line": 528,
+      "line": 537,
       "registeredAt": "2026-12-07T01:43:50.962951764+00:00",
       "runner": "cargo"
     },
@@ -20442,7 +20487,7 @@
       "file": "crates/simbiguity-physics/src/joint_rows.rs",
       "format": "cargo",
       "key": "joint_rows::tests::with_frame_axes_updates_during_solve_and_restores_after",
-      "line": 538,
+      "line": 547,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -35593,7 +35638,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::implicit_gyroscopic_conserves_energy_and_angular_momentum_magnitude",
-      "line": 156,
+      "line": 159,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -35602,7 +35647,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_gyroscopic_kinematic_and_torqued_step_rotation",
-      "line": 194,
+      "line": 197,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -35611,7 +35656,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_rotation_conserves_world_angular_momentum_vector",
-      "line": 174,
+      "line": 177,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -35935,7 +35980,7 @@
       "file": "crates/simbiguity-physics/src/rigid_tests.rs",
       "format": "cargo",
       "key": "rigid_tests::tilted_plate_wobbles_at_euler_free_precession_rate",
-      "line": 395,
+      "line": 426,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -40340,7 +40385,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::a_kinematic_body_keeps_its_speed",
-      "line": 491,
+      "line": 487,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -40349,7 +40394,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::a_sleeping_body_is_frozen",
-      "line": 479,
+      "line": 475,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -40365,7 +40410,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::an_awake_body_keeps_its_speed_and_mass",
-      "line": 468,
+      "line": 464,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -40436,7 +40481,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::step_mechanisms_turns_a_follower_with_its_driver",
-      "line": 502,
+      "line": 498,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },

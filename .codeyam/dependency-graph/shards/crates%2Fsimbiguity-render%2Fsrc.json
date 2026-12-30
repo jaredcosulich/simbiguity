@@ -1442,6 +1442,8 @@
         "crates/simbiguity-render/src/vision.rs::uniform",
         "crates/simbiguity-render/tests/hdr_budget.rs::assert_exposure_and_tonemap_uniforms",
         "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_exposure_uniform",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_vision_uniform",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs::CloudSceneView::apply_cloud_clear_state",
         "xtask/src/caustics_tests.rs::render_brute_force_sun_light_trace",
@@ -3743,6 +3745,7 @@
         "crates/simbiguity-render/tests/hdr_budget.rs::default_hdr_camera",
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs::default_obscura_camera",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::default_shadow_camera",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::default_night_camera",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::camera",
         "crates/simbiguity-rivers-wasm/src/scene.rs::preset_camera",
@@ -9749,6 +9752,9 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets::execute",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::assert_unculled_matches",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_exposure_uniform",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_vision_uniform",
         "crates/simbiguity-rivers-wasm/src/tests.rs::rivers_3d_frame_emits_water_and_bed_draws",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
@@ -10622,6 +10628,9 @@
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_four_light_shadow_frame",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cached_shadows_match_uncached_over_walk",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_1440p_encodes_vision_uniform_and_adaptation",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_cost_at_1440p",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_valid_1440p_vision_frame",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::cmds",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -11867,6 +11876,7 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets::execute",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
@@ -12369,7 +12379,8 @@
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_four_light_shadow_frame",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets::execute",
-        "crates/simbiguity-render/tests/shadow_cache_walk.rs::assert_unculled_matches"
+        "crates/simbiguity-render/tests/shadow_cache_walk.rs::assert_unculled_matches",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::TargetFormat::Color",
@@ -12529,6 +12540,8 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets::execute",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::assert_unculled_matches",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_exposure_uniform",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_vision_uniform",
         "xtask/src/realism_tests.rs::grass_receives_sun_shadow"
       ],
       "imports": [
@@ -15523,7 +15536,9 @@
         "crates/simbiguity-render/src/eye.rs::AutoExposure::eye",
         "crates/simbiguity-render/src/eye.rs::Eye::adapted_to",
         "crates/simbiguity-render/src/eye.rs::eye",
-        "crates/simbiguity-render/src/lib.rs::__file_root__"
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_1440p_encodes_vision_uniform_and_adaptation",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_cost_at_1440p"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::log10",
@@ -18107,6 +18122,8 @@
         "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_1440p_encodes_valid_hdr_frame_across_exposure_switch",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cached_shadows_match_uncached_over_walk",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_1440p_encodes_vision_uniform_and_adaptation",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_cost_at_1440p",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::buf",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -19333,6 +19350,8 @@
         "crates/simbiguity-render/tests/shadow_budget.rs::shadow_pass_cost_four_lights",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cached_shadows_match_uncached_over_walk",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cube_face_culling_drops_casters",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_1440p_encodes_vision_uniform_and_adaptation",
+        "crates/simbiguity-render/tests/vision_budget.rs::vision_stage_cost_at_1440p",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::encode",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -23908,6 +23927,7 @@
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs::assert_valid_1440p_projector_frame",
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_cached_four_light_shadow_frame",
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_four_light_shadow_frame",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_valid_1440p_vision_frame",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::__file_root__",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::render_frame",
         "crates/simbiguity/src/lib.rs::__file_root__",
@@ -33626,6 +33646,7 @@
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs::obscura_projector_scene",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::four_light_shadow_scene",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::build_walk_room",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::night_vision_room_scene",
         "crates/simbiguity-rivers-wasm/src/geometry.rs::build_bed_mesh",
         "crates/simbiguity-rivers-wasm/src/geometry.rs::build_water_mesh",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
@@ -39838,7 +39859,8 @@
         "crates/simbiguity-render/tests/hdr_budget.rs::assert_valid_1440p_hdr_frame",
         "crates/simbiguity-render/tests/hdr_budget.rs::hdr_room_scene",
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs::obscura_projector_scene",
-        "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::four_light_shadow_scene"
+        "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::four_light_shadow_scene",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::night_vision_room_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/pipeline.rs::CameraPost",
@@ -40104,7 +40126,8 @@
         "crates/simbiguity-render/tests/hdr_budget.rs::assert_1440p_target_pyramid",
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs::assert_1440p_targets_and_viewport",
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_cached_four_light_shadow_frame",
-        "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_four_light_shadow_frame"
+        "crates/simbiguity-render/tests/shadow_budget_support/verify.rs::assert_valid_four_light_shadow_frame",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap"
       ],
       "imports": [],
       "name": "SCENE_TARGET"
@@ -43239,7 +43262,6 @@
       "filePath": "crates/simbiguity-render/src/projector.rs",
       "importedBy": [
         "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights",
-        "crates/simbiguity-render/src/spectral.rs::strength_at",
         "crates/simbiguity-render/src/spectral.rs::strength_at"
       ],
       "imports": [
@@ -46747,6 +46769,8 @@
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::add_four_shadow_lights",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::build_walk_room",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::cached_shadows_match_uncached_over_walk",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::night_vision_room_scene",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::switch_on_bedside_lamp",
         "crates/simbiguity-rivers-wasm/src/ground.rs::apply_valley_lighting",
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView",
         "crates/simbiguity-snow-wasm/src/visuals.rs::WinterView::sync_lighting",
@@ -48215,6 +48239,9 @@
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::add_window_wall_and_glazing",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::four_light_shadow_scene",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::build_walk_room",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_block",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_colour_chart",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_night_room_shell",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::new",
@@ -50311,6 +50338,9 @@
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::add_room_shell",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs::add_window_wall_and_glazing",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::build_walk_room",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_block",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_colour_chart",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_night_room_shell",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::bed_mesh",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::water_mesh",
@@ -51884,6 +51914,12 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::CpuShadowTargets::new",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::assert_unculled_matches",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs::build_walk_room",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_block",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_colour_chart",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::add_night_room_shell",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_1440p_targets_and_tonemap",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::night_vision_room_scene",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::switch_on_bedside_lamp",
         "crates/simbiguity-rivers-wasm/src/ground.rs::apply_valley_lighting",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView",
         "crates/simbiguity-rivers-wasm/src/scene.rs::RiversView::mesh_version",
@@ -64956,7 +64992,8 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView::readouts",
         "crates/simbiguity-render-wasm/src/night_scene.rs::average_luminance",
         "crates/simbiguity-render/src/vision.rs::perceive",
-        "crates/simbiguity-render/src/vision.rs::saturation"
+        "crates/simbiguity-render/src/vision.rs::saturation",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::scene_average_luminance"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::log10",
@@ -65004,6 +65041,7 @@
         "crates/simbiguity-render-wasm/src/night_scene.rs::average_luminance",
         "crates/simbiguity-render/src/vision.rs::perceive",
         "crates/simbiguity-render/src/vision.rs::saturation",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::scene_average_luminance",
         "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected"
       ],
       "imports": [
@@ -65017,7 +65055,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/frame.rs::encode_inner",
         "crates/simbiguity-render/src/vision.rs::blur_radius_px",
-        "crates/simbiguity-render/src/vision.rs::uniform"
+        "crates/simbiguity-render/src/vision.rs::uniform",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_vision_uniform"
       ],
       "imports": [],
       "name": "pixels_per_degree",
@@ -65084,7 +65123,8 @@
         "crates/simbiguity-render-wasm/src/night.rs::NightView::readouts",
         "crates/simbiguity-render-wasm/src/night_scene.rs::average_luminance",
         "crates/simbiguity-render/src/vision.rs::perceive",
-        "crates/simbiguity-render/src/vision.rs::saturation"
+        "crates/simbiguity-render/src/vision.rs::saturation",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::scene_average_luminance"
       ],
       "imports": [
         "crates/simbiguity-render/src/vision.rs::SCOTOPIC_RGB",
@@ -65137,7 +65177,8 @@
     "crates/simbiguity-render/src/vision.rs::uniform": {
       "filePath": "crates/simbiguity-render/src/vision.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/frame.rs::encode_inner"
+        "crates/simbiguity-render/src/frame.rs::encode_inner",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs::assert_vision_uniform"
       ],
       "imports": [
         "crates/simbiguity-render/src/brdf.rs::brdf",
@@ -65400,6 +65441,7 @@
         "crates/simbiguity-render/src/trace/vndf.rs",
         "crates/simbiguity-render/src/vision.rs",
         "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "xtask/src/caustics_tests.rs",
         "xtask/src/caustics_tests.rs",
@@ -65753,6 +65795,7 @@
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -66765,6 +66808,12 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+        "crates/simbiguity-render/tests/vision_budget.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/tests.rs",
         "crates/simbiguity-rivers-wasm/src/tests.rs",
@@ -66921,6 +66970,7 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/tests/vision_budget.rs",
         "crates/simbiguity-walk-wasm/src/view_scene.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -67119,6 +67169,8 @@
         "crates/simbiguity-render/tests/shadow_budget.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+        "crates/simbiguity-render/tests/vision_budget.rs",
+        "crates/simbiguity-render/tests/vision_budget.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/scene.rs",
@@ -67879,6 +67931,7 @@
       "importedBy": [
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs",
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
@@ -69032,6 +69085,7 @@
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-rivers-wasm/src/geometry.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
         "crates/simbiguity-snow-wasm/src/geometry.rs",
@@ -69551,6 +69605,8 @@
         "crates/simbiguity-render/tests/projector_budget_support/mod.rs",
         "crates/simbiguity-render/tests/shadow_budget_support/scene.rs",
         "crates/simbiguity-render/tests/shadow_budget_support/verify.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "xtask/src/realism_tests.rs"
       ],
       "imports": [
@@ -71088,6 +71144,10 @@
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
         "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "crates/simbiguity-rivers-wasm/src/ground.rs",
         "crates/simbiguity-rivers-wasm/src/ground.rs",
         "crates/simbiguity-rivers-wasm/src/scene.rs",
@@ -72542,6 +72602,11 @@
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
+        "crates/simbiguity-render/tests/vision_budget_support/mod.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_composite.rs"

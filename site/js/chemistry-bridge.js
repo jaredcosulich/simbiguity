@@ -1,11 +1,8 @@
 // A thin wrapper over the simbiguity-chemistry-wasm exports
-// (crates/simbiguity-chemistry-wasm). Every number and word comes from Rust;
-// this file only copies bytes out of WASM memory.
-
-export async function loadChemistry(source) {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(source), {});
-  return instance.exports;
-}
+// (crates/simbiguity-chemistry-wasm), reused by `./engines/chemistry.js`.
+// Outside callers and demos load the bridge through `./engines/chemistry.js`.
+// Every number and word comes from Rust; this file only copies bytes out of
+// WASM memory.
 
 const utf8 = new TextDecoder();
 

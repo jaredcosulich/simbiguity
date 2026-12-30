@@ -10,7 +10,7 @@
 //   #reflections=off   no screen-space reflections
 //   #nofloat           behave like a browser without float render targets
 
-import { SHOTS } from "../../js/indirect-bridge.js";
+import { SHOTS } from "../../js/engines/render.js";
 
 /** The effects, in the order the page lists them. */
 export const EFFECTS = Object.freeze(["probes", "ao", "reflections"]);

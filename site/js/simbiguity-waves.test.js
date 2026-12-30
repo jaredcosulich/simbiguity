@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { Waves, WavesError, loadWaves, play, unsharedView } from "./simbiguity-waves.js";
+import { Waves, WavesError, play, unsharedView } from "./simbiguity-waves.js";
 
 /**
  * A stand-in for the WASM exports: 64 KB of memory with an error message at
@@ -88,24 +88,6 @@ describe("Waves", () => {
     const canvas = { width: 7, height: 7, getContext: () => assert.fail("should not draw") };
     new Waves(w).blit(1, canvas);
     assert.equal(canvas.width, 7);
-  });
-});
-
-describe("loadWaves", () => {
-  // The loader fetches the .wasm file, instantiates it and wraps its exports.
-  // Here fetch returns the smallest valid WebAssembly module (just the magic
-  // number and version), so the Waves object it returns has no exports.
-  it("fetches and instantiates the bridge", async (t) => {
-    const empty = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
-    const asked = [];
-    t.mock.method(globalThis, "fetch", async (url) => {
-      asked.push(String(url));
-      return { arrayBuffer: async () => empty.buffer };
-    });
-    const waves = await loadWaves("pkg/simbiguity_waves_wasm.wasm");
-    assert.deepEqual(asked, ["pkg/simbiguity_waves_wasm.wasm"]);
-    assert.ok(waves instanceof Waves);
-    assert.deepEqual(Object.keys(waves.w), []);
   });
 });
 

@@ -1,31 +1,12 @@
-// walk-bridge.js — the walk demo's side of its own bridge
-// (crates/simbiguity-walk-wasm/src/walk.rs). The character controller,
-// the collisions and the crosshair ray cast all run in Rust; this only
-// moves numbers.
+// walk-bridge.js — the `Walk` wrapper reused by `./engines/walk.js`
+// (crates/simbiguity-walk-wasm/src/walk.rs). Outside callers and demos load
+// the bridge through `./engines/walk.js`:
 //
-//   import { loadWalk } from "./walk-bridge.js";
+//   import { loadWalk } from "./engines/walk.js";
 //   const { Walk } = await loadWalk("./pkg/simbiguity_walk_wasm.wasm");
-
-import { SimbiguityError } from "./simbiguity.js";
-
-/**
- * Fetches and instantiates the walk bridge.
- * @param {string | URL} url where simbiguity_walk_wasm.wasm is served
- */
-export async function loadWalk(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const w = instance.exports;
-  const utf8 = new TextDecoder();
-  function check(status) {
-    if (status < 0) {
-      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w.walk_last_error_ptr(), w.walk_last_error_len()));
-      throw new SimbiguityError(status, msg);
-    }
-    return status;
-  }
-  return { Walk: walkClass(w, check, utf8), exports: w };
-}
+//
+// The character controller, collisions and crosshair ray cast all run in Rust;
+// this only moves numbers.
 
 /** `f64`s in the walk readouts buffer (WALK_READOUT_COUNT in walk.rs). */
 export const WALK_READOUT_COUNT = 17;

@@ -9,7 +9,7 @@
 //   #facing=s       which way the window faces: n, e, s or w (default)
 //   #nofloat        behave like a browser without float render targets
 
-import { DATES, FACINGS, HAZES, PLACES } from "../../js/sun-bridge.js";
+import { DATES, FACINGS, HAZES, PLACES } from "../../js/engines/render.js";
 
 const DEFAULTS = Object.freeze({ place: "london", date: "jun", hour: 17, haze: "clear", facing: "w", noFloat: false });
 

@@ -1,7 +1,7 @@
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { WavesError } from "../../../js/simbiguity-waves.js";
+import { WavesError } from "../../../js/engines/waves.js";
 import { RangeControl } from "./range-control.js";
 import { CflError } from "./cfl-error.js";
 import { Tabs } from "./tabs.js";

@@ -1,4 +1,6 @@
-// simbiguity-waves.js — the JavaScript side of the waves WASM bridge.
+// simbiguity-waves.js — the `Waves` wrapper reused by `./engines/waves.js`.
+// Outside callers and demos load the bridge through `./engines/waves.js`
+// (`loadWaves`).
 //
 // No bundler, no npm, no generated glue. The Rust side
 // (crates/simbiguity-waves-wasm) does all the physics, the sound and the
@@ -21,16 +23,6 @@ export function unsharedView(TypedArrayCtor, buffer, ptr, len) {
   const view = new TypedArrayCtor(buffer, ptr, len);
   const isShared = typeof SharedArrayBuffer === "function" && buffer instanceof SharedArrayBuffer;
   return isShared ? view.slice() : view;
-}
-
-/**
- * Fetches and instantiates the waves bridge.
- * @param {string | URL} url where simbiguity_waves_wasm.wasm is served
- */
-export async function loadWaves(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  return new Waves(instance.exports);
 }
 
 /** The loaded bridge: a factory for strings, pipes and tanks. */

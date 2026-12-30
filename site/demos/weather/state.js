@@ -12,8 +12,7 @@
 //                   screenshots); without it they move continuously
 //   #nofloat        behave like a browser without float render targets
 
-import { DATES, FACINGS, PLACES } from "../../js/sun-bridge.js";
-import { DEFAULT_SEED, SKIES, WEATHER_VIEWS } from "../../js/weather-bridge.js";
+import { DATES, DEFAULT_SEED, FACINGS, PLACES, SKIES, WEATHER_VIEWS } from "../../js/engines/render.js";
 
 /** Time-lapse multipliers offered on the weather demo (0 = paused, 1 = real time). */
 export const SPEEDS = Object.freeze(["0", "1", "60", "300"]);

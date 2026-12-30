@@ -7,7 +7,7 @@
 //   #eyes=adjusted  eyes adjusted to the dark (default: just walked in)
 //   #nofloat        behave like a browser without float render targets
 
-import { OBSCURA_SKIES } from "../../js/obscura-bridge.js";
+import { OBSCURA_SKIES } from "../../js/engines/render.js";
 
 /** The sliders' ranges (HOLE_MIN/MAX and SCREEN_MIN/MAX in obscura_scene.rs). */
 export const HOLE_MIN_MM = 0.2;

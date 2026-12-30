@@ -1,11 +1,8 @@
 // A thin wrapper over the simbiguity-thermal-wasm exports
-// (crates/simbiguity-thermal-wasm). Every number and word comes from Rust;
-// this file only copies bytes out of WASM memory.
-
-export async function loadThermal(source) {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(source), {});
-  return instance.exports;
-}
+// (crates/simbiguity-thermal-wasm), reused by `./engines/thermal.js`.
+// Outside callers and demos load the bridge through `./engines/thermal.js`.
+// Every number and word comes from Rust; this file only copies bytes out of
+// WASM memory.
 
 const utf8 = new TextDecoder();
 

@@ -6,7 +6,6 @@ import {
   HOUSE_SCANNED_MODELS,
   houseClass,
   houseReadoutsFromArray,
-  loadHouse,
 } from "./house-bridge.js";
 import {
   computeHousePhotoNoise,
@@ -25,49 +24,6 @@ import {
   readHouseTraceCamera,
   setHouseTextureBudget,
 } from "./house-bridge-io.js";
-import { SimbiguityError } from "./simbiguity.js";
-
-describe("loadHouse", () => {
-  /** Runs `fn` with fetch and WebAssembly.instantiate replaced by fakes serving exports `w`. */
-  async function withFakeWasm(w, fn) {
-    const realFetch = globalThis.fetch;
-    const realInstantiate = WebAssembly.instantiate;
-    const fetched = [];
-    globalThis.fetch = async (url) => { fetched.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
-    WebAssembly.instantiate = async () => ({ instance: { exports: w } });
-    try {
-      return await fn(fetched);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiate = realInstantiate;
-    }
-  }
-
-  // Loading fetches the wasm from the given URL and returns a House class bound to its exports.
-  it("fetches the bridge and returns a House class", async () => {
-    const { w } = fakeExports();
-    await withFakeWasm(w, async (fetched) => {
-      const { House, exports } = await loadHouse("pkg/simbiguity_house_wasm.wasm");
-      assert.deepEqual(fetched, ["pkg/simbiguity_house_wasm.wasm"]);
-      assert.equal(exports, w);
-      assert.equal(new House().doorCount(), 11);
-    });
-  });
-
-  // A failing call throws a SimbiguityError carrying the bridge's status code and its readable message from linear memory.
-  it("turns a negative status into a SimbiguityError with the bridge's message", async () => {
-    const { w } = fakeExports();
-    const msg = new TextEncoder().encode("no door 99");
-    new Uint8Array(w.memory.buffer, 1024, msg.length).set(msg);
-    w.house_last_error_ptr = () => 1024;
-    w.house_last_error_len = () => msg.length;
-    w.house_set_door = () => -5;
-    await withFakeWasm(w, async () => {
-      const { House } = await loadHouse("x.wasm");
-      assert.throws(() => new House().setDoor(99, true), (e) => e instanceof SimbiguityError && e.code === -5 && e.message === "no door 99");
-    });
-  });
-});
 
 describe("houseReadoutsFromArray", () => {
   // Every slot gets its name, in the order house.rs writes them.

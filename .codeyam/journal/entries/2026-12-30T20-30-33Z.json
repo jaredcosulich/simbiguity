@@ -1,0 +1,571 @@
+{
+  "timestamp": "2026-12-30T20:30:33Z",
+  "title": "Finish engine modules migration and retire legacy loaders",
+  "feature": "Finish: 3. Engine modules",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `browser-api-ready-for-outside-programs-stable-names-versions-js-modules-and-releases` closed with this part unbuilt:\n\n> ### 3. Engine modules — existing demos were renamed in place but not moved onto the new site/js/engines/*.js modules, and the ad-hoc loaders in site/js/simbiguity.js were not retired — kept the rename diff reviewable; migr…\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Retired the 8 remaining ad-hoc unversioned WASM loaders across bridge files, re-exported companion symbols from site/js/engines/render.js and locomotion.js, and migrated the 17 remaining demo files and 2 demo test files onto site/js/engines/*.js with updated preload blocks across 46 demos. Updated the 7 legacy bridge unit tests, added all 14 missing per-engine sibling test files so all 54 engine stems have dedicated node tests, and strengthened site/js/engines/engines.test.js to enforce zero legacy loaders, zero raw WebAssembly.instantiate calls in bridges, zero legacy bridge imports in demos, and full sibling test coverage. Scope verdict: delivered all planned engine-module retirement, demo migration, test coverage, and guardrail items; none deferred and no cycle-owned deliverables open.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-3-engine-modules.md\t.codeyam/plans/completed/finish-3-engine-modules.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/components/band-table.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/pointer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/pointer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/paddock-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/components/components.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/waves/components/tank-panel.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/world/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/chemistry-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/chemistry-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/colour-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/locomotion.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-audio.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-audio.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-fluids.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-fluids.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-waves.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-waves.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/thermal-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/thermal-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/walk-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/walk-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/audio.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/chemistry.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/circuits-view.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/circuits.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/colour.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/flocks.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/fluids.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/house.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/plants.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/snow.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/terrain.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/thermal.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/walk.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/waves.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 181,
+    "dependencyGraph": 23
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Dark Room",
+      "screenshotPath": "camera-aperture-priority-dark-room--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Daylight",
+      "screenshotPath": "camera-aperture-priority-daylight--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Manual 1/60 s Spinning Fan Comparison",
+      "screenshotPath": "camera-manual-1-60-s-spinning-fan-comparison--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - Nine Rounded Blades Soft Glow at f/2",
+      "screenshotPath": "camera-nine-rounded-blades-soft-glow-at-f-2--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 486,
+  "testResults": {
+    "total": 141,
+    "passed": 46,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 89,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 52,
+        "passed": 46
+      },
+      {
+        "name": "node-browser",
+        "total": 45,
+        "passed": 39
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

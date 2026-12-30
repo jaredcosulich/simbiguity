@@ -2,26 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  Fluids, FluidsError, POOLS, PRECONDITIONERS, READOUT_COUNT, ROOMS, loadFluids,
+  Fluids, FluidsError, POOLS, PRECONDITIONERS, READOUT_COUNT, ROOMS,
   poolReadoutsFromArray, preconditionerCode, readoutsFromArray,
 } from "./simbiguity-fluids.js";
-
-describe("loadFluids", () => {
-  // Loading fetches the .wasm file, instantiates it with no imports (the bridge needs none) and wraps its exports.
-  it("fetches and instantiates the bridge", async () => {
-    const empty = Uint8Array.of(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
-    const originalFetch = globalThis.fetch;
-    let asked = null;
-    globalThis.fetch = async (url) => { asked = url; return new Response(empty); };
-    try {
-      const fluids = await loadFluids("pkg/simbiguity_fluids_wasm.wasm");
-      assert.ok(fluids instanceof Fluids);
-      assert.equal(asked, "pkg/simbiguity_fluids_wasm.wasm");
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
-  });
-});
 
 /**
  * A fake bridge: a small linear memory, an error message in it, and

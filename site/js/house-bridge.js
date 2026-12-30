@@ -1,11 +1,13 @@
-// house-bridge.js — the walkable house demo's side of its own bridge
-// (crates/simbiguity-house-wasm/src/house.rs). All culling, walking and
-// collision decisions are made in Rust; this only moves numbers.
+// house-bridge.js — the `House` wrapper reused by `./engines/house.js`
+// (crates/simbiguity-house-wasm/src/house.rs). Outside callers and demos load
+// the bridge through `./engines/house.js`:
 //
-//   import { loadHouse } from "./house-bridge.js";
+//   import { loadHouse } from "./engines/house.js";
 //   const { House } = await loadHouse("./pkg/simbiguity_house_wasm.wasm");
+//
+// All culling, walking and collision decisions are made in Rust; this only
+// moves numbers.
 
-import { SimbiguityError } from "./simbiguity.js";
 import {
   computeHousePhotoNoise,
   createHouseHandle,
@@ -23,26 +25,6 @@ import {
   readHouseTraceCamera,
   setHouseTextureBudget,
 } from "./house-bridge-io.js";
-
-/**
- * Fetches and instantiates the house bridge.
- * @param {string | URL} url where simbiguity_house_wasm.wasm is served
- * @returns {Promise<{ House: ReturnType<typeof houseClass>, exports: object }>}
- */
-export async function loadHouse(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  const w = instance.exports;
-  const utf8 = new TextDecoder();
-  function check(status) {
-    if (status < 0) {
-      const msg = utf8.decode(new Uint8Array(w.memory.buffer, w.house_last_error_ptr(), w.house_last_error_len()));
-      throw new SimbiguityError(status, msg);
-    }
-    return status;
-  }
-  return { House: houseClass(w, check), exports: w };
-}
 
 /** `f64`s in the house readouts buffer (HOUSE_READOUT_COUNT in house.rs). */
 export const HOUSE_READOUT_COUNT = 14;

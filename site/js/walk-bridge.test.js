@@ -1,32 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadWalk, WALK_READOUT_COUNT, walkClass, walkReadoutsFromArray } from "./walk-bridge.js";
-
-describe("loadWalk", () => {
-  // Loading fetches the .wasm, instantiates it, and hands back a Walk class
-  // over its exports; a negative status from the bridge becomes an error
-  // carrying the message the bridge left in its memory.
-  it("instantiates the bridge and reports its errors", async () => {
-    const memory = { buffer: new ArrayBuffer(64) };
-    new Uint8Array(memory.buffer, 0, 5).set([111, 111, 112, 115, 33]); // "oops!"
-    const exports = { memory, walk_new: () => -2, walk_last_error_ptr: () => 0, walk_last_error_len: () => 5 };
-    const realFetch = globalThis.fetch;
-    const realInstantiate = WebAssembly.instantiate;
-    const fetched = [];
-    globalThis.fetch = async (url) => { fetched.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
-    WebAssembly.instantiate = async () => ({ instance: { exports } });
-    try {
-      const { Walk, exports: w } = await loadWalk("pkg/simbiguity_walk_wasm.wasm");
-      assert.deepEqual(fetched, ["pkg/simbiguity_walk_wasm.wasm"]);
-      assert.equal(w, exports);
-      assert.throws(() => new Walk(), /oops!/);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiate = realInstantiate;
-    }
-  });
-});
+import { WALK_READOUT_COUNT, walkClass, walkReadoutsFromArray } from "./walk-bridge.js";
 
 describe("walkReadoutsFromArray", () => {
   // Every slot gets its name, in the order walk.rs writes them; the

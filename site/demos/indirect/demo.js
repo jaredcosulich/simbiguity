@@ -1,7 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
-import { loadRender } from "../../js/engines/render.js";
-import { SHOTS } from "../../js/indirect-bridge.js";
+import { SHOTS, loadRender } from "../../js/engines/render.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { isSoftwareExecutor } from "../../js/renderer-select.js";

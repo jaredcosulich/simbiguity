@@ -1,4 +1,6 @@
-// simbiguity-audio.js — the JavaScript side of the audio WASM bridge.
+// simbiguity-audio.js — the `AcousticsBridge` wrapper reused by
+// `./engines/audio.js`. Outside callers and demos load the bridge through
+// `./engines/audio.js` (`loadAudio`).
 //
 // No bundler, no npm, no generated glue. The Rust side
 // (crates/simbiguity-audio-wasm) does all the acoustics: reverberation
@@ -24,16 +26,6 @@ export const BANDS_HZ = Object.freeze([125, 250, 500, 1000, 2000, 4000]);
 
 /** Layout of the array `audio_hear` fills (mirrors `heard` in the bridge). */
 const HEARD = Object.freeze({ broadband: 0, direct: 1, pan: 2, cutoff: 3, fromX: 4, fromY: 5, levels: 6, rt60: 12, room: 18, len: 19 });
-
-/**
- * Fetches and instantiates the audio bridge.
- * @param {string | URL} url where simbiguity_audio_wasm.wasm is served
- */
-export async function loadAudio(url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  return new AcousticsBridge(instance.exports);
-}
 
 /** The loaded bridge: one hall (room 0), one library (room 1), a door, a clock and a listener. */
 export class AcousticsBridge {

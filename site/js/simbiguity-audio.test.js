@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { AcousticsBridge, AudioBridgeError, BANDS_HZ, loadAudio, WORLD_EVENT } from "./simbiguity-audio.js";
+import { AcousticsBridge, AudioBridgeError, BANDS_HZ, WORLD_EVENT } from "./simbiguity-audio.js";
 import {
   buildAcousticsWorldMethods,
   unpackWorldEvents,
@@ -169,26 +169,6 @@ describe("AcousticsBridge", () => {
     bridge.rt60(0, 2);
     bridge.rt60(0, 2, true);
     assert.deepEqual(calls.map((c) => c[3]), [0, 1]);
-  });
-
-  // loadAudio fetches the .wasm file, instantiates it with no imports (the
-  // bridge needs none) and wraps its exports in an AcousticsBridge.
-  it("loadAudio fetches, instantiates and wraps the bridge", async () => {
-    const { w } = fakeBridge();
-    const seen = [];
-    const realFetch = globalThis.fetch;
-    const realInstantiate = WebAssembly.instantiate;
-    globalThis.fetch = async (url) => { seen.push(String(url)); return { arrayBuffer: async () => new ArrayBuffer(8) }; };
-    WebAssembly.instantiate = async (bytes, imports) => { seen.push(bytes.byteLength, imports); return { instance: { exports: w } }; };
-    try {
-      const bridge = await loadAudio("pkg/simbiguity_audio_wasm.wasm");
-      assert.ok(bridge instanceof AcousticsBridge);
-      assert.deepEqual(bridge.materials(), ["brick", "wool-carpet"]);
-      assert.deepEqual(seen, ["pkg/simbiguity_audio_wasm.wasm", 8, {}]);
-    } finally {
-      globalThis.fetch = realFetch;
-      WebAssembly.instantiate = realInstantiate;
-    }
   });
 
   // The six octave bands match the engine's: 125 Hz to 4 kHz.

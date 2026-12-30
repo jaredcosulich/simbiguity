@@ -1,6 +1,6 @@
 // Canvas geometry and what a pointer over the 3D view means. Pure: no DOM.
 
-import { Pick } from "../../js/simbiguity-render.js";
+import { Pick } from "../../js/engines/circuits-view.js";
 
 /** Pointer travel, in CSS pixels, below which a press-and-release is a click. */
 export const CLICK_SLOP = 5;

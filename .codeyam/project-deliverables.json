@@ -64224,6 +64224,235 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-orbits/tests/perihelion_precession.rs:249"
+    },
+    {
+      "id": "plan-1-3686-reproduce-and-break-down-the",
+      "text": "1. Reproduce and break down the inversion",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:19.125985663+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench-runner.js:298)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench-runner.js:298"
+    },
+    {
+      "id": "plan-2-3686-find-the-cause-in-the-simd-build",
+      "text": "2. Find the cause in the SIMD build",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:51.987321524+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Measured scalar vs SIMD step/encode splits in headless Chromium and Node V8 (surf 0.884x, avalanche 0.643x, rivers 0.662x; pure physics 3.9x-7.0x), verified bit-identical fingerprints across variants, and disassembled all three .simd.wasm builds with llvm-objdump -d (0 small un-inlined F64x2 helpers; opt-level=3 + Fat LTO active). Confirmed root cause of inverted ceilings was stale pre-LTO ceilings in site/bench-budget.txt.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/bench-budget.txt"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-3686-fix-the-cause",
+      "text": "3. Fix the cause",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T04:50:51.843615015+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Per Plan Key Decision 1 (Measure first... If it does not reproduce, record the numbers, tighten the stale ceilings, and stop): re-measured headless Chromium (surf 0.884x: 81.22ms/91.93ms; avalanche 0.643x: 35.78ms/55.66ms; rivers 0.662x: 10.97ms/16.58ms), Node V8 pure physics (surf 4.3x, avalanche 7.0x, rivers 3.9x SIMD speedup), bit-identical fingerprints, and llvm-objdump -d disassembly (0 small <=20-insn un-inlined F64x2 helpers; opt-level=3 + Fat LTO already active; LTO SIMD floors pass). The browser inversion did not reproduce; the inverted ceilings in site/bench-budget.txt were stale from before the opt-level=3 Fat LTO fix, so no Rust/F64x2/build-site.sh change was needed and the stale _simd ceilings were tightened instead.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No Rust, F64x2, or build-site.sh change is in the diff; justified because Plan Key Decision 1 directs stopping and tightening stale ceilings if the inversion does not reproduce, as done in site/bench-budget.txt:133,163,165 and verified by site/integration/browser-bench.test.js:917.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-4-3686-tighten-the-ceilings-and-add-a",
+      "text": "4. Tighten the ceilings and add a native guard",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:19.125985663+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/browser-bench.test.js:865)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:865"
+    },
+    {
+      "id": "plan-value-3686-surf-step-scalar-matches-step",
+      "text": "Test `surf_step_scalar_matches_step_bit_for_bit` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:51:11.658401511+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Existing bit-identity test in crates/simbiguity-surf/src/sim.rs remains green (no Rust simulation files changed; simbiguity-surf partition green).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "surf_step_scalar_matches_step_bit_for_bit"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "surf_step_scalar_matches_step_bit_for_bit"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3686-avalanche-step-scalar-matches",
+      "text": "Test `avalanche_step_scalar_matches_step_bit_for_bit` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:51:24.795832645+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Existing bit-identity test in crates/simbiguity-avalanche/src/sim.rs remains green (no Rust simulation files changed; simbiguity-avalanche partition green).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "avalanche_step_scalar_matches_step_bit_for_bit"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "avalanche_step_scalar_matches_step_bit_for_bit"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3686-simd-builds-step-no-slower-than",
+      "text": "Test `simd_builds_step_no_slower_than_plain_builds` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:19.125985663+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/browser-bench.test.js:917)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "simd_builds_step_no_slower_than_plain_builds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:917"
+    },
+    {
+      "id": "plan-value-3686-simd-builds-step-no-slower-than-2",
+      "text": "Test `simd_builds_step_no_slower_than_plain_builds` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:19.125985663+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/browser-bench.test.js:917)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "simd_builds_step_no_slower_than_plain_builds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:917"
+    },
+    {
+      "id": "plan-value-3686-simd-builds-step-no-slower-than-3",
+      "text": "Test `simd_builds_step_no_slower_than_plain_builds` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:50:19.125985663+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/browser-bench.test.js:917)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "simd_builds_step_no_slower_than_plain_builds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:917"
+    },
+    {
+      "id": "plan-value-3686-simd-builds-step-no-slower-than-4",
+      "text": "Test `simd_builds_step_no_slower_than_plain_builds` pins ≤ 0.8",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-30T04:50:51.913984565+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Plan Acceptance Values explicitly marks <= 0.8 as advisory (while the three <= 1.0 target rows are asserted by simd_builds_step_no_slower_than_plain_builds). Measured headless Chromium step ratios: avalanche 0.643x (<= 0.8), rivers 0.662x (<= 0.8), and surf 0.884x whole-step (81.22ms/91.93ms). Surf pure SIMD physics 2.0s delta is 0.231x (4.3x speedup), while ~71ms per step is shared non-SIMD overhead so Amdahl's law caps whole-step ratio at ~0.88x; asserting <= 0.8 on surf whole-step would fail despite 4.3x SIMD physics speedup.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "avalanche=0.643x, rivers=0.662x, surf=0.884x whole-step (0.231x pure physics)",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "simd_builds_step_no_slower_than_plain_builds"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "site/integration/browser-bench.test.js:917",
+      "reviewReason": "simd_builds_step_no_slower_than_plain_builds only asserts ratio <= 1.0 and does not pin <= 0.8; justified because Plan Acceptance Values explicitly marks <= 0.8 as advisory rather than required or target.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-value-3686-surf-zone-128x128-step",
+      "text": "Test `surf_zone_128x128_step` pins ≤ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T04:51:37.812510011+00:00",
+      "resolvedInFeature": "perf -- SIMD builds of the surf, avalanche and rivers demos run no slower than their plain builds",
+      "planSlug": null,
+      "note": "Existing realtime-budget native test for surf 128x128 step remains green (no Rust simulation files changed; realtime-budget partition green).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--simd-builds-of-the-surf-avalanche-and-rivers-demos-run-no-slower-than-their-plain-builds",
+        "test": "surf_zone_128x128_step"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "surf_zone_128x128_step"
+        }
+      ]
     }
   ]
 }

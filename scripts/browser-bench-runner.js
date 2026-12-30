@@ -22,6 +22,7 @@ import {
   parseMaxRatioBudgets,
 } from "./browser-bench/budget.js";
 import { loadDemoCatalog } from "./browser-bench/catalog.js";
+import { stepCollectionState } from "./browser-bench/collection.js";
 import { buildProbeInitScript } from "./browser-bench/probe.js";
 import { startStaticServer } from "./browser-bench/server.js";
 import { withChromiumLock } from "./browser-bench/chromium-lock.js";
@@ -30,6 +31,7 @@ import {
   computeInterleavedRatio,
   deriveFrameSamples,
   deriveIntervalSamples,
+  formatVariantSplitTable,
   summarizeSamples,
 } from "./browser-bench/stats.js";
 import { runColdLoadBench } from "./browser-bench/load.js";
@@ -86,24 +88,22 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: opts.timeoutMs });
     const deadline = Date.now() + opts.timeoutMs;
-    let lastSamples = 0;
-    let lastActivityAt = null;
+    let collection = { lastSamples: 0, lastActivityAt: null, readySeen: false, samplesAtReady: 0 };
     while (Date.now() < deadline) {
       const progress = await page.evaluate(() => {
         const snap = window.__browserBenchProbe?.readSnapshot();
+        const readyAttr = document.body?.dataset?.ready;
         return snap
-          ? { frames: snap.frames, samples: snap.stepSamples.length + snap.encodeSamples.length }
-          : { frames: 0, samples: 0 };
+          ? {
+              frames: snap.frames,
+              stepCount: snap.stepSamples.length,
+              samples: snap.stepSamples.length + snap.encodeSamples.length,
+              loading: readyAttr === "false",
+            }
+          : { frames: 0, stepCount: 0, samples: 0, loading: readyAttr === "false" };
       });
-      if (progress.frames >= opts.frames) break;
-      if (progress.frames === 0 && progress.samples > 0) {
-        if (progress.samples !== lastSamples) {
-          lastSamples = progress.samples;
-          lastActivityAt = Date.now();
-        } else if (Date.now() - lastActivityAt >= 800) {
-          break;
-        }
-      }
+      collection = stepCollectionState(collection, progress, opts.frames, Date.now());
+      if (collection.done) break;
       await new Promise((r) => setTimeout(r, 50));
     }
 
@@ -179,6 +179,7 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
 }
 
 export {
+  formatVariantSplitTable,
   runColdLoadBench,
   runDemoHealthSweep,
   runFlagshipWalkBench,
@@ -291,8 +292,14 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
 
 const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (isEntrypoint) {
-  runBrowserBench(process.argv.slice(2)).catch((err) => {
-    console.error(err?.message ?? err);
-    process.exit(1);
-  });
+  runBrowserBench(process.argv.slice(2))
+    .then((results) => {
+      if (Array.isArray(results) && results.length > 0 && results[0]?.kind === "browser-demo") {
+        console.log(formatVariantSplitTable(results));
+      }
+    })
+    .catch((err) => {
+      console.error(err?.message ?? err);
+      process.exit(1);
+    });
 }

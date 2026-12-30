@@ -3757,6 +3757,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `bake_terrain_texture_cached` produces byte-identical RGBA8 pixels to uncached baking across all four presets and multiple time steps, and ignores out-of-range texture IDs safely.",
+      "file": "crates/simbiguity-wind-wasm/src/cache.rs",
+      "format": "cargo",
+      "key": "cache::tests::bake_terrain_texture_cached_matches_uncached_across_all_presets",
+      "line": 335,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `base_biome_rgb` returns distinct colours for forest, rocky crest (> 30 m), and valley meadow elevations.",
+      "file": "crates/simbiguity-wind-wasm/src/cache.rs",
+      "format": "cargo",
+      "key": "cache::tests::base_biome_rgb_covers_forest_rock_and_meadow",
+      "line": 401,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `WindSampleCache::refresh` reuses existing vector allocations and updates cached velocities when wind speed changes.",
+      "file": "crates/simbiguity-wind-wasm/src/cache.rs",
+      "format": "cargo",
+      "key": "cache::tests::wind_sample_cache_refresh_reuses_capacity_and_updates_values",
+      "line": 375,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance test (`required`, max depth diff == 0): over a 60-frame scripted walk exercising static holds, camera walking/turning, curtain cloth vertex deformation, moving carried box, lamp dimming, cache invalidation, and viewport resize, persistent cached shadow maps match freshly rasterized uncached shadow maps to 0.0 depth difference across every texel of every flat layer and cube face.",
       "file": "crates/simbiguity-render/tests/shadow_cache_walk.rs",
       "format": "cargo",
@@ -11145,6 +11172,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `apply_wind_sky`, `attach_forest_stand`, and `build_grass_layer` populate scene atmosphere, forest instances only on forested presets, and a packed grass layer matching the grid dimensions.",
+      "file": "crates/simbiguity-wind-wasm/src/environment.rs",
+      "format": "cargo",
+      "key": "environment::tests::environment_helpers_populate_sky_forest_and_grass_layer",
+      "line": 222,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `WindGroundHeightfield` samples finite terrain heights and ground layers both inside and outside the simulated landscape bounds.",
+      "file": "crates/simbiguity-wind-wasm/src/environment.rs",
+      "format": "cargo",
+      "key": "environment::tests::wind_ground_heightfield_samples_inside_and_outside_bounds",
+      "line": 201,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Epidemic infection count `I(t)` peaks precisely when susceptibles cross `S = N / R0` (`S_peak / (N / R0) = 1.0 ± 1%`).",
       "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
       "format": "cargo",
@@ -12088,6 +12133,24 @@
       "key": "fft::tests::fft_roundtrip_identity",
       "line": 509,
       "registeredAt": "2026-12-09T14:31:55.825440727+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `cache_wind_sample` captures the exact terrain elevation, roughness, friction velocity, and steady base wind, and refreshes cleanly after wind or roughness updates.",
+      "file": "crates/simbiguity-wind/src/field/sample.rs",
+      "format": "cargo",
+      "key": "field::sample::tests::cache_wind_sample_matches_queries_and_tracks_resolves",
+      "line": 456,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`cached_wind_sample_is_bit_identical_to_wind_at == 0`): verifies `WindField::wind_at_cached` matches `WindField::wind_at` bit-for-bit across all four landscape presets, multiple heights AGL (including below-ground edge cases), and multiple advected simulation steps.",
+      "file": "crates/simbiguity-wind/src/field/sample.rs",
+      "format": "cargo",
+      "key": "field::sample::tests::cached_wind_sample_is_bit_identical_to_wind_at",
+      "line": 393,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {
@@ -16141,7 +16204,7 @@
       "file": "crates/simbiguity-wind-wasm/src/geometry.rs",
       "format": "cargo",
       "key": "geometry::tests::build_terrain_mesh_produces_valid_wind_heightfield",
-      "line": 522,
+      "line": 276,
       "registeredAt": "2026-12-24T08:04:30.482092715+00:00",
       "runner": "cargo"
     },
@@ -16152,6 +16215,15 @@
       "key": "geometry::tests::empty_hidden_mesh_builds_below_ground_triangle",
       "line": 411,
       "registeredAt": "2026-12-16T06:13:32.578332461+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `pack_wind_field_rgba8` clamps minimum dimensions to 2×2 and reuses `out`'s existing heap buffer on subsequent calls.",
+      "file": "crates/simbiguity-wind-wasm/src/geometry.rs",
+      "format": "cargo",
+      "key": "geometry::tests::pack_wind_field_rgba8_clamps_dimensions_and_reuses_buffer",
+      "line": 288,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {
@@ -28444,7 +28516,7 @@
       "file": "crates/simbiguity-wind-wasm/src/lib.rs",
       "format": "cargo",
       "key": "orbit_tests::wind_orbit_rejects_null_and_updates_camera",
-      "line": 357,
+      "line": 361,
       "registeredAt": "2026-12-24T08:04:40.737852910+00:00",
       "runner": "cargo"
     },
@@ -29493,6 +29565,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies the cached, zero-allocation frame path produces bit-identical encoded command words, terrain texture bytes, grass bend texels, and streamline mesh buffers to the uncached baseline across all four presets.",
+      "file": "crates/simbiguity-wind-wasm/src/perf_tests.rs",
+      "format": "cargo",
+      "key": "perf_tests::cached_frame_is_bit_identical_to_uncached_baseline",
+      "line": 271,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Same-run interleaved cost-ratio guard for moisture scene advance across all four scene kinds.",
       "file": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
       "format": "cargo",
@@ -29508,6 +29589,15 @@
       "key": "perf_tests::moisture_phase_breakdown",
       "line": 64,
       "registeredAt": "2026-12-30T17:05:54.447202238+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies moving the wind speed/direction and roughness sliders refreshes the sample cache so gusts recolour and grass re-bends to match a freshly solved scene.",
+      "file": "crates/simbiguity-wind-wasm/src/perf_tests.rs",
+      "format": "cargo",
+      "key": "perf_tests::wind_and_roughness_sliders_update_gusts_and_grass",
+      "line": 323,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {
@@ -33583,6 +33673,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `format_readouts` writes complete JSON into a pre-reserved buffer without reallocating and handles zero-wind (still-air) ratios.",
+      "file": "crates/simbiguity-wind-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::format_readouts_reuses_buffer_and_handles_still_air",
+      "line": 137,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The heater field is `null` when there is nothing to switch, so the page can hide the button.",
       "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
       "format": "cargo",
@@ -37484,6 +37583,15 @@
       "key": "scene::tests::sound_comes_from_the_source_or_the_doorway",
       "line": 296,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `split_two_mut` handles both index orderings and rejects aliasing or out-of-bounds indices.",
+      "file": "crates/simbiguity-wind-wasm/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::split_two_mut_handles_orderings_and_invalid_indices",
+      "line": 392,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {
@@ -42120,6 +42228,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `set_wind_error` formats every `WindError` variant into the thread-local last-error buffer without panicking.",
+      "file": "crates/simbiguity-wind-wasm/src/status.rs",
+      "format": "cargo",
+      "key": "status::tests::set_wind_error_formats_all_variants",
+      "line": 74,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that render failure updates the last error and pointers.",
       "file": "crates/simbiguity-render-wasm/src/status.rs",
       "format": "cargo",
@@ -42480,6 +42597,24 @@
       "key": "stream_power::tests::solve_implicit_nonlinear_converges_across_exponents_and_regimes",
       "line": 255,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `create_streamline_mesh` pre-reserves worst-case ribbon buffer capacity and `build_streamline_meshes` refills both buckets in place without growing capacity, while clearing both in still air.",
+      "file": "crates/simbiguity-wind-wasm/src/streamlines.rs",
+      "format": "cargo",
+      "key": "streamlines::tests::build_streamline_meshes_reuses_buffers_and_handles_still_air",
+      "line": 187,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `trace_streamline` stops immediately outside domain bounds and integrates a multi-point ridge-hugging path inside the domain, and `append_ribbon` ignores degenerate polylines while emitting valid quads.",
+      "file": "crates/simbiguity-wind-wasm/src/streamlines.rs",
+      "format": "cargo",
+      "key": "streamlines::tests::trace_streamline_and_append_ribbon_handle_bounds_and_short_polylines",
+      "line": 239,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {
@@ -81203,7 +81338,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::grid_field_matches_wind_sample_2d",
-      "line": 463,
+      "line": 488,
       "registeredAt": "2026-12-15T16:16:30.991011435+00:00",
       "runner": "cargo"
     },
@@ -82561,7 +82696,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::public_accessors_profile_and_roughness_update",
-      "line": 429,
+      "line": 454,
       "registeredAt": "2026-12-14T16:48:34.441320567+00:00",
       "runner": "cargo"
     },
@@ -84311,7 +84446,7 @@
       "file": "crates/simbiguity-wind/src/lib.rs",
       "format": "cargo",
       "key": "tests::wind_slice_samples_steady_horizontal_wind_at_agl",
-      "line": 496,
+      "line": 521,
       "registeredAt": "2026-12-15T16:16:30.991011435+00:00",
       "runner": "cargo"
     },
@@ -88804,6 +88939,15 @@
       "key": "wind_setup_on_shelf",
       "line": 149,
       "registeredAt": "2026-12-16T00:18:12.192039001+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`wind_warm_frame_allocates_nothing == 0`): after warm-up, stepping the wind scene (`advance`), encoding a frame (`encode`), and formatting JSON readouts (`write_readouts`) perform zero heap allocations across all four showcase presets.",
+      "file": "crates/simbiguity-wind-wasm/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "wind_warm_frame_allocates_nothing",
+      "line": 12,
+      "registeredAt": "2026-12-30T23:06:42.236765893+00:00",
       "runner": "cargo"
     },
     {

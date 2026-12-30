@@ -5707,7 +5707,7 @@
   },
   {
     "description": "Appends a double-sided tapered 3D streamline ribbon mesh along a polyline.",
-    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "filePath": "crates/simbiguity-wind-wasm/src/streamlines.rs",
     "name": "append_ribbon",
     "tags": [
       "wind",
@@ -7350,7 +7350,7 @@
   },
   {
     "description": "Configures physical solar position, Rayleigh/aerosol sky dome, distance haze, and outdoor IBL for each wind preset.",
-    "filePath": "crates/simbiguity-wind-wasm/src/scene.rs",
+    "filePath": "crates/simbiguity-wind-wasm/src/environment.rs",
     "name": "apply_wind_sky",
     "tags": [
       "wind",
@@ -7945,6 +7945,16 @@
       "parallel"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
+    "description": "Attaches instanced conifer trunks and canopies to the wind scene when the preset terrain contains forest cells.",
+    "filePath": "crates/simbiguity-wind-wasm/src/environment.rs",
+    "name": "attach_forest_stand",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/environment.rs"
   },
   {
     "description": "Attaches the raised garden soil bed and Beer-Lambert meadow grass strip (`x ∈ [3.4, 11.4] m`, `z ∈ [-4, 4] m`) outside the retaining wall.",
@@ -9998,14 +10008,14 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
-    "description": "Bakes dynamic terrain albedo combining biome cover, ridge speed-up, lee shelter, and drifting gust patches.",
-    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
-    "name": "bake_terrain_texture",
+    "description": "Bakes the dynamic 48x48 terrain albedo texture in place from cached steady wind samples and biome colours with zero heap allocations.",
+    "filePath": "crates/simbiguity-wind-wasm/src/cache.rs",
+    "name": "bake_terrain_texture_cached",
     "tags": [
       "wind",
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-wind-wasm/src/cache.rs"
   },
   {
     "description": "Bakes a parsed [`TourSpec`] into deterministic JSON bytes.",
@@ -10387,6 +10397,16 @@
       "render"
     ],
     "testFile": "site/demos/wildfire/render.test.js"
+  },
+  {
+    "description": "Computes the base sRGB biome colour for a terrain texel from elevation and forest cover.",
+    "filePath": "crates/simbiguity-wind-wasm/src/cache.rs",
+    "name": "base_biome_rgb",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/cache.rs"
   },
   {
     "description": "Maps Anderson and Scott-Burgan fuel model codes to normalized linear RGB terrain cover tints.",
@@ -11141,15 +11161,6 @@
     "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
   },
   {
-    "description": "Performs periodic bilinear interpolation on a 2D Kaimal turbulence grid.",
-    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
-    "name": "bilerp",
-    "tags": [
-      "wind"
-    ],
-    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
-  },
-  {
     "description": "Computes periodic wrapped grid indices and fractional bilinear interpolation weights for world (x, z) coordinates.",
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "bilerp_coords",
@@ -11192,6 +11203,15 @@
       "render-wasm"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_moisture.rs"
+  },
+  {
+    "description": "Performs bilinear interpolation on a periodic turbulence tile using precomputed row offsets and column indices.",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "bilerp_rows",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
   },
   {
     "description": "Performs periodic bilinear interpolation over a Vec3 ocean patch grid such as 3D wave displacement or surface normals.",
@@ -16039,6 +16059,16 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
+    "description": "Builds the GPU-instanced meadow GrassLayer projected onto the preset terrain with an initial packed bend texture.",
+    "filePath": "crates/simbiguity-wind-wasm/src/environment.rs",
+    "name": "build_grass_layer",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/environment.rs"
+  },
+  {
     "description": "Builds a multi-blade tapered grass tuft mesh for the wind meadow GrassLayer.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "build_grass_tuft_mesh",
@@ -18319,7 +18349,7 @@
   },
   {
     "description": "Integrates RK2 3D wind streamlines across the landscape split into ambient and high-speed ribbon meshes.",
-    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "filePath": "crates/simbiguity-wind-wasm/src/streamlines.rs",
     "name": "build_streamline_meshes",
     "tags": [
       "wind",
@@ -32175,6 +32205,16 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Pre-allocates an empty streamline ribbon Mesh sized for worst-case ribbon capacity so warm frames do not reallocate.",
+    "filePath": "crates/simbiguity-wind-wasm/src/streamlines.rs",
+    "name": "create_streamline_mesh",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/streamlines.rs"
+  },
+  {
     "description": "Allocates the six RGBA8 beach and water PBR texture maps owned by a SurfScene.",
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "create_surf_textures",
@@ -44907,6 +44947,15 @@
     "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
+    "description": "Computes exact floor for finite coordinates via integer truncation with libm fallback for out-of-range magnitudes.",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "fast_floor",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
     "description": "Evaluates deterministic single-iteration Newton-Raphson inverse square root in f32 for sub-2ms 256x256 grid steps.",
     "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
     "name": "fast_inv_sqrt_f32",
@@ -54539,6 +54588,15 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Computes clamped bilinear cell indices and fractional weights for a horizontal world coordinate once across wind grid lookups.",
+    "filePath": "crates/simbiguity-wind/src/lib.rs",
+    "name": "grid_coords_2d",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/lib.rs"
   },
   {
     "description": "Computes distance to the nearest integer grid line for scale ticks and background grids",
@@ -105130,6 +105188,15 @@
     "testFile": "crates/simbiguity-wind/src/lib.rs"
   },
   {
+    "description": "Evaluates a 2D row-major grid field at precomputed bilinear indices and fractional weights.",
+    "filePath": "crates/simbiguity-wind/src/lib.rs",
+    "name": "sample_2d_at_grid",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/lib.rs"
+  },
+  {
     "description": "Samples the grid velocity at `pos`, zeroing inactive axes.",
     "filePath": "crates/simbiguity-fluids/src/flip/narrow_band.rs",
     "name": "sample_active_velocity",
@@ -105662,6 +105729,15 @@
       "ocean"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
+    "description": "Samples horizontal steady or instantaneous wind speed at 10 m above ground for readout telemetry.",
+    "filePath": "crates/simbiguity-wind-wasm/src/readouts.rs",
+    "name": "sample_speed_10m",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/readouts.rs"
   },
   {
     "description": "Bilinearly interpolates elevation, flow depth, velocity, impact pressure, powder cloud, and slope angle at world coordinates.",
@@ -108324,6 +108400,16 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Formats a WindError into the thread-local last-error string buffer using fixed-width float formatting.",
+    "filePath": "crates/simbiguity-wind-wasm/src/status.rs",
+    "name": "set_wind_error",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/status.rs"
   },
   {
     "description": "Builds the sun demo's SunSettings from the plain index and hour numbers the su_* exports receive.",
@@ -113048,6 +113134,15 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Returns disjoint mutable references to two distinct slice elements for in-place streamline mesh updates.",
+    "filePath": "crates/simbiguity-wind-wasm/src/scene.rs",
+    "name": "split_two_mut",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/scene.rs"
+  },
+  {
     "description": "Luminous intensity of a spot light with its flux concentrated in a cone of given outer angle.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "spot_candela",
@@ -115036,6 +115131,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Steps the meadow grass oscillator grid using batch-sampled cached horizontal wind velocities with zero heap allocations.",
+    "filePath": "crates/simbiguity-wind-wasm/src/scene.rs",
+    "name": "step_grass_cached",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/perf_tests.rs"
   },
   {
     "description": "Steps rigid bodies with hands holding some of them: each grip is solved first in every biased sweep, then joints, then contacts, so stops and walls win over the hand.",
@@ -121174,6 +121278,16 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Integrates one RK2 streamline polyline through WindField into a stack buffer and maps points into render space.",
+    "filePath": "crates/simbiguity-wind-wasm/src/streamlines.rs",
+    "name": "trace_streamline",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/streamlines.rs"
   },
   {
     "description": "Handles a ray hitting a [`Bsdf::Subsurface`] surface: dielectric boundary reflection/refraction (or index-matched straight entry when `ior <= 1`), unbiased RGB null-scattering random walk inside the mesh, and exit with next-event estimation + MIS.",
@@ -133152,6 +133266,15 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Formats a comma-separated vertical wind speed profile directly into the JSON readout string without allocating.",
+    "filePath": "crates/simbiguity-wind-wasm/src/readouts.rs",
+    "name": "write_vertical_profile",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/readouts.rs"
   },
   {
     "description": "Appends the wide-open and stopped-down lens vignette JSON reference cases for composite.frag parity.",

@@ -4,7 +4,6 @@
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_core::Simulation;
 use simbiguity_geometry::TriMesh;
 use simbiguity_math::float::{sin_cos, sqrt};
 use simbiguity_math::{Quat, Vec3};
@@ -13,8 +12,8 @@ use simbiguity_render::{InstanceTransform, Mesh, Scene, Texture, TextureId};
 use simbiguity_wind::WindField;
 
 use crate::presets::{
-    world_to_render, PresetTerrain, SceneKind, CELL_SIZE_M, GRID_N, METRES_PER_UNIT,
-    VERTICAL_EXAGGERATION, WORLD_SPAN_M,
+    world_to_render, PresetTerrain, CELL_SIZE_M, GRID_N, METRES_PER_UNIT, VERTICAL_EXAGGERATION,
+    WORLD_SPAN_M,
 };
 
 /// Resolution of the dynamic terrain wind/gust overlay texture.
@@ -233,101 +232,7 @@ pub(crate) fn create_terrain_texture(scene: &mut Scene) -> TextureId {
     })
 }
 
-/// Bakes the dynamic terrain albedo texture combining biome colour (meadow,
-/// rocky crest, forest floor) with live drifting gust patches and crest
-/// speed-up / lee shelter wind shading.
-pub(crate) fn bake_terrain_texture(
-    scene: &mut Scene,
-    tex_id: TextureId,
-    wf: &WindField,
-    terrain: &PresetTerrain,
-    kind: SceneKind,
-) {
-    let Some(tex) = scene.textures.get_mut(tex_id.0 as usize) else {
-        return;
-    };
-    let n = WIND_TEX_SIZE;
-    let mut px = vec![0u8; (n * n * 4) as usize];
-    let mean_ref = wf.state().mean_speed_m_s.max(1.0);
-
-    for py in 0..n {
-        let v = (py as f64 + 0.5) / f64::from(n);
-        let wz = v * WORLD_SPAN_M;
-        let iz = ((wz / CELL_SIZE_M) as usize).min(GRID_N - 1);
-        for px_i in 0..n {
-            let u = (px_i as f64 + 0.5) / f64::from(n);
-            let wx = u * WORLD_SPAN_M;
-            let ix = ((wx / CELL_SIZE_M) as usize).min(GRID_N - 1);
-
-            let h = wf.terrain_height_at(wx, wz);
-            let forest = terrain.is_forest[iz * GRID_N + ix];
-            let vel = wf.wind_at(Vec3::new(wx, h + 10.0, wz));
-            let speed = sqrt(vel.x * vel.x + vel.z * vel.z);
-            let gust = wf.gust_envelope_at(Vec3::new(wx, h + 10.0, wz));
-
-            // Base biome sRGB colour.
-            let (mut r, mut g, mut b) = if forest {
-                (0.14, 0.26, 0.13)
-            } else if h > 30.0 {
-                let rock = ((h - 30.0) / 24.0).clamp(0.0, 1.0);
-                (0.26 + 0.22 * rock, 0.41 + 0.06 * rock, 0.18 + 0.22 * rock)
-            } else {
-                let hill_tint = (h / 30.0).clamp(0.0, 1.0);
-                (
-                    0.22 + 0.06 * hill_tint,
-                    0.46 - 0.05 * hill_tint,
-                    0.16 + 0.04 * hill_tint,
-                )
-            };
-
-            // Visualize drifting gust patches (bright sunlit shimmer on gusts,
-            // deeper meadow tone in lulls) and speed-up/shelter contrast.
-            let speed_ratio = (speed / mean_ref).clamp(0.0, 2.0);
-            match kind {
-                SceneKind::GustyAfternoon => {
-                    let g_shift = (gust - 0.5) * 0.42;
-                    r += g_shift * 0.65;
-                    g += g_shift * 0.85;
-                    b += g_shift * 0.35;
-                }
-                SceneKind::WindOverRidge => {
-                    // Highlight crest speed-up warm gold and lee shelter cool slate-green.
-                    let boost = ((speed_ratio - 1.0) * 0.55).clamp(-0.25, 0.35);
-                    if boost > 0.0 {
-                        r += boost * 0.70;
-                        g += boost * 0.40;
-                        b -= boost * 0.12;
-                    } else {
-                        r += boost * 0.35;
-                        g += boost * 0.15;
-                        b -= boost * 0.45;
-                    }
-                }
-                SceneKind::ForestEdge => {
-                    let g_shift = (gust - 0.5) * 0.22;
-                    r += g_shift * 0.45;
-                    g += g_shift * 0.55;
-                    b += g_shift * 0.20;
-                }
-                SceneKind::CalmMorning => {
-                    let g_shift = (gust - 0.5) * 0.14;
-                    r += g_shift * 0.40;
-                    g += g_shift * 0.50;
-                    b += g_shift * 0.25;
-                }
-            }
-
-            let idx = ((py * n + px_i) * 4) as usize;
-            px[idx] = (r.clamp(0.0, 1.0) * 255.0) as u8;
-            px[idx + 1] = (g.clamp(0.0, 1.0) * 255.0) as u8;
-            px[idx + 2] = (b.clamp(0.0, 1.0) * 255.0) as u8;
-            px[idx + 3] = 255;
-        }
-    }
-    tex.pixels = px;
-}
-
-/// Packs a raw RGBA8 wind-field texture at `height_agl` (m):
+/// Packs a raw RGBA8 wind-field texture at `height_agl` (m) into `out`:
 /// `R = u_x mapped [-25, +25] m/s`, `G = u_z mapped [-25, +25] m/s`,
 /// `B = speed mapped [0, 30] m/s`, `A = gust envelope [0, 255]`.
 pub(crate) fn pack_wind_field_rgba8(
@@ -335,10 +240,14 @@ pub(crate) fn pack_wind_field_rgba8(
     width: u32,
     height: u32,
     height_agl: f64,
-) -> Vec<u8> {
+    out: &mut Vec<u8>,
+) {
     let w = width.max(2);
     let h = height.max(2);
-    let mut out = vec![0u8; (w * h * 4) as usize];
+    let expected = (w * h * 4) as usize;
+    if out.len() != expected {
+        out.resize(expected, 0);
+    }
     for py in 0..h {
         let wz = ((py as f64 + 0.5) / f64::from(h)) * WORLD_SPAN_M;
         for px in 0..w {
@@ -354,167 +263,12 @@ pub(crate) fn pack_wind_field_rgba8(
             out[idx + 3] = (gust.clamp(0.0, 1.0) * 255.0) as u8;
         }
     }
-    out
-}
-
-/// Builds 3D tapered wind streamline ribbons integrated through [`WindField`]
-/// across multiple heights above ground. Returns `(low_speed_ribbons,
-/// fast_speed_ribbons)` so fast crest/gust streaks glow warm gold while smooth
-/// ambient streamlines glow crisp sky-cyan.
-pub(crate) fn build_streamline_meshes(wf: &WindField, phase_s: f64) -> (Mesh, Mesh) {
-    let mut ambient = Mesh::default();
-    let mut fast = Mesh::default();
-    let mean_speed = wf.state().mean_speed_m_s;
-    if mean_speed <= 0.15 {
-        return (ambient, fast);
-    }
-
-    // Seed streamlines on a regular 5 × 2 grid in the upwind/central landscape.
-    let z_fracs = [0.16, 0.33, 0.50, 0.67, 0.84];
-    let agl_layers = [12.0, 32.0];
-    let x_starts = [0.06, 0.42];
-    let ds_m = 14.0;
-    let steps = 20;
-    // Animated pulse offset slides ribbon dash window gently downwind.
-    let dash_shift = (phase_s * mean_speed * 0.45) % 80.0;
-
-    for &agl in &agl_layers {
-        for &zf in &z_fracs {
-            for &xf in &x_starts {
-                let mut p = Vec3::new(
-                    xf * WORLD_SPAN_M + (dash_shift * 0.35),
-                    0.0,
-                    zf * WORLD_SPAN_M,
-                );
-                if p.x >= WORLD_SPAN_M - 10.0 {
-                    p.x -= WORLD_SPAN_M * 0.75;
-                }
-                p.y = wf.terrain_height_at(p.x, p.z) + agl;
-
-                let mut pts = Vec::with_capacity(steps + 1);
-                let mut speeds = Vec::with_capacity(steps + 1);
-
-                for _ in 0..=steps {
-                    if p.x < 4.0
-                        || p.x > WORLD_SPAN_M - 4.0
-                        || p.z < 4.0
-                        || p.z > WORLD_SPAN_M - 4.0
-                    {
-                        break;
-                    }
-                    let ground = wf.terrain_height_at(p.x, p.z);
-                    if p.y < ground + 2.5 {
-                        p.y = ground + 2.5;
-                    }
-                    let v = wf.wind_at(p);
-                    let spd = v.length();
-                    pts.push(world_to_render(p));
-                    speeds.push(spd);
-                    if spd < 0.25 {
-                        break;
-                    }
-                    // Midpoint (RK2) step keeps streamlines smoothly hugging ridges.
-                    let dir1 = v * (1.0 / spd);
-                    let mid = p + dir1 * (ds_m * 0.5);
-                    let v2 = wf.wind_at(mid);
-                    let spd2 = v2.length();
-                    let dir2 = if spd2 > 0.25 { v2 * (1.0 / spd2) } else { dir1 };
-                    p += dir2 * ds_m;
-                }
-
-                if pts.len() < 3 {
-                    continue;
-                }
-                let avg_speed = speeds.iter().sum::<f64>() / speeds.len() as f64;
-                let target = if avg_speed > mean_speed * 1.18 {
-                    &mut fast
-                } else {
-                    &mut ambient
-                };
-                append_ribbon(target, &pts, 0.18);
-            }
-        }
-    }
-
-    (ambient, fast)
-}
-
-/// Appends a double-sided tapered 3D ribbon along polyline `pts` into `out`.
-fn append_ribbon(out: &mut Mesh, pts: &[Vec3], half_width: f64) {
-    let count = pts.len();
-    if count < 2 {
-        return;
-    }
-    let base = (out.vertices.len() / 6) as u32;
-    for (i, &p) in pts.iter().enumerate() {
-        let tang = if i == 0 {
-            pts[1] - pts[0]
-        } else if i + 1 == count {
-            pts[i] - pts[i - 1]
-        } else {
-            pts[i + 1] - pts[i - 1]
-        };
-        let t_dir = tang.normalize().unwrap_or(Vec3::X);
-        let side = t_dir.cross(Vec3::Y).normalize().unwrap_or(Vec3::Z);
-        let normal = side.cross(t_dir).normalize().unwrap_or(Vec3::Y);
-        // Taper sharply at tail and form an arrowhead flare near the leading tip.
-        let frac = i as f64 / (count - 1) as f64;
-        let width_scale = if frac > 0.84 {
-            (1.0 - frac) / 0.16 * 1.9
-        } else {
-            0.35 + 0.65 * frac
-        };
-        let hw = half_width * width_scale;
-        let left = p - side * hw;
-        let right = p + side * hw;
-        out.vertices.extend_from_slice(&[
-            left.x as f32,
-            left.y as f32,
-            left.z as f32,
-            normal.x as f32,
-            normal.y as f32,
-            normal.z as f32,
-        ]);
-        out.vertices.extend_from_slice(&[
-            right.x as f32,
-            right.y as f32,
-            right.z as f32,
-            normal.x as f32,
-            normal.y as f32,
-            normal.z as f32,
-        ]);
-        out.surface.extend_from_slice(&[
-            frac as f32,
-            0.0,
-            t_dir.x as f32,
-            t_dir.y as f32,
-            t_dir.z as f32,
-            1.0,
-        ]);
-        out.surface.extend_from_slice(&[
-            frac as f32,
-            1.0,
-            t_dir.x as f32,
-            t_dir.y as f32,
-            t_dir.z as f32,
-            1.0,
-        ]);
-    }
-    for i in 0..(count - 1) {
-        let a = base + (i * 2) as u32;
-        let b = a + 1;
-        let c = a + 2;
-        let d = a + 3;
-        // Double-sided so ribbons stay visible from any orbit angle.
-        out.indices
-            .extend_from_slice(&[a, b, c, b, d, c, a, c, b, b, c, d]);
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::presets::build_preset_terrain;
+    use crate::presets::{build_preset_terrain, build_wind_field, SceneKind};
 
     /// Verifies `build_terrain_mesh` emits a finite `GRID_N × GRID_N` mesh
     /// from preset elevation heights.
@@ -526,5 +280,25 @@ mod tests {
         assert_eq!(mesh.surface.len(), GRID_N * GRID_N * 6);
         assert_eq!(mesh.indices.len(), (GRID_N - 1) * (GRID_N - 1) * 6);
         assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    }
+
+    /// Verifies `pack_wind_field_rgba8` clamps minimum dimensions to 2×2 and
+    /// reuses `out`'s existing heap buffer on subsequent calls.
+    #[test]
+    fn pack_wind_field_rgba8_clamps_dimensions_and_reuses_buffer() {
+        let terrain = build_preset_terrain(SceneKind::GustyAfternoon, 0.03);
+        let wf = build_wind_field(SceneKind::GustyAfternoon, &terrain, 10.5, 260.0)
+            .expect("gusty field");
+        let mut buf = Vec::new();
+        pack_wind_field_rgba8(&wf, 1, 1, 10.0, &mut buf);
+        assert_eq!(buf.len(), 2 * 2 * 4);
+
+        pack_wind_field_rgba8(&wf, 8, 8, 10.0, &mut buf);
+        assert_eq!(buf.len(), 8 * 8 * 4);
+        let ptr_before = buf.as_ptr();
+        let cap_before = buf.capacity();
+        pack_wind_field_rgba8(&wf, 8, 8, 10.0, &mut buf);
+        assert_eq!(buf.as_ptr(), ptr_before);
+        assert_eq!(buf.capacity(), cap_before);
     }
 }

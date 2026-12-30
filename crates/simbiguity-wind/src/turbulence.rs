@@ -41,6 +41,7 @@ pub const TURBULENCE_TILE_SPAN_M: f64 = 256.0;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SpectralTurbulence {
     n: usize,
+    n_mask: usize,
     tile_span_m: f64,
     /// Along-wind fluctuation normalized to `σ = SIGMA_U_OVER_USTAR` (for `u* = 1`).
     u_along: Vec<f64>,
@@ -52,6 +53,7 @@ pub(crate) struct SpectralTurbulence {
 
 impl SpectralTurbulence {
     /// Generates a deterministic Kaimal-spectrum turbulence tile from `seed`.
+    #[inline(never)]
     pub(crate) fn generate(seed: u64, n: usize, tile_span_m: f64) -> Self {
         let mut rng = Rng::new(seed ^ 0x517C_C1B7_2722_0A95);
         // Integral length scales for neutral 10 m surface layer (Kaimal 1972).
@@ -63,6 +65,7 @@ impl SpectralTurbulence {
             synthesize_kaimal_component(&mut rng, n, tile_span_m, 5.3, 10.0, SIGMA_W_OVER_USTAR);
         Self {
             n,
+            n_mask: if n.is_power_of_two() { n - 1 } else { 0 },
             tile_span_m,
             u_along,
             u_cross,
@@ -70,33 +73,62 @@ impl SpectralTurbulence {
         }
     }
 
+    /// Precomputes the periodic 1D cell indices and fractional weight along one
+    /// horizontal axis (`0..n`) for coordinate `coord` shifted by `adv`.
+    #[inline(never)]
+    pub(crate) fn x_axis_index(&self, coord: f64, adv: f64) -> (usize, usize, f64) {
+        let u = wrap_unit((coord - adv) / self.tile_span_m) * (self.n as f64);
+        let raw = u as usize;
+        let tx = u - raw as f64;
+        if self.n_mask != 0 {
+            let i0 = raw & self.n_mask;
+            (i0, (i0 + 1) & self.n_mask, tx)
+        } else {
+            let i0 = raw % self.n;
+            (i0, (i0 + 1) % self.n, tx)
+        }
+    }
+
+    /// Precomputes the periodic 1D row offsets (`j * n`) and fractional weight
+    /// along the Z axis for coordinate `z` shifted by `adv_z`.
+    #[inline]
+    pub(crate) fn z_axis_index(&self, z: f64, adv_z: f64) -> (usize, usize, f64) {
+        let (j0, j1, tz) = self.x_axis_index(z, adv_z);
+        (j0 * self.n, j1 * self.n, tz)
+    }
+
     /// Evaluates the normalized `(u_along, u_vert, u_cross)` fluctuation vector
     /// (for `u* = 1`) at world horizontal coordinates `(x, z)` shifted by
     /// frozen-turbulence advection `(advection.x, advection.y)`.
-    #[inline]
     pub(crate) fn sample_local(&self, x: f64, z: f64, advection: Vec2) -> (f64, f64, f64) {
-        let sx = x - advection.x;
-        let sz = z - advection.y;
-        let n_f = self.n as f64;
-        let u = wrap_unit(sx / self.tile_span_m) * n_f;
-        let v = wrap_unit(sz / self.tile_span_m) * n_f;
-        let i0 = (floor(u) as usize) % self.n;
-        let j0 = (floor(v) as usize) % self.n;
-        let i1 = (i0 + 1) % self.n;
-        let j1 = (j0 + 1) % self.n;
-        let tx = u - floor(u);
-        let tz = v - floor(v);
-
-        let a = bilerp(&self.u_along, self.n, (i0, i1), (j0, j1), (tx, tz));
-        let c = bilerp(&self.u_cross, self.n, (i0, i1), (j0, j1), (tx, tz));
-        let w = bilerp(&self.u_vert, self.n, (i0, i1), (j0, j1), (tx, tz));
+        let (i0, i1, tx) = self.x_axis_index(x, advection.x);
+        let (r0, r1, tz) = self.z_axis_index(z, advection.y);
+        let a = bilerp_rows(&self.u_along, r0, r1, i0, i1, tx, tz);
+        let c = bilerp_rows(&self.u_cross, r0, r1, i0, i1, tx, tz);
+        let w = bilerp_rows(&self.u_vert, r0, r1, i0, i1, tx, tz);
         (a, w, c)
+    }
+
+    /// Evaluates normalized horizontal `(u_along, u_cross)` fluctuations using
+    /// precomputed 1D axis indices from [`Self::x_axis_index`] and
+    /// [`Self::z_axis_index`], skipping the vertical component.
+    #[inline(never)]
+    pub(crate) fn sample_horiz_indexed(
+        &self,
+        ix: (usize, usize, f64),
+        iz: (usize, usize, f64),
+    ) -> (f64, f64) {
+        let (i0, i1, tx) = ix;
+        let (r0, r1, tz) = iz;
+        let a = bilerp_rows(&self.u_along, r0, r1, i0, i1, tx, tz);
+        let c = bilerp_rows(&self.u_cross, r0, r1, i0, i1, tx, tz);
+        (a, c)
     }
 
     /// Evaluates the world-space turbulent velocity perturbation (m/s) scaled by
     /// local friction velocity `u_star` and aligned with mean wind unit vector
     /// `dir_xz`.
-    #[inline]
+    #[inline(never)]
     pub(crate) fn velocity_at(
         &self,
         pos: Vec3,
@@ -125,9 +157,22 @@ impl SpectralTurbulence {
     /// Dimensionless gust envelope in `[0, 1]` for visualising travelling gust
     /// patches: `0.5` is mean wind, `1.0` is a `+2.5 σ` gust peak, `0.0` is a
     /// `−2.5 σ` lull.
-    #[inline]
     pub(crate) fn gust_envelope_at(&self, x: f64, z: f64, advection: Vec2) -> f64 {
-        let (ua, _, _) = self.sample_local(x, z, advection);
+        let ix = self.x_axis_index(x, advection.x);
+        let iz = self.z_axis_index(z, advection.y);
+        self.gust_envelope_indexed(ix, iz)
+    }
+
+    /// Dimensionless gust envelope in `[0, 1]` using precomputed 1D axis
+    /// indices from [`Self::x_axis_index`] and [`Self::z_axis_index`].
+    pub(crate) fn gust_envelope_indexed(
+        &self,
+        ix: (usize, usize, f64),
+        iz: (usize, usize, f64),
+    ) -> f64 {
+        let (i0, i1, tx) = ix;
+        let (r0, r1, tz) = iz;
+        let ua = bilerp_rows(&self.u_along, r0, r1, i0, i1, tx, tz);
         let norm = ua / (2.5 * SIGMA_U_OVER_USTAR);
         (0.5 + 0.5 * norm).clamp(0.0, 1.0)
     }
@@ -158,6 +203,7 @@ pub fn kaimal_spectral_weight(freq_norm: f64, shape_c: f64) -> f64 {
 
 /// Synthesizes one real-valued zero-mean periodic 2D Kaimal-spectrum field via
 /// Hermitian-symmetric Fourier modes and [`ifft2d`], normalized to `target_sigma`.
+#[inline(never)]
 fn synthesize_kaimal_component(
     rng: &mut Rng,
     n: usize,
@@ -242,24 +288,36 @@ fn signed_freq(i: usize, n: usize) -> isize {
 }
 
 #[inline]
+fn fast_floor(x: f64) -> f64 {
+    if x.abs() < 4_503_599_627_370_496.0 {
+        let i = x as i64;
+        let fi = i as f64;
+        if fi > x {
+            (i - 1) as f64
+        } else {
+            fi
+        }
+    } else {
+        floor(x)
+    }
+}
+
+#[inline]
 fn wrap_unit(x: f64) -> f64 {
-    let f = x - floor(x);
-    if f >= 1.0 {
+    let f = x - fast_floor(x);
+    if f >= 1.0 || f == 0.0 {
         0.0
     } else {
         f
     }
 }
 
-#[inline]
-fn bilerp(grid: &[f64], n: usize, ix: (usize, usize), iz: (usize, usize), t: (f64, f64)) -> f64 {
-    let (i0, i1) = ix;
-    let (j0, j1) = iz;
-    let (tx, tz) = t;
-    let v00 = grid[j0 * n + i0];
-    let v10 = grid[j0 * n + i1];
-    let v01 = grid[j1 * n + i0];
-    let v11 = grid[j1 * n + i1];
+#[inline(never)]
+fn bilerp_rows(grid: &[f64], r0: usize, r1: usize, i0: usize, i1: usize, tx: f64, tz: f64) -> f64 {
+    let v00 = grid[r0 + i0];
+    let v10 = grid[r0 + i1];
+    let v01 = grid[r1 + i0];
+    let v11 = grid[r1 + i1];
     let v0 = v00 + (v10 - v00) * tx;
     let v1 = v01 + (v11 - v01) * tx;
     v0 + (v1 - v0) * tz

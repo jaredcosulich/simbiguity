@@ -14,6 +14,34 @@ use crate::presets::{SceneKind, WORLD_SPAN_M};
 /// Sample heights above ground (m) for the live vertical wind-profile chart.
 pub const PROFILE_HEIGHTS_M: [f64; 10] = [0.5, 1.5, 3.0, 6.0, 10.0, 18.0, 30.0, 50.0, 80.0, 120.0];
 
+/// Samples horizontal steady (or instantaneous when `instantaneous` is true)
+/// wind speed at 10 m AGL above `(x, z)`.
+#[inline]
+fn sample_speed_10m(wf: &WindField, x: f64, z: f64, instantaneous: bool) -> f64 {
+    let h = wf.terrain_height_at(x, z);
+    let pos = Vec3::new(x, h + 10.0, z);
+    let v = if instantaneous {
+        wf.wind_at(pos)
+    } else {
+        wf.mean_wind_at(pos)
+    };
+    sqrt(v.x * v.x + v.z * v.z)
+}
+
+/// Appends comma-separated steady horizontal speeds (m/s) along
+/// [`PROFILE_HEIGHTS_M`] above `(x, z)` directly into `out` without allocating.
+fn write_vertical_profile(wf: &WindField, x: f64, z: f64, out: &mut String) {
+    let h = wf.terrain_height_at(x, z);
+    for (i, &agl) in PROFILE_HEIGHTS_M.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let v = wf.mean_wind_at(Vec3::new(x, h + agl, z));
+        let u = sqrt(v.x * v.x + v.z * v.z);
+        let _ = write!(out, "{u:.2}");
+    }
+}
+
 /// Formats physical readouts and vertical wind profiles at upwind/valley,
 /// crest/center, and downwind/lee/forest probes as JSON into `out`.
 pub(crate) fn format_readouts(
@@ -30,21 +58,10 @@ pub(crate) fn format_readouts(
     let x_center = WORLD_SPAN_M * 0.50;
     let x_downwind = WORLD_SPAN_M * 0.78;
 
-    let sample_speed_10 = |x: f64| -> f64 {
-        let h = wf.terrain_height_at(x, mid_z);
-        let v = wf.mean_wind_at(Vec3::new(x, h + 10.0, mid_z));
-        sqrt(v.x * v.x + v.z * v.z)
-    };
-    let sample_inst_10 = |x: f64| -> f64 {
-        let h = wf.terrain_height_at(x, mid_z);
-        let v = wf.wind_at(Vec3::new(x, h + 10.0, mid_z));
-        sqrt(v.x * v.x + v.z * v.z)
-    };
-
-    let u_upwind = sample_speed_10(x_upwind);
-    let u_center = sample_speed_10(x_center);
-    let u_downwind = sample_speed_10(x_downwind);
-    let u_inst_center = sample_inst_10(x_center);
+    let u_upwind = sample_speed_10m(wf, x_upwind, mid_z, false);
+    let u_center = sample_speed_10m(wf, x_center, mid_z, false);
+    let u_downwind = sample_speed_10m(wf, x_downwind, mid_z, false);
+    let u_inst_center = sample_speed_10m(wf, x_center, mid_z, true);
 
     let speed_up_pct = if u_upwind > 1e-4 {
         ((u_center - u_upwind) / u_upwind) * 100.0
@@ -65,9 +82,6 @@ pub(crate) fn format_readouts(
         wf.terrain_height_at(x_center, mid_z) + 10.0,
         mid_z,
     ));
-
-    let prof_center = wf.profile_at(x_center, mid_z, &PROFILE_HEIGHTS_M);
-    let prof_downwind = wf.profile_at(x_downwind, mid_z, &PROFILE_HEIGHTS_M);
 
     let _ = write!(
         out,
@@ -98,19 +112,9 @@ pub(crate) fn format_readouts(
         let _ = write!(out, "{z:.1}");
     }
     out.push_str("],\"profile_center\":[");
-    for (i, &u) in prof_center.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(out, "{u:.2}");
-    }
+    write_vertical_profile(wf, x_center, mid_z, out);
     out.push_str("],\"profile_downwind\":[");
-    for (i, &u) in prof_downwind.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(out, "{u:.2}");
-    }
+    write_vertical_profile(wf, x_downwind, mid_z, out);
     out.push_str("],\"profile_log_law\":[");
     for (i, &z) in PROFILE_HEIGHTS_M.iter().enumerate() {
         if i > 0 {
@@ -120,4 +124,37 @@ pub(crate) fn format_readouts(
         let _ = write!(out, "{u:.2}");
     }
     out.push_str("]}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::{build_preset_terrain, build_wind_field};
+
+    /// Verifies `format_readouts` writes complete JSON into a pre-reserved
+    /// buffer without reallocating and handles zero-wind (still-air) ratios.
+    #[test]
+    fn format_readouts_reuses_buffer_and_handles_still_air() {
+        let terrain = build_preset_terrain(SceneKind::WindOverRidge, 0.03);
+        let mut wf =
+            build_wind_field(SceneKind::WindOverRidge, &terrain, 11.0, 270.0).expect("ridge field");
+
+        let mut buf = String::with_capacity(1024);
+        let ptr_before = buf.as_ptr();
+        let cap_before = buf.capacity();
+        format_readouts(&wf, SceneKind::WindOverRidge, 0.03, 0.35, &mut buf);
+        assert_eq!(buf.as_ptr(), ptr_before);
+        assert_eq!(buf.capacity(), cap_before);
+        assert!(buf.contains("\"scene\":\"ridge\""));
+        assert!(buf.contains("\"profile_center\":["));
+        assert!(buf.contains("\"profile_downwind\":["));
+        assert!(buf.ends_with("]}"));
+
+        // Still air exercises zero-upwind fallback paths without NaN.
+        wf.set_mean_wind(0.0, 270.0, 10.0).expect("still air");
+        format_readouts(&wf, SceneKind::WindOverRidge, 0.03, 0.0, &mut buf);
+        assert!(buf.contains("\"speed_up_pct\":0.0"));
+        assert!(buf.contains("\"lee_ratio\":1.00"));
+        assert!(!buf.contains("NaN"));
+    }
 }

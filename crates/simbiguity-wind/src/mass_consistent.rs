@@ -96,6 +96,7 @@ pub(crate) struct MassConsistentScratch {
 
 impl MassConsistentScratch {
     /// Creates a preallocated scratch space sized for an `nx × ny × nz` grid.
+    #[inline(never)]
     pub(crate) fn new(nx: usize, ny: usize, nz: usize) -> Self {
         let h_count = nx * nz;
         let n = h_count * ny;
@@ -134,6 +135,7 @@ pub(crate) struct MassConsistentField {
     pub y_top: f64,
     pub eta_faces: Vec<f64>,
     pub eta_centers: Vec<f64>,
+    pub eta_ln_step: Vec<f64>,
     pub d_eta: Vec<f64>,
     /// Column thickness `J(ix, iz) = y_top - h(ix, iz)` (m).
     pub j_col: Vec<f64>,
@@ -148,6 +150,7 @@ pub(crate) struct MassConsistentField {
 
 impl MassConsistentField {
     /// Pre-allocates buffers for a mass-consistent wind field.
+    #[inline(never)]
     pub(crate) fn new(nx: usize, ny: usize, nz: usize, cell_size: f64) -> Self {
         let h_count = nx * nz;
         let n = h_count * ny;
@@ -158,6 +161,12 @@ impl MassConsistentField {
             eta_centers.push(0.5 * (eta_faces[iy] + eta_faces[iy + 1]));
             d_eta.push(eta_faces[iy + 1] - eta_faces[iy]);
         }
+        let mut eta_ln_step = Vec::with_capacity(ny.saturating_sub(1));
+        for iy in 0..ny.saturating_sub(1) {
+            let e0 = eta_centers[iy].max(1e-12);
+            let e1 = eta_centers[iy + 1].max(e0 + 1e-12);
+            eta_ln_step.push(ln(e1 / e0));
+        }
         Self {
             nx,
             ny,
@@ -166,6 +175,7 @@ impl MassConsistentField {
             y_top: 0.0,
             eta_faces,
             eta_centers,
+            eta_ln_step,
             d_eta,
             j_col: vec![0.0; h_count],
             cell_vel: vec![Vec3::ZERO; n],
@@ -289,47 +299,54 @@ impl MassConsistentField {
     /// Trilinearly interpolates the solved steady wind velocity (m/s) at world
     /// position `pos` over heightfield `heights`.
     pub(crate) fn sample(&self, pos: Vec3, heights: &[f64]) -> Vec3 {
-        let fx_raw = pos.x / self.cell_size - 0.5;
-        let fz_raw = pos.z / self.cell_size - 0.5;
-        let fx = fx_raw.clamp(0.0, (self.nx - 1) as f64);
-        let fz = fz_raw.clamp(0.0, (self.nz - 1) as f64);
+        let (ix, iz, t) = crate::grid_coords_2d(self.nx, self.nz, self.cell_size, pos.x, pos.z);
+        let terrain_h = crate::sample_2d_at_grid(heights, self.nx, ix, iz, t);
+        self.sample_at_grid(pos.y, ix, iz, t, terrain_h)
+    }
 
-        let ix0 = (fx as usize).min(self.nx - 1);
-        let iz0 = (fz as usize).min(self.nz - 1);
-        let ix1 = (ix0 + 1).min(self.nx - 1);
-        let iz1 = (iz0 + 1).min(self.nz - 1);
-        let tx = fx - ix0 as f64;
-        let tz = fz - iz0 as f64;
-
-        let h00 = heights[iz0 * self.nx + ix0];
-        let h10 = heights[iz0 * self.nx + ix1];
-        let h01 = heights[iz1 * self.nx + ix0];
-        let h11 = heights[iz1 * self.nx + ix1];
-        let h0 = h00 + (h10 - h00) * tx;
-        let h1 = h01 + (h11 - h01) * tx;
-        let terrain_h = h0 + (h1 - h0) * tz;
-
-        let agl = pos.y - terrain_h;
+    /// Trilinearly interpolates the solved steady wind velocity (m/s) using
+    /// precomputed horizontal grid indices `(ix, iz)`, fractional weights `t`,
+    /// and bilinear terrain height `terrain_h`.
+    #[inline(never)]
+    pub(crate) fn sample_at_grid(
+        &self,
+        y: f64,
+        ix: (usize, usize),
+        iz: (usize, usize),
+        t: (f64, f64),
+        terrain_h: f64,
+    ) -> Vec3 {
+        let agl = y - terrain_h;
         if agl <= 0.0 {
             return Vec3::ZERO;
         }
         let local_j = (self.y_top - terrain_h).max(1e-6);
         let eta = (agl / local_j).clamp(0.0, 1.0);
 
+        let (ix0, ix1) = ix;
+        let (iz0, iz1) = iz;
+        let (tx, tz) = t;
+        let nx = self.nx;
+        let ny = self.ny;
+        let c00 = (iz0 * nx + ix0) * ny;
+        let c10 = (iz0 * nx + ix1) * ny;
+        let c01 = (iz1 * nx + ix0) * ny;
+        let c11 = (iz1 * nx + ix1) * ny;
+
         // Locate bracketing vertical layer centers and interpolate in ln(η)
         // so neutral logarithmic wind profiles are reconstructed without
         // linear-interpolation sag between stretched vertical layers.
         if eta <= self.eta_centers[0] {
             let frac = (eta / self.eta_centers[0].max(1e-12)).clamp(0.0, 1.0);
-            let v_top = self.sample_horiz_layer((ix0, ix1), (iz0, iz1), (tx, tz), 0);
+            let v_top = self.sample_horiz_cols(c00, c10, c01, c11, tx, tz, 0);
             return v_top * frac;
         }
-        if eta >= self.eta_centers[self.ny - 1] {
-            return self.sample_horiz_layer((ix0, ix1), (iz0, iz1), (tx, tz), self.ny - 1);
+        if eta >= self.eta_centers[ny - 1] {
+            return self.sample_horiz_cols(c00, c10, c01, c11, tx, tz, ny - 1);
         }
 
         let mut iy0 = 0;
-        for k in 0..(self.ny - 1) {
+        for k in 0..(ny - 1) {
             if eta <= self.eta_centers[k + 1] {
                 iy0 = k;
                 break;
@@ -337,28 +354,29 @@ impl MassConsistentField {
         }
         let iy1 = iy0 + 1;
         let e0 = self.eta_centers[iy0].max(1e-12);
-        let e1 = self.eta_centers[iy1].max(e0 + 1e-12);
-        let ty = (ln(eta / e0) / ln(e1 / e0)).clamp(0.0, 1.0);
-        let v0 = self.sample_horiz_layer((ix0, ix1), (iz0, iz1), (tx, tz), iy0);
-        let v1 = self.sample_horiz_layer((ix0, ix1), (iz0, iz1), (tx, tz), iy1);
+        let ty = (ln(eta / e0) / self.eta_ln_step[iy0]).clamp(0.0, 1.0);
+        let v0 = self.sample_horiz_cols(c00, c10, c01, c11, tx, tz, iy0);
+        let v1 = self.sample_horiz_cols(c00, c10, c01, c11, tx, tz, iy1);
         v0 + (v1 - v0) * ty
     }
 
-    #[inline]
-    fn sample_horiz_layer(
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn sample_horiz_cols(
         &self,
-        ix: (usize, usize),
-        iz: (usize, usize),
-        t: (f64, f64),
+        c00: usize,
+        c10: usize,
+        c01: usize,
+        c11: usize,
+        tx: f64,
+        tz: f64,
         iy: usize,
     ) -> Vec3 {
-        let (ix0, ix1) = ix;
-        let (iz0, iz1) = iz;
-        let (tx, tz) = t;
-        let v00 = self.cell_vel[cell_idx(self.nx, self.ny, ix0, iy, iz0)];
-        let v10 = self.cell_vel[cell_idx(self.nx, self.ny, ix1, iy, iz0)];
-        let v01 = self.cell_vel[cell_idx(self.nx, self.ny, ix0, iy, iz1)];
-        let v11 = self.cell_vel[cell_idx(self.nx, self.ny, ix1, iy, iz1)];
+        let vel = &self.cell_vel;
+        let v00 = vel[c00 + iy];
+        let v10 = vel[c10 + iy];
+        let v01 = vel[c01 + iy];
+        let v11 = vel[c11 + iy];
         let v0 = v00 + (v10 - v00) * tx;
         let v1 = v01 + (v11 - v01) * tx;
         v0 + (v1 - v0) * tz

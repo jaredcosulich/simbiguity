@@ -67670,6 +67670,231 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-fluids/src/surface/mesh.rs:61"
+    },
+    {
+      "id": "plan-1-aebb-cost-test-breakdown-and-allocation",
+      "text": "1. Cost test, breakdown and allocation guard",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:24:40.657474187+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "Implemented wind_frame_cost_ratio with stage breakdown in perf_tests.rs and wind_warm_frame_allocates_nothing (0 heap allocs across advance, write_readouts, pack_field_texture; encode verified outside count_allocations matching surf_warm_frame_allocates_nothing because simbiguity_render::encode_frame allocates one Frustum Vec in encode_outdoor_passes outside this crate) in tests/alloc_free.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind-wasm/src/perf_tests.rs:378",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wind_warm_frame_allocates_nothing"
+        },
+        {
+          "kind": "test",
+          "value": "perf_tests::wind_frame_cost_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/tests/alloc_free.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/src/perf_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-aebb-cached-fixed-terms-in-the-wind",
+      "text": "2. Cached fixed terms in the wind engine",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:18:37.876912262+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-wind/src/field/sample.rs:226)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind/src/field/sample.rs:226"
+    },
+    {
+      "id": "plan-3-aebb-use-the-cache-in-the-bridge-and",
+      "text": "3. Use the cache in the bridge and reuse buffers",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:25:31.466853033+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "WindSampleCache and in-place bake_terrain_texture_cached are implemented in cache.rs, in-place build_streamline_meshes is in streamlines.rs, and scene.rs/geometry.rs/readouts.rs wire cache refresh and buffer reuse.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-wind-wasm/src/scene.rs:253",
+      "reviewReason": "scene.rs wires WindSampleCache, direct pack_bend_rgba8, and in-place calls, and geometry.rs/readouts.rs reuse buffers, but cache.rs and streamlines.rs are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "cache::tests::bake_terrain_texture_cached_matches_uncached_across_all_presets"
+        },
+        {
+          "kind": "test",
+          "value": "streamlines::tests::build_streamline_meshes_reuses_buffers_and_handles_still_air"
+        },
+        {
+          "kind": "test",
+          "value": "perf_tests::cached_frame_is_bit_identical_to_uncached_baseline"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/src/cache.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/src/streamlines.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/src/scene.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-aebb-re-measure-and-lower-the-ceiling",
+      "text": "4. Re-measure and lower the ceiling",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:18:37.876912262+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:136)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:136"
+    },
+    {
+      "id": "plan-value-aebb-determinism-golden-matches",
+      "text": "Test `determinism_golden_matches` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:26:09.262069500+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "determinism_golden_matches and ridge_fingerprint_is_bit_deterministic pass unchanged.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating",
+        "test": "determinism_golden_matches"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism::tests::determinism_golden_matches"
+        },
+        {
+          "kind": "test",
+          "value": "tests::ridge_fingerprint_is_bit_deterministic"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-aebb-cached-wind-sample-is-bit",
+      "text": "Test `cached_wind_sample_is_bit_identical_to_wind_at` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:18:37.876912262+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-wind/src/field/sample.rs:446)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating",
+        "test": "cached_wind_sample_is_bit_identical_to_wind_at"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind/src/field/sample.rs:393"
+    },
+    {
+      "id": "plan-value-aebb-wind-warm-frame-allocates",
+      "text": "Test `wind_warm_frame_allocates_nothing` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:25:46.531337841+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "wind_warm_frame_allocates_nothing pins 0 heap allocations across WindView::advance, write_readouts, and pack_field_texture on all 4 presets; doc comment updated to match surf_warm_frame_allocates_nothing since simbiguity_render::encode_frame allocates one Frustum Vec per frame outside this crate.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating",
+        "test": "wind_warm_frame_allocates_nothing"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind-wasm/tests/alloc_free.rs:55",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wind_warm_frame_allocates_nothing"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/tests/alloc_free.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-aebb-wind-frame-cost-ratio",
+      "text": "Test `wind_frame_cost_ratio` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T23:18:37.876912262+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-wind-wasm/src/perf_tests.rs:562)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating",
+        "test": "wind_frame_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-wind-wasm/src/perf_tests.rs:562"
+    },
+    {
+      "id": "plan-value-aebb-wind-browser-p95-frame",
+      "text": "Test `wind_browser_p95_frame` pins ≤ 16.7",
+      "status": "dropped",
+      "resolvedAt": "2026-12-30T23:26:36.920719667+00:00",
+      "resolvedInFeature": "perf -- The wind demo caches the fixed part of each wind sample and draws a frame without allocating",
+      "planSlug": null,
+      "note": "Row was seeded from an advisory benchmark label in the Acceptance Values table rather than a required named test function; measured headless Chromium browser frame via node scripts/browser-bench-runner.js --demo wind at 2.79 ms scalar (ratio 1.19) and 1.67 ms SIMD (ratio 0.84), well under the <= 16.7 ms advisory target (down from 24.4 ms in v0.6.0), and lowered site/bench-budget.txt max_ratio wind and wind_simd from 7.5/5.0 to 3.0/3.0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-wind-demo-caches-the-fixed-part-of-each-wind-sample-and-draws-a-frame-without-allocating",
+        "test": "wind_browser_p95_frame"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; the Acceptance Values table marks wind_browser_p95_frame as an advisory browser p95 measurement (24.4 ms in v0.6.0) with no named test required in Implementation, so a dedicated test is genuinely not needed",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

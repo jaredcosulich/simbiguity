@@ -5,18 +5,22 @@
 //! bit-exact determinism verification (`wind_fingerprint`).
 #![deny(missing_docs)]
 
+mod cache;
 mod determinism;
+mod environment;
 mod geometry;
 mod presets;
 mod readouts;
 mod scene;
 mod status;
+mod streamlines;
 
+#[cfg(test)]
+mod perf_tests;
 #[cfg(test)]
 mod tests;
 
 use std::boxed::Box;
-use std::format;
 
 pub use geometry::WIND_TEX_SIZE;
 pub use presets::SceneKind;
@@ -67,13 +71,13 @@ pub extern "C" fn wind_last_error_len() -> usize {
 pub extern "C" fn wind_new(scene_code: u32) -> usize {
     status::clear_error();
     let Some(kind) = SceneKind::from_code(scene_code) else {
-        status::set_error(format!("unknown wind scene code {scene_code}"));
+        status::set_error("unknown wind scene code");
         return 0;
     };
     match WindView::new(kind) {
         Ok(view) => Box::into_raw(Box::new(view)) as usize,
         Err(e) => {
-            status::set_error(format!("{e}"));
+            status::set_wind_error(&e);
             0
         }
     }
@@ -111,7 +115,7 @@ pub extern "C" fn wind_set_wind(handle: usize, speed_m_s: f64, from_deg: f64) ->
     match view.set_wind(speed_m_s, from_deg) {
         Ok(()) => 0,
         Err(e) => {
-            status::set_error(format!("{e}"));
+            status::set_wind_error(&e);
             -1
         }
     }
@@ -128,7 +132,7 @@ pub extern "C" fn wind_set_roughness(handle: usize, z0_m: f64) -> i32 {
     match view.set_roughness(z0_m) {
         Ok(()) => 0,
         Err(e) => {
-            status::set_error(format!("{e}"));
+            status::set_wind_error(&e);
             -1
         }
     }
@@ -253,7 +257,7 @@ pub extern "C" fn wind_texture_srgb(handle: usize, id: u32) -> i32 {
     match view.scene.textures.get(id as usize) {
         Some(t) => i32::from(t.srgb),
         None => {
-            status::set_error(format!("texture {id} out of range"));
+            status::set_error("texture out of range");
             -1
         }
     }

@@ -1,18 +1,19 @@
 //! Seeded 3D mass-consistent wind field simulation over a terrain heightfield.
 
+mod sample;
+
 use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{Seconds, Simulation, Snapshot};
-use simbiguity_math::float::sqrt;
-use simbiguity_math::{Vec2, Vec3};
+use simbiguity_math::Vec2;
 
 use crate::error::{check_finite, check_non_negative, check_positive, WindError};
 use crate::mass_consistent::{MassConsistentField, MassConsistentScratch, DEFAULT_ALPHA_RATIO};
 use crate::roughness::estimate_displacement_from_z0;
 use crate::turbulence::{SpectralTurbulence, TURBULENCE_GRID_N, TURBULENCE_TILE_SPAN_M};
 use crate::types::{validate_layer_inputs, WindInput, WindSnapshot, WindState};
-use crate::{direction_from_degrees, sample_2d, DEFAULT_DOMAIN_HEIGHT_M, DEFAULT_VERTICAL_LAYERS};
+use crate::{direction_from_degrees, DEFAULT_DOMAIN_HEIGHT_M, DEFAULT_VERTICAL_LAYERS};
 
 /// A seeded 3D mass-consistent wind field over a terrain heightfield.
 #[derive(Debug, Clone, PartialEq)]
@@ -88,6 +89,7 @@ impl WindField {
     /// `domain_height` (m), and optional explicit per-cell displacement heights
     /// `displacement` (m).
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     pub fn with_layers(
         nx: usize,
         nz: usize,
@@ -162,6 +164,7 @@ impl WindField {
     /// `from_deg` (degrees clockwise from North: `270°` blows West-to-East
     /// along `+X`), and `reference_height` (m above ground), then re-solves the
     /// mass-consistent steady field.
+    #[inline(never)]
     pub fn set_mean_wind(
         &mut self,
         speed: f64,
@@ -184,6 +187,7 @@ impl WindField {
 
     /// Replaces the per-cell roughness lengths `z0` (and optional displacement
     /// heights) and re-solves the mass-consistent steady field.
+    #[inline(never)]
     pub fn set_roughness_map(
         &mut self,
         z0: &[f64],
@@ -227,6 +231,7 @@ impl WindField {
 
     /// Re-solves the Sherman mass-consistent steady field from current terrain,
     /// roughness, and mean wind parameters.
+    #[inline(never)]
     fn resolve_mass_consistent(&mut self) -> Result<(), WindError> {
         self.solved.solve_in_place(
             &mut self.scratch,
@@ -245,82 +250,10 @@ impl WindField {
         Ok(())
     }
 
-    /// Samples the instantaneous 3D wind velocity vector `(vx, vy, vz)` (m/s) at
-    /// world position `pos` (metres, Y-up): steady mass-consistent base flow
-    /// plus advected Kaimal turbulence.
-    pub fn wind_at(&self, pos: Vec3) -> Vec3 {
-        let base = self.solved.sample(pos, &self.heights);
-        if self.turbulence_scale <= 0.0 || self.state.mean_speed_m_s <= 1e-12 {
-            return base;
-        }
-        let h = self.terrain_height_at(pos.x, pos.z);
-        let agl = pos.y - h;
-        if agl <= 0.0 {
-            return Vec3::ZERO;
-        }
-        let z0 = self.roughness_at(pos.x, pos.z);
-        let u_star = self.friction_velocity_at(pos.x, pos.z);
-        let turb = self.turbulence.velocity_at(
-            pos,
-            agl,
-            z0,
-            u_star * self.turbulence_scale,
-            Vec2::new(self.dir_x, self.dir_z),
-            self.state.advection_m,
-        );
-        base + turb
-    }
-
-    /// Samples only the steady mass-consistent base wind velocity `(vx, vy, vz)`
-    /// (m/s) at world position `pos`, excluding turbulent fluctuations.
-    pub fn mean_wind_at(&self, pos: Vec3) -> Vec3 {
-        self.solved.sample(pos, &self.heights)
-    }
-
-    /// Returns a dimensionless gust envelope in `[0, 1]` at world position `pos`
-    /// suitable for visualising travelling gust patches across a landscape.
-    pub fn gust_envelope_at(&self, pos: Vec3) -> f64 {
-        if self.turbulence_scale <= 0.0 || self.state.mean_speed_m_s <= 1e-12 {
-            return 0.5;
-        }
-        let raw = self
-            .turbulence
-            .gust_envelope_at(pos.x, pos.z, self.state.advection_m);
-        (0.5 + (raw - 0.5) * self.turbulence_scale.min(1.5)).clamp(0.0, 1.0)
-    }
-
     /// Maximum discrete divergence `max |∇·v|` of the solved mass-consistent
     /// base field across all cells (s⁻¹).
     pub fn max_divergence(&self) -> f64 {
         self.state.max_divergence
-    }
-
-    /// Bilinearly interpolated terrain elevation `h(x, z)` (m).
-    pub fn terrain_height_at(&self, x: f64, z: f64) -> f64 {
-        sample_2d(&self.heights, self.nx, self.nz, self.cell_size, x, z)
-    }
-
-    /// Bilinearly interpolated aerodynamic roughness length `z₀(x, z)` (m).
-    pub fn roughness_at(&self, x: f64, z: f64) -> f64 {
-        sample_2d(&self.z0, self.nx, self.nz, self.cell_size, x, z)
-    }
-
-    /// Bilinearly interpolated local friction velocity `u*(x, z)` (m/s).
-    pub fn friction_velocity_at(&self, x: f64, z: f64) -> f64 {
-        sample_2d(&self.solved.u_star, self.nx, self.nz, self.cell_size, x, z)
-    }
-
-    /// Samples horizontal wind speed (m/s) at a list of heights above ground
-    /// `heights_agl` (m) above horizontal point `(x, z)` using the steady base
-    /// field.
-    pub fn profile_at(&self, x: f64, z: f64, heights_agl: &[f64]) -> Vec<f64> {
-        let h = self.terrain_height_at(x, z);
-        let mut out = Vec::with_capacity(heights_agl.len());
-        for &agl in heights_agl {
-            let v = self.mean_wind_at(Vec3::new(x, h + agl, z));
-            out.push(sqrt(v.x * v.x + v.z * v.z));
-        }
-        out
     }
 
     /// Returns `(nx, ny, nz)` grid dimensions.
@@ -339,35 +272,6 @@ impl WindField {
             self.nx as f64 * self.cell_size,
             self.nz as f64 * self.cell_size,
         )
-    }
-
-    /// Deterministic 64-bit FNV-1a fingerprint of the current wind field state
-    /// and sampled velocities for native-vs-WASM bit-exactness verification.
-    pub fn fingerprint(&self) -> u64 {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        let mix = |hash: &mut u64, bits: u64| {
-            for b in bits.to_le_bytes() {
-                *hash ^= u64::from(b);
-                *hash = hash.wrapping_mul(0x0100_0000_01b3);
-            }
-        };
-        mix(&mut h, self.state.elapsed_s.to_bits());
-        mix(&mut h, self.state.advection_m.x.to_bits());
-        mix(&mut h, self.state.advection_m.y.to_bits());
-        mix(&mut h, self.state.max_divergence.to_bits());
-        let (wx, wz) = self.world_extent();
-        for iz in 0..4 {
-            for ix in 0..4 {
-                let x = (ix as f64 + 0.5) * wx * 0.25;
-                let z = (iz as f64 + 0.5) * wz * 0.25;
-                let y = self.terrain_height_at(x, z) + 10.0;
-                let v = self.wind_at(Vec3::new(x, y, z));
-                mix(&mut h, v.x.to_bits());
-                mix(&mut h, v.y.to_bits());
-                mix(&mut h, v.z.to_bits());
-            }
-        }
-        h
     }
 }
 

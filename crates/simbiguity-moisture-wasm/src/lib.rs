@@ -19,8 +19,12 @@
 
 mod bake;
 mod determinism;
+mod diagnostics;
+#[cfg(test)]
+mod perf_tests;
 mod presets;
 pub mod scene;
+mod srgb;
 pub mod status;
 
 use std::cell::RefCell;

@@ -4104,6 +4104,7 @@
         "site/js/engines/quakes.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/quakes-readouts.js::decodeReadouts",
         "site/js/engines/quakes.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
@@ -4175,7 +4176,7 @@
         "site/js/engines/quakes.js::quakesFromExports"
       ],
       "imports": [
-        "site/js/engines/quakes.js::decodeReadouts",
+        "site/js/engines/quakes.js::readQuakesSnapshot",
         "site/js/engines/quakes.js::sceneCodeFor",
         "site/js/quakes-bridge.js::QuakesBridge"
       ],
@@ -4188,9 +4189,9 @@
         "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/quakes.js::SCENE_CODES",
         "site/js/engines/quakes.js::__file_root__",
-        "site/js/engines/quakes.js::decodeReadouts",
         "site/js/engines/quakes.js::loadQuakes",
         "site/js/engines/quakes.js::quakesFromExports",
+        "site/js/engines/quakes.js::readQuakesSnapshot",
         "site/js/engines/quakes.js::sceneCodeFor"
       ],
       "name": "__file_root__"
@@ -4229,6 +4230,7 @@
       "filePath": "site/js/engines/render.js",
       "importedBy": [
         "site/demos/air/demo.js::main",
+        "site/demos/air/startup.test.js::__file_root__",
         "site/demos/camera/demo.js::main",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-worker.js::createRoomWorkerHandler",
@@ -5577,7 +5579,6 @@
     "site/js/engines/wasm-threads.js::instantiateThreaded": {
       "filePath": "site/js/engines/wasm-threads.js",
       "importedBy": [
-        "site/integration/waves-wasm.test.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
         "site/js/engines/wasm-threads.test.js::__file_root__"
       ],
@@ -5619,7 +5620,6 @@
       "importedBy": [],
       "imports": [
         "scripts/browser-bench/mt-parity.js::evaluateMtParityResult",
-        "scripts/browser-bench/mt-parity.js::legConfigFor",
         "scripts/browser-bench/mt-parity.js::runMtParityBench",
         "site/demos/fluids/bench-hook.js::createFluidsBenchHook",
         "site/js/engines/bridge.js::instantiate",
@@ -6220,7 +6220,7 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/quakes.js::quakesFromExports",
-        "site/js/engines/worker-adapter-shared.js::createAssetPacker"
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
       ],
       "name": "__file_root__"
     },
@@ -6281,9 +6281,7 @@
       "filePath": "site/js/engines/worker-adapter-sea.js",
       "importedBy": [],
       "imports": [
-        "site/js/engines/worker-adapter-sea.js::packOceanTextures",
-        "site/js/engines/worker-adapter-sea.js::readOceanMeshes",
-        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+        "site/js/engines/worker-adapter-sea.js::readOceanMeshes"
       ],
       "name": "packOceanSnapshot"
     },
@@ -6317,7 +6315,6 @@
         "site/js/engines/worker-adapter-fireflies.js::__file_root__",
         "site/js/engines/worker-adapter-forest.js::__file_root__",
         "site/js/engines/worker-adapter-gaits.js::__file_root__",
-        "site/js/engines/worker-adapter-quakes.js::__file_root__",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
@@ -6338,8 +6335,7 @@
         "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd",
         "site/js/engines/worker-adapter-gaits.js::packPaddockSnapshot",
         "site/js/engines/worker-adapter-lightning.js::__file_root__",
-        "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot",
-        "site/js/engines/worker-adapter-sea.js::packOceanSnapshot",
+        "site/js/engines/worker-adapter-quakes.js::__file_root__",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [],
@@ -6357,6 +6353,7 @@
     "site/js/engines/worker-adapter-shared.js::packAllTextures": {
       "filePath": "site/js/engines/worker-adapter-shared.js",
       "importedBy": [
+        "site/js/engines/worker-adapter-quakes.js::createQuakesAssetPacker",
         "site/js/engines/worker-adapter-shared.js::createAssetPacker",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
@@ -6380,6 +6377,7 @@
       "importedBy": [
         "site/js/engines/worker-adapter-fluids.js::packRoomSnapshot",
         "site/js/engines/worker-adapter-lightning.js::__file_root__",
+        "site/js/engines/worker-adapter-quakes.js::createQuakesAssetPacker",
         "site/js/engines/worker-adapter-shared.js::createAssetPacker",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
@@ -7854,6 +7852,7 @@
       ],
       "imports": [
         "site/js/engines/bridge.js",
+        "site/js/engines/quakes-readouts.js",
         "site/js/engines/quakes-worker.js",
         "site/js/engines/quakes.exports.js",
         "site/js/quakes-bridge.js"
@@ -7875,6 +7874,7 @@
     "site/js/engines/render.js": {
       "importedBy": [
         "site/demos/air/demo.js",
+        "site/demos/air/startup.test.js",
         "site/demos/camera/demo.js",
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/room-worker.js",
@@ -8211,7 +8211,6 @@
     },
     "site/js/engines/wasm-threads.js": {
       "importedBy": [
-        "site/integration/waves-wasm.test.js",
         "site/js/engines/bridge.js",
         "site/js/engines/sim-worker-init.js",
         "site/js/engines/wasm-thread-worker.js",
@@ -8403,8 +8402,7 @@
         "site/js/engines/worker-adapters.test.js"
       ],
       "imports": [
-        "site/js/engines/waves.js",
-        "site/js/engines/worker-adapter-shared.js"
+        "site/js/engines/waves.js"
       ]
     },
     "site/js/engines/worker-adapter-shared.js": {
@@ -8415,7 +8413,6 @@
         "site/js/engines/worker-adapter-gaits.js",
         "site/js/engines/worker-adapter-lightning.js",
         "site/js/engines/worker-adapter-quakes.js",
-        "site/js/engines/worker-adapter-sea.js",
         "site/js/engines/worker-adapters.js",
         "site/js/engines/worker-runtime.test.js"
       ],

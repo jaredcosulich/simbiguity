@@ -1436,6 +1436,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Wet and stained cells darken albedo and lower roughness relative to a dry sheet baked in place.",
+      "file": "crates/simbiguity-moisture-wasm/src/bake.rs",
+      "format": "cargo",
+      "key": "bake::tests::bake_panel_pixels_darkens_wet_cells_and_handles_dry_cells",
+      "line": 254,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`charlie_directional_albedo`, `box_parallax_direction`, `sample_lightmap`, `sample_reflection`, `sample_volume`, and `pack_gpu_atlas` are bounded and strictly linear in per-light mixing weights.",
       "file": "crates/simbiguity-render/src/bake/tests.rs",
       "format": "cargo",
@@ -1469,6 +1478,15 @@
       "key": "bake::tests::out_is_a_file_for_one_preset_and_a_folder_for_all",
       "line": 310,
       "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rebake_panels` writes in place without replacing existing texture pixel buffers, keeping the backing pointers identical across rebakes.",
+      "file": "crates/simbiguity-moisture-wasm/src/bake.rs",
+      "format": "cargo",
+      "key": "bake::tests::rebake_panels_reuses_texture_pixel_buffers_in_place",
+      "line": 221,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -10334,6 +10352,24 @@
       "key": "diagnostics::tests::messages_name_the_part",
       "line": 199,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Anisotropic paper wicking reports a horizontal-to-vertical aspect ratio above 1.2.",
+      "file": "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
+      "format": "cargo",
+      "key": "diagnostics::tests::sheet_diagnostics_detects_anisotropic_grain_spread",
+      "line": 91,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A completely dry sheet reports neutral `(1.0, 1.0)` diagnostics.",
+      "file": "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
+      "format": "cargo",
+      "key": "diagnostics::tests::sheet_diagnostics_dry_sheet_is_neutral",
+      "line": 82,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -22187,12 +22223,39 @@
       "runner": "cargo"
     },
     {
+      "description": "2D `pcg_matvec` reproduces `A p` and `p · (A p)` on both rectangular and single-row/single-column degenerate grids.",
+      "file": "crates/simbiguity-moisture/src/linear.rs",
+      "format": "cargo",
+      "key": "linear::tests::pcg_matvec_matches_reference_stencil_bit_identically",
+      "line": 381,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "In 1-D without an intercept, ridge regression equals `sum(x*y) / (sum(x^2) + lambda)` to within `1e-12`.",
       "file": "crates/simbiguity-learn/src/linear_tests.rs",
       "format": "cargo",
       "key": "linear::tests::ridge_shrinks_by_the_formula",
       "line": 36,
       "registeredAt": "2026-12-11T01:09:50.680356731+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Jacobi-PCG solves a 2D SPD Jacobian to tight residual tolerance and returns zero iterations for a zero right-hand side.",
+      "file": "crates/simbiguity-moisture/src/linear.rs",
+      "format": "cargo",
+      "key": "linear::tests::solve_pcg_into_converges_and_short_circuits_zero_rhs",
+      "line": 429,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Thomas solver reproduces the exact 1D SPD system solution for sealed, saturated-left, single-cell, and empty inputs.",
+      "file": "crates/simbiguity-moisture/src/linear.rs",
+      "format": "cargo",
+      "key": "linear::tests::solve_tridiagonal_into_matches_exact_1d_system",
+      "line": 333,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -36762,7 +36825,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::push_kv_fixed_formats_finite_negative_and_non_finite_values",
-      "line": 401,
+      "line": 402,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -39740,6 +39803,24 @@
       "runner": "cargo"
     },
     {
+      "description": "`apply_conservative_fluxes` conserves total moisture under sealed boundaries and adds exact left-edge reservoir inflow under `SaturatedLeft`.",
+      "file": "crates/simbiguity-moisture/src/solver.rs",
+      "format": "cargo",
+      "key": "solver::tests::apply_conservative_fluxes_conserves_mass_and_applies_left_bc",
+      "line": 319,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diffusivity dry fast-path returns exact base diffusivity `d0` for `theta <= 0` and matches `d0 * exp(B * s)` for positive moisture; inactive models return 0.",
+      "file": "crates/simbiguity-moisture/src/solver.rs",
+      "format": "cargo",
+      "key": "solver::tests::diffusivity_dry_fast_path_and_inactive_behavior",
+      "line": 303,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Scattering puts each solved change back on its own node and gives every boundary a change of zero.",
       "format": "cargo",
       "key": "solver::tests::scatter_returns_changes_in_node_order",
@@ -39772,6 +39853,15 @@
       "format": "cargo",
       "key": "solver::tests::stamp_link_with_unequal_slopes_keeps_each_column_balanced",
       "registeredAt": "2026-12-17T16:09:20Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`step_diffusion` records non-zero Newton and PCG iteration counts on a 2D wetting gradient and zero iterations on a uniform dry sheet.",
+      "file": "crates/simbiguity-moisture/src/solver.rs",
+      "format": "cargo",
+      "key": "solver::tests::step_diffusion_records_stats_and_skips_dry_sheet",
+      "line": 350,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -40538,6 +40628,24 @@
       "key": "square_wave_into_rc",
       "line": 215,
       "registeredAt": "2026-11-28T14:18:48.021848396+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Out-of-range and NaN linear values clamp cleanly to 0 or 255.",
+      "file": "crates/simbiguity-moisture-wasm/src/srgb.rs",
+      "format": "cargo",
+      "key": "srgb::tests::linear_to_srgb_u8_clamps_bounds_and_nan",
+      "line": 39,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Encoder matches the standard `f64::powf` sRGB curve across the linear toe, knee transition, and 10,000 dense samples over `[0, 1]`.",
+      "file": "crates/simbiguity-moisture-wasm/src/srgb.rs",
+      "format": "cargo",
+      "key": "srgb::tests::linear_to_srgb_u8_matches_powf_reference_exactly",
+      "line": 51,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -41548,6 +41656,24 @@
       "key": "stencil_simd_tests::wildfire_512_simd_speedup",
       "line": 475,
       "registeredAt": "2026-12-17T20:02:19.714435454+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Sheet::last_diffusion_stats` reports Newton and PCG iteration counts for 2D porous steps, zero PCG iterations for 1D Thomas, and zero for glass.",
+      "file": "crates/simbiguity-moisture/src/step.rs",
+      "format": "cargo",
+      "key": "step::tests::last_diffusion_stats_reports_solver_iterations",
+      "line": 209,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`SolverScratch` ignores transient scratch contents in equality checks and resizes cleanly when `ensure_len` is called with a larger grid.",
+      "file": "crates/simbiguity-moisture/src/step.rs",
+      "format": "cargo",
+      "key": "step::tests::solver_scratch_equality_ignores_transient_contents",
+      "line": 238,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {
@@ -45363,7 +45489,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › caps seed time at 7200 seconds",
-      "line": 48,
+      "line": 50,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -45887,6 +46013,15 @@
       "key": "test › clamps invalid split fractions and exposes positive photo dimensions",
       "line": 48,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Clamps large frame gaps at MAX_FRAME_DT_S so backgrounded tabs do not jump ahead.",
+      "file": "site/demos/moisture/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps large frame deltas at MAX_FRAME_DT_S",
+      "line": 141,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "node"
     },
     {
@@ -49323,7 +49458,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › defines complete metadata for every scene slug",
-      "line": 133,
+      "line": 159,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -52086,7 +52221,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › falls back safely on unknown slugs and invalid numbers",
-      "line": 38,
+      "line": 40,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54282,7 +54417,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › formats minutes and hours cleanly",
-      "line": 105,
+      "line": 107,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54318,7 +54453,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › formats negative or non finite values as 0 s",
-      "line": 92,
+      "line": 94,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -54561,7 +54696,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › formats short durations in seconds",
-      "line": 99,
+      "line": 101,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -56712,7 +56847,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › honours still flag when time is zero",
-      "line": 55,
+      "line": 57,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60879,7 +61014,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › omits default liquid and emits still only at zero time",
-      "line": 78,
+      "line": 80,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61860,7 +61995,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › parses explicit scene liquid time and speed",
-      "line": 27,
+      "line": 29,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -64083,7 +64218,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › reads an empty hash as the default cloth scene",
-      "line": 16,
+      "line": 18,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68930,6 +69065,15 @@
       "runner": "node"
     },
     {
+      "description": "Non-positive or non-finite deltas or speeds return zero simulated time.",
+      "file": "site/demos/moisture/state.test.js",
+      "format": "junit-xml",
+      "key": "test › returns zero for non positive or non finite inputs",
+      "line": 147,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Returns zero for null or empty sample arrays.",
       "file": "site/demos/circuit-lab/readouts.test.js",
       "format": "junit-xml",
@@ -69123,7 +69267,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › round trips scene liquid and warmup time",
-      "line": 65,
+      "line": 67,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -70439,6 +70583,15 @@
       "key": "test › scales hardware WebGL canvases with DPR cap and attribute fallback",
       "line": 176,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Scales wall-clock frame delta by speed so simulated seconds per wall second stay constant.",
+      "file": "site/demos/moisture/state.test.js",
+      "format": "junit-xml",
+      "key": "test › scales normal frame deltas by scene speed",
+      "line": 135,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "node"
     },
     {
@@ -71958,7 +72111,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › skips non positive warmup durations",
-      "line": 121,
+      "line": 123,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72480,7 +72633,7 @@
       "file": "site/demos/moisture/state.test.js",
       "format": "junit-xml",
       "key": "test › steps in deterministic 120 second chunks",
-      "line": 113,
+      "line": 115,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77698,7 +77851,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_version_and_invalid_handles_report_errors",
-      "line": 391,
+      "line": 395,
       "registeredAt": "2026-12-08T17:43:08.600868915+00:00",
       "runner": "cargo"
     },
@@ -77912,7 +78065,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::apply_sink_removes_pore_water_clamps_and_validates",
-      "line": 426,
+      "line": 427,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -78934,7 +79087,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::drying_drop_leaves_ring",
-      "line": 190,
+      "line": 191,
       "registeredAt": "2026-12-08T17:43:08.561345499+00:00",
       "runner": "cargo"
     },
@@ -79114,7 +79267,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::every_scene_preset_builds_advances_drips_and_encodes",
-      "line": 409,
+      "line": 413,
       "registeredAt": "2026-12-08T17:43:08.607517635+00:00",
       "runner": "cargo"
     },
@@ -79673,7 +79826,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::glass_scene_reports_zero_absorbed_and_plaster_dries_warm_faster",
-      "line": 478,
+      "line": 482,
       "registeredAt": "2026-12-08T17:43:08.620891221+00:00",
       "runner": "cargo"
     },
@@ -79691,7 +79844,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::grain_anisotropy_wicks_faster_along_x",
-      "line": 301,
+      "line": 302,
       "registeredAt": "2026-12-08T17:43:08.576210259+00:00",
       "runner": "cargo"
     },
@@ -80227,7 +80380,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::liquid_and_scene_kind_metadata_cover_all_variants",
-      "line": 496,
+      "line": 500,
       "registeredAt": "2026-12-08T17:43:08.627698672+00:00",
       "runner": "cargo"
     },
@@ -80297,7 +80450,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::magnus_saturation_pressure_20c",
-      "line": 149,
+      "line": 150,
       "registeredAt": "2026-12-08T17:43:08.551273764+00:00",
       "runner": "cargo"
     },
@@ -80556,7 +80709,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::non_porous_glass_absorbs_nothing",
-      "line": 234,
+      "line": 235,
       "registeredAt": "2026-12-08T17:43:08.566259454+00:00",
       "runner": "cargo"
     },
@@ -81529,7 +81682,7 @@
       "file": "crates/simbiguity-moisture-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::screen_raycast_hits_centre_and_misses_corner",
-      "line": 455,
+      "line": 459,
       "registeredAt": "2026-12-08T17:43:08.614388119+00:00",
       "runner": "cargo"
     },
@@ -81646,7 +81799,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::simulation_and_snapshot_replay_identically",
-      "line": 338,
+      "line": 339,
       "registeredAt": "2026-12-08T17:43:08.581186694+00:00",
       "runner": "cargo"
     },
@@ -81826,7 +81979,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::sorptivity_uptake_after_100_seconds",
-      "line": 98,
+      "line": 99,
       "registeredAt": "2026-12-08T17:43:08.541068733+00:00",
       "runner": "cargo"
     },
@@ -82051,7 +82204,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::surface_beads_evaporate_and_deposit_solute",
-      "line": 405,
+      "line": 406,
       "registeredAt": "2026-12-08T17:43:08.591725339+00:00",
       "runner": "cargo"
     },
@@ -82382,7 +82535,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::uptake_doubles_when_time_quadruples",
-      "line": 124,
+      "line": 125,
       "registeredAt": "2026-12-08T17:43:08.546228771+00:00",
       "runner": "cargo"
     },
@@ -82409,7 +82562,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::validation_rejects_bad_parameters",
-      "line": 370,
+      "line": 371,
       "registeredAt": "2026-12-08T17:43:08.586281002+00:00",
       "runner": "cargo"
     },
@@ -82542,7 +82695,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::warm_dry_plaster_dries_faster_than_cold_humid",
-      "line": 260,
+      "line": 261,
       "registeredAt": "2026-12-08T17:43:08.571128173+00:00",
       "runner": "cargo"
     },
@@ -82677,7 +82830,7 @@
       "file": "crates/simbiguity-moisture/src/lib.rs",
       "format": "cargo",
       "key": "tests::water_mass_conserved_without_evaporation",
-      "line": 167,
+      "line": 168,
       "registeredAt": "2026-12-08T17:43:08.556402677+00:00",
       "runner": "cargo"
     },
@@ -86130,6 +86283,15 @@
       "key": "wallpaper::tests::wallpaper_motif_repeat_and_mottle_amp_work",
       "line": 237,
       "registeredAt": "2026-12-12T16:14:33.030627862+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`warm_advance_allocates_nothing == 0`): after warm-up, `MoistureView::advance(0.1)` (stepping plus full albedo and roughness texture rebake) performs zero heap allocations across all four scene kinds.",
+      "file": "crates/simbiguity-moisture-wasm/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "warm_advance_allocates_nothing",
+      "line": 11,
+      "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
       "runner": "cargo"
     },
     {

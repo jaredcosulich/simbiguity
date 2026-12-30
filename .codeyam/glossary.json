@@ -6427,6 +6427,15 @@
     "testFile": "crates/simbiguity-geometry/src/simplify_tests.rs"
   },
   {
+    "description": "Computes antisymmetric interior face fluxes from converged Kirchhoff potential and updates moisture conservatively.",
+    "filePath": "crates/simbiguity-moisture/src/solver.rs",
+    "name": "apply_conservative_fluxes",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/solver.rs"
+  },
+  {
     "description": "Applies flux-form mass and momentum updates, optional basal snowpack erosion, and Voellmy-Salm friction across all cells.",
     "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
     "name": "apply_conservative_update",
@@ -7605,6 +7614,15 @@
       "scene"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates the backward-Euler Kirchhoff-Richards residual, inverse diffusivity diagonal, and max residual norm.",
+    "filePath": "crates/simbiguity-moisture/src/solver.rs",
+    "name": "assemble_newton_residual",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/solver.rs"
   },
   {
     "description": "Assembles the negative flux divergence right-hand side for the mass-consistent wind Poisson equation.",
@@ -16075,6 +16093,15 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Assembles the diagonal entries of the 2D SPD Kirchhoff-Richards Newton Jacobian for Jacobi preconditioning.",
+    "filePath": "crates/simbiguity-moisture/src/linear.rs",
+    "name": "build_jacobi_diag",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/linear.rs"
   },
   {
     "description": "Builds 3D cylindrical conduit passage meshes sized to each karst fracture segment's dissolved aperture.",
@@ -51819,6 +51846,15 @@
     "testFile": "site/demos/walk/controls.test.js"
   },
   {
+    "description": "Scales a clamped animation-frame wall delta by scene speed so simulated seconds per wall second stay constant.",
+    "filePath": "site/demos/moisture/state.js",
+    "name": "frameStepSeconds",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "site/demos/moisture/state.test.js"
+  },
+  {
     "description": "The average frame time as shown, or under 0.1 ms below the browser timer's resolution.",
     "filePath": "site/demos/house/state.js",
     "name": "frameTimeText",
@@ -65278,14 +65314,14 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
-    "description": "Encodes a linear RGB channel in 0..=1 into an sRGB byte.",
-    "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
+    "description": "Converts a linear light value in 0..=1 to an sRGB-encoded u8 using the IEC 61966-2-1 transfer function.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/srgb.rs",
     "name": "linear_to_srgb_u8",
     "tags": [
       "moisture",
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-moisture-wasm/src/srgb.rs"
   },
   {
     "description": "Converts a linear light component `[0, 1]` to an 8-bit sRGB channel byte.",
@@ -80161,6 +80197,15 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Applies the 2D SPD Kirchhoff-Richards Newton Jacobian to a search direction in row-major order and returns the dot product.",
+    "filePath": "crates/simbiguity-moisture/src/linear.rs",
+    "name": "pcg_matvec",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/linear.rs"
   },
   {
     "description": "Evaluates the 32-bit PCG hash matching motion_blur.frag jitter generation.",
@@ -108271,14 +108316,14 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
-    "description": "Computes live coffee-ring rim-to-centre stain ratio and anisotropic grain spread aspect ratio for the readouts panel.",
-    "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
+    "description": "Computes coffee-ring contrast ratio and horizontal-to-vertical grain spread aspect ratio for moisture sheet readouts.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/diagnostics.rs",
     "name": "sheet_diagnostics",
     "tags": [
       "moisture",
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-moisture-wasm/src/diagnostics.rs"
   },
   {
     "description": "Builds a bookcase shelving unit with bevelled uprights, plinth, crown cornice and interior shelves.",
@@ -111255,13 +111300,13 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
-    "description": "Deterministic Jacobi-preconditioned conjugate gradient solver for the 2D SPD Kirchhoff-Richards Jacobian.",
-    "filePath": "crates/simbiguity-moisture/src/solver.rs",
-    "name": "solve_pcg",
+    "description": "Deterministic zero-allocation Jacobi-preconditioned conjugate gradient solver for the 2D SPD Kirchhoff-Richards Jacobian.",
+    "filePath": "crates/simbiguity-moisture/src/linear.rs",
+    "name": "solve_pcg_into",
     "tags": [
       "moisture"
     ],
-    "testFile": "crates/simbiguity-moisture/src/lib.rs"
+    "testFile": "crates/simbiguity-moisture/src/linear.rs"
   },
   {
     "description": "Solves the anisotropic Sherman mass-consistent Poisson equation using horizontal semi-coarsening multigrid-preconditioned conjugate gradient.",
@@ -111349,15 +111394,6 @@
     "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
   },
   {
-    "description": "Exact Thomas algorithm solver for the 1D tridiagonal SPD Kirchhoff-Richards Jacobian.",
-    "filePath": "crates/simbiguity-moisture/src/solver.rs",
-    "name": "solve_tridiagonal",
-    "tags": [
-      "moisture"
-    ],
-    "testFile": "crates/simbiguity-moisture/src/lib.rs"
-  },
-  {
     "description": "Solves a tridiagonal linear system in O(N) time via the Thomas algorithm.",
     "filePath": "crates/simbiguity-neurons/src/tridiagonal.rs",
     "name": "solve_tridiagonal",
@@ -111365,6 +111401,15 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/tridiagonal.rs"
+  },
+  {
+    "description": "Zero-allocation Thomas algorithm solver for the 1D tridiagonal SPD Kirchhoff-Richards Jacobian.",
+    "filePath": "crates/simbiguity-moisture/src/linear.rs",
+    "name": "solve_tridiagonal_into",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/linear.rs"
   },
   {
     "description": "Allocation-free Thomas tridiagonal solver using caller-owned scratch buffers.",
@@ -112250,6 +112295,15 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Carves a leading n-element mutable slice from a shared contiguous scratch buffer via a single split_at_mut call site.",
+    "filePath": "crates/simbiguity-moisture/src/linear.rs",
+    "name": "split_n",
+    "tags": [
+      "moisture"
+    ],
+    "testFile": "crates/simbiguity-moisture/src/linear.rs"
   },
   {
     "description": "Clones mesh assets shared across multiple wear-eligible nodes so each instance stores its own vertex wear stream.",

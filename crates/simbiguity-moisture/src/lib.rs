@@ -67,6 +67,7 @@ extern crate std;
 
 pub mod error;
 pub mod evaporation;
+mod linear;
 mod material;
 mod sheet;
 pub mod solute;
@@ -81,7 +82,7 @@ pub use evaporation::{
 pub use material::SheetMaterial;
 pub use sheet::{MoistureInput, Sheet, SheetState};
 pub use solute::JAMMING_CONCENTRATION;
-pub use solver::{Boundary, BOLTZMANN_K_SQUARED, DIFFUSIVITY_STEEPNESS};
+pub use solver::{Boundary, DiffusionStats, BOLTZMANN_K_SQUARED, DIFFUSIVITY_STEEPNESS};
 
 #[cfg(test)]
 mod tests {

@@ -1,0 +1,14 @@
+# Per-crate timing test inventory for simbiguity-moisture-wasm.
+# Add [[entry]] blocks whenever a test asserts on Instant::now or CpuStopwatch.
+
+[[entry]]
+file = "src/perf_tests.rs"
+test = "moisture_advance_cost"
+kind = "SameRunRatio"
+guards = "median interleaved ratio of MoistureView::advance(0.1) vs reference_work_loop across Paper, Cloth, Glass, and Plaster scenes"
+
+[[entry]]
+file = "src/perf_tests.rs"
+test = "moisture_phase_breakdown"
+kind = "PrintOnly"
+guards = "Diagnostic per-phase breakdown (sheet step vs texture rebake, Newton and PCG iteration counts) across all four moisture scenes"

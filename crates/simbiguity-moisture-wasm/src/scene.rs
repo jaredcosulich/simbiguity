@@ -21,7 +21,8 @@ use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Mesh, OrbitCamera, Scene,
 };
 
-use crate::bake::{rebake_panels, sheet_diagnostics, Panel};
+use crate::bake::{rebake_panels, Panel};
+use crate::diagnostics::sheet_diagnostics;
 use crate::presets::{build_preset, unit_top_quad};
 
 pub use crate::presets::{LiquidKind, SceneKind, GRID_SIZE, SUBSTEP_S};

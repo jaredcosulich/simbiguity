@@ -75,6 +75,21 @@ export function formatDuration(seconds) {
   return `${(mins / 60).toFixed(2)} h`;
 }
 
+/** Maximum wall-clock frame delta (seconds) fed into one live simulation advance. */
+export const MAX_FRAME_DT_S = 0.1;
+
+/**
+ * Computes simulated seconds to advance on a single animation frame while
+ * keeping simulated-seconds-per-wall-second equal to `speed`. Pure.
+ * @param {number} dtSeconds
+ * @param {number} speed
+ */
+export function frameStepSeconds(dtSeconds, speed) {
+  if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return 0;
+  if (!Number.isFinite(speed) || speed <= 0) return 0;
+  return Math.min(dtSeconds, MAX_FRAME_DT_S) * speed;
+}
+
 /** Advances `sim` by `seconds` in deterministic 120 s chunks for URL-seeded scenes. */
 export function warmUpSimulation(sim, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return;

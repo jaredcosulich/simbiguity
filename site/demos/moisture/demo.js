@@ -4,12 +4,19 @@
 
 import { boot } from "../../js/boot.js";
 import { loadMoisture } from "../../js/engines/moisture.js";
+import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncAirSliders, syncControls } from "./controls.js";
 import { bindCanvasPointer } from "./pointer.js";
 import { writeReadouts } from "./readouts.js";
-import { hashFromState, SCENE_INFO, stateFromHash, warmUpSimulation } from "./state.js";
+import {
+  frameStepSeconds,
+  hashFromState,
+  SCENE_INFO,
+  stateFromHash,
+  warmUpSimulation,
+} from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -20,42 +27,28 @@ async function main() {
     webglAttributes: { antialias: true, preserveDrawingBuffer: true },
   });
 
+  const pacer = new FramePacer();
   let state = stateFromHash(location.hash);
   let sim = null;
   let paused = state.still;
-  let stepTimer = null;
+  let dirty = true;
 
   const uploadTextures = () => {
     for (const t of sim.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   };
 
-  const draw = () => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+  const draw = (scale = pacer.scale, timing = null) => {
+    const dpr = (window.devicePixelRatio || 1) * scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
-    exec.execute(sim.frame(w, h));
+    const encStart = timing ? performance.now() : 0;
+    const cmds = sim.frame(w, h);
+    if (timing) timing.encodeMs = performance.now() - encStart;
+    exec.execute(cmds);
     writeReadouts(document, sim.readouts(), state.scene);
-  };
-
-  const scheduleNextStep = () => {
-    if (stepTimer !== null) {
-      clearTimeout(stepTimer);
-      stepTimer = null;
-    }
-    if (!paused && sim) stepTimer = setTimeout(runOneStep, 120);
-  };
-
-  const runOneStep = () => {
-    stepTimer = null;
-    if (paused || !sim) return;
-    const t0 = performance.now();
-    sim.advance(0.1 * state.speed);
-    uploadTextures();
-    draw();
-    const delay = Math.max(100, Math.min(500, (performance.now() - t0) * 3));
-    if (!paused) stepTimer = setTimeout(runOneStep, delay);
   };
 
   const rebuild = () => {
@@ -68,7 +61,7 @@ async function main() {
     const r = sim.readouts();
     syncAirSliders(document, r.temp_c, r.rh_pct);
     draw();
-    scheduleNextStep();
+    dirty = false;
     document.body.dataset.ready = "true";
   };
 
@@ -92,13 +85,16 @@ async function main() {
       const code = moisture.LIQUIDS[state.liquid] ?? moisture.LIQUIDS.tea;
       sim.drip(state.scene === "plaster" ? 0.25 : 0.5, 0.5, code);
       uploadTextures();
-      draw();
+      dirty = true;
+      if (paused) {
+        draw();
+        dirty = false;
+      }
     },
     onSpeed: (speed) => { state = { ...state, speed }; },
     onTogglePause: () => {
       paused = !paused;
       syncControls(document, state, paused);
-      if (!paused) scheduleNextStep();
     },
     onRestart: () => go({ t: 0, still: false }),
     onAir: (temp, rh) => {
@@ -107,25 +103,60 @@ async function main() {
     },
   });
 
-  bindCanvasPointer(canvas, {
-    onOrbit: (dYaw, dPitch) => { sim.orbit(dYaw, dPitch); draw(); },
-    onZoom: (factor) => { sim.zoom(factor); draw(); },
-    onDripAt: (px, py) => {
-      const code = moisture.LIQUIDS[state.liquid] ?? moisture.LIQUIDS.tea;
-      if (sim.dripScreen(px, py, canvas.width, canvas.height, code)) {
-        uploadTextures();
-        draw();
-      }
+  bindCanvasPointer(
+    canvas,
+    {
+      onOrbit: (dYaw, dPitch) => {
+        sim.orbit(dYaw, dPitch);
+        dirty = true;
+      },
+      onZoom: (factor) => {
+        sim.zoom(factor);
+        dirty = true;
+      },
+      onDripAt: (px, py) => {
+        const code = moisture.LIQUIDS[state.liquid] ?? moisture.LIQUIDS.tea;
+        if (sim.dripScreen(px, py, canvas.width, canvas.height, code)) {
+          uploadTextures();
+          dirty = true;
+        }
+      },
     },
-  });
+    () => (window.devicePixelRatio || 1) * pacer.scale,
+  );
 
-  new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(() => {
+    dirty = true;
+  }).observe(canvas);
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
     paused = state.still;
     rebuild();
   });
+
   rebuild();
+
+  startFrameLoop((dt, scale, timing) => {
+    if (!sim) return false;
+    if (paused) {
+      if (!dirty) return false;
+      dirty = false;
+      draw(scale, timing);
+      return true;
+    }
+    const simDt = frameStepSeconds(dt, state.speed);
+    if (simDt > 0) {
+      const stepStart = performance.now();
+      sim.advance(simDt);
+      timing.stepMs = performance.now() - stepStart;
+      uploadTextures();
+    } else if (!dirty) {
+      return false;
+    }
+    dirty = false;
+    draw(scale, timing);
+    return true;
+  }, pacer);
 }
 
 boot(main);

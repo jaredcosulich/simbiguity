@@ -14,6 +14,7 @@ cooling.rs: pub fn open_crust_fraction(crust_m: f64) -> f64
 cooling.rs: pub fn crust_surface_temp(core_temp_k: f64, crust_m: f64, ambient_temp_k: f64) -> f64
 cooling.rs: pub fn radiative_heat_flux(core_temp_k: f64, crust_m: f64, params: &LavaParams) -> f64
 cooling.rs: pub fn conductive_heat_flux(core_temp_k: f64, thickness_m: f64, params: &LavaParams) -> f64
+cooling.rs: pub fn crust_conductive_heat_flux(core_temp_k: f64, crust_m: f64, params: &LavaParams) -> f64
 cooling.rs: pub fn convective_heat_flux(core_temp_k: f64, crust_m: f64, params: &LavaParams) -> f64
 cooling.rs: pub fn total_heat_flux(core_temp_k: f64, thickness_m: f64, crust_m: f64, params: &LavaParams) -> f64
 cooling.rs: pub fn cool_and_grow_crust(temp_k: f64, thickness_m: f64, crust_m: f64, speed_m_s: f64, dt_s: f64, params: &LavaParams) -> (f64, f64)
@@ -28,7 +29,7 @@ lib.rs: pub mod cooling
 lib.rs: pub mod error
 lib.rs: pub mod rheology
 lib.rs: pub use bingham::{bingham_flux, bingham_velocity, jeffreys_velocity, sin_slope, yield_thickness, GRAVITY, H_DRY}
-lib.rs: pub use cooling::{conductive_heat_flux, convective_heat_flux, cool_and_grow_crust, crust_surface_temp, open_crust_fraction, radiative_heat_flux, total_heat_flux, STEFAN_BOLTZMANN}
+lib.rs: pub use cooling::{conductive_heat_flux, convective_heat_flux, cool_and_grow_crust, crust_conductive_heat_flux, crust_surface_temp, open_crust_fraction, radiative_heat_flux, total_heat_flux, STEFAN_BOLTZMANN}
 lib.rs: pub use error::LavaError
 lib.rs: pub use rheology::{crystal_fraction, crystal_fraction_slope, effective_viscosity, vft_melt_viscosity, yield_stress, LavaKind, LavaParams, MAX_VISCOSITY_PA_S, MAX_YIELD_STRESS_PA}
 lib.rs: pub use state::{Boundary, LavaInput, LavaSnapshot, LavaState, Vent}

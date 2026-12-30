@@ -1,0 +1,130 @@
+{
+  "timestamp": "2026-12-30T12:31:44Z",
+  "title": "perf -- Dragging the hemodynamics stiffness slider re-solves only the pulse wave it changes",
+  "feature": "perf -- Dragging the hemodynamics stiffness slider re-solves only the pulse wave it changes",
+  "type": "feature",
+  "userRequest": "## Summary\n\nDragging the artery-stiffness slider in the hemodynamics demo should re-solve only the pulse wave that the slider changes. Today every slider event re-runs everything in `renderAll`: the HRF convolution, the optional ridge deconvolution, the 34 s Balloon–Windkessel simulation, the stiff pulse wave, and the compliant reference pulse, which does not depend on stiffness at all. It then redraws all three charts. The browser bench times the `*_simulate` exports, so each compliance event pays for one balloon run and two Windkessel runs where one Windkessel run is enough. The demo's ceiling is `max_ratio hemodynamics 9.5` / `hemodynamics_simd 8.0` in `site/bench-budget.txt`, the highest of the chart-only demos. This plan memoises each result by its own inputs and leaves every chart pixel the same.\n\n## Investigation\n\n- `site/demos/hemodynamics/demo.js` `renderAll` calls `engine.convolveBlock` / `engine.convolveEvents`, `engine.deconvolve` (when shown), `engine.simulateBalloon(buildNeuralDrive(...))`, and `engine.simulateWindkessel` twice (the second with `COMPLIANT_COMPLIANCE`, `impedance: 0.05` and only `state.resistance` varying). It also replaces the URL hash and redraws all three canvases. The `compliance-slider` and `resistance-slider` `input` listeners call `renderAll` on every event.\n- `site/demos/hemodynamics/demo.toml` declares `kind = \"slider:compliance-slider\"` as the demo's interaction. The bench drives that slider.\n- `scripts/browser-bench/probe.js` `classifyWasmExport` counts names ending in `_simulate` as step time, so `hemodynamics_balloon_simulate` and `hemodynamics_windkessel_simulate` (`crates/simbiguity-hemodynamics-wasm/src/lib.rs`) are what the ratio measures.\n- `site/js/engines/hemodynamics.js` wraps those exports. `site/js/engines/hemodynamics.test.js` covers the wrappers.\n\n## Key Decisions\n\n- **Memoise by input, in the page.** Keep the last inputs and result for each of the HRF series, deconvolution, balloon run, stiff pulse and compliant pulse. A result is recomputed only when its own inputs change. A compliance drag then recomputes one Windkessel run, and a resistance drag two. No engine code changes, and the WASM numbers are identical by construction.\n- **Redraw only the charts whose data changed.** The timeline and balloon canvases are skipped on a compliance-only change, and so is the URL-hash write when the hash is unchanged (already guarded). A resize still redraws all three.\n- **The cache lives in a small module with its own tests**, `site/demos/hemodynamics/memo.js` (new), so `demo.js` stays thin.\n- **Ceilings only go down.**\n\n## Implementation\n\n### 1. Memo module and tests\n\n**New file**: `site/demos/hemodynamics/memo.js`\n\nAdd a keyed last-value cache (`memoLast(keyFn, computeFn)`). Add `site/demos/hemodynamics/memo.test.js` (new) with `it()` blocks, each under a `//` description comment. Title them `compliance_change_reruns_one_windkessel_only` (a compliance change re-runs one Windkessel and no balloon simulation) and `resistance_change_reruns_both_pulses_only` (a resistance change re-runs both pulses and nothing else), using a counting stub engine.\n\n### 2. Use it in renderAll\n\n**File**: `site/demos/hemodynamics/demo.js`\n\nRoute each engine call in `renderAll` through the memo, keyed on exactly the state fields it reads. Track which series changed and redraw only those charts.\n\n### 3. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\nRun the browser bench for `hemodynamics` (scalar and SIMD), then lower both ceilings to the measured value plus the file's usual headroom.\n\n## Reused existing code\n\n- `TIMELINE_DT_S`, `TIMELINE_DURATION_S`, `PULSE_DT_S`, `PULSE_DURATION_S`, `COMPLIANT_COMPLIANCE`, `formatHash` in `site/demos/hemodynamics/state.js`\n- `drawTimelineChart` in `site/demos/hemodynamics/timeline-chart.js`, `drawBalloonChart` / `drawPulseChart` in `site/demos/hemodynamics/charts.js`\n- Engine wrappers in `site/js/engines/hemodynamics.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `compliance_change_reruns_one_windkessel_only` | 1 | 0 | target | `*_simulate` calls per compliance event (today 3) |\n| `resistance_change_reruns_both_pulses_only` | 2 | 0 | target | `*_simulate` calls per resistance event |\n| `hemodynamics_browser_ratio` | ≤ 3.5 | — | advisory | browser ratio under the compliance drag, ceiling 9.5 today |\n\n## Scenarios to Demonstrate\n\n- Dragging the stiffness slider: the pulse chart updates and the timeline stays put\n- Clicking the timeline to add an event still re-runs the HRF and balloon",
+  "description": "Added input-keyed single-slot memoisation (`memoLast`, `createHemodynamicsCache`, and four single-concern stage helpers in `site/demos/hemodynamics/memo.js`) so dragging the arterial compliance slider re-solves only 1 Windkessel pulse wave instead of 1 Balloon-Windkessel + 2 Windkessel runs, and dragging resistance re-solves only the 2 Windkessel pulses. Updated `renderAll` in `site/demos/hemodynamics/demo.js` to redraw only the canvases whose `changed.*Chart` flag is set while keeping `forceRedraw: true` on window resize (0 WASM re-solves). Added 13 unit tests in `site/demos/hemodynamics/memo.test.js` (including `compliance_change_reruns_one_windkessel_only` and `resistance_change_reruns_both_pulses_only`) and lowered `max_ratio hemodynamics` (9.5 -> 3.5) and `max_ratio hemodynamics_simd` (8.0 -> 3.5) in `site/bench-budget.txt` after measuring scalar 2.56-2.72 and SIMD 1.94-2.34 in headless Chromium. Also cleared 36 previous-plan `UNCOVERED_GLOSSARY_ENTRY` findings in `crates/simbiguity-materials-wasm` by running `refresh-tests --partition simbiguity-materials-wasm --with-coverage`. Scope verdict: delivered all 6 implementation and unit-test deliverables (each marked decided by agent under waived review: `plan-1-5721-memo-module-and-tests`, `plan-2-5721-use-it-in-renderall`, `plan-3-5721-re-measure-and-lower-the-ceilings`, `plan-file-5721-site-demos-hemodynamics-memo-js`, `plan-value-5721-compliance-change-reruns-one`, `plan-value-5721-resistance-change-reruns-both`); advisory deliverable `plan-value-5721-hemodynamics-browser-ratio` remains open in the unit-test cache because `hemodynamics_browser_ratio` is measured by the headless Chromium browser bench (scalar 2.56-2.72, SIMD 1.94-2.34, both <= 3.5) rather than a named unit test; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing — 69s, 38004 tokens\n  - `plan-1-5721-memo-module-and-tests`: delivered (site/demos/hemodynamics/memo.js:29)\n  - `plan-2-5721-use-it-in-renderall`: delivered (site/demos/hemodynamics/demo.js:78)\n  - `plan-3-5721-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:122)\n  - `plan-file-5721-site-demos-hemodynamics-memo-js`: delivered (site/demos/hemodynamics/memo.js:1)\n  - `plan-value-5721-compliance-change-reruns-one`: delivered (site/demos/hemodynamics/memo.test.js:196)\n  - `plan-value-5721-resistance-change-reruns-both`: delivered (site/demos/hemodynamics/memo.test.js:227)\n  - `plan-value-5721-hemodynamics-browser-ratio`: delivered (site/bench-budget.txt:122)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--dragging-the-hemodynamics-stiffness-slider-re-solves-only-the-pulse-wave-it-changes.md\t.codeyam/plans/completed/perf--dragging-the-hemodynamics-stiffness-slider-re-solves-only-the-pulse-wave-it-changes.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hemodynamics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hemodynamics/memo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/hemodynamics/memo.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 15,
+    "dependencyGraph": 2
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Hemodynamics - Brief Thought",
+      "screenshotPath": "hemodynamics-brief-thought--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline",
+      "screenshotPath": "hemodynamics-empty-timeline--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Stiff vs Compliant Artery",
+      "screenshotPath": "hemodynamics-stiff-vs-compliant-artery--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Sustained Block",
+      "screenshotPath": "hemodynamics-sustained-block--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Two Events 10s Apart",
+      "screenshotPath": "hemodynamics-two-events-10s-apart--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Two Events 1s Apart",
+      "screenshotPath": "hemodynamics-two-events-1s-apart--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 166,
+    "passed": 30,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 9754,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 14,
+        "passed": 14
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

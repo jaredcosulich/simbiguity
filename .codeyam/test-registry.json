@@ -491,6 +491,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Same-run interleaved cost-ratio guard for AirView startup build and first encode.",
+      "file": "crates/simbiguity-render-wasm/src/air.rs",
+      "format": "cargo",
+      "key": "air::tests::air_view_build_and_first_encode_cost",
+      "line": 438,
+      "registeredAt": "2026-12-30T14:24:03.631990776+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Nonsense times from the page (negative, NaN) do nothing, and a long pause such as a hidden tab is capped at one second rather than replayed step by step.",
       "file": "crates/simbiguity-render-wasm/src/air.rs",
       "format": "cargo",
@@ -7207,6 +7216,15 @@
       "line": 430,
       "registeredAt": "2026-12-30T12:02:39.528529874+00:00",
       "runner": "cargo"
+    },
+    {
+      "description": "Same-run interleaved cost-ratio guard for SoA cloth simulation tick.",
+      "file": "crates/simbiguity-physics/src/cloth_tests.rs",
+      "format": "cargo",
+      "key": "cloth_tests::soa_cloth_tick_cost_ratio",
+      "line": 461,
+      "registeredAt": "2026-12-30T17:05:54.446104098+00:00",
+      "runner": "realtime-budget"
     },
     {
       "description": "A time step must be a positive, finite number of seconds.",
@@ -29232,6 +29250,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Same-run interleaved cost-ratio guard for moisture scene advance across all four scene kinds.",
+      "file": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "format": "cargo",
+      "key": "perf_tests::moisture_advance_cost",
+      "line": 18,
+      "registeredAt": "2026-12-30T14:24:03.632877625+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic per-phase wall timing breakdown for moisture WASM bridge advance.",
+      "file": "crates/simbiguity-moisture-wasm/src/perf_tests.rs",
+      "format": "cargo",
+      "key": "perf_tests::moisture_phase_breakdown",
+      "line": 64,
+      "registeredAt": "2026-12-30T17:05:54.447202238+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Secular perihelion precession rates (`dϖ/dt` in deg/century, fixed J2000 ecliptic) for Mercury, Earth, and Mars from a 200-year Newtonian Solar System integration match the vendored JPL J2000 rates within ±10% (with Mercury's 42.98″/century general-relativity advance subtracted).",
       "format": "cargo",
       "key": "perihelion_precession_matches_jpl_rates",
@@ -36771,6 +36807,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Same-run interleaved cost-ratio guard verifying quiet incremental quakes sync frames stay within 0.2x of full rebuild.",
+      "file": "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs",
+      "format": "cargo",
+      "key": "scene3d::sync_tests::quakes_quiet_frame_cost_ratio",
+      "line": 358,
+      "registeredAt": "2026-12-30T14:24:03.638135145+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic per-part timing breakdown comparing warm quiet quakes sync against forced full rebuild.",
+      "file": "crates/simbiguity-quakes-wasm/src/scene3d/sync_tests.rs",
+      "format": "cargo",
+      "key": "scene3d::sync_tests::quakes_sync_per_part_timing_breakdown",
+      "line": 407,
+      "registeredAt": "2026-12-30T14:24:03.642193425+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Through a closed door the high notes lose more than the low (the mass law), so the clock sounds muffled: the cutoff drops below 20 kHz. Open the door and nothing is filtered: 20 kHz.",
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
@@ -37075,6 +37129,15 @@
       "key": "scene::tests::surf_incremental_frame_matches_full_rebuild_bit_for_bit",
       "line": 528,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Same-run interleaved cost-ratio guard for surf live frame advance and buffer reuse.",
+      "file": "crates/simbiguity-surf-wasm/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::surf_live_frame_cost_ratio",
+      "line": 615,
+      "registeredAt": "2026-12-30T17:05:54.454164198+00:00",
       "runner": "cargo"
     },
     {
@@ -37668,7 +37731,7 @@
       "file": "crates/simbiguity-physics-wasm/src/session.rs",
       "format": "cargo",
       "key": "session::tests::session_from_world_and_refresh_buffers_track_state",
-      "line": 185,
+      "line": 194,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -37677,7 +37740,7 @@
       "file": "crates/simbiguity-physics-wasm/src/session.rs",
       "format": "cargo",
       "key": "session::tests::session_table_lifecycle_and_error_mapping",
-      "line": 204,
+      "line": 213,
       "registeredAt": "2026-12-18T10:36:14.800630515+00:00",
       "runner": "cargo"
     },
@@ -39841,29 +39904,47 @@
       "runner": "cargo"
     },
     {
-      "description": "Loading copper to half its yield strain (`0.5 σ_y / E`) and unloading must trigger zero plastic flow and return every vertex to rest within `≤ 1e-6 m`.",
-      "file": "crates/simbiguity-physics/src/softbody_tests.rs",
+      "description": "Plucked soft-body cantilever beam (`L = 0.2 m`, `10 mm × 10 mm`, `E = 1 MPa`, `ρ = 1000 kg/m³`, `ν = 0`) rings at its Euler-Bernoulli first-mode frequency `ω₁ = 1.8751² √(E I / (ρ A L⁴)) = 8.024 rad/s` (1.277 Hz, T = 0.783 s). Reports numerical damping (5-cycle amplitude retention, advisory ≥ 0.9) and substep independence (260 → 130 substep period change, advisory ≤ 2%).",
+      "file": "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
       "format": "cargo",
-      "key": "softbody_tests::below_yield_returns_to_rest",
-      "line": 310,
-      "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
+      "key": "softbody_cantilever_tests::cantilever_rings_at_euler_bernoulli_first_mode",
+      "line": 288,
+      "registeredAt": "2026-12-30T13:50:16.338673876+00:00",
       "runner": "cargo"
     },
     {
       "description": "Cantilever beam (`L = 0.2 m`, `10 mm × 10 mm` square cross-section, `E = 1 MPa`, tip load `F = 1 mN`): Euler-Bernoulli predicts `δ = F L³ / (3 E I) = 3.2 mm`. Solved with isotropic cubic cells (`40 × 2 × 2`) to avoid P1 shear locking, settled tip deflection must match 3.2 mm within ±5%.",
-      "file": "crates/simbiguity-physics/src/softbody_tests.rs",
+      "file": "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
       "format": "cargo",
-      "key": "softbody_tests::cantilever_tip_deflection",
-      "line": 32,
+      "key": "softbody_cantilever_tests::cantilever_tip_deflection",
+      "line": 258,
+      "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `extract_upward_crossings_and_peaks` on empty, constant, undamped, and exponentially damped synthetic signals so period and decay measurements cannot drift due to signal-processing bugs.",
+      "file": "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
+      "format": "cargo",
+      "key": "softbody_cantilever_tests::extract_upward_crossings_and_peaks_recovers_period_and_decay",
+      "line": 200,
+      "registeredAt": "2026-12-30T13:50:16.338673876+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Loading copper to half its yield strain (`0.5 σ_y / E`) and unloading must trigger zero plastic flow and return every vertex to rest within `≤ 1e-6 m`.",
+      "file": "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
+      "format": "cargo",
+      "key": "softbody_plasticity_tests::below_yield_returns_to_rest",
+      "line": 98,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
     {
       "description": "Catalog copper (`E = 117 GPa`, `σ_y = 70 MPa`, `ε_y = 5.983e-4`) stretched uniaxially to `2 σ_y / E` and released must retain a permanent axial strain of `σ_y / E = 5.98e-4 ± 5%`.",
-      "file": "crates/simbiguity-physics/src/softbody_tests.rs",
+      "file": "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
       "format": "cargo",
-      "key": "softbody_tests::copper_permanent_strain_after_yield",
-      "line": 231,
+      "key": "softbody_plasticity_tests::copper_permanent_strain_after_yield",
+      "line": 19,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39872,7 +39953,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::graph_coloring_separates_adjacent_tets",
-      "line": 500,
+      "line": 278,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39881,7 +39962,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::material_validation_and_catalog_loading",
-      "line": 451,
+      "line": 229,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39890,7 +39971,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::rubber_ball_1000_tets_frame_cost",
-      "line": 408,
+      "line": 186,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39899,7 +39980,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::rubber_volume_preserved_when_squashed",
-      "line": 169,
+      "line": 96,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39908,7 +39989,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::softbody_deterministic",
-      "line": 381,
+      "line": 159,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39917,7 +39998,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::symmetric_eigen_reconstructs_matrix",
-      "line": 528,
+      "line": 306,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39926,7 +40007,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::uniaxial_stretch_recovers_youngs_modulus",
-      "line": 103,
+      "line": 30,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -39935,7 +40016,7 @@
       "file": "crates/simbiguity-physics/src/softbody_tests.rs",
       "format": "cargo",
       "key": "softbody_tests::world_contacts_energy_and_surface_embedding",
-      "line": 559,
+      "line": 337,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
       "runner": "cargo"
     },
@@ -41836,6 +41917,15 @@
       "key": "step::tests::last_diffusion_stats_reports_solver_iterations",
       "line": 209,
       "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic per-phase wall timings and Newton/PCG iteration counts for a 37x37 paper moisture sheet.",
+      "file": "crates/simbiguity-moisture/src/step.rs",
+      "format": "cargo",
+      "key": "step::tests::moisture_sheet_phase_breakdown",
+      "line": 255,
+      "registeredAt": "2026-12-30T14:24:03.644489375+00:00",
       "runner": "cargo"
     },
     {
@@ -79758,12 +79848,30 @@
       "runner": "cargo"
     },
     {
+      "description": "Diagnostic per-phase wall timing breakdown across 120 warm live frames of the 240-firefly Waves preset.",
+      "file": "crates/simbiguity-fireflies-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::fireflies_advance_phase_breakdown",
+      "line": 945,
+      "registeredAt": "2026-12-30T14:24:03.653494865+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The rhythms WASM bridge evaluates batch and live firefly swarms, handles manual torch pulses and occluders, and rejects invalid inputs.",
       "file": "crates/simbiguity-rhythms-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::fireflies_eval_live_and_torch_pulse_validation",
       "line": 516,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Same-run interleaved cost-ratio and zero-allocation guard for 240-firefly live meadow advance.",
+      "file": "crates/simbiguity-fireflies-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::fireflies_live_advance_cost",
+      "line": 854,
+      "registeredAt": "2026-12-30T14:24:03.661137545+00:00",
       "runner": "cargo"
     },
     {
@@ -80580,6 +80688,24 @@
       "key": "tests::lava_incremental_visuals_match_full_rebuild",
       "line": 419,
       "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Same-run interleaved cost-ratio guard for stalled lava flow live tick against forced full rebuild.",
+      "file": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::lava_live_tick_cost_ratio",
+      "line": 516,
+      "registeredAt": "2026-12-30T14:24:03.664856815+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic per-stage wall-clock timing for active and stalled lava flows.",
+      "file": "crates/simbiguity-lava-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::lava_live_tick_stage_breakdown",
+      "line": 558,
+      "registeredAt": "2026-12-30T14:24:03.668570565+00:00",
       "runner": "cargo"
     },
     {
@@ -87479,6 +87605,15 @@
       "key": "weather_sky_ibl::tests::weather_sky_ibl_refreshes_on_sun_or_weather_change",
       "line": 88,
       "registeredAt": "2026-12-18T00:29:45.027607421+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Diagnostic stage timing breakdown for weather view tick and frame encode.",
+      "file": "crates/simbiguity-render-wasm/src/weather_view.rs",
+      "format": "cargo",
+      "key": "weather_view::tests::weather_tick_and_encode_stage_timings",
+      "line": 434,
+      "registeredAt": "2026-12-30T17:05:54.457789148+00:00",
       "runner": "cargo"
     },
     {

@@ -21,6 +21,15 @@
 //!
 //! Gates are stepped with the unconditionally stable Rush–Larsen exponential
 //! Euler scheme and membrane voltage with semi-implicit exponential Euler.
+//!
+//! Under quasi-static steady current at `6.3 °C`, the membrane remains at rest
+//! up to the subcritical Hopf bifurcation near `9.78 µA/cm²` and sustains
+//! repetitive firing down to the saddle-node of periodic orbits near
+//! `6.26 µA/cm²` (Rinzel 1978), with bistability between them, as pinned by
+//! `tests/hh_bifurcation.rs` (`hh_rest_survives_slow_ramp_to_9_5`,
+//! `hh_fires_repetitively_above_hopf_at_10_1`, `hh_bistable_at_8_0`,
+//! `hh_repetitive_firing_stops_near_6_26`, and
+//! `hh_onset_frequency_at_cessation`).
 
 use crate::error::{check_finite, check_non_negative, check_positive, NeuronError};
 pub(crate) use crate::kinetics::rush_larsen;

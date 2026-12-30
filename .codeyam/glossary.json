@@ -9417,6 +9417,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "Bakes sandy beach albedo and wetness-driven roughness textures in place, skipping unchanged frames and re-shading only dirty swash cells.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "bake_beach_textures_cached",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
+  },
+  {
     "description": "Bakes the live DrainingFilm meridian profile plus fbm convection swirls into a linear RGBA8 thickness texture.",
     "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
     "name": "bake_bubble_thickness_map",
@@ -10019,10 +10030,26 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
-    "description": "Bakes RGBA8 water albedo, roughness, and capillary-perturbed normal textures from live surf depth, foam, and dye fields.",
-    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "description": "Reference full-rebuild coastal water texture baker used in tests to verify bit-identical cached water baking.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
     "name": "bake_water_textures",
-    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+  },
+  {
+    "description": "Bakes coastal ocean water albedo, roughness, and capillary normal textures in place without heap allocations using cached lookup tables and scanline noise caches.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "bake_water_textures_cached",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Computes per-vertex wear geometry factors once and bakes initial scene.mesh_wear, returning a reusable WearGeometry cache.",
@@ -10553,6 +10580,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_shore.rs"
   },
   {
+    "description": "Computes an FNV-1a 64-bit fingerprint over beach bathymetry and swash wetness slices to detect unchanged beach-bake frames.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "beach_inputs_fingerprint",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
+  },
+  {
     "description": "Maps a surf-zone bed elevation into vertical scene coordinates with vertical exaggeration.",
     "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
     "name": "beach_surface_y",
@@ -11070,6 +11108,17 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
+  },
+  {
+    "description": "Bilinearly interpolates a row-major simulation grid slice using precomputed axis lookup indices and weights.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "bilerp",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
   },
   {
     "description": "Performs periodic bilinear interpolation on a 2D Kaimal turbulence grid.",
@@ -14816,6 +14865,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "Populates a reusable Vec3 buffer in place with floating oceanographic drift buoy render positions.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "build_buoy_offsets_into",
+    "tags": [
+      "surf",
+      "wasm",
+      "markers"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/markers.rs"
+  },
+  {
     "description": "Builds the single packed refit_data u32 table containing BVH parent indices, visit stamps, triangle-to-leaf and triangle-to-slot maps, and per-node ranges.",
     "filePath": "crates/simbiguity-render/src/trace/refit.rs",
     "name": "build_bvh_refit_data",
@@ -18042,6 +18102,17 @@
     "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
     "name": "build_spray_offsets",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Populates a reusable Vec3 buffer in place with breaking-crest sea-spray droplet positions.",
+    "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
+    "name": "build_spray_offsets_into",
+    "tags": [
+      "surf",
+      "wasm",
+      "markers"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/markers.rs"
   },
   {
     "description": "Constructs the deterministic synthetic SkyIbl prefiltered mip atlas for ssr.frag parity checks.",
@@ -28618,6 +28689,17 @@
     "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
+    "description": "Computes displaced curling coastal water vertex positions into a reusable Vec3 buffer in place.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "compute_water_positions",
+    "tags": [
+      "surf",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/geometry.rs"
+  },
+  {
     "description": "Integrates offshore swell shoaling, refraction, and Battjes-Janssen breaking across every alongshore row of the surf grid.",
     "filePath": "crates/simbiguity-surf/src/wave_field.rs",
     "name": "compute_wave_field",
@@ -33554,6 +33636,17 @@
       "textures"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Decodes a UTF-8 byte slice from surf WASM linear memory into a JavaScript string.",
+    "filePath": "site/js/surf-bridge.js",
+    "name": "decodeWasmUtf8",
+    "tags": [
+      "surf",
+      "js",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/surf.test.js"
   },
   {
     "description": "Decodes raw output from `rhythms_wilson_cowan_eval`.",
@@ -38962,6 +39055,17 @@
     "testFile": "crates/simbiguity-render/src/luminaire/tests.rs"
   },
   {
+    "description": "Precomputes the exact Beer-Lambert shallow water color at the minimum optical depth floor.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "dry_floor_color",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+  },
+  {
     "description": "Returns the dry adiabatic lapse rate g/c_p in K/m (≈ 9.77 K/km) for an unsaturated rising air parcel.",
     "filePath": "crates/simbiguity-weather/src/moist.rs",
     "name": "dry_lapse_rate",
@@ -40648,6 +40752,17 @@
       "3d"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Initializes the water mesh vertex buffer, static UV surface coordinates, and fixed triangle index buffer once for the grid size.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "ensure_water_topology",
+    "tags": [
+      "surf",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/geometry.rs"
   },
   {
     "description": "Returns site/demos/manifest.json in a worktree or synthesizes a fallback manifest from demo directories for pre-v0.5.0 tags.",
@@ -44973,6 +45088,17 @@
       "heat"
     ],
     "testFile": "site/js/table.test.js"
+  },
+  {
+    "description": "Populates the cached visual beach surface elevation per simulation cell so warm frames skip dry-berm trigonometry.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "fill_beach_vis_y",
+    "tags": [
+      "surf",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/geometry.rs"
   },
   {
     "description": "Shades one saline cutaway wall pixel row by blending cached vertical brine-rejection streamers into the depth-interpolated water color.",
@@ -59451,6 +59577,28 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
+    "description": "Initializes preallocated sea-spray and drift-buoy instance buffers on a new coastal surf scene.",
+    "filePath": "crates/simbiguity-surf-wasm/src/scene.rs",
+    "name": "init_scene_instances",
+    "tags": [
+      "surf",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/scene.rs"
+  },
+  {
+    "description": "Builds and registers the horizon ocean, sandy beach, and dynamic curling water meshes and materials on a new coastal surf scene.",
+    "filePath": "crates/simbiguity-surf-wasm/src/scene.rs",
+    "name": "init_scene_meshes",
+    "tags": [
+      "surf",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/scene.rs"
+  },
+  {
     "description": "Initializes a deterministic maritime WeatherSim with seed, wind speed and solar hour for weather-coupled wind and spray.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
     "name": "init_sea_weather",
@@ -70196,6 +70344,17 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
+    "description": "Marks simulation grid cells and rows whose swash wetness changed since the previous beach texture bake.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "mark_dirty_wet_cells",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
   },
   {
     "description": "Marks a slice of lattice cells with a cell kind and fixes their Dirichlet potential in the Laplace solver.",
@@ -85342,6 +85501,17 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Precomputes per-grid-cell wave crest factor and backlit turquoise Burley subsurface glow once per simulation cell.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "precompute_cell_subsurface",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+  },
+  {
     "description": "Maps a preconditioner name (\"multigrid\" or \"mic0\") to its bridge code, defaulting to multigrid.",
     "filePath": "site/js/simbiguity-fluids.js",
     "name": "preconditionerCode",
@@ -91402,6 +91572,28 @@
       "flagship-scorecard"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Copies typed vertex, index, and surface attribute arrays for all meshes from surf WASM linear memory.",
+    "filePath": "site/js/surf-bridge.js",
+    "name": "readWasmMeshes",
+    "tags": [
+      "surf",
+      "js",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/surf.test.js"
+  },
+  {
+    "description": "Copies metadata and RGBA8 pixel bytes for a single texture id from surf WASM linear memory.",
+    "filePath": "site/js/surf-bridge.js",
+    "name": "readWasmTexture",
+    "tags": [
+      "surf",
+      "js",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/surf.test.js"
   },
   {
     "description": "Reads back the tone-mapped WebGPU canvas snapshot as top-down RGBA8 bytes, swizzling BGRA formats.",
@@ -108062,6 +108254,17 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
   },
   {
+    "description": "Shades one sandy beach texel from cached dry sand color, bed depth, and swash wetness into sRGB albedo and roughness bytes.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "shade_beach_texel",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
+  },
+  {
     "description": "Evaluates direct analytic and IES light contributions at a traced surface hit with optional shadow occlusion.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "shade_direct",
@@ -108211,10 +108414,15 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
-    "description": "Computes depth-tinted Beer-Lambert ocean albedo, aerated foam blending, dye tinting, and roughness for one water texel.",
-    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "description": "Reference per-texel coastal ocean water shader used in tests to verify bit-identical cached water baking.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
     "name": "shade_water_texel",
-    "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Shades pairs of wood texels from pre-evaluated bend, streak and pore scanlines into RGBA8 albedo, ORM metal_rough and f64 height buffers while tracking row min/max height.",
@@ -112642,6 +112850,17 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Returns the process-wide exact binary-searched sRGB threshold lookup table matching linear_to_srgb_u8 bit-for-bit without powf calls.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "srgb_lut",
+    "tags": [
+      "surf",
+      "wasm",
+      "noise"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/noise.rs"
+  },
+  {
     "description": "Converts an 8-bit sRGB color byte to linear radiance for impostor atlas filtering and baking.",
     "filePath": "crates/simbiguity-render/src/impostor_bake.rs",
     "name": "srgb_to_lin",
@@ -116579,6 +116798,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "C-ABI export returning the per-texture monotonic revision counter for a surf scene texture id (or 0 on invalid handle/id).",
+    "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
+    "name": "surf_texture_version",
+    "tags": [
+      "surf",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/tests/bridge.rs"
+  },
+  {
     "description": "Width in pixels of texture `id`.",
     "filePath": "crates/simbiguity-surf-wasm/src/lib.rs",
     "name": "surf_texture_width",
@@ -119539,6 +119769,17 @@
     "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
+    "description": "Safely borrows three distinct texture pixel buffers mutably from a scene texture slice for in-place water baking.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "three_tex_pixels_mut",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
+  },
+  {
     "description": "Computes Bagnold fluid threshold friction velocity u*t with optional snow cohesion and age sintering.",
     "filePath": "crates/simbiguity-aeolian/src/transport.rs",
     "name": "threshold_friction_velocity",
@@ -121100,6 +121341,17 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Safely borrows two distinct texture pixel buffers mutably from a scene texture slice for in-place beach baking.",
+    "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
+    "name": "two_tex_pixels_mut",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
+  },
+  {
     "description": "Reinterprets a 32-bit unsigned integer bit pattern as an IEEE-754 f32 value.",
     "filePath": "site/js/wgpu-bundle-record.js",
     "name": "u32BitsAsF32",
@@ -122323,6 +122575,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates the dynamic 3D surf-zone water mesh in place while reusing positions, vertices, surface attributes, and fixed triangle indices.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "update_water_mesh",
+    "tags": [
+      "surf",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/geometry.rs"
   },
   {
     "description": "Updates the animated `res × res` water top surface heights and normals in-place.",
@@ -123642,6 +123905,17 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Deterministic 2D integer lattice hash returning a 16-bit scalar for smooth procedural value noise.",
+    "filePath": "crates/simbiguity-surf-wasm/src/noise.rs",
+    "name": "value_hash_u16",
+    "tags": [
+      "surf",
+      "wasm",
+      "noise"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/noise.rs"
   },
   {
     "description": "Smooth 2D value noise used by arctic fjord elevation and snow/rock texturing.",
@@ -125266,6 +125540,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
+    "description": "Evaluates the tangent-space capillary ripple and whitewater foam bump normal using scanline lattice-cell noise caches.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "water_capillary_normal",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+  },
+  {
     "description": "Colour of the water at a given height: light at crests, dark in troughs, saturating at plus or minus 0.4.",
     "filePath": "crates/simbiguity-waves-wasm/src/render.rs",
     "name": "water_colour",
@@ -125273,6 +125558,17 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Evaluates Beer-Lambert depth-dependent coastal water color with exact fast paths for dry-floor and deep-sea depths.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "water_depth_color",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Returns RGB refractive indices `[n_R, n_G, n_B]` for fresh water with dispersion scaled by `exaggeration` around the green primary (`n_G = 1.335`): `0.0` gives achromatic water (`[1.335, 1.335, 1.335]`), `1.0` matches physical [`WATER_DISPERSION_RGB`], and values up to `3.0` exaggerate the prismatic fringes for visual clarity. # Errors [`OpticsError::InvalidParameter`] if `exaggeration` is non-finite, negative, or produces any refractive index below `1.0`.",
@@ -125289,6 +125585,17 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Blends backlit subsurface turquoise glow, lacy whitewater foam, and Rhodamine WT dye into a water texel color.",
+    "filePath": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+    "name": "water_foam_and_dye",
+    "tags": [
+      "surf",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/water_textures.rs"
   },
   {
     "description": "Computes paraxial focal depth f = n*R/(n-1) below a spherical air-water bump.",
@@ -132390,6 +132697,17 @@
       "tonemapping"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Computes smooth finite-difference normals and tangents from water positions and writes them into mesh vertex and surface buffers in place.",
+    "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
+    "name": "write_water_normals_and_tangents",
+    "tags": [
+      "surf",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-surf-wasm/src/geometry.rs"
   },
   {
     "description": "Writes a 20-word little-endian WGPT or WGRF header into the front of an output byte buffer.",

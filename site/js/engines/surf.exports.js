@@ -35,6 +35,7 @@ export const EXPORTS = Object.freeze([
   "surf_texture_pixels_len",
   "surf_texture_pixels_ptr",
   "surf_texture_srgb",
+  "surf_texture_version",
   "surf_texture_width",
   "surf_zoom",
 ]);

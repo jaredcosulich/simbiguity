@@ -134,6 +134,9 @@ const uint8_t* surf_texture_pixels_ptr(uintptr_t handle, uint32_t id);
 /* Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on error. */
 int32_t surf_texture_srgb(uintptr_t handle, uint32_t id);
 
+/* Returns the per-texture revision counter for texture `id` (`0` on error). */
+uint32_t surf_texture_version(uintptr_t handle, uint32_t id);
+
 /* Width in pixels of texture `id`. */
 uint32_t surf_texture_width(uintptr_t handle, uint32_t id);
 

@@ -75,6 +75,60 @@ describe("uploadSceneTextures and syncSceneMeshes", () => {
     assert.equal(exec.meshUploads, 1);
     assert.equal(exec.lastMeshVertLen, 6);
   });
+
+  // Plan acceptance: skips uploading beach textures on frames where sand did not change
+  test("skips_beach_upload_when_sand_unchanged", () => {
+    const versions = [1, 1, 1, 1, 1];
+    let stateHash = 101n;
+    const sim = {
+      copiedIds: [],
+      textureCount: () => versions.length,
+      textureVersion: (id) => versions[id],
+      texture(id) {
+        this.copiedIds.push(id);
+        return { id, width: 2, height: 2, pixels: new Uint8Array(16), srgb: id === 0 || id === 2 };
+      },
+      textures: () => {
+        throw new Error("should read only revised textures via texture(id)");
+      },
+      step() {
+        // Water textures (2, 3, 4) advance each frame; beach sand (0, 1) stays unchanged.
+        versions[2] += 1;
+        versions[3] += 1;
+        versions[4] += 1;
+        stateHash += 1n;
+      },
+      fingerprint: () => stateHash,
+    };
+    const exec = {
+      uploadedIds: [],
+      uploadTexture(id) {
+        this.uploadedIds.push(id);
+      },
+    };
+    const uploadedVersions = new Map();
+
+    // First frame uploads all 5 textures (0,1 = beach; 2,3,4 = water).
+    const fpBefore = sim.fingerprint();
+    uploadSceneTextures(sim, exec, uploadedVersions);
+    assert.deepEqual(exec.uploadedIds, [0, 1, 2, 3, 4]);
+    assert.deepEqual(sim.copiedIds, [0, 1, 2, 3, 4]);
+    assert.equal(uploadedVersions.get(0), 1);
+    assert.equal(uploadedVersions.get(2), 1);
+
+    // Next frame: advance via sim.step(); only water textures (2, 3, 4) re-upload.
+    exec.uploadedIds.length = 0;
+    sim.copiedIds.length = 0;
+    sim.step(0.22);
+    assert.notEqual(sim.fingerprint(), fpBefore);
+    uploadSceneTextures(sim, exec, uploadedVersions);
+
+    const beachUploads = exec.uploadedIds.filter((id) => id === 0 || id === 1).length;
+    assert.equal(beachUploads, 0);
+    assert.deepEqual(exec.uploadedIds, [2, 3, 4]);
+    assert.deepEqual(sim.copiedIds, [2, 3, 4]);
+    assert.equal(uploadedVersions.get(2), 2);
+  });
 });
 
 describe("paramsDifferFromBase and configureSceneFromState", () => {

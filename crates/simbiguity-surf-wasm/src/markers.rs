@@ -66,8 +66,12 @@ pub(crate) fn default_buoys(kind: PresetKind) -> Vec<DriftBuoy> {
     }
 }
 
-/// Generates instanced white sea-spray mist puffs lifted off active breaking wave crests.
-pub(crate) fn build_spray_offsets(sim: &SurfZone) -> Vec<Vec3> {
+/// Maximum spray instances the strided grid scan can emit.
+pub(crate) const MAX_SPRAY_INSTANCES: usize = (GRID_H - 2).div_ceil(2) * (GRID_W - 6).div_ceil(2);
+
+/// Populates `out` in place with instanced white sea-spray mist puffs lifted
+/// off active breaking wave crests.
+pub(crate) fn build_spray_offsets_into(sim: &SurfZone, out: &mut Vec<Vec3>) {
     let w = GRID_W;
     let h = GRID_H;
     let omega = angular_frequency_from_period(sim.params().wave_period);
@@ -79,7 +83,7 @@ pub(crate) fn build_spray_offsets(sim: &SurfZone) -> Vec<Vec3> {
     let eta = sim.surface_elevation();
     let bed = sim.bed();
 
-    let mut out = Vec::with_capacity(180);
+    out.clear();
     for iz in (1..h - 1).step_by(2) {
         let row = iz * w;
         for ix in (2..w - 4).step_by(2) {
@@ -105,12 +109,19 @@ pub(crate) fn build_spray_offsets(sim: &SurfZone) -> Vec<Vec3> {
             out.push(world_to_render(wx + jitter_x, wy, wz + jitter_z));
         }
     }
+}
+
+/// Generates instanced white sea-spray mist puffs lifted off active breaking wave crests.
+#[cfg(test)]
+pub(crate) fn build_spray_offsets(sim: &SurfZone) -> Vec<Vec3> {
+    let mut out = Vec::with_capacity(MAX_SPRAY_INSTANCES);
+    build_spray_offsets_into(sim, &mut out);
     out
 }
 
-/// Converts floating drift buoys into instanced render positions bobbing on the surf.
-pub(crate) fn build_buoy_offsets(sim: &SurfZone, buoys: &[DriftBuoy]) -> Vec<Vec3> {
-    let mut out = Vec::with_capacity(buoys.len());
+/// Populates `out` in place with floating drift buoy render positions.
+pub(crate) fn build_buoy_offsets_into(sim: &SurfZone, buoys: &[DriftBuoy], out: &mut Vec<Vec3>) {
+    out.clear();
     for b in buoys {
         let y = sim
             .elevation_at(b.x_m, b.z_m)
@@ -118,6 +129,13 @@ pub(crate) fn build_buoy_offsets(sim: &SurfZone, buoys: &[DriftBuoy]) -> Vec<Vec
             + 0.16;
         out.push(world_to_render(b.x_m, y, b.z_m));
     }
+}
+
+/// Converts floating drift buoys into instanced render positions bobbing on the surf.
+#[cfg(test)]
+pub(crate) fn build_buoy_offsets(sim: &SurfZone, buoys: &[DriftBuoy]) -> Vec<Vec3> {
+    let mut out = Vec::with_capacity(buoys.len().max(16));
+    build_buoy_offsets_into(sim, buoys, &mut out);
     out
 }
 
@@ -129,5 +147,31 @@ pub(crate) fn step_buoys(sim: &SurfZone, buoys: &mut [DriftBuoy], dt: f64) {
         let (ux, uz) = sim.velocity_at(b.x_m, b.z_m);
         b.x_m = (b.x_m + ux * dt).clamp(x_min, x_max);
         b.z_m = ((b.z_m + uz * dt) % DOMAIN_Z_M + DOMAIN_Z_M) % DOMAIN_Z_M;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets::{build_preset_surf, PresetKind};
+
+    /// Verifies `build_spray_offsets_into` and `build_buoy_offsets_into` reuse
+    /// preallocated buffers without reallocating and match the reference builders.
+    #[test]
+    fn marker_into_builders_reuse_capacity_and_match_reference() {
+        let (sim, _) = build_preset_surf(PresetKind::Plunging).expect("plunging preset");
+        let buoys = default_buoys(PresetKind::Rip);
+
+        let mut spray = Vec::with_capacity(MAX_SPRAY_INSTANCES);
+        let spray_ptr = spray.as_ptr();
+        build_spray_offsets_into(&sim, &mut spray);
+        assert_eq!(spray.as_ptr(), spray_ptr);
+        assert_eq!(spray, build_spray_offsets(&sim));
+
+        let mut buoy_pts = Vec::with_capacity(16);
+        let buoy_ptr = buoy_pts.as_ptr();
+        build_buoy_offsets_into(&sim, &buoys, &mut buoy_pts);
+        assert_eq!(buoy_pts.as_ptr(), buoy_ptr);
+        assert_eq!(buoy_pts, build_buoy_offsets(&sim, &buoys));
     }
 }

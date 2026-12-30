@@ -678,7 +678,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `surf_abi_version`, `surf_last_error_len`, `surf_last_error_ptr` |
 | determinism | `surf_det_probe`, `surf_det_replay` |
 | simulation | `surf_clear_dye`, `surf_drop_dye_at_pixel`, `surf_drop_dye_default`, `surf_fingerprint`, `surf_free`, `surf_new`, `surf_orbit`, `surf_readouts`, `surf_set_camera`, `surf_set_params`, `surf_step`, `surf_text_ptr`, `surf_zoom` |
-| drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_width` |
+| drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_version`, `surf_texture_width` |
 
 ### fireflies: `simbiguity_fireflies_wasm.wasm`, `engines/fireflies.js`
 

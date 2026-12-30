@@ -66166,6 +66166,230 @@
       "reviewReason": "site/bench-budget.txt:152 only lowered max_ratio fireflies/fireflies_simd from 55.0/60.0 to 28.0 instead of <= 6 and fireflies_live_advance_cost does not pin <= 6; no reason given.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-1-49d9-native-cost-test-and-breakdown",
+      "text": "1. Native cost test and breakdown",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:20:57.831693029+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-surf-wasm/src/scene.rs:615",
+      "reviewReason": "adds surf_live_frame_cost_ratio and stage breakdown in scene.rs, but surf_warm_frame_allocates_nothing is not in this part; no set-aside reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "surf_warm_frame_allocates_nothing"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-surf-wasm/tests/alloc_free.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-49d9-reuse-mesh-and-texture-buffers",
+      "text": "2. Reuse mesh and texture buffers",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:21:14.541010332+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-surf-wasm/src/geometry.rs:262",
+      "reviewReason": "reuses water mesh and index buffers in place via update_water_mesh, but in-place texture baking in textures.rs and water_textures.rs is not in this part; no set-aside reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "bake_water_textures_cached_matches_reference_bit_for_bit"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-surf-wasm/src/water_textures.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-49d9-skip-unchanged-beach-bakes-and",
+      "text": "3. Skip unchanged beach bakes and export a texture version",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:21:28.587534985+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-surf-wasm/src/lib.rs:299",
+      "reviewReason": "exports surf_texture_version and gates beach version bumps in scene.rs, but beach input fingerprinting in textures.rs and controller.js/controller.test.js changes are not in this part; no set-aside reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "skips_beach_upload_when_sand_unchanged"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/surf/controller.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-49d9-re-measure-and-lower-the-ceilings",
+      "text": "4. Re-measure and lower the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:20:30.180882845+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:173)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:172"
+    },
+    {
+      "id": "plan-value-49d9-determinism-golden-matches",
+      "text": "Test `determinism_golden_matches` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:22:37.996522558+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "determinism_golden_matches"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism_golden_matches"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-49d9-surf-warm-frame-allocates",
+      "text": "Test `surf_warm_frame_allocates_nothing` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:20:30.180882845+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf-wasm/tests/alloc_free.rs:29)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "surf_warm_frame_allocates_nothing"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf-wasm/tests/alloc_free.rs:29"
+    },
+    {
+      "id": "plan-value-49d9-surf-live-frame-cost-ratio",
+      "text": "Test `surf_live_frame_cost_ratio` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:20:30.180882845+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-surf-wasm/src/scene.rs:757)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "surf_live_frame_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-surf-wasm/src/scene.rs:757"
+    },
+    {
+      "id": "plan-value-49d9-skips-beach-upload-when-sand",
+      "text": "Test `skips_beach_upload_when_sand_unchanged` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:20:30.180882845+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/surf/controller.test.js:118)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "skips_beach_upload_when_sand_unchanged"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/surf/controller.test.js:127"
+    },
+    {
+      "id": "plan-value-49d9-surf-zone-128x128-step",
+      "text": "Test `surf_zone_128x128_step` pins ≤ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-30T14:23:09.362724183+00:00",
+      "resolvedInFeature": "perf -- The surf demo's frame reuses its buffers and re-bakes the beach only when the sand changed",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "surf_zone_128x128_step"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "surf_zone_128x128_step"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-49d9-surf-browser-ratio",
+      "text": "Test `surf_browser_ratio` pins ≤ 175",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-surf-demo-s-frame-reuses-its-buffers-and-re-bakes-the-beach-only-when-the-sand-changed",
+        "test": "surf_browser_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:172"
     }
   ]
 }

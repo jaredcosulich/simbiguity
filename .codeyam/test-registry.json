@@ -612,7 +612,7 @@
       "file": "crates/simbiguity-surf-wasm/tests/bridge.rs",
       "format": "cargo",
       "key": "all_presets_construct_and_fingerprint_is_deterministic",
-      "line": 124,
+      "line": 129,
       "registeredAt": "2026-12-15T18:16:05.160339837+00:00",
       "runner": "cargo"
     },
@@ -16011,6 +16011,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `update_water_mesh` reuses existing vertex, surface, index, and position buffers across consecutive steps and matches a fresh `build_water_mesh` rebuild bit-for-bit.",
+      "file": "crates/simbiguity-surf-wasm/src/geometry.rs",
+      "format": "cargo",
+      "key": "geometry::tests::update_water_mesh_reuses_buffers_and_matches_full_rebuild",
+      "line": 301,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`GillespieSir` handles inputs, extinction, conservation, and bit-exact snapshots.",
       "file": "crates/simbiguity-epidemics/src/gillespie.rs",
       "format": "cargo",
@@ -19812,7 +19821,7 @@
       "file": "crates/simbiguity-surf-wasm/src/lib.rs",
       "format": "cargo",
       "key": "internal_tests::internal_scene_builders_and_textures_work",
-      "line": 353,
+      "line": 360,
       "registeredAt": "2026-12-15T18:16:05.160339837+00:00",
       "runner": "cargo"
     },
@@ -22967,6 +22976,15 @@
       "key": "maps::tests::zero_size_is_refused",
       "line": 344,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `build_spray_offsets_into` and `build_buoy_offsets_into` reuse preallocated buffers without reallocating and match the reference builders.",
+      "file": "crates/simbiguity-surf-wasm/src/markers.rs",
+      "format": "cargo",
+      "key": "markers::tests::marker_into_builders_reuse_capacity_and_match_reference",
+      "line": 161,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
     {
@@ -27353,6 +27371,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `CellNoiseCache::eval` matches `value_noise` bit-for-bit across both cache hits (same integer lattice cell) and misses (cell crossings).",
+      "file": "crates/simbiguity-surf-wasm/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::cell_noise_cache_matches_value_noise_bit_for_bit",
+      "line": 226,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Perlin's fade curve is 0 at 0, 1 at 1 and ½ in the middle, with zero slope at both ends (checked numerically), so cells join smoothly.",
       "file": "crates/simbiguity-texture/src/noise.rs",
       "format": "cargo",
@@ -27449,6 +27476,15 @@
       "key": "noise::tests::smooth_noise_wanders_without_jumping",
       "line": 97,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `SrgbLut::encode` matches `linear_to_srgb_u8` bit-for-bit across NaN, negative, out-of-range, threshold edges, and dense interior samples.",
+      "file": "crates/simbiguity-surf-wasm/src/noise.rs",
+      "format": "cargo",
+      "key": "noise::tests::srgb_lut_matches_linear_to_srgb_u8_bit_for_bit",
+      "line": 207,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
     {
@@ -36916,6 +36952,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies the incremental buffer-reusing frame path produces bit-identical encoded command words, meshes, all five textures, and readouts compared to a forced full rebuild across stepping, dye injection, clearing, and parameter/slope changes, and keeps beach texture versions stable when sand inputs are unchanged.",
+      "file": "crates/simbiguity-surf-wasm/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::surf_incremental_frame_matches_full_rebuild_bit_for_bit",
+      "line": 528,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`Texture::has_valid_rgba8_pixels` accepts matching non-zero dimensions and rejects zero dimensions, wrong byte counts, and overflowing sizes.",
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
@@ -42453,6 +42498,15 @@
       "key": "sun_sky_dome::tests::sky_dome_helpers_cull_window_cone_and_cap_dark_backdrop",
       "line": 296,
       "registeredAt": "2026-12-27T20:40:30.958395962+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`surf_warm_frame_allocates_nothing == 0`): after warm-up, stepping the surf scene (`SurfView::step`: physics, buoys, 3D curling water mesh update, spray/buoy markers, cached beach and water texture bakes, and JSON readout formatting) performs zero heap allocations across all four presets.",
+      "file": "crates/simbiguity-surf-wasm/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "surf_warm_frame_allocates_nothing",
+      "line": 13,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
     {
@@ -49881,7 +49935,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › detects parameter overrides and applies custom state fields to a fresh scene",
-      "line": 82,
+      "line": 127,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61302,7 +61356,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › orchestrates rebuild, still-mode preset switches, ray-pick dye, and dispose",
-      "line": 119,
+      "line": 164,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -70671,7 +70725,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › scales pointer coordinates to canvas pixels and returns null on collapsed rect",
-      "line": 100,
+      "line": 145,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72320,6 +72374,15 @@
       "key": "test › skips trajectory on non-fall scenes and redraws only on actual resize",
       "line": 122,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Plan acceptance: skips uploading beach textures on frames where sand did not change",
+      "file": "site/demos/surf/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › skips_beach_upload_when_sand_unchanged",
+      "line": 80,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "node"
     },
     {
@@ -73974,7 +74037,7 @@
       "file": "site/js/engines/surf.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded wasm last error on null handle or negative status code",
-      "line": 131,
+      "line": 139,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83351,6 +83414,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `bake_beach_textures_cached` matches `bake_beach_textures` bit-for-bit on initial bake, returns `false` without rewriting when inputs do not change, and stays bit-identical after stepping swash wetness.",
+      "file": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "format": "cargo",
+      "key": "textures::tests::bake_beach_textures_cached_skips_unchanged_and_matches_reference",
+      "line": 545,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `bake_lava_textures_dirty` writes bit-identical pixels to a full `bake_lava_textures` pass, returns `false` when no cells are dirty, and reuses existing pixel buffers without reallocating.",
       "file": "crates/simbiguity-lava-wasm/src/textures.rs",
       "format": "cargo",
@@ -83360,12 +83432,30 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `beach_inputs_fingerprint` is deterministic for identical slices and changes when any bed or wetness entry is perturbed.",
+      "file": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "format": "cargo",
+      "key": "textures::tests::beach_inputs_fingerprint_detects_bed_and_wetness_changes",
+      "line": 498,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `dirty_texel_bounds` clamps full-grid bounds to `0..ts` and maps an interior cell to a tight sub-rectangle.",
       "file": "crates/simbiguity-lava-wasm/src/textures.rs",
       "format": "cargo",
       "key": "textures::tests::dirty_texel_bounds_clamps_edges_and_narrows_interior",
       "line": 295,
       "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `two_tex_pixels_mut` and `three_tex_pixels_mut` reject duplicate or out-of-range ids and borrow distinct buffers in either order.",
+      "file": "crates/simbiguity-surf-wasm/src/textures.rs",
+      "format": "cargo",
+      "key": "textures::tests::multi_tex_borrows_validate_ids_and_order",
+      "line": 510,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
     {
@@ -86723,6 +86813,33 @@
       "key": "water_drop_extinguishes_and_blocks_spread",
       "line": 229,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `bake_water_textures_cached` produces bit-identical albedo, roughness, and normal pixel buffers to the reference `bake_water_textures` while reusing the existing pixel allocations in place.",
+      "file": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "format": "cargo",
+      "key": "water_textures::tests::bake_water_textures_cached_matches_reference_bit_for_bit",
+      "line": 559,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `water_depth_color` handles dry floor, deep ocean, and intermediate coastal shoaling depths continuously without NaNs.",
+      "file": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "format": "cargo",
+      "key": "water_textures::tests::water_depth_color_clamps_dry_deep_and_shoaling_bands",
+      "line": 514,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `water_foam_and_dye` blends subsurface turquoise glow, breaking foam, and vivid Rhodamine WT dye, while `water_capillary_normal` emits unit-length tangent-space normals.",
+      "file": "crates/simbiguity-surf-wasm/src/water_textures.rs",
+      "format": "cargo",
+      "key": "water_textures::tests::water_foam_dye_and_capillary_normal_respond_to_inputs",
+      "line": 530,
+      "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
     {

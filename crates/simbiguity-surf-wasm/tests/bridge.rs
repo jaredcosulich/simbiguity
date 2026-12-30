@@ -9,8 +9,8 @@ use simbiguity_surf_wasm::{
     surf_mesh_surface_len, surf_mesh_surface_ptr, surf_mesh_version, surf_mesh_vertices_len,
     surf_mesh_vertices_ptr, surf_new, surf_orbit, surf_readouts, surf_set_camera, surf_set_params,
     surf_step, surf_text_ptr, surf_texture_count, surf_texture_height, surf_texture_pixels_len,
-    surf_texture_pixels_ptr, surf_texture_srgb, surf_texture_width, surf_zoom, PresetKind,
-    SurfView, ABI_VERSION, SURF_TEX_SIZE,
+    surf_texture_pixels_ptr, surf_texture_srgb, surf_texture_version, surf_texture_width,
+    surf_zoom, PresetKind, SurfView, ABI_VERSION, SURF_TEX_SIZE,
 };
 
 fn read_last_error() -> String {
@@ -48,6 +48,7 @@ fn c_abi_lifecycle_meshes_textures_encode_and_readouts() {
     assert_eq!(surf_mesh_count(0), -1);
     assert_eq!(surf_texture_count(0), -1);
     assert_eq!(surf_mesh_version(0), 0);
+    assert_eq!(surf_texture_version(0, 0), 0);
     assert_eq!(surf_fingerprint(0), 0);
 
     // Valid plunging scene lifecycle
@@ -76,15 +77,19 @@ fn c_abi_lifecycle_meshes_textures_encode_and_readouts() {
         assert_eq!(surf_texture_width(h, id), SURF_TEX_SIZE);
         assert_eq!(surf_texture_height(h, id), SURF_TEX_SIZE);
         assert!(surf_texture_srgb(h, id) >= 0);
+        assert!(surf_texture_version(h, id) >= 1);
         assert!(!surf_texture_pixels_ptr(h, id).is_null());
         assert_eq!(
             surf_texture_pixels_len(h, id),
             (SURF_TEX_SIZE * SURF_TEX_SIZE * 4) as usize
         );
     }
+    assert_eq!(surf_texture_version(h, 99), 0);
+    let water_v0 = surf_texture_version(h, 2);
 
     assert_eq!(surf_step(h, 0.25), 0);
     assert!(surf_mesh_version(h) > v0);
+    assert!(surf_texture_version(h, 2) > water_v0);
 
     assert_eq!(surf_set_params(h, 1.8, 10.0, 12.0, 0.09, 17.0), 0);
     assert_eq!(surf_set_params(h, -1.0, 10.0, 0.0, 0.09, 17.0), -1);

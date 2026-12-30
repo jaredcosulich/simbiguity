@@ -14,6 +14,48 @@ export const PRESETS = Object.freeze({
   longshore: 3,
 });
 
+function decodeWasmUtf8(w, ptr, len) {
+  return utf8.decode(new Uint8Array(w.memory.buffer, ptr, len));
+}
+
+function readWasmTexture(w, h, id, srgb) {
+  return {
+    id,
+    width: w.surf_texture_width(h, id),
+    height: w.surf_texture_height(h, id),
+    srgb,
+    pixels: new Uint8Array(
+      w.memory.buffer,
+      w.surf_texture_pixels_ptr(h, id),
+      w.surf_texture_pixels_len(h, id),
+    ).slice(),
+  };
+}
+
+function readWasmMeshes(w, h, count) {
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const surfaceLen = w.surf_mesh_surface_len(h, id);
+    out.push({
+      id,
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.surf_mesh_vertices_ptr(h, id),
+        w.surf_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.surf_mesh_indices_ptr(h, id),
+        w.surf_mesh_indices_len(h, id),
+      ).slice(),
+      surface: surfaceLen > 0
+        ? new Float32Array(w.memory.buffer, w.surf_mesh_surface_ptr(h, id), surfaceLen).slice()
+        : null,
+    });
+  }
+  return out;
+}
+
 export class SurfScene {
   constructor(w, presetCode) {
     this.w = w;
@@ -22,12 +64,10 @@ export class SurfScene {
   }
 
   lastError() {
-    return utf8.decode(
-      new Uint8Array(
-        this.w.memory.buffer,
-        this.w.surf_last_error_ptr(),
-        this.w.surf_last_error_len(),
-      ),
+    return decodeWasmUtf8(
+      this.w,
+      this.w.surf_last_error_ptr(),
+      this.w.surf_last_error_len(),
     );
   }
 
@@ -80,7 +120,20 @@ export class SurfScene {
   }
 
   meshVersion() {
-    return this.w.surf_mesh_version(this.handle);
+    return this.w.surf_mesh_version(this.handle) >>> 0;
+  }
+
+  textureCount() {
+    return this.check(this.w.surf_texture_count(this.handle));
+  }
+
+  textureVersion(id) {
+    return this.w.surf_texture_version(this.handle, id) >>> 0;
+  }
+
+  texture(id) {
+    const srgb = this.check(this.w.surf_texture_srgb(this.handle, id)) === 1;
+    return readWasmTexture(this.w, this.handle, id, srgb);
   }
 
   fingerprint() {
@@ -88,48 +141,15 @@ export class SurfScene {
   }
 
   meshes() {
-    const { w, handle: h } = this;
-    const count = this.check(w.surf_mesh_count(h));
-    const out = [];
-    for (let id = 0; id < count; id++) {
-      const surfaceLen = w.surf_mesh_surface_len(h, id);
-      out.push({
-        id,
-        vertices: new Float32Array(
-          w.memory.buffer,
-          w.surf_mesh_vertices_ptr(h, id),
-          w.surf_mesh_vertices_len(h, id),
-        ).slice(),
-        indices: new Uint32Array(
-          w.memory.buffer,
-          w.surf_mesh_indices_ptr(h, id),
-          w.surf_mesh_indices_len(h, id),
-        ).slice(),
-        surface: surfaceLen > 0
-          ? new Float32Array(w.memory.buffer, w.surf_mesh_surface_ptr(h, id), surfaceLen).slice()
-          : null,
-      });
-    }
-    return out;
+    const count = this.check(this.w.surf_mesh_count(this.handle));
+    return readWasmMeshes(this.w, this.handle, count);
   }
 
   textures() {
-    const { w, handle: h } = this;
-    const count = this.check(w.surf_texture_count(h));
+    const count = this.textureCount();
     const out = [];
     for (let id = 0; id < count; id++) {
-      const srgb = this.check(w.surf_texture_srgb(h, id)) === 1;
-      out.push({
-        id,
-        width: w.surf_texture_width(h, id),
-        height: w.surf_texture_height(h, id),
-        srgb,
-        pixels: new Uint8Array(
-          w.memory.buffer,
-          w.surf_texture_pixels_ptr(h, id),
-          w.surf_texture_pixels_len(h, id),
-        ).slice(),
-      });
+      out.push(this.texture(id));
     }
     return out;
   }
@@ -142,11 +162,7 @@ export class SurfScene {
 
   readouts() {
     const len = this.check(this.w.surf_readouts(this.handle));
-    return JSON.parse(
-      utf8.decode(
-        new Uint8Array(this.w.memory.buffer, this.w.surf_text_ptr(this.handle), len),
-      ),
-    );
+    return JSON.parse(decodeWasmUtf8(this.w, this.w.surf_text_ptr(this.handle), len));
   }
 
   free() {

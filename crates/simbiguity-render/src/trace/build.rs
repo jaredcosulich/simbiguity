@@ -484,6 +484,8 @@ impl TraceScene {
             lights: Vec::new(),
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
+            projector_texture_ids: Vec::new(),
+            projector_textures: Vec::new(),
             area_lights: Vec::new(),
             sky: [0.0; 3],
             #[cfg(feature = "trace-outdoor")]
@@ -542,6 +544,8 @@ impl TraceScene {
             lights,
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
+            projector_texture_ids: Vec::new(),
+            projector_textures: Vec::new(),
             area_lights,
             sky,
             #[cfg(feature = "trace-outdoor")]

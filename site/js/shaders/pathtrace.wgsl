@@ -1143,6 +1143,88 @@ fn sphere_light_irradiance(point: vec3<f32>, normal: vec3<f32>, center: vec3<f32
   return e * range_window(d, range);
 }
 
+fn srgb_u8_to_linear(v: f32) -> f32 {
+  let s = v / 255.0;
+  if (s <= 0.04045) { return s / 12.92; }
+  return pow((s + 0.055) / 1.055, 2.4);
+}
+
+fn sample_projector_tex(base: u32, w: u32, h: u32, is_srgb: bool, uv: vec2<f32>) -> vec3<f32> {
+  let fw = f32(w);
+  let fh = f32(h);
+  let fx = clamp(uv.x * fw - 0.5, 0.0, fw - 1.0);
+  let fy = clamp(uv.y * fh - 0.5, 0.0, fh - 1.0);
+  let x0 = u32(floor(fx));
+  let y0 = u32(floor(fy));
+  let x1 = min(x0 + 1u, w - 1u);
+  let y1 = min(y0 + 1u, h - 1u);
+  let tx = fx - f32(x0);
+  let ty = fy - f32(y0);
+
+  // Texels are packed as `0x3f000000 | r | (g << 8) | (b << 16)` (normal finite f32 in [0.5, 2)).
+  let p00 = bitcast<u32>(luts[base + y0 * w + x0]);
+  let p10 = bitcast<u32>(luts[base + y0 * w + x1]);
+  let p01 = bitcast<u32>(luts[base + y1 * w + x0]);
+  let p11 = bitcast<u32>(luts[base + y1 * w + x1]);
+
+  var c00 = vec3<f32>(f32(p00 & 255u), f32((p00 >> 8u) & 255u), f32((p00 >> 16u) & 255u));
+  var c10 = vec3<f32>(f32(p10 & 255u), f32((p10 >> 8u) & 255u), f32((p10 >> 16u) & 255u));
+  var c01 = vec3<f32>(f32(p01 & 255u), f32((p01 >> 8u) & 255u), f32((p01 >> 16u) & 255u));
+  var c11 = vec3<f32>(f32(p11 & 255u), f32((p11 >> 8u) & 255u), f32((p11 >> 16u) & 255u));
+  if (is_srgb) {
+    c00 = vec3<f32>(srgb_u8_to_linear(c00.x), srgb_u8_to_linear(c00.y), srgb_u8_to_linear(c00.z));
+    c10 = vec3<f32>(srgb_u8_to_linear(c10.x), srgb_u8_to_linear(c10.y), srgb_u8_to_linear(c10.z));
+    c01 = vec3<f32>(srgb_u8_to_linear(c01.x), srgb_u8_to_linear(c01.y), srgb_u8_to_linear(c01.z));
+    c11 = vec3<f32>(srgb_u8_to_linear(c11.x), srgb_u8_to_linear(c11.y), srgb_u8_to_linear(c11.z));
+  } else {
+    let inv = 1.0 / 255.0;
+    c00 *= inv;
+    c10 *= inv;
+    c01 *= inv;
+    c11 *= inv;
+  }
+  let top = mix(c00, c10, tx);
+  let bot = mix(c01, c11, tx);
+  return mix(top, bot, ty);
+}
+
+fn projected_light_color(light: Light, hit_pt: vec3<f32>) -> vec3<f32> {
+  let axis = light.v2.xyz;
+  let tw = light.v2.w;
+  let th = light.v3.x;
+  if (tw <= 0.0 || th <= 0.0) { return vec3<f32>(0.0); }
+  let raw_r = cross(axis, vec3<f32>(0.0, 1.0, 0.0));
+  let r2 = dot(raw_r, raw_r);
+  if (r2 <= 1e-18) { return vec3<f32>(0.0); }
+  let right = raw_r * inverseSqrt(r2);
+  let up = cross(right, axis);
+  let q = hit_pt - light.v0.xyz;
+  let z = dot(q, axis);
+  if (z <= 0.0) { return vec3<f32>(0.0); }
+  let uv = vec2<f32>(0.5 + 0.5 * dot(q, right) / (z * tw), 0.5 + 0.5 * dot(q, up) / (z * th));
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return vec3<f32>(0.0); }
+  let tex_w = u32(round(light.v3.z));
+  let tex_h = u32(round(light.v3.w));
+  let rel_off = u32(round(light.v4.y));
+  if (tex_w == 0u || tex_h == 0u || rel_off == 0u) { return vec3<f32>(1.0); }
+  let base = params.spectral.x + rel_off;
+  let is_srgb = light.v4.w > 0.5;
+  let blur = light.v3.y;
+  if (blur <= 0.0) {
+    return sample_projector_tex(base, tex_w, tex_h, is_srgb, uv);
+  }
+  let rad = vec2<f32>(blur, blur * tw / th);
+  var sum = sample_projector_tex(base, tex_w, tex_h, is_srgb, uv);
+  for (var k = 0; k < 6; k += 1) {
+    let a = f32(k) * 1.0471976;
+    let d = vec2<f32>(cos(a), sin(a));
+    sum += sample_projector_tex(base, tex_w, tex_h, is_srgb, uv + d * rad * 0.5);
+    let a2 = a + 0.5235988;
+    sum += sample_projector_tex(base, tex_w, tex_h, is_srgb, uv + vec2<f32>(cos(a2), sin(a2)) * rad);
+  }
+  return sum / 13.0;
+}
+
 fn eval_direct_analytic(
   mat: Material,
   hit_pt: vec3<f32>,
@@ -1159,7 +1241,7 @@ fn eval_direct_analytic(
   for (var li = 0u; li < n_lights; li += 1u) {
     let light = lights[li];
     let kind = u32(round(light.v0.w));
-    let col = lift_emit(light.v1.xyz, hero);
+    var col = lift_emit(light.v1.xyz, hero);
     let intensity = light.v1.w;
     let range = light.v4.x;
 
@@ -1200,6 +1282,12 @@ fn eval_direct_analytic(
       let radius = light.v2.w;
       if (dot(light.v0.xyz - hit_pt, n) > -radius) {
         e = sphere_light_irradiance(hit_pt, n, light.v0.xyz, radius, intensity, range);
+      }
+    } else if (kind == 6u) {
+      let proj_rgb = projected_light_color(light, hit_pt);
+      if (proj_rgb.x > 0.0 || proj_rgb.y > 0.0 || proj_rgb.z > 0.0) {
+        e = intensity * nl / (dist * dist) * range_window(dist, range);
+        col = col * lift_refl(proj_rgb, hero);
       }
     }
 

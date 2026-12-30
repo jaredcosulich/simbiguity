@@ -90,13 +90,36 @@ pub(super) fn hash_light(mix: &mut impl FnMut(&[u8]), light: &LightSource) {
         }
         LightSource::Projector {
             position,
+            direction,
             lux,
+            throw,
+            half_width,
+            half_height,
+            image,
+            blur,
             range,
-            ..
+            color,
         } => {
             mix(&[5]);
-            for v in [position.x, position.y, position.z, lux, range] {
+            for v in [
+                position.x,
+                position.y,
+                position.z,
+                direction.x,
+                direction.y,
+                direction.z,
+                lux,
+                throw,
+                half_width,
+                half_height,
+                blur,
+                range,
+            ] {
                 mix(&v.to_bits().to_le_bytes());
+            }
+            mix(&image.0.to_le_bytes());
+            for c in color {
+                mix(&c.to_bits().to_le_bytes());
             }
         }
     }

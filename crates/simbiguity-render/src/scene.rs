@@ -255,7 +255,8 @@ impl Texture {
     }
 }
 
-fn srgb_u8_to_linear(v: u8) -> f64 {
+#[inline(never)]
+pub(crate) fn srgb_u8_to_linear(v: u8) -> f64 {
     let s = f64::from(v) / 255.0;
     if s <= 0.040_45 {
         s / 12.92

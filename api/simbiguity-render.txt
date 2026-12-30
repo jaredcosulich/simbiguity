@@ -1866,6 +1866,9 @@ probes.rs: impl Probes :: pub fn frame(&self) -> u64
 probes.rs: impl Probes :: pub fn probes_per_frame(&self) -> usize
 probes.rs: impl Probes :: pub fn update(&mut self, scene: &GiScene) -> usize
 probes.rs: impl Probes :: pub fn updated_count(&self) -> usize
+projector.rs: pub fn sample_texture(texture: &Texture, uv: [f64; 2]) -> [f64; 3]
+projector.rs: pub fn sample_projected(texture: &Texture, uv: [f64; 2], half_width: f64, half_height: f64, blur: f64) -> [f64; 3]
+projector.rs: pub fn projected_color(light: &LightSource, textures: &[Texture], point: Vec3) -> [f64; 3]
 projector.rs: pub fn frame(axis: Vec3) -> Option<(Vec3, Vec3)>
 projector.rs: pub fn picture_coords(position: Vec3, axis: Vec3, half_width: f64, half_height: f64, point: Vec3) -> Option<[f64; 2]>
 projector.rs: pub fn centre_candela(lux: f64, throw: f64) -> f64
@@ -3065,6 +3068,7 @@ trace/scene.rs: struct TraceScene :: pub fixed_wavelength_nm: Option<f64>
 trace/scene.rs: struct TraceScene :: pub light_spectra: Vec<Option<Spectrum>>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
+trace/scene.rs: impl TraceScene :: pub fn projector_texture(&self, id: TextureId) -> Option<&Texture>
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
 trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn transmission_diffuse(&self) -> &[f32]

@@ -995,4 +995,74 @@ mod tests {
         let fallback = resolve_hit_material(&scene, &trace_scene, &[], &[], 99, 1.0);
         assert!((fallback.color[0] - 0.5).abs() < 1e-6);
     }
+
+    /// `shade_direct_lights` multiplies projector radiance by the projected
+    /// image texel inside the frustum, zeroes outside-frustum points, and
+    /// shadows occluded points when scene shadows are enabled.
+    #[test]
+    fn shade_direct_lights_modulates_projector_image_and_respects_occlusion() {
+        let mut scene = Scene::new();
+        scene.shadows.push(simbiguity_render::Shadow {
+            light: 0,
+            size: 4.0,
+        });
+        let slide = scene.add_texture(simbiguity_render::Texture {
+            width: 2,
+            height: 1,
+            pixels: vec![255, 0, 0, 255, 0, 0, 255, 255],
+            srgb: false,
+        });
+        // White diffuse wall at z = -2 facing +Z.
+        let wall = scene.add_mesh(Mesh::cuboid(Vec3::new(10.0, 6.0, 0.2)));
+        scene.add_node(
+            wall,
+            Mat4::translation(Vec3::new(0.0, 0.0, -2.1)),
+            Material::pbr([1.0, 1.0, 1.0], 1.0, 0.0),
+        );
+        // Blocker shadowing the left side at (-0.6, 0, -2).
+        let blocker = scene.add_mesh(Mesh::cuboid(Vec3::new(0.3, 0.3, 0.2)));
+        scene.add_node(
+            blocker,
+            Mat4::translation(Vec3::new(-0.3, 0.0, -1.0)),
+            Material::pbr([0.2; 3], 0.8, 0.0),
+        );
+        scene.lights.push(LightSource::Projector {
+            position: Vec3::ZERO,
+            direction: -Vec3::Z,
+            lux: 20.0,
+            throw: 2.0,
+            half_width: 0.5,
+            half_height: 0.5,
+            image: slide,
+            blur: 0.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+
+        let trace_at = |x: f64, y: f64| {
+            let ray = Ray::new(Vec3::new(x, y, -1.5), -Vec3::Z);
+            trace_live_ray_linear(&scene, &ray)
+        };
+        let red_unblocked = trace_at(-0.6, 0.6);
+        let red_shadowed = trace_at(-0.6, 0.0);
+        let blue_lit = trace_at(0.6, 0.0);
+        let outside = trace_at(3.0, 0.0);
+
+        assert!(
+            red_unblocked[0] > 1.0 && red_unblocked[2] < 0.05,
+            "left unblocked must be red: {red_unblocked:?}"
+        );
+        assert!(
+            blue_lit[2] > 1.0 && blue_lit[0] < 0.05,
+            "right must be blue: {blue_lit:?}"
+        );
+        assert!(
+            red_shadowed[0] < 1e-6 && red_shadowed[2] < 1e-6,
+            "blocked left point must be shadowed: {red_shadowed:?}"
+        );
+        assert!(
+            outside[0] < 1e-6 && outside[1] < 1e-6 && outside[2] < 1e-6,
+            "outside frustum must be dark: {outside:?}"
+        );
+    }
 }

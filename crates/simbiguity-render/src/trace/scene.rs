@@ -15,7 +15,7 @@ use simbiguity_geometry::{Aabb, Bvh};
 use simbiguity_math::Vec3;
 
 use crate::photometry::IesProfile;
-use crate::scene::{LightSource, Scene, Texture};
+use crate::scene::{LightSource, Scene, Texture, TextureId};
 use crate::trace::bsdf::Bsdf;
 #[cfg(feature = "trace-outdoor")]
 pub(super) use crate::trace::build::append_node_triangles;
@@ -117,6 +117,11 @@ pub struct TraceScene {
     pub ies_profiles: Vec<IesProfile>,
     /// Cached average candela (`total_lumens() / 4π`) per `ies_profiles` entry.
     pub(crate) ies_avg_cd: Vec<f64>,
+    /// Originating [`TextureId`] raw indices parallel to [`Self::projector_textures`].
+    pub(crate) projector_texture_ids: Vec<u32>,
+    /// Projected-image textures referenced by [`LightSource::Projector::image`],
+    /// parallel to [`Self::projector_texture_ids`]. Empty when no projector is active.
+    pub(crate) projector_textures: Vec<Texture>,
     /// Spherical area lights evaluated by MIS (light + BSDF sampling).
     pub area_lights: Vec<SphereLight>,
     /// Uniform sky radiance (nits) returned when a ray misses everything.
@@ -169,6 +174,15 @@ impl TraceScene {
     /// Read-only access to the shared triangle [`Bvh`].
     pub fn bvh(&self) -> &Bvh {
         &self.bvh
+    }
+
+    /// Looks up a projected-image texture stored on this trace scene by [`TextureId`].
+    pub fn projector_texture(&self, id: TextureId) -> Option<&Texture> {
+        let idx = self
+            .projector_texture_ids
+            .iter()
+            .position(|&tid| tid == id.0)?;
+        self.projector_textures.get(idx)
     }
 
     /// Per-material shadow-casting flags (indexed by [`TraceTriangle::material`]).

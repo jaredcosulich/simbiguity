@@ -33,7 +33,8 @@
 use simbiguity_colour::{Bands, Spectrum};
 
 use crate::brdf::illuminance;
-use crate::scene::{LightSource, NodeId, Scene};
+use crate::projector::projected_color;
+use crate::scene::{LightSource, NodeId, Scene, Texture};
 
 /// The lights and surfaces in a scene that carry spectra. Empty by
 /// default: every surface is plain RGB.
@@ -176,7 +177,7 @@ impl Scene {
             let Some(source) = self.lights.get(*index) else {
                 continue;
             };
-            lights.push((*bands, strength_at(source, centre)));
+            lights.push((*bands, strength_at(source, centre, &self.textures)));
         }
         effective_albedo(surface, &lights)
     }
@@ -200,7 +201,11 @@ impl Scene {
 }
 
 /// How strongly `light` lights a point, facing it head on, lux.
-fn strength_at(light: &LightSource, point: simbiguity_math::Vec3) -> f64 {
+///
+/// For a [`LightSource::Projector`], weights the frustum illuminance by the
+/// luminance of the projected picture texel at `point` (including its blur
+/// radius) so dark regions of the slide do not overpower other spectral lights.
+fn strength_at(light: &LightSource, point: simbiguity_math::Vec3, textures: &[Texture]) -> f64 {
     let normal = match *light {
         LightSource::Sun { direction, .. } => direction,
         _ => match light.position() {
@@ -208,7 +213,17 @@ fn strength_at(light: &LightSource, point: simbiguity_math::Vec3) -> f64 {
             None => simbiguity_math::Vec3::Y,
         },
     };
-    illuminance(light, point, normal)
+    let e = illuminance(light, point, normal);
+    if e <= 0.0 {
+        return 0.0;
+    }
+    if matches!(light, LightSource::Projector { .. }) {
+        let proj = projected_color(light, textures, point);
+        let lum = 0.2126 * proj[0] + 0.7152 * proj[1] + 0.0722 * proj[2];
+        e * lum.max(0.0)
+    } else {
+        e
+    }
 }
 
 #[cfg(test)]
@@ -366,5 +381,107 @@ mod tests {
         scene.set_light_spectrum(9, &lamp);
         scene.set_surface_reflectance(NodeId(99), &green);
         assert_eq!(scene.spectral.lights.len(), 1);
+    }
+
+    /// A spectral `LightSource::Projector` separates metamers under daylight vs
+    /// warm blackbody spectra, and weights `strength_at` by projected texel
+    /// luminance so dark slide regions and outside-frustum points contribute zero.
+    #[test]
+    fn spectral_projector_produces_metamerism_and_weights_by_projected_luminance() {
+        let pair = lamplight_greens().unwrap();
+        let lamp = Spectrum::blackbody(2200.0).unwrap();
+        let day = Spectrum::d65();
+
+        let make_scene = |spec: &Spectrum| {
+            let mut scene = Scene::new();
+            // 2×1 slide: left half white, right half black.
+            let slide = scene.add_texture(Texture {
+                width: 2,
+                height: 1,
+                pixels: alloc::vec![255, 255, 255, 255, 0, 0, 0, 255],
+                srgb: false,
+            });
+            let mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.2, 0.2, 0.2)));
+            // Both metamers sit in the lit (left) half of the projector frustum.
+            let lit_a = scene.add_node(
+                mesh,
+                Mat4::translation(Vec3::new(-0.6, 0.0, -2.0)),
+                Material::pbr([0.5; 3], 0.8, 0.0),
+            );
+            let lit_b = scene.add_node(
+                mesh,
+                Mat4::translation(Vec3::new(-0.6, 0.25, -2.0)),
+                Material::pbr([0.5; 3], 0.8, 0.0),
+            );
+            // Dark slide half (right side of frustum) and outside frustum.
+            let dark_half = scene.add_node(
+                mesh,
+                Mat4::translation(Vec3::new(0.6, 0.0, -2.0)),
+                Material::pbr([0.5; 3], 0.8, 0.0),
+            );
+            let outside = scene.add_node(
+                mesh,
+                Mat4::translation(Vec3::new(4.0, 0.0, -2.0)),
+                Material::pbr([0.5; 3], 0.8, 0.0),
+            );
+            scene.lights.push(LightSource::Projector {
+                position: Vec3::ZERO,
+                direction: -Vec3::Z,
+                lux: 200.0,
+                throw: 2.0,
+                half_width: 0.5,
+                half_height: 0.5,
+                image: slide,
+                blur: 0.0,
+                range: f64::INFINITY,
+                color: [1.0; 3],
+            });
+            scene.set_light_spectrum(0, spec);
+            scene.set_surface_reflectance(lit_a, &pair.original);
+            scene.set_surface_reflectance(lit_b, &pair.copy);
+            scene.set_surface_reflectance(dark_half, &pair.original);
+            scene.set_surface_reflectance(outside, &pair.original);
+            (scene, lit_a, lit_b, dark_half, outside)
+        };
+
+        let (mut s_lamp, la, lb, dark_half, outside) = make_scene(&lamp);
+        let (mut s_day, da, db, _, _) = make_scene(&day);
+
+        // Dark slide texel and outside-frustum nodes receive zero projector weight.
+        assert_eq!(s_lamp.spectral_albedo(dark_half), None);
+        assert_eq!(s_lamp.spectral_albedo(outside), None);
+        assert_eq!(s_lamp.shade_spectral(), 2);
+        assert_eq!(s_day.shade_spectral(), 2);
+
+        let lamp_a = s_lamp.node(la).material.color;
+        let lamp_b = s_lamp.node(lb).material.color;
+        let day_a = s_day.node(da).material.color;
+        let day_b = s_day.node(db).material.color;
+        let diff_lamp = (lamp_a[0] - lamp_b[0])
+            .abs()
+            .max((lamp_a[1] - lamp_b[1]).abs())
+            .max((lamp_a[2] - lamp_b[2]).abs());
+        let diff_day = (day_a[0] - day_b[0])
+            .abs()
+            .max((day_a[1] - day_b[1]).abs())
+            .max((day_a[2] - day_b[2]).abs());
+        assert!(
+            diff_lamp < diff_day && diff_day > 0.005,
+            "projector metamers must split more in daylight: lamp={diff_lamp} day={diff_day}"
+        );
+
+        // Adding a weak D65 sun lights the dark slide half purely with D65 (zero
+        // contamination from the 2200 K projector's black texel).
+        s_lamp.lights.push(LightSource::Sun {
+            direction: Vec3::Y,
+            lux: 10.0,
+            color: [1.0; 3],
+        });
+        s_lamp.set_light_spectrum(1, &day);
+        let dark_albedo = s_lamp.spectral_albedo(dark_half).unwrap();
+        let pure_d65 = effective_albedo(&bands(&pair.original), &[(bands(&day), 1.0)]).unwrap();
+        for k in 0..3 {
+            assert!((dark_albedo[k] - pure_d65[k]).abs() < 1e-6);
+        }
     }
 }

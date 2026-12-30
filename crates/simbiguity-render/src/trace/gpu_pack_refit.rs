@@ -82,7 +82,12 @@ pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8> {
     );
 
     let light_off = out.len();
-    append_lights(&mut out, &trace.lights);
+    append_lights(
+        &mut out,
+        &trace.lights,
+        &trace.projector_texture_ids,
+        &trace.projector_textures,
+    );
 
     let area_off = out.len();
     append_area_lights(&mut out, trace);
@@ -191,7 +196,12 @@ pub fn pack_trace_scene_refit_dirty(
     );
 
     let light_off = out.len();
-    append_lights(&mut out, &trace.lights);
+    append_lights(
+        &mut out,
+        &trace.lights,
+        &trace.projector_texture_ids,
+        &trace.projector_textures,
+    );
 
     let area_off = out.len();
     append_area_lights(&mut out, trace);

@@ -5695,6 +5695,17 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Appends IEEE-safe packed RGB8 projector textures padded to 16-byte alignment after the WGPT spectral LUT block.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_projector_textures",
+    "tags": [
+      "optics",
+      "webgpu",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Appends a double-sided tapered 3D streamline ribbon mesh along a polyline.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "append_ribbon",
@@ -26472,6 +26483,16 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Copies each unique projector slide Texture referenced by TraceScene lights out of Scene::textures.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "collect_projector_textures",
+    "tags": [
+      "optics",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
     "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
     "filePath": "crates/simbiguity-physics-view/src/breakage/readouts.rs",
     "name": "collect_readouts",
@@ -33988,6 +34009,16 @@
       "swimming"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Decodes one RGBA8 texel at (x, y) into linear RGB, applying sRGB decoding when texture.srgb is set.",
+    "filePath": "crates/simbiguity-render/src/projector.rs",
+    "name": "decode_texel",
+    "tags": [
+      "optics",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/projector.rs"
   },
   {
     "description": "Validates and decodes opcode 41 UploadTexture payloads into Command::UploadTexture, rejecting truncated headers, zero or mismatched dimensions, and invalid sRGB flags.",
@@ -77295,6 +77326,28 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Encodes LightSource::Projector kind=6 frustum tangents, blur radius, and texture layout words into a 20-float GPU Light record.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "pack_projector_light_words",
+    "tags": [
+      "optics",
+      "webgpu",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Packs one RGBA8 texel's RGB channels into a u32 whose IEEE-754 f32 bit pattern is a positive normal finite number in [0.5, 2.0).",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "pack_projector_texel_word",
+    "tags": [
+      "optics",
+      "webgpu",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Packs a view readouts, camera angles in degrees and animation time into the flat buffer JS reads.",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/readouts.rs",
     "name": "pack_readouts",
@@ -87343,6 +87396,26 @@
     "testFile": "crates/simbiguity-render/src/taa/velocity.rs"
   },
   {
+    "description": "Returns the linear RGB texel multiplier a LightSource throws onto a world point, applying projector frustum projection and disc blur.",
+    "filePath": "crates/simbiguity-render/src/projector.rs",
+    "name": "projected_color",
+    "tags": [
+      "optics",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/projector.rs"
+  },
+  {
+    "description": "Evaluates linear RGB colour projected onto a world point for an optional projector Texture, returning black outside the frustum and neutral white for unbound slots.",
+    "filePath": "crates/simbiguity-render/src/projector.rs",
+    "name": "projected_color_with_tex",
+    "tags": [
+      "optics",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/projector.rs"
+  },
+  {
     "description": "Projects a world-space geometric error bound in metres onto vertical screen pixels for a given distance, FOV, and viewport height.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "projected_error_pixels",
@@ -87363,6 +87436,17 @@
     "testFile": "crates/simbiguity-render/src/cull.rs"
   },
   {
+    "description": "Evaluates a projector light's sampled linear RGB multiplier at a surface hit point for direct analytic next-event estimation.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "projector_direct_rgb",
+    "tags": [
+      "optics",
+      "3d-rendering",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Computes expected wall radiance under a 2x2 NEAREST projector slide including frustum and behind-light culling.",
     "filePath": "xtask/src/shader_parity_pbr_env.rs",
     "name": "projector_point_expected",
@@ -87371,6 +87455,17 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Computes deterministic 16-byte-aligned f32 offsets relative to the WGPT spectral LUT block for every valid projector texture.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "projector_texture_layout",
+    "tags": [
+      "optics",
+      "webgpu",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Prolongates a coarse-grid correction onto the fine grid using linear axis interpolation.",
@@ -105451,6 +105546,16 @@
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
   },
   {
+    "description": "Samples a projector texture at picture coordinates uv using the 13-tap aspect-corrected disc blur matching pbr.frag, pbr.wgsl, and pathtrace.wgsl.",
+    "filePath": "crates/simbiguity-render/src/projector.rs",
+    "name": "sample_projected",
+    "tags": [
+      "optics",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/projector.rs"
+  },
+  {
     "description": "Evaluates bilinear clamped RGBA texel sampling matching WebGL2 LINEAR and CLAMP_TO_EDGE for sss.frag.",
     "filePath": "xtask/src/shader_parity_p1_sss.rs",
     "name": "sample_rgba_bilinear",
@@ -105554,6 +105659,16 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Bilinearly samples linear RGB from an RGBA8 Texture at uv with CLAMP_TO_EDGE addressing and optional sRGB decoding.",
+    "filePath": "crates/simbiguity-render/src/projector.rs",
+    "name": "sample_texture",
+    "tags": [
+      "optics",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/projector.rs"
   },
   {
     "description": "Bilinearly samples a 2D RGBA8 texture with clamped normalized coordinates, returning normalized RGBA floats.",

@@ -9,7 +9,8 @@ use crate::materials;
 use crate::scene::Scene;
 use crate::spatial::{Portal, PortalId, RoomId};
 
-pub(super) fn build_scene(
+#[inline(never)]
+pub(crate) fn build_scene(
     layout: &AcousticLayout,
 ) -> Result<(Scene, Vec<Option<PortalId>>), AudioError> {
     let mut scene = Scene::new();

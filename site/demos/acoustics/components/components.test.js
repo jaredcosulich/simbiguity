@@ -39,8 +39,8 @@ function fakeDocument() {
   };
 }
 
-/** The bridge's answer for a listener in the library with the door shut. */
-const HEARD = { room: 1, broadbandDb: 21.63, direct: 0.256, pan: -0.5, cutoffHz: 707.1, levels: [30, 28, 25, 20, 15, 10] };
+/** The bridge's answer for a listener in the library room 3 with the doors shut. */
+const HEARD = { room: 3, broadbandDb: 21.63, direct: 0.256, pan: -0.5, cutoffHz: 707.1, levels: [30, 28, 25, 20, 15, 10] };
 
 /** A fake bridge that records what is asked of it. */
 function fakeAudio() {
@@ -48,6 +48,7 @@ function fakeAudio() {
   return {
     log,
     materials: () => ["brick", "wool-carpet"],
+    roomCount: () => 10,
     rt60: (room, band, eyring = false) => (room === 0 ? 4.5 : 1.56) - band * 0.1 - (eyring ? 0.2 : 0),
     renderRt60: (canvas) => { log.push(["renderRt60", canvas]); return 5; },
     sampleRate: () => 44100,
@@ -106,7 +107,7 @@ describe("RoomFieldset", () => {
     const state = { ...DEFAULTS };
     let changes = 0;
     new RoomFieldset("lib", ["oak", "wool-carpet"], state, () => changes++);
-    assert.equal(doc.ids["libHeight-out"].textContent, "3 m");
+    assert.equal(doc.ids["libHeight-out"].textContent, "2.6 m");
     doc.ids.libHeight.oninput({ target: { value: "4" } });
     doc.ids.libWalls.onchange({ target: { value: "wool-carpet" } });
     assert.equal(state.libHeight, 4);
@@ -126,42 +127,68 @@ describe("RoomFieldset", () => {
 
 describe("HeardReadouts", () => {
   // The readouts name the room and write the level, the direct share, the
-  // door and the muffling exactly as the bridge reported them.
+  // doors, muffling, and converted house plan summary counts.
   it("writes what the listener hears", () => {
-    new HeardReadouts().show(HEARD, "closed");
-    assert.equal(doc.ids.where.textContent, "the library");
+    new HeardReadouts().show(HEARD, "closed", { rooms: 10, portals: 11 });
+    assert.equal(doc.ids.where.textContent, "the library (room 4)");
     assert.equal(doc.ids.level.textContent, "21.6 dB");
     assert.equal(doc.ids.direct.textContent, "26%");
     assert.equal(doc.ids["door-state"].textContent, "closed");
     assert.equal(doc.ids.muffle.textContent, "muffled above 707 Hz");
+    assert.equal(doc.ids["plan-summary"].textContent, "10 rooms · 11 doorways");
   });
 });
 
 describe("WalkPanel", () => {
-  // The slider spans the whole house and the door button offers the
-  // opposite of the door's state; each control calls its handler.
-  it("fits the slider and routes each control", () => {
-    const calls = [];
+  // The slider spans the whole 20 m house, the door and row buttons offer the
+  // opposite states, and clicking the plan canvas walks to that room and row.
+  it("fits the slider and routes each control including row and canvas click", () => {
+    const state = { ...DEFAULTS, x: 13, row: 0, door: "open" };
+    let clockClicks = 0;
+    let dropClicks = 0;
+    doc.getElementById("plan").getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 });
     const panel = new WalkPanel({
-      onWalk: (x) => calls.push(["walk", x]),
-      onDoor: () => calls.push(["door"]),
-      onClock: () => calls.push(["clock"]),
-      onDrop: () => calls.push(["drop"]),
+      onWalk: (x, row) => {
+        state.x = x;
+        if (row === 0 || row === 1) state.row = row;
+      },
+      onRow: () => { state.row = state.row === 1 ? 0 : 1; },
+      onDoor: () => { state.door = state.door === "open" ? "closed" : "open"; },
+      onClock: () => { clockClicks += 1; },
+      onDrop: () => { dropClicks += 1; },
     });
-    panel.show({ ...DEFAULTS, x: 13, door: "open" });
+    panel.show(state);
     assert.equal(doc.ids.walk.value, "13");
-    assert.equal(Number(doc.ids.walk.max), 17.7);
-    assert.equal(doc.ids.door.textContent, "Close the door");
+    assert.equal(Number(doc.ids.walk.max), 19.7);
+    assert.equal(doc.ids.door.textContent, "Close the doors");
+    assert.equal(doc.ids.row.textContent, "Walk back row (6–10)");
+
     doc.ids.walk.oninput({ target: { value: "2" } });
+    assert.equal(state.x, 2);
+    doc.ids.row.onclick();
+    assert.equal(state.row, 1);
     doc.ids.door.onclick();
+    assert.equal(state.door, "closed");
+    panel.show(state);
+    assert.equal(doc.ids.door.textContent, "Open the doors");
+    assert.equal(doc.ids.row.textContent, "Walk front row (1–5)");
+
     doc.ids.clock.onclick();
     doc.ids.drop.onclick();
-    assert.deepEqual(calls, [["walk", 2], ["door"], ["clock"], ["drop"]]);
+    assert.equal(clockClicks, 1);
+    assert.equal(dropClicks, 1);
+
+    doc.ids.plan.onclick({ clientX: 140, clientY: 80 });
+    assert.equal(state.x, 14);
+    assert.equal(state.row, 1);
+    doc.ids.plan.onclick({ clientX: 60, clientY: 20 });
+    assert.equal(state.x, 6);
+    assert.equal(state.row, 0);
   });
 
   // The clock button says what pressing it will do next.
   it("labels the clock button", () => {
-    const panel = new WalkPanel({ onWalk() {}, onDoor() {}, onClock() {}, onDrop() {} });
+    const panel = new WalkPanel({ onWalk() {}, onRow() {}, onDoor() {}, onClock() {}, onDrop() {} });
     panel.showTicking(true);
     assert.equal(doc.ids.clock.textContent, "Stop the clock");
     panel.showTicking(false);
@@ -216,14 +243,17 @@ describe("SoundPlayer", () => {
     return { audio, sound, played, timers };
   }
 
-  // No sound is made (and no reverb built) until the first click asks for
-  // it; then both rooms' reverbs are built from their fixed seeds.
-  it("starts audio lazily with both rooms' reverbs", () => {
+  // No sound is made and no reverb built until the first click asks for it;
+  // then every converted house room gets a deterministic seeded reverb.
+  it("starts audio lazily with reverbs for all rooms", () => {
     const { audio, sound } = player();
     sound.roomsChanged();
     assert.equal(audio.log.length, 0);
     sound.ensure();
-    assert.deepEqual(audio.log.filter((l) => l[0] === "impulse"), REVERB_SEEDS.map((s, r) => ["impulse", r, s]));
+    const impulses = audio.log.filter((l) => l[0] === "impulse");
+    assert.equal(impulses.length, 10);
+    assert.deepEqual(impulses.slice(0, 2), REVERB_SEEDS.map((s, r) => ["impulse", r, s]));
+    assert.deepEqual(impulses[9], ["impulse", 9, 16]);
   });
 
   // Starting the clock ticks at once and every second after; pressing again
@@ -241,10 +271,10 @@ describe("SoundPlayer", () => {
 
   // A dropped book is a 1 kg book from 1 m onto the floor of the room you
   // are standing in.
-  it("drops a book in the listener's room", () => {
+  it("drops a book in the listener room", () => {
     const { audio, sound } = player();
     sound.drop(HEARD);
-    assert.deepEqual(audio.log.find((l) => l[0] === "impact"), ["impact", 1, 1, 1]);
+    assert.deepEqual(audio.log.find((l) => l[0] === "impact"), ["impact", 3, 1, 1]);
   });
 
   // A contact sound is played close up: full gain, all direct sound, no

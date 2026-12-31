@@ -124,6 +124,13 @@ uint32_t audio_last_error_len(void);
 /* The last error message's address in linear memory. */
 const uint8_t* audio_last_error_ptr(void);
 
+/*
+ * Loads an encoded [`simbiguity_geometry::AcousticLayout`] (staged in
+ * [`audio_world_layout_buf`]) into the interactive floor plan, converting its
+ * rooms and portals directly from the whole-house scene.
+ */
+int32_t audio_load_layout(uint32_t len);
+
 /* How many materials a surface can be made of. */
 uint32_t audio_material_count(void);
 
@@ -132,6 +139,9 @@ uint32_t audio_material_id_len(uint32_t i);
 
 /* Address of material `i`'s id (UTF-8), or null. */
 const uint8_t* audio_material_id_ptr(uint32_t i);
+
+/* Number of interior doorway portals in the active floor plan. */
+uint32_t audio_portal_count(void);
 
 /*
  * Draws the floor plan from above into the image at `audio_image_ptr` (see
@@ -150,6 +160,12 @@ int32_t audio_render_rt60(uint32_t width, uint32_t height);
 void audio_reset(void);
 
 /*
+ * Number of rooms in the active floor plan (`2` by default, or the converted
+ * layout's room count after [`audio_load_layout`]).
+ */
+uint32_t audio_room_count(void);
+
+/*
  * Reverberation time in seconds of room `room` at octave band `band`
  * (0 = 125 Hz … 5 = 4 kHz), by Sabine, or by Eyring if `eyring` is 1.
  * NaN if the room or band does not exist.
@@ -162,7 +178,10 @@ double audio_sample_rate(void);
 /* Address of the last samples written by `audio_impulse` or `audio_impact`. */
 const float* audio_samples_ptr(void);
 
-/* Opens the door `0` (shut) to `1` (wide open). */
+/* Chooses the two rooms (`a`, `b`) compared in the RT60 bar chart. */
+int32_t audio_set_compare_rooms(uint32_t a, uint32_t b);
+
+/* Opens every interior door `0` (shut) to `1` (wide open). */
 int32_t audio_set_door(double open);
 
 /*
@@ -171,9 +190,12 @@ int32_t audio_set_door(double open);
  */
 int32_t audio_set_listener(double x, double y, double facing);
 
+/* Opens or closes interior doorway portal `portal` (`0` shut to `1` wide open). */
+int32_t audio_set_portal(uint32_t portal, double open);
+
 /*
- * Sets room `room` (0 hall, 1 library): its size in metres and the
- * material index of its floor, walls and ceiling.
+ * Sets room `room`: its size in metres and the material index of its floor,
+ * walls and ceiling.
  */
 int32_t audio_set_room(uint32_t room, double length, double width, double height, uint32_t floor, uint32_t walls, uint32_t ceiling);
 

@@ -31363,6 +31363,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Loading a 10-room house layout replaces the default 2-room state, ignores exterior portals in `portal_count`, sets compare rooms to `[0, 3]`, and rejects malformed encoded buffers without mutating state.",
+      "file": "crates/simbiguity-audio-wasm/src/plan.rs",
+      "format": "cargo",
+      "key": "plan::tests::load_layout_converts_ten_room_house_and_rejects_invalid_buffers",
+      "line": 297,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Multi-hop propagation through the 10-room house reaches both the front library (room 3) and the back row (room 8), getting louder and clearer when doors open; `set_portal_open` toggles individual doorways and validates portal indices and opening bounds.",
+      "file": "crates/simbiguity-audio-wasm/src/plan.rs",
+      "format": "cargo",
+      "key": "plan::tests::plan_multi_hop_propagation_and_portal_controls",
+      "line": 320,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`set_room_spec` updates a converted room's materials and acoustic dimensions and rolls back cleanly when given invalid inputs.",
+      "file": "crates/simbiguity-audio-wasm/src/plan.rs",
+      "format": "cargo",
+      "key": "plan::tests::plan_set_room_spec_updates_and_rolls_back_on_error",
+      "line": 352,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Increasing `crack_amp` darkens shrinkage fissures and lowers the mean albedo while adding crevice relief.",
       "file": "crates/simbiguity-texture/src/plaster.rs",
       "format": "cargo",
@@ -36034,11 +36061,20 @@
       "runner": "cargo"
     },
     {
+      "description": "`draw_plan` and `draw_rt60` render a converted 10-room whole-house plan with both horizontal and vertical doorways, floor patches, and custom compared rooms.",
+      "file": "crates/simbiguity-audio-wasm/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::draw_plan_and_rt60_render_converted_multi_room_layout",
+      "line": 293,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A floor's colour is the catalog albedo, gamma-encoded by a square root. An unknown material counts as linear 0.5 grey: √0.5 = 0.707 of full brightness, 0.707 × 255 = 180.3, so byte 180.",
       "file": "crates/simbiguity-audio-wasm/src/render.rs",
       "format": "cargo",
       "key": "render::tests::floor_colour_comes_from_the_catalog",
-      "line": 153,
+      "line": 252,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36065,7 +36101,7 @@
       "file": "crates/simbiguity-audio-wasm/src/render.rs",
       "format": "cargo",
       "key": "render::tests::plan_paints_each_room_in_its_floor_colour",
-      "line": 161,
+      "line": 260,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36126,7 +36162,7 @@
       "file": "crates/simbiguity-audio-wasm/src/render.rs",
       "format": "cargo",
       "key": "render::tests::rt60_chart_top_is_the_longest_time_rounded_up",
-      "line": 172,
+      "line": 271,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -36189,7 +36225,7 @@
       "file": "crates/simbiguity-audio-wasm/src/render.rs",
       "format": "cargo",
       "key": "render::tests::tiny_canvases_are_raised_to_eight_pixels",
-      "line": 184,
+      "line": 283,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38206,7 +38242,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_closed_door_muffles_the_sound",
-      "line": 278,
+      "line": 300,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38241,7 +38277,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::closed_door_attenuates_more_than_open",
-      "line": 254,
+      "line": 276,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38250,7 +38286,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::cutoff_lands_between_octave_bands",
-      "line": 431,
+      "line": 453,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38268,8 +38304,17 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::distance_never_reaches_zero",
-      "line": 441,
+      "line": 463,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Scene::from_acoustic_layout` converts a multi-room `AcousticLayout` with interior portals, exterior portals (mapped to `None`), floor patches, and absorbers into a live `Scene`, and rejects empty layouts.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::from_acoustic_layout_converts_rooms_portals_and_rejects_empty",
+      "line": 490,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "cargo"
     },
     {
@@ -38277,7 +38322,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::heard_carries_the_rooms_reverberation_time",
-      "line": 356,
+      "line": 378,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38402,7 +38447,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pan_follows_the_direction_of_the_sound",
-      "line": 335,
+      "line": 357,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38436,7 +38481,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::reverberant_levels_fall_room_by_room",
-      "line": 376,
+      "line": 398,
       "registeredAt": "2026-12-06T22:07:52.768903680+00:00",
       "runner": "cargo"
     },
@@ -38445,8 +38490,17 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::room_at_finds_the_room_on_the_plan",
-      "line": 420,
+      "line": 442,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Scene::room_mut` modifies an existing room in place and returns `None` for out-of-bounds handles.",
+      "file": "crates/simbiguity-audio/src/scene.rs",
+      "format": "cargo",
+      "key": "scene::tests::room_mut_updates_room_acoustics_and_checks_bounds",
+      "line": 579,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "cargo"
     },
     {
@@ -38499,7 +38553,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::sound_comes_from_the_source_or_the_doorway",
-      "line": 296,
+      "line": 318,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38567,7 +38621,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::typed_room_and_portal_getters_check_bounds",
-      "line": 452,
+      "line": 474,
       "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
       "runner": "cargo"
     },
@@ -38576,7 +38630,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::unknown_rooms_are_refused",
-      "line": 398,
+      "line": 420,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -38585,7 +38639,7 @@
       "file": "crates/simbiguity-audio/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::walking_away_gets_quieter_but_the_room_keeps_some_sound",
-      "line": 317,
+      "line": 339,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -42954,7 +43008,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::hear_fills_the_shared_array",
-      "line": 263,
+      "line": 305,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -42963,7 +43017,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::hearing_from_outside_the_house_is_refused",
-      "line": 273,
+      "line": 315,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -42981,7 +43035,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::room_of_finds_the_room_on_the_plan",
-      "line": 238,
+      "line": 280,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -42990,7 +43044,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::rooms_sit_side_by_side_with_the_door_between",
-      "line": 229,
+      "line": 271,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -42999,7 +43053,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::the_default_hall_rings_far_longer_than_the_library",
-      "line": 249,
+      "line": 291,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -43008,7 +43062,7 @@
       "file": "crates/simbiguity-audio-wasm/src/state.rs",
       "format": "cargo",
       "key": "state::tests::unknown_material_index_falls_back_to_brick",
-      "line": 284,
+      "line": 326,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -46514,7 +46568,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › asks for Sabine or Eyring",
-      "line": 166,
+      "line": 195,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -47090,7 +47144,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › builds a row for every band",
-      "line": 189,
+      "line": 216,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -47770,15 +47824,6 @@
       "runner": "node-browser"
     },
     {
-      "description": "The door is centred on the narrower room: an 8 m hall and a 6 m library put it 3 m up.",
-      "file": "site/demos/acoustics/layout.test.js",
-      "format": "junit-xml",
-      "key": "test › centres the door on the narrower room",
-      "line": 10,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
-      "runner": "node"
-    },
-    {
       "description": "Validates ABI metadata, companion re-exports, and Circuit handle binding over fake exports.",
       "file": "site/js/engines/circuits.test.js",
       "format": "junit-xml",
@@ -48107,7 +48152,7 @@
       "file": "site/demos/acoustics/state.test.js",
       "format": "junit-xml",
       "key": "test › clamps and falls back",
-      "line": 22,
+      "line": 23,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -48370,6 +48415,15 @@
       "key": "test › clamps large frame deltas at MAX_FRAME_DT_S",
       "line": 141,
       "registeredAt": "2026-12-30T12:04:01.363033832+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Walk positions outside the house bounds are clamped inside the outer walls.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps listener x inside the house",
+      "line": 45,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -49132,9 +49186,9 @@
       "description": "The library's settings come out in the shape the bridge's setRoom takes.",
       "file": "site/demos/acoustics/layout.test.js",
       "format": "junit-xml",
-      "key": "test › collects one room's settings for the bridge",
-      "line": 41,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › collects one room settings for the bridge",
+      "line": 65,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -49975,6 +50029,15 @@
       "runner": "node"
     },
     {
+      "description": "Loads the acoustic layout from House, frees the House instance, selects featured rooms, and returns counts.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › converts whole-house layout into audio and frees House",
+      "line": 84,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Rebuilds, executes paced frames, handles soft changes, steps live slow-mo, and disposes cleanly.",
       "file": "site/demos/gaits/paddock-controller.test.js",
       "format": "junit-xml",
@@ -50195,7 +50258,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › copies samples out of WASM memory",
-      "line": 118,
+      "line": 147,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51428,7 +51491,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › decodes the material ids the bridge publishes",
-      "line": 80,
+      "line": 85,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53363,7 +53426,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › draws the chart and quotes 500 Hz",
-      "line": 175,
+      "line": 202,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53524,9 +53587,9 @@
       "description": "A dropped book is a 1 kg book from 1 m onto the floor of the room you are standing in.",
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
-      "key": "test › drops a book in the listener's room",
-      "line": 244,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › drops a book in the listener room",
+      "line": 274,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -53854,12 +53917,12 @@
       "runner": "node"
     },
     {
-      "description": "A 10 m hall and an 8 m library give 18 m of house; the listener stops 0.3 m short of the far wall.",
+      "description": "The 20 m ten-room house stops the listener 0.3 m short of the east outer wall.",
       "file": "site/demos/acoustics/layout.test.js",
       "format": "junit-xml",
-      "key": "test › ends just short of the library's far wall",
-      "line": 19,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › ends just short of the house east wall",
+      "line": 30,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -55528,12 +55591,12 @@
       "runner": "node"
     },
     {
-      "description": "The slider spans the whole house and the door button offers the opposite of the door's state; each control calls its handler.",
+      "description": "The slider spans the whole 20 m house, the door and row buttons offer the opposite states, and clicking the plan canvas walks to that room and row.",
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
-      "key": "test › fits the slider and routes each control",
-      "line": 143,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › fits the slider and routes each control including row and canvas click",
+      "line": 145,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -57836,7 +57899,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › forwards contactStrike with material names or indices and throws on error",
-      "line": 150,
+      "line": 179,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -57919,6 +57982,15 @@
       "key": "test › forwards house exposure rgb and dynamic resolution controls",
       "line": 314,
       "registeredAt": "2026-12-31T02:50:57.375385939+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Whole-house plan methods stage the encoded layout, query counts, toggle portals, and choose compared rooms.",
+      "file": "site/js/simbiguity-audio.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards loadLayout, roomCount, portalCount, setPortal, and setCompareRooms",
+      "line": 99,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -58124,7 +58196,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › forwards the contact sounds and the ball's resting place",
-      "line": 130,
+      "line": 159,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -58160,7 +58232,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › forwards world soundscape load, step, portal, bank and IR calls",
-      "line": 181,
+      "line": 210,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -58198,6 +58270,15 @@
       "key": "test › frames near and far viewpoints on town and waves scenes",
       "line": 36,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Frees the temporary House instance even when audio.loadLayout throws.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › frees House even if loadLayout throws",
+      "line": 113,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -60338,7 +60419,7 @@
       "file": "site/demos/acoustics/state.test.js",
       "format": "junit-xml",
       "key": "test › is empty for the defaults",
-      "line": 43,
+      "line": 46,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -60721,12 +60802,12 @@
       "runner": "node"
     },
     {
-      "description": "A walk position past the end of the house is pulled back inside it.",
-      "file": "site/demos/acoustics/layout.test.js",
+      "description": "The listener cannot stand past the east end of the 20 m house: x = 30 is pulled back to 19.7 m.",
+      "file": "site/demos/acoustics/state.test.js",
       "format": "junit-xml",
-      "key": "test › keeps the listener inside the house",
-      "line": 33,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › keeps the listener inside the 20 m house",
+      "line": 38,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -60896,7 +60977,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › labels the clock button",
-      "line": 163,
+      "line": 190,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61238,7 +61319,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › lists materials and reports the pick",
-      "line": 92,
+      "line": 93,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61319,7 +61400,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › lists the six octave bands",
-      "line": 175,
+      "line": 204,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -62053,6 +62134,15 @@
       "runner": "node"
     },
     {
+      "description": "Featured rooms map hall to room 0 and library to room 3 across all ten named house rooms.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › maps featured rooms and ten house room names",
+      "line": 72,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Maps neutral, daylight, and overcast presets to their WASM numeric codes, defaulting to 0.",
       "file": "site/demos/camera/state.test.js",
       "format": "junit-xml",
@@ -62167,6 +62257,15 @@
       "key": "test › maps negative zero and positive values for eeg palette",
       "line": 43,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Top half of the floor plan targets the front row and bottom half targets the back row, clamped to walls.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › maps normalized canvas clicks to x and row",
+      "line": 55,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -63254,7 +63353,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › names where the ball came to rest",
-      "line": 265,
+      "line": 295,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -63916,15 +64015,6 @@
       "runner": "node"
     },
     {
-      "description": "The hall is room 0 and the library room 1, matching the bridge; the clock is the 60 dB source the readouts describe.",
-      "file": "site/demos/acoustics/layout.test.js",
-      "format": "junit-xml",
-      "key": "test › orders the rooms as the bridge does",
-      "line": 49,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
-      "runner": "node"
-    },
-    {
       "description": "Target acceptance test outdoor_demo_interaction_frame_ms_p95: drives real layered-clipmap WASM orbit + frame cycles across outdoor demos and pins p95 interaction frame encode <= 16.7 ms.",
       "file": "site/js/terrain-atlas-stream.test.js",
       "format": "junit-xml",
@@ -64118,7 +64208,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › pans to the end the ball rests at",
-      "line": 273,
+      "line": 303,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -65198,7 +65288,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › passes materials across as indices",
-      "line": 87,
+      "line": 92,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -65545,12 +65635,12 @@
       "runner": "node"
     },
     {
-      "description": "The clock is 1.5 m in and 1.5 m above the door line; the listener is 0.6 m below it, at their walk position.",
+      "description": "The clock sits in the stone hall room 0; the listener stands 0.5 m south of their row's doorway line.",
       "file": "site/demos/acoustics/layout.test.js",
       "format": "junit-xml",
-      "key": "test › places the clock and the listener around the door line",
-      "line": 27,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › places the clock and listener in the converted whole-house coordinates",
+      "line": 38,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -65585,7 +65675,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › plays contact sounds dry and panned",
-      "line": 252,
+      "line": 282,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -66850,12 +66940,12 @@
       "runner": "node"
     },
     {
-      "description": "A linked moment is read back: standing at 13 m with the door open.",
+      "description": "A linked moment is read back: standing at 13 m in the back row with doors open.",
       "file": "site/demos/acoustics/state.test.js",
       "format": "junit-xml",
-      "key": "test › reads a linked moment",
+      "key": "test › reads a linked moment including row and materials",
       "line": 13,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -71494,6 +71584,15 @@
       "runner": "node"
     },
     {
+      "description": "Front row doorways lie along z = -2 m; back row doorways lie along z = -6 m.",
+      "file": "site/demos/acoustics/layout.test.js",
+      "format": "junit-xml",
+      "key": "test › returns front and back doorway row coordinates",
+      "line": 22,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parses an empty hash into the default leopard tab with playing enabled.",
       "file": "site/demos/patterns/config.test.js",
       "format": "junit-xml",
@@ -72254,7 +72353,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › reveals the start-error box with the reason",
-      "line": 68,
+      "line": 69,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72785,7 +72884,7 @@
       "file": "site/demos/acoustics/state.test.js",
       "format": "junit-xml",
       "key": "test › round-trips through stateFromHash",
-      "line": 49,
+      "line": 52,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72947,7 +73046,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › routes each button to its engine call",
-      "line": 298,
+      "line": 328,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74432,7 +74531,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows a changed state",
-      "line": 118,
+      "line": 119,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -74963,7 +75062,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › shows the tilt in degrees",
-      "line": 315,
+      "line": 345,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -75553,12 +75652,12 @@
       "runner": "node"
     },
     {
-      "description": "No sound is made (and no reverb built) until the first click asks for it; then both rooms' reverbs are built from their fixed seeds.",
+      "description": "No sound is made and no reverb built until the first click asks for it; then every converted house room gets a deterministic seeded reverb.",
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
-      "key": "test › starts audio lazily with both rooms' reverbs",
-      "line": 221,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "key": "test › starts audio lazily with reverbs for all rooms",
+      "line": 248,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -77150,7 +77249,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › throws the engine's reason when a call is refused",
-      "line": 95,
+      "line": 124,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77195,7 +77294,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › throws when a contact sound is refused",
-      "line": 144,
+      "line": 173,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77285,7 +77384,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › ticks every second until stopped",
-      "line": 231,
+      "line": 261,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77587,15 +77686,6 @@
       "runner": "node"
     },
     {
-      "description": "Only \"open\" opens the door; any other value leaves it closed.",
-      "file": "site/demos/acoustics/state.test.js",
-      "format": "junit-xml",
-      "key": "test › treats anything but open as closed",
-      "line": 30,
-      "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
-      "runner": "node"
-    },
-    {
       "description": "Full-screen passes are the programs drawn with fullscreen.vert: bloom down and up, the tone map, TAA, the two air passes, the two indirect light passes, subsurface scattering, the three volumetric cloud passes, depth of field, motion blur, and lens glare.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -77647,6 +77737,15 @@
       "key": "test › treats sub-threshold contrast fields as flat",
       "line": 84,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Only \"open\" opens the doors and only \"1\" selects the back row.",
+      "file": "site/demos/acoustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › treats unknown door or row flags as default",
+      "line": 31,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "node"
     },
     {
@@ -77933,7 +78032,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › unpackWorldEvents and buildAcousticsWorldMethods decode and attach world helpers",
-      "line": 214,
+      "line": 243,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -77978,7 +78077,7 @@
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
       "key": "test › unpacks what the listener hears",
-      "line": 103,
+      "line": 132,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80012,7 +80111,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › writes its readout and reports changes",
-      "line": 78,
+      "line": 79,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80282,7 +80381,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › writes size and material changes into the state",
-      "line": 105,
+      "line": 106,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80372,7 +80471,7 @@
       "file": "site/demos/acoustics/components/components.test.js",
       "format": "junit-xml",
       "key": "test › writes what the listener hears",
-      "line": 130,
+      "line": 131,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -80928,7 +81027,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_bigger_hall_rings_longer_through_the_exports",
-      "line": 507,
+      "line": 539,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -80937,7 +81036,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::a_book_cracks_on_slate_and_thuds_on_carpet",
-      "line": 536,
+      "line": 568,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -81376,7 +81475,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::bad_settings_are_refused_and_change_nothing",
-      "line": 491,
+      "line": 523,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -82056,7 +82155,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_drop_through_the_export",
-      "line": 575,
+      "line": 607,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -82065,7 +82164,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_latch_through_the_export",
-      "line": 608,
+      "line": 640,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -82074,7 +82173,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_roll_through_the_export",
-      "line": 635,
+      "line": 667,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -82083,7 +82182,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_slide_through_the_export",
-      "line": 624,
+      "line": 656,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -82092,7 +82191,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_strike_through_the_export",
-      "line": 649,
+      "line": 681,
       "registeredAt": "2026-12-28T13:32:48.715127096+00:00",
       "runner": "cargo"
     },
@@ -82101,7 +82200,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::contact_tick_through_the_export",
-      "line": 614,
+      "line": 646,
       "registeredAt": "2026-12-28T12:19:34.079309177+00:00",
       "runner": "cargo"
     },
@@ -83430,7 +83529,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::impulse_response_through_the_exports",
-      "line": 523,
+      "line": 555,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -83903,7 +84002,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::materials_are_published_by_index",
-      "line": 480,
+      "line": 512,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -84236,7 +84335,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::opening_the_door_lets_the_clock_through",
-      "line": 463,
+      "line": 495,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -84765,7 +84864,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::renders_fill_the_shared_image",
-      "line": 551,
+      "line": 583,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
       "runner": "cargo"
     },
@@ -85011,7 +85110,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::samples_read_through_the_pointer_are_the_generated_sound",
-      "line": 592,
+      "line": 624,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
       "runner": "cargo"
     },
@@ -85578,7 +85677,7 @@
       "file": "crates/simbiguity-audio-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::store_keeps_good_sounds_and_refuses_errors",
-      "line": 564,
+      "line": 596,
       "registeredAt": "2026-12-07T04:54:36.573771971+00:00",
       "runner": "cargo"
     },
@@ -86341,6 +86440,15 @@
       "key": "tests::welch_power_matches_parseval",
       "line": 137,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The whole-house layout C-ABI exports load an encoded 10-room, 11-doorway plan via the shared staging buffer, report counts, switch compared rooms, toggle individual portals, and restore the 2-room default on `audio_reset`.",
+      "file": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::whole_house_layout_exports_drive_multi_room_acoustics",
+      "line": 705,
+      "registeredAt": "2026-12-31T12:44:59.771101709+00:00",
       "runner": "cargo"
     },
     {
@@ -91456,7 +91564,7 @@
       "file": "crates/simbiguity-audio-wasm/src/world.rs",
       "format": "cargo",
       "key": "world::tests::world_exports_load_step_and_toggle_portal_end_to_end",
-      "line": 353,
+      "line": 359,
       "registeredAt": "2026-12-23T15:02:26.662229196+00:00",
       "runner": "cargo"
     },

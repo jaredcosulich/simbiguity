@@ -7,7 +7,7 @@
 //! pre-built sample banks and room impulse responses once and schedules the
 //! [`SoundEvent`] command buffer emitted each 1/60 s step.
 
-mod scene_build;
+pub(crate) mod scene_build;
 mod step;
 mod synth;
 #[cfg(test)]

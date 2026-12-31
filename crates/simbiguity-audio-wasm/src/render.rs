@@ -2,8 +2,10 @@
 //! floor plan from above and the reverberation-time bar chart.
 
 use simbiguity_audio::AudioError;
+use simbiguity_geometry::{material_id, OUTSIDE_ROOM};
 
-use crate::raster::{mix, Rgb};
+use crate::catalog::{materials, WALL};
+use crate::raster::{mix, Canvas, Rgb};
 use crate::state::{heard, State, DOOR_WIDTH};
 
 const PAPER: Rgb = [246, 245, 242];
@@ -26,65 +28,160 @@ pub fn floor_colour(id: &str) -> Rgb {
     lin.map(|c| (c.clamp(0.0, 1.0).sqrt() * 255.0 + 0.5) as u8)
 }
 
+fn box_outline(
+    canvas: &mut Canvas,
+    x0: i64,
+    y0: i64,
+    x1: i64,
+    y1: i64,
+    thickness: i64,
+    colour: Rgb,
+) {
+    canvas.line(x0, y0, x1, y0, thickness, colour);
+    canvas.line(x0, y1, x1, y1, thickness, colour);
+    canvas.line(x0, y0, x0, y1, thickness, colour);
+    canvas.line(x1, y0, x1, y1, thickness, colour);
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn draw_portal(
+    canvas: &mut Canvas,
+    px: &impl Fn([f64; 2]) -> (i64, i64),
+    scale: f64,
+    centre: [f64; 2],
+    width: f64,
+    open: f64,
+    vertical: bool,
+    gap: Rgb,
+) {
+    let leaf = (width * scale).max(4.0);
+    let angle = open * core::f64::consts::FRAC_PI_2;
+    if vertical {
+        let (dx, dy0) = px([centre[0], centre[1] + width * 0.5]);
+        let (_, dy1) = px([centre[0], centre[1] - width * 0.5]);
+        canvas.rect(dx - 2, dy0, dx + 2, dy1, gap);
+        let ex = dx + (angle.sin() * leaf) as i64;
+        let ey = dy0 + (angle.cos() * leaf) as i64;
+        canvas.line(dx, dy0, ex, ey, 4, OAK_DOOR);
+    } else {
+        let (dx0, dy) = px([centre[0] - width * 0.5, centre[1]]);
+        let (dx1, _) = px([centre[0] + width * 0.5, centre[1]]);
+        canvas.rect(dx0, dy - 2, dx1, dy + 2, gap);
+        let ex = dx0 + (angle.cos() * leaf) as i64;
+        let ey = dy + (angle.sin() * leaf) as i64;
+        canvas.line(dx0, dy, ex, ey, 4, OAK_DOOR);
+    }
+}
+
 /// Draws the floor plan from above: each room in its floor's colour, the
-/// brick walls, the door (a gap when open), the clock, the listener with a
-/// tick for the way they face, and a line from where the sound seems to
-/// come from, as bright as it is direct.
+/// walls, every doorway (with its leaf swung open by its opening fraction),
+/// the clock, the listener with a tick for the way they face, and a line
+/// from where the sound seems to come from, as bright as it is direct.
 pub fn draw_plan(s: &mut State, width: u32, height: u32) {
     let (w, h) = (width.max(8) as usize, height.max(8) as usize);
     s.canvas.clear(w, h, PAPER);
-    let total = s.rooms[0].length + s.rooms[1].length;
-    let deep = s.rooms[0].width.max(s.rooms[1].width);
+    let n = s.room_count();
+    let (mut min_x, mut max_x) = (f64::INFINITY, f64::NEG_INFINITY);
+    let (mut min_y, mut max_y) = (f64::INFINITY, f64::NEG_INFINITY);
+    for i in 0..n {
+        let (lo, hi) = s.bounds(i);
+        min_x = min_x.min(lo[0]);
+        max_x = max_x.max(hi[0]);
+        min_y = min_y.min(lo[1]);
+        max_y = max_y.max(hi[1]);
+    }
+    let total = (max_x - min_x).max(1e-6);
+    let deep = (max_y - min_y).max(1e-6);
     let margin = 12.0;
     let scale = ((w as f64 - 2.0 * margin) / total).min((h as f64 - 2.0 * margin) / deep);
-    // Centre the plan in whichever direction has room to spare.
     let left = (w as f64 - total * scale) / 2.0;
     let top = (h as f64 - deep * scale) / 2.0;
     let px = |p: [f64; 2]| -> (i64, i64) {
         (
-            (left + p[0] * scale) as i64,
-            (top + (deep - p[1]) * scale) as i64,
+            (left + (p[0] - min_x) * scale) as i64,
+            (top + (max_y - p[1]) * scale) as i64,
         )
     };
-    for i in 0..2 {
-        let (min, max) = s.bounds(i);
-        let colour = floor_colour(s.material(s.rooms[i].floor));
-        let (x0, y1) = px(min);
-        let (x1, y0) = px(max);
+
+    let mats = materials();
+    let room_colour = |i: usize| -> Rgb {
+        let id = match &s.plan {
+            Some(l) => material_id(l.rooms[i].floor).unwrap_or(WALL),
+            None => mats.get(s.rooms[i].floor).copied().unwrap_or(WALL),
+        };
+        floor_colour(id)
+    };
+    let compare = s.compare_rooms;
+    for i in 0..n {
+        let (lo, hi) = s.bounds(i);
+        let colour = room_colour(i);
+        let (x0, y1) = px(lo);
+        let (x1, y0) = px(hi);
         s.canvas.rect(x0, y0, x1, y1, colour);
-        let wall = 3;
-        s.canvas.line(x0, y0, x1, y0, wall, INK);
-        s.canvas.line(x0, y1, x1, y1, wall, INK);
-        s.canvas.line(x0, y0, x0, y1, wall, INK);
-        s.canvas.line(x1, y0, x1, y1, wall, INK);
+        if s.plan.is_some() && (i == compare[0] || i == compare[1]) {
+            let accent = if i == compare[0] { HALL } else { LIBRARY };
+            box_outline(&mut s.canvas, x0 + 3, y0 + 3, x1 - 3, y1 - 3, 2, accent);
+        }
+        box_outline(&mut s.canvas, x0, y0, x1, y1, 3, INK);
     }
-    // The door: a gap in the shared wall, with the leaf swung open.
-    let d = s.door();
-    let (dx, dy0) = px([d[0], d[1] + DOOR_WIDTH / 2.0]);
-    let (_, dy1) = px([d[0], d[1] - DOOR_WIDTH / 2.0]);
-    let gap = mix(
-        floor_colour(s.material(s.rooms[0].floor)),
-        floor_colour(s.material(s.rooms[1].floor)),
-        0.5,
-    );
-    s.canvas.rect(dx - 2, dy0, dx + 2, dy1, gap);
-    let leaf = (DOOR_WIDTH * scale) as i64;
-    let angle = s.door_open * core::f64::consts::FRAC_PI_2;
-    let (ex, ey) = (
-        dx + (angle.sin() * leaf as f64) as i64,
-        dy0 + (angle.cos() * leaf as f64) as i64,
-    );
-    s.canvas.line(dx, dy0, ex, ey, 4, OAK_DOOR);
-    // Where the sound seems to come from, to the listener.
+
+    if let Some(layout) = &s.plan {
+        for patch in &layout.patches {
+            let id = material_id(patch.material).unwrap_or("wool-carpet");
+            let (x0, y1) = px(patch.min);
+            let (x1, y0) = px(patch.max);
+            s.canvas.rect(x0, y0, x1, y1, floor_colour(id));
+        }
+        for p in &layout.portals {
+            if p.rooms[0] == OUTSIDE_ROOM || p.rooms[1] == OUTSIDE_ROOM {
+                continue;
+            }
+            let a = usize::from(p.rooms[0]);
+            let b = usize::from(p.rooms[1]);
+            let ra = &layout.rooms[a];
+            let rb = &layout.rooms[b];
+            let vertical =
+                (ra.max[0] - rb.min[0]).abs() < 0.25 || (rb.max[0] - ra.min[0]).abs() < 0.25;
+            let gap = mix(
+                floor_colour(material_id(ra.floor).unwrap_or(WALL)),
+                floor_colour(material_id(rb.floor).unwrap_or(WALL)),
+                0.5,
+            );
+            draw_portal(
+                &mut s.canvas,
+                &px,
+                scale,
+                [p.centre[0], p.centre[2]],
+                p.width,
+                p.open,
+                vertical,
+                gap,
+            );
+        }
+    } else {
+        let gap = mix(room_colour(0), room_colour(1), 0.5);
+        let door = s.door();
+        draw_portal(
+            &mut s.canvas,
+            &px,
+            scale,
+            door,
+            DOOR_WIDTH,
+            s.door_open,
+            true,
+            gap,
+        );
+    }
+
     let from = [s.heard[heard::FROM_X], s.heard[heard::FROM_Y]];
     let (fx, fy) = px(from);
     let (lx, ly) = px(s.listener);
     let direct = s.heard[heard::DIRECT];
     let path = mix(PAPER, CLOCK, 0.25 + 0.75 * direct.sqrt());
-    if from != [0.0, 0.0] {
+    if s.heard[heard::RT60] > 0.0 || from != [0.0, 0.0] {
         s.canvas.line(fx, fy, lx, ly, 2, path);
     }
-    // The clock with rings, and the listener with a facing tick.
     let (cx, cy) = px(s.source);
     for k in 1..=3 {
         s.canvas
@@ -99,12 +196,14 @@ pub fn draw_plan(s: &mut State, width: u32, height: u32) {
     s.canvas.line(lx, ly, tx, ty, 3, EAR);
 }
 
-/// Draws the two rooms' reverberation times side by side at each octave
-/// band (hall orange, library blue), with a grid line every second.
+/// Draws the two compared rooms' reverberation times side by side at each
+/// octave band (orange and blue), with a grid line every second.
 /// Returns the chart's top, in whole seconds.
 pub fn draw_rt60(s: &mut State, width: u32, height: u32) -> Result<i32, AudioError> {
+    let compare = s.compare_rooms();
     let mut t = [[0.0; 6]; 2];
-    for (room, row) in t.iter_mut().enumerate() {
+    for (slot, (&room, row)) in compare.iter().zip(t.iter_mut()).enumerate() {
+        let _ = slot;
         for (band, v) in row.iter_mut().enumerate() {
             *v = s.rt60(room, band, false)?;
         }
@@ -185,5 +284,31 @@ mod tests {
         let mut s = State::default();
         draw_plan(&mut s, 1, 1);
         assert_eq!((s.canvas.width, s.canvas.height), (8, 8));
+    }
+
+    /// `draw_plan` and `draw_rt60` render a converted 10-room whole-house plan
+    /// with both horizontal and vertical doorways, floor patches, and custom
+    /// compared rooms.
+    #[test]
+    fn draw_plan_and_rt60_render_converted_multi_room_layout() {
+        let mut s = State::default();
+        let encoded = crate::plan::test_fixtures::ten_room_house_layout().encode();
+        s.load_layout(&encoded).unwrap();
+        s.set_compare_rooms(0, 3).unwrap();
+        s.listener = [14.0, -6.5];
+        s.hear().unwrap();
+        draw_plan(&mut s, 450, 190);
+        assert_eq!((s.canvas.width, s.canvas.height), (450, 190));
+        // Floor pixels inside room 0 (slate) and room 3 (wool-carpet) are painted.
+        let non_paper = s
+            .canvas
+            .pixels
+            .chunks_exact(4)
+            .filter(|px| [px[0], px[1], px[2]] != PAPER)
+            .count();
+        assert!(non_paper > 10_000, "non_paper {non_paper}");
+
+        let top = draw_rt60(&mut s, 260, 100).unwrap();
+        assert!(top >= 1);
     }
 }

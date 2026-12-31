@@ -51,6 +51,28 @@ export class AcousticsBridge {
   /** Material ids a surface can be made of. */
   materials() { return this.ids; }
 
+  /** Copies an encoded `AcousticLayout` `Float64Array` into the interactive plan. */
+  loadLayout(layout) {
+    const { w } = this;
+    const len = layout.length;
+    const ptr = w.audio_world_layout_buf(len);
+    if (!ptr && len > 0) throw new AudioBridgeError(this.lastError());
+    new Float64Array(w.memory.buffer, ptr, len).set(layout);
+    return this.status(w.audio_load_layout(len));
+  }
+
+  /** Number of rooms in the active floor plan. */
+  roomCount() { return this.w.audio_room_count(); }
+
+  /** Number of interior doorway portals in the active floor plan. */
+  portalCount() { return this.w.audio_portal_count(); }
+
+  /** Opens or closes interior portal `portal` (`0` shut to `1` wide open). */
+  setPortal(portal, open) { return this.status(this.w.audio_set_portal(portal >>> 0, open)); }
+
+  /** Chooses the two room indices compared in the RT60 bar chart. */
+  setCompareRooms(a, b) { return this.status(this.w.audio_set_compare_rooms(a >>> 0, b >>> 0)); }
+
   setRoom(room, { length, width, height, floor, walls, ceiling }) {
     const ix = (id) => this.ids.indexOf(id);
     return this.status(this.w.audio_set_room(room, length, width, height, ix(floor), ix(walls), ix(ceiling)));

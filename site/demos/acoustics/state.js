@@ -2,16 +2,17 @@
 // can be linked to: e.g. #x=13&door=open&hallFloor=oak.
 
 export const DEFAULTS = Object.freeze({
-  x: 5,               // where the listener stands, metres from the hall's far wall
+  x: 2,               // where the listener stands along the 20 m house, metres from the west wall
+  row: 0,             // 0 = front row (rooms 1–5), 1 = back row (rooms 6–10)
   door: "closed",     // "open" or "closed"
-  hallLength: 10, hallWidth: 8, hallHeight: 5,
+  hallLength: 4, hallWidth: 4, hallHeight: 2.6,
   hallFloor: "slate", hallWalls: "brick", hallCeiling: "oak",
-  libLength: 8, libWidth: 8, libHeight: 3,
+  libLength: 4, libWidth: 4, libHeight: 2.6,
   libFloor: "wool-carpet", libWalls: "oak", libCeiling: "lime-plaster",
 });
 
 const NUMBERS = {
-  x: [0.3, 40],
+  x: [0.3, 19.7],
   hallLength: [3, 20], hallWidth: [3, 15], hallHeight: [2.4, 12],
   libLength: [3, 20], libWidth: [3, 15], libHeight: [2.4, 12],
 };
@@ -35,8 +36,9 @@ export function stateFromHash(hash) {
   for (const key of MATERIALS) {
     if (params.has(key)) state[key] = params.get(key);
   }
+  state.row = params.get("row") === "1" ? 1 : 0;
   state.door = params.get("door") === "open" ? "open" : "closed";
-  state.x = Math.min(state.x, state.hallLength + state.libLength - 0.3);
+  state.x = Math.min(state.x, 19.7);
   return state;
 }
 

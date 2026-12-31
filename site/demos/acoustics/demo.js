@@ -1,12 +1,23 @@
-// The acoustics demo: a stone hall and a carpeted library joined by a door.
-// Walk between them, open the door, drop a book, listen to the clock. Every
-// number on the page and every sound parameter comes from the Rust engine;
-// this file only wires the components in ./components/ together.
+// The acoustics demo: ten rooms and eleven doorways converted directly from
+// the whole-house plan (simbiguity-house-wasm). Walk between rooms, open or
+// shut the doors, drop a book, listen to the clock. Every number on the page
+// and every sound parameter comes from the Rust engine; this file only wires
+// the components in ./components/ together.
 
 import { loadAudio } from "../../js/engines/audio.js";
+import { loadHouse } from "../../js/engines/house.js";
 import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { stateFromHash, hashFromState } from "./state.js";
-import { CLOCK_DB, PREFIX, clockPosition, listenerPosition, roomSpec, walkMax } from "./layout.js";
+import {
+  CLOCK_DB,
+  FEATURED_ROOMS,
+  PREFIX,
+  clockPosition,
+  listenerPosition,
+  loadHousePlan,
+  roomSpec,
+  walkMax,
+} from "./layout.js";
 import { showStartError } from "./components/start-error.js";
 import { WalkPanel } from "./components/walk-panel.js";
 import { HeardReadouts } from "./components/heard-readouts.js";
@@ -17,7 +28,12 @@ import { SoundPlayer } from "./components/sound-player.js";
 import { ContactPanel } from "./components/contact-panel.js";
 
 async function main() {
-  const { acoustics: audio } = await loadAudio(new URL("../../pkg/simbiguity_audio_wasm.wasm", import.meta.url));
+  const [{ acoustics: audio }, { House }] = await Promise.all([
+    loadAudio(new URL("../../pkg/simbiguity_audio_wasm.wasm", import.meta.url)),
+    loadHouse(new URL("../../pkg/simbiguity_house_wasm.wasm", import.meta.url)),
+  ]);
+  const planCounts = loadHousePlan(audio, House);
+
   const state = stateFromHash(location.hash);
   const plan = document.getElementById("plan");
   const sound = new SoundPlayer(audio);
@@ -31,19 +47,27 @@ async function main() {
     heard = audio.hear();
     audio.renderPlan(plan);
     walk.show(state);
-    readouts.show(heard, state.door);
+    readouts.show(heard, state.door, planCounts);
     summary.show();
     table.show(heard);
     history.replaceState(null, "", hashFromState(state) || location.pathname);
   };
   const roomsChanged = () => {
-    PREFIX.forEach((p, i) => audio.setRoom(i, roomSpec(state, p)));
+    PREFIX.forEach((p, i) => audio.setRoom(FEATURED_ROOMS[i], roomSpec(state, p)));
     sound.roomsChanged();
     update();
   };
 
   const walk = new WalkPanel({
-    onWalk: (x) => { state.x = x; update(); },
+    onWalk: (x, row) => {
+      state.x = x;
+      if (row === 0 || row === 1) state.row = row;
+      update();
+    },
+    onRow: () => {
+      state.row = state.row === 1 ? 0 : 1;
+      update();
+    },
     onDoor: () => { state.door = state.door === "open" ? "closed" : "open"; update(); },
     onClock: () => walk.showTicking(sound.toggleClock(() => heard)),
     onDrop: () => sound.drop(heard),

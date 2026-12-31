@@ -8359,6 +8359,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/status.rs"
   },
   {
+    "description": "Loads an encoded [`simbiguity_geometry::AcousticLayout`] (staged in [`audio_world_layout_buf`]) into the interactive floor plan, converting its rooms and portals directly from the whole-house scene.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_load_layout",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: how many materials a surface can be made of.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_material_count",
@@ -8383,6 +8389,12 @@
     "tags": [
       "audio"
     ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of interior doorway portals in the active floor plan.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_portal_count",
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
@@ -8413,6 +8425,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "Number of rooms in the active floor plan (`2` by default, or the converted layout's room count after [`audio_load_layout`]).",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_room_count",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: a room's reverberation time at one octave band by Sabine or Eyring, NaN if out of range.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_rt60",
@@ -8440,6 +8458,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "Chooses the two rooms (`a`, `b`) compared in the RT60 bar chart.",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_set_compare_rooms",
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: opens the door from 0 shut to 1 wide open.",
     "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
     "name": "audio_set_door",
@@ -8455,6 +8479,12 @@
     "tags": [
       "audio"
     ],
+    "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
+  },
+  {
+    "description": "Opens or closes interior doorway portal `portal` (`0` shut to `1` wide open).",
+    "filePath": "crates/simbiguity-audio-wasm/src/lib.rs",
+    "name": "audio_set_portal",
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
@@ -13378,6 +13408,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/room.rs"
+  },
+  {
+    "description": "Draws an axis-aligned rectangular room or highlight outline onto a Canvas with the given stroke thickness and colour.",
+    "filePath": "crates/simbiguity-audio-wasm/src/render.rs",
+    "name": "box_outline",
+    "tags": [
+      "audio",
+      "acoustics"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/render.rs"
   },
   {
     "description": "Intersects a world reflection ray against a local probe bounding box and reprojects it from the probe capture center for box-parallax reflections.",
@@ -39367,6 +39407,16 @@
     "name": "draw_plan",
     "tags": [
       "audio"
+    ],
+    "testFile": "crates/simbiguity-audio-wasm/src/render.rs"
+  },
+  {
+    "description": "Renders an interior doorway opening and its swung door leaf on a horizontal or vertical wall in the floor-plan canvas.",
+    "filePath": "crates/simbiguity-audio-wasm/src/render.rs",
+    "name": "draw_portal",
+    "tags": [
+      "audio",
+      "acoustics"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/render.rs"
   },
@@ -67157,6 +67207,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/house.test.js"
+  },
+  {
+    "description": "Instantiates the whole-house scene, converts its rooms and doorways into `audio`, frees the temporary house instance, configures the compared rooms, and returns `{ rooms, portals }`.",
+    "filePath": "site/demos/acoustics/layout.js",
+    "name": "loadHousePlan",
+    "testFile": "site/demos/acoustics/layout.test.js"
   },
   {
     "description": "Stages a scanned CC0 .sbmesh buffer into simbiguity-house-wasm memory and calls house_load_scanned_model.",
@@ -127004,6 +127060,12 @@
     "testFile": "site/js/walk-bridge.test.js"
   },
   {
+    "description": "Maps a click on the plan canvas (`0..1` normalized `[u, v]`) to `{ x, row }`.",
+    "filePath": "site/demos/acoustics/layout.js",
+    "name": "walkTargetFromCanvas",
+    "testFile": "site/demos/acoustics/layout.test.js"
+  },
+  {
     "description": "Reports [`ABI_VERSION`] so JavaScript can check compatibility before calling anything else.",
     "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
     "name": "walk_abi_version",
@@ -131306,6 +131368,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
+  },
+  {
+    "description": "Runs `f` on the first `len` staged floats from [`audio_world_layout_buf`], returning `None` if `len` exceeds the staged buffer.",
+    "filePath": "crates/simbiguity-audio-wasm/src/world.rs",
+    "name": "with_layout_buf",
+    "testFile": "crates/simbiguity-audio-wasm/src/world.rs"
   },
   {
     "description": "Runs a callback against a 1D string/pipe session handle or records ERR_HANDLE.",

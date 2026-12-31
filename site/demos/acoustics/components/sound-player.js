@@ -34,7 +34,11 @@ export class SoundPlayer {
   /** Rebuilds the reverbs after a room's size or materials change (if sound has started). */
   roomsChanged() {
     if (!this.mixer) return;
-    REVERB_SEEDS.forEach((seed, room) => this.mixer.setReverb(room, this.audio.impulse(room, seed)));
+    const count = typeof this.audio.roomCount === "function" ? this.audio.roomCount() : REVERB_SEEDS.length;
+    for (let room = 0; room < count; room++) {
+      const seed = REVERB_SEEDS[room] ?? (7 + room);
+      this.mixer.setReverb(room, this.audio.impulse(room, seed));
+    }
   }
 
   /** One tick of the clock, as heard: level, pan, muffling and reverb from `heard`. */

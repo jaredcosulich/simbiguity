@@ -84,6 +84,12 @@ fn with_world<R>(f: impl FnOnce(&mut WorldState) -> R) -> R {
     WORLD.with(|w| f(&mut w.borrow_mut()))
 }
 
+/// Runs `f` on the first `len` staged floats from [`audio_world_layout_buf`],
+/// returning `None` if `len` exceeds the staged buffer.
+pub(crate) fn with_layout_buf<R>(len: usize, f: impl FnOnce(&[f64]) -> R) -> Option<R> {
+    with_world(|w| (len <= w.layout_buf.len()).then(|| f(&w.layout_buf[..len])))
+}
+
 /// Resizes and returns the staging `f64` buffer where JavaScript copies an
 /// encoded [`AcousticLayout`] before calling [`audio_world_load`].
 #[no_mangle]

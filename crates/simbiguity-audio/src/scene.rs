@@ -30,6 +30,23 @@ impl Scene {
         Scene::default()
     }
 
+    /// Converts a plain-number [`simbiguity_geometry::AcousticLayout`] (such as
+    /// one exported by the whole-house scene) into an acoustic [`Scene`] plus a
+    /// map from each layout portal index to its interior [`PortalId`] (`None`
+    /// for exterior portals).
+    #[inline(never)]
+    pub fn from_acoustic_layout(
+        layout: &simbiguity_geometry::AcousticLayout,
+    ) -> Result<(Scene, Vec<Option<PortalId>>), AudioError> {
+        layout
+            .validate()
+            .map_err(|_| AudioError::InvalidParameter("acoustic layout"))?;
+        if layout.rooms.is_empty() {
+            return Err(AudioError::InvalidParameter("at least one room required"));
+        }
+        crate::soundscape::scene_build::build_scene(layout)
+    }
+
     /// Adds a room covering the rectangle `min..max` on the plan and returns
     /// its [`RoomId`].
     pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> RoomId {
@@ -58,6 +75,11 @@ impl Scene {
     /// The room with identifier `id`, if it exists.
     pub fn room(&self, id: RoomId) -> Option<&PlacedRoom> {
         self.rooms.get(id.index())
+    }
+
+    /// Mutable access to the room with identifier `id`, if it exists.
+    pub fn room_mut(&mut self, id: RoomId) -> Option<&mut PlacedRoom> {
+        self.rooms.get_mut(id.index())
     }
 
     /// The doorways, in the order they were added.
@@ -459,5 +481,108 @@ mod tests {
         assert!(scene.portal(PortalId(0)).is_some());
         assert!(scene.portal(PortalId(9)).is_none());
         assert!(scene.portal_mut(PortalId(9)).is_none());
+    }
+
+    /// `Scene::from_acoustic_layout` converts a multi-room `AcousticLayout`
+    /// with interior portals, exterior portals (mapped to `None`), floor
+    /// patches, and absorbers into a live `Scene`, and rejects empty layouts.
+    #[test]
+    fn from_acoustic_layout_converts_rooms_portals_and_rejects_empty() {
+        use simbiguity_geometry::{
+            material_index, Absorber, AcousticLayout, FloorPatch, LayoutPortal, LayoutRoom,
+            OUTSIDE_ROOM,
+        };
+
+        let empty = AcousticLayout {
+            rooms: Vec::new(),
+            patches: Vec::new(),
+            portals: Vec::new(),
+            absorbers: Vec::new(),
+            emitters: Vec::new(),
+        };
+        assert!(Scene::from_acoustic_layout(&empty).is_err());
+
+        let idx = |id: &str| material_index(id).expect("catalog material");
+        let layout = AcousticLayout {
+            rooms: vec![
+                LayoutRoom {
+                    min: [0.0, 0.0, -4.0],
+                    max: [4.0, 2.6, 0.0],
+                    floor: idx("slate"),
+                    walls: idx("brick"),
+                    ceiling: idx("oak"),
+                },
+                LayoutRoom {
+                    min: [4.0, 0.0, -4.0],
+                    max: [8.0, 2.6, 0.0],
+                    floor: idx("oak"),
+                    walls: idx("lime-plaster"),
+                    ceiling: idx("lime-plaster"),
+                },
+            ],
+            patches: vec![FloorPatch {
+                room: 1,
+                min: [4.5, -3.5],
+                max: [7.5, -0.5],
+                material: idx("wool-carpet"),
+            }],
+            portals: vec![
+                LayoutPortal {
+                    rooms: [0, OUTSIDE_ROOM],
+                    centre: [2.0, 1.4, 0.0],
+                    width: 1.2,
+                    height: 1.4,
+                    leaf: idx("glass"),
+                    open: 0.0,
+                },
+                LayoutPortal {
+                    rooms: [0, 1],
+                    centre: [4.0, 1.02, -2.0],
+                    width: 0.9,
+                    height: 2.04,
+                    leaf: idx("walnut"),
+                    open: 0.0,
+                },
+            ],
+            absorbers: vec![Absorber {
+                room: 1,
+                material: idx("linen"),
+                area: 2.0,
+            }],
+            emitters: Vec::new(),
+        };
+
+        let (mut scene, portal_map) = Scene::from_acoustic_layout(&layout).unwrap();
+        assert_eq!(scene.rooms().len(), 2);
+        assert_eq!(scene.portals().len(), 1);
+        assert_eq!(portal_map, vec![None, Some(PortalId(0))]);
+
+        let clock = Source::new(RoomId(0), [1.5, -1.1], 60.0);
+        let ear = Listener {
+            room: RoomId(1),
+            position: [6.0, -2.0],
+            facing: 0.0,
+        };
+        let shut = scene.hear(&clock, &ear).unwrap();
+        scene
+            .portal_mut(PortalId(0))
+            .unwrap()
+            .set_open(1.0)
+            .unwrap();
+        let open = scene.hear(&clock, &ear).unwrap();
+        assert!(open.broadband_db > shut.broadband_db + 10.0);
+    }
+
+    /// `Scene::room_mut` modifies an existing room in place and returns `None`
+    /// for out-of-bounds handles.
+    #[test]
+    fn room_mut_updates_room_acoustics_and_checks_bounds() {
+        let (mut scene, _) = house();
+        let before = scene.room(RoomId(1)).unwrap().room.rt60_sabine().unwrap()[2];
+        let live_hall = Room::shoebox(12.0, 10.0, 6.0, "slate", "brick", "oak").unwrap();
+        scene.room_mut(RoomId(1)).unwrap().room = live_hall;
+        let after = scene.room(RoomId(1)).unwrap().room.rt60_sabine().unwrap()[2];
+        assert!(after > before);
+        assert!(scene.room_mut(RoomId(9)).is_none());
     }
 }

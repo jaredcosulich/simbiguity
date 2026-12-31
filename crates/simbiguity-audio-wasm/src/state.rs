@@ -3,9 +3,10 @@
 
 use std::vec::Vec;
 
-use crate::catalog::{material_index, materials, DOOR, WALL};
+use crate::catalog::{material_index, materials, WALL};
 use crate::raster::Canvas;
-use simbiguity_audio::{AudioError, Listener, Portal, Room, Scene, Source};
+use simbiguity_audio::{AudioError, Listener, Source};
+use simbiguity_geometry::{AcousticLayout, OUTSIDE_ROOM};
 
 /// The doorway's size, metres: 1 m wide, 2 m tall.
 pub const DOOR_WIDTH: f64 = 1.0;
@@ -54,10 +55,17 @@ pub mod heard {
     pub const ROOM: usize = 18;
 }
 
-/// The whole demo: two rooms, a door, a clock and a listener.
+/// The whole demo: either the default two rooms or a converted multi-room
+/// [`AcousticLayout`], its doorways, a clock and a listener.
 pub struct State {
-    /// Hall then library.
+    /// Hall then library (used when [`State::plan`] is `None`).
     pub rooms: [RoomSpec; 2],
+    /// Optional converted multi-room plan loaded via `audio_load_layout`.
+    pub plan: Option<AcousticLayout>,
+    /// Optional per-room `(length, width)` acoustic overrides for `plan`.
+    pub plan_dims: Vec<[f64; 2]>,
+    /// The two room indices compared in the RT60 chart.
+    pub compare_rooms: [usize; 2],
     /// How far the door is open, 0–1.
     pub door_open: f64,
     /// Listener position on the plan.
@@ -99,6 +107,9 @@ impl Default for State {
                     ceiling: material_index("lime-plaster"),
                 },
             ],
+            plan: None,
+            plan_dims: Vec::new(),
+            compare_rooms: [0, 1],
             door_open: 0.0,
             listener: [5.0, 4.0],
             facing: 0.0,
@@ -119,8 +130,69 @@ impl State {
         materials().get(i).copied().unwrap_or(WALL)
     }
 
+    /// Number of rooms in the active plan.
+    pub fn room_count(&self) -> usize {
+        self.plan.as_ref().map_or(2, |l| l.rooms.len())
+    }
+
+    /// Number of interior portals in the active plan.
+    pub fn portal_count(&self) -> usize {
+        self.plan.as_ref().map_or(1, |l| {
+            l.portals
+                .iter()
+                .filter(|p| p.rooms[0] != OUTSIDE_ROOM && p.rooms[1] != OUTSIDE_ROOM)
+                .count()
+        })
+    }
+
+    /// The two room indices compared in the RT60 chart.
+    pub fn compare_rooms(&self) -> [usize; 2] {
+        self.compare_rooms
+    }
+
+    /// Sets which two rooms are compared in the RT60 chart.
+    pub fn set_compare_rooms(&mut self, a: usize, b: usize) -> Result<(), AudioError> {
+        let n = self.room_count();
+        if a >= n || b >= n {
+            return Err(AudioError::NoSuchRoom);
+        }
+        self.compare_rooms = [a, b];
+        Ok(())
+    }
+
+    /// Floor material id for room `i`, if `i` exists.
+    pub fn room_floor_material(&self, i: usize) -> Option<&'static str> {
+        match &self.plan {
+            Some(l) => l
+                .rooms
+                .get(i)
+                .map(|r| simbiguity_geometry::material_id(r.floor).unwrap_or(WALL)),
+            None => self.rooms.get(i).map(|sp| self.material(sp.floor)),
+        }
+    }
+
+    /// Sets every interior portal's opening fraction (`0.0` shut to `1.0` open).
+    pub fn set_door_open(&mut self, open: f64) -> Result<(), AudioError> {
+        if !(open.is_finite() && (0.0..=1.0).contains(&open)) {
+            return Err(AudioError::InvalidParameter("door opening"));
+        }
+        self.door_open = open;
+        if let Some(layout) = self.plan.as_mut() {
+            for p in &mut layout.portals {
+                if p.rooms[0] != OUTSIDE_ROOM && p.rooms[1] != OUTSIDE_ROOM {
+                    p.open = open;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// The plan rectangle of room `i`.
     pub fn bounds(&self, i: usize) -> ([f64; 2], [f64; 2]) {
+        if let Some(layout) = &self.plan {
+            let r = &layout.rooms[i];
+            return ([r.min[0], r.min[2]], [r.max[0], r.max[2]]);
+        }
         let hall = self.rooms[0];
         let r = self.rooms[i];
         let x0 = if i == 0 { 0.0 } else { hall.length };
@@ -135,40 +207,10 @@ impl State {
         ]
     }
 
-    /// The engine's view of the plan, rebuilt from the page's settings.
-    pub fn scene(&self) -> Result<Scene, AudioError> {
-        let mut scene = Scene::new();
-        for i in 0..2 {
-            let r = self.rooms[i];
-            let room = Room::shoebox(
-                r.length,
-                r.width,
-                r.height,
-                self.material(r.floor),
-                self.material(r.walls),
-                self.material(r.ceiling),
-            )?;
-            let (min, max) = self.bounds(i);
-            scene.add_room(room, min, max);
-        }
-        let shared = self.rooms[0].width.min(self.rooms[1].width)
-            * self.rooms[0].height.min(self.rooms[1].height);
-        let mut portal = Portal::new(
-            [simbiguity_audio::RoomId(0), simbiguity_audio::RoomId(1)],
-            self.door(),
-            WALL,
-            shared,
-            DOOR,
-            DOOR_WIDTH * DOOR_HEIGHT,
-        )?;
-        portal.set_open(self.door_open)?;
-        scene.add_portal(portal)?;
-        Ok(scene)
-    }
-
     /// Which room a plan point is in.
     pub fn room_of(&self, p: [f64; 2]) -> Option<usize> {
-        (0..2).find(|&i| {
+        let count = self.room_count();
+        (0..count).find(|&i| {
             let (min, max) = self.bounds(i);
             p[0] >= min[0] && p[0] <= max[0] && p[1] >= min[1] && p[1] <= max[1]
         })

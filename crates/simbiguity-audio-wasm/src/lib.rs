@@ -40,6 +40,7 @@ pub mod catalog;
 mod clockwork;
 pub mod contact;
 mod determinism;
+mod plan;
 pub mod raster;
 pub mod render;
 pub mod state;
@@ -129,8 +130,48 @@ pub extern "C" fn audio_material_id_len(i: u32) -> u32 {
     materials().get(i as usize).map_or(0, |m| m.len() as u32)
 }
 
-/// Sets room `room` (0 hall, 1 library): its size in metres and the
-/// material index of its floor, walls and ceiling.
+/// Loads an encoded [`simbiguity_geometry::AcousticLayout`] (staged in
+/// [`audio_world_layout_buf`]) into the interactive floor plan, converting its
+/// rooms and portals directly from the whole-house scene.
+#[no_mangle]
+pub extern "C" fn audio_load_layout(len: u32) -> i32 {
+    let Some(res) =
+        world::with_layout_buf(len as usize, |encoded| with(|s| s.load_layout(encoded)))
+    else {
+        return refuse(AudioError::InvalidParameter(
+            "acoustic layout length exceeds staging buffer",
+        ));
+    };
+    result(res)
+}
+
+/// Number of rooms in the active floor plan (`2` by default, or the converted
+/// layout's room count after [`audio_load_layout`]).
+#[no_mangle]
+pub extern "C" fn audio_room_count() -> u32 {
+    with(|s| s.room_count() as u32)
+}
+
+/// Number of interior doorway portals in the active floor plan.
+#[no_mangle]
+pub extern "C" fn audio_portal_count() -> u32 {
+    with(|s| s.portal_count() as u32)
+}
+
+/// Opens or closes interior doorway portal `portal` (`0` shut to `1` wide open).
+#[no_mangle]
+pub extern "C" fn audio_set_portal(portal: u32, open: f64) -> i32 {
+    with(|s| result(s.set_portal_open(portal as usize, open)))
+}
+
+/// Chooses the two rooms (`a`, `b`) compared in the RT60 bar chart.
+#[no_mangle]
+pub extern "C" fn audio_set_compare_rooms(a: u32, b: u32) -> i32 {
+    with(|s| result(s.set_compare_rooms(a as usize, b as usize)))
+}
+
+/// Sets room `room`: its size in metres and the material index of its floor,
+/// walls and ceiling.
 #[no_mangle]
 pub extern "C" fn audio_set_room(
     room: u32,
@@ -142,12 +183,11 @@ pub extern "C" fn audio_set_room(
     ceiling: u32,
 ) -> i32 {
     let count = materials().len();
-    if room > 1 || [floor, walls, ceiling].iter().any(|&m| m as usize >= count) {
+    if [floor, walls, ceiling].iter().any(|&m| m as usize >= count) {
         return refuse(AudioError::InvalidParameter("room or material index"));
     }
     with(|s| {
-        let previous = s.rooms[room as usize];
-        s.rooms[room as usize] = RoomSpec {
+        let spec = RoomSpec {
             length,
             width,
             height,
@@ -155,22 +195,14 @@ pub extern "C" fn audio_set_room(
             walls: walls as usize,
             ceiling: ceiling as usize,
         };
-        let checked = s.scene().map(|_| ());
-        if checked.is_err() {
-            s.rooms[room as usize] = previous;
-        }
-        result(checked)
+        result(s.set_room_spec(room as usize, spec))
     })
 }
 
-/// Opens the door `0` (shut) to `1` (wide open).
+/// Opens every interior door `0` (shut) to `1` (wide open).
 #[no_mangle]
 pub extern "C" fn audio_set_door(open: f64) -> i32 {
-    if !(0.0..=1.0).contains(&open) {
-        return refuse(AudioError::InvalidParameter("door opening"));
-    }
-    with(|s| s.door_open = open);
-    OK
+    with(|s| result(s.set_door_open(open)))
 }
 
 /// Puts the listener at plan point `(x, y)` facing `facing` radians from
@@ -253,14 +285,14 @@ pub extern "C" fn audio_impulse(room: u32, seed: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn audio_impact(room: u32, mass: f64, height: f64) -> i32 {
     with(|s| {
-        let Some(spec) = s.rooms.get(room as usize).copied() else {
+        let Some(floor_id) = s.room_floor_material(room as usize) else {
             return refuse(AudioError::NoSuchRoom);
         };
         let sound = contact::fall_speed(height).and_then(|speed| {
             let impact = Impact {
                 mass,
                 speed,
-                stiffness: floor_stiffness(s.material(spec.floor)),
+                stiffness: floor_stiffness(floor_id),
             };
             impact_sound(&impact, SAMPLE_RATE)
         });
@@ -664,5 +696,55 @@ mod tests {
         assert!(audio_contact_strike(steel, 9999, 1.0, 0.1, 2.0) < 0);
         assert!(audio_contact_strike(steel, oak, 1.0, 0.1, 0.0) < 0);
         assert!(audio_contact_strike(steel, oak, 1.0, 0.1, -1.0) < 0);
+    }
+
+    /// The whole-house layout C-ABI exports load an encoded 10-room, 11-doorway
+    /// plan via the shared staging buffer, report counts, switch compared rooms,
+    /// toggle individual portals, and restore the 2-room default on `audio_reset`.
+    #[test]
+    fn whole_house_layout_exports_drive_multi_room_acoustics() {
+        audio_reset();
+        assert_eq!(audio_room_count(), 2);
+        assert_eq!(audio_portal_count(), 1);
+
+        let encoded = plan::test_fixtures::ten_room_house_layout().encode();
+        let ptr = audio_world_layout_buf(encoded.len() as u32);
+        assert!(!ptr.is_null());
+        unsafe {
+            core::ptr::copy_nonoverlapping(encoded.as_ptr(), ptr, encoded.len());
+        }
+        // Length past the staged buffer is refused.
+        assert!(audio_load_layout((encoded.len() + 4) as u32) < 0);
+        assert_eq!(audio_load_layout(encoded.len() as u32), OK);
+        assert_eq!(audio_room_count(), 10);
+        assert_eq!(audio_portal_count(), 11);
+
+        assert_eq!(audio_set_compare_rooms(0, 3), OK);
+        assert!(audio_set_compare_rooms(0, 10) < 0);
+
+        // Standing in room 3 (library) with all doors shut vs open.
+        assert_eq!(audio_set_listener(13.0, -2.5, 0.0), 3);
+        assert_eq!(audio_hear(), OK);
+        let shut = heard_now();
+        assert_eq!(shut[heard::ROOM], 3.0);
+
+        assert_eq!(audio_set_door(1.0), OK);
+        assert_eq!(audio_hear(), OK);
+        let open = heard_now();
+        assert!(open[heard::BROADBAND_DB] > shut[heard::BROADBAND_DB] + 20.0);
+
+        // Individual portal control and out-of-range check.
+        assert_eq!(audio_set_portal(0, 0.0), OK);
+        assert!(audio_set_portal(99, 0.0) < 0);
+
+        // Impact and impulse work on room 3 in the converted plan.
+        assert!(audio_impact(3, 1.0, 1.0) > 0);
+        assert!(audio_impulse(3, 7) > 0);
+        assert!(audio_render_plan(400, 180) == OK);
+        assert!(audio_render_rt60(260, 100) >= 1);
+
+        audio_reset();
+        assert_eq!(audio_room_count(), 2);
+        assert_eq!(audio_portal_count(), 1);
     }
 }

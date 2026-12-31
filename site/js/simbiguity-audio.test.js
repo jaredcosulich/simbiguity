@@ -40,6 +40,11 @@ function fakeBridge(overrides = {}) {
     audio_material_count: () => 2,
     audio_material_id_ptr: (i) => 64 + 16 * i,
     audio_material_id_len: (i) => ids[i].length,
+    audio_load_layout: log("audio_load_layout", 0),
+    audio_room_count: () => 10,
+    audio_portal_count: () => 11,
+    audio_set_portal: log("audio_set_portal", 0),
+    audio_set_compare_rooms: log("audio_set_compare_rooms", 0),
     audio_set_room: log("audio_set_room", 0),
     audio_set_door: log("audio_set_door", 0),
     audio_set_listener: log("audio_set_listener", 1),
@@ -88,6 +93,30 @@ describe("AcousticsBridge", () => {
     const { w, calls } = fakeBridge();
     new AcousticsBridge(w).setRoom(1, { length: 8, width: 8, height: 3, floor: "wool-carpet", walls: "brick", ceiling: "brick" });
     assert.deepEqual(calls[0], ["audio_set_room", 1, 8, 8, 3, 1, 0, 0]);
+  });
+
+  // Whole-house plan methods stage the encoded layout, query counts, toggle portals, and choose compared rooms.
+  it("forwards loadLayout, roomCount, portalCount, setPortal, and setCompareRooms", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    const layout = new Float64Array([1, 10, 0, 11, 0, 1]);
+    assert.equal(bridge.loadLayout(layout), 0);
+    assert.deepEqual(Array.from(new Float64Array(w.memory.buffer, 3072, 6)), [1, 10, 0, 11, 0, 1]);
+    assert.equal(bridge.roomCount(), 10);
+    assert.equal(bridge.portalCount(), 11);
+    assert.equal(bridge.setPortal(4, 0.75), 0);
+    assert.equal(bridge.setCompareRooms(0, 3), 0);
+    assert.deepEqual(calls, [
+      ["audio_world_layout_buf", 6],
+      ["audio_load_layout", 6],
+      ["audio_set_portal", 4, 0.75],
+      ["audio_set_compare_rooms", 0, 3],
+    ]);
+
+    const nullBuf = fakeBridge({ audio_world_layout_buf: () => 0 });
+    assert.throws(() => new AcousticsBridge(nullBuf.w).loadLayout(layout), AudioBridgeError);
+    const badLoad = fakeBridge({ audio_load_layout: () => -2 });
+    assert.throws(() => new AcousticsBridge(badLoad.w).loadLayout(layout), AudioBridgeError);
   });
 
   // A negative code means Rust refused; the bridge throws with Rust's own

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Room acoustics: a hall, a library and a door · simbiguity</title>
+  <title>Room acoustics: whole-house rooms and doorways · simbiguity</title>
   <style>
     :root { color-scheme: light; --muted: #5b6170; --hall: #d68c3c; --lib: #4682b4; }
     html { background: #f6f5f2; }
@@ -39,37 +39,40 @@
     @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
   </style>
   <!-- simbiguity:preload:begin -->
-  <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_audio_wasm.wasm"]}</script>
+  <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_audio_wasm.wasm","../../pkg/simbiguity_house_wasm.wasm"]}</script>
   <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
-  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/engines/audio.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=components/band-table.js><link rel=modulepreload href=components/contact-panel.js><link rel=modulepreload href=components/heard-readouts.js><link rel=modulepreload href=components/room-fieldset.js><link rel=modulepreload href=components/rt60-summary.js><link rel=modulepreload href=components/sound-player.js><link rel=modulepreload href=components/start-error.js><link rel=modulepreload href=components/walk-panel.js><link rel=modulepreload href=layout.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/audio.exports.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/frame-pacer-metrics.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity-audio-mixer.js><link rel=modulepreload href=../../js/simbiguity-audio.js><link rel=modulepreload href=components/material-select.js><link rel=modulepreload href=components/range-control.js><link rel=modulepreload href=format.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/simbiguity-audio-world.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js>
+  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/engines/audio.js><link rel=modulepreload href=../../js/engines/house.js><link rel=modulepreload href=../../js/frame-pacer.js><link rel=modulepreload href=components/band-table.js><link rel=modulepreload href=components/contact-panel.js><link rel=modulepreload href=components/heard-readouts.js><link rel=modulepreload href=components/room-fieldset.js><link rel=modulepreload href=components/rt60-summary.js><link rel=modulepreload href=components/sound-player.js><link rel=modulepreload href=components/start-error.js><link rel=modulepreload href=components/walk-panel.js><link rel=modulepreload href=layout.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/audio.exports.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/house.exports.js><link rel=modulepreload href=../../js/frame-pacer-metrics.js><link rel=modulepreload href=../../js/gpu-timer.js><link rel=modulepreload href=../../js/house-bridge.js><link rel=modulepreload href=../../js/render-scale.js><link rel=modulepreload href=../../js/simbiguity-audio-mixer.js><link rel=modulepreload href=../../js/simbiguity-audio.js><link rel=modulepreload href=components/material-select.js><link rel=modulepreload href=components/range-control.js><link rel=modulepreload href=format.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/house-bridge-io.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=../../js/simbiguity-audio-world.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js>
   <!-- simbiguity:preload:end -->
 </head>
 <body>
   <h1>Room acoustics</h1>
-  <p class="lede">A stone hall and a carpeted library, joined by an oak door. How long each room rings, how loud the clock is
-    where you stand, and how muffled it sounds through the door are all computed from the rooms' sizes and what their
-    surfaces are made of. Nothing here is a recording.</p>
+  <p class="lede">Ten rooms and eleven doorways converted directly from the whole-house plan, with a stone hall in room 1 and
+    a carpeted library in room 4. How long each room rings, how loud the clock is where you stand, and how muffled it sounds
+    through closed walnut doors are all computed from the house's rooms, portals, and shared material catalog. Nothing here is a recording.</p>
   <p id="start-error" hidden></p>
 
   <section>
     <h2>Walk through the house</h2>
-    <p>The red dot is a ticking clock in the hall; the blue dot is you. The line shows where the sound seems to come from:
-      the clock itself when you share a room, the doorway when you don't. It is brighter the more of the sound reaches you directly rather than off the walls.</p>
-    <canvas id="plan" width="900" height="380"></canvas>
-    <div class="walk"><label for="walk">Walk</label><input id="walk" type="range" min="0.3" max="17.7" step="0.1"></div>
+    <p>The red dot is a ticking clock in room 1 (the stone hall); the blue dot is you. Click any room on the floor plan or use the
+      slider to walk across all ten rooms. The line shows where the sound seems to come from: the clock itself when you share a room,
+      or the loudest doorway into your room when you don't. It is brighter the more of the sound reaches you directly.</p>
+    <canvas id="plan" width="900" height="380" style="cursor: pointer;"></canvas>
+    <div class="walk"><label for="walk">Walk</label><input id="walk" type="range" min="0.3" max="19.7" step="0.1"></div>
     <div class="controls">
       <button id="clock" class="primary">Start the clock</button>
-      <button id="door">Open the door</button>
+      <button id="door">Open the doors</button>
+      <button id="row">Walk back row (6–10)</button>
       <button id="drop">Drop a book here</button>
     </div>
     <div class="readouts">
+      <span>House plan: <b id="plan-summary">–</b></span>
       <span>You are in <b id="where">–</b></span>
       <span>Clock level: <b id="level">–</b></span>
       <span>Direct sound: <b id="direct">–</b></span>
-      <span>Door: <b id="door-state">–</b></span>
+      <span>Doors: <b id="door-state">–</b></span>
       <span>Tone: <b id="muffle">–</b></span>
     </div>
-    <p class="caption">Each room's floor is drawn in its material's catalog colour. Sound through a shut door loses tens of decibels, more at high notes than low, so the clock gets duller as well as quieter.</p>
+    <p class="caption">Every room and doorway comes from the whole-house plan; orange outlines room 1 (hall) and blue outlines room 4 (library). Sound through shut doors loses tens of decibels, more at high notes than low, so the clock gets duller as well as quieter.</p>
   </section>
 
   <section>
@@ -100,7 +103,7 @@
     <p>Every material comes from the shared catalog, with its absorption measured at six octave bands.</p>
     <div class="two">
       <fieldset class="hall">
-        <legend>Hall</legend>
+        <legend>Hall (room 1)</legend>
         <label>Length <input id="hallLength" type="range" min="3" max="20" step="0.5"><span id="hallLength-out"></span></label>
         <label>Width <input id="hallWidth" type="range" min="3" max="15" step="0.5"><span id="hallWidth-out"></span></label>
         <label>Height <input id="hallHeight" type="range" min="2.4" max="12" step="0.2"><span id="hallHeight-out"></span></label>
@@ -109,7 +112,7 @@
         <label>Ceiling <select id="hallCeiling"></select></label>
       </fieldset>
       <fieldset class="lib">
-        <legend>Library</legend>
+        <legend>Library (room 4)</legend>
         <label>Length <input id="libLength" type="range" min="3" max="20" step="0.5"><span id="libLength-out"></span></label>
         <label>Width <input id="libWidth" type="range" min="3" max="15" step="0.5"><span id="libWidth-out"></span></label>
         <label>Height <input id="libHeight" type="range" min="2.4" max="12" step="0.2"><span id="libHeight-out"></span></label>

@@ -137,10 +137,12 @@ modal_synth.rs: pub fn drive(modes: &[Mode], input: &[f64], seconds: f64, sample
 modal_synth.rs: pub fn drive_moving(modes: &[Mode], input: &[f64], gain_at: impl Fn(usize, usize) -> f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
 scene.rs: pub struct Scene
 scene.rs: impl Scene :: pub fn new() -> Scene
+scene.rs: impl Scene :: pub fn from_acoustic_layout(layout: &simbiguity_geometry::AcousticLayout) -> Result<(Scene, Vec<Option<PortalId>>), AudioError>
 scene.rs: impl Scene :: pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> RoomId
 scene.rs: impl Scene :: pub fn add_portal(&mut self, portal: Portal) -> Result<PortalId, AudioError>
 scene.rs: impl Scene :: pub fn rooms(&self) -> &[PlacedRoom]
 scene.rs: impl Scene :: pub fn room(&self, id: RoomId) -> Option<&PlacedRoom>
+scene.rs: impl Scene :: pub fn room_mut(&mut self, id: RoomId) -> Option<&mut PlacedRoom>
 scene.rs: impl Scene :: pub fn portals(&self) -> &[Portal]
 scene.rs: impl Scene :: pub fn portal(&self, id: PortalId) -> Option<&Portal>
 scene.rs: impl Scene :: pub fn portal_mut(&mut self, id: PortalId) -> Option<&mut Portal>

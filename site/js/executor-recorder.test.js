@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { MAGIC, VERSION } from "./command-decode.js";
 import {
   recordExecutor,
   replayRecording,
@@ -169,5 +170,34 @@ describe("recordExecutor and replayRecording", () => {
     replayRecording(rec, null);
     replayRecording(rec, dst);
     assert.deepEqual(dst.calls, []);
+  });
+
+  // Verifies paused probe uploads/frames are excluded from recordings and late CreateTarget frames are never overwritten.
+  it("excludes paused probe traffic and preserves late CreateTarget frames", () => {
+    const src = new PrivateFieldFakeExecutor("probe-and-targets");
+    const proxy = recordExecutor(src);
+
+    // Paused calls forward to the underlying executor without entering the recording.
+    proxy.setRecordingPaused(true);
+    proxy.uploadMesh(0x7fff0001, new Float32Array([0, 0, 0]), new Uint32Array([0]));
+    proxy.execute(new Uint32Array([MAGIC, VERSION, (4 << 8) | 15, 0x7fff0001, 512, 512, 0]));
+    proxy.setRecordingPaused(false);
+    assert.equal(proxy.getRecording().frameCount, 0);
+    assert.equal(proxy.getRecording().meshes.length, 0);
+    assert.equal(src.calls.length, 2);
+
+    // Fill the initial 5 slots with plain frames, then create render target 20 (shadow::ARRAY_TARGET)
+    // on frame 6 and follow with frame 7 that reuses target 20 without recreating it.
+    const plain = new Uint32Array([MAGIC, VERSION, (1 << 8) | 16, 0xffffffff]);
+    const createTarget20 = new Uint32Array([MAGIC, VERSION, (4 << 8) | 15, 20, 2048, 2048, 2]);
+    const bindTarget20 = new Uint32Array([MAGIC, VERSION, (2 << 8) | 20, 0, 20]);
+    for (let i = 0; i < 5; i++) proxy.execute(plain);
+    proxy.execute(createTarget20);
+    proxy.execute(bindTarget20);
+
+    const rec = proxy.getRecording();
+    assert.equal(rec.frames.length, 7);
+    assert.deepEqual([...rec.frames[5]], [...createTarget20]);
+    assert.deepEqual([...rec.frames[6]], [...bindTarget20]);
   });
 });

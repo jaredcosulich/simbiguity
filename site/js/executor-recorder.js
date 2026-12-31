@@ -2,6 +2,10 @@
 // GPU uploads and draw-command stream so the same frame can be replayed
 // deterministically on fresh WebGL2 and WebGPU executors for parity and timing.
 
+import { MAGIC, VERSION } from "./command-decode.js";
+
+const OP_CREATE_TARGET = 15;
+
 function copyTypedArray(arr) {
   if (!arr) return null;
   if (ArrayBuffer.isView(arr)) return new arr.constructor(arr);
@@ -45,6 +49,9 @@ function createRecorderState() {
     textures: new Map(),
     volumes: new Map(),
     frames: [],
+    createdTargets: new Map(),
+    lastFramePinned: false,
+    paused: false,
     lastWords: null,
     frameCount: 0,
     canvasWidth: 0,
@@ -64,12 +71,36 @@ const MAX_RECORDED_FRAMES = 6;
 export function recordExecutor(exec) {
   const st = createRecorderState();
 
+  const introducesNewTarget = (words) => {
+    if (!words || words.length < 2 || words[0] !== MAGIC || words[1] !== VERSION) return false;
+    let created = false;
+    let i = 2;
+    while (i < words.length) {
+      const hdr = words[i];
+      const op = hdr & 0xff;
+      const len = hdr >>> 8;
+      if (op === OP_CREATE_TARGET && len >= 4 && i + 4 < words.length) {
+        const id = words[i + 1];
+        const sig = `${words[i + 2]}x${words[i + 3]}:${words[i + 4]}`;
+        if (st.createdTargets.get(id) !== sig) {
+          st.createdTargets.set(id, sig);
+          created = true;
+        }
+      }
+      i += 1 + len;
+    }
+    return created;
+  };
+
   const recordExecute = (words) => {
+    if (st.paused) return;
     if (words && words.length > 0 && (!ArrayBuffer.isView(words) || words.buffer.byteLength > 0)) {
       const snap = copyTypedArray(words);
       st.lastWords = snap;
-      if (st.frames.length < MAX_RECORDED_FRAMES) st.frames.push(snap);
+      const createsTarget = introducesNewTarget(snap);
+      if (st.frames.length < MAX_RECORDED_FRAMES || st.lastFramePinned) st.frames.push(snap);
       else st.frames[st.frames.length - 1] = snap;
+      st.lastFramePinned = createsTarget;
       st.frameCount += 1;
       const c = exec.gl?.canvas ?? exec.canvas ?? null;
       if (c && c.width > 0 && c.height > 0) {
@@ -80,41 +111,58 @@ export function recordExecutor(exec) {
   };
 
   const overrides = {
+    setRecordingPaused(paused) {
+      st.paused = Boolean(paused);
+    },
     uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
-      st.meshes.set(id, {
-        id,
-        vertices: copyTypedArray(vertices),
-        indices: copyTypedArray(indices),
-        surface: copyTypedArray(surface),
-        lightmapUvs: copyTypedArray(lightmapUvs),
-        skin: copyTypedArray(skin),
-        wear: copyTypedArray(wear),
-      });
+      if (!st.paused) {
+        st.meshes.set(id, {
+          id,
+          vertices: copyTypedArray(vertices),
+          indices: copyTypedArray(indices),
+          surface: copyTypedArray(surface),
+          lightmapUvs: copyTypedArray(lightmapUvs),
+          skin: copyTypedArray(skin),
+          wear: copyTypedArray(wear),
+        });
+      }
       return exec.uploadMesh(id, vertices, indices, surface, lightmapUvs, skin, wear);
     },
     updateMeshWear(id, wear) {
-      const entry = st.meshes.get(id);
-      if (entry) entry.wear = copyTypedArray(wear);
+      if (!st.paused) {
+        const entry = st.meshes.get(id);
+        if (entry) entry.wear = copyTypedArray(wear);
+      }
       return exec.updateMeshWear?.(id, wear) ?? false;
     },
     uploadTexture(id, width, height, pixels, srgb) {
-      st.textures.set(id, { kind: "texture", id, width, height, pixels: copyTypedArray(pixels), srgb: Boolean(srgb) });
+      if (!st.paused) {
+        st.textures.set(id, { kind: "texture", id, width, height, pixels: copyTypedArray(pixels), srgb: Boolean(srgb) });
+      }
       return exec.uploadTexture(id, width, height, pixels, srgb);
     },
     uploadHalfFloatTexture(id, width, height, halfPixels) {
-      st.textures.set(id, { kind: "halfFloat", id, width, height, halfPixels: copyTypedArray(halfPixels) });
+      if (!st.paused) {
+        st.textures.set(id, { kind: "halfFloat", id, width, height, halfPixels: copyTypedArray(halfPixels) });
+      }
       return exec.uploadHalfFloatTexture(id, width, height, halfPixels);
     },
     uploadMipChainTexture(id, mips, srgb) {
-      st.textures.set(id, { kind: "mipChain", id, mips: copyMips(mips), srgb: Boolean(srgb) });
+      if (!st.paused) {
+        st.textures.set(id, { kind: "mipChain", id, mips: copyMips(mips), srgb: Boolean(srgb) });
+      }
       return exec.uploadMipChainTexture(id, mips, srgb);
     },
     uploadCompressedTexture(id, mips, formatTag, srgb) {
-      st.textures.set(id, { kind: "compressed", id, mips: copyMips(mips), formatTag, srgb: Boolean(srgb) });
+      if (!st.paused) {
+        st.textures.set(id, { kind: "compressed", id, mips: copyMips(mips), formatTag, srgb: Boolean(srgb) });
+      }
       return exec.uploadCompressedTexture(id, mips, formatTag, srgb);
     },
     uploadVolume(id, width, height, depth, data, repeat = false) {
-      st.volumes.set(id, { id, width, height, depth, data: copyTypedArray(data), repeat: Boolean(repeat) });
+      if (!st.paused) {
+        st.volumes.set(id, { id, width, height, depth, data: copyTypedArray(data), repeat: Boolean(repeat) });
+      }
       return exec.uploadVolume(id, width, height, depth, data, repeat);
     },
     execute(words) {

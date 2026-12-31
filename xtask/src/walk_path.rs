@@ -228,6 +228,17 @@ mod tests {
         assert_eq!(p99_ratio(&[]), f64::INFINITY);
     }
 
+    /// `calibration_cost_us` measures a finite positive median duration for the
+    /// deterministic reference calibration loop.
+    #[test]
+    fn calibration_cost_us_returns_finite_positive_duration() {
+        let us = calibration_cost_us();
+        assert!(
+            us.is_finite() && us > 0.0,
+            "expected finite positive calibration duration, got {us}"
+        );
+    }
+
     /// `p95_ratio` catches a 5% slow-frame tail above `P95_RATIO_BUDGET`,
     /// stays at 1.0 when fewer than 5% of frames spike, and returns infinity
     /// for empty or zero-median walks.

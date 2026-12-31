@@ -218,12 +218,17 @@ describe("runDefaultGpuProbe", () => {
 
   // Target acceptance test tier_probe_wall_ms <= 250 ms: measures 12-frame 512x512 probe wall time and slow-rasteriser cap.
   it("tier_probe_wall_ms", async () => {
-    const exec = makeHardwareExec({ backend: "webgpu" });
+    const pauseEvents = [];
+    const exec = {
+      ...makeHardwareExec({ backend: "webgpu" }),
+      setRecordingPaused: (paused) => { pauseEvents.push(Boolean(paused)); },
+    };
     const t0 = performance.now();
     const medianMs = await runDefaultGpuProbe(exec, { frames: 12, size: 512 });
     const wallMs = performance.now() - t0;
     assert.ok(Number.isFinite(medianMs) && medianMs > 0);
     assert.ok(wallMs <= 250, `tier_probe_wall_ms took ${wallMs.toFixed(2)} ms, expected <= 250 ms`);
+    assert.deepEqual(pauseEvents, [true, false]);
   });
 });
 

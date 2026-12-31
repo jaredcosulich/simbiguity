@@ -283,6 +283,14 @@ mod tests {
                     opt.ior,
                     look.ior.map_or(DEFAULT_DIELECTRIC_IOR, |c| c.value)
                 );
+                assert_eq!(
+                    opt.subsurface,
+                    look.subsurface.map(|s| OpticalSubsurface {
+                        mean_free_path: s.mean_free_path.value,
+                        single_scatter_albedo: s.single_scatter_albedo.value,
+                        g: s.g.value,
+                    })
+                );
                 for finish in [
                     Finish::Raw,
                     Finish::Polished,

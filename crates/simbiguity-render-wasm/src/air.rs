@@ -413,7 +413,7 @@ mod tests {
     #[test]
     fn air_first_frame_hash_unchanged_from_golden() {
         const GOLDENS: [(AirRoom, u64, usize); 3] = [
-            (AirRoom::Sunbeam, 0x8cfe_0f9c_e8da_3603, 33_710),
+            (AirRoom::Sunbeam, 0x095c_e183_ddd3_71f3, 33_710),
             (AirRoom::Study, 0x124a_c1d6_2877_b934, 28_540),
             (AirRoom::Hallway, 0x5e59_fd1c_af90_f4ff, 30_022),
         ];

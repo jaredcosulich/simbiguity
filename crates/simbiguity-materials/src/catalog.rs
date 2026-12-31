@@ -174,6 +174,11 @@ pub const SOURCES: &[Source] = &[
         locator: "https://doi.org/10.1145/1073204.1073308",
     },
     Source {
+        key: "fernandez-oliveras-2013",
+        title: "Fernández-Oliveras, Rubiño & Pérez, Scattering and absorption properties of biomaterials for dental restorative applications, J. Eur. Opt. Soc. Rap. Public. 8, 13056 (2013), Table 4 (measured μ_a, μ_s', g and l_eff at 632.8, 514.5 and 457.9 nm)",
+        locator: "https://doi.org/10.2971/jeos.2013.13056",
+    },
+    Source {
         key: "whipple-tucker",
         title: "Whipple & Tucker, Dynamics of the stream-power river incision model: Implications for height limits of mountain ranges, landscape response timescales, and research needs, J. Geophys. Res. 104(B8), pp. 17661–17674 (1999)",
         locator: "https://doi.org/10.1029/1999JB900120",
@@ -2837,6 +2842,74 @@ mod tests {
                 .source,
             "jensen-2001"
         );
+    }
+
+    /// Glazed porcelain carries measured Inverse Adding-Doubling subsurface
+    /// scattering from Fernández-Oliveras, Rubiño & Pérez (2013) Table 4
+    /// (632.8 / 514.5 / 457.9 nm) rather than `ESTIMATE`, matching diffusion
+    /// `ℓ_d = 1 / √(3 σ_a (σ_s' + σ_a))` and `α' = σ_s' / (σ_s' + σ_a)` and
+    /// round-tripping through `find_optical("porcelain")`.
+    #[test]
+    fn porcelain_subsurface_cites_measured_table_4_and_matches_diffusion() {
+        let mat = find("porcelain").unwrap();
+        let sss = mat.look.unwrap().subsurface.unwrap();
+
+        // All three subsurface fields cite the measured paper, never ESTIMATE.
+        assert_eq!(sss.mean_free_path.source, "fernandez-oliveras-2013");
+        assert_eq!(sss.single_scatter_albedo.source, "fernandez-oliveras-2013");
+        assert_eq!(sss.g.source, "fernandez-oliveras-2013");
+        assert_ne!(sss.mean_free_path.source, ESTIMATE);
+        assert_ne!(sss.single_scatter_albedo.source, ESTIMATE);
+        assert_ne!(sss.g.source, ESTIMATE);
+
+        // Source record exists with DOI locator.
+        let src = source("fernandez-oliveras-2013").expect("source must exist");
+        assert!(src.locator.contains("10.2971/jeos.2013.13056"));
+
+        // Table 4 measured coefficients in mm^-1 at 632.8, 514.5, 457.9 nm.
+        let sigma_sp_mm = [0.7400_f64, 0.769, 0.999];
+        let sigma_a_mm = [0.01705_f64, 0.0281, 0.0704];
+        let g_channels = [0.98297_f64, 0.9570, 0.9617];
+
+        for ch in 0..3 {
+            let sigma_t_p = sigma_sp_mm[ch] + sigma_a_mm[ch];
+            let sigma_tr_mm = (3.0 * sigma_a_mm[ch] * sigma_t_p).sqrt();
+            let expected_mfp_m = 1.0e-3 / sigma_tr_mm;
+            let expected_albedo = sigma_sp_mm[ch] / sigma_t_p;
+            assert!(
+                (sss.mean_free_path.value[ch] - expected_mfp_m).abs() < 1e-5,
+                "ch {ch}: got mfp {}, expected {expected_mfp_m}",
+                sss.mean_free_path.value[ch]
+            );
+            assert!(
+                (sss.single_scatter_albedo.value[ch] - expected_albedo).abs() < 1e-5,
+                "ch {ch}: got albedo {}, expected {expected_albedo}",
+                sss.single_scatter_albedo.value[ch]
+            );
+        }
+
+        let mean_g = (g_channels[0] + g_channels[1] + g_channels[2]) / 3.0;
+        assert!(
+            (sss.g.value - mean_g).abs() < 1e-3,
+            "got g {}, expected mean {mean_g}",
+            sss.g.value
+        );
+
+        // Red diffuses farther than green, which diffuses farther than blue.
+        assert!(sss.mean_free_path.value[0] > sss.mean_free_path.value[1]);
+        assert!(sss.mean_free_path.value[1] > sss.mean_free_path.value[2]);
+
+        // Compact optical projection matches full catalog values bit-for-bit.
+        let compact_sss = crate::find_optical("porcelain")
+            .unwrap()
+            .subsurface
+            .expect("porcelain compact subsurface");
+        assert_eq!(compact_sss.mean_free_path, sss.mean_free_path.value);
+        assert_eq!(
+            compact_sss.single_scatter_albedo,
+            sss.single_scatter_albedo.value
+        );
+        assert_eq!(compact_sss.g, sss.g.value);
     }
 
     /// Granular catalog entries (soil, dry-sand, wet-sand, gravel, sugar) carry

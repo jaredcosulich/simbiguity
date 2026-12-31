@@ -4,10 +4,11 @@
 //! Each entry stores diffusion mean free path `ℓ_d = 1 / σ_tr` (metres per
 //! linear RGB channel), reduced single-scattering albedo
 //! `α' = σ_s' / (σ_s' + σ_a)`, and Henyey–Greenstein phase asymmetry `g`.
-//! Marble, human skin and whole milk use measured coefficients from
-//! Jensen et al. (2001) Table 1 and Donner & Jensen (2005/2006); porcelain,
-//! candle wax, jade and soap are marked [`ESTIMATE`] because no single
-//! published RGB scattering table covers them.
+//! Marble, porcelain, human skin and whole milk use measured coefficients from
+//! Jensen et al. (2001) Table 1, Donner & Jensen (2005/2006), and
+//! Fernández-Oliveras, Rubiño & Pérez (2013) Table 4; candle wax, jade and
+//! soap are marked [`ESTIMATE`] because no single published RGB scattering
+//! table covers them.
 
 use crate::{cite, Subsurface, ESTIMATE};
 
@@ -19,12 +20,14 @@ pub(crate) static MARBLE: Subsurface = Subsurface {
     g: cite(0.0, "jensen-2001"),
 };
 
-/// Fine glazed hard-paste porcelain (short warm scattering halo, high albedo;
-/// estimated against ceramic reference photographs).
+/// Fine glazed white porcelain / dental ceramic (Fernández-Oliveras, Rubiño &
+/// Pérez 2013, Table 4, Inverse Adding-Doubling at 632.8, 514.5 and 457.9 nm:
+/// `σ_s' = [0.7400, 0.769, 0.999] mm⁻¹`,
+/// `σ_a = [0.01705, 0.0281, 0.0704] mm⁻¹`, mean `g = 0.967`).
 pub(crate) static PORCELAIN: Subsurface = Subsurface {
-    mean_free_path: cite([0.00420, 0.00340, 0.00260], ESTIMATE),
-    single_scatter_albedo: cite([0.99820, 0.99780, 0.99680], ESTIMATE),
-    g: cite(0.0, ESTIMATE),
+    mean_free_path: cite([0.00508, 0.00386, 0.00210], "fernandez-oliveras-2013"),
+    single_scatter_albedo: cite([0.97748, 0.96475, 0.93417], "fernandez-oliveras-2013"),
+    g: cite(0.967, "fernandez-oliveras-2013"),
 };
 
 /// Paraffin / beeswax candle wax: deep warm red/amber mean free path with

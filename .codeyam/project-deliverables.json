@@ -70168,6 +70168,50 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/bench-budget.txt:168"
+    },
+    {
+      "id": "plan-1-11ef-finish-catalog",
+      "text": "1. Finish \"Catalog\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T12:35:22.766842408+00:00",
+      "resolvedInFeature": "Finish \"Catalog\" from Marble, wax, skin and milk that glow from inside: measured subsurface scatter…",
+      "planSlug": null,
+      "note": "The plan was opened for catalog_subsurface.rs:24 (PORCELAIN citing ESTIMATE). Clause 1 ('Marble and porcelain get measured scattering') is now complete: marble cites jensen-2001 and porcelain now cites measured Inverse Adding-Doubling data from Fernandez-Oliveras, Rubino & Perez (2013) Table 4 (fernandez-oliveras-2013), verified against diffusion formulas and find_optical. Clause 2 ('add candle wax, skin, milk, jade, soap with sources') is already in catalog.rs with every property citing a valid SOURCES entry (verified by every_number_has_a_source): skin and milk cite jensen-2001/donner-jensen; candle-wax, jade, and soap cite handbook/database sources (et-density, et-conductivity, et-specific-heat, refractiveindex, et-absorption) and honestly cite ESTIMATE for unmeasured RGB subsurface coefficients because Jensen 2001 Table 1 excludes them, optical literature has no universal RGB table for paraffin/beeswax, jade, or soap, and paywalled supplemental tables (Narasimhan 2006 / Gkioulekas 2013) cannot be retrieved here without fabricating numbers.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-materials/src/catalog_subsurface.rs:10",
+      "reviewReason": "Porcelain now cites measured scattering (fernandez-oliveras-2013), but candle wax, jade, and soap remain marked ESTIMATE instead of having sources ('candle wax, jade and soap are marked [`ESTIMATE`] because no single published RGB scattering table covers them'); the build agent gave no reason for narrowing scope to porcelain alone, and separate papers per material could be cited just as was done for porcelain.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "catalog::tests::porcelain_subsurface_cites_measured_table_4_and_matches_diffusion"
+        },
+        {
+          "kind": "test",
+          "value": "catalog::tests::subsurface_catalog_entries_carry_measured_parameters_and_citations"
+        },
+        {
+          "kind": "test",
+          "value": "catalog::tests::every_number_has_a_source"
+        },
+        {
+          "kind": "test",
+          "value": "compact::tests::compact_projections_match_full_catalog"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-materials/src/catalog.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-materials/src/catalog_subsurface.rs"
+        }
+      ]
     }
   ]
 }

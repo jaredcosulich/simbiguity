@@ -705,29 +705,30 @@ fn fnv1a_words(words: &[u32]) -> u64 {
 }
 
 /// Acceptance test: after 120 live advances (`1/60 s` each) and a `720×450`
-/// encode, every preset's encoded command-buffer hash and swarm fingerprint
-/// match the pre-optimisation baseline golden values bit-for-bit (`XOR == 0`).
+/// encode, every preset's encoded command-buffer hash (including the 54-word
+/// `Look::realistic()` GPU luminance-reduction pass) and swarm fingerprint
+/// match the recorded golden values bit-for-bit (`XOR == 0`).
 #[test]
 fn fireflies_live_frame_hash_unchanged_from_golden() {
     const GOLDENS: [(PresetKind, u64, u64); 4] = [
         (
             PresetKind::Dusk,
-            0x8b0a_1b42_412b_56d3,
+            0x321f_f4d2_6e5d_c016,
             0x4f9b_5f2a_46e7_3b2a,
         ),
         (
             PresetKind::Waves,
-            0xcd5c_2422_ef8b_77be,
+            0x30ac_f57a_6ed3_bd7f,
             0x1405_b64e_ead9_08fd,
         ),
         (
             PresetKind::Torch,
-            0xb7b8_c429_4298_6a3b,
+            0x1edf_9151_38ff_21f6,
             0xd381_bfba_9a29_9a3c,
         ),
         (
             PresetKind::Wall,
-            0x60c2_a888_3211_aef3,
+            0x464d_7809_1256_928e,
             0x10e9_1158_e74c_b171,
         ),
     ];

@@ -25,6 +25,7 @@ export const SUBJECT_BY_SLUG = Object.freeze({
   "imported-model": "Light & rendering",
   house: "Light & rendering",
   materials: "Light & rendering",
+  "material-catalog": "Light & rendering",
   "material-library": "Light & rendering",
   shadows: "Light & rendering",
   smoothness: "Light & rendering",

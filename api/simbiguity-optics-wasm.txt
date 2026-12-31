@@ -27,12 +27,12 @@ caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_texture_height(handle:
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_texture_srgb(handle: u32, i: u32) -> u32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_texture_ptr(handle: u32, i: u32) -> *const u8
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_texture_len(handle: u32, i: u32) -> u32
+caustics_abi.rs: pub unsafe fn optics_caustics_texture_bake_count(handle: u32) -> u64
 caustics_scene.rs: pub enum BasinKind
 caustics_scene.rs: BasinKind :: Pool
 caustics_scene.rs: BasinKind :: Creek
 caustics_scene.rs: impl BasinKind :: pub fn from_u32(v: u32) -> Option<Self>
 caustics_scene.rs: pub struct CausticsScene
-caustics_scene.rs: impl CausticsScene :: pub fn new(nx: usize, ny: usize, span: f64) -> Self
 caustics_scene.rs: impl CausticsScene :: pub fn set_basin(&mut self, basin: BasinKind)
 caustics_scene.rs: impl CausticsScene :: pub fn set_dispersion(&mut self, scale: f64)
 caustics_scene.rs: impl CausticsScene :: pub fn set_camera(&mut self, yaw: f64, pitch: f64, distance: f64)
@@ -40,6 +40,9 @@ caustics_scene.rs: impl CausticsScene :: pub fn orbit_deg(&mut self, d_yaw_deg: 
 caustics_scene.rs: impl CausticsScene :: pub fn zoom(&mut self, factor: f64)
 caustics_scene.rs: impl CausticsScene :: pub fn pick_water_surface(&self, px: f64, py: f64, width: f64, height: f64) -> Option<(f64, f64)>
 caustics_scene.rs: impl CausticsScene :: pub fn update_from_caustics(&mut self, heights: &[f64], nx: usize, ny: usize, cell_size: f64, spectral: &SpectralCausticMap, sun_alt_deg: f64, sun_az_deg: f64, depth: f64, dispersion_scale: f64)
+caustics_scene.rs: impl CausticsScene :: pub fn update_water_mesh_stage(&mut self, heights: &[f64], nx: usize, ny: usize, cell_size: f64)
+caustics_scene.rs: impl CausticsScene :: pub fn bake_caustics_textures_stage(&mut self, nx: usize, ny: usize, spectral: &SpectralCausticMap, sun_alt_deg: f64, depth: f64)
+caustics_scene.rs: impl CausticsScene :: pub fn texture_bake_count(&self) -> u64
 caustics_scene.rs: impl CausticsScene :: pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64)
 caustics_scene.rs: impl CausticsScene :: pub fn encode(&mut self, width: u32, height: u32) -> usize
 caustics_scene.rs: impl CausticsScene :: pub fn cmd_words(&self) -> &[u32]
@@ -49,6 +52,7 @@ caustics_scene.rs: impl CausticsScene :: pub fn texture_count(&self) -> usize
 caustics_scene.rs: impl CausticsScene :: pub fn texture(&self, idx: usize) -> Option<&Texture>
 caustics_scene.rs: impl CausticsScene :: pub fn scene(&self) -> &Scene
 caustics_scene.rs: impl CausticsScene :: pub fn camera(&self) -> OrbitCamera
+caustics_scene_setup.rs: impl CausticsScene :: pub fn new(nx: usize, ny: usize, span: f64) -> Self
 determinism.rs: pub extern "C" fn optics_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
 determinism.rs: pub extern "C" fn optics_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
 determinism.rs: pub extern "C" fn optics_fingerprint(handle: u32) -> u64

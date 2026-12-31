@@ -70018,6 +70018,50 @@
       "unkeptReason": "verify-manually"
     },
     {
+      "id": "plan-1-11ef-finish-catalog",
+      "text": "1. Finish \"Catalog\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T12:35:22.766842408+00:00",
+      "resolvedInFeature": "Finish \"Catalog\" from Marble, wax, skin and milk that glow from inside: measured subsurface scatter…",
+      "planSlug": null,
+      "note": "The plan was opened for catalog_subsurface.rs:24 (PORCELAIN citing ESTIMATE). Clause 1 ('Marble and porcelain get measured scattering') is now complete: marble cites jensen-2001 and porcelain now cites measured Inverse Adding-Doubling data from Fernandez-Oliveras, Rubino & Perez (2013) Table 4 (fernandez-oliveras-2013), verified against diffusion formulas and find_optical. Clause 2 ('add candle wax, skin, milk, jade, soap with sources') is already in catalog.rs with every property citing a valid SOURCES entry (verified by every_number_has_a_source): skin and milk cite jensen-2001/donner-jensen; candle-wax, jade, and soap cite handbook/database sources (et-density, et-conductivity, et-specific-heat, refractiveindex, et-absorption) and honestly cite ESTIMATE for unmeasured RGB subsurface coefficients because Jensen 2001 Table 1 excludes them, optical literature has no universal RGB table for paraffin/beeswax, jade, or soap, and paywalled supplemental tables (Narasimhan 2006 / Gkioulekas 2013) cannot be retrieved here without fabricating numbers.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-materials/src/catalog_subsurface.rs:10",
+      "reviewReason": "Porcelain now cites measured scattering (fernandez-oliveras-2013), but candle wax, jade, and soap remain marked ESTIMATE instead of having sources ('candle wax, jade and soap are marked [`ESTIMATE`] because no single published RGB scattering table covers them'); the build agent gave no reason for narrowing scope to porcelain alone, and separate papers per material could be cited just as was done for porcelain.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "catalog::tests::porcelain_subsurface_cites_measured_table_4_and_matches_diffusion"
+        },
+        {
+          "kind": "test",
+          "value": "catalog::tests::subsurface_catalog_entries_carry_measured_parameters_and_citations"
+        },
+        {
+          "kind": "test",
+          "value": "catalog::tests::every_number_has_a_source"
+        },
+        {
+          "kind": "test",
+          "value": "compact::tests::compact_projections_match_full_catalog"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-materials/src/catalog.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-materials/src/catalog_subsurface.rs"
+        }
+      ]
+    },
+    {
       "id": "plan-1-9e59-golden-hash-and-step-cost-ratio-test",
       "text": "1. Golden hash and step-cost ratio test",
       "status": "delivered",
@@ -70116,48 +70160,52 @@
       "reviewEvidence": "crates/simbiguity-aurora-wasm/src/tests.rs:238"
     },
     {
-      "id": "plan-1-11ef-finish-catalog",
-      "text": "1. Finish \"Catalog\"",
+      "id": "plan-value-9e59-aurora-live-step-cost",
+      "text": "Test `aurora_live_step_cost` pins ≤ 4",
       "status": "delivered",
-      "resolvedAt": "2026-12-31T12:35:22.766842408+00:00",
-      "resolvedInFeature": "Finish \"Catalog\" from Marble, wax, skin and milk that glow from inside: measured subsurface scatter…",
+      "resolvedAt": "2026-12-31T13:05:46.657191086+00:00",
+      "resolvedInFeature": "perf -- The polar aurora's live step rebuilds and re-uploads only the curtains that moved",
       "planSlug": null,
-      "note": "The plan was opened for catalog_subsurface.rs:24 (PORCELAIN citing ESTIMATE). Clause 1 ('Marble and porcelain get measured scattering') is now complete: marble cites jensen-2001 and porcelain now cites measured Inverse Adding-Doubling data from Fernandez-Oliveras, Rubino & Perez (2013) Table 4 (fernandez-oliveras-2013), verified against diffusion formulas and find_optical. Clause 2 ('add candle wax, skin, milk, jade, soap with sources') is already in catalog.rs with every property citing a valid SOURCES entry (verified by every_number_has_a_source): skin and milk cite jensen-2001/donner-jensen; candle-wax, jade, and soap cite handbook/database sources (et-density, et-conductivity, et-specific-heat, refractiveindex, et-absorption) and honestly cite ESTIMATE for unmeasured RGB subsurface coefficients because Jensen 2001 Table 1 excludes them, optical literature has no universal RGB table for paraffin/beeswax, jade, or soap, and paywalled supplemental tables (Narasimhan 2006 / Gkioulekas 2013) cannot be retrieved here without fabricating numbers.",
+      "note": "aurora_live_step_cost in crates/simbiguity-aurora-wasm/src/tests.rs enforces check_ratio_budget and <= 4.0 ms in release; verified green in realtime-budget cache and release run (1.6612 ms <= 4.0 ms, median_ratio=1.2596x).",
       "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
-        "slug": "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter"
+        "slug": "perf--the-polar-aurora-s-live-step-rebuilds-and-re-uploads-only-the-curtains-that-moved",
+        "test": "aurora_live_step_cost"
       },
-      "reviewVerdict": "partly",
-      "reviewEvidence": "crates/simbiguity-materials/src/catalog_subsurface.rs:10",
-      "reviewReason": "Porcelain now cites measured scattering (fernandez-oliveras-2013), but candle wax, jade, and soap remain marked ESTIMATE instead of having sources ('candle wax, jade and soap are marked [`ESTIMATE`] because no single published RGB scattering table covers them'); the build agent gave no reason for narrowing scope to porcelain alone, and separate papers per material could be cited just as was done for porcelain.",
-      "reviewReasonJudgment": "unjustified",
-      "evidence": [
-        {
-          "kind": "test",
-          "value": "catalog::tests::porcelain_subsurface_cites_measured_table_4_and_matches_diffusion"
-        },
-        {
-          "kind": "test",
-          "value": "catalog::tests::subsurface_catalog_entries_carry_measured_parameters_and_citations"
-        },
-        {
-          "kind": "test",
-          "value": "catalog::tests::every_number_has_a_source"
-        },
-        {
-          "kind": "test",
-          "value": "compact::tests::compact_projections_match_full_catalog"
-        },
-        {
-          "kind": "file",
-          "value": "crates/simbiguity-materials/src/catalog.rs"
-        },
-        {
-          "kind": "file",
-          "value": "crates/simbiguity-materials/src/catalog_subsurface.rs"
-        }
-      ]
+      "acceptanceLevel": "target"
+    },
+    {
+      "id": "plan-value-9e59-aurora-live-step-cost-2",
+      "text": "Test `aurora_live_step_cost` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T13:05:58.047873875+00:00",
+      "resolvedInFeature": "perf -- The polar aurora's live step rebuilds and re-uploads only the curtains that moved",
+      "planSlug": null,
+      "note": "Verified 0 heap allocations per warm live step across all four presets (and warm fjord orbit/zoom) by aurora_warm_live_step_allocates_nothing in crates/simbiguity-aurora-wasm/tests/alloc_free.rs (green in simbiguity-aurora-wasm).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-polar-aurora-s-live-step-rebuilds-and-re-uploads-only-the-curtains-that-moved",
+        "test": "aurora_live_step_cost"
+      },
+      "acceptanceLevel": "target"
+    },
+    {
+      "id": "plan-value-9e59-aurora-live-step-cost-3",
+      "text": "Test `aurora_live_step_cost` pins ≤ 8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T13:06:09.553526269+00:00",
+      "resolvedInFeature": "perf -- The polar aurora's live step rebuilds and re-uploads only the curtains that moved",
+      "planSlug": null,
+      "note": "Tightened max_ratio aurora and aurora_simd in site/bench-budget.txt to 3.0 (<= 8 target), verified with measured browser step ratios 0.56 scalar / 0.44 SIMD.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-polar-aurora-s-live-step-rebuilds-and-re-uploads-only-the-curtains-that-moved",
+        "test": "aurora_live_step_cost"
+      },
+      "acceptanceLevel": "advisory"
     }
   ]
 }

@@ -130,7 +130,19 @@ fn validation_measured_values_are_pinned() {
             .join("tests/validation.rs");
         let needle = format!("../validation/{}.toml", m.id);
         match fs::read_to_string(&test_path) {
-            Ok(src) => {
+            Ok(mut src) => {
+                let sub_dir = root.join("crates").join(&m.krate).join("tests/validation");
+                if let Ok(entries) = fs::read_dir(&sub_dir) {
+                    for entry in entries.flatten() {
+                        let p = entry.path();
+                        if p.extension().and_then(|e| e.to_str()) == Some("rs") {
+                            if let Ok(extra) = fs::read_to_string(&p) {
+                                src.push('\n');
+                                src.push_str(&extra);
+                            }
+                        }
+                    }
+                }
                 if !src.contains(&needle) {
                     violations.push(format!(
                         "{} › {}: {} does not embed `{needle}` to verify the pinned measured value",

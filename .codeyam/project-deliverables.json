@@ -71882,6 +71882,224 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-avalanche/tests/acceptance.rs:488"
+    },
+    {
+      "id": "plan-1-ed5c-native-cost-and-breakdown-tests",
+      "text": "1. Native cost and breakdown tests",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:54:41.945610854+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "All four plan tests (rivers_incremental_visuals_match_full_rebuild, rivers_warm_tick_allocates_nothing, rivers_live_tick_cost_ratio, rivers_live_tick_phase_breakdown) plus rivers_split_versions_track_only_dirty_assets live in crates/simbiguity-rivers-wasm/src/tests.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/tests.rs:451",
+      "reviewReason": "Adds rivers_incremental_visuals_match_full_rebuild, ignored rivers_live_tick_cost_ratio (<= 0.35), rivers_warm_tick_allocates_nothing (CountingAllocator), and ignored rivers_live_tick_phase_breakdown across all four presets.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::rivers_incremental_visuals_match_full_rebuild"
+        },
+        {
+          "kind": "test",
+          "value": "tests::rivers_warm_tick_allocates_nothing"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-rivers-wasm/src/tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-ed5c-split-versions-in-place-water-mesh",
+      "text": "2. Split versions, in-place water mesh, bed-gated clipmap",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-rivers-wasm/src/scene.rs:213)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/scene.rs:213"
+    },
+    {
+      "id": "plan-3-ed5c-page-uploads-only-what-moved",
+      "text": "3. Page uploads only what moved",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:45:05.849779582+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "Split-version upload logic is implemented in site/demos/rivers/asset-sync.js (syncSceneAssets & uploadSceneTextures), re-exported by controller.js and called by step-loop.js; site/js/engines/rivers.js exposes waterMeshVersion/terrainVersion/textureVersion/waterMeshId/mesh; covered by controller.test.js and rivers.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/rivers/controller.test.js:190",
+      "reviewReason": "controller.js re-exports syncSceneAssets, rivers.js exposes split-version getters, and controller.test.js tests independent uploads, but the syncSceneAssets implementation in site/demos/rivers/asset-sync.js is not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/demos/rivers/asset-sync.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/rivers/controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/rivers/controller.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/rivers.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/rivers.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-ed5c-re-measure-and-lower-the-ceilings",
+      "text": "4. Re-measure and lower the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:141)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:141",
+      "reviewReason": "Lowers max_ratio rivers from 30.0 to 7.5 and max_ratio rivers_simd from 24.0 to 5.5."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-incremental-visuals",
+      "text": "Test `rivers_incremental_visuals_match_full_rebuild` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:442)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_incremental_visuals_match_full_rebuild"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/tests.rs:451",
+      "reviewReason": "rivers_incremental_visuals_match_full_rebuild asserts 0 differing mesh, texture, clipmap atlas, and encoded frame words across valley, dam breach, weir raise, and overlay toggle."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-live-tick-cost-ratio",
+      "text": "Test `rivers_live_tick_cost_ratio` pins ≤ 0.35",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:644)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/tests.rs:654",
+      "reviewReason": "rivers_live_tick_cost_ratio pins MAX_RATIO = 0.35 via measure_interleaved_ratio and check_ratio_budget on flowing Valley ticks."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-warm-tick-allocates",
+      "text": "Test `rivers_warm_tick_allocates_nothing` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-rivers-wasm/tests/alloc_free.rs:14)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_warm_tick_allocates_nothing"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/tests.rs:790",
+      "reviewReason": "rivers_warm_tick_allocates_nothing asserts 0 heap allocations with CountingAllocator across all four presets and C-ABI rivers_step."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-live-tick-cost-ratio-2",
+      "text": "Test `rivers_live_tick_cost_ratio` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:739)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-rivers-wasm/src/tests.rs:749",
+      "reviewReason": "rivers_live_tick_cost_ratio asserts 0 terrain_version bumps on flowing Valley ticks and 0 UploadTerrain command re-sends on flowing Weir ticks with an unchanged bed."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-live-tick-cost-ratio-3",
+      "text": "Test `rivers_live_tick_cost_ratio` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:141)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:141",
+      "reviewReason": "Tightens browser max_ratio rivers from 30.0 to 7.5, meeting <= 10."
+    },
+    {
+      "id": "plan-value-ed5c-rivers-live-tick-cost-ratio-4",
+      "text": "Test `rivers_live_tick_cost_ratio` pins ≤ 8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:44:31.826687126+00:00",
+      "resolvedInFeature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:142)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser",
+        "test": "rivers_live_tick_cost_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:142",
+      "reviewReason": "Tightens browser max_ratio rivers_simd from 24.0 to 5.5, meeting <= 8."
     }
   ]
 }

@@ -1,0 +1,246 @@
+{
+  "timestamp": "2026-12-31T21:01:26Z",
+  "title": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+  "feature": "perf -- The rivers demo's live step rebuilds only the water surface and re-uploads only what changed, cutting its browser ratio from 30",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe rivers demo is among the slowest pages in the browser speed gate. `site/bench-budget.txt` allows `max_ratio rivers 30.0` and `rivers_simd 24.0`, against `3.0` for most demos. The cause is in the bridge, not the solver, which already meets its 4 ms native budget at 256 × 256 (`river_256x256_step` in `crates/simbiguity-rivers/tests/realtime_budget.rs`). Every `rivers_step` call in `crates/simbiguity-rivers-wasm/src/lib.rs` ends with `RiversView::rebuild_visuals()` (`crates/simbiguity-rivers-wasm/src/scene.rs`), and that call does all of the following:\n\n- builds a **new** water `Mesh` (fresh vertex, surface and index `Vec`s) even though the grid topology and index buffer never change;\n- **invalidates and rebuilds the whole terrain clipmap** (`t.clipmap.invalidate(); t.clipmap.update_layered(...)`) and forces a terrain re-send (`buf.terrain_sent = None`), although clipmap heights depend only on the bed, which changes only on `breach_dam` or `set_weir`;\n- re-bakes all four PBR textures (`bake_river_textures`);\n- bumps the single `mesh_version`, so `syncSceneAssets` in `site/demos/rivers/controller.js` re-uploads **every** mesh **and every** texture.\n\nThis plan makes a flowing tick rebuild and re-upload only the water surface and the textures whose bytes actually changed, with identical pictures. A tick on a still scene then rebuilds nothing.\n\n## Investigation\n\n- **Ground heightfield inputs.** `RiversGroundHeightfield::sample_state` (`crates/simbiguity-rivers-wasm/src/ground.rs`) reads `bed` for height and `max_submerged` plus `depth` for the layer weights (`wetness`, `flow`, `moisture`, `sediment`). So clipmap *heights* change only with the bed. Layer *weights* do change as water moves, and that update can be split from the height rebuild.\n- **Wet-bank history.** `update_submerged_history(…, 0.992)` decays every step, so wet-bank texels drift continuously on a flowing scene. Once quantised to the `u8` the texture stores, they stop changing after a few hundred steps of a steady flow. Skipping uploads should be decided on the baked bytes, not on the float fields.\n- **The quakes and lava bridges already split versions.** Quakes exports a separate `quakes_texture_version`, and the completed lava plan split mesh and texture versions. Rivers follows that same pattern.\n- **Timing harness.** `measure_interleaved_ratio` and `check_ratio_budget` (`crates/simbiguity-core/src/timing.rs`) give same-run ratios that hold on both arm64 and x86. The `crates/simbiguity-rivers-wasm/src/tests.rs` file already drives `view.rebuild_visuals()` natively, so a native cost test needs no browser.\n- **The first implementation step measures the current split** (step / water mesh / clipmap / bake / upload bytes) on the four presets: `Valley`, `DamBreak`, `Weir` and `Crater`. The order of the later steps follows that measurement. Clipmap rebuild and full re-upload are the expected leaders, but the numbers decide.\n\n## Key Decisions\n\n- **Same picture, bit for bit.** For a scripted run (valley flow, dam breach, weir raise, overlay toggle), the incremental path's encoded frame words, mesh bytes and texture bytes equal a forced full `rebuild_visuals` on every tick. `crates/simbiguity-rivers-wasm/src/determinism.rs` fingerprints and the realism `hash` stay unchanged.\n- **Per-asset versions.** Replace the single `mesh_version` bump with `water_mesh_version`, `terrain_version` and `texture_version`. Per-texture dirty flags are exported only if profiling shows one texture dominates. Keep `rivers_mesh_version` exported and monotone for back-compat (it becomes the max of the three), so cached pages keep working.\n- **Height rebuild only when the bed changes.** `breach_dam`, `set_weir_height` and scene construction mark the terrain heights dirty. A plain `rivers_step` updates only the layer weights the clipmap already exposes, or skips them entirely when the quantised weights are unchanged.\n- **Water mesh in place.** `build_water_mesh` gains an `_into(&mut Mesh)` form that overwrites the vertex and surface buffers and keeps the index buffer. A warm tick allocates nothing, which extends the repo's existing allocation-counting rule (`warm_step_allocates_nothing` pattern) to this bridge.\n- **Skip by evidence.** A texture is re-uploaded only when its baked bytes differ from the last uploaded bytes (cheap `u64` hash per texture).\n\n## Implementation\n\n### 1. Native cost and breakdown tests\n\n**File**: `crates/simbiguity-rivers-wasm/src/tests.rs`\n\n- `rivers_live_tick_cost_ratio` (`#[ignore = \"same_run_ratio\"]`) compares one `rivers_step(1, dt)` plus visuals on the flowing `Valley` preset with the incremental path against the forced full rebuild.\n- An ignored breakdown test prints per-phase times and upload bytes for all four presets.\n- `rivers_incremental_visuals_match_full_rebuild` runs the bit-identity check over the scripted run.\n- `rivers_warm_tick_allocates_nothing` uses the existing counting allocator pattern.\n\n### 2. Split versions, in-place water mesh, bed-gated clipmap\n\n**Files**: `crates/simbiguity-rivers-wasm/src/scene.rs`, `crates/simbiguity-rivers-wasm/src/geometry.rs`, `crates/simbiguity-rivers-wasm/src/textures.rs`, `crates/simbiguity-rivers-wasm/src/lib.rs`\n\nAdd `build_water_mesh_into`, the per-asset versions with their `extern \"C\"` getters, the bed-dirty flag set by `breach_dam` / `set_weir` / `set_manning` where those touch the bed, and per-texture byte hashes.\n\n### 3. Page uploads only what moved\n\n**Files**: `site/demos/rivers/controller.js`, `site/demos/rivers/step-loop.js`, `site/demos/rivers/controller.test.js`\n\n`syncSceneAssets` tracks the three versions and uploads the water mesh, the terrain and the textures independently. Add `it()` cases pinning that a flowing tick uploads the water mesh but not the terrain, and that a still scene uploads nothing.\n\n### 4. Re-measure and lower the ceilings\n\n**File**: `site/bench-budget.txt`\n\nLower `rivers` and `rivers_simd` to the measured browser ratio plus the file's usual headroom. Never raise them.\n\n## Reused existing code\n\n- `measure_interleaved_ratio`, `check_ratio_budget` (`crates/simbiguity-core/src/timing.rs`)\n- `build_water_mesh`, `bake_river_textures`, `update_submerged_history`, `RiversGroundHeightfield` (rivers-wasm)\n- The clipmap `update_layered` (`crates/simbiguity-render/src/clipmap_layered.rs`) / `invalidate` (`crates/simbiguity-render/src/clipmap.rs`) API in the shared render crate\n- The version-split pattern from the quakes and lava bridges, and `uploadSceneTextures` in `site/demos/rivers/controller.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `rivers_incremental_visuals_match_full_rebuild` | 0 | — | required | differing frame, mesh and texture bytes over the scripted valley → breach → weir → overlay run |\n| `rivers_live_tick_cost_ratio` | ≤ 0.35 | — | target | flowing-valley tick (incremental) / forced-full-rebuild tick, native same-run ratio |\n| `rivers_warm_tick_allocates_nothing` | 0 | — | target | heap allocations in one warm `rivers_step` + visuals |\n| `rivers_live_tick_cost_ratio` | 0 | — | target | terrain re-sends on a flowing tick with an unchanged bed |\n| `rivers_live_tick_cost_ratio` | ≤ 10 | — | advisory | browser `rivers` max_ratio after tightening (today 30) |\n| `rivers_live_tick_cost_ratio` | ≤ 8 | — | advisory | browser `rivers_simd` max_ratio after tightening (today 24) |\n\n## Scenarios to Demonstrate\n\n- The valley preset flowing steadily (only the water surface re-uploads each tick)\n- The dam breach (one full terrain rebuild at the breach, then incremental ticks)\n- The weir with a standing hydraulic jump while the crest height is dragged (terrain rebuilds only on the drag)\n- The Froude overlay toggled on a still scene (water textures only)",
+  "description": "Made the 3D rivers demo's live step rebuild only the water surface in place, update terrain clipmap layer weights without rebuilding unchanged heights, skip unchanged texture bytes, and export split per-asset versions (rivers_water_mesh_version, rivers_terrain_version, rivers_texture_version) so the browser re-uploads only what moved.\n\nScope verdict (10/10 delivered, none deferred — all 10 rows marked decided by agent because the review check-in was waived): Delivered (1) Native cost and breakdown tests (plan-1-ed5c-native-cost-and-breakdown-tests), (2) Split versions, in-place water mesh, bed-gated clipmap (plan-2-ed5c-split-versions-in-place-water-mesh), (3) Page uploads only what moved (plan-3-ed5c-page-uploads-only-what-moved), (4) Re-measure and lower the ceilings (plan-4-ed5c-re-measure-and-lower-the-ceilings), and all 6 acceptance rows: rivers_incremental_visuals_match_full_rebuild == 0 differing bytes (required), rivers_live_tick_cost_ratio <= 0.35 (measured 0.292x native same-run ratio) and 0 terrain re-sends on unchanged bed, rivers_warm_tick_allocates_nothing == 0 heap allocations across all 4 presets and C-ABI rivers_step, and the two advisory browser ratio ceilings (the plan aimed for <= 10 scalar and <= 8 SIMD; headless Chromium measured 3.21-3.98 scalar and 1.98-2.11 SIMD, tightened in site/bench-budget.txt from 30.0/24.0 to 7.5/5.5). Also updated repo-rules validation_measured_values_are_pinned to scan tests/validation/*.rs submodules and kept rivers WASM binaries under budget (231,196 B scalar / 225,551 B SIMD).\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - crates/simbiguity-rivers-wasm/src/tests.rs:649 — [advisory] `rivers_live_tick_cost_ratio` never states the plan's expected 10: found 7, plan says ≤ 10\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n  - crates/simbiguity-rivers-wasm/src/tests.rs:649 — [advisory] `rivers_live_tick_cost_ratio` never states the plan's expected 8: found 7, plan says ≤ 8\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 9 delivered, 1 partly, 0 missing — 342s, 206168 tokens\n  - `plan-1-ed5c-native-cost-and-breakdown-tests`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:451) — Adds rivers_incremental_visuals_match_full_rebuild, ignored rivers_live_tick_cost_ratio (<= 0.35), rivers_warm_tick_allocates_nothing (CountingAllocator), and ignored rivers_live_tick_phase_breakdown across all four presets.\n  - `plan-2-ed5c-split-versions-in-place-water-mesh`: delivered (crates/simbiguity-rivers-wasm/src/scene.rs:213)\n  - `plan-3-ed5c-page-uploads-only-what-moved`: partly (site/demos/rivers/controller.test.js:190) — controller.js re-exports syncSceneAssets, rivers.js exposes split-version getters, and controller.test.js tests independent uploads, but the syncSceneAssets implementation in site/demos/rivers/asset-sync.js is not in this part; no reason given.\n  - `plan-4-ed5c-re-measure-and-lower-the-ceilings`: delivered (site/bench-budget.txt:141) — Lowers max_ratio rivers from 30.0 to 7.5 and max_ratio rivers_simd from 24.0 to 5.5.\n  - `plan-value-ed5c-rivers-incremental-visuals`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:451) — rivers_incremental_visuals_match_full_rebuild asserts 0 differing mesh, texture, clipmap atlas, and encoded frame words across valley, dam breach, weir raise, and overlay toggle.\n  - `plan-value-ed5c-rivers-live-tick-cost-ratio`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:654) — rivers_live_tick_cost_ratio pins MAX_RATIO = 0.35 via measure_interleaved_ratio and check_ratio_budget on flowing Valley ticks.\n  - `plan-value-ed5c-rivers-warm-tick-allocates`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:790) — rivers_warm_tick_allocates_nothing asserts 0 heap allocations with CountingAllocator across all four presets and C-ABI rivers_step.\n  - `plan-value-ed5c-rivers-live-tick-cost-ratio-2`: delivered (crates/simbiguity-rivers-wasm/src/tests.rs:749) — rivers_live_tick_cost_ratio asserts 0 terrain_version bumps on flowing Valley ticks and 0 UploadTerrain command re-sends on flowing Weir ticks with an unchanged bed.\n  - `plan-value-ed5c-rivers-live-tick-cost-ratio-3`: delivered (site/bench-budget.txt:141) — Tightens browser max_ratio rivers from 30.0 to 7.5, meeting <= 10.\n  - `plan-value-ed5c-rivers-live-tick-cost-ratio-4`: delivered (site/bench-budget.txt:142) — Tightens browser max_ratio rivers_simd from 24.0 to 5.5, meeting <= 8.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser.md\t.codeyam/plans/completed/perf--the-rivers-demo-s-live-step-rebuilds-only-the-water-surface-and-re-uploads-only-what-changed-cutting-its-browser.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/rivers.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-fluids.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rivers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/include/simbiguity_rivers.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/geometry.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/ground.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/textures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/validation_store_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/controller.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/rivers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_rivers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/interact.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/asset-sync.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 28,
+    "dependencyGraph": 13
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Rivers - Dam Break Flooding a Plain",
+      "screenshotPath": "rivers-dam-break-flooding-a-plain--desktop.png"
+    },
+    {
+      "name": "Rivers - Heavy Rain Filling a Basin Until It Spills",
+      "screenshotPath": "rivers-heavy-rain-filling-a-basin-until-it-spills--desktop.png"
+    },
+    {
+      "name": "Rivers - High-Res GPU Dam Break Flood",
+      "screenshotPath": "rivers-high-res-gpu-dam-break-flood--desktop.png"
+    },
+    {
+      "name": "Rivers - Hydraulic Jump Below a Weir",
+      "screenshotPath": "rivers-hydraulic-jump-below-a-weir--desktop.png"
+    },
+    {
+      "name": "Rivers - Steady Valley River",
+      "screenshotPath": "rivers-steady-valley-river--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 113,
+    "passed": 22,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 88,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 6,
+        "passed": 6
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

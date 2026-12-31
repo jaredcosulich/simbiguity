@@ -8,7 +8,7 @@ use simbiguity_math::{float, Vec3};
 use crate::clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, Heightfield};
 use crate::terrain_material::{
     compute_terrain_splat_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba,
-    TerrainCellSample,
+    GroundLayerWeights, TerrainCellSample,
 };
 
 fn default_terrain_sample(
@@ -41,6 +41,15 @@ fn default_terrain_sample(
         path: 0.0,
         strata: l_code,
     }
+}
+
+fn pack_layered_words(b0: u8, b1: u8, w: [f32; 8], far_rgba: u32) -> (u16, u32, u32, u32) {
+    (
+        u16::from(b0) | (u16::from(b1) << 8),
+        pack_splat_rgba([w[0], w[1], w[2], w[3]]),
+        pack_splat_rgba([w[4], w[5], w[6], w[7]]),
+        far_rgba,
+    )
 }
 
 impl ClipmapLevel {
@@ -110,10 +119,75 @@ impl ClipmapLevel {
             )
         };
         let plane = self.tile_size * self.tile_size;
-        self.attrs_u16[slot] = u16::from(b0) | (u16::from(b1) << 8);
-        self.layered_rgba[slot] = pack_splat_rgba([w[0], w[1], w[2], w[3]]);
-        self.layered_rgba[plane + slot] = pack_splat_rgba([w[4], w[5], w[6], w[7]]);
-        self.layered_rgba[2 * plane + slot] = far_rgba;
+        let (attr, s0, s1, far) = pack_layered_words(b0, b1, w, far_rgba);
+        self.attrs_u16[slot] = attr;
+        self.layered_rgba[slot] = s0;
+        self.layered_rgba[plane + slot] = s1;
+        self.layered_rgba[2 * plane + slot] = far;
+    }
+
+    fn region_grid_bounds(
+        &self,
+        min_x: f64,
+        min_z: f64,
+        max_x: f64,
+        max_z: f64,
+    ) -> Option<(i64, i64, i64, i64)> {
+        let s = self.spacing;
+        let t = self.tile_size as i64;
+        let gx_lo = (float::floor(min_x / s) as i64 - 1).max(self.cache_min_gx);
+        let gx_hi = (float::floor(max_x / s) as i64 + 2).min(self.cache_min_gx + t - 1);
+        let gz_lo = (float::floor(min_z / s) as i64 - 1).max(self.cache_min_gz);
+        let gz_hi = (float::floor(max_z / s) as i64 + 2).min(self.cache_min_gz + t - 1);
+        if gx_lo > gx_hi || gz_lo > gz_hi {
+            None
+        } else {
+            Some((gx_lo, gx_hi, gz_lo, gz_hi))
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn write_layered_weights_slot(
+        &mut self,
+        slot: usize,
+        tx: usize,
+        tz: usize,
+        x_off: usize,
+        width: usize,
+        tile: usize,
+        gl: GroundLayerWeights,
+        atlas_rgba: &mut [u32],
+    ) -> bool {
+        let plane = tile * tile;
+        let (new_attr, new_s0, new_s1, new_far) = pack_layered_words(
+            gl.overlay_surface.0,
+            gl.overlay_surface.1,
+            gl.splat,
+            pack_far_rgba(gl.far_color, gl.far_roughness),
+        );
+        if self.attrs_u16[slot] == new_attr
+            && self.layered_rgba[slot] == new_s0
+            && self.layered_rgba[plane + slot] == new_s1
+            && self.layered_rgba[2 * plane + slot] == new_far
+        {
+            return false;
+        }
+        self.attrs_u16[slot] = new_attr;
+        self.layered_rgba[slot] = new_s0;
+        self.layered_rgba[plane + slot] = new_s1;
+        self.layered_rgba[2 * plane + slot] = new_far;
+
+        let q = self.heights_u16[slot];
+        let hi = (q >> 8) as u32;
+        let lo = (q & 0xFF) as u32;
+        let water = (new_attr & 0xFF) as u32;
+        let layer = (new_attr >> 8) as u32;
+        let col = x_off + tx;
+        atlas_rgba[tz * width + col] = hi | (lo << 8) | (water << 16) | (layer << 24);
+        atlas_rgba[(tile + tz) * width + col] = new_s0;
+        atlas_rgba[(2 * tile + tz) * width + col] = new_s1;
+        atlas_rgba[(3 * tile + tz) * width + col] = new_far;
+        true
     }
 
     pub(crate) fn update_layered_region_slots(
@@ -126,16 +200,14 @@ impl ClipmapLevel {
         hf: &dyn Heightfield,
     ) -> usize {
         self.ensure_layered_buffers();
-        let s = self.spacing;
-        let t = self.tile_size as i64;
-        let gx_lo = (float::floor(min_x / s) as i64 - 1).max(self.cache_min_gx);
-        let gx_hi = (float::floor(max_x / s) as i64 + 2).min(self.cache_min_gx + t - 1);
-        let gz_lo = (float::floor(min_z / s) as i64 - 1).max(self.cache_min_gz);
-        let gz_hi = (float::floor(max_z / s) as i64 + 2).min(self.cache_min_gz + t - 1);
-        if gx_lo > gx_hi || gz_lo > gz_hi {
+        let Some((gx_lo, gx_hi, gz_lo, gz_hi)) =
+            self.region_grid_bounds(min_x, min_z, max_x, max_z)
+        else {
             self.last_updated_texels = 0;
             return 0;
-        }
+        };
+        let s = self.spacing;
+        let t = self.tile_size as i64;
         let mut count = 0usize;
         for gz in gz_lo..=gz_hi {
             let tz = gz.rem_euclid(t) as usize;
@@ -259,6 +331,101 @@ impl Clipmap {
         }
     }
 
+    #[inline(never)]
+    fn update_layered_weights_region_dyn(
+        &mut self,
+        min_x: f64,
+        min_z: f64,
+        max_x: f64,
+        max_z: f64,
+        eval: &mut dyn FnMut(usize, usize, f64, f64) -> Option<GroundLayerWeights>,
+    ) -> bool {
+        if !(min_x <= max_x && min_z <= max_z) {
+            return false;
+        }
+        let active = self.active_levels.min(self.levels.len());
+        if !self.layered_splat || self.levels[..active].iter().any(|lv| !lv.initialized) {
+            return false;
+        }
+        let tile = self.config.tile_size();
+        let plane = tile * tile;
+        let width = self.levels.len() * tile;
+        if self.atlas_rgba.len() < width * tile * 4 {
+            return false;
+        }
+        let t = tile as i64;
+        let mut changed = false;
+
+        for (l, lv) in self.levels[..active].iter_mut().enumerate() {
+            if lv.layered_rgba.len() < plane * 3 {
+                continue;
+            }
+            let Some((gx_lo, gx_hi, gz_lo, gz_hi)) =
+                lv.region_grid_bounds(min_x, min_z, max_x, max_z)
+            else {
+                lv.last_updated_texels = 0;
+                continue;
+            };
+            let s = lv.spacing;
+            let x_off = l * tile;
+            let mut updated = 0usize;
+            for gz in gz_lo..=gz_hi {
+                let tz = gz.rem_euclid(t) as usize;
+                let wz = gz as f64 * s;
+                let row = tz * tile;
+                for gx in gx_lo..=gx_hi {
+                    let tx = gx.rem_euclid(t) as usize;
+                    let slot = row + tx;
+                    let Some(gl) = eval(l, slot, gx as f64 * s, wz) else {
+                        continue;
+                    };
+                    if lv.write_layered_weights_slot(
+                        slot,
+                        tx,
+                        tz,
+                        x_off,
+                        width,
+                        tile,
+                        gl,
+                        &mut self.atlas_rgba,
+                    ) {
+                        updated += 1;
+                        changed = true;
+                    }
+                }
+            }
+            lv.last_updated_texels = updated;
+        }
+
+        if changed {
+            self.version = self.version.wrapping_add(1);
+        }
+        changed
+    }
+
+    /// Re-evaluates only the layered surface, splat-weight, and far-colour bands
+    /// (preserving cached 16-bit heights) for every cached texel overlapping
+    /// `[min_x, max_x] × [min_z, max_z]`.
+    ///
+    /// For each overlapping slot in level `level`, calls `eval(level, slot, wx, wz)`.
+    /// Returning `None` leaves the slot untouched; returning `Some(gl)` packs
+    /// the weights and updates the toroidal cache and `atlas_rgba` in place
+    /// only when at least one packed word differs from the cached value.
+    ///
+    /// Bumps [`Self::version`] and returns `true` only if at least one atlas
+    /// word changed. Returns `false` if layered splatting is inactive, the
+    /// rectangle is inverted, or any active level is uninitialized.
+    pub fn update_layered_weights_region(
+        &mut self,
+        min_x: f64,
+        min_z: f64,
+        max_x: f64,
+        max_z: f64,
+        mut eval: impl FnMut(usize, usize, f64, f64) -> Option<GroundLayerWeights>,
+    ) -> bool {
+        self.update_layered_weights_region_dyn(min_x, min_z, max_x, max_z, &mut eval)
+    }
+
     fn repack_layered_bands(&mut self) {
         let tile = self.config.tile_size();
         let plane = tile * tile;
@@ -285,8 +452,11 @@ impl Clipmap {
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec::Vec;
+
     use super::*;
     use crate::clipmap::ProceduralTerrain;
+    use crate::ground_layers::{eval_ground_layers, GroundFieldSample};
     use crate::terrain_material::{
         dominant_splat_layer, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_SNOW,
         TERRAIN_LAYER_WET_SOIL,
@@ -451,6 +621,110 @@ mod tests {
 
         let mut full = Clipmap::new(cfg);
         assert!(full.update_layered(0.0, 0.0, &updated_hf));
+        assert_eq!(inc.atlas_words(), full.atlas_words());
+    }
+
+    /// `Clipmap::update_layered_weights_region` updates splat/far/overlay bands
+    /// in place without altering cached heights, bumps `version` only when a
+    /// packed atlas word changes, matches `update_layered_region` bit-for-bit,
+    /// and returns `false` on uninitialized or inverted inputs.
+    #[test]
+    fn clipmap_update_layered_weights_region_updates_bands_without_touching_heights() {
+        struct WetRegionField {
+            wet: bool,
+        }
+        impl Heightfield for WetRegionField {
+            fn height_at(&self, x: f64, z: f64) -> f64 {
+                45.0 + 0.05 * x + 0.03 * z
+            }
+
+            fn ground_layers_at(
+                &self,
+                x: f64,
+                z: f64,
+                _spacing: f64,
+            ) -> Option<GroundLayerWeights> {
+                let in_box = (-3.0..=3.0).contains(&x) && (-2.0..=2.0).contains(&z);
+                if self.wet && in_box {
+                    Some(eval_ground_layers(&GroundFieldSample {
+                        elevation: 45.0,
+                        slope: 0.08,
+                        moisture: 0.92,
+                        wetness: 0.95,
+                        flow: 0.85,
+                        sediment: 0.88,
+                        ..GroundFieldSample::default()
+                    }))
+                } else {
+                    Some(eval_ground_layers(&GroundFieldSample {
+                        elevation: 45.0,
+                        slope: 0.08,
+                        moisture: 0.42,
+                        wetness: 0.0,
+                        flow: 0.0,
+                        sediment: 0.28,
+                        ..GroundFieldSample::default()
+                    }))
+                }
+            }
+        }
+
+        let cfg = ClipmapConfig {
+            grid_size: 16,
+            levels: 4,
+            base_spacing: 2.0,
+            min_height: -10.0,
+            max_height: 300.0,
+        };
+
+        // Uninitialized clipmap is a safe no-op.
+        let mut uninit = Clipmap::new(cfg);
+        assert!(!uninit.update_layered_weights_region(-2.0, -2.0, 2.0, 2.0, |_, _, _, _| None));
+
+        let dry = WetRegionField { wet: false };
+        let wet = WetRegionField { wet: true };
+        let mut inc = Clipmap::new(cfg);
+        assert!(inc.update_layered(0.0, 0.0, &dry));
+        let heights_before: Vec<Vec<u16>> =
+            inc.levels.iter().map(|lv| lv.heights_u16.clone()).collect();
+        let v0 = inc.version;
+
+        // Inverted box or `None`-returning callback leaves version and atlas unchanged.
+        assert!(
+            !inc.update_layered_weights_region(3.0, -2.0, -3.0, 2.0, |_, _, wx, wz| {
+                wet.ground_layers_at(wx, wz, 2.0)
+            })
+        );
+        assert!(!inc.update_layered_weights_region(-3.0, -2.0, 3.0, 2.0, |_, _, _, _| None));
+        assert!(
+            !inc.update_layered_weights_region(-3.0, -2.0, 3.0, 2.0, |_, _, wx, wz| {
+                dry.ground_layers_at(wx, wz, 2.0)
+            })
+        );
+        assert_eq!(inc.version, v0);
+
+        // Applying wet weights updates atlas words in place, bumps version once, and preserves heights.
+        assert!(
+            inc.update_layered_weights_region(-3.0, -2.0, 3.0, 2.0, |_, _, wx, wz| {
+                wet.ground_layers_at(wx, wz, 2.0)
+            })
+        );
+        assert_eq!(inc.version, v0 + 1);
+        for (lv, prev_h) in inc.levels.iter().zip(heights_before.iter()) {
+            assert_eq!(&lv.heights_u16, prev_h);
+        }
+
+        // Re-applying identical wet weights is a no-op with zero version bump.
+        assert!(
+            !inc.update_layered_weights_region(-3.0, -2.0, 3.0, 2.0, |_, _, wx, wz| {
+                wet.ground_layers_at(wx, wz, 2.0)
+            })
+        );
+        assert_eq!(inc.version, v0 + 1);
+
+        // Matches a full layered rebuild bit-for-bit across all 4 bands.
+        let mut full = Clipmap::new(cfg);
+        assert!(full.update_layered(0.0, 0.0, &wet));
         assert_eq!(inc.atlas_words(), full.atlas_words());
     }
 }

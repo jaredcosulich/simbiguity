@@ -185,6 +185,91 @@ describe("uploadSceneTextures and syncSceneAssets", () => {
     assert.equal(meshUploads, 2);
     assert.equal(texUploads, 2);
   });
+
+  // syncSceneAssets uploads only water mesh on flowing ticks, nothing on still ticks, and dynamic textures only on overlay toggles
+  it("uploads water mesh terrain and textures independently with split versions", () => {
+    let water = 1;
+    let terrain = 1;
+    let texture = 1;
+    const allMeshes = [0, 1, 2, 3].map((id) => ({
+      id,
+      vertices: new Float32Array(6),
+      indices: new Uint32Array(3),
+      surface: new Float32Array(6),
+    }));
+    const allTextures = [0, 1, 2, 3, 4, 5, 6].map((id) => ({
+      id,
+      width: 2,
+      height: 2,
+      srgb: id % 2 === 0,
+      pixels: new Uint8Array(16),
+    }));
+    const api = {
+      waterMeshVersion: () => water,
+      terrainVersion: () => terrain,
+      textureVersion: () => texture,
+      waterMeshId: () => 3,
+      mesh: (id) => allMeshes[id],
+      meshes: () => allMeshes,
+      textures: () => allTextures,
+    };
+    const makeExec = () => {
+      const meshes = [];
+      const textures = [];
+      return {
+        uploadMesh: (id) => meshes.push(id),
+        uploadTexture: (id) => textures.push(id),
+        take() {
+          return { meshes: meshes.splice(0), textures: textures.splice(0) };
+        },
+      };
+    };
+    const exec = makeExec();
+
+    // Initial sync uploads all terrain meshes, water mesh, static atlas, and dynamic textures.
+    let synced = syncSceneAssets(api, exec, -1);
+    let batch = exec.take();
+    assert.deepEqual(synced, { water: 1, terrain: 1, texture: 1 });
+    assert.deepEqual(batch.meshes, [0, 1, 2, 3]);
+    assert.deepEqual(batch.textures, [0, 1, 2, 3, 4, 5, 6]);
+
+    // Still scene tick: no versions changed -> zero uploads.
+    synced = syncSceneAssets(api, exec, synced);
+    batch = exec.take();
+    assert.deepEqual(batch.meshes, []);
+    assert.deepEqual(batch.textures, []);
+
+    // Flowing tick with unchanged bed and stable textures: uploads ONLY water mesh id 3.
+    water = 2;
+    synced = syncSceneAssets(api, exec, synced);
+    batch = exec.take();
+    assert.deepEqual(synced, { water: 2, terrain: 1, texture: 1 });
+    assert.deepEqual(batch.meshes, [3]);
+    assert.deepEqual(batch.textures, []);
+
+    // Flowing tick where dynamic textures changed: uploads water mesh + dynamic textures 3..6 only (no terrain, no static atlas 0..2).
+    water = 3;
+    texture = 3;
+    synced = syncSceneAssets(api, exec, synced);
+    batch = exec.take();
+    assert.deepEqual(batch.meshes, [3]);
+    assert.deepEqual(batch.textures, [3, 4, 5, 6]);
+
+    // Overlay toggle on still scene: uploads ONLY dynamic textures 3..6, zero meshes.
+    texture = 4;
+    synced = syncSceneAssets(api, exec, synced);
+    batch = exec.take();
+    assert.deepEqual(batch.meshes, []);
+    assert.deepEqual(batch.textures, [3, 4, 5, 6]);
+
+    // Dam breach / weir height change: uploads terrain meshes + static atlas (and water if bumped).
+    terrain = 5;
+    water = 5;
+    synced = syncSceneAssets(api, exec, synced);
+    batch = exec.take();
+    assert.deepEqual(batch.meshes, [0, 1, 2, 3]);
+    assert.deepEqual(batch.textures, [0, 1, 2]);
+  });
 });
 
 describe("createRiversController", () => {

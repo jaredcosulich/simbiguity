@@ -7033,7 +7033,7 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_layered_streams_four_bands_incrementally_without_cracks",
-      "line": 346,
+      "line": 517,
       "registeredAt": "2026-12-18T06:42:40.167491204+00:00",
       "runner": "cargo"
     },
@@ -7042,8 +7042,17 @@
       "file": "crates/simbiguity-render/src/clipmap_layered.rs",
       "format": "cargo",
       "key": "clipmap_layered::tests::clipmap_update_layered_region_matches_full_rebuild_and_skips_clean_slots",
-      "line": 405,
+      "line": 576,
       "registeredAt": "2026-12-30T10:46:48.942408648+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Clipmap::update_layered_weights_region` updates splat/far/overlay bands in place without altering cached heights, bumps `version` only when a packed atlas word changes, matches `update_layered_region` bit-for-bit, and returns `false` on uninitialized or inverted inputs.",
+      "file": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "format": "cargo",
+      "key": "clipmap_layered::tests::clipmap_update_layered_weights_region_updates_bands_without_touching_heights",
+      "line": 633,
+      "registeredAt": "2026-12-31T19:56:17.279808826+00:00",
       "runner": "cargo"
     },
     {
@@ -48314,7 +48323,7 @@
       "file": "site/demos/rivers/controller.test.js",
       "format": "junit-xml",
       "key": "test › builds scenes renders frames handles terrain clicks and disposes timers",
-      "line": 192,
+      "line": 277,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -65000,7 +65009,7 @@
       "file": "site/demos/rivers/controller.test.js",
       "format": "junit-xml",
       "key": "test › paces frames asynchronously when executor provides executePaced",
-      "line": 243,
+      "line": 328,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79711,6 +79720,15 @@
       "runner": "node"
     },
     {
+      "description": "syncSceneAssets uploads only water mesh on flowing ticks, nothing on still ticks, and dynamic textures only on overlay toggles",
+      "file": "site/demos/rivers/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads water mesh terrain and textures independently with split versions",
+      "line": 190,
+      "registeredAt": "2026-12-31T19:56:17.279808826+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Allocates, updates in place on same size, reallocates on resize, and binds the terrain atlas.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
@@ -84244,7 +84262,7 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::geometry_builders_compute_valid_normals_and_dry_masking",
-      "line": 130,
+      "line": 138,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
       "runner": "cargo"
     },
@@ -85965,7 +85983,7 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::rivers_3d_frame_emits_water_and_bed_draws",
-      "line": 19,
+      "line": 27,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
       "runner": "cargo"
     },
@@ -85974,7 +85992,7 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::rivers_fingerprint_is_deterministic",
-      "line": 208,
+      "line": 269,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
       "runner": "cargo"
     },
@@ -85983,8 +86001,35 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::rivers_hydraulic_jump_foam_exceeds_subcritical",
-      "line": 41,
+      "line": 49,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`rivers_incremental_visuals_match_full_rebuild == 0`): asserts zero differing encoded frame words, mesh bytes, texture bytes, and clipmap atlas words between incremental `rebuild_visuals` and forced full rebuilds across a scripted valley -> dam breach -> weir raise -> Froude overlay run.",
+      "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::rivers_incremental_visuals_match_full_rebuild",
+      "line": 451,
+      "registeredAt": "2026-12-31T20:32:25.039334255+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Split asset versions bump only the resources touched by each operation: flowing steps leave `terrain_version` unchanged, bed edits bump `terrain_version` once, overlay toggles bump only `texture_version`, and `mesh_version` stays equal to `max(water, terrain, texture)`.",
+      "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::rivers_split_versions_track_only_dirty_assets",
+      "line": 557,
+      "registeredAt": "2026-12-31T20:32:25.039334255+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`rivers_warm_tick_allocates_nothing == 0`): after warm-up, stepping the simulation and rebuilding visuals incrementally allocates zero heap memory across all four river presets and through the C-ABI `rivers_step` entry point.",
+      "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::rivers_warm_tick_allocates_nothing",
+      "line": 768,
+      "registeredAt": "2026-12-31T20:32:25.039334255+00:00",
       "runner": "cargo"
     },
     {
@@ -85992,7 +86037,7 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::rivers_wet_bank_reduces_roughness",
-      "line": 94,
+      "line": 102,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
       "runner": "cargo"
     },
@@ -87009,7 +87054,7 @@
       "file": "crates/simbiguity-rivers-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::texture_helpers_shade_depth_foam_and_wet_history",
-      "line": 164,
+      "line": 225,
       "registeredAt": "2026-12-15T15:07:05.503125126+00:00",
       "runner": "cargo"
     },
@@ -90032,7 +90077,7 @@
       "file": "repo-rules/src/validation_store_tests.rs",
       "format": "cargo",
       "key": "validation_store_tests::check_dataset_provenance_enforces_headers_rows_and_size",
-      "line": 309,
+      "line": 321,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -90041,7 +90086,7 @@
       "file": "repo-rules/src/validation_store_tests.rs",
       "format": "cargo",
       "key": "validation_store_tests::check_workspace_catches_duplicates_dangling_proves_and_missing_data",
-      "line": 353,
+      "line": 365,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -90050,7 +90095,7 @@
       "file": "repo-rules/src/validation_store_tests.rs",
       "format": "cargo",
       "key": "validation_store_tests::manifest_error_and_tolerance_cover_all_metrics",
-      "line": 253,
+      "line": 265,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -90059,7 +90104,7 @@
       "file": "repo-rules/src/validation_store_tests.rs",
       "format": "cargo",
       "key": "validation_store_tests::parse_decodes_complete_manifest",
-      "line": 172,
+      "line": 184,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -90068,7 +90113,7 @@
       "file": "repo-rules/src/validation_store_tests.rs",
       "format": "cargo",
       "key": "validation_store_tests::parse_rejects_malformed_manifests",
-      "line": 215,
+      "line": 227,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },

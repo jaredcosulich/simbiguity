@@ -5,11 +5,12 @@
 use alloc::vec;
 
 use simbiguity_core::Simulation;
-use simbiguity_math::float::{clamp_f64, exp, sin, sqrt};
+use simbiguity_math::float::{clamp_f64, exp, sin};
 use simbiguity_render::rain::wet_material;
 use simbiguity_render::{Maps, Material, Scene, Texture, TextureId};
 
 use crate::scenes::RiverScene;
+use crate::texture_bake::{bake_river_textures_into, RiverTextureCache};
 
 /// Water depth threshold (metres) below which a cell is treated as dry.
 pub const WATER_DRY_THRESHOLD: f64 = 0.015;
@@ -35,7 +36,7 @@ pub struct RiverTextures {
 }
 
 #[inline]
-fn to_u8(c: f64) -> u8 {
+pub(crate) fn to_u8(c: f64) -> u8 {
     (clamp_f64(c, 0.0, 1.0) * 255.0 + 0.5) as u8
 }
 
@@ -50,7 +51,7 @@ fn lerp_rgb(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
 }
 
 #[inline]
-fn hash_noise(tx: usize, tz: usize) -> f64 {
+pub(crate) fn hash_noise(tx: usize, tz: usize) -> f64 {
     let mut h = (tx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ (tz as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -59,23 +60,49 @@ fn hash_noise(tx: usize, tz: usize) -> f64 {
     ((h & 0xffff) as f64 / 32767.5) - 1.0
 }
 
-#[inline]
-fn sample_bilinear(field: &[f64], w: usize, h: usize, u: f64, v: f64) -> f64 {
-    let gx = clamp_f64(u * (w - 1) as f64, 0.0, (w - 1) as f64);
-    let gz = clamp_f64(v * (h - 1) as f64, 0.0, (h - 1) as f64);
-    let x0 = (gx as usize).min(w - 1);
-    let z0 = (gz as usize).min(h - 1);
-    let x1 = (x0 + 1).min(w - 1);
-    let z1 = (z0 + 1).min(h - 1);
-    let tx = gx - x0 as f64;
-    let tz = gz - z0 as f64;
-    let a = field[z0 * w + x0];
-    let b = field[z0 * w + x1];
-    let c = field[z1 * w + x0];
-    let d = field[z1 * w + x1];
-    let top = a + (b - a) * tx;
-    let bot = c + (d - c) * tx;
-    top + (bot - top) * tz
+pub(crate) struct BilinearTap {
+    i00: usize,
+    i01: usize,
+    i10: usize,
+    i11: usize,
+    tx: f64,
+    tz: f64,
+}
+
+impl BilinearTap {
+    #[inline(never)]
+    pub(crate) fn new(w: usize, h: usize, u: f64, v: f64) -> Self {
+        let gx = clamp_f64(u * (w - 1) as f64, 0.0, (w - 1) as f64);
+        let gz = clamp_f64(v * (h - 1) as f64, 0.0, (h - 1) as f64);
+        let x0 = (gx as usize).min(w - 1);
+        let z0 = (gz as usize).min(h - 1);
+        let x1 = (x0 + 1).min(w - 1);
+        let z1 = (z0 + 1).min(h - 1);
+        Self {
+            i00: z0 * w + x0,
+            i01: z0 * w + x1,
+            i10: z1 * w + x0,
+            i11: z1 * w + x1,
+            tx: gx - x0 as f64,
+            tz: gz - z0 as f64,
+        }
+    }
+
+    #[inline]
+    pub(crate) fn sample(&self, field: &[f64]) -> f64 {
+        let a = field[self.i00];
+        let b = field[self.i01];
+        let c = field[self.i10];
+        let d = field[self.i11];
+        let top = a + (b - a) * self.tx;
+        let bot = c + (d - c) * self.tx;
+        top + (bot - top) * self.tz
+    }
+}
+
+#[inline(never)]
+pub(crate) fn sample_bilinear(field: &[f64], w: usize, h: usize, u: f64, v: f64) -> f64 {
+    BilinearTap::new(w, h, u, v).sample(field)
 }
 
 /// Updates the per-cell submerged wetness history (`0..=1`) from current water `depth`.
@@ -98,6 +125,7 @@ pub fn update_submerged_history(history: &mut [f64], depth: &[f64], decay: f64) 
 ///
 /// Wetting darkens porous soil/rock and lowers roughness from dry matte soil
 /// (`>= 0.75`) down toward a glossy water film (`<= 0.35` when wet).
+#[inline(never)]
 pub fn wet_bank_material(dry_color: [f32; 3], dry_roughness: f32, wetness: f64) -> Material {
     let mut dry = Material::textured(Maps::NONE, dry_roughness, 0.0);
     dry.color = dry_color;
@@ -110,6 +138,7 @@ pub fn wet_bank_material(dry_color: [f32; 3], dry_roughness: f32, wetness: f64) 
 /// Calm subcritical pools (`Fr < 0.7`, flat surface) produce near-zero foam,
 /// while supercritical chutes (`Fr >= 1`), standing hydraulic jumps, and steep
 /// dam-break bores foam brightly (`>= 0.5`).
+#[inline(never)]
 pub fn compute_foam_factor(depth: f64, froude: f64, grad_h: f64, speed: f64) -> f64 {
     if !depth.is_finite() || depth <= WATER_DRY_THRESHOLD {
         return 0.0;
@@ -146,6 +175,7 @@ pub fn compute_foam_factor(depth: f64, froude: f64, grad_h: f64, speed: f64) -> 
 /// Shallow water transmits warm river-pebble turquoise, absorbing red first and
 /// transitioning to deep glacial teal-blue in pools; foam brightens toward crisp
 /// sunlit whitewater.
+#[inline(never)]
 pub fn beer_lambert_water_rgb(depth: f64, foam: f64) -> [f64; 3] {
     let d = clamp_f64(depth, 0.0, 6.0);
     // Physical wavelength-dependent absorption (red absorbs fastest, blue slowest).
@@ -166,6 +196,7 @@ pub fn beer_lambert_water_rgb(depth: f64, foam: f64) -> [f64; 3] {
 
 /// Computes the Froude diagnostic overlay RGB (`Fr < 1` cool blue -> `Fr ≈ 1`
 /// gold -> `Fr > 1.5` crimson) with whitewater highlights at jump rollers.
+#[inline(never)]
 pub fn froude_overlay_rgb(froude: f64, foam: f64) -> [f64; 3] {
     let fr = clamp_f64(froude, 0.0, 3.0);
     let base = if fr < 1.0 {
@@ -177,6 +208,8 @@ pub fn froude_overlay_rgb(froude: f64, foam: f64) -> [f64; 3] {
 }
 
 /// Allocates the four dynamic river PBR textures inside `scene`.
+#[cold]
+#[inline(never)]
 pub fn create_river_textures(scene: &mut Scene, grid_w: u32, grid_h: u32) -> RiverTextures {
     let width = (grid_w * 2).clamp(64, 160);
     let height = (grid_h * 2).clamp(48, 128);
@@ -217,7 +250,9 @@ pub fn create_river_textures(scene: &mut Scene, grid_w: u32, grid_h: u32) -> Riv
     }
 }
 
-fn dry_terrain_rgb(elev_t: f64, slope: f64, noise: f64, elev: f64) -> [f32; 3] {
+#[cold]
+#[inline(never)]
+pub(crate) fn dry_terrain_rgb(elev_t: f64, slope: f64, noise: f64, elev: f64) -> [f32; 3] {
     let gravel = [0.46, 0.42, 0.35];
     let grass = [0.34, 0.42, 0.27];
     let canyon_rock = [0.52, 0.47, 0.40];
@@ -252,109 +287,15 @@ pub fn bake_river_textures(
     froude_overlay: bool,
 ) {
     let st = sim.field.state();
-    let gw = st.width();
-    let gh = st.height();
-    let dx = st.cell_size().max(1e-3);
-    let bed = st.bed();
-    let depth = st.depth();
-
-    let (mut min_b, mut max_b) = (f64::INFINITY, f64::NEG_INFINITY);
-    for &b in bed {
-        if b < min_b {
-            min_b = b;
-        }
-        if b > max_b {
-            max_b = b;
-        }
-    }
-    let span_b = (max_b - min_b).max(1e-3);
-
-    // Precompute depth gradient magnitude on the simulation grid for jump/bore foam.
-    let mut grad_h = vec![0.0; gw * gh];
-    for z in 0..gh {
-        let zu = z.saturating_sub(1);
-        let zd = (z + 1).min(gh - 1);
-        for x in 0..gw {
-            let xl = x.saturating_sub(1);
-            let xr = (x + 1).min(gw - 1);
-            let dhx = (depth[z * gw + xr] - depth[z * gw + xl]) / (2.0 * dx);
-            let dhz = (depth[zd * gw + x] - depth[zu * gw + x]) / (2.0 * dx);
-            grad_h[z * gw + x] = sqrt(dhx * dhx + dhz * dhz);
-        }
-    }
-
-    let tw = tex.width as usize;
-    let th = tex.height as usize;
-    let nbytes = tw * th * 4;
-    let mut bed_albedo_px = vec![255u8; nbytes];
-    let mut bed_orm_px = vec![255u8; nbytes];
-    let mut water_albedo_px = vec![255u8; nbytes];
-    let mut water_orm_px = vec![255u8; nbytes];
-
-    for tz in 0..th {
-        let v = tz as f64 / (th - 1).max(1) as f64;
-        for tx in 0..tw {
-            let u = tx as f64 / (tw - 1).max(1) as f64;
-            let b = sample_bilinear(bed, gw, gh, u, v);
-            let bu = sample_bilinear(bed, gw, gh, (u + 1.0 / gw as f64).min(1.0), v);
-            let bv = sample_bilinear(bed, gw, gh, u, (v + 1.0 / gh as f64).min(1.0));
-            let slope = sqrt((bu - b).powi(2) + (bv - b).powi(2)) / dx;
-
-            let d = sample_bilinear(depth, gw, gh, u, v);
-            let wet = sample_bilinear(submerged, gw, gh, u, v);
-            let fr = sample_bilinear(&sim.froude, gw, gh, u, v);
-            let gh_val = sample_bilinear(&grad_h, gw, gh, u, v);
-            let vx = sample_bilinear(&sim.vx, gw, gh, u, v);
-            let vz = sample_bilinear(&sim.vz, gw, gh, u, v);
-            let speed = sqrt(vx * vx + vz * vz);
-            let noise = hash_noise(tx, tz);
-
-            let dry_rgb = dry_terrain_rgb((b - min_b) / span_b, slope, noise, b);
-            let bank_mat = wet_bank_material(dry_rgb, DRY_BANK_ROUGHNESS, wet);
-
-            let foam_base = compute_foam_factor(d, fr, gh_val, speed);
-            let foam = clamp_f64(foam_base + 0.08 * noise * foam_base, 0.0, 1.0);
-            let w_rgb = if froude_overlay {
-                froude_overlay_rgb(fr, foam)
-            } else {
-                beer_lambert_water_rgb(d, foam)
-            };
-            let w_rough = 0.08 + 0.58 * foam;
-
-            let off = (tz * tw + tx) * 4;
-            bed_albedo_px[off] = to_u8(f64::from(bank_mat.color[0]));
-            bed_albedo_px[off + 1] = to_u8(f64::from(bank_mat.color[1]));
-            bed_albedo_px[off + 2] = to_u8(f64::from(bank_mat.color[2]));
-            bed_albedo_px[off + 3] = 255;
-
-            let ao = clamp_f64(1.0 - 0.14 * slope.min(1.0), 0.82, 1.0);
-            bed_orm_px[off] = to_u8(ao);
-            bed_orm_px[off + 1] = to_u8(f64::from(bank_mat.roughness));
-            bed_orm_px[off + 2] = 0;
-            bed_orm_px[off + 3] = 255;
-
-            water_albedo_px[off] = to_u8(w_rgb[0]);
-            water_albedo_px[off + 1] = to_u8(w_rgb[1]);
-            water_albedo_px[off + 2] = to_u8(w_rgb[2]);
-            water_albedo_px[off + 3] = 255;
-
-            water_orm_px[off] = 255;
-            water_orm_px[off + 1] = to_u8(w_rough);
-            water_orm_px[off + 2] = 0;
-            water_orm_px[off + 3] = 255;
-        }
-    }
-
-    if let Some(t) = scene.textures.get_mut(tex.bed_albedo.0 as usize) {
-        t.pixels = bed_albedo_px;
-    }
-    if let Some(t) = scene.textures.get_mut(tex.bed_orm.0 as usize) {
-        t.pixels = bed_orm_px;
-    }
-    if let Some(t) = scene.textures.get_mut(tex.water_albedo.0 as usize) {
-        t.pixels = water_albedo_px;
-    }
-    if let Some(t) = scene.textures.get_mut(tex.water_orm.0 as usize) {
-        t.pixels = water_orm_px;
-    }
+    let mut cache = RiverTextureCache::new(tex, st.width(), st.height());
+    let _ = bake_river_textures_into(
+        scene,
+        tex,
+        sim,
+        submerged,
+        froude_overlay,
+        true,
+        false,
+        &mut cache,
+    );
 }

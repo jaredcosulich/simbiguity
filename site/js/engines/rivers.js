@@ -64,19 +64,23 @@ function wrapBridge(bridge) {
     return { width, height, cellSize, bed, depth, vx, vz, froude, readouts };
   };
 
+  const mesh = (id) => {
+    const vLen = wasm.rivers_mesh_vertices_len(id) | 0;
+    const iLen = wasm.rivers_mesh_indices_len(id) | 0;
+    const sLen = wasm.rivers_mesh_surface_len(id) | 0;
+    return {
+      id,
+      vertices: vLen > 0 ? bridge.f32(wasm.rivers_mesh_vertices_ptr(id), vLen) : new Float32Array(0),
+      indices: iLen > 0 ? bridge.u32(wasm.rivers_mesh_indices_ptr(id), iLen) : new Uint32Array(0),
+      surface: sLen > 0 ? bridge.f32(wasm.rivers_mesh_surface_ptr(id), sLen) : new Float32Array(0),
+    };
+  };
+
   const meshes = () => {
     const count = wasm.rivers_mesh_count() | 0;
     const out = [];
     for (let id = 0; id < count; id++) {
-      const vLen = wasm.rivers_mesh_vertices_len(id) | 0;
-      const iLen = wasm.rivers_mesh_indices_len(id) | 0;
-      const sLen = wasm.rivers_mesh_surface_len(id) | 0;
-      out.push({
-        id,
-        vertices: vLen > 0 ? bridge.f32(wasm.rivers_mesh_vertices_ptr(id), vLen) : new Float32Array(0),
-        indices: iLen > 0 ? bridge.u32(wasm.rivers_mesh_indices_ptr(id), iLen) : new Uint32Array(0),
-        surface: sLen > 0 ? bridge.f32(wasm.rivers_mesh_surface_ptr(id), sLen) : new Float32Array(0),
-      });
+      out.push(mesh(id));
     }
     return out;
   };
@@ -147,9 +151,22 @@ function wrapBridge(bridge) {
     meshVersion() {
       return wasm.rivers_mesh_version() >>> 0;
     },
+    waterMeshVersion() {
+      return wasm.rivers_water_mesh_version() >>> 0;
+    },
+    terrainVersion() {
+      return wasm.rivers_terrain_version() >>> 0;
+    },
+    textureVersion() {
+      return wasm.rivers_texture_version() >>> 0;
+    },
+    waterMeshId() {
+      return Math.max(0, (wasm.rivers_mesh_count() | 0) - 1);
+    },
     fingerprint() {
       return wasm.rivers_fingerprint();
     },
+    mesh,
     meshes,
     textures,
     renderFrame(width, height) {

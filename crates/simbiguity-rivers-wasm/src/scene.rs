@@ -11,13 +11,12 @@ use simbiguity_render::{
     Material, Mesh, MeshId, NodeId, OrbitCamera, Scene,
 };
 
-use crate::geometry::{build_water_mesh, compute_render_scale, RenderScale};
+use crate::geometry::{build_water_mesh_into, compute_render_scale, RenderScale};
 pub use crate::ground::apply_valley_lighting;
-use crate::ground::RiversGroundHeightfield;
+use crate::ground::{ClipmapBedCache, RiversGroundHeightfield};
 use crate::scenes::{RiverScene, SceneKind};
-use crate::textures::{
-    bake_river_textures, create_river_textures, update_submerged_history, RiverTextures,
-};
+use crate::texture_bake::{bake_river_textures_into, RiverTextureCache};
+use crate::textures::{create_river_textures, update_submerged_history, RiverTextures};
 
 /// Framing [`OrbitCamera`] tailored to each river preset so the canyon walls,
 /// flood bore, hydraulic jump, or rain basin fill the 4:3 viewport cleanly.
@@ -65,12 +64,20 @@ pub struct RiversView {
     pub max_submerged: Vec<f64>,
     /// When `true`, tint water by Froude regime instead of Beer-Lambert depth.
     pub froude_overlay: bool,
-    mesh_version: u32,
+    water_mesh_version: u32,
+    terrain_version: u32,
+    texture_version: u32,
+    synced_bed_generation: u64,
+    water_surf_h: Vec<f64>,
+    clipmap_cache: ClipmapBedCache,
+    tex_cache: RiverTextureCache,
 }
 
 impl RiversView {
     /// Constructs a 3D PBR view around `sim` using `Look::realistic()` and
     /// physical sun/sky IBL.
+    #[cold]
+    #[inline(never)]
     pub fn new(sim: RiverScene) -> Self {
         let mut scene = Scene::new();
         Look::realistic().apply_to_scene(&mut scene);
@@ -97,7 +104,11 @@ impl RiversView {
         // empty placeholder mesh/node so public handle fields stay valid with
         // zero draw cost.
         let bed_mesh = scene.add_mesh(Mesh::default());
-        let water_mesh = scene.add_mesh(build_water_mesh(
+        let mut water_surf_h = vec![0.0; w * h];
+        let mut water_m = Mesh::default();
+        let _ = build_water_mesh_into(
+            &mut water_m,
+            &mut water_surf_h,
             w,
             h,
             dx,
@@ -107,7 +118,8 @@ impl RiversView {
             &sim.vz,
             sim.readouts[0],
             &scale,
-        ));
+        );
+        let water_mesh = scene.add_mesh(water_m);
         scene.dynamic_meshes.push(water_mesh);
 
         let bed_mat = Material::textured(
@@ -134,20 +146,21 @@ impl RiversView {
 
         let mut max_submerged = vec![0.0; w * h];
         update_submerged_history(&mut max_submerged, st.depth(), 1.0);
-        {
-            let hf = RiversGroundHeightfield {
-                sim: &sim,
-                max_submerged: &max_submerged,
-                scale,
-            };
-            if let Some(t) = scene.terrain.as_mut() {
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
-        bake_river_textures(&mut scene, textures, &sim, &max_submerged, false);
+        let mut tex_cache = RiverTextureCache::new(textures, w, h);
+        let _ = bake_river_textures_into(
+            &mut scene,
+            textures,
+            &sim,
+            &max_submerged,
+            false,
+            true,
+            false,
+            &mut tex_cache,
+        );
 
+        let synced_bed_generation = sim.bed_generation;
         let camera = preset_camera(sim.kind);
-        Self {
+        let mut view = Self {
             sim,
             scene,
             camera,
@@ -161,13 +174,44 @@ impl RiversView {
             scale,
             max_submerged,
             froude_overlay: false,
-            mesh_version: 1,
+            water_mesh_version: 1,
+            terrain_version: 1,
+            texture_version: 1,
+            synced_bed_generation,
+            water_surf_h,
+            clipmap_cache: ClipmapBedCache::new(),
+            tex_cache,
+        };
+        view.rebuild_clipmap_full();
+        view
+    }
+
+    fn next_version(&self) -> u32 {
+        self.mesh_version().wrapping_add(1).max(1)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn rebuild_clipmap_full(&mut self) {
+        let hf = RiversGroundHeightfield {
+            sim: &self.sim,
+            max_submerged: &self.max_submerged,
+            scale: self.scale,
+        };
+        if let Some(t) = self.scene.terrain.as_mut() {
+            t.clipmap.invalidate();
+            t.clipmap.update_layered(0.0, 0.0, &hf);
+            self.clipmap_cache.rebuild(&t.clipmap, &hf);
         }
     }
 
-    /// Rebuilds terrain/water meshes and dynamic wet-bank/foam textures after
-    /// a simulation step or parameter edit.
+    /// Rebuilds only the visual assets affected by the last simulation step or
+    /// parameter edit: water surface in place, bed-gated terrain clipmap
+    /// heights (with incremental layer-weight updates when the bed is
+    /// unchanged), and hash-gated dynamic PBR textures.
+    #[inline(never)]
     pub fn rebuild_visuals(&mut self) {
+        let bed_dirty = self.sim.bed_generation != self.synced_bed_generation;
         let st = self.sim.field.state();
         let w = st.width();
         let h = st.height();
@@ -175,7 +219,71 @@ impl RiversView {
 
         update_submerged_history(&mut self.max_submerged, st.depth(), 0.992);
 
-        let water_m = build_water_mesh(
+        let water_changed =
+            if let Some(slot) = self.scene.meshes.get_mut(self.water_mesh.0 as usize) {
+                build_water_mesh_into(
+                    slot,
+                    &mut self.water_surf_h,
+                    w,
+                    h,
+                    dx,
+                    st.bed(),
+                    st.depth(),
+                    &self.sim.vx,
+                    &self.sim.vz,
+                    self.sim.readouts[0],
+                    &self.scale,
+                )
+            } else {
+                false
+            };
+
+        if bed_dirty {
+            self.rebuild_clipmap_full();
+            self.synced_bed_generation = self.sim.bed_generation;
+        } else if let Some(t) = self.scene.terrain.as_mut() {
+            let _ =
+                self.clipmap_cache
+                    .update_weights(&mut t.clipmap, &self.sim, &self.max_submerged);
+        }
+
+        let tex_changed = bake_river_textures_into(
+            &mut self.scene,
+            self.textures,
+            &self.sim,
+            &self.max_submerged,
+            self.froude_overlay,
+            bed_dirty,
+            false,
+            &mut self.tex_cache,
+        );
+
+        let next = self.next_version();
+        if water_changed {
+            self.water_mesh_version = next;
+        }
+        if bed_dirty {
+            self.terrain_version = next;
+        }
+        if tex_changed {
+            self.texture_version = next;
+        }
+    }
+
+    /// Forces a full non-incremental visual rebuild (fresh water mesh, full
+    /// clipmap invalidation + height/layer rebuild, full texture rebake, and
+    /// terrain re-send). Used as the bit-identity reference baseline in tests.
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub(crate) fn force_full_rebuild_visuals(&mut self) {
+        let st = self.sim.field.state();
+        let w = st.width();
+        let h = st.height();
+        let dx = st.cell_size();
+
+        update_submerged_history(&mut self.max_submerged, st.depth(), 0.992);
+
+        let water_m = crate::geometry::build_water_mesh(
             w,
             h,
             dx,
@@ -189,27 +297,21 @@ impl RiversView {
         if let Some(slot) = self.scene.meshes.get_mut(self.water_mesh.0 as usize) {
             *slot = water_m;
         }
-        {
-            let hf = RiversGroundHeightfield {
-                sim: &self.sim,
-                max_submerged: &self.max_submerged,
-                scale: self.scale,
-            };
-            if let Some(t) = self.scene.terrain.as_mut() {
-                t.clipmap.invalidate();
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-            self.buf.terrain_sent = None;
-        }
+        self.rebuild_clipmap_full();
+        self.buf.terrain_sent = None;
+        self.synced_bed_generation = self.sim.bed_generation;
 
-        bake_river_textures(
+        crate::textures::bake_river_textures(
             &mut self.scene,
             self.textures,
             &self.sim,
             &self.max_submerged,
             self.froude_overlay,
         );
-        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        let next = self.next_version();
+        self.water_mesh_version = next;
+        self.terrain_version = next;
+        self.texture_version = next;
     }
 
     /// Switches between Beer-Lambert depth shading (`false`) and Froude regime
@@ -217,99 +319,20 @@ impl RiversView {
     pub fn set_overlay(&mut self, froude_overlay: bool) {
         if self.froude_overlay != froude_overlay {
             self.froude_overlay = froude_overlay;
-            bake_river_textures(
+            let tex_changed = bake_river_textures_into(
                 &mut self.scene,
                 self.textures,
                 &self.sim,
                 &self.max_submerged,
                 self.froude_overlay,
+                false,
+                true,
+                &mut self.tex_cache,
             );
-            self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
-        }
-    }
-
-    /// Ray-picks the terrain bed at screen pixel `(px, py)` inside a
-    /// `width × height` viewport, returning the intersected grid cell `(ix, iz)`.
-    pub fn pick_terrain_cell(
-        &self,
-        px: f64,
-        py: f64,
-        width: f64,
-        height: f64,
-    ) -> Option<(usize, usize)> {
-        let ray = self.camera.ray(px, py, width.max(1.0), height.max(1.0));
-        let st = self.sim.field.state();
-        let w = st.width();
-        let h = st.height();
-        let dx = st.cell_size();
-        let bed = st.bed();
-
-        // March along the ray through the bounding slab and find first crossing below bed.
-        let mut best: Option<(usize, usize)> = None;
-        let max_t = self.camera.distance * 2.5 + 30.0;
-        let steps = 160;
-        for step in 1..=steps {
-            let t = (step as f64 / steps as f64) * max_t;
-            let p = ray.origin + ray.dir * t;
-            let wx = p.x / self.scale.horiz_scale + self.scale.half_x;
-            let wz = p.z / self.scale.horiz_scale + self.scale.half_z;
-            let fx = wx / dx;
-            let fz = wz / dx;
-            if fx >= 0.0 && fx <= (w - 1) as f64 && fz >= 0.0 && fz <= (h - 1) as f64 {
-                let ix = (fx + 0.5) as usize;
-                let iz = (fz + 0.5) as usize;
-                if ix < w && iz < h {
-                    let bed_y = (bed[iz * w + ix] - self.scale.base_y) * self.scale.vert_scale;
-                    if p.y <= bed_y + 0.15 {
-                        best = Some((ix, iz));
-                        break;
-                    }
-                }
+            if tex_changed {
+                self.texture_version = self.next_version();
             }
         }
-        best
-    }
-
-    /// Handles a 3D viewport click at `(px, py)` by breaching the dam (if intact
-    /// in `DamBreak`) or injecting a local flood pulse at the picked terrain cell.
-    pub fn interact_screen(&mut self, px: f64, py: f64, width: f64, height: f64) -> bool {
-        let Some((ix, iz)) = self.pick_terrain_cell(px, py, width, height) else {
-            return false;
-        };
-        if self.sim.kind == SceneKind::DamBreak && !self.sim.dam_broken {
-            if self.sim.breach_dam().is_ok() {
-                self.rebuild_visuals();
-                return true;
-            }
-            return false;
-        }
-        let st = self.sim.field.state();
-        let w = st.width();
-        let h = st.height();
-        let cur_depth = st.depth().to_vec();
-        let mut updated = false;
-        for dz in -2isize..=2 {
-            for dx in -2isize..=2 {
-                let x = ix as isize + dx;
-                let z = iz as isize + dz;
-                if x >= 1 && x < (w as isize - 1) && z >= 1 && z < (h as isize - 1) {
-                    let r2 = (dx * dx + dz * dz) as f64;
-                    if r2 <= 5.0 {
-                        let xu = x as usize;
-                        let zu = z as usize;
-                        let next = cur_depth[zu * w + xu] + 0.45 * (1.0 - r2 / 6.0);
-                        if self.sim.field.set_depth(xu, zu, next).is_ok() {
-                            updated = true;
-                        }
-                    }
-                }
-            }
-        }
-        if updated {
-            let _ = self.sim.step(1, 0.01);
-            self.rebuild_visuals();
-        }
-        updated
     }
 
     /// Encodes one 3D WebGL2 command buffer frame for viewport `width × height`.
@@ -325,10 +348,31 @@ impl RiversView {
         self.cmds.words().len()
     }
 
-    /// Monotonically increasing revision counter bumped whenever meshes or
-    /// textures change.
+    /// Monotonically increasing revision counter bumped whenever any mesh,
+    /// terrain heightfield, or texture changes (the maximum of the three
+    /// per-asset versions).
     pub fn mesh_version(&self) -> u32 {
-        self.mesh_version
+        self.water_mesh_version
+            .max(self.terrain_version)
+            .max(self.texture_version)
+    }
+
+    /// Revision counter bumped only when the dynamic water-surface mesh bytes
+    /// change.
+    pub fn water_mesh_version(&self) -> u32 {
+        self.water_mesh_version
+    }
+
+    /// Revision counter bumped only when terrain bed elevations change
+    /// (scene creation, dam breach, or weir height edit).
+    pub fn terrain_version(&self) -> u32 {
+        self.terrain_version
+    }
+
+    /// Revision counter bumped only when any dynamic PBR texture's baked byte
+    /// hash changes.
+    pub fn texture_version(&self) -> u32 {
+        self.texture_version
     }
 
     /// Bit-exact 64-bit FNV-1a fingerprint over bed, depth, and Froude fields

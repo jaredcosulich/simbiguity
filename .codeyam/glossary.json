@@ -9669,6 +9669,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/textures.rs"
   },
   {
+    "description": "Updates terrain bed albedo and ORM textures in place for texels whose wetness changed, returning true if any pixel changed.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "bake_bed_textures",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes the live DrainingFilm meridian profile plus fbm convection swirls into a linear RGBA8 thickness texture.",
     "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
     "name": "bake_bubble_thickness_map",
@@ -10110,6 +10121,17 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes river bed and water PBR textures in place using pre-allocated caches with zero warm-tick allocations.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "bake_river_textures_into",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Lazily bakes live irradiance and reflection probes for the active preset and remaining room presets into scene and PresetLightingCache bit-identically to eager startup.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
     "name": "bake_room_probes_into_cache",
@@ -10288,6 +10310,17 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates water albedo and ORM textures in place with Beer-Lambert depth tint or Froude overlay and whitewater foam.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "bake_water_textures",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Reference full-rebuild coastal water texture baker used in tests to verify bit-identical cached water baking.",
@@ -19201,6 +19234,17 @@
     "filePath": "crates/simbiguity-surf-wasm/src/geometry.rs",
     "name": "build_water_mesh",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Rebuilds dynamic 3D water-surface vertices and tangents in place without reallocating buffers, returning true if any bit changed.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/geometry.rs",
+    "name": "build_water_mesh_into",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Builds the 3D free-surface water table mesh from the solved Darcy aquifer head field.",
@@ -40177,6 +40221,16 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Applies a fallible mutation to the active WASM RiversView, rebuilding dirty visuals on success or recording the error message.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "edit_active_view",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns `true` when `.codeyam/editor.json`'s `testPartitions` contains a partition whose referenced `testRunners` entry runs `crate_name`'s ignored tests serially and whose `sourceFilePatterns` and `testFilePatterns` both match `sample_file` (without `excludePatterns` excluding it).",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "editor_partition_covers_realtime_test",
@@ -42722,6 +42776,17 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Evaluates 8-layer terrain splat weights and far colour from river elevation, slope, wetness, and flow.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/ground.rs",
+    "name": "eval_river_ground_layers",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Evaluates optimal RGB base colour and total log-space SSE for a candidate GGX roughness and metallic pair.",
@@ -46254,6 +46319,17 @@
     "testFile": "crates/simbiguity-lava-wasm/src/geometry.rs"
   },
   {
+    "description": "Computes central-difference water depth gradient magnitude into a reusable scratch grid for hydraulic-jump foam.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "fill_grad_h",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Packs grains deterministically inside the upper bulb of an hourglass.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "fill_hourglass_upper",
@@ -48329,6 +48405,16 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-render/src/luminaire/tests.rs"
+  },
+  {
+    "description": "Finalizes a C-ABI RiversView mutation by triggering incremental visual rebuilds on Ok or storing the error string on Err.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "finish_view_edit",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Checks a parameter is a finite number of any sign, naming it on failure.",
@@ -73422,6 +73508,16 @@
     "testFile": "site/demos/physics/mesh-upload.test.js"
   },
   {
+    "description": "Looks up an immutable reference to a mesh owned by the active RiversView scene by mesh ID.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
+    "name": "mesh_at",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Every triangle primitive of a glTF mesh as a world-space Mesh with its material index, skipping non-triangle modes with a warning.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "mesh_primitives",
@@ -75722,6 +75818,16 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Allocates a terrain Heightfield for a river preset, mapping dimension errors into RiversError.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/presets.rs",
+    "name": "new_heightfield",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/scenes.rs"
   },
   {
     "description": "Wraps a 1D waves instrument in a LineSession and registers a handle.",
@@ -78643,6 +78749,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_presets.rs"
+  },
+  {
+    "description": "Packs clipmap overlay surface codes, 8-layer splat weights, and far-colour RGBA8 into the four toroidal atlas words.",
+    "filePath": "crates/simbiguity-render/src/clipmap_layered.rs",
+    "name": "pack_layered_words",
+    "tags": [
+      "layered-terrain",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/clipmap_layered.rs"
   },
   {
     "description": "Packs a procedural texture triple into contiguous RGBA8 albedo+height, Nxy+roughness+AO surface, and neutral detail buffers.",
@@ -94571,6 +94687,17 @@
     "testFile": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs"
   },
   {
+    "description": "Caches per-texel dry terrain albedo and ambient occlusion so live steps skip bed heightfield sampling.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "rebuild_dry_bed_cache",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Refills `out` in place with slope-aligned wooden post-and-rail paddock fence instances along the far verge, avoiding heap allocation on terrain re-centres.",
     "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs",
     "name": "rebuild_fence_instances",
@@ -103960,31 +104087,31 @@
   },
   {
     "description": "Number of 3D meshes owned by the active river scene.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_count",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Number of `u32` elements in mesh `mesh_id`'s index buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_indices_len",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Pointer to mesh `mesh_id`'s triangle index buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_indices_ptr",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Number of `f32` elements in mesh `mesh_id`'s surface attribute buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_surface_len",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Pointer to mesh `mesh_id`'s `[u, v, tx, ty, tz, sign]` surface buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_surface_ptr",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
@@ -103996,13 +104123,13 @@
   },
   {
     "description": "Number of `f32` elements in mesh `mesh_id`'s vertex buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_vertices_len",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Pointer to mesh `mesh_id`'s interleaved `[px, py, pz, nx, ny, nz]` vertices.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_mesh_vertices_ptr",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
@@ -104101,38 +104228,50 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
-    "description": "Number of dynamic PBR textures owned by the active river scene.",
+    "description": "Revision counter bumped only when terrain bed heights change (scene init, dam breach, or weir adjustment).",
     "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_terrain_version",
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of dynamic PBR textures owned by the active river scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_count",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Height in pixels of texture `tex_id`.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_height",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Byte length of texture `tex_id`'s packed RGBA8 pixel buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_len",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Pointer to texture `tex_id`'s packed RGBA8 pixel buffer.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_ptr",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Returns `1` if texture `tex_id` is sRGB, `0` if linear, or `-1` if missing.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_srgb",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
-    "description": "Width in pixels of texture `tex_id`.",
+    "description": "Revision counter bumped only when any dynamic PBR texture's baked bytes change.",
     "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_texture_version",
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Width in pixels of texture `tex_id`.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
     "name": "rivers_texture_width",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
@@ -104154,6 +104293,12 @@
       "rivers",
       "wasm"
     ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Revision counter bumped only when the dynamic water-surface mesh changes.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_water_mesh_version",
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
@@ -115313,6 +115458,17 @@
     "testFile": "crates/simbiguity-render/src/wear/mod.rs"
   },
   {
+    "description": "Borrows two distinct texture pixel buffers mutably from a Scene without copying.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "split_texture_pair_mut",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Splits a TOML inline table or array slice on commas outside quotes and nested brackets.",
     "filePath": "repo-rules/src/publish_manifest.rs",
     "name": "split_top_level_commas",
@@ -121026,7 +121182,7 @@
   },
   {
     "description": "Uploads meshes and textures whenever `api.meshVersion()` advances.",
-    "filePath": "site/demos/rivers/controller.js",
+    "filePath": "site/demos/rivers/asset-sync.js",
     "name": "syncSceneAssets",
     "testFile": "site/demos/rivers/controller.test.js"
   },
@@ -122376,6 +122532,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "Looks up an immutable reference to a texture owned by the active RiversView scene by texture ID.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/abi_assets.rs",
+    "name": "texture_at",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Computes the mean linear RGB channel value for each texture in `textures`, decoding sRGB texels when `tex.srgb` is set.",
@@ -126109,7 +126275,7 @@
   },
   {
     "description": "Uploads all dynamic PBR textures owned by `api` to `exec`.",
-    "filePath": "site/demos/rivers/controller.js",
+    "filePath": "site/demos/rivers/asset-sync.js",
     "name": "uploadSceneTextures",
     "testFile": "site/demos/rivers/controller.test.js"
   },
@@ -126950,6 +127116,16 @@
       "engine-status"
     ],
     "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Computes normalized transverse distance from the meandering valley channel centerline.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/presets.rs",
+    "name": "valley_center_dist",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/scenes.rs"
   },
   {
     "description": "Evaluates the storm-valley terrain elevation in metres with a flat central village plateau and wooded hills.",
@@ -128794,6 +128970,17 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
+  },
+  {
+    "description": "Perturbs a water surface normal with flow-advected micro-ripple waves for Fresnel highlights.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/geometry.rs",
+    "name": "water_ripple_normal",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Computes 3D water surface elevation, sinking dry cells gently below the terrain bed to prevent z-fighting.",
@@ -134790,6 +134977,17 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Copies a 6-float vertex or surface attribute slice in place and sets the changed flag if any float bit differs.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/geometry.rs",
+    "name": "write_f32x6",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
     "description": "Writes a slice of exact f64 reference values as a compact JSON number array.",
     "filePath": "xtask/src/shader_parity.rs",
     "name": "write_f64_array",
@@ -135409,6 +135607,17 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
+  },
+  {
+    "description": "Writes an RGBA8 texel in place and sets the touched flag only when a byte actually changes.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/texture_bake.rs",
+    "name": "write_rgba",
+    "tags": [
+      "rivers",
+      "wasm",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
     "description": "Appends a JSON array of [r, g, b, a] pixel vectors for shader parity reference grids.",

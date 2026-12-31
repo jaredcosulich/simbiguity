@@ -45,7 +45,10 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
   bytes.set([10, 20, 30, 255], texByteOff);
 
   const calls = [];
-  let version = 1;
+  let waterVersion = 1;
+  let terrainVersion = 1;
+  let textureVersion = 1;
+  const maxVersion = () => Math.max(waterVersion, terrainVersion, textureVersion);
   const exports = {
     memory: { buffer },
     rivers_abi_version: () => ABI_VERSION,
@@ -53,15 +56,19 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
     rivers_last_error_len: () => errBytes.length,
     rivers_new: (...args) => {
       calls.push(["new", ...args]);
+      waterVersion = 1;
+      terrainVersion = 1;
+      textureVersion = 1;
       return ok;
     },
     rivers_step: (...args) => {
       calls.push(["step", ...args]);
-      version += 1;
+      waterVersion = maxVersion() + 1;
       return ok;
     },
     rivers_breach_dam: () => {
       calls.push(["breach"]);
+      terrainVersion = maxVersion() + 1;
       return ok;
     },
     rivers_set_rain: (r) => {
@@ -70,6 +77,7 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
     },
     rivers_set_weir: (h) => {
       calls.push(["weir", h]);
+      terrainVersion = maxVersion() + 1;
       return ok;
     },
     rivers_set_manning: (n) => {
@@ -78,6 +86,7 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
     },
     rivers_set_overlay: (m) => {
       calls.push(["overlay", m]);
+      textureVersion = maxVersion() + 1;
       return ok;
     },
     rivers_width: () => width,
@@ -111,7 +120,10 @@ function makeFakeRiversWasm({ ok = 1, errorMessage = "", width = 2, height = 2 }
       calls.push(["click", px, py, w, h]);
       return 1;
     },
-    rivers_mesh_version: () => version,
+    rivers_mesh_version: () => maxVersion(),
+    rivers_water_mesh_version: () => waterVersion,
+    rivers_terrain_version: () => terrainVersion,
+    rivers_texture_version: () => textureVersion,
     rivers_fingerprint: () => 0x12345678n,
     rivers_det_probe: () => 1n,
     rivers_det_replay: () => 1n,
@@ -141,6 +153,9 @@ describe("rivers engine bridge", () => {
     assert.ok(EXPORTS.includes("rivers_new"));
     assert.ok(EXPORTS.includes("rivers_render_frame"));
     assert.ok(EXPORTS.includes("rivers_mesh_count"));
+    assert.ok(EXPORTS.includes("rivers_water_mesh_version"));
+    assert.ok(EXPORTS.includes("rivers_terrain_version"));
+    assert.ok(EXPORTS.includes("rivers_texture_version"));
     assert.ok(EXPORTS.includes("rivers_texture_count"));
     assert.ok(EXPORTS.includes("rivers_fingerprint"));
   });
@@ -188,13 +203,25 @@ describe("rivers engine bridge", () => {
     assert.equal(s0.readouts.maxFroude, 0.58);
 
     const v0 = api.meshVersion();
+    assert.equal(api.waterMeshVersion(), 1);
+    assert.equal(api.terrainVersion(), 1);
+    assert.equal(api.textureVersion(), 1);
+    assert.equal(api.waterMeshId(), 1);
     api.step(3, 0.05);
     assert.equal(api.meshVersion(), v0 + 1);
+    assert.equal(api.waterMeshVersion(), v0 + 1);
+    assert.equal(api.terrainVersion(), 1);
     api.breachDam();
+    assert.ok(api.terrainVersion() > 1);
     api.setRain(120);
     api.setWeir(0.6);
     api.setManning(0.013);
+    const texBeforeOverlay = api.textureVersion();
     api.setOverlay("froude");
+    assert.ok(api.textureVersion() > texBeforeOverlay);
+    const singleMesh = api.mesh(1);
+    assert.equal(singleMesh.id, 1);
+    assert.equal(singleMesh.vertices.length, 6);
     api.setCamera(0.5, 0.4, 20.0);
     api.orbit(0.1, -0.05);
     api.zoom(1.1);

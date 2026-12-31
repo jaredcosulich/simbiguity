@@ -1,5 +1,36 @@
 {
   "entities": {
+    "site/demos/rivers/asset-sync.js::syncSceneAssets": {
+      "filePath": "site/demos/rivers/asset-sync.js",
+      "importedBy": [
+        "site/demos/rivers/controller.js::__file_root__",
+        "site/demos/rivers/controller.js::createRiversController"
+      ],
+      "imports": [
+        "site/demos/rivers/asset-sync.js::uploadSceneTextures"
+      ],
+      "name": "syncSceneAssets"
+    },
+    "site/demos/rivers/asset-sync.js::uploadSceneTextures": {
+      "filePath": "site/demos/rivers/asset-sync.js",
+      "importedBy": [
+        "site/demos/rivers/asset-sync.js::syncSceneAssets",
+        "site/demos/rivers/controller.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "uploadSceneTextures"
+    },
+    "site/demos/rivers/controller.js::__file_root__": {
+      "filePath": "site/demos/rivers/controller.js",
+      "importedBy": [
+        "site/demos/rivers/controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/rivers/asset-sync.js::syncSceneAssets",
+        "site/demos/rivers/asset-sync.js::uploadSceneTextures"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/rivers/controller.js::buildControlHandlers": {
       "filePath": "site/demos/rivers/controller.js",
       "importedBy": [
@@ -25,6 +56,7 @@
         "site/demos/rivers/demo.js::main"
       ],
       "imports": [
+        "site/demos/rivers/asset-sync.js::syncSceneAssets",
         "site/demos/rivers/components/controls.js::Controls",
         "site/demos/rivers/components/readouts-panel.js::ReadoutsPanel",
         "site/demos/rivers/components/scene-copy.js::SceneCopy",
@@ -35,7 +67,6 @@
         "site/demos/rivers/controller.js::finalizeRiverBuild",
         "site/demos/rivers/controller.js::pickTerrainHit",
         "site/demos/rivers/controller.js::scenePatchForTab",
-        "site/demos/rivers/controller.js::syncSceneAssets",
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/demos/rivers/state.js::hashFromState",
         "site/demos/rivers/state.js::stateFromHash",
@@ -78,34 +109,13 @@
       ],
       "name": "scenePatchForTab"
     },
-    "site/demos/rivers/controller.js::syncSceneAssets": {
-      "filePath": "site/demos/rivers/controller.js",
-      "importedBy": [
-        "site/demos/rivers/controller.js::createRiversController",
-        "site/demos/rivers/controller.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/demos/rivers/controller.js::uploadSceneTextures"
-      ],
-      "name": "syncSceneAssets"
-    },
-    "site/demos/rivers/controller.js::uploadSceneTextures": {
-      "filePath": "site/demos/rivers/controller.js",
-      "importedBy": [
-        "site/demos/rivers/controller.js::syncSceneAssets",
-        "site/demos/rivers/controller.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "uploadSceneTextures"
-    },
     "site/demos/rivers/controller.test.js::__file_root__": {
       "filePath": "site/demos/rivers/controller.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/rivers/controller.js::__file_root__",
         "site/demos/rivers/controller.js::computeCanvasDims",
-        "site/demos/rivers/controller.js::createRiversController",
-        "site/demos/rivers/controller.js::syncSceneAssets",
-        "site/demos/rivers/controller.js::uploadSceneTextures"
+        "site/demos/rivers/controller.js::createRiversController"
       ],
       "name": "__file_root__"
     },
@@ -371,12 +381,19 @@
     }
   },
   "files": {
+    "site/demos/rivers/asset-sync.js": {
+      "importedBy": [
+        "site/demos/rivers/controller.js"
+      ],
+      "imports": []
+    },
     "site/demos/rivers/controller.js": {
       "importedBy": [
         "site/demos/rivers/controller.test.js",
         "site/demos/rivers/demo.js"
       ],
       "imports": [
+        "site/demos/rivers/asset-sync.js",
         "site/demos/rivers/components/controls.js",
         "site/demos/rivers/components/readouts-panel.js",
         "site/demos/rivers/components/scene-copy.js",

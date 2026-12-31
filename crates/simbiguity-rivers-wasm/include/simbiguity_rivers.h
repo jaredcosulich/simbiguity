@@ -92,7 +92,10 @@ int32_t rivers_mesh_surface_len(uint32_t mesh_id);
 /* Pointer to mesh `mesh_id`'s `[u, v, tx, ty, tz, sign]` surface buffer. */
 const float* rivers_mesh_surface_ptr(uint32_t mesh_id);
 
-/* Monotonically increasing mesh/texture revision counter. */
+/*
+ * Monotonically increasing mesh/texture revision counter (maximum of water,
+ * terrain, and texture versions).
+ */
 uint32_t rivers_mesh_version(void);
 
 /* Number of `f32` elements in mesh `mesh_id`'s vertex buffer. */
@@ -154,6 +157,12 @@ uint32_t rivers_set_weir(double weir_height);
  */
 uint32_t rivers_step(uint32_t steps, double dt);
 
+/*
+ * Revision counter bumped only when terrain bed heights change (scene init,
+ * dam breach, or weir adjustment).
+ */
+uint32_t rivers_terrain_version(void);
+
 /* Number of dynamic PBR textures owned by the active river scene. */
 int32_t rivers_texture_count(void);
 
@@ -169,6 +178,12 @@ const uint8_t* rivers_texture_ptr(uint32_t tex_id);
 /* Returns `1` if texture `tex_id` is sRGB, `0` if linear, or `-1` if missing. */
 int32_t rivers_texture_srgb(uint32_t tex_id);
 
+/*
+ * Revision counter bumped only when any dynamic PBR texture's baked bytes
+ * change.
+ */
+uint32_t rivers_texture_version(void);
+
 /* Width in pixels of texture `tex_id`. */
 uint32_t rivers_texture_width(uint32_t tex_id);
 
@@ -177,6 +192,9 @@ const double* rivers_vx_ptr(void);
 
 /* Pointer to the row-major z-velocity buffer (`width * height` `f64`s). */
 const double* rivers_vz_ptr(void);
+
+/* Revision counter bumped only when the dynamic water-surface mesh changes. */
+uint32_t rivers_water_mesh_version(void);
 
 /* Grid width in cells of the active river scene, or `0` if none is loaded. */
 uint32_t rivers_width(void);

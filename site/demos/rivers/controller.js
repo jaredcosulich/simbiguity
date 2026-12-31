@@ -1,5 +1,6 @@
 // controller.js — stateful WebGL2/WASM loop and UI controller for the 3D Rivers demo.
 
+import { syncSceneAssets, uploadSceneTextures } from "./asset-sync.js";
 import { copyForScene } from "./copy.js";
 import { createRiversGpuBridge } from "./gpu-compute.js";
 import { hashFromState, stateFromHash } from "./state.js";
@@ -9,33 +10,13 @@ import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { SceneCopy } from "./components/scene-copy.js";
 import { Tabs } from "./components/tabs.js";
 
+export { syncSceneAssets, uploadSceneTextures };
+
 /** Fixed shallow-water physics step size (seconds). */
 export const STEP_DT = 0.06;
 
 /** Target wall-clock cadence between automatic 3D animation steps (ms). */
 export const LIVE_STEP_INTERVAL_MS = 140;
-
-/** Uploads all dynamic PBR textures owned by `api` to `exec`, preserving any GPU-compute or scanned terrain atlas texture slot. */
-export function uploadSceneTextures(api, exec) {
-  const locked = exec?._scannedTerrainAtlasIds;
-  for (const t of api.textures()) {
-    if (exec.hasExternalTexture?.(t.id) || locked?.has(t.id)) continue;
-    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-  }
-}
-
-/** Uploads meshes and textures whenever `api.meshVersion()` advances. */
-export function syncSceneAssets(api, exec, uploadedVersion) {
-  const version = api.meshVersion();
-  if (version !== uploadedVersion) {
-    for (const m of api.meshes()) {
-      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
-    }
-    uploadSceneTextures(api, exec);
-    return version;
-  }
-  return uploadedVersion;
-}
 
 /** Computes backed WebGL2 canvas pixel dimensions clamped to `[320x240 .. DPR<=2]`. */
 export function computeCanvasDims(canvas, dpr = 1) {

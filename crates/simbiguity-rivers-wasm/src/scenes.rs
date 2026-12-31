@@ -1,15 +1,11 @@
 //! Interactive shallow-water river presets built from `simbiguity-terrain`
 //! heightfields and `priority_flood` lake levels.
 
-use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_core::{Seconds, Simulation};
-use simbiguity_math::float::{clamp_f64, exp, sin, sqrt};
-use simbiguity_rivers::{
-    froude_number, recover_velocity, Boundary, RiverField, RiversError, H_DRY,
-};
-use simbiguity_terrain::{noise::fbm_2d, priority_flood, Heightfield};
+use simbiguity_core::Simulation;
+use simbiguity_math::float::{clamp_f64, sqrt};
+use simbiguity_rivers::{froude_number, recover_velocity, RiverField, RiversError, H_DRY};
 
 /// Selectable interactive river scene presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +63,8 @@ pub struct RiverScene {
     pub froude: Vec<f64>,
     /// Flat summary readouts buffer read by JS.
     pub readouts: [f64; 10],
+    /// Monotone counter incremented whenever bed elevations change (`breach_dam`, `set_weir_height`).
+    pub(crate) bed_generation: u64,
 }
 
 /// Converts display rainfall (mm/hr) into a responsive simulation rain rate (m/s).
@@ -81,6 +79,8 @@ fn rain_mm_hr_to_m_s(rain_mm_hr: f64) -> f64 {
 
 impl RiverScene {
     /// Builds one of the four interactive river scenes with initial parameters.
+    #[cold]
+    #[inline(never)]
     pub fn build(
         kind: SceneKind,
         manning_n: f64,
@@ -105,304 +105,6 @@ impl RiverScene {
         Ok(scene)
     }
 
-    fn build_valley(manning_n: f64) -> Result<Self, RiversError> {
-        let w = 64;
-        let h = 48;
-        let dx = 2.0;
-        let mut hf =
-            Heightfield::new(w, h, dx).map_err(|_| RiversError::InvalidGridDimensions {
-                width: w,
-                height: h,
-            })?;
-
-        // Carved meandering river valley with a rocky narrows at x ~ 28..36 and wide pools.
-        for z in 0..h {
-            for x in 0..w {
-                let u = x as f64 / (w - 1) as f64;
-                let v = z as f64 / (h - 1) as f64;
-                let center = 0.5 + 0.14 * sin(u * 5.2 + 0.4);
-                let dist = (v - center).abs();
-                // Narrow gorge in the middle third, wide pools upstream and downstream.
-                let gorge = exp(-((u - 0.50) * (u - 0.50)) / 0.018);
-                let half_width = 0.22 - 0.125 * gorge;
-                let bank = (dist / half_width).max(0.0);
-                let channel_wall = 4.2 * bank * bank;
-                let slope = 4.8 * (1.0 - u);
-                // Slight pool hollows upstream and downstream of the narrows.
-                let pool_up = -0.45 * exp(-((u - 0.22) * (u - 0.22)) / 0.012) * exp(-bank * bank);
-                let pool_dn = -0.45 * exp(-((u - 0.78) * (u - 0.78)) / 0.015) * exp(-bank * bank);
-                let n = 0.35 * fbm_2d(u * 6.0, v * 6.0, 3, 17);
-                hf.heights[z * w + x] = (slope + channel_wall + pool_up + pool_dn + n).max(0.0);
-            }
-        }
-
-        // Use simbiguity-terrain's Priority-Flood to seed natural initial pool levels.
-        let (_filled, lake_depth) = priority_flood(w, h, &hf.heights);
-
-        let mut field = RiverField::new(w, h, &hf.heights, dx, manning_n)?;
-        field.set_boundaries(
-            Boundary::Closed,
-            Boundary::Open,
-            Boundary::Closed,
-            Boundary::Closed,
-        );
-
-        // Seed river channel depth plus Priority-Flood pool depressions.
-        for z in 0..h {
-            for x in 0..w {
-                let u = x as f64 / (w - 1) as f64;
-                let v = z as f64 / (h - 1) as f64;
-                let center = 0.5 + 0.14 * sin(u * 5.2 + 0.4);
-                let dist = (v - center).abs();
-                let init_h = if dist < 0.12 { 0.85 } else { 0.0 } + lake_depth[z * w + x];
-                if init_h > 0.0 {
-                    field.set_cell_state(x, z, init_h, 0.9, 0.0)?;
-                }
-            }
-        }
-
-        // Headwater springs feeding the upper valley.
-        for z in 18..30 {
-            field.add_source(2, z, 2.4)?;
-        }
-
-        // Pre-warm slightly so the river already accelerates visibly through the narrows.
-        for _ in 0..35 {
-            field.step(Seconds(0.15));
-        }
-
-        let n_cells = w * h;
-        Ok(RiverScene {
-            kind: SceneKind::Valley,
-            base_bed: field.state().bed().to_vec(),
-            field,
-            dam_cells: Vec::new(),
-            breach_elevation: 0.0,
-            dam_broken: false,
-            weir_height: 0.0,
-            manning_n,
-            rain_mm_hr: 0.0,
-            spill_elevation: 0.0,
-            vx: vec![0.0; n_cells],
-            vz: vec![0.0; n_cells],
-            froude: vec![0.0; n_cells],
-            readouts: [0.0; 10],
-        })
-    }
-
-    fn build_dam_break(manning_n: f64) -> Result<Self, RiversError> {
-        let w = 64;
-        let h = 48;
-        let dx = 2.0;
-        let mut hf =
-            Heightfield::new(w, h, dx).map_err(|_| RiversError::InvalidGridDimensions {
-                width: w,
-                height: h,
-            })?;
-
-        let dam_x0 = 20;
-        let dam_x1 = 22;
-        let mut dam_cells = Vec::new();
-
-        for z in 0..h {
-            for x in 0..w {
-                let u = x as f64 / (w - 1) as f64;
-                let v = z as f64 / (h - 1) as f64;
-                let dist_center = (v - 0.5).abs();
-                let base_slope = 2.2 * (1.0 - u);
-                // Upstream confined valley behind dam; broad dry plain downstream with gentle topography.
-                let side_walls = if x <= dam_x1 {
-                    5.5 * (dist_center * 2.2).powi(2)
-                } else {
-                    1.2 * (dist_center * 1.8).powi(2)
-                };
-                let relief = 0.25 * fbm_2d(u * 5.0, v * 5.0, 3, 41);
-                let mut elev = (base_slope + side_walls + relief).max(0.0);
-
-                // Earthen dam wall across x = 20..=22.
-                if (dam_x0..=dam_x1).contains(&x) {
-                    elev = elev.max(5.8);
-                    if (18..30).contains(&z) {
-                        dam_cells.push((x, z));
-                    }
-                }
-                hf.heights[z * w + x] = elev;
-            }
-        }
-
-        let mut field = RiverField::new(w, h, &hf.heights, dx, manning_n)?;
-        field.set_boundaries(
-            Boundary::Closed,
-            Boundary::Open,
-            Boundary::Closed,
-            Boundary::Closed,
-        );
-
-        // Impound deep still reservoir behind the dam (surface elevation 4.9 m).
-        for z in 0..h {
-            for x in 0..dam_x0 {
-                let bed_z = hf.heights[z * w + x];
-                if bed_z < 4.9 {
-                    field.set_depth(x, z, 4.9 - bed_z)?;
-                }
-            }
-        }
-
-        let n_cells = w * h;
-        Ok(RiverScene {
-            kind: SceneKind::DamBreak,
-            base_bed: field.state().bed().to_vec(),
-            field,
-            dam_cells,
-            breach_elevation: 1.4,
-            dam_broken: false,
-            weir_height: 0.0,
-            manning_n,
-            rain_mm_hr: 0.0,
-            spill_elevation: 0.0,
-            vx: vec![0.0; n_cells],
-            vz: vec![0.0; n_cells],
-            froude: vec![0.0; n_cells],
-            readouts: [0.0; 10],
-        })
-    }
-
-    fn build_weir(manning_n: f64) -> Result<Self, RiversError> {
-        let w = 64;
-        let h = 36;
-        let dx = 0.5;
-        let hf = Heightfield::new(w, h, dx).map_err(|_| RiversError::InvalidGridDimensions {
-            width: w,
-            height: h,
-        })?;
-
-        let mut field = RiverField::new(w, h, &hf.heights, dx, manning_n)?;
-        // Subcritical headpool feeding the weir (q ≈ 0.52 m^2/s) and subcritical tailwater
-        // holding a stationary Belanger hydraulic jump downstream of the crest.
-        let h_head = 0.92;
-        let u_head = 0.56;
-        let h_tail = 0.52;
-        let u_tail = (h_head * u_head) / h_tail;
-
-        field.set_boundaries(
-            Boundary::FixedInflow {
-                depth: h_head,
-                velocity: u_head,
-            },
-            Boundary::FixedDepth { depth: h_tail },
-            Boundary::Closed,
-            Boundary::Closed,
-        );
-
-        // Seed upstream headpool, supercritical chute, and subcritical tailwater.
-        for z in 0..h {
-            for x in 0..w {
-                if x < 18 {
-                    field.set_cell_state(x, z, h_head, u_head, 0.0)?;
-                } else if x < 36 {
-                    field.set_cell_state(x, z, 0.18, 2.9, 0.0)?;
-                } else {
-                    field.set_cell_state(x, z, h_tail, u_tail, 0.0)?;
-                }
-            }
-        }
-
-        let n_cells = w * h;
-        Ok(RiverScene {
-            kind: SceneKind::Weir,
-            base_bed: field.state().bed().to_vec(),
-            field,
-            dam_cells: Vec::new(),
-            breach_elevation: 0.0,
-            dam_broken: false,
-            weir_height: 0.0,
-            manning_n,
-            rain_mm_hr: 0.0,
-            spill_elevation: 0.0,
-            vx: vec![0.0; n_cells],
-            vz: vec![0.0; n_cells],
-            froude: vec![0.0; n_cells],
-            readouts: [0.0; 10],
-        })
-    }
-
-    fn build_basin(manning_n: f64) -> Result<Self, RiversError> {
-        let w = 64;
-        let h = 48;
-        let dx = 2.0;
-        let mut hf =
-            Heightfield::new(w, h, dx).map_err(|_| RiversError::InvalidGridDimensions {
-                width: w,
-                height: h,
-            })?;
-
-        // Closed bowl centered at (0.42, 0.50) with a carved spillway notch on the east rim.
-        for z in 0..h {
-            for x in 0..w {
-                let u = x as f64 / (w - 1) as f64;
-                let v = z as f64 / (h - 1) as f64;
-                let dx_c = (u - 0.40) * 1.45;
-                let dz_c = v - 0.50;
-                let r = sqrt(dx_c * dx_c + dz_c * dz_c);
-                let rim = 3.8 * (1.0 - exp(-(r * r) / 0.095));
-                let outer_drop = if u > 0.62 {
-                    3.2 * ((u - 0.62) / 0.38)
-                } else {
-                    0.0
-                };
-                // Spillway notch cutting across the east rim around v = 0.50.
-                let notch = if u > 0.52 {
-                    1.65 * exp(-((v - 0.50) * (v - 0.50)) / 0.008)
-                } else {
-                    0.0
-                };
-                let n = 0.22 * fbm_2d(u * 5.0, v * 5.0, 3, 93);
-                hf.heights[z * w + x] = (rim - outer_drop - notch + n + 0.6).max(0.0);
-            }
-        }
-
-        // Priority-Flood finds the exact depression spill threshold elevation.
-        let (filled, lake_depth) = priority_flood(w, h, &hf.heights);
-        let center_idx = (h / 2) * w + (w * 2 / 5);
-        let spill_elevation = filled[center_idx];
-
-        let mut field = RiverField::new(w, h, &hf.heights, dx, manning_n)?;
-        field.set_boundaries(
-            Boundary::Closed,
-            Boundary::Open,
-            Boundary::Closed,
-            Boundary::Closed,
-        );
-
-        // Start with a shallow pool at 35% of the basin's spill capacity so rain fills it dramatically.
-        for z in 0..h {
-            for x in 0..w {
-                let d = lake_depth[z * w + x];
-                if d > 0.0 {
-                    field.set_depth(x, z, d * 0.35)?;
-                }
-            }
-        }
-
-        let n_cells = w * h;
-        Ok(RiverScene {
-            kind: SceneKind::Basin,
-            base_bed: field.state().bed().to_vec(),
-            field,
-            dam_cells: Vec::new(),
-            breach_elevation: 0.0,
-            dam_broken: false,
-            weir_height: 0.0,
-            manning_n,
-            rain_mm_hr: 0.0,
-            spill_elevation,
-            vx: vec![0.0; n_cells],
-            vz: vec![0.0; n_cells],
-            froude: vec![0.0; n_cells],
-            readouts: [0.0; 10],
-        })
-    }
-
     /// Advances the scene by `steps` fixed steps of `dt` seconds.
     pub fn step(&mut self, steps: u32, dt: f64) -> Result<(), RiversError> {
         for _ in 0..steps {
@@ -416,6 +118,7 @@ impl RiverScene {
     pub fn breach_dam(&mut self) -> Result<(), RiversError> {
         if !self.dam_cells.is_empty() {
             self.field.breach(&self.dam_cells, self.breach_elevation)?;
+            self.bed_generation = self.bed_generation.wrapping_add(1);
         }
         self.dam_broken = true;
         self.sync_derived();
@@ -434,11 +137,14 @@ impl RiverScene {
     }
 
     /// Drops or removes a transverse weir crest across the channel (`height_m >= 0`).
+    #[cold]
+    #[inline(never)]
     pub fn set_weir_height(&mut self, height_m: f64) -> Result<(), RiversError> {
         if !height_m.is_finite() || height_m < 0.0 {
             return Err(RiversError::InvalidDepth { depth: height_m });
         }
         let clamped = clamp_f64(height_m, 0.0, 2.5);
+        let bed_changed = (clamped - self.weir_height).abs() > 0.0;
         self.weir_height = clamped;
         let w = self.field.state().width();
         let h = self.field.state().height();
@@ -471,6 +177,9 @@ impl RiverScene {
                 }
             }
         }
+        if bed_changed {
+            self.bed_generation = self.bed_generation.wrapping_add(1);
+        }
         self.sync_derived();
         Ok(())
     }
@@ -484,6 +193,7 @@ impl RiverScene {
     }
 
     /// Refreshes JS-facing velocity, Froude, and summary readout buffers.
+    #[inline(never)]
     pub fn sync_derived(&mut self) {
         let state = self.field.state();
         let depth = state.depth();

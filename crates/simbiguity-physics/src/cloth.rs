@@ -455,6 +455,133 @@ impl Cloth {
         }
     }
 
+    /// Adds up aerodynamic drag across all cloth triangles directly from the
+    /// SoA position/velocity buffers, bit-identical to [`Self::accumulate_drag`]
+    /// with zero per-substep SoA→AoS copies. Uses [`F64x2`] pairs on native
+    /// targets and a compact direct-SoA loop on `wasm32` to stay within the
+    /// tight `.simd.wasm` byte budget.
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+    #[inline(never)]
+    fn accumulate_drag_soa(&mut self) {
+        self.forces.fill(Vec3::ZERO);
+        let p_count = self.positions.len();
+        let (pos_buf, rest) = self.soa.split_at(3 * p_count);
+        let (_, vel_buf) = rest.split_at(3 * p_count);
+        let (px, pos_yz) = pos_buf.split_at(p_count);
+        let (py, pz) = pos_yz.split_at(p_count);
+        let (vx, vel_yz) = vel_buf.split_at(p_count);
+        let (vy, vz) = vel_yz.split_at(p_count);
+
+        let k = 0.5 * self.air_density * self.drag_coefficient;
+        let tris = &self.triangles;
+        let mut ti = 0;
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let zero = F64x2::splat(0.0);
+            let one = F64x2::splat(1.0);
+            let half = F64x2::splat(0.5);
+            let third = F64x2::splat(1.0 / 3.0);
+            let three = F64x2::splat(3.0);
+            let neg_k = F64x2::splat(-k);
+            let wx = F64x2::splat(self.wind.x);
+            let wy = F64x2::splat(self.wind.y);
+            let wz = F64x2::splat(self.wind.z);
+
+            while ti + 2 <= tris.len() {
+                let [a0, b0, c0] = [
+                    tris[ti][0] as usize,
+                    tris[ti][1] as usize,
+                    tris[ti][2] as usize,
+                ];
+                let [a1, b1, c1] = [
+                    tris[ti + 1][0] as usize,
+                    tris[ti + 1][1] as usize,
+                    tris[ti + 1][2] as usize,
+                ];
+                let pax = F64x2::new(px[a0], px[a1]);
+                let pay = F64x2::new(py[a0], py[a1]);
+                let paz = F64x2::new(pz[a0], pz[a1]);
+                let abx = F64x2::new(px[b0], px[b1]) - pax;
+                let aby = F64x2::new(py[b0], py[b1]) - pay;
+                let abz = F64x2::new(pz[b0], pz[b1]) - paz;
+                let acx = F64x2::new(px[c0], px[c1]) - pax;
+                let acy = F64x2::new(py[c0], py[c1]) - pay;
+                let acz = F64x2::new(pz[c0], pz[c1]) - paz;
+
+                let crx = aby * acz - abz * acy;
+                let cry = abz * acx - abx * acz;
+                let crz = abx * acy - aby * acx;
+                let len = ((crx * crx) + (cry * cry) + (crz * crz)).sqrt();
+                let active = len.gt(zero);
+                if active.any() {
+                    let inv_len = one / len;
+                    let nx = crx * inv_len;
+                    let ny = cry * inv_len;
+                    let nz = crz * inv_len;
+                    let area = half * len;
+                    let vmx = ((F64x2::new(vx[a0], vx[a1]) + F64x2::new(vx[b0], vx[b1]))
+                        + F64x2::new(vx[c0], vx[c1]))
+                        * third
+                        - wx;
+                    let vmy = ((F64x2::new(vy[a0], vy[a1]) + F64x2::new(vy[b0], vy[b1]))
+                        + F64x2::new(vy[c0], vy[c1]))
+                        * third
+                        - wy;
+                    let vmz = ((F64x2::new(vz[a0], vz[a1]) + F64x2::new(vz[b0], vz[b1]))
+                        + F64x2::new(vz[c0], vz[c1]))
+                        * third
+                        - wz;
+                    let vn = (vmx * nx) + (vmy * ny) + (vmz * nz);
+                    let scale = (((neg_k * area) * vn) * vn.abs()) / three;
+                    let [fx0, fx1] = (nx * scale).to_array();
+                    let [fy0, fy1] = (ny * scale).to_array();
+                    let [fz0, fz1] = (nz * scale).to_array();
+                    let [l0, l1] = len.to_array();
+                    if l0 > 0.0 {
+                        let f0 = Vec3::new(fx0, fy0, fz0);
+                        self.forces[a0] += f0;
+                        self.forces[b0] += f0;
+                        self.forces[c0] += f0;
+                    }
+                    if l1 > 0.0 {
+                        let f1 = Vec3::new(fx1, fy1, fz1);
+                        self.forces[a1] += f1;
+                        self.forces[b1] += f1;
+                        self.forces[c1] += f1;
+                    }
+                }
+                ti += 2;
+            }
+        }
+        while ti < tris.len() {
+            let [a, b, c] = [
+                tris[ti][0] as usize,
+                tris[ti][1] as usize,
+                tris[ti][2] as usize,
+            ];
+            let pa = Vec3::new(px[a], py[a], pz[a]);
+            let pb = Vec3::new(px[b], py[b], pz[b]);
+            let pc = Vec3::new(px[c], py[c], pz[c]);
+            let cross = (pb - pa).cross(pc - pa);
+            let len = cloth_sqrt(cross.length_squared());
+            if len > 0.0 {
+                let n = cross * (1.0 / len);
+                let area = 0.5 * len;
+                let va = Vec3::new(vx[a], vy[a], vz[a]);
+                let vb = Vec3::new(vx[b], vy[b], vz[b]);
+                let vc = Vec3::new(vx[c], vy[c], vz[c]);
+                let v = (va + vb + vc) * (1.0 / 3.0) - self.wind;
+                let vn = v.dot(n);
+                let f = n * (-k * area * vn * abs(vn) / 3.0);
+                self.forces[a] += f;
+                self.forces[b] += f;
+                self.forces[c] += f;
+            }
+            ti += 1;
+        }
+    }
+
     /// Saves `prev`, integrates velocities and predicted positions over SoA
     /// buffers using [`F64x2`], and applies pin targets.
     #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
@@ -462,19 +589,7 @@ impl Cloth {
     fn predict_soa(&mut self, h: f64, keep: f64, gravity: Vec3, has_drag: bool) {
         let p_count = self.positions.len();
         if has_drag {
-            for i in 0..p_count {
-                self.positions[i] = Vec3::new(
-                    self.soa[i],
-                    self.soa[p_count + i],
-                    self.soa[2 * p_count + i],
-                );
-                self.velocities[i] = Vec3::new(
-                    self.soa[6 * p_count + i],
-                    self.soa[7 * p_count + i],
-                    self.soa[8 * p_count + i],
-                );
-            }
-            self.accumulate_drag();
+            self.accumulate_drag_soa();
         }
         let (pos_buf, rest) = self.soa.split_at_mut(3 * p_count);
         let (prev_buf, vel_buf) = rest.split_at_mut(3 * p_count);
@@ -549,25 +664,93 @@ impl Cloth {
         }
     }
 
-    /// Resolves solid collider contacts against the SoA buffers.
+    /// Pushes one free SoA particle out of `col` if closer than `thickness`.
     #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
-    #[inline]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_soa_particle(
+        col: &Collider,
+        k: usize,
+        thickness: f64,
+        friction: f64,
+        px: &mut [f64],
+        py: &mut [f64],
+        pz: &mut [f64],
+        prev_x: &[f64],
+        prev_y: &[f64],
+        prev_z: &[f64],
+    ) {
+        let p = Vec3::new(px[k], py[k], pz[k]);
+        let (dk, nn) = col.distance(p);
+        if dk < thickness {
+            let mut np = p + nn * (thickness - dk);
+            let moved = np - Vec3::new(prev_x[k], prev_y[k], prev_z[k]);
+            let slide = moved - nn * moved.dot(nn);
+            np -= slide * friction;
+            px[k] = np.x;
+            py[k] = np.y;
+            pz[k] = np.z;
+        }
+    }
+
+    /// Resolves solid collider contacts directly against the SoA buffers
+    /// without per-substep AoS copies, bit-identical to [`Self::collide`].
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+    #[inline(never)]
     fn collide_soa(&mut self) {
         let n = self.positions.len();
-        for k in 0..n {
-            self.positions[k] = Vec3::new(self.soa[k], self.soa[n + k], self.soa[2 * n + k]);
-            self.prev[k] = Vec3::new(
-                self.soa[3 * n + k],
-                self.soa[4 * n + k],
-                self.soa[5 * n + k],
-            );
-        }
-        self.collide();
-        for k in 0..n {
-            let p = self.positions[k];
-            self.soa[k] = p.x;
-            self.soa[n + k] = p.y;
-            self.soa[2 * n + k] = p.z;
+        let thickness = self.thickness;
+        let friction = self.friction.clamp(0.0, 1.0);
+        let (pos_buf, rest) = self.soa.split_at_mut(3 * n);
+        let (prev_buf, _) = rest.split_at_mut(3 * n);
+        let (px, pos_yz) = pos_buf.split_at_mut(n);
+        let (py, pz) = pos_yz.split_at_mut(n);
+        let (prev_x, prev_yz) = prev_buf.split_at(n);
+        let (prev_y, prev_z) = prev_yz.split_at(n);
+
+        for col in &self.colliders {
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Collider::Plane { normal, offset } = *col {
+                let zero = F64x2::splat(0.0);
+                let thick_v = F64x2::splat(thickness);
+                let nx = F64x2::splat(normal.x);
+                let ny = F64x2::splat(normal.y);
+                let nz = F64x2::splat(normal.z);
+                let off_v = F64x2::splat(offset);
+                let mut i = 0;
+                while i + 2 <= n {
+                    if F64x2::load(&self.inv_mass[i..]).gt(zero).any() {
+                        let d = ((nx * F64x2::load(&px[i..]))
+                            + (ny * F64x2::load(&py[i..]))
+                            + (nz * F64x2::load(&pz[i..])))
+                            - off_v;
+                        if d.lt(thick_v).any() {
+                            for k in i..i + 2 {
+                                if self.inv_mass[k] > 0.0 {
+                                    Self::resolve_soa_particle(
+                                        col, k, thickness, friction, px, py, pz, prev_x, prev_y,
+                                        prev_z,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    i += 2;
+                }
+                if i < n && self.inv_mass[i] > 0.0 {
+                    Self::resolve_soa_particle(
+                        col, i, thickness, friction, px, py, pz, prev_x, prev_y, prev_z,
+                    );
+                }
+                continue;
+            }
+            for i in 0..n {
+                if self.inv_mass[i] > 0.0 {
+                    Self::resolve_soa_particle(
+                        col, i, thickness, friction, px, py, pz, prev_x, prev_y, prev_z,
+                    );
+                }
+            }
         }
     }
 

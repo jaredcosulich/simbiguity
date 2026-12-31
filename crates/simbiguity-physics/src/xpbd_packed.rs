@@ -325,12 +325,12 @@ fn project_runs(
 
         let mut k = 0;
         while k < len {
-            let ax = F64x2::new(ax_s[k], ax_s[k + 1]);
-            let ay = F64x2::new(ay_s[k], ay_s[k + 1]);
-            let az = F64x2::new(az_s[k], az_s[k + 1]);
-            let bx = F64x2::new(bx_s[k], bx_s[k + 1]);
-            let by = F64x2::new(by_s[k], by_s[k + 1]);
-            let bz = F64x2::new(bz_s[k], bz_s[k + 1]);
+            let ax = F64x2::load(&ax_s[k..]);
+            let ay = F64x2::load(&ay_s[k..]);
+            let az = F64x2::load(&az_s[k..]);
+            let bx = F64x2::load(&bx_s[k..]);
+            let by = F64x2::load(&by_s[k..]);
+            let bz = F64x2::load(&bz_s[k..]);
             let dx = ax - bx;
             let dy = ay - by;
             let dz = az - bz;
@@ -338,37 +338,23 @@ fn project_runs(
             let active = dist.gt(eps);
             if active.all() {
                 let inv_len = one / dist;
-                let lam = F64x2::new(lam_s[k], lam_s[k + 1]);
+                let lam = F64x2::load(&lam_s[k..]);
                 let mut dl = (-(dist - rest_v) - alpha_v * lam) / denom_v;
                 if tension_only {
                     dl = clamp_tension_dl_x2(lam, dl, zero);
                 }
-                let [nl0, nl1] = (lam + dl).to_array();
-                lam_s[k] = nl0;
-                lam_s[k + 1] = nl1;
+                (lam + dl).store(&mut lam_s[k..k + 2]);
                 let sa = wa_v * dl;
                 let sb = wb_v * dl;
                 let nx = dx * inv_len;
                 let ny = dy * inv_len;
                 let nz = dz * inv_len;
-                let [nax0, nax1] = (ax + nx * sa).to_array();
-                let [nay0, nay1] = (ay + ny * sa).to_array();
-                let [naz0, naz1] = (az + nz * sa).to_array();
-                let [nbx0, nbx1] = (bx - nx * sb).to_array();
-                let [nby0, nby1] = (by - ny * sb).to_array();
-                let [nbz0, nbz1] = (bz - nz * sb).to_array();
-                ax_s[k] = nax0;
-                ax_s[k + 1] = nax1;
-                ay_s[k] = nay0;
-                ay_s[k + 1] = nay1;
-                az_s[k] = naz0;
-                az_s[k + 1] = naz1;
-                bx_s[k] = nbx0;
-                bx_s[k + 1] = nbx1;
-                by_s[k] = nby0;
-                by_s[k + 1] = nby1;
-                bz_s[k] = nbz0;
-                bz_s[k + 1] = nbz1;
+                (ax + nx * sa).store(&mut ax_s[k..k + 2]);
+                (ay + ny * sa).store(&mut ay_s[k..k + 2]);
+                (az + nz * sa).store(&mut az_s[k..k + 2]);
+                (bx - nx * sb).store(&mut bx_s[k..k + 2]);
+                (by - ny * sb).store(&mut by_s[k..k + 2]);
+                (bz - nz * sb).store(&mut bz_s[k..k + 2]);
             } else if active.any() {
                 for lane in 0..2 {
                     let kk = k + lane;

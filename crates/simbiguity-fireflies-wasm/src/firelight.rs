@@ -291,6 +291,179 @@ fn emit_cluster_lights(
     }
 }
 
+/// Precomputes the 64-bit `(cell_mask_3d, cell_mask_xz)` grid-membership
+/// bitmasks for one firefly position `p` over the 8×8 cluster grid.
+///
+/// Bit `gz * 8 + gx` is set in `cell_mask_3d` iff `p` lies within `query_r`
+/// in 3D of cell `(gx, gz)`, and set in `cell_mask_xz` iff `p` lies within
+/// `query_r` in XZ of cell `(gx, gz)`.
+#[inline]
+pub(crate) fn firefly_cell_masks(p: Vec3, field_size: f64) -> (u64, u64) {
+    if !p.is_finite() || !field_size.is_finite() || field_size <= 0.0 {
+        return (0, 0);
+    }
+    let m = GridMetrics::new(field_size);
+    let dy = p.y - QUERY_Y;
+    let dy2 = dy * dy;
+    let (gx_lo, gx_hi) = m.cell_span(p.x);
+    let (gz_lo, gz_hi) = m.cell_span(p.z);
+
+    let mut mask_3d = 0u64;
+    let mut mask_xz = 0u64;
+    for gz in gz_lo..=gz_hi {
+        let dz = p.z - m.cell_center(gz);
+        let dz_sq = dz * dz;
+        let dz2_3d = dz_sq + dy2;
+        for gx in gx_lo..=gx_hi {
+            let dx = p.x - m.cell_center(gx);
+            let dx_sq = dx * dx;
+            let bit = 1u64 << (gz * GRID + gx);
+            if dx_sq + dz_sq <= m.r2 {
+                mask_xz |= bit;
+            }
+            if dy2 <= m.r2 && dz2_3d <= m.r2 && dx_sq + dz2_3d <= m.r2 {
+                mask_3d |= bit;
+            }
+        }
+    }
+    (mask_3d, mask_xz)
+}
+
+/// Extracts up to [`MAX_FIRELIGHTS`] (7) spherical point lights from `swarm`
+/// using precomputed per-firefly 64-bit cell masks (`cell_masks_3d`,
+/// `cell_masks_xz`), skipping per-frame grid-span and distance recomputation
+/// while producing bit-identical lights to [`firelight_into`].
+pub(crate) fn firelight_into_cached(
+    swarm: &Swarm,
+    field_size: f64,
+    color: [f32; 3],
+    cell_masks_3d: &[u64],
+    cell_masks_xz: &[u64],
+    out: &mut Vec<LightSource>,
+) {
+    out.clear();
+    if swarm.is_empty() || !field_size.is_finite() || field_size <= 0.0 {
+        return;
+    }
+
+    let metrics = GridMetrics::new(field_size);
+    let positions = swarm.positions();
+    let flashes = swarm.flashes();
+    let phases = swarm.phases();
+
+    // Pass 1: peak flash intensity per cell using cached 3D membership masks.
+    let mut grid_intensity = [0.0f64; CELLS];
+    let mut active_mask = 0u64;
+    for (&f, &mask) in flashes.iter().zip(cell_masks_3d.iter()) {
+        if !f.is_finite() || f <= 0.0 || mask == 0 {
+            continue;
+        }
+        let mut m = mask;
+        while m != 0 {
+            let idx = m.trailing_zeros() as usize;
+            m &= m - 1;
+            if f > grid_intensity[idx] {
+                grid_intensity[idx] = f;
+                if f >= MIN_INTENSITY {
+                    active_mask |= 1u64 << idx;
+                }
+            }
+        }
+    }
+    if active_mask == 0 {
+        return;
+    }
+
+    // Pass 2: local Kuramoto order only for active cells.
+    let mut sum_sin = [0.0f64; CELLS];
+    let mut sum_cos = [0.0f64; CELLS];
+    let mut count = [0usize; CELLS];
+    for (&phi, &mask) in phases.iter().zip(cell_masks_3d.iter()) {
+        let mut m = mask & active_mask;
+        if m == 0 {
+            continue;
+        }
+        let (s, c) = float::sin_cos(phi * core::f64::consts::TAU);
+        while m != 0 {
+            let idx = m.trailing_zeros() as usize;
+            m &= m - 1;
+            sum_sin[idx] += s;
+            sum_cos[idx] += c;
+            count[idx] += 1;
+        }
+    }
+
+    let mut grid_score = [0.0f64; CELLS];
+    let mut am = active_mask;
+    while am != 0 {
+        let idx = am.trailing_zeros() as usize;
+        am &= am - 1;
+        let intensity = grid_intensity[idx];
+        let order = if count[idx] > 0 {
+            let inv = 1.0 / (count[idx] as f64);
+            let re = sum_cos[idx] * inv;
+            let im = sum_sin[idx] * inv;
+            float::sqrt(re * re + im * im)
+        } else {
+            0.0
+        };
+        grid_score[idx] = intensity * (0.65 + 0.35 * order);
+    }
+
+    let (top, top_len) = select_top_cluster_peaks(&grid_score);
+    if top_len == 0 {
+        return;
+    }
+
+    // Pass 3: flash-weighted centroids for winning clusters filtered by cached XZ masks.
+    let mut centers = [Vec3::ZERO; MAX_FIRELIGHTS];
+    let mut top_bits = [0u64; MAX_FIRELIGHTS];
+    let mut top_union = 0u64;
+    for (t, &(_, gx, gz)) in top[..top_len].iter().enumerate() {
+        centers[t] = Vec3::new(metrics.cell_center(gx), QUERY_Y, metrics.cell_center(gz));
+        let bit = 1u64 << (gz * GRID + gx);
+        top_bits[t] = bit;
+        top_union |= bit;
+    }
+
+    let mut weight_sums = [0.0f64; MAX_FIRELIGHTS];
+    let mut weighted_pos = [Vec3::ZERO; MAX_FIRELIGHTS];
+    for ((&p, &f), &xz_mask) in positions
+        .iter()
+        .zip(flashes.iter())
+        .zip(cell_masks_xz.iter())
+    {
+        if f <= 0.05 || (xz_mask & top_union) == 0 {
+            continue;
+        }
+        for t in 0..top_len {
+            if (xz_mask & top_bits[t]) != 0 {
+                weight_sums[t] += f;
+                weighted_pos[t] += p * f;
+            }
+        }
+    }
+
+    for (t, &(_, gx, gz)) in top[..top_len].iter().enumerate() {
+        let weight_sum = weight_sums[t];
+        let centroid = if weight_sum > 1e-6 {
+            weighted_pos[t] * (1.0 / weight_sum)
+        } else {
+            centers[t]
+        };
+        let flux_driver = weight_sum.max(grid_intensity[gz * GRID + gx]);
+        let raw_lumens = flux_driver * 2.4;
+        let lumens = crate::terrain::clamp_f64(raw_lumens, 0.8, 45.0);
+        out.push(LightSource::sphere(
+            centroid,
+            FIRELIGHT_RADIUS_M,
+            lumens,
+            FIRELIGHT_RANGE_M,
+            color,
+        ));
+    }
+}
+
 /// Extracts up to [`MAX_FIRELIGHTS`] (7) spherical point lights from the brightest
 /// flashing clusters in `swarm`, writing into caller-owned `out` without heap
 /// allocation once `out.capacity() >= MAX_FIRELIGHTS`.

@@ -10,10 +10,9 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{LightSource, Material, Scene};
 use simbiguity_rhythms::Swarm;
 
+use crate::firelight::{firefly_cell_masks, firelight_into_cached};
 use crate::foliage::pack_breeze_texels;
-use crate::glow::{
-    bin_flashes_with_ground_into, firelight_into, MAX_FIRELIGHTS, NUM_BRIGHTNESS_BINS,
-};
+use crate::glow::{flash_bin_index, MAX_FIRELIGHTS, NUM_BRIGHTNESS_BINS};
 use crate::presets::FIELD_SIZE;
 use crate::scene_build::TORCH_COLOR;
 use crate::terrain::meadow_height;
@@ -24,10 +23,13 @@ use crate::terrain::meadow_height;
 /// Pre-allocated once so warm `advance` calls perform zero heap allocations
 /// and avoid redundant `meadow_height` evaluations for stationary fireflies.
 pub(crate) struct SwarmVisualScratch {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bins: [Vec<Vec3>; NUM_BRIGHTNESS_BINS],
     pub(crate) lights: Vec<LightSource>,
-    pub(crate) cached_xz_bits: Vec<(u64, u64)>,
+    pub(crate) cached_xyz_bits: Vec<(u64, u64, u64)>,
     pub(crate) cached_ground_y: Vec<f64>,
+    pub(crate) cached_cell_mask: Vec<u64>,
+    pub(crate) cached_xz_mask: Vec<u64>,
     pub(crate) last_breeze_time_bits: Option<u64>,
 }
 
@@ -37,32 +39,46 @@ impl SwarmVisualScratch {
         Self {
             bins: core::array::from_fn(|_| Vec::with_capacity(n)),
             lights: Vec::with_capacity(MAX_FIRELIGHTS),
-            cached_xz_bits: Vec::with_capacity(n),
+            cached_xyz_bits: Vec::with_capacity(n),
             cached_ground_y: Vec::with_capacity(n),
+            cached_cell_mask: Vec::with_capacity(n),
+            cached_xz_mask: Vec::with_capacity(n),
             last_breeze_time_bits: None,
         }
     }
 
     /// Ensures `cached_ground_y[i] == meadow_height(positions[i].x, positions[i].z)`
-    /// bit-identically, evaluating `meadow_height` only for new or moved fireflies.
+    /// and the 8×8 cluster cell bitmasks match `positions` bit-identically,
+    /// evaluating terrain height and grid spans only for new or moved fireflies.
     pub(crate) fn sync_ground_heights(&mut self, positions: &[Vec3]) {
         let n = positions.len();
-        if self.cached_xz_bits.len() != n {
-            self.cached_xz_bits.clear();
+        if self.cached_xyz_bits.len() != n {
+            self.cached_xyz_bits.clear();
             self.cached_ground_y.clear();
-            self.cached_xz_bits.reserve(n);
+            self.cached_cell_mask.clear();
+            self.cached_xz_mask.clear();
+            self.cached_xyz_bits.reserve(n);
             self.cached_ground_y.reserve(n);
+            self.cached_cell_mask.reserve(n);
+            self.cached_xz_mask.reserve(n);
             for &p in positions {
-                self.cached_xz_bits.push((p.x.to_bits(), p.z.to_bits()));
+                self.cached_xyz_bits
+                    .push((p.x.to_bits(), p.y.to_bits(), p.z.to_bits()));
                 self.cached_ground_y.push(meadow_height(p.x, p.z));
+                let (m3, mxz) = firefly_cell_masks(p, FIELD_SIZE);
+                self.cached_cell_mask.push(m3);
+                self.cached_xz_mask.push(mxz);
             }
             return;
         }
         for (i, &p) in positions.iter().enumerate() {
-            let key = (p.x.to_bits(), p.z.to_bits());
-            if self.cached_xz_bits[i] != key {
-                self.cached_xz_bits[i] = key;
+            let key = (p.x.to_bits(), p.y.to_bits(), p.z.to_bits());
+            if self.cached_xyz_bits[i] != key {
+                self.cached_xyz_bits[i] = key;
                 self.cached_ground_y[i] = meadow_height(p.x, p.z);
+                let (m3, mxz) = firefly_cell_masks(p, FIELD_SIZE);
+                self.cached_cell_mask[i] = m3;
+                self.cached_xz_mask[i] = mxz;
             }
         }
     }
@@ -164,19 +180,36 @@ pub(crate) fn sync_swarm_to_scene(
 ) {
     let n = swarm.len();
     scratch.sync_ground_heights(swarm.positions());
-    bin_flashes_with_ground_into(swarm, &scratch.cached_ground_y, &mut scratch.bins);
-    for (bin_idx, bin_positions) in scratch.bins.iter().enumerate() {
-        let inst = &mut scene.instances[firefly_bin_indices[bin_idx]];
+    for &bin_idx in &firefly_bin_indices {
+        let inst = &mut scene.instances[bin_idx];
         if inst.offsets.capacity() < n {
             inst.offsets.reserve(n - inst.offsets.len());
         }
         inst.offsets.clear();
-        inst.offsets.extend_from_slice(bin_positions);
+    }
+    let positions = swarm.positions();
+    let flashes = swarm.flashes();
+    for ((&pos, &flash), &gy) in positions
+        .iter()
+        .zip(flashes.iter())
+        .zip(scratch.cached_ground_y.iter())
+    {
+        let idx = flash_bin_index(flash);
+        scene.instances[firefly_bin_indices[idx]]
+            .offsets
+            .push(Vec3::new(pos.x, pos.y + gy, pos.z));
     }
 
     // Slot 0 = moonlight; slots 1..=7 = firefly cluster point lights (<= 7).
     scene.lights.truncate(1);
-    firelight_into(swarm, FIELD_SIZE, firefly_color, &mut scratch.lights);
+    firelight_into_cached(
+        swarm,
+        FIELD_SIZE,
+        firefly_color,
+        &scratch.cached_cell_mask,
+        &scratch.cached_xz_mask,
+        &mut scratch.lights,
+    );
     sync_torch_visual(
         scene,
         swarm,

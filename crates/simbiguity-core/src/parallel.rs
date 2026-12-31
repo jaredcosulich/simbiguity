@@ -143,6 +143,11 @@ pub fn split_disjoint_strided_mut<'a, T>(
 
 /// One-shot atomic claim slot holding a disjoint mutable slice so even an
 /// arbitrary [`Executor`] implementation can never obtain aliased `&mut [T]`.
+/// Cache-line aligned to prevent false sharing between adjacent chunk claims.
+#[cfg_attr(
+    any(not(target_arch = "wasm32"), target_feature = "atomics"),
+    repr(align(64))
+)]
 struct ClaimSlot<'a, T> {
     claimed: AtomicBool,
     slice: UnsafeCell<Option<&'a mut [T]>>,
@@ -244,6 +249,42 @@ pub fn parallel_for_chunks_pair_mut<T, U, F>(
             let hi_b = r.end.saturating_mul(stride).min(slice_b.len());
             job(idx, r, &mut slice_a[lo_a..hi_a], &mut slice_b[lo_b..hi_b]);
         }
+        return;
+    }
+    #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
+    if count <= 8 {
+        let mut slots_a: [Option<ClaimSlot<'_, T>>; 8] = core::array::from_fn(|_| None);
+        let mut slots_b: [Option<ClaimSlot<'_, U>>; 8] = core::array::from_fn(|_| None);
+        let mut rem_a = slice_a;
+        let mut rem_b = slice_b;
+        let mut cursor = 0usize;
+        for idx in 0..count {
+            let r = chunks.range(idx);
+            let lo = r.start.saturating_mul(stride);
+            let hi = r.end.saturating_mul(stride);
+            let skip = lo.saturating_sub(cursor);
+            let take = hi.saturating_sub(lo);
+            let skip_a = skip.min(rem_a.len());
+            let (_, after_a) = rem_a.split_at_mut(skip_a);
+            let take_a = take.min(after_a.len());
+            let (head_a, tail_a) = after_a.split_at_mut(take_a);
+            slots_a[idx] = Some(ClaimSlot::new(head_a));
+            rem_a = tail_a;
+            let skip_b = skip.min(rem_b.len());
+            let (_, after_b) = rem_b.split_at_mut(skip_b);
+            let take_b = take.min(after_b.len());
+            let (head_b, tail_b) = after_b.split_at_mut(take_b);
+            slots_b[idx] = Some(ClaimSlot::new(head_b));
+            rem_b = tail_b;
+            cursor = hi;
+        }
+        exec.run_work(count, work_units, &|idx| {
+            if let (Some(Some(sa)), Some(Some(sb))) = (slots_a.get(idx), slots_b.get(idx)) {
+                if let (Some(a), Some(b)) = (sa.take_once(), sb.take_once()) {
+                    job(idx, chunks.range(idx), a, b);
+                }
+            }
+        });
         return;
     }
     let slots_a: Vec<ClaimSlot<'_, T>> = split_disjoint_strided_mut(slice_a, chunks, stride)

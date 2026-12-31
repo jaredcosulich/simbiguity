@@ -36,6 +36,13 @@ fn copy_f64_to_f32(dst: &mut [f32], src: &[f64]) {
 
 /// One periodic Tessendorf FFT ocean patch evaluated in single precision (`f32`)
 /// for interactive display cascades.
+///
+/// Cache-line aligned so multi-cascade arrays (`[OceanF32; 4]`) never false-share
+/// per-cascade state fields across parallel worker threads.
+#[cfg_attr(
+    any(not(target_arch = "wasm32"), target_feature = "atomics"),
+    repr(align(64))
+)]
 #[derive(Debug, Clone)]
 pub struct OceanF32 {
     params: OceanParams,

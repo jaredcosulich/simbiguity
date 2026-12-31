@@ -110,6 +110,7 @@ pub(crate) fn bin_flashes_into(swarm: &Swarm, bins: &mut [Vec<Vec3>; NUM_BRIGHTN
 /// terrain heights `ground_y[i]` to each firefly's `y` coordinate.
 ///
 /// Clears each bin in place so warm frames reuse capacity without heap allocation.
+#[cfg(test)]
 pub(crate) fn bin_flashes_with_ground_into(
     swarm: &Swarm,
     ground_y: &[f64],

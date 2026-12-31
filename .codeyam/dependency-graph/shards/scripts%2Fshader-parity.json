@@ -1024,6 +1024,7 @@
         "scripts/shader-parity/p1-runner.js::loadRustP1Ref",
         "scripts/shader-parity/p2-runner.js::loadRustP2Ref",
         "scripts/shader-parity/pbr-runner.js::loadRustPbrRef",
+        "scripts/shader-parity/refraction-runner.js::loadGlassRefractionPayload",
         "scripts/shader-parity/twinkle-runner.js::loadMoonlitTwinklePayload",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
@@ -1187,6 +1188,97 @@
         "scripts/shader-parity/parity-common.js::scanNamedRgbCases"
       ],
       "name": "summarizePbrVariant"
+    },
+    "scripts/shader-parity/refraction-runner.js::__file_root__": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "scripts/shader-parity/refraction-runner.js::buildBrokenTransmissionShader": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildBrokenTransmissionShader"
+    },
+    "scripts/shader-parity/refraction-runner.js::computeMeanPixelDiff": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computeMeanPixelDiff"
+    },
+    "scripts/shader-parity/refraction-runner.js::loadGlassRefractionPayload": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/parity-common.js::loadRustParityRef"
+      ],
+      "name": "loadGlassRefractionPayload"
+    },
+    "scripts/shader-parity/refraction-runner.js::renderPresetGlassDemoInPage": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "renderPresetGlassDemoInPage"
+    },
+    "scripts/shader-parity/refraction-runner.js::renderRefractionPassInPage": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runRefractionPass",
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "renderRefractionPassInPage"
+    },
+    "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "site/integration/refraction-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/shader-parity/refraction-runner.js::buildBrokenTransmissionShader",
+        "scripts/shader-parity/refraction-runner.js::computeMeanPixelDiff",
+        "scripts/shader-parity/refraction-runner.js::loadGlassRefractionPayload",
+        "scripts/shader-parity/refraction-runner.js::runPresetGlassDemoCheck",
+        "scripts/shader-parity/refraction-runner.js::runRefractionPass",
+        "scripts/shader-parity/webgl2-harness.js::SWIFTSHADER_ARGS",
+        "scripts/shader-parity/webgl2-harness.js::isCiOrRequired",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/webgpu-prototype/static-route-server.js::startStaticRouteServer"
+      ],
+      "name": "runGlassRefractionParityInBrowser"
+    },
+    "scripts/shader-parity/refraction-runner.js::runPresetGlassDemoCheck": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser"
+      ],
+      "imports": [],
+      "name": "runPresetGlassDemoCheck"
+    },
+    "scripts/shader-parity/refraction-runner.js::runRefractionPass": {
+      "filePath": "scripts/shader-parity/refraction-runner.js",
+      "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser"
+      ],
+      "imports": [
+        "scripts/shader-parity/refraction-runner.js::renderRefractionPassInPage"
+      ],
+      "name": "runRefractionPass"
     },
     "scripts/shader-parity/shadow-filter.js::__file_root__": {
       "filePath": "scripts/shader-parity/shadow-filter.js",
@@ -1377,6 +1469,7 @@
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
         "scripts/realism/capture-demo.js::__file_root__",
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
         "site/integration/fireflies-sky-dome.test.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
@@ -1455,9 +1548,11 @@
     "scripts/shader-parity/webgl2-harness.js::isCiOrRequired": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
         "scripts/shader-parity/webgl2-harness.js::runInWebGL2Browser",
         "site/integration/p0-shader-parity.test.js::__file_root__",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__",
+        "site/integration/refraction-parity.test.js::__file_root__",
         "site/integration/shadow-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1468,6 +1563,7 @@
       "importedBy": [
         "scripts/gpu-sim-parity/webgpu-session.js::runWebGpuBrowserSession",
         "scripts/realism/restir-gi-verify.js::measureFlagshipDefaultPageWebGpu",
+        "scripts/shader-parity/refraction-runner.js::runGlassRefractionParityInBrowser",
         "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend",
         "scripts/shader-parity/webgl2-runner.js::__file_root__",
         "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
@@ -2100,6 +2196,7 @@
         "scripts/shader-parity/p1-runner.js",
         "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
+        "scripts/shader-parity/refraction-runner.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/wgsl-air-parity.js",
         "site/integration/p0-shader-parity.test.js",
@@ -2124,6 +2221,17 @@
         "scripts/shader-parity/parity-common.js",
         "scripts/shader-parity/pbr-mutations.js",
         "scripts/shader-parity/webgl2-harness.js"
+      ]
+    },
+    "scripts/shader-parity/refraction-runner.js": {
+      "importedBy": [
+        "site/integration/refraction-parity.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/shader-parity/parity-common.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/webgpu-prototype/static-route-server.js"
       ]
     },
     "scripts/shader-parity/shadow-filter.js": {
@@ -2159,6 +2267,7 @@
         "scripts/shader-parity/p1-runner.js",
         "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
+        "scripts/shader-parity/refraction-runner.js",
         "scripts/shader-parity/shadow-filter.js",
         "scripts/shader-parity/twinkle-runner.js",
         "scripts/shader-parity/webgl2-runner.js",
@@ -2172,6 +2281,7 @@
         "site/integration/indirect-performance.test.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/refraction-parity.test.js",
         "site/integration/shadow-parity.test.js",
         "site/integration/worker-offload.test.js"
       ],

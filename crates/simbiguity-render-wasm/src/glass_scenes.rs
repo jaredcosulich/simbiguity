@@ -110,7 +110,10 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
         atten,
         0.15,
     );
-    add_at(&mut s, glass, Vec3::new(0.0, 0.22, 0.0), mat);
+    // Lift the cylinder 0.5 mm clear of the tabletop (`y = 0`) so rays exiting
+    // the bottom cap in the path tracer hit the lit tablecloth instead of
+    // stepping into the dark interior of the coplanar table slab.
+    add_at(&mut s, glass, Vec3::new(0.0, 0.2205, 0.0), mat);
 
     let spot_pos = Vec3::new(0.38, 0.92, 0.22);
     let spot_dir = (Vec3::new(-0.08, 0.14, 0.0) - spot_pos)
@@ -425,5 +428,56 @@ mod tests {
             .collect();
         assert_eq!(trans.len(), 2);
         assert!(trans[0] < 0.05 && trans[1] >= 0.4);
+    }
+
+    /// Transmissive water materials use unit base colour `[1, 1, 1]` (never the
+    /// dark opaque catalog `"water"` diffuse albedo) and the glass-of-water
+    /// cylinder sits 0.5 mm clear above the `y = 0` tabletop.
+    #[test]
+    fn glass_of_water_uses_unit_transmissive_color_and_tabletop_clearance() {
+        let scene = glass_of_water_scene(
+            DEFAULT_GLASS_IOR,
+            DEFAULT_GLASS_ROUGHNESS,
+            DEFAULT_GLASS_TINT,
+        );
+        let glass_node = scene
+            .nodes
+            .iter()
+            .find(|n| n.material.is_transmissive())
+            .expect("glass_of_water_scene must have a transmissive water cylinder");
+        assert_eq!(glass_node.material.color, [1.0, 1.0, 1.0]);
+        assert_eq!(glass_node.material.transmission, 1.0);
+        assert!((glass_node.material.ior - DEFAULT_GLASS_IOR as f32).abs() < 1e-6);
+
+        // Node translation y = 0.2205 with cylinder height 0.44 leaves 0.5 mm clearance above y = 0.
+        let center_y = glass_node.transform.m[13];
+        assert!(
+            (center_y - 0.2205).abs() < 1e-9,
+            "expected cylinder centre y = 0.2205, got {center_y}"
+        );
+        assert!(center_y - 0.22 > 0.0);
+
+        // Underwater water volume must also use unit base colour.
+        let under = underwater_scene();
+        let water_node = under
+            .nodes
+            .iter()
+            .find(|n| n.material.is_transmissive())
+            .expect("underwater_scene must have a transmissive water volume");
+        assert_eq!(water_node.material.color, [1.0, 1.0, 1.0]);
+
+        // Out-of-range slider values clamp cleanly.
+        let clamped = glass_of_water_scene(9.0, -0.5, 2.0);
+        let clamped_node = clamped
+            .nodes
+            .iter()
+            .find(|n| n.material.is_transmissive())
+            .expect("clamped scene transmissive node");
+        assert_eq!(clamped_node.material.ior, 3.0);
+        assert_eq!(clamped_node.material.roughness, 0.0);
+        assert_eq!(
+            clamped_node.material.attenuation_color,
+            tint_attenuation_color(1.0)
+        );
     }
 }

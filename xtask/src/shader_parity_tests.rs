@@ -223,3 +223,136 @@ fn run_to_json_rejects_missing_or_unknown_target() {
         .unwrap_err()
         .contains("unknown shader-parity-ref target `bogus`"));
 }
+
+/// `parse_glass_refraction_args` applies defaults, parses valid width/height/samples
+/// flags, and rejects missing, below-minimum, non-numeric, or unknown arguments.
+#[test]
+fn parse_glass_refraction_args_handles_defaults_flags_and_errors() {
+    use crate::shader_parity_refraction::{
+        parse_glass_refraction_args, GLASS_REFRACTION_HEIGHT, GLASS_REFRACTION_SAMPLES,
+        GLASS_REFRACTION_WIDTH,
+    };
+
+    assert_eq!(
+        parse_glass_refraction_args(&[]).unwrap(),
+        (
+            GLASS_REFRACTION_WIDTH,
+            GLASS_REFRACTION_HEIGHT,
+            GLASS_REFRACTION_SAMPLES
+        )
+    );
+    assert_eq!(
+        parse_glass_refraction_args(&s(&["--width", "64", "--height", "48", "--samples", "16"]))
+            .unwrap(),
+        (64, 48, 16)
+    );
+    for bad in [
+        &["--width"][..],
+        &["--width", "4"][..],
+        &["--width", "abc"][..],
+        &["--height"][..],
+        &["--height", "7"][..],
+        &["--samples"][..],
+        &["--samples", "0"][..],
+        &["--bogus"][..],
+    ] {
+        assert!(
+            parse_glass_refraction_args(&s(bad)).is_err(),
+            "expected error for {bad:?}"
+        );
+    }
+}
+
+/// `build_glass_of_water_test_view`, `format_glass_refraction_json`, and
+/// `run_to_json` for `glass-refraction` produce a valid filmic scene with a
+/// lifted water cylinder, encoded command words, and deterministic RGBA pixels.
+#[test]
+fn glass_refraction_payload_builds_scene_and_emits_valid_json() {
+    use crate::shader_parity_refraction::{
+        build_glass_of_water_test_view, format_glass_refraction_json,
+    };
+
+    let (scene, camera) = build_glass_of_water_test_view();
+    assert_eq!(scene.post.bloom, 0.0);
+    assert_eq!(scene.post.glow, 0.0);
+    assert!(!scene.post.taa);
+    let water_node = scene
+        .nodes
+        .iter()
+        .find(|n| n.material.is_transmissive())
+        .expect("glass-refraction scene must contain a transmissive water cylinder");
+    assert_eq!(water_node.material.color, [1.0, 1.0, 1.0]);
+    assert!((water_node.transform.m[13] - 0.2205).abs() < 1e-9);
+    assert!((camera.distance - 1.45).abs() < 1e-9);
+
+    let formatted = format_glass_refraction_json(2, 2, 1, &scene, &[1, 2, 3], &[255; 16]);
+    let parsed_fmt = json::parse(&formatted).expect("formatted JSON must parse");
+    assert_eq!(
+        parsed_fmt.get("target").and_then(json::Json::as_str),
+        Some("glass-refraction")
+    );
+    assert_eq!(
+        parsed_fmt
+            .get("words")
+            .map(json::Json::items)
+            .map(<[json::Json]>::len),
+        Some(3)
+    );
+    assert_eq!(
+        parsed_fmt
+            .get("refRgba")
+            .map(json::Json::items)
+            .map(<[json::Json]>::len),
+        Some(16)
+    );
+
+    let raw = run_to_json(&s(&[
+        "glass-refraction",
+        "--width",
+        "16",
+        "--height",
+        "12",
+        "--samples",
+        "2",
+    ]))
+    .unwrap();
+    let parsed = json::parse(&raw).expect("glass-refraction JSON must parse");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("glass-refraction")
+    );
+    assert_eq!(parsed.get("width").and_then(json::Json::as_f64), Some(16.0));
+    assert_eq!(
+        parsed.get("height").and_then(json::Json::as_f64),
+        Some(12.0)
+    );
+    assert_eq!(
+        parsed.get("samples").and_then(json::Json::as_f64),
+        Some(2.0)
+    );
+    assert!(
+        parsed
+            .get("meshes")
+            .map(json::Json::items)
+            .map(<[json::Json]>::len)
+            .unwrap_or(0)
+            >= 2
+    );
+    assert!(
+        parsed
+            .get("words")
+            .map(json::Json::items)
+            .map(<[json::Json]>::len)
+            .unwrap_or(0)
+            > 16
+    );
+    let rgba = parsed
+        .get("refRgba")
+        .map(json::Json::items)
+        .expect("refRgba array");
+    assert_eq!(rgba.len(), 16 * 12 * 4);
+    assert!(
+        rgba.iter().any(|v| v.as_f64().unwrap_or(0.0) > 50.0),
+        "reference image should contain lit non-black pixels"
+    );
+}

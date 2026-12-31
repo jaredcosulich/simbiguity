@@ -543,6 +543,11 @@ fn rough_dielectric_furnace_conserves_energy() {
 /// screen-space transmission model (exact Fresnel reflection + Snell-refracted
 /// Beer–Lambert attenuated background) agrees closely with the path-traced
 /// reference on a glass-of-water test slab viewed over a lit backdrop.
+///
+/// The full headless-Chromium WebGL2 shader test exercising the unmodified
+/// `WebGL2Executor` + `site/js/shaders/transmission.frag` pipeline on the
+/// glass-of-water cylinder against `PhotoRenderer` lives in
+/// `site/integration/refraction-parity.test.js` (`live_refraction_matches_reference`).
 #[test]
 fn live_refraction_matches_reference() {
     let ior = 1.333;

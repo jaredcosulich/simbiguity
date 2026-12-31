@@ -16,6 +16,7 @@ BROWSER_TESTS="
 2 site/integration/indirect-performance.test.js
 3 site/integration/p0-shader-parity.test.js
 3 site/integration/p1-p2-shader-parity.test.js
+2 site/integration/refraction-parity.test.js
 2 site/integration/shadow-parity.test.js
 4 site/integration/webgpu-photo-parity.test.js
 1 site/integration/webgpu-prototype.test.js

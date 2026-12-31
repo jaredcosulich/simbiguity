@@ -16839,8 +16839,17 @@
       "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
       "format": "cargo",
       "key": "glass_scenes::tests::all_five_glass_scenes_contain_transmissive_materials",
-      "line": 397,
+      "line": 400,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Transmissive water materials use unit base colour `[1, 1, 1]` (never the dark opaque catalog `\"water\"` diffuse albedo) and the glass-of-water cylinder sits 0.5 mm clear above the `y = 0` tabletop.",
+      "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+      "format": "cargo",
+      "key": "glass_scenes::tests::glass_of_water_uses_unit_transmissive_color_and_tabletop_clearance",
+      "line": 437,
+      "registeredAt": "2026-12-31T12:43:47.042963262+00:00",
       "runner": "cargo"
     },
     {
@@ -16848,7 +16857,7 @@
       "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
       "format": "cargo",
       "key": "glass_scenes::tests::procedural_glass_meshes_are_well_formed",
-      "line": 377,
+      "line": 380,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -16857,7 +16866,7 @@
       "file": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
       "format": "cargo",
       "key": "glass_scenes::tests::tint_attenuation_color_clamps_and_interpolates",
-      "line": 365,
+      "line": 368,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -39410,12 +39419,30 @@
       "runner": "cargo"
     },
     {
+      "description": "`build_glass_of_water_test_view`, `format_glass_refraction_json`, and `run_to_json` for `glass-refraction` produce a valid filmic scene with a lifted water cylinder, encoded command words, and deterministic RGBA pixels.",
+      "file": "xtask/src/shader_parity_tests.rs",
+      "format": "cargo",
+      "key": "shader_parity::tests::glass_refraction_payload_builds_scene_and_emits_valid_json",
+      "line": 270,
+      "registeredAt": "2026-12-31T12:43:47.042963262+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`parse_frames_csv` splits comma-separated TAA frame integers and rejects empty strings or non-numeric entries.",
       "file": "xtask/src/shader_parity_tests.rs",
       "format": "cargo",
       "key": "shader_parity::tests::parse_frames_csv_parses_valid_lists_and_rejects_bad_input",
       "line": 12,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_glass_refraction_args` applies defaults, parses valid width/height/samples flags, and rejects missing, below-minimum, non-numeric, or unknown arguments.",
+      "file": "xtask/src/shader_parity_tests.rs",
+      "format": "cargo",
+      "key": "shader_parity::tests::parse_glass_refraction_args_handles_defaults_flags_and_errors",
+      "line": 230,
+      "registeredAt": "2026-12-31T12:43:47.042963262+00:00",
       "runner": "cargo"
     },
     {
@@ -49541,6 +49568,15 @@
       "line": 264,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
+    },
+    {
+      "description": "Verifies computeMeanPixelDiff computes exact zero error on matching frames, partitions glass vs non-glass pixels for both RGB and RGBA reference strides, and rejects empty or truncated buffers.",
+      "file": "site/integration/refraction-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › computes normalized mean pixel diffs across glass and non-glass masks",
+      "line": 22,
+      "registeredAt": "2026-12-31T12:45:32.902667340+00:00",
+      "runner": "node-browser"
     },
     {
       "description": "Computes median and minimum render scale across collected walk readout samples.",
@@ -61333,6 +61369,15 @@
       "runner": "node"
     },
     {
+      "description": "Pins 0 +/- 5% mean pixel difference between live WebGL2 transmission.frag and PhotoRenderer on the glass-of-water test view, verifies a fault-injected transmission.frag fails the threshold, and confirms the live Materials PRESET_GLASS demo transmits bright light with non-black lower glass.",
+      "file": "site/integration/refraction-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › live_refraction_matches_reference",
+      "line": 116,
+      "registeredAt": "2026-12-31T12:45:32.904227240+00:00",
+      "runner": "node-browser"
+    },
+    {
       "description": "Verifies loadCiphers is defined as a function export on the ciphers engine wrapper.",
       "file": "site/js/engines/ciphers.test.js",
       "format": "junit-xml",
@@ -61466,6 +61511,15 @@
       "line": 56,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
+    },
+    {
+      "description": "Verifies loadGlassRefractionPayload invokes xtask shader-parity-ref glass-refraction and returns meshes, draw commands, and reference RGBA pixels.",
+      "file": "site/integration/refraction-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › loads glass-refraction payload from Rust xtask",
+      "line": 98,
+      "registeredAt": "2026-12-31T12:45:32.903902520+00:00",
+      "runner": "node-browser"
     },
     {
       "description": "Verifies loadPathtraceWgsl prefers inline shaderCode and reports HTTP failures on fetch.",
@@ -62896,6 +62950,15 @@
       "key": "test › mutates pbr frag in memory and rejects missing anchors",
       "line": 341,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
+      "runner": "node-browser"
+    },
+    {
+      "description": "Verifies buildBrokenTransmissionShader mutates unmodified transmission.frag to zero out transmission and rejects shaders missing the expected anchor.",
+      "file": "site/integration/refraction-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › mutates transmission frag for fault injection and rejects missing anchors",
+      "line": 56,
+      "registeredAt": "2026-12-31T12:45:32.903253+00:00",
       "runner": "node-browser"
     },
     {
@@ -69052,6 +69115,15 @@
       "key": "test › rejects unavailable WebGL2 context or float extension in P0 page renderers",
       "line": 275,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
+      "runner": "node-browser"
+    },
+    {
+      "description": "Verifies browser-side refraction page helpers reject missing WebGL2 contexts cleanly without throwing opaque null dereferences.",
+      "file": "site/integration/refraction-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects unavailable WebGL2 contexts in browser page helpers",
+      "line": 65,
+      "registeredAt": "2026-12-31T12:45:32.903586940+00:00",
       "runner": "node-browser"
     },
     {
@@ -87915,7 +87987,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::bsdf_primary_roughness_and_regularization_raise_floor",
-      "line": 845,
+      "line": 850,
       "registeredAt": "2026-12-11T07:46:14.013217854+00:00",
       "runner": "cargo"
     },
@@ -87942,7 +88014,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::dielectric_bsdf_absorption_and_dispersion_work",
-      "line": 632,
+      "line": 637,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -87969,7 +88041,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::fixed_wavelength_dielectric_slab_obeys_snell",
-      "line": 1388,
+      "line": 1393,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -87987,7 +88059,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::gpu_pack_spectral_table_matches_uplift",
-      "line": 1451,
+      "line": 1456,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -87996,7 +88068,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::hero_cpu_trace_ratio",
-      "line": 1507,
+      "line": 1512,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -88005,7 +88077,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::hero_monochrome_chromaticity_on_locus",
-      "line": 1350,
+      "line": 1355,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -88014,7 +88086,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::hero_white_furnace_matches_rgb",
-      "line": 1299,
+      "line": 1304,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -88032,7 +88104,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::layered_bsdf_variants_and_aniso_vndf_work",
-      "line": 763,
+      "line": 768,
       "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
@@ -88050,7 +88122,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::live_refraction_matches_reference",
-      "line": 547,
+      "line": 552,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -88068,7 +88140,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::multiscatter_white_furnace_is_energy_conserving",
-      "line": 709,
+      "line": 714,
       "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
@@ -88086,7 +88158,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::photo_renderer_with_seed_exposure_and_pixel_samples",
-      "line": 862,
+      "line": 867,
       "registeredAt": "2026-12-11T07:46:14.013217854+00:00",
       "runner": "cargo"
     },
@@ -88122,7 +88194,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::rough_metal_without_compensation_loses_light",
-      "line": 737,
+      "line": 742,
       "registeredAt": "2026-12-08T15:49:55.609601834+00:00",
       "runner": "cargo"
     },
@@ -88158,7 +88230,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::trace_projector_renders_picture_blur_and_shadows_in_rgb_and_hero",
-      "line": 1633,
+      "line": 1638,
       "registeredAt": "2026-12-30T19:28:52.787681030+00:00",
       "runner": "cargo"
     },
@@ -88167,7 +88239,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::trace_radiance_qmc_matches_lambert_radiance_in_hero_mode",
-      "line": 1584,
+      "line": 1589,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
       "runner": "cargo"
     },
@@ -88176,7 +88248,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::trace_scene_flattens_four_cascade_half_float_ocean",
-      "line": 1167,
+      "line": 1172,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
       "runner": "cargo"
     },
@@ -88192,7 +88264,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::trace_scene_sky_radiance_uses_physical_outdoor_ibl_and_falls_back",
-      "line": 1245,
+      "line": 1250,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
       "runner": "cargo"
     },
@@ -88210,7 +88282,7 @@
       "file": "crates/simbiguity-render/src/trace/tests.rs",
       "format": "cargo",
       "key": "trace::tests::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
-      "line": 895,
+      "line": 900,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
       "runner": "cargo"
     },

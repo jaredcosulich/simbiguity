@@ -34232,19 +34232,23 @@
         "xtask/src/shader_parity_composite.rs::composite_reference_json",
         "xtask/src/shader_parity_p1.rs::p1_reference_json",
         "xtask/src/shader_parity_p2.rs::p2_reference_json",
-        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json",
+        "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json",
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args"
       ],
       "name": "run_to_json",
       "namedMethods": [
         "as_str",
         "composite_reference_json",
         "first",
+        "glass_refraction_payload_json",
         "into",
         "is_empty",
         "map",
         "moonlit_twinkle_payload_json",
         "p1_reference_json",
         "p2_reference_json",
+        "parse_glass_refraction_args",
         "parse_moonlit_twinkle_args",
         "pbr_reference_json"
       ]
@@ -35014,7 +35018,8 @@
         "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
         "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
         "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
-        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases"
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json"
       ],
       "imports": [],
       "name": "write_f32_slice",
@@ -35164,7 +35169,8 @@
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_p1_clouds.rs::write_clouds_section",
         "xtask/src/shader_parity_p2_inst.rs::write_grass_section",
-        "xtask/src/shader_parity_p2_vert.rs::write_terrain_section"
+        "xtask/src/shader_parity_p2_vert.rs::write_terrain_section",
+        "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json"
       ],
       "imports": [],
       "name": "write_u32_slice",
@@ -35182,7 +35188,8 @@
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_p1_clouds.rs::write_clouds_section",
         "xtask/src/shader_parity_p2_vert.rs::write_ocean_section",
-        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases"
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json"
       ],
       "imports": [],
       "name": "write_u8_slice",
@@ -38816,6 +38823,182 @@
         "push_str"
       ]
     },
+    "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_HEIGHT": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args",
+        "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors"
+      ],
+      "imports": [],
+      "name": "GLASS_REFRACTION_HEIGHT"
+    },
+    "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_SAMPLES": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args",
+        "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors"
+      ],
+      "imports": [],
+      "name": "GLASS_REFRACTION_SAMPLES"
+    },
+    "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_SEED": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json"
+      ],
+      "imports": [],
+      "name": "GLASS_REFRACTION_SEED"
+    },
+    "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_WIDTH": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args",
+        "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors"
+      ],
+      "imports": [],
+      "name": "GLASS_REFRACTION_WIDTH"
+    },
+    "xtask/src/shader_parity_refraction.rs::PANEL_COUNT": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::build_glass_of_water_test_view"
+      ],
+      "imports": [],
+      "name": "PANEL_COUNT"
+    },
+    "xtask/src/shader_parity_refraction.rs::build_glass_of_water_test_view": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json",
+        "xtask/src/shader_parity_tests.rs::glass_refraction_payload_builds_scene_and_emits_valid_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_IOR",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_ROUGHNESS",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_TINT",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::tint_attenuation_color",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/pipeline.rs::Post::air",
+        "crates/simbiguity-render/src/pipeline.rs::Post::auto_exposure",
+        "crates/simbiguity-render/src/pipeline.rs::Post::bloom",
+        "crates/simbiguity-render/src/pipeline.rs::Post::camera",
+        "crates/simbiguity-render/src/pipeline.rs::Post::default",
+        "crates/simbiguity-render/src/pipeline.rs::Post::filmic",
+        "crates/simbiguity-render/src/pipeline.rs::Post::glow",
+        "crates/simbiguity-render/src/pipeline.rs::Post::spread",
+        "crates/simbiguity-render/src/pipeline.rs::Post::taa",
+        "crates/simbiguity-render/src/pipeline.rs::Post::tone",
+        "crates/simbiguity-render/src/pipeline.rs::Post::vision",
+        "crates/simbiguity-render/src/pipeline.rs::Post::with_air",
+        "crates/simbiguity-render/src/pipeline.rs::Post::with_auto_exposure",
+        "crates/simbiguity-render/src/pipeline.rs::Post::with_taa",
+        "crates/simbiguity-render/src/pipeline.rs::Post::with_vision",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "xtask/src/shader_parity_refraction.rs::PANEL_COUNT"
+      ],
+      "name": "build_glass_of_water_test_view",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "cuboid",
+        "cylinder",
+        "default",
+        "filmic",
+        "from",
+        "new",
+        "pbr",
+        "scale",
+        "to_radians",
+        "translation",
+        "unlit",
+        "with_attenuation",
+        "with_ior",
+        "with_transmission"
+      ]
+    },
+    "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json",
+        "xtask/src/shader_parity_tests.rs::glass_refraction_payload_builds_scene_and_emits_valid_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_u32_slice",
+        "xtask/src/shader_parity_json.rs::write_u8_slice"
+      ],
+      "name": "format_glass_refraction_json",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_refraction.rs::glass_refraction_payload_json": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::run_to_json"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_SEED",
+        "xtask/src/shader_parity_refraction.rs::build_glass_of_water_test_view",
+        "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json"
+      ],
+      "name": "glass_refraction_payload_json",
+      "namedMethods": [
+        "new",
+        "to_rgba8",
+        "words"
+      ]
+    },
+    "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::run_to_json",
+        "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_HEIGHT",
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_SAMPLES",
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_WIDTH",
+        "xtask/src/shader_parity_refraction.rs::parse_min_u32_flag"
+      ],
+      "name": "parse_glass_refraction_args",
+      "namedMethods": [
+        "as_str",
+        "len"
+      ]
+    },
+    "xtask/src/shader_parity_refraction.rs::parse_min_u32_flag": {
+      "filePath": "xtask/src/shader_parity_refraction.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args"
+      ],
+      "imports": [],
+      "name": "parse_min_u32_flag",
+      "namedMethods": [
+        "filter",
+        "get",
+        "ok",
+        "ok_or_else",
+        "parse"
+      ]
+    },
     "xtask/src/shader_parity_tests.rs::__file_root__": {
       "filePath": "xtask/src/shader_parity_tests.rs",
       "importedBy": [],
@@ -38842,6 +39025,59 @@
         "len",
         "map",
         "parse",
+        "unwrap"
+      ]
+    },
+    "xtask/src/shader_parity_tests.rs::glass_refraction_payload_builds_scene_and_emits_valid_json": {
+      "filePath": "xtask/src/shader_parity_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/shader_parity_refraction.rs::build_glass_of_water_test_view",
+        "xtask/src/shader_parity_refraction.rs::format_glass_refraction_json",
+        "xtask/src/shader_parity_tests.rs::s"
+      ],
+      "name": "glass_refraction_payload_builds_scene_and_emits_valid_json",
+      "namedMethods": [
+        "abs",
+        "and_then",
+        "any",
+        "as_f64",
+        "as_str",
+        "bloom",
+        "color",
+        "distance",
+        "expect",
+        "find",
+        "get",
+        "glow",
+        "is_transmissive",
+        "items",
+        "iter",
+        "len",
+        "m",
+        "map",
+        "material",
+        "parse",
+        "post",
+        "taa",
+        "transform",
+        "unwrap",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors": {
+      "filePath": "xtask/src/shader_parity_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_HEIGHT",
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_SAMPLES",
+        "xtask/src/shader_parity_refraction.rs::GLASS_REFRACTION_WIDTH",
+        "xtask/src/shader_parity_refraction.rs::parse_glass_refraction_args",
+        "xtask/src/shader_parity_tests.rs::s"
+      ],
+      "name": "parse_glass_refraction_args_handles_defaults_flags_and_errors",
+      "namedMethods": [
+        "is_err",
         "unwrap"
       ]
     },
@@ -38890,6 +39126,8 @@
       "filePath": "xtask/src/shader_parity_tests.rs",
       "importedBy": [
         "xtask/src/shader_parity_tests.rs::format_shadow_filter_json_emits_valid_json_payload",
+        "xtask/src/shader_parity_tests.rs::glass_refraction_payload_builds_scene_and_emits_valid_json",
+        "xtask/src/shader_parity_tests.rs::parse_glass_refraction_args_handles_defaults_flags_and_errors",
         "xtask/src/shader_parity_tests.rs::parse_shadow_cascades_args_validates_atlas_size",
         "xtask/src/shader_parity_tests.rs::parse_shadow_filter_args_handles_defaults_flags_and_errors",
         "xtask/src/shader_parity_tests.rs::run_to_json_rejects_missing_or_unknown_target"
@@ -47498,6 +47736,7 @@
         "xtask/src/shader_parity_pbr.rs",
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_refraction.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/site_manifest.rs",
         "xtask/src/site_report_cmd.rs",
@@ -47673,6 +47912,7 @@
         "xtask/src/shader_parity_pbr.rs",
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_refraction.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/site_manifest.rs",
         "xtask/src/site_manifest.rs",
@@ -49690,6 +49930,8 @@
         "xtask/src/shader_parity_p1_p2_tests.rs",
         "xtask/src/shader_parity_p2.rs",
         "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "testGatedModules": [
@@ -49851,7 +50093,10 @@
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs"
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -50511,6 +50756,42 @@
         "too_many_arguments"
       ]
     },
+    "xtask/src/shader_parity_refraction.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs"
+      ]
+    },
     "xtask/src/shader_parity_tests.rs": {
       "declaredBy": [
         "xtask/src/shader_parity.rs"
@@ -50519,7 +50800,13 @@
         "xtask/src/shader_parity.rs"
       ],
       "imports": [
-        "xtask/src/shader_parity.rs"
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs",
+        "xtask/src/shader_parity_refraction.rs"
       ],
       "namedMethods": [
         "abs",

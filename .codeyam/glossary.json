@@ -13733,6 +13733,16 @@
     "testFile": "site/js/simbiguity-audio.test.js"
   },
   {
+    "description": "Fault-injection mutator for site/js/shaders/transmission.frag that zeroes transmitted background radiance so parity checks prove the live transmission shader is exercised.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "buildBrokenTransmissionShader",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
+  },
+  {
     "description": "Constructs headless Chromium CLI flags for ANGLE plus SwiftShader WebGL2 and ephemeral DevTools CDP execution.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "buildCdpChromeArgs",
@@ -15638,7 +15648,7 @@
   },
   {
     "description": "Builds a Preetham sky and cumulus cloud SkyIbl plus directional sun parameters for outdoor surface weather scenes.",
-    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mat_spec.rs",
     "name": "build_day_sky",
     "tags": [
       "3d-rendering",
@@ -16174,6 +16184,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the filmic glass-of-water refraction parity scene and orbit camera matching glass_scenes optical parameters and tabletop clearance.",
+    "filePath": "xtask/src/shader_parity_refraction.rs",
+    "name": "build_glass_of_water_test_view",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Builds the incandescent molten-lava overlay mesh emitting quads where hot glowing magma is exposed.",
@@ -28054,6 +28074,16 @@
       "picture-metrics"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes normalized mean absolute RGB pixel difference between a live RGBA8 buffer and an RGB8 or RGBA8 reference image, overall and partitioned by glass mask.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "computeMeanPixelDiff",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
   },
   {
     "description": "Computes DPI-scaled plot bounds inside the cut-away soil canvas",
@@ -52354,6 +52384,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Serializes the glass-of-water scene meshes, encoded WebGL2 command words, and PhotoRenderer reference RGBA bytes into compact JSON.",
+    "filePath": "xtask/src/shader_parity_refraction.rs",
+    "name": "format_glass_refraction_json",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
     "description": "Helper for format_goal",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
     "name": "format_goal",
@@ -54658,6 +54698,16 @@
       "surface-weather"
     ],
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
+  },
+  {
+    "description": "Encodes the live WebGL2 draw-command buffer and traces the deterministic PhotoRenderer reference for the glass-of-water test view, returning JSON.",
+    "filePath": "xtask/src/shader_parity_refraction.rs",
+    "name": "glass_refraction_payload_json",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Compiles a POSIX glob pattern supporting **, *, and ? into an anchored regular expression for partition scope matching.",
@@ -67058,6 +67108,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/glaciers.test.js"
+  },
+  {
+    "description": "Loads the Rust-generated glass-of-water scene meshes, draw commands, and PhotoRenderer reference RGBA payload from xtask shader-parity-ref glass-refraction.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "loadGlassRefractionPayload",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
   },
   {
     "description": "Fetches and instantiates simbiguity_groundwater_wasm.wasm (with SIMD auto-selection) and returns the engine facade.",
@@ -80182,6 +80242,16 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Parses --width, --height, and --samples CLI flags for xtask shader-parity-ref glass-refraction.",
+    "filePath": "xtask/src/shader_parity_refraction.rs",
+    "name": "parse_glass_refraction_args",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
     "description": "Helper for parse_goal",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
     "name": "parse_goal",
@@ -80444,6 +80514,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/coverage_args.rs"
+  },
+  {
+    "description": "Parses and lower-bounds a single u32 CLI flag value for glass-refraction argument parsing.",
+    "filePath": "xtask/src/shader_parity_refraction.rs",
+    "name": "parse_min_u32_flag",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Parses shared --width, --height, and --frames CLI arguments for moonlit-twinkle and shader-parity-ref moonlit-twinkle commands.",
@@ -96115,6 +96195,16 @@
     ]
   },
   {
+    "description": "Browser-side WebGL2 evaluation function that renders the Materials PRESET_GLASS demo live and via PhotoRenderer to sample centre and lower-glass RGB pixels.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "renderPresetGlassDemoInPage",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
+  },
+  {
     "description": "Runs probe comparison in WASM and renders loss curves, attention weights, and readouts.",
     "filePath": "site/demos/learn/demo.js",
     "name": "renderProbes",
@@ -96333,6 +96423,16 @@
       "engine-status",
       "model-cards"
     ]
+  },
+  {
+    "description": "Browser-side WebGL2 evaluation function that executes the encoded glass-of-water draw commands through WebGL2Executor and reads back RGBA pixels and the back-face thickness mask.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "renderRefractionPassInPage",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
   },
   {
     "description": "Evaluates forward and compare V1 retinotopy via WASM and renders the cortical sheet, visual field and readouts.",
@@ -105132,6 +105232,16 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Orchestrates headless Chromium WebGL2 baseline, fault-injected transmission.frag, and Materials PRESET_GLASS demo parity checks against PhotoRenderer.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "runGlassRefractionParityInBrowser",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
+  },
+  {
     "description": "Dispatches the ReSTIR GI denoise/clamp pass on a synthetic outlier spike texture to verify firefly suppression on GPU.",
     "filePath": "site/js/wgpu-gi-verify-walk.js",
     "name": "runGpuFireflyClampCheck",
@@ -105347,6 +105457,16 @@
     "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
+    "description": "Manages a Playwright page lifecycle to execute renderPresetGlassDemoInPage against the local static site server.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "runPresetGlassDemoCheck",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
+  },
+  {
     "description": "Dispatches remaining procedural-only materials to texture-worker.js at 1024px and uploads baked maps into the GPU executor.",
     "filePath": "site/js/texture-assets.js",
     "name": "runProceduralBakeQueue",
@@ -105374,6 +105494,16 @@
       "photo-mode"
     ],
     "testFile": "site/js/photo-mode.test.js"
+  },
+  {
+    "description": "Manages a Playwright page lifecycle with an active transmission.frag override to execute renderRefractionPassInPage.",
+    "filePath": "scripts/shader-parity/refraction-runner.js",
+    "name": "runRefractionPass",
+    "tags": [
+      "shader-parity",
+      "transmission"
+    ],
+    "testFile": "site/integration/refraction-parity.test.js"
   },
   {
     "description": "Runs the --repeat-visit benchmark suite across requested demos and merges results into bench.json.",

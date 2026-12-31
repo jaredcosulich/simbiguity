@@ -99,7 +99,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 pub fn run_to_json(args: &[String]) -> Result<String, String> {
     let Some(target) = args.first().map(String::as_str) else {
         return Err(
-            "usage: shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2> [options]"
+            "usage: shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle|glass-refraction> [options]"
                 .into(),
         );
     };
@@ -150,8 +150,17 @@ pub fn run_to_json(args: &[String]) -> Result<String, String> {
                 width, height, frames,
             ))
         }
+        "glass-refraction" => {
+            let (width, height, samples) =
+                crate::shader_parity_refraction::parse_glass_refraction_args(&args[1..])?;
+            Ok(
+                crate::shader_parity_refraction::glass_refraction_payload_json(
+                    width, height, samples,
+                ),
+            )
+        }
         other => Err(format!(
-            "unknown shader-parity-ref target `{other}` (expected `shadow-filter`, `shadow-cascades`, `pbr`, `composite`, `p1`, `p2`, or `moonlit-twinkle`)"
+            "unknown shader-parity-ref target `{other}` (expected `shadow-filter`, `shadow-cascades`, `pbr`, `composite`, `p1`, `p2`, `moonlit-twinkle`, or `glass-refraction`)"
         )),
     }
 }

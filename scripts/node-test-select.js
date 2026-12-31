@@ -27,6 +27,7 @@ const SHADER_TEST_FILES = [
   "site/integration/gpu-sim-parity.test.js",
   "site/integration/p0-shader-parity.test.js",
   "site/integration/p1-p2-shader-parity.test.js",
+  "site/integration/refraction-parity.test.js",
   "site/integration/shadow-parity.test.js",
   "site/integration/webgpu-photo-parity.test.js",
   "site/integration/webgpu-prototype.test.js",

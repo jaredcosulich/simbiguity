@@ -9872,6 +9872,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies d8_distance_factor returns 1.0 for cardinal and sqrt(2) for diagonal D8 neighbours.",
+      "file": "crates/simbiguity-terrain/src/d8.rs",
+      "format": "cargo",
+      "key": "d8::tests::d8_distance_factor_matches_cardinal_and_diagonal_steps",
+      "line": 338,
+      "registeredAt": "2026-12-24T08:04:20.508096495+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`steepest_d8_at` returns self for flat pits, breaks exact slope ties in `0..8` neighbour order, and chooses steeper diagonal drops over shallower cardinal drops.",
+      "file": "crates/simbiguity-terrain/src/d8.rs",
+      "format": "cargo",
+      "key": "d8::tests::steepest_d8_at_handles_pits_ties_and_diagonals",
+      "line": 246,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`update_receivers_near_raised` produces receivers and step lengths bit-identical to a full `compute_raw_d8_receivers` scan after raising interior cells, including perimeter-adjacent raised cells and empty lists.",
+      "file": "crates/simbiguity-terrain/src/d8.rs",
+      "format": "cargo",
+      "key": "d8::tests::update_receivers_near_raised_matches_full_scan_after_pit_raise",
+      "line": 267,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies equal-variance d' equals 2.000 ± 0.002 at (H=0.8413, FA=0.1587) and round-trips with rates_from_d_prime.",
       "file": "crates/simbiguity-perception/tests/acceptance.rs",
       "format": "cargo",
@@ -11646,6 +11673,15 @@
       "key": "erode_512_by_1000_steps_time",
       "line": 282,
       "registeredAt": "2026-12-09T08:23:28.863852085+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies combined D8 routing and Priority-Flood stage p50 duration on 512x512 Plateau stays at or below 50% of the pre-optimisation HEAD baseline ratio.",
+      "file": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "erode_512_routing_stage_ms",
+      "line": 451,
+      "registeredAt": "2026-12-31T20:11:38.256291681+00:00",
       "runner": "cargo"
     },
     {
@@ -15182,12 +15218,21 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies d8_distance_factor returns 1.0 for cardinal and sqrt(2) for diagonal D8 neighbours.",
+      "description": "Local 1-ring post-flood receiver updates match a full steepest-descent D8 rescan on `filled` with 0 differing receivers on all four presets (both initially and after geological stepping).",
+      "file": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "flood_receivers_match_rescan_on_every_preset",
+      "line": 443,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`FlowWorkspace::route_d8_timed` produces the exact same receivers, `filled` surface, and `area_cells` as `route_d8` on both pit-free and cratered surfaces, and `build_stack_and_accumulate` orders every receiver ahead of its donors while summing outlet area to `w * h`.",
       "file": "crates/simbiguity-terrain/src/flow.rs",
       "format": "cargo",
-      "key": "flow::tests::d8_distance_factor_matches_cardinal_and_diagonal_steps",
-      "line": 456,
-      "registeredAt": "2026-12-24T08:04:20.508096495+00:00",
+      "key": "flow::tests::route_d8_timed_and_leaf_peeling_stack_preserve_topological_invariants",
+      "line": 314,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
       "runner": "cargo"
     },
     {
@@ -19120,7 +19165,7 @@
       "file": "crates/simbiguity-terrain/src/hillslope.rs",
       "format": "cargo",
       "key": "hillslope::tests::adi_hillslope_step_matches_explicit_reference_and_respects_boundaries",
-      "line": 460,
+      "line": 374,
       "registeredAt": "2026-12-17T17:07:50.855732517+00:00",
       "runner": "cargo"
     },
@@ -19129,7 +19174,7 @@
       "file": "crates/simbiguity-terrain/src/hillslope.rs",
       "format": "cargo",
       "key": "hillslope::tests::implicit_diffusion_step_solves_stiff_fixed_and_zero_flux_grids",
-      "line": 392,
+      "line": 306,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -26247,6 +26292,24 @@
       "runner": "cargo"
     },
     {
+      "description": "`compute_mfd_accumulation` returns uniform 1.0 on degenerate `< 3×3` and flat grids, and conserves total cell count across the perimeter for both `p = 1.0` linear and `p = 1.1` nonlinear slope weighting.",
+      "file": "crates/simbiguity-terrain/src/mfd.rs",
+      "format": "cargo",
+      "key": "mfd::tests::compute_mfd_accumulation_handles_degenerate_linear_and_nonlinear_grids",
+      "line": 150,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sort_cells_descending` orders negative and positive elevations highest first, breaks equal-elevation ties by ascending cell index, and handles 0- and 1-element slices cleanly.",
+      "file": "crates/simbiguity-terrain/src/mfd.rs",
+      "format": "cargo",
+      "key": "mfd::tests::sort_cells_descending_orders_elevations_and_breaks_ties_deterministically",
+      "line": 131,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Freeman MFD accumulation distributes flow downhill and conserves total cell count at boundaries.",
       "file": "crates/simbiguity-terrain/tests/unit.rs",
       "format": "cargo",
@@ -31822,6 +31885,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Golden bit-identity pin: 10 steps of 1 000 years on the 512×512 Plateau preset (seed 42) must produce the exact pre-optimisation 64-bit FNV-1a `height_hash` with 0 differing bits.",
+      "file": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "plateau_512_height_hash_unchanged_from_golden",
+      "line": 327,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies the four internal Plateau borders of the tetrahedral frame meet at the central vertex at the Maraldi/tetrahedral angle arccos(−1/3) ≈ 109.47° (±1°).",
       "file": "crates/simbiguity-films/tests/acceptance.rs",
       "format": "cargo",
@@ -32501,12 +32573,48 @@
       "runner": "cargo"
     },
     {
+      "description": "`ordered_f64_key`, `next_strictly_higher`, and `MinHeap` preserve total order across negative/positive floats, huge magnitudes, and tie-breaks.",
+      "file": "crates/simbiguity-terrain/src/priority_flood.rs",
+      "format": "cargo",
+      "key": "priority_flood::tests::min_heap_and_ordered_key_handle_signs_ties_and_large_magnitudes",
+      "line": 215,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Priority-Flood eliminates all interior pits and routes every cell monotonically to a perimeter outlet.",
       "file": "crates/simbiguity-terrain/tests/acceptance.rs",
       "format": "cargo",
       "key": "priority_flood_leaves_no_pits",
       "line": 41,
       "registeredAt": "2026-12-09T08:23:28.829687182+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`try_local_pit_flood` resolves isolated and nested-valley pits bit-for-bit identically to `run_priority_flood_with_eps`, and returns `true` immediately on an empty pit list.",
+      "file": "crates/simbiguity-terrain/src/priority_flood_local.rs",
+      "format": "cargo",
+      "key": "priority_flood_local::tests::try_local_pit_flood_matches_full_flood_and_handles_empty_pits",
+      "line": 442,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`partition_pit_region` and `extract_component_and_seed_rim` isolate a pit-draining component, count its raw pits, and seed only its 1-cell border rim into the min-heap.",
+      "file": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+      "format": "cargo",
+      "key": "priority_flood_region::tests::partition_and_seed_rim_isolate_pit_subgraph",
+      "line": 454,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`run_priority_flood_region` matches full `run_priority_flood_with_eps` bit-for-bit on pit-free slopes, multi-component depressions sharing a border ridge, and deliberate large-`eps` overshoot fallback cases.",
+      "file": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+      "format": "cargo",
+      "key": "priority_flood_region::tests::region_flood_matches_full_flood_including_pit_free_and_overshoot_cases",
+      "line": 503,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
       "runner": "cargo"
     },
     {
@@ -36226,6 +36334,15 @@
       "key": "refuge_raises_minimum_prey",
       "line": 171,
       "registeredAt": "2026-12-14T23:05:16.445096525+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pit-region-restricted Priority-Flood produces bit-identical `filled`, `lake_level`, and `lake_depth` compared to full-grid Priority-Flood on `LakeBasin` and on random noise heightfields.",
+      "file": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "region_flood_matches_full_flood_bit_for_bit",
+      "line": 513,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
       "runner": "cargo"
     },
     {
@@ -44358,6 +44475,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`step_years_timed` produces bit-identical heights to `step_years` across presets, ignores non-positive/NaN steps with zero timings, and records non-zero total stage time on valid geological steps.",
+      "file": "crates/simbiguity-terrain/src/step.rs",
+      "format": "cargo",
+      "key": "step::tests::step_years_timed_matches_step_years_and_handles_invalid_dt",
+      "line": 255,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that ADI on a tapering cylinder (asymmetric axial fluxes and varying circumference) conserves finite bounded solutions even far above the narrow tip's explicit CFL limit.",
       "format": "cargo",
       "key": "stepper::tests::adi_handles_asymmetric_tapered_cylinder_stably",
@@ -44525,12 +44651,30 @@
       "runner": "cargo"
     },
     {
+      "description": "`step_stream_power_linear_uniform` produces bit-for-bit identical elevations and layer indices to `step_stream_power_general` on both uniform and stratified grids, and `step_stream_power` handles zero `dt` and spatially varying uplift fields.",
+      "file": "crates/simbiguity-terrain/src/stream_power.rs",
+      "format": "cargo",
+      "key": "stream_power::tests::linear_uniform_fast_path_matches_general_solver_bit_for_bit",
+      "line": 501,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Safeguarded Newton–Raphson nonlinear stream-power solver converges inside `[hr, h0]` to machine residual across sublinear, linear, superlinear, stiff, and degenerate slope-exponent regimes.",
       "file": "crates/simbiguity-terrain/src/stream_power.rs",
       "format": "cargo",
       "key": "stream_power::tests::solve_implicit_nonlinear_converges_across_exponents_and_regimes",
-      "line": 255,
+      "line": 429,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`StrataTable` matches `Layers::at_elevation` across uniform, small multi-stratum, and `> 16`-stratum fallback stacks, including when incision crosses a stratum boundary.",
+      "file": "crates/simbiguity-terrain/src/stream_power.rs",
+      "format": "cargo",
+      "key": "stream_power::tests::strata_table_matches_layers_across_uniform_small_and_deep_stacks",
+      "line": 459,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
       "runner": "cargo"
     },
     {
@@ -45951,6 +46095,42 @@
       "key": "taa_acceptance_tests::upscaled_67pct_vs_native_flip",
       "line": 169,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`apply_talus_deltas` respects `pin_boundary` and zeroes every dirty row in `delta` so subsequent sweeps can skip full-grid zeroing.",
+      "file": "crates/simbiguity-terrain/src/talus.rs",
+      "format": "cargo",
+      "key": "talus::tests::apply_talus_deltas_handles_pinned_and_unpinned_boundaries",
+      "line": 379,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`relax_talus_sweeps` returns 0 on degenerate inputs or already-stable terrain, exits early as soon as a sweep moves no mass, and leaves `max_slope_angle` consistent with degenerate/steep inputs.",
+      "file": "crates/simbiguity-terrain/src/talus.rs",
+      "format": "cargo",
+      "key": "talus::tests::relax_talus_sweeps_early_exits_and_handles_edge_cases",
+      "line": 398,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`TalusReposeTable` matches `tan(layers.at_elevation(h).1.talus_angle)` across uniform 1-stratum, multi-stratum `<= 16`, and `> 16`-stratum fallback stacks.",
+      "file": "crates/simbiguity-terrain/src/talus.rs",
+      "format": "cargo",
+      "key": "talus::tests::talus_repose_table_matches_layers_across_stack_sizes",
+      "line": 334,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Early-exit talus relaxation produces heights bit-for-bit identical (`0` differing bits) to running the full fixed iteration count across steep piles, gentle eroded plateaus, and stratified mesas.",
+      "file": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "talus_early_exit_matches_fixed_sweeps",
+      "line": 580,
+      "registeredAt": "2026-12-31T19:53:25.870865177+00:00",
       "runner": "cargo"
     },
     {
@@ -87975,7 +88155,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::flaky_timing_failures_in_10_loaded_runs",
-      "line": 668,
+      "line": 669,
       "registeredAt": "2026-12-11T18:22:16.771396129+00:00",
       "runner": "cargo"
     },
@@ -87984,7 +88164,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::format_ratio_survey_line_emits_tagged_tab_delimited_fields",
-      "line": 857,
+      "line": 858,
       "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
       "runner": "cargo"
     },
@@ -87993,7 +88173,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_check_budget_enforces_raw_max_and_p99_and_rejects_malformed",
-      "line": 788,
+      "line": 789,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88002,7 +88182,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_record_times_each_frame_and_clamps_zero",
-      "line": 830,
+      "line": 831,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88011,7 +88191,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_stats_from_samples_catches_single_hitch_and_handles_empty",
-      "line": 759,
+      "line": 760,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88041,7 +88221,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::quantile_computes_nearest_rank_and_handles_edge_cases",
-      "line": 729,
+      "line": 730,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },

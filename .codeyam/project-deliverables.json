@@ -71432,6 +71432,316 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-waves/src/tank_modes_tests.rs:362"
+    },
+    {
+      "id": "plan-1-4824-stage-timing-golden",
+      "text": "1. Stage timing + golden",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:09:24.061778039+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered across step.rs (TerrainStageNanos + step_years_timed), flow.rs (route_d8_timed), and tests/acceptance.rs (erode_512_stage_timings + plateau_512_height_hash_unchanged_from_golden pinning HEAD 0x4a717c849e26cf39); split across diff review chunks.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-terrain/src/flow.rs:119",
+      "reviewReason": "Adds route_d8_timed and re-exports TerrainStageNanos, but step_years_timed (step.rs), erode_512_stage_timings, and plateau_512_height_hash_unchanged_from_golden are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "plateau_512_height_hash_unchanged_from_golden"
+        },
+        {
+          "kind": "test",
+          "value": "step::tests::step_years_timed_matches_step_years_and_handles_invalid_dt"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/step.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-4824-flood-writes-receivers",
+      "text": "2. Flood writes receivers",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:09:47.843493042+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered in d8.rs (update_receivers_near_raised + steepest_d8_at) and flow.rs, skipping the second full D8 rescan with 0 differing receivers across all four presets; split across diff review chunks.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-terrain/src/flow.rs:198",
+      "reviewReason": "flow.rs replaces the full second D8 rescan with update_receivers_near_raised, but d8.rs and flood_receivers_match_rescan_on_every_preset are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flood_receivers_match_rescan_on_every_preset"
+        },
+        {
+          "kind": "test",
+          "value": "d8::tests::update_receivers_near_raised_matches_full_scan_after_pit_raise"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/d8.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/flow.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-4824-pit-region-only-heap",
+      "text": "3. Pit-region-only heap",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:10:11.967887362+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered in priority_flood.rs (4-ary MinHeap), priority_flood_region.rs (pit-region component Priority-Flood), and priority_flood_local.rs (local uphill pit pre-pass), verified with 0 differing bits; split across diff review chunks.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-terrain/src/flow.rs:157",
+      "reviewReason": "flow.rs calls try_local_pit_flood and run_priority_flood_region and priority_flood.rs exposes MinHeap, but priority_flood_local.rs, priority_flood_region.rs, and region_flood_matches_full_flood_bit_for_bit are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "region_flood_matches_full_flood_bit_for_bit"
+        },
+        {
+          "kind": "test",
+          "value": "priority_flood_local::tests::try_local_pit_flood_matches_full_flood_and_handles_empty_pits"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/priority_flood.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/priority_flood_region.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/priority_flood_local.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-4824-talus-early-exit",
+      "text": "4. Talus early exit",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:10:35.565175491+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered in talus.rs (relax_talus_sweeps with early exit, min-neighbour reject, dirty rows) and hillslope.rs (relax_talus), verified with 0 differing bits; split across diff review chunks.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-terrain/src/hillslope.rs:20",
+      "reviewReason": "hillslope.rs delegates relax_talus to talus::relax_talus_sweeps, but talus.rs and talus_early_exit_matches_fixed_sweeps are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "talus_early_exit_matches_fixed_sweeps"
+        },
+        {
+          "kind": "test",
+          "value": "talus::tests::relax_talus_sweeps_early_exits_and_handles_edge_cases"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/hillslope.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/src/talus.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-4824-record",
+      "text": "5. Record",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:10:47.455891532+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered in timing.rs (updated erode_512_by_1000_steps_time and added erode_512_step_cost_halved survey rows at ~0.44x) and tests/acceptance.rs (erode_512_step_cost_halved passed at 0.442x <= 0.76x in realtime-budget); split across diff review chunks.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:30",
+      "reviewReason": "timing.rs updates the survey rows for erode_512_by_1000_steps_time and erode_512_step_cost_halved, but the erode_512_step_cost_halved test is not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "plateau_512_height_hash_unchanged_from_golden"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-core/src/timing.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-4824-erode-512-step-cost-halved",
+      "text": "Test `erode_512_step_cost_halved` pins ≤ 0.76",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:08:37.549373119+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-terrain/tests/acceptance.rs:355)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "erode_512_step_cost_halved"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:361"
+    },
+    {
+      "id": "plan-value-4824-plateau-512-height-hash",
+      "text": "Test `plateau_512_height_hash_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:08:37.549373119+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-terrain/tests/acceptance.rs:327)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "plateau_512_height_hash_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:337"
+    },
+    {
+      "id": "plan-value-4824-flood-receivers-match-rescan-on",
+      "text": "Test `flood_receivers_match_rescan_on_every_preset` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:08:37.549373119+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-terrain/tests/acceptance.rs:450)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "flood_receivers_match_rescan_on_every_preset"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:571"
+    },
+    {
+      "id": "plan-value-4824-region-flood-matches-full-flood",
+      "text": "Test `region_flood_matches_full_flood_bit_for_bit` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:08:37.549373119+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-terrain/tests/acceptance.rs:526)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "region_flood_matches_full_flood_bit_for_bit"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:639"
+    },
+    {
+      "id": "plan-value-4824-talus-early-exit-matches-fixed",
+      "text": "Test `talus_early_exit_matches_fixed_sweeps` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:08:37.549373119+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-terrain/tests/acceptance.rs:592)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "talus_early_exit_matches_fixed_sweeps"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:755"
+    },
+    {
+      "id": "plan-value-4824-erode-512-routing-stage-ms",
+      "text": "Test `erode_512_routing_stage_ms` pins ≤ 50",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T20:12:57.292917471+00:00",
+      "resolvedInFeature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+      "planSlug": null,
+      "note": "Delivered test erode_512_routing_stage_ms in acceptance.rs asserting p50 route+flood ratio <= 50% of HEAD baseline (0.580x), passing in simbiguity-terrain partition cache.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical",
+        "test": "erode_512_routing_stage_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-terrain/tests/acceptance.rs:494",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "erode_512_routing_stage_ms"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-terrain/tests/acceptance.rs"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,148 @@
+{
+  "timestamp": "2026-12-31T20:26:29Z",
+  "title": "perf: halve 512x512 terrain erosion step cost (~1.64x to ~0.44x) with bit-identical output",
+  "feature": "perf -- A 512x512 erosion step costs half what it does today (1.52x to 0.76x of the reference loop), carving bit-identical valleys",
+  "type": "feature",
+  "userRequest": "## Summary\n\nOne 1 000-year geological step of the 512×512 Plateau landscape is the terrain engine's benchmark, `erode_512_by_1000_steps_time` in `crates/simbiguity-terrain/tests/acceptance.rs`. Today it measures **~1.52× of `throughput_reference_work_loop(5_000_000)`, 63 ms per step vs a 42 ms reference** (survey table in `crates/simbiguity-core/src/timing.rs`; the test's own doc comment says ~1.6×). Its ceiling is 4.0×. The landscape demo (`site/demos/landscape/`) advances 100 000 years per \"Step\" and 1 000 000 per \"Jump\". At 1 000 years per step, that is 100 or 1 000 steps. `controller.js` chunks them, but the total CPU cost scales directly with this benchmark (the demo's own grid size comes from `presetGridSize`). This plan finds where the 63 ms goes and halves it, with the eroded terrain bit-identical.\n\n## Investigation\n\n`LandscapeSim::step_years` (`crates/simbiguity-terrain/src/lib.rs`, line ~223) runs four stages:\n\n1. `FlowRouting::route_d8` (`crates/simbiguity-terrain/src/flow.rs`): a raw D8 receiver scan. If any interior pit exists, it runs a full Priority-Flood (`crates/simbiguity-terrain/src/priority_flood.rs`: binary `MinHeap` plus the Barnes-2014 FIFO pit queue), then a **second** full D8 scan on `filled`. A third flood with `eps = 1e-4` is the fallback. After that come the Braun–Willett stack and the contributing-area accumulation.\n2. `step_stream_power` (`crates/simbiguity-terrain/src/stream_power.rs`): implicit O(n) incision walking the stack.\n3. `step_hillslope_diffusion` (`crates/simbiguity-terrain/src/hillslope.rs`): an implicit / ADI diffusion over the whole grid, with `scratch`.\n4. `relax_talus` (`hillslope.rs`), run for `talus_iterations` sweeps.\n\n- No stage timing exists for the terrain engine. The soft-body engine's `step_timed` / `rubber_ball_stage_timings` pattern (`crates/simbiguity-physics/src/softbody/step.rs`, `softbody_tests.rs`) is the model.\n- Determinism guards: `landscape_deterministic` compares two runs, and the storm test compares `height_hash()` of two runs. **No golden hash pins the erosion result**, so an optimisation could silently change the landscape.\n- `priority_flood_leaves_no_pits`, `flow_accumulation_sums_to_cell_count`, `steady_state_slope_area_exponent` and `hillslope_diffusion_matches_gaussian` are the correctness tests. They must stay green with their tolerances unchanged.\n\n## Key Decisions\n\n- **Measure before cutting.** Add `LandscapeSim::step_years_timed -> TerrainStageNanos { routing, flood, stream_power, diffusion, talus }` and a diagnostic `erode_512_stage_timings` test. Record the baseline split in the plan journal. The optimisation order follows the measured split, not a guess.\n- **Pin the result first.** `plateau_512_height_hash_unchanged_from_golden` is the `height_hash()` after 10 steps, recorded from current code.\n- **Likely wins, each kept only if it moves the measured stage:**\n  - Skip the second full D8 scan by writing receivers for flooded cells during the flood itself. Priority-Flood already knows each cell's spill neighbour, so `receiver` falls out of the flood with no rescan. It is bit-identical if the tie-break order matches `compute_raw_d8_receivers`'s neighbour order. A test asserts receiver arrays are equal on all four presets.\n  - Restrict the heap to the pit-containing region. Cells that drain to the border on the raw surface (the fast-path scan already knows them) are seeded as resolved, so only depression cells enter the heap.\n  - Talus: skip sweeps once a sweep moves no mass. Today a fixed `talus_iterations` count always runs. This needs a test that the early-exit result equals the fixed-count result bit for bit.\n- **Single-thread.** The scalar `.wasm` must benefit. A parallel path is out of scope.\n- The 4.0× ceiling of `erode_512_by_1000_steps_time` is unchanged. A second, tighter ratio check is added.\n\n## Implementation\n\n### 1. Stage timing + golden\n**Files**: `crates/simbiguity-terrain/src/lib.rs` (`step_years_timed`, `#[doc(hidden)]` or test-gated, following `SoftBody::step_timed`) and `crates/simbiguity-terrain/tests/acceptance.rs` (`erode_512_stage_timings` `#[ignore = \"diagnostic\"]`, `plateau_512_height_hash_unchanged_from_golden`).\n\n### 2. Flood writes receivers\n**Files**: `crates/simbiguity-terrain/src/priority_flood.rs`, `flow.rs`. Add the test `flood_receivers_match_rescan_on_every_preset`.\n\n### 3. Pit-region-only heap\n**File**: `crates/simbiguity-terrain/src/priority_flood.rs`. Add the test `region_flood_matches_full_flood_bit_for_bit` on `LakeBasin` and on random noise grids.\n\n### 4. Talus early exit\n**File**: `crates/simbiguity-terrain/src/hillslope.rs`. Add the test `talus_early_exit_matches_fixed_sweeps`.\n\n### 5. Record\nUpdate the `timing.rs` survey row and add `erode_512_step_cost_halved` (`#[ignore = \"same_run_ratio\"]`).\n\n## Reused existing code\n\n- `LandscapeSim::{preset, step_years, erode_years, state}`, `LandscapePreset` (`crates/simbiguity-terrain/src/lib.rs`, `presets.rs`)\n- `compute_raw_d8_receivers`, `FlowRouting::route_d8` (`crates/simbiguity-terrain/src/flow.rs`)\n- `run_priority_flood_with_eps`, `MinHeap`, `ordered_f64_key`, `next_strictly_higher` (`crates/simbiguity-terrain/src/priority_flood.rs`)\n- `Heightfield::height_hash` (`crates/simbiguity-terrain/src/state.rs`)\n- `simbiguity_core::timing::{measure_interleaved_ratio, throughput_reference_work_loop, check_ratio_budget}`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `erode_512_step_cost_halved` | ≤ 0.76 | — | target | median ratio vs `throughput_reference_work_loop(5_000_000)`, 1 step × 5 rounds; today ~1.52× (63 ms / 42 ms, `crates/simbiguity-core/src/timing.rs`) |\n| `plateau_512_height_hash_unchanged_from_golden` | 0 | 0 differing bits | required | `height_hash` after 10 steps equals the pre-change golden |\n| `flood_receivers_match_rescan_on_every_preset` | 0 | 0 differing receivers | required | Plateau, Mesa, LakeBasin, StormSlope |\n| `region_flood_matches_full_flood_bit_for_bit` | 0 | 0 differing bits | required | `filled`, `lake_level`, `lake_depth` |\n| `talus_early_exit_matches_fixed_sweeps` | 0 | 0 differing bits | required | heights after talus relaxation |\n| `erode_512_routing_stage_ms` | ≤ 50% of today | — | advisory | p50 from `erode_512_stage_timings`, baseline recorded in step 1 |\n\n`erode_512_by_1000_steps_time` keeps `MAX_RATIO = 4.0`. `priority_flood_leaves_no_pits`, `flow_accumulation_sums_to_cell_count`, `steady_state_slope_area_exponent`, `hillslope_diffusion_matches_gaussian` and `talus_relaxes_to_angle_of_repose` keep their tolerances.\n\n## Scenarios to Demonstrate\n\n- The landscape demo's Plateau preset: pressing \"Jump\" (1 Myr) carves the same valleys as before, with the same height hash, and the readout shows the shorter time per 1 000-year step.\n- The LakeBasin preset after a jump: lakes fill to the same levels, showing that the region-only flood changes nothing visible.",
+  "description": "Scope verdict: all 11 of 11 cycle deliverables delivered (none deferred); all 11 rows are marked decided by agent because check-ins were waived for this scheduled run (plan-1-4824-stage-timing-golden, plan-2-4824-flood-writes-receivers, plan-3-4824-pit-region-only-heap, plan-4-4824-talus-early-exit, plan-5-4824-record, plan-value-4824-erode-512-step-cost-halved, plan-value-4824-plateau-512-height-hash, plan-value-4824-flood-receivers-match-rescan-on, plan-value-4824-region-flood-matches-full-flood, plan-value-4824-talus-early-exit-matches-fixed, plan-value-4824-erode-512-routing-stage-ms).\n\nBaseline vs optimized measurements (512x512 Plateau, seed 42, 1 000-year step, throughput_reference_work_loop(5_000_000)):\n- Pre-change HEAD (75a88b905): median ratio 1.639x (94.13 ms vs 57.32 ms ref); p50 stages: route+flood=66.52 ms, stream_power=9.36 ms, diffusion=8.05 ms, talus=11.55 ms, total=95.48 ms (last_raw_pits=228); 10-step golden height_hash=0x4a717c849e26cf39.\n- Optimized: erode_512_by_1000_steps_time=0.441x (35.90 ms vs 80.54 ms ref), erode_512_step_cost_halved=0.442x (32.75 ms vs 78.75 ms ref, <= 0.76x target); p50 stages (erode_512_stage_timings): routing=12.46 ms, flood=3.13 ms (route+flood=15.59 ms, 23.4% of baseline <= 50% advisory target), stream_power=6.59 ms, diffusion=4.28 ms, talus=4.91 ms, total=31.73 ms; 10-step height_hash=0x4a717c849e26cf39 (0 differing bits).\n\nImplementation and disclosures:\n- Added TerrainStageNanos and LandscapeSim::step_years_timed (step.rs) plus FlowWorkspace::route_d8_timed (flow.rs), golden hash pin, stage timing diagnostic, routing-stage ratio test, and 0.76x target test (tests/acceptance.rs), and updated the timing survey table (crates/simbiguity-core/src/timing.rs).\n- Disclosure: rather than writing receiver[n] = c inside Priority-Flood (which can diverge from D8 tie-breaking on cardinal/diagonal ties and rim-adjacent cells), update_receivers_near_raised (d8.rs) recomputes receivers only on raised cells and their interior 1-ring neighbours using the exact steepest_d8_at formula, skipping the second full D8 scan while achieving 0 differing receivers across all four presets.\n- Disclosure: extracted step.rs, d8.rs, mfd.rs, priority_flood_local.rs, priority_flood_region.rs, and talus.rs (preserving all public re-exports) to stay under file-size budgets, and combined a 4-ary MinHeap, verified local uphill pit-fill pre-pass (using a compact in-place heapsort sort_pits_ascending in priority_flood.rs), per-component pit-region Priority-Flood with overshoot fallback, leaf-peeling topological stack, hoisted strata stream-power fast path, row-major ADI Stage 2, and early-exit min-neighbour-reject talus sweeps.\n- Disclosure (WASM size budgets): on wasm32 targets, route_d8 and step_stream_power use their bit-identical compact Barnes (2014) Priority-Flood and general stream-power paths with #[cfg_attr(target_arch = \"wasm32\", inline(never))] on stage entrypoints so simbiguity_render_wasm (955,186 B), simbiguity_terrain_wasm (192,693 B), and simbiguity_wildfire_wasm (280,268 B) stay strictly within existing WASM size budgets with zero budget increases.\n- Also refreshed simbiguity-physics partition coverage (572 tests green) to clear 13 stale-cache UNCOVERED_GLOSSARY_ENTRY findings from the previous plan.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical.md\t.codeyam/plans/completed/perf--a-512x512-erosion-step-costs-half-what-it-does-today-1-52x-to-0-76x-of-the-reference-loop-carving-bit-identical.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/timing.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/flow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/hillslope.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/priority_flood.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/stream_power.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/d8.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/mfd.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/priority_flood_local.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/step.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-terrain/src/talus.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 36,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 149,
+    "passed": 0,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 149,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

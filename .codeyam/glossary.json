@@ -4003,6 +4003,30 @@
     "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
   },
   {
+    "description": "Executes Stage 1 of Peaceman-Rachford Crank-Nicolson 2D ADI hillslope diffusion by solving factored tridiagonal row systems along x.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "adi_stage1_x_sweep",
+    "tags": [
+      "terrain",
+      "hillslope",
+      "perf",
+      "solvers"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
+  },
+  {
+    "description": "Executes Stage 2 of Peaceman-Rachford 2D ADI hillslope diffusion row-major across all columns simultaneously to avoid 4 KB L1D cache-set aliasing.",
+    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "name": "adi_stage2_y_sweep",
+    "tags": [
+      "terrain",
+      "hillslope",
+      "perf",
+      "solvers"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/hillslope.rs"
+  },
+  {
     "description": "Runs a conservative 1D tridiagonal Thomas sweep along any strided grid axis for implicit ADI spatial population diffusion using exact finite-volume face conductances.",
     "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
     "name": "adi_sweep_strided",
@@ -7324,6 +7348,17 @@
       "surface-weather"
     ],
     "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
+  },
+  {
+    "description": "Applies accumulated talus slump height deltas across dirty rows while respecting boundary pinning and clearing delta entries back to zero.",
+    "filePath": "crates/simbiguity-terrain/src/talus.rs",
+    "name": "apply_talus_deltas",
+    "tags": [
+      "terrain",
+      "hillslope",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/talus.rs"
   },
   {
     "description": "Applies tangential box boundary ghost contributions (open zero-gradient, sliding-wall 2U-q, or no-slip wall) to the implicit velocity diffusion stencil diagonal and right-hand side.",
@@ -13387,7 +13422,7 @@
   },
   {
     "description": "Sums D8 contributing drainage area cells across all perimeter boundary outlets.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
     "name": "boundary_outlet_sum",
     "tags": [
       "terrain",
@@ -28855,7 +28890,7 @@
   },
   {
     "description": "Computes Freeman multiple-flow-direction contributing drainage area on a pit-free elevation grid.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/mfd.rs",
     "name": "compute_mfd_accumulation",
     "tags": [
       "terrain",
@@ -28952,7 +28987,7 @@
   },
   {
     "description": "Finds steepest-descent D8 downstream receiver indices and distances on an elevation grid and counts interior pits.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
     "name": "compute_raw_d8_receivers",
     "tags": [
       "terrain",
@@ -30393,7 +30428,7 @@
   },
   {
     "description": "Counts interior grid cells that have no strictly lower D8 neighbour.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
     "name": "count_pits",
     "tags": [
       "terrain",
@@ -33426,13 +33461,24 @@
   },
   {
     "description": "Returns the cardinal or diagonal D8 neighbour step length multiplier for slot 0 through 7.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
     "name": "d8_distance_factor",
     "tags": [
       "terrain",
       "hydrology"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Returns the 8 D8 neighbour indices around a strictly interior cell index in canonical row-major neighbour order.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_local.rs",
+    "name": "d8_interior_nbrs",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_local.rs"
   },
   {
     "description": "Computes equal-variance signal-detection sensitivity d' = z(H) - z(FA) from hit and false-alarm rates.",
@@ -44109,6 +44155,17 @@
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
+    "description": "Extracts one 8-connected pit-draining component from the partitioned grid, counts its raw pits, and seeds the min-heap with its 1-cell border rim.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+    "name": "extract_component_and_seed_rim",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_region.rs"
+  },
+  {
     "description": "Extracts a tileable high-pass fine-scale detail map (dNx, dNy, dRough, dAO) from scanned surface maps.",
     "filePath": "xtask/src/assets_compress.rs",
     "name": "extract_detail_map",
@@ -49635,6 +49692,17 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Floods a single pit-draining component from its rim heap and terminates early once all raw pits in the component are visited and pit_queue drains.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+    "name": "flood_single_component",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_region.rs"
   },
   {
     "description": "Computes white snow-ice thickness formed and remaining dry snow depth when heavy snow floods an ice sheet.",
@@ -62650,6 +62718,17 @@
     }
   },
   {
+    "description": "Returns whether a flat grid cell index lies on the outer perimeter boundary of a width-by-height elevation grid.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_local.rs",
+    "name": "is_perimeter",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_local.rs"
+  },
+  {
     "description": "Checks whether the struck structure id matches the primary tall target for storm or rod scenes.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
     "name": "is_primary_hit",
@@ -72287,7 +72366,7 @@
   },
   {
     "description": "Computes the steepest interior D8 slope angle in radians across a heightfield.",
-    "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+    "filePath": "crates/simbiguity-terrain/src/talus.rs",
     "name": "max_slope_angle",
     "tags": [
       "terrain",
@@ -81913,6 +81992,17 @@
     "testFile": "repo-rules/src/realtime_budget_gate_editor_tests.rs"
   },
   {
+    "description": "Partitions interior cells into border-draining and pit-draining subgraphs in a single memoized O(n) pass over raw D8 receivers.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+    "name": "partition_pit_region",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_region.rs"
+  },
+  {
     "description": "Capitalizes the leading ASCII letter of a lowercase engine identifier to produce its Rust type prefix.",
     "filePath": "xtask/src/new_engine_edits.rs",
     "name": "pascal_case",
@@ -87959,7 +88049,7 @@
   },
   {
     "description": "Runs standalone Barnes-Lehman-Mulla Priority-Flood depression filling and returns pit-free heights and lake depths.",
-    "filePath": "crates/simbiguity-terrain/src/flow.rs",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
     "name": "priority_flood",
     "tags": [
       "terrain",
@@ -95437,6 +95527,17 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Runs mass-conserving talus relaxation sweeps with fast min-neighbour reject, dirty-row tracking, and early exit when a sweep moves no material.",
+    "filePath": "crates/simbiguity-terrain/src/talus.rs",
+    "name": "relax_talus_sweeps",
+    "tags": [
+      "terrain",
+      "hillslope",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/talus.rs"
   },
   {
     "description": "Formats a release identifier for UI display, rendering next as now.",
@@ -106478,6 +106579,17 @@
     }
   },
   {
+    "description": "Runs Barnes-2014 Priority-Flood restricted to pit-draining components with an exact micro-gradient overshoot fallback for bit-identical lake filling.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+    "name": "run_priority_flood_region",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_region.rs"
+  },
+  {
     "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
     "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
     "name": "run_priority_flood_with_eps",
@@ -114264,6 +114376,16 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "In-place deterministic heapsort ordering grid cell indices from highest to lowest elevation with ascending-index tie-breaking for Freeman MFD flow.",
+    "filePath": "crates/simbiguity-terrain/src/mfd.rs",
+    "name": "sort_cells_descending",
+    "tags": [
+      "terrain",
+      "hydrology"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/mfd.rs"
+  },
+  {
     "description": "Orders lightmap charts deterministically by decreasing height and width for skyline shelf packing.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "sort_chart_order",
@@ -114308,6 +114430,12 @@
     "tests": [
       "granular_tests::sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices"
     ]
+  },
+  {
+    "description": "Compact in-place heapsort ordering raw pit indices ascending by (ordered_f64_key(height), cell_index) without pulling core::slice::sort driftsort into WASM bridges.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
+    "name": "sort_pits_ascending",
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_local.rs"
   },
   {
     "description": "Deterministically sorts quantized vertex position keys in-place for chart adjacency welding.",
@@ -116780,6 +116908,17 @@
     "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
   },
   {
+    "description": "Evaluates the steepest-descent D8 receiver cell index and step length for a strictly interior cell using exact 0..8 tie-break ordering.",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
+    "name": "steepest_d8_at",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/d8.rs"
+  },
+  {
     "description": "Combines gravitropism, capped hydrotropic moisture gradient steering, and deterministic tortuosity",
     "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
     "name": "steer_tip_direction",
@@ -117467,6 +117606,27 @@
       "stream-power"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "General Braun-Willett implicit O(n) stream-power incision pass supporting arbitrary m/n exponents and spatially varying uplift fields.",
+    "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
+    "name": "step_stream_power_general",
+    "tags": [
+      "terrain",
+      "stream-power"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/stream_power.rs"
+  },
+  {
+    "description": "Specialized Braun-Willett implicit incision pass for canonical m=0.5, n=1.0 uniform uplift preserving exact scalar floating-point evaluation order.",
+    "filePath": "crates/simbiguity-terrain/src/stream_power.rs",
+    "name": "step_stream_power_linear_uniform",
+    "tags": [
+      "terrain",
+      "stream-power",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/stream_power.rs"
   },
   {
     "description": "Helper for step_symplectic_euler",
@@ -123835,6 +123995,17 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Solves isolated interior pits locally via uphill spillway search and verified Barnes-2014 BFS, deferring complex or large depressions to region Priority-Flood.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_local.rs",
+    "name": "try_local_pit_flood",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_local.rs"
+  },
+  {
     "description": "Evaluates deterministic Albini-scaled ember lofting from high-intensity flaming cells above the wind and flame-length thresholds.",
     "filePath": "crates/simbiguity-wildfire/src/spotting.rs",
     "name": "try_loft_ember",
@@ -125307,6 +125478,17 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
     "name": "update_powder_medium",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Recomputes D8 steepest-descent receivers only on Priority-Flood raised cells and their interior 1-ring neighbours, matching a full rescan bit-for-bit.",
+    "filePath": "crates/simbiguity-terrain/src/d8.rs",
+    "name": "update_receivers_near_raised",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/d8.rs"
   },
   {
     "description": "Updates the placement and Gold safety colors of the walker, snowmobile, and car 3D indicators.",
@@ -127394,6 +127576,17 @@
       "stars"
     ],
     "testFile": "crates/simbiguity-sky/src/stars_compact.rs"
+  },
+  {
+    "description": "Processes one D8 neighbour during component Priority-Flood, raising depressed cells into pit_queue and detecting micro-gradient border overshoot.",
+    "filePath": "crates/simbiguity-terrain/src/priority_flood_region.rs",
+    "name": "visit_region_neighbor",
+    "tags": [
+      "terrain",
+      "hydrology",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-terrain/src/priority_flood_region.rs"
   },
   {
     "description": "Maps a visual-field point (x, y) to its contralateral, vertically inverted V1 hemisphere and cortical coordinates.",

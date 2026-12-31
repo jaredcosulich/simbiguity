@@ -1,12 +1,66 @@
 {
   "entities": {
-    "crates/simbiguity-terrain/tests/acceptance.rs::MAX_RATIO": {
+    "crates/simbiguity-terrain/tests/acceptance.rs::BASELINE_ROUTE_FLOOD_RATIO": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
       "importedBy": [
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
+        "crates/simbiguity-terrain/tests/acceptance.rs::MAX_HALF_BASELINE_RATIO",
+        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_routing_stage_ms"
       ],
       "imports": [],
-      "name": "MAX_RATIO"
+      "name": "BASELINE_ROUTE_FLOOD_RATIO"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::D8_DX": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::flood_receivers_match_rescan_on_every_preset"
+      ],
+      "imports": [],
+      "name": "D8_DX"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::D8_DY": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::flood_receivers_match_rescan_on_every_preset"
+      ],
+      "imports": [],
+      "name": "D8_DY"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::D8_INV_DIST": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::flood_receivers_match_rescan_on_every_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::INV_SQRT_2"
+      ],
+      "name": "D8_INV_DIST"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::GOLDEN_512_10_STEPS_HASH": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::plateau_512_height_hash_unchanged_from_golden"
+      ],
+      "imports": [],
+      "name": "GOLDEN_512_10_STEPS_HASH"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::INV_SQRT_2": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::D8_INV_DIST",
+        "crates/simbiguity-terrain/tests/acceptance.rs::flood_receivers_match_rescan_on_every_preset"
+      ],
+      "imports": [],
+      "name": "INV_SQRT_2"
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::MAX_HALF_BASELINE_RATIO": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_routing_stage_ms"
+      ],
+      "imports": [
+        "crates/simbiguity-terrain/tests/acceptance.rs::BASELINE_ROUTE_FLOOD_RATIO"
+      ],
+      "name": "MAX_HALF_BASELINE_RATIO"
     },
     "crates/simbiguity-terrain/tests/acceptance.rs::NATIVE_WASM_GOLDEN_HASH": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
@@ -15,30 +69,6 @@
       ],
       "imports": [],
       "name": "NATIVE_WASM_GOLDEN_HASH"
-    },
-    "crates/simbiguity-terrain/tests/acceptance.rs::REF_ITERS": {
-      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
-      "importedBy": [
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
-      ],
-      "imports": [],
-      "name": "REF_ITERS"
-    },
-    "crates/simbiguity-terrain/tests/acceptance.rs::ROUNDS": {
-      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
-      "importedBy": [
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
-      ],
-      "imports": [],
-      "name": "ROUNDS"
-    },
-    "crates/simbiguity-terrain/tests/acceptance.rs::STEPS_PER_ROUND": {
-      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
-      "importedBy": [
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
-      ],
-      "imports": [],
-      "name": "STEPS_PER_ROUND"
     },
     "crates/simbiguity-terrain/tests/acceptance.rs::__file_root__": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
@@ -56,11 +86,7 @@
         "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
         "crates/simbiguity-core/src/timing.rs::throughput_reference_work_loop",
         "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
-        "crates/simbiguity-terrain/src/state.rs::LandscapePreset",
-        "crates/simbiguity-terrain/tests/acceptance.rs::MAX_RATIO",
-        "crates/simbiguity-terrain/tests/acceptance.rs::REF_ITERS",
-        "crates/simbiguity-terrain/tests/acceptance.rs::ROUNDS",
-        "crates/simbiguity-terrain/tests/acceptance.rs::STEPS_PER_ROUND"
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
       ],
       "name": "erode_512_by_1000_steps_time",
       "namedMethods": [
@@ -81,12 +107,131 @@
         "unwrap"
       ]
     },
-    "crates/simbiguity-terrain/tests/acceptance.rs::flow_accumulation_sums_to_cell_count": {
+    "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_routing_stage_ms": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::median",
+        "crates/simbiguity-core/src/timing.rs::throughput_reference_work_loop",
+        "crates/simbiguity-terrain/src/d8.rs::count_pits",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset",
+        "crates/simbiguity-terrain/tests/acceptance.rs::BASELINE_ROUTE_FLOOD_RATIO",
+        "crates/simbiguity-terrain/tests/acceptance.rs::MAX_HALF_BASELINE_RATIO"
+      ],
+      "name": "erode_512_routing_stage_ms",
+      "namedMethods": [
+        "as_nanos",
+        "elapsed",
+        "height",
+        "max",
+        "median",
+        "now",
+        "preset",
+        "push",
+        "saturating_add",
+        "state",
+        "step_years",
+        "step_years_timed",
+        "throughput_reference_work_loop",
+        "unwrap",
+        "width",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_stage_timings": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::median",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
+      ],
+      "name": "erode_512_stage_timings",
+      "namedMethods": [
+        "diffusion",
+        "eprintln",
+        "flood",
+        "flow_workspace",
+        "last_raw_pits",
+        "median",
+        "new",
+        "preset",
+        "push",
+        "routing",
+        "step_years_timed",
+        "stream_power",
+        "talus",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_step_cost_halved": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-core/src/timing.rs::throughput_reference_work_loop",
+        "crates/simbiguity-terrain/src/d8.rs::count_pits",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
+      ],
+      "name": "erode_512_step_cost_halved",
+      "namedMethods": [
+        "check_ratio_budget",
+        "elapsed_years",
+        "eprintln",
+        "height",
+        "max_ratio",
+        "measure_interleaved_ratio",
+        "median_ratio",
+        "median_reference_ms",
+        "median_subject_ms",
+        "min_ratio",
+        "preset",
+        "state",
+        "step_years",
+        "throughput_reference_work_loop",
+        "unwrap",
+        "width"
+      ]
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::flood_receivers_match_rescan_on_every_preset": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace",
-        "crates/simbiguity-terrain/src/flow.rs::boundary_outlet_sum",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset",
+        "crates/simbiguity-terrain/tests/acceptance.rs::D8_DX",
+        "crates/simbiguity-terrain/tests/acceptance.rs::D8_DY",
+        "crates/simbiguity-terrain/tests/acceptance.rs::D8_INV_DIST",
+        "crates/simbiguity-terrain/tests/acceptance.rs::INV_SQRT_2"
+      ],
+      "name": "flood_receivers_match_rescan_on_every_preset",
+      "namedMethods": [
+        "count",
+        "erode_years",
+        "filled",
+        "filter",
+        "iter",
+        "new",
+        "preset",
+        "route_d8",
+        "state",
+        "unwrap",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::flow_accumulation_sums_to_cell_count": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-terrain/src/d8.rs::boundary_outlet_sum",
+        "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace",
         "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
         "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
       ],
@@ -134,14 +279,35 @@
         "unwrap"
       ]
     },
+    "crates/simbiguity-terrain/tests/acceptance.rs::plateau_512_height_hash_unchanged_from_golden": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-terrain/src/d8.rs::count_pits",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset",
+        "crates/simbiguity-terrain/tests/acceptance.rs::GOLDEN_512_10_STEPS_HASH"
+      ],
+      "name": "plateau_512_height_hash_unchanged_from_golden",
+      "namedMethods": [
+        "height",
+        "height_hash",
+        "preset",
+        "state",
+        "step_years",
+        "unwrap",
+        "width"
+      ]
+    },
     "crates/simbiguity-terrain/tests/acceptance.rs::priority_flood_leaves_no_pits": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-terrain/src/d8.rs::count_pits",
         "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace",
-        "crates/simbiguity-terrain/src/flow.rs::count_pits",
-        "crates/simbiguity-terrain/src/priority_flood.rs::__file_root__"
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood"
       ],
       "name": "priority_flood_leaves_no_pits",
       "namedMethods": [
@@ -152,6 +318,32 @@
         "iter",
         "new",
         "route_d8"
+      ]
+    },
+    "crates/simbiguity-terrain/tests/acceptance.rs::region_flood_matches_full_flood_bit_for_bit": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/rng.rs::Rng::new",
+        "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/priority_flood.rs::priority_flood",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
+      ],
+      "name": "region_flood_matches_full_flood_bit_for_bit",
+      "namedMethods": [
+        "clone",
+        "erode_years",
+        "max",
+        "new",
+        "preset",
+        "push",
+        "range",
+        "route_d8",
+        "state",
+        "to_bits",
+        "unwrap"
       ]
     },
     "crates/simbiguity-terrain/tests/acceptance.rs::steady_state_slope_area_exponent": {
@@ -170,14 +362,47 @@
         "unwrap"
       ]
     },
+    "crates/simbiguity-terrain/tests/acceptance.rs::talus_early_exit_matches_fixed_sweeps": {
+      "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::tan",
+        "crates/simbiguity-terrain/src/hillslope.rs::relax_talus",
+        "crates/simbiguity-terrain/src/layers.rs::Layers",
+        "crates/simbiguity-terrain/src/layers.rs::RockKind",
+        "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
+        "crates/simbiguity-terrain/src/state.rs::LandscapePreset"
+      ],
+      "name": "talus_early_exit_matches_fixed_sweeps",
+      "namedMethods": [
+        "at_elevation",
+        "clamp",
+        "clone",
+        "count",
+        "erode_years",
+        "fill",
+        "filter",
+        "hypot",
+        "iter",
+        "layers",
+        "len",
+        "preset",
+        "state",
+        "tan",
+        "to_bits",
+        "uniform",
+        "unwrap",
+        "zip"
+      ]
+    },
     "crates/simbiguity-terrain/tests/acceptance.rs::talus_relaxes_to_angle_of_repose": {
       "filePath": "crates/simbiguity-terrain/tests/acceptance.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-terrain/src/hillslope.rs::max_slope_angle",
         "crates/simbiguity-terrain/src/hillslope.rs::relax_talus",
         "crates/simbiguity-terrain/src/layers.rs::Layers",
-        "crates/simbiguity-terrain/src/layers.rs::RockKind"
+        "crates/simbiguity-terrain/src/layers.rs::RockKind",
+        "crates/simbiguity-terrain/src/talus.rs::max_slope_angle"
       ],
       "name": "talus_relaxes_to_angle_of_repose",
       "namedMethods": [
@@ -275,7 +500,7 @@
       "filePath": "crates/simbiguity-terrain/tests/unit.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-terrain/src/flow.rs::compute_mfd_accumulation"
+        "crates/simbiguity-terrain/src/mfd.rs::compute_mfd_accumulation"
       ],
       "name": "mfd_accumulation_distributes_downhill_and_conserves_total_cells",
       "namedMethods": [
@@ -309,8 +534,8 @@
       "filePath": "crates/simbiguity-terrain/tests/unit.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-terrain/src/d8.rs::d8_distance_factor",
         "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace",
-        "crates/simbiguity-terrain/src/flow.rs::d8_distance_factor",
         "crates/simbiguity-terrain/src/layers.rs::Layers",
         "crates/simbiguity-terrain/src/layers.rs::RockKind",
         "crates/simbiguity-terrain/src/lib.rs::LandscapeSim",
@@ -388,15 +613,28 @@
     "crates/simbiguity-terrain/tests/acceptance.rs": {
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-terrain/src/d8.rs",
+        "crates/simbiguity-terrain/src/d8.rs",
         "crates/simbiguity-terrain/src/flow.rs",
-        "crates/simbiguity-terrain/src/flow.rs",
-        "crates/simbiguity-terrain/src/flow.rs",
-        "crates/simbiguity-terrain/src/hillslope.rs",
         "crates/simbiguity-terrain/src/hillslope.rs",
         "crates/simbiguity-terrain/src/hillslope.rs",
         "crates/simbiguity-terrain/src/hillslope.rs",
@@ -404,7 +642,8 @@
         "crates/simbiguity-terrain/src/layers.rs",
         "crates/simbiguity-terrain/src/lib.rs",
         "crates/simbiguity-terrain/src/priority_flood.rs",
-        "crates/simbiguity-terrain/src/state.rs"
+        "crates/simbiguity-terrain/src/state.rs",
+        "crates/simbiguity-terrain/src/talus.rs"
       ]
     },
     "crates/simbiguity-terrain/tests/unit.rs": {
@@ -413,14 +652,14 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-terrain/src/d8.rs",
         "crates/simbiguity-terrain/src/error.rs",
-        "crates/simbiguity-terrain/src/flow.rs",
-        "crates/simbiguity-terrain/src/flow.rs",
         "crates/simbiguity-terrain/src/flow.rs",
         "crates/simbiguity-terrain/src/layers.rs",
         "crates/simbiguity-terrain/src/layers.rs",
         "crates/simbiguity-terrain/src/layers.rs",
         "crates/simbiguity-terrain/src/lib.rs",
+        "crates/simbiguity-terrain/src/mfd.rs",
         "crates/simbiguity-terrain/src/noise.rs",
         "crates/simbiguity-terrain/src/noise.rs",
         "crates/simbiguity-terrain/src/noise.rs",

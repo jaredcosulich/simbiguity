@@ -51,16 +51,24 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+mod d8;
 pub mod error;
 pub mod flow;
 pub mod hillslope;
 pub mod layers;
+mod mfd;
 pub mod noise;
 pub mod pipe;
 mod presets;
 mod priority_flood;
+#[cfg(any(test, not(target_arch = "wasm32")))]
+mod priority_flood_local;
+#[cfg(any(test, not(target_arch = "wasm32")))]
+mod priority_flood_region;
 mod state;
+mod step;
 pub mod stream_power;
+mod talus;
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -77,6 +85,8 @@ pub use pipe::{PipeState, StormParams};
 pub use state::{
     EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, SECONDS_PER_YEAR,
 };
+#[cfg(any(test, feature = "std"))]
+pub use step::TerrainStageNanos;
 pub use stream_power::{measure_slope_area_exponent, step_stream_power, StreamPowerParams};
 
 /// Complete landscape evolution simulation implementing [`Simulation`] and
@@ -213,147 +223,6 @@ impl LandscapeSim {
     /// Deterministic seed used to build this landscape.
     pub fn seed(&self) -> u64 {
         self.seed
-    }
-
-    /// Advances geological landscape evolution by `years` (one Braun–Willett
-    /// implicit stream-power step + hillslope diffusion + optional talus
-    /// slumping).
-    ///
-    /// Designed to perform zero heap allocations per call.
-    pub fn step_years(&mut self, years: f64) {
-        if !years.is_finite() || years <= 0.0 {
-            return;
-        }
-
-        // 1. D8 steepest descent + Priority-Flood lakes + topological stack + area.
-        self.flow.route_d8(&self.state.heights);
-
-        // 2. Implicit O(n) Braun–Willett stream-power incision + uplift.
-        step_stream_power(
-            &mut self.state.heights,
-            &mut self.state.layer_index,
-            &self.flow,
-            &self.layers,
-            self.state.cell_size,
-            &self.params.stream_power,
-            self.uplift_field.as_deref(),
-            years,
-        );
-
-        // 3. Linear hillslope diffusion ∂h/∂t = D·∇²h.
-        if self.params.diffusivity > 0.0 {
-            step_hillslope_diffusion(
-                self.state.width,
-                self.state.height,
-                self.state.cell_size,
-                self.params.diffusivity,
-                years,
-                DiffusionBoundary::FixedBaseLevel,
-                &mut self.state.heights,
-                &mut self.scratch,
-            );
-        }
-
-        // 4. Mass-conserving talus relaxation toward rock angle of repose.
-        if self.params.talus_enabled && self.params.talus_iterations > 0 {
-            let _ = relax_talus(
-                self.state.width,
-                self.state.height,
-                self.state.cell_size,
-                &self.layers,
-                self.params.talus_rate,
-                self.params.talus_iterations,
-                true,
-                &mut self.state.heights,
-                &mut self.scratch,
-            );
-        }
-
-        self.state.elapsed_years += years;
-        self.mfd_dirty = true;
-    }
-
-    /// Runs `steps` geological steps of `dt_years` each, then refreshes
-    /// observable flow, lake, and layer arrays in [`Heightfield`].
-    pub fn erode_years(&mut self, total_years: f64, steps: usize) {
-        if !total_years.is_finite() || total_years <= 0.0 || steps == 0 {
-            return;
-        }
-        let dt = total_years / steps as f64;
-        for _ in 0..steps {
-            self.step_years(dt);
-        }
-        self.sync_flow_and_layers();
-    }
-
-    /// Advances the shallow-water virtual-pipe storm solver by `seconds` and
-    /// updates surface water, sediment, and rock layer masks.
-    pub fn step_storm(&mut self, seconds: f64) {
-        if !seconds.is_finite() || seconds <= 0.0 {
-            return;
-        }
-        self.pipe.step(
-            self.state.width,
-            self.state.height,
-            self.state.cell_size,
-            &self.params.storm,
-            &self.layers,
-            &mut self.state.heights,
-            &mut self.state.water_depth,
-            &mut self.state.sediment,
-            &mut self.state.layer_index,
-            seconds,
-        );
-        self.state.elapsed_storm_seconds += seconds;
-        self.mfd_dirty = true;
-    }
-
-    /// Recomputes D8 routing, Priority-Flood lake depths, rock layer indices,
-    /// and (optionally) MFD flow accumulation so every array on [`Heightfield`]
-    /// reflects the latest `heights`.
-    pub fn sync_flow_and_layers(&mut self) {
-        self.flow.route_d8(&self.state.heights);
-        let cell_area = self.state.cell_size * self.state.cell_size;
-        for i in 0..self.state.len() {
-            self.state.flow_d8[i] = self.flow.area_cells[i] * cell_area;
-            self.state.lake_depth[i] = self.flow.lake_depth[i];
-            if self.params.mode == EvolutionMode::Geological {
-                self.state.water_depth[i] = self.flow.lake_depth[i];
-            }
-            self.state.layer_index[i] = self.layers.at_elevation(self.state.heights[i]).0;
-        }
-        self.mfd_dirty = true;
-    }
-
-    /// Refreshes both D8/lake masks and the Multiple-Flow-Direction (`flow_mfd`)
-    /// accumulation field used for smooth river-width masks in rendering.
-    pub fn refresh_masks(&mut self) {
-        self.sync_flow_and_layers();
-        if self.mfd_dirty {
-            compute_mfd_accumulation(
-                self.state.width,
-                self.state.height,
-                &self.flow.filled,
-                1.1,
-                &mut self.state.flow_mfd,
-            );
-            let cell_area = self.state.cell_size * self.state.cell_size;
-            for a in &mut self.state.flow_mfd {
-                *a *= cell_area;
-            }
-            self.mfd_dirty = false;
-        }
-    }
-
-    /// Measures the current fluvial slope–area scaling exponent (`S ∝ A^θ`).
-    pub fn slope_area_exponent(&mut self, min_area_cells: f64) -> f64 {
-        self.flow.route_d8(&self.state.heights);
-        measure_slope_area_exponent(
-            &self.state.heights,
-            &self.flow,
-            self.state.cell_size,
-            min_area_cells,
-        )
     }
 }
 

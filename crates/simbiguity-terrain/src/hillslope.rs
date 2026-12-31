@@ -6,6 +6,41 @@ use alloc::vec::Vec;
 use simbiguity_math::float;
 
 use crate::layers::Layers;
+pub use crate::talus::max_slope_angle;
+pub(crate) use crate::talus::relax_talus_sweeps;
+
+/// Runs up to `iterations` passes of mass-conserving 8-neighbour talus slumping
+/// (thermal erosion): whenever a slope between cell `i` and neighbour `j`
+/// exceeds `tan(talus_angle)` for the exposed rock stratum, material slides
+/// downhill until slopes relax to the angle of repose.
+///
+/// Exits early as soon as a sweep moves no mass, and returns the maximum
+/// remaining slope angle (radians) among interior cells.
+#[allow(clippy::too_many_arguments)]
+pub fn relax_talus(
+    width: usize,
+    height: usize,
+    cell_size: f64,
+    layers: &Layers,
+    rate: f64,
+    iterations: usize,
+    pin_boundary: bool,
+    heights: &mut [f64],
+    delta: &mut [f64],
+) -> f64 {
+    let _ = relax_talus_sweeps(
+        width,
+        height,
+        cell_size,
+        layers,
+        rate,
+        iterations,
+        pin_boundary,
+        heights,
+        delta,
+    );
+    max_slope_angle(width, height, cell_size, heights)
+}
 
 /// Boundary condition for hillslope diffusion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +59,7 @@ pub enum DiffusionBoundary {
 /// numbers (`0.20 < Fo <= 25.0`, avoiding multi-substep explicit CFL chains),
 /// and backward-Euler relaxation for extreme geological steps (`Fo > 25.0`).
 #[allow(clippy::too_many_arguments)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn step_hillslope_diffusion(
     width: usize,
     height: usize,
@@ -89,6 +125,123 @@ fn solve_tridiag_factored(rhs: &mut [f64], half: f64, c_prime: &[f64], inv_denom
     }
 }
 
+/// ADI Stage 1: solves `(I - half * L_x) u* = (I + half * L_y) u^n` into
+/// `scratch`, copying only perimeter boundary cells first.
+#[allow(clippy::too_many_arguments)]
+fn adi_stage1_x_sweep(
+    w: usize,
+    h: usize,
+    half: f64,
+    zero_flux: bool,
+    c_x: &[f64],
+    inv_x: &[f64],
+    heights: &[f64],
+    scratch: &mut [f64],
+) {
+    let m_x = w - 2;
+    let last_row = (h - 1) * w;
+    scratch[..w].copy_from_slice(&heights[..w]);
+    scratch[last_row..(last_row + w)].copy_from_slice(&heights[last_row..(last_row + w)]);
+    for y in 1..(h - 1) {
+        let row = y * w;
+        scratch[row] = heights[row];
+        scratch[row + w - 1] = heights[row + w - 1];
+    }
+
+    for y in 1..(h - 1) {
+        let row = y * w;
+        let above = &heights[(row - w + 1)..(row - 1)];
+        let curr = &heights[(row + 1)..(row + w - 1)];
+        let below = &heights[(row + w + 1)..(row + 2 * w - 1)];
+        let dst = &mut scratch[(row + 1)..(row + w - 1)];
+        for idx in 0..m_x {
+            let c = curr[idx];
+            dst[idx] = c + half * (above[idx] + below[idx] - 2.0 * c);
+        }
+        if !zero_flux {
+            dst[0] += half * heights[row];
+            dst[m_x - 1] += half * heights[row + w - 1];
+        }
+        solve_tridiag_factored(dst, half, c_x, inv_x);
+    }
+    if zero_flux {
+        apply_zero_flux_edges(w, h, scratch);
+    }
+}
+
+/// ADI Stage 2: solves `(I - half * L_y) u^{n+1} = (I + half * L_x) u*`
+/// row-by-row across all `w - 2` independent columns simultaneously so
+/// power-of-two grid widths avoid 4 KB L1D cache set aliasing.
+#[allow(clippy::too_many_arguments)]
+fn adi_stage2_y_sweep(
+    w: usize,
+    h: usize,
+    half: f64,
+    zero_flux: bool,
+    c_y: &[f64],
+    inv_y: &[f64],
+    scratch: &[f64],
+    heights: &mut [f64],
+) {
+    let m_x = w - 2;
+    let last_row = (h - 1) * w;
+    {
+        let inv0 = inv_y[0];
+        let top = &scratch[..w];
+        let srow = &scratch[w..(2 * w)];
+        let bot = &scratch[last_row..(last_row + w)];
+        let hrow = &mut heights[(w + 1)..(2 * w - 1)];
+        let is_single_row = h == 3;
+        for x in 1..(w - 1) {
+            let s = srow[x];
+            let mut rhs = s + half * (srow[x - 1] + srow[x + 1] - 2.0 * s);
+            if !zero_flux {
+                rhs += half * top[x];
+                if is_single_row {
+                    rhs += half * bot[x];
+                }
+            }
+            hrow[x - 1] = rhs * inv0;
+        }
+    }
+    for y in 2..(h - 1) {
+        let inv = inv_y[y - 1];
+        let row = y * w;
+        let srow = &scratch[row..(row + w)];
+        let is_last = y + 1 == h - 1;
+        let bot = &scratch[last_row..(last_row + w)];
+        let (prev_part, curr_part) = heights.split_at_mut(row);
+        let prev_row = &prev_part[(row - w + 1)..(row - 1)];
+        let dst_row = &mut curr_part[1..(w - 1)];
+        if !zero_flux && is_last {
+            for x in 1..(w - 1) {
+                let s = srow[x];
+                let rhs = s + half * (srow[x - 1] + srow[x + 1] - 2.0 * s) + half * bot[x];
+                dst_row[x - 1] = (rhs + half * prev_row[x - 1]) * inv;
+            }
+        } else {
+            for x in 1..(w - 1) {
+                let s = srow[x];
+                let rhs = s + half * (srow[x - 1] + srow[x + 1] - 2.0 * s);
+                dst_row[x - 1] = (rhs + half * prev_row[x - 1]) * inv;
+            }
+        }
+    }
+    for y in (1..(h - 2)).rev() {
+        let c = c_y[y - 1];
+        let row = y * w;
+        let (curr_part, next_part) = heights.split_at_mut(row + w);
+        let dst_row = &mut curr_part[(row + 1)..(row + w - 1)];
+        let next_row = &next_part[1..(w - 1)];
+        for idx in 0..m_x {
+            dst_row[idx] -= c * next_row[idx];
+        }
+    }
+    if zero_flux {
+        apply_zero_flux_edges(w, h, heights);
+    }
+}
+
 /// Peaceman–Rachford Crank–Nicolson 2D ADI diffusion (`O(N)` per step).
 fn adi_diffusion_steps(
     w: usize,
@@ -101,52 +254,12 @@ fn adi_diffusion_steps(
     let steps = (float::floor(fourier / 2.5) as usize + 1).max(1);
     let half = 0.5 * fourier / (steps as f64);
     let zero_flux = boundary == DiffusionBoundary::ZeroFlux;
-    let m_x = w - 2;
-    let m_y = h - 2;
-    let (c_x, inv_x) = factor_1d_tridiag(m_x, half, zero_flux);
-    let (c_y, inv_y) = factor_1d_tridiag(m_y, half, zero_flux);
-    let mut col = vec![0.0; m_y];
+    let (c_x, inv_x) = factor_1d_tridiag(w - 2, half, zero_flux);
+    let (c_y, inv_y) = factor_1d_tridiag(h - 2, half, zero_flux);
 
     for _ in 0..steps {
-        scratch.copy_from_slice(heights);
-        // Stage 1: (I - half * L_x) u* = (I + half * L_y) u^n
-        for y in 1..(h - 1) {
-            let row = y * w;
-            let dst = &mut scratch[(row + 1)..(row + w - 1)];
-            for x in 1..(w - 1) {
-                let i = row + x;
-                dst[x - 1] =
-                    heights[i] + half * (heights[i - w] + heights[i + w] - 2.0 * heights[i]);
-            }
-            if !zero_flux {
-                dst[0] += half * heights[row];
-                dst[m_x - 1] += half * heights[row + w - 1];
-            }
-            solve_tridiag_factored(dst, half, &c_x, &inv_x);
-        }
-        if zero_flux {
-            apply_zero_flux_edges(w, h, scratch);
-        }
-
-        // Stage 2: (I - half * L_y) u^{n+1} = (I + half * L_x) u*
-        for x in 1..(w - 1) {
-            for y in 1..(h - 1) {
-                let i = y * w + x;
-                col[y - 1] =
-                    scratch[i] + half * (scratch[i - 1] + scratch[i + 1] - 2.0 * scratch[i]);
-            }
-            if !zero_flux {
-                col[0] += half * scratch[x];
-                col[m_y - 1] += half * scratch[(h - 1) * w + x];
-            }
-            solve_tridiag_factored(&mut col, half, &c_y, &inv_y);
-            for y in 1..(h - 1) {
-                heights[y * w + x] = col[y - 1];
-            }
-        }
-        if zero_flux {
-            apply_zero_flux_edges(w, h, heights);
-        }
+        adi_stage1_x_sweep(w, h, half, zero_flux, &c_x, &inv_x, heights, scratch);
+        adi_stage2_y_sweep(w, h, half, zero_flux, &c_y, &inv_y, scratch, heights);
     }
 }
 
@@ -213,170 +326,6 @@ fn apply_zero_flux_edges(w: usize, h: usize, heights: &mut [f64]) {
         heights[y * w] = heights[y * w + 1];
         heights[y * w + (w - 1)] = heights[y * w + (w - 2)];
     }
-}
-
-/// Runs `iterations` passes of mass-conserving 8-neighbour talus slumping
-/// (thermal erosion): whenever a slope between cell `i` and neighbour `j`
-/// exceeds `tan(talus_angle)` for the exposed rock stratum, material slides
-/// downhill until slopes relax to the angle of repose.
-///
-/// Returns the maximum remaining slope angle (radians) among interior cells.
-#[allow(clippy::too_many_arguments)]
-pub fn relax_talus(
-    width: usize,
-    height: usize,
-    cell_size: f64,
-    layers: &Layers,
-    rate: f64,
-    iterations: usize,
-    pin_boundary: bool,
-    heights: &mut [f64],
-    delta: &mut [f64],
-) -> f64 {
-    if width < 3 || height < 3 || iterations == 0 || rate <= 0.0 {
-        return max_slope_angle(width, height, cell_size, heights);
-    }
-
-    let rate = rate.clamp(0.0, 0.5);
-    let diag_dist = cell_size * core::f64::consts::SQRT_2;
-
-    // Precompute `tan(talus_angle)` once per rock stratum so the inner cell loop
-    // performs zero trigonometric calls.
-    let strata = layers.strata();
-    let uniform_tan = if strata.len() == 1 {
-        Some(float::tan(strata[0].talus_angle))
-    } else {
-        None
-    };
-    let mut stratum_tan = [0.0f64; 16];
-    let mut stratum_top = [f64::INFINITY; 16];
-    let n_strata = strata.len().min(16);
-    if uniform_tan.is_none() {
-        for (idx, layer) in strata.iter().take(n_strata).enumerate() {
-            stratum_tan[idx] = float::tan(layer.talus_angle);
-            stratum_top[idx] = layer.top_elevation;
-        }
-    }
-
-    for _ in 0..iterations {
-        delta.fill(0.0);
-        let mut any_moved = false;
-
-        for y in 1..(height - 1) {
-            let row = y * width;
-            for x in 1..(width - 1) {
-                let i = row + x;
-                let hi = heights[i];
-                let tan_repose = match uniform_tan {
-                    Some(t) => t,
-                    None => {
-                        let mut found = stratum_tan[n_strata - 1];
-                        for idx in 0..n_strata {
-                            if hi <= stratum_top[idx] {
-                                found = stratum_tan[idx];
-                                break;
-                            }
-                        }
-                        found
-                    }
-                };
-                let crit_card = cell_size * tan_repose;
-                let crit_diag = diag_dist * tan_repose;
-
-                let nbrs = [
-                    (i - width - 1, crit_diag),
-                    (i - width, crit_card),
-                    (i - width + 1, crit_diag),
-                    (i - 1, crit_card),
-                    (i + 1, crit_card),
-                    (i + width - 1, crit_diag),
-                    (i + width, crit_card),
-                    (i + width + 1, crit_diag),
-                ];
-
-                let mut excess = [0.0f64; 8];
-                let mut total_excess = 0.0;
-                let mut max_excess = 0.0;
-                for (k, &(ni, crit)) in nbrs.iter().enumerate() {
-                    let ex = (hi - heights[ni]) - crit;
-                    if ex > 0.0 {
-                        excess[k] = ex;
-                        total_excess += ex;
-                        if ex > max_excess {
-                            max_excess = ex;
-                        }
-                    }
-                }
-
-                if total_excess > 1e-12 {
-                    any_moved = true;
-                    // Move at most `rate * max_excess` so a single pass never
-                    // inverts the slope between two neighbours.
-                    let moved = rate * max_excess;
-                    delta[i] -= moved;
-                    let scale = moved / total_excess;
-                    for (k, &(ni, _)) in nbrs.iter().enumerate() {
-                        if excess[k] > 0.0 {
-                            delta[ni] += excess[k] * scale;
-                        }
-                    }
-                }
-            }
-        }
-
-        if !any_moved {
-            break;
-        }
-
-        for y in 0..height {
-            for x in 0..width {
-                let on_edge = x == 0 || y == 0 || x + 1 == width || y + 1 == height;
-                if pin_boundary && on_edge {
-                    continue;
-                }
-                let i = y * width + x;
-                heights[i] += delta[i];
-            }
-        }
-    }
-
-    max_slope_angle(width, height, cell_size, heights)
-}
-
-/// Computes the maximum D8 steepest-descent slope angle (in radians) across
-/// interior cells of `heights`.
-pub fn max_slope_angle(width: usize, height: usize, cell_size: f64, heights: &[f64]) -> f64 {
-    if width < 3 || height < 3 || cell_size <= 0.0 {
-        return 0.0;
-    }
-    let inv_card = 1.0 / cell_size;
-    let inv_diag = core::f64::consts::FRAC_1_SQRT_2 / cell_size;
-    let mut max_s = 0.0f64;
-
-    for y in 1..(height - 1) {
-        let row = y * width;
-        for x in 1..(width - 1) {
-            let i = row + x;
-            let hi = heights[i];
-            let candidates = [
-                (hi - heights[i - width - 1]) * inv_diag,
-                (hi - heights[i - width]) * inv_card,
-                (hi - heights[i - width + 1]) * inv_diag,
-                (hi - heights[i - 1]) * inv_card,
-                (hi - heights[i + 1]) * inv_card,
-                (hi - heights[i + width - 1]) * inv_diag,
-                (hi - heights[i + width]) * inv_card,
-                (hi - heights[i + width + 1]) * inv_diag,
-            ];
-            for s in candidates {
-                if s > max_s {
-                    max_s = s;
-                }
-            }
-        }
-    }
-
-    float::atan(max_s)
 }
 
 #[cfg(test)]
@@ -455,7 +404,7 @@ mod tests {
 
     /// Crank–Nicolson 2D ADI hillslope diffusion (`0.20 < Fo <= 25.0`) agrees
     /// closely with fine explicit substeps on both fixed-base-level and zero-flux
-    /// grids without explicit CFL substepping.
+    /// grids, including single-interior-row (`h == 3`) domains.
     #[test]
     fn adi_hillslope_step_matches_explicit_reference_and_respects_boundaries() {
         let (w, h) = (17, 15);
@@ -500,5 +449,22 @@ mod tests {
                 }
             }
         }
+
+        // Single-interior-row (h == 3) grid exercises the `is_single_row` branch in Stage 2.
+        let mut thin = vec![0.0; 5 * 3];
+        thin[7] = 10.0;
+        let mut thin_scratch = vec![0.0; 5 * 3];
+        step_hillslope_diffusion(
+            5,
+            3,
+            1.0,
+            1.0,
+            0.5,
+            DiffusionBoundary::FixedBaseLevel,
+            &mut thin,
+            &mut thin_scratch,
+        );
+        assert!(thin[7] < 10.0 && thin[7] > 0.0);
+        assert!(thin[6] > 0.0 && thin[8] > 0.0);
     }
 }

@@ -6,7 +6,8 @@ use alloc::vec::Vec;
 
 use simbiguity_math::float;
 
-use crate::flow::{D8_DX, D8_DY};
+use crate::d8::{D8_DX, D8_DY};
+use crate::flow::FlowWorkspace;
 
 /// Maps any finite `f64` to an order-preserving `u64` key so a binary min-heap
 /// orders negative and positive elevations identically and breaks ties strictly
@@ -34,60 +35,69 @@ pub(crate) fn next_strictly_higher(base: f64, eps: f64) -> f64 {
 }
 
 /// Deterministic binary min-heap borrowing reusable scratch storage.
-struct MinHeap<'a> {
-    data: &'a mut Vec<(u64, u32)>,
+pub(crate) struct MinHeap<'a> {
+    pub(crate) data: &'a mut Vec<(u64, u32)>,
 }
 
 impl<'a> MinHeap<'a> {
-    fn from_scratch(data: &'a mut Vec<(u64, u32)>) -> MinHeap<'a> {
+    pub(crate) fn from_scratch(data: &'a mut Vec<(u64, u32)>) -> MinHeap<'a> {
         data.clear();
         MinHeap { data }
     }
 
     #[inline]
-    fn push(&mut self, item: (u64, u32)) {
+    pub(crate) fn push(&mut self, item: (u64, u32)) {
         let mut i = self.data.len();
         self.data.push(item);
         while i > 0 {
-            let p = (i - 1) >> 1;
-            if self.data[i] < self.data[p] {
-                self.data.swap(i, p);
+            let p = (i - 1) >> 2;
+            let parent = self.data[p];
+            if item < parent {
+                self.data[i] = parent;
                 i = p;
             } else {
                 break;
             }
         }
+        self.data[i] = item;
     }
 
     #[inline]
-    fn pop(&mut self) -> Option<(u64, u32)> {
-        if self.data.is_empty() {
+    pub(crate) fn pop(&mut self) -> Option<(u64, u32)> {
+        let len = self.data.len();
+        if len == 0 {
             return None;
         }
-        let last = self.data.len() - 1;
-        self.data.swap(0, last);
-        let out = self.data.pop();
-        let len = self.data.len();
-        let mut i = 0;
-        loop {
-            let l = (i << 1) + 1;
-            if l >= len {
-                break;
+        let out = self.data[0];
+        let last = self.data.pop()?;
+        let new_len = len - 1;
+        if new_len > 0 {
+            let mut i = 0;
+            loop {
+                let c0 = (i << 2) + 1;
+                if c0 >= new_len {
+                    break;
+                }
+                let mut smallest = c0;
+                let mut best = self.data[c0];
+                let end = (c0 + 4).min(new_len);
+                for c in (c0 + 1)..end {
+                    let cand = self.data[c];
+                    if cand < best {
+                        best = cand;
+                        smallest = c;
+                    }
+                }
+                if best < last {
+                    self.data[i] = best;
+                    i = smallest;
+                } else {
+                    break;
+                }
             }
-            let r = l + 1;
-            let smallest = if r < len && self.data[r] < self.data[l] {
-                r
-            } else {
-                l
-            };
-            if self.data[smallest] < self.data[i] {
-                self.data.swap(i, smallest);
-                i = smallest;
-            } else {
-                break;
-            }
+            self.data[i] = last;
         }
-        out
+        Some(out)
     }
 }
 
@@ -190,5 +200,82 @@ pub(crate) fn run_priority_flood_with_eps(
                 open.push((ordered_f64_key(nh), n_idx as u32));
             }
         }
+    }
+}
+
+/// Compact in-place heapsort ordering `pits` ascending by
+/// `(ordered_f64_key(heights[p]), p)` without pulling in `core::slice::sort`'s
+/// ~25–30 KB driftsort/ipnsort machinery into WASM bridges.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn sort_pits_ascending(heights: &[f64], pits: &mut [u32]) {
+    let n = pits.len();
+    if n < 2 {
+        return;
+    }
+    let key = |p: u32| (ordered_f64_key(heights[p as usize]), p);
+    let sift_down = |slice: &mut [u32], mut root: usize, end: usize| loop {
+        let child = 2 * root + 1;
+        if child >= end {
+            break;
+        }
+        let mut largest = root;
+        if key(slice[largest]) < key(slice[child]) {
+            largest = child;
+        }
+        if child + 1 < end && key(slice[largest]) < key(slice[child + 1]) {
+            largest = child + 1;
+        }
+        if largest == root {
+            break;
+        }
+        slice.swap(root, largest);
+        root = largest;
+    };
+    for start in (0..n / 2).rev() {
+        sift_down(pits, start, n);
+    }
+    for end in (1..n).rev() {
+        pits.swap(0, end);
+        sift_down(pits, 0, end);
+    }
+}
+
+/// Runs standalone Priority-Flood depression filling on `heights`, returning
+/// `(filled_pit_free, lake_depth)`.
+pub fn priority_flood(width: usize, height: usize, heights: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let mut ws = FlowWorkspace::new(width, height);
+    ws.run_priority_flood(heights);
+    (ws.filled, ws.lake_depth)
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+    use alloc::vec::Vec;
+
+    use super::*;
+
+    /// `ordered_f64_key`, `next_strictly_higher`, and `MinHeap` preserve total
+    /// order across negative/positive floats, huge magnitudes, and tie-breaks.
+    #[test]
+    fn min_heap_and_ordered_key_handle_signs_ties_and_large_magnitudes() {
+        let vals = [-1e9, -1.0, -0.0, 0.0, 1e-9, 1.0, 1e9];
+        for pair in vals.windows(2) {
+            assert!(ordered_f64_key(pair[0]) <= ordered_f64_key(pair[1]));
+        }
+        assert!(next_strictly_higher(1.0, 1e-7) > 1.0);
+        assert!(next_strictly_higher(1.0e16, 1e-7) > 1.0e16);
+
+        let mut scratch = Vec::new();
+        let mut heap = MinHeap::from_scratch(&mut scratch);
+        assert_eq!(heap.pop(), None);
+        for &(v, id) in &[(3.0, 2), (-2.0, 5), (3.0, 1), (0.0, 4), (-2.0, 3)] {
+            heap.push((ordered_f64_key(v), id));
+        }
+        let mut popped = Vec::new();
+        while let Some((_, id)) = heap.pop() {
+            popped.push(id);
+        }
+        assert_eq!(popped, vec![3, 5, 4, 1, 2]);
     }
 }

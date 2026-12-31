@@ -42,6 +42,35 @@ pub fn routh_stable(mu: f64) -> Result<bool, OrbitsError> {
     Ok(mu < ROUTH_CRITICAL_MU)
 }
 
+/// Computes the two linear-theory libration frequencies `(ω_long / n, ω_short / n)`
+/// around the triangular Lagrange points `L4` and `L5` in units of the orbital
+/// mean motion `n`.
+///
+/// The frequencies are the positive roots of the characteristic quartic
+/// `ω⁴ − ω² + (27/4)·μ(1 − μ) = 0` (Murray & Dermott, *Solar System Dynamics*,
+/// 1999, §3.8, eqs. 3.142–3.146; Szebehely, *Theory of Orbits*, 1967, §5.3):
+///
+/// - `ω_long / n`: slow (tadpole) libration frequency.
+/// - `ω_short / n`: fast (epicyclic) frequency.
+///
+/// Returns [`OrbitsError::InvalidMassRatio`] when `mu` is outside `(0, 0.5]`
+/// or when `mu >= ROUTH_CRITICAL_MU` (where the roots cease to be distinct
+/// real frequencies and `L4`/`L5` are linearly unstable).
+pub fn l4_libration_frequencies(mu: f64) -> Result<(f64, f64), OrbitsError> {
+    validate_mu(mu)?;
+    if mu >= ROUTH_CRITICAL_MU {
+        return Err(OrbitsError::InvalidMassRatio(mu));
+    }
+    let q = 27.0 * mu * (1.0 - mu);
+    // Clamp against tiny negative rounding residuals within 1–2 ULPs of ROUTH_CRITICAL_MU.
+    let disc = (1.0 - q).max(0.0);
+    let root_disc = sqrt(disc);
+    let omega_short_sq = 0.5 * (1.0 + root_disc);
+    // Rationalised form avoids catastrophic cancellation in `1 − √(1 − q)` for small μ.
+    let omega_long_sq = q / (4.0 * omega_short_sq);
+    Ok((sqrt(omega_long_sq), sqrt(omega_short_sq)))
+}
+
 /// Solves for all five Lagrange equilibrium points `L1`–`L5` for mass ratio
 /// `mu = m₂ / (m₁ + m₂)` in `(0, 0.5]`.
 ///
@@ -172,4 +201,95 @@ fn solve_quintic(c: [f64; 6], initial: f64, solver: &'static str) -> Result<f64,
         iterations: MAX_ITERS,
         residual,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use core::f64::consts::FRAC_1_SQRT_2;
+
+    use simbiguity_math::float::abs;
+
+    use super::{l4_libration_frequencies, ROUTH_CRITICAL_MU};
+    use crate::{OrbitsError, GM_EARTH_MOON, GM_JUPITER, GM_SUN};
+
+    /// Verifies that both positive roots returned by `l4_libration_frequencies`
+    /// satisfy the CR3BP characteristic quartic `ω⁴ − ω² + (27/4)·μ(1−μ) = 0`
+    /// (and Vieta's sum/product identities) to `<= 1e-15` across small and
+    /// moderate mass ratios, including the Sun–Jupiter Trojan periods.
+    #[test]
+    fn l4_frequencies_satisfy_their_quartic() {
+        let mu_earth = GM_EARTH_MOON / (GM_SUN + GM_EARTH_MOON);
+        let mu_jupiter = GM_JUPITER / (GM_SUN + GM_JUPITER);
+        let cases = [1e-9, mu_earth, mu_jupiter, 0.01, 0.03, 0.038];
+
+        for mu in cases {
+            let (w_long, w_short) = l4_libration_frequencies(mu).expect("stable mass ratio");
+            assert!(
+                0.0 < w_long && w_long < w_short && w_short < 1.0,
+                "unexpected ordering for mu={mu}: w_long={w_long}, w_short={w_short}"
+            );
+
+            let c = 6.75 * mu * (1.0 - mu);
+            let res_long = abs(w_long.powi(4) - w_long.powi(2) + c);
+            let res_short = abs(w_short.powi(4) - w_short.powi(2) + c);
+            assert!(
+                res_long <= 1e-15,
+                "slow root quartic residual {res_long:.3e} > 1e-15 for mu={mu}"
+            );
+            assert!(
+                res_short <= 1e-15,
+                "fast root quartic residual {res_short:.3e} > 1e-15 for mu={mu}"
+            );
+            assert!(abs((w_long * w_long + w_short * w_short) - 1.0) <= 1e-15);
+            assert!(abs((w_long * w_long * w_short * w_short) - c) <= 1e-15);
+        }
+
+        let (w_l_jup, w_s_jup) = l4_libration_frequencies(mu_jupiter).expect("Sun-Jupiter");
+        assert!(abs(1.0 / w_l_jup - 12.4279) < 1e-3);
+        assert!(abs(1.0 / w_s_jup - 1.003253) < 1e-5);
+    }
+
+    /// Verifies that both L4 libration frequencies converge smoothly to
+    /// `1 / √2` without NaN as `μ` approaches `ROUTH_CRITICAL_MU` from below.
+    #[test]
+    fn l4_frequencies_merge_at_routh_critical_mu() {
+        let mu_near = ROUTH_CRITICAL_MU - 1e-12;
+        let (w_l, w_s) = l4_libration_frequencies(mu_near).expect("just below Routh");
+        assert!(abs(w_l - FRAC_1_SQRT_2) < 1e-5, "w_l={w_l}");
+        assert!(abs(w_s - FRAC_1_SQRT_2) < 1e-5, "w_s={w_s}");
+
+        let mu_prev_ulp = f64::from_bits(ROUTH_CRITICAL_MU.to_bits() - 1);
+        let (w_l_ulp, w_s_ulp) = l4_libration_frequencies(mu_prev_ulp).expect("1 ULP below Routh");
+        assert!(w_l_ulp.is_finite() && w_s_ulp.is_finite());
+        assert!(w_l_ulp <= w_s_ulp);
+        assert!(abs(w_l_ulp - FRAC_1_SQRT_2) < 1e-7, "w_l_ulp={w_l_ulp}");
+        assert!(abs(w_s_ulp - FRAC_1_SQRT_2) < 1e-7, "w_s_ulp={w_s_ulp}");
+    }
+
+    /// Verifies that `l4_libration_frequencies` refuses unstable mass ratios
+    /// (`μ >= ROUTH_CRITICAL_MU`) and non-physical values (`<= 0`, `> 0.5`, NaN, ∞).
+    #[test]
+    fn l4_frequencies_refuse_unstable_mass_ratio() {
+        let invalid = [
+            ROUTH_CRITICAL_MU,
+            ROUTH_CRITICAL_MU + 1e-9,
+            0.05,
+            0.5,
+            0.6,
+            0.0,
+            -1e-4,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ];
+        for mu in invalid {
+            assert!(
+                matches!(
+                    l4_libration_frequencies(mu),
+                    Err(OrbitsError::InvalidMassRatio(_))
+                ),
+                "expected InvalidMassRatio for mu={mu:?}"
+            );
+        }
+    }
 }

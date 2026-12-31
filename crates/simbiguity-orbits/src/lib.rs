@@ -97,7 +97,7 @@ pub use system::{
     TestParticleId,
 };
 pub use three_body::{
-    jacobi_constant, l1_distance_from_secondary, lagrange_points, routh_stable, LagrangePoints,
-    ROUTH_CRITICAL_MU,
+    jacobi_constant, l1_distance_from_secondary, l4_libration_frequencies, lagrange_points,
+    routh_stable, LagrangePoints, ROUTH_CRITICAL_MU,
 };
 pub use transfer::{hohmann, synodic_period, HohmannTransfer};

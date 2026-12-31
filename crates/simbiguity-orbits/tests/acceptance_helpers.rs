@@ -2,28 +2,23 @@
 
 #![allow(dead_code)]
 
-use std::f64::consts::{PI, TAU};
+#[path = "common/trojan.rs"]
+pub mod trojan;
+
+pub use trojan::{make_sun_jupiter_barycentric, measure_trojan_l4_max_dev_deg, unwrap_angle_delta};
+
+use std::f64::consts::TAU;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{
-    float::{abs, atan2, sin_cos, sqrt},
+    float::{abs, atan2},
     Vec3,
 };
 use simbiguity_orbits::{
     circular_speed, elements_to_state, hohmann, l1_distance_from_secondary, period,
     propagate_universal, resonant_angle, BodyId, Elements, HohmannTransfer, Integrator, System, AU,
-    DAY, GM_JUPITER, GM_SUN, JPL_J2000_PLANETS,
+    DAY, GM_JUPITER, GM_SUN,
 };
-
-/// Wraps an angular step `d` into `[-π, π]`.
-pub fn unwrap_angle_delta(mut d: f64) -> f64 {
-    if d < -PI {
-        d += TAU;
-    } else if d > PI {
-        d -= TAU;
-    }
-    d
-}
 
 /// Integrates a Sun+planets system for `total_days` at step `dt` and returns
 /// the mean sidereal period (in days) of `body_idx` relative to body 0.
@@ -79,50 +74,6 @@ pub fn sample_energy_bounds(
         }
     }
     (overall_max, first_tenth_max, last_tenth_max)
-}
-
-/// Builds a barycentric circular Sun + Jupiter system and returns `(sys, a_j, omega, t_jup)`.
-pub fn make_sun_jupiter_barycentric() -> (System, f64, f64, f64) {
-    let a_j = JPL_J2000_PLANETS[4].a_au * AU;
-    let gm_tot = GM_SUN + GM_JUPITER;
-    let omega = sqrt(gm_tot / (a_j * a_j * a_j));
-    let t_jup = TAU / omega;
-
-    let mut sys = System::new(Integrator::Yoshida4);
-    sys.add_body(GM_SUN, Vec3::ZERO, Vec3::ZERO).expect("sun");
-    sys.add_body(
-        GM_JUPITER,
-        Vec3::new(a_j, 0.0, 0.0),
-        Vec3::new(0.0, omega * a_j, 0.0),
-    )
-    .expect("jupiter");
-    sys.shift_to_barycentre();
-    (sys, a_j, omega, t_jup)
-}
-
-/// Integrates a Trojan displaced 0.01 AU from Jupiter's L4 over `orbits` Jupiter orbits
-/// and returns its maximum angular deviation from L4 in degrees.
-pub fn measure_trojan_l4_max_dev_deg(orbits: usize, steps_per_orbit: usize) -> f64 {
-    let (mut sys, a_j, omega, t_jup) = make_sun_jupiter_barycentric();
-    let (s60, c60) = sin_cos(PI / 3.0);
-    let r_l4 = a_j + 0.01 * AU;
-    let p_pos = sys.bodies()[0].pos + Vec3::new(r_l4 * c60, r_l4 * s60, 0.0);
-    let v_mag = omega * a_j * (1.0 - 0.5 * (0.01 * AU / a_j));
-    let p_vel = sys.bodies()[0].vel + Vec3::new(-v_mag * s60, v_mag * c60, 0.0);
-    sys.add_test_particle(p_pos, p_vel).expect("trojan");
-
-    let dt = t_jup / (steps_per_orbit as f64);
-    let mut max_dev_deg = 0.0_f64;
-    for _ in 0..(orbits * steps_per_orbit) {
-        sys.step(Seconds(dt));
-        let sun = sys.bodies()[0].pos;
-        let rj = sys.bodies()[1].pos - sun;
-        let rp = sys.particles()[0].pos - sun;
-        let mut diff = (atan2(rp.y, rp.x) - (atan2(rj.y, rj.x) + PI / 3.0)) % TAU;
-        diff = unwrap_angle_delta(diff);
-        max_dev_deg = max_dev_deg.max(abs(diff).to_degrees());
-    }
-    max_dev_deg
 }
 
 /// Integrates a test particle parked `1e-4 AU` off Jupiter's L1 for `orbits` orbits

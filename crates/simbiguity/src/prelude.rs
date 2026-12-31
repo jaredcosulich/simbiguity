@@ -181,12 +181,12 @@ pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
 #[cfg(feature = "orbits")]
 pub use simbiguity_orbits::{
     areal_velocity, circular_speed, classify_resonance, elements_to_state, hohmann,
-    jacobi_constant, l1_distance_from_secondary, lagrange_points, period, period_ratio,
-    propagate_universal, resonant_angle, routh_stable, solve_kepler, state_to_elements, stumpff_c,
-    stumpff_s, synodic_period, vis_viva, Body, BodyId, Elements, HohmannTransfer, Integrator,
-    LagrangePoints, OrbitsError, Planet, PlanetElementsJ2000, ResonanceBehaviour, System,
-    SystemInput, SystemSnapshot, SystemState, TestParticle, TestParticleId, AU, DAY, GM_SUN,
-    ROUTH_CRITICAL_MU,
+    jacobi_constant, l1_distance_from_secondary, l4_libration_frequencies, lagrange_points, period,
+    period_ratio, propagate_universal, resonant_angle, routh_stable, solve_kepler,
+    state_to_elements, stumpff_c, stumpff_s, synodic_period, vis_viva, Body, BodyId, Elements,
+    HohmannTransfer, Integrator, LagrangePoints, OrbitsError, Planet, PlanetElementsJ2000,
+    ResonanceBehaviour, System, SystemInput, SystemSnapshot, SystemState, TestParticle,
+    TestParticleId, AU, DAY, GM_SUN, ROUTH_CRITICAL_MU,
 };
 #[cfg(feature = "perception")]
 pub use simbiguity_perception::{

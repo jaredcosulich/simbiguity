@@ -21680,6 +21680,42 @@
       "runner": "cargo"
     },
     {
+      "description": "For a `δr = 0.01 AU` radial displacement from L4, the Trojan's slow-mode libration amplitude follows the leading-order tadpole relation `Δφ ≈ (δr / a) / √(3μ) ≈ 2.06° ± 3%`.",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "jupiter_trojan_amplitude_follows_tadpole_relation",
+      "line": 174,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A Trojan displaced 0.01 AU from L4 and released at rest in the co-rotating frame excites the fast (epicyclic) mode cleanly; its radial residual `r − r̄` over 100 Jupiter orbits oscillates at the linear-theory short period `T_short / T_J = 1 / (ω_short / n) = 1.003253 ± 0.1%` Jupiter orbits.",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "jupiter_trojan_epicycle_period_matches_short_root",
+      "line": 132,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A Jupiter Trojan displaced 0.01 AU from L4 librates at the linear-theory slow period `T_long / T_J = 1 / (ω_long / n) = 12.4279 ± 0.3%` Jupiter orbits over 10 libration cycles (Murray & Dermott §3.8).",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "jupiter_trojan_librates_with_the_linear_theory_period",
+      "line": 88,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Expressed in Julian years, the Jupiter Trojan slow libration period equals `147.42 ± 0.5` years (`12.4279 × 11.86226 yr`).",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "jupiter_trojan_libration_period_in_years",
+      "line": 110,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Plan acceptance value (required): Kaplan & DeMaria (1995) decay 24 h inland from V_0 = 100 kt gives 33.17 kt ± 0.01.",
       "file": "crates/simbiguity-hurricanes/tests/acceptance.rs",
       "format": "cargo",
@@ -27421,6 +27457,15 @@
       "key": "mouldings::tests::mouldings_sweep_valid_meshes_and_reject_bad_inputs",
       "line": 201,
       "registeredAt": "2026-12-09T22:40:08.497240107+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `moving_average_series` handles empty/short edge cases and cancels an integer-period oscillation while preserving a constant baseline.",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "moving_average_filters_fast_oscillation",
+      "line": 44,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
       "runner": "cargo"
     },
     {
@@ -87594,6 +87639,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies that both L4 libration frequencies converge smoothly to `1 / √2` without NaN as `μ` approaches `ROUTH_CRITICAL_MU` from below.",
+      "file": "crates/simbiguity-orbits/src/three_body.rs",
+      "format": "cargo",
+      "key": "three_body::tests::l4_frequencies_merge_at_routh_critical_mu",
+      "line": 255,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that `l4_libration_frequencies` refuses unstable mass ratios (`μ >= ROUTH_CRITICAL_MU`) and non-physical values (`<= 0`, `> 0.5`, NaN, ∞).",
+      "file": "crates/simbiguity-orbits/src/three_body.rs",
+      "format": "cargo",
+      "key": "three_body::tests::l4_frequencies_refuse_unstable_mass_ratio",
+      "line": 272,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that both positive roots returned by `l4_libration_frequencies` satisfy the CR3BP characteristic quartic `ω⁴ − ω² + (27/4)·μ(1−μ) = 0` (and Vieta's sum/product identities) to `<= 1e-15` across small and moderate mass ratios, including the Sun–Jupiter Trojan periods.",
+      "file": "crates/simbiguity-orbits/src/three_body.rs",
+      "format": "cargo",
+      "key": "three_body::tests::l4_frequencies_satisfy_their_quartic",
+      "line": 220,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that thunder delay at 1029 m equals exactly 3.0 s at 343 m/s.",
       "file": "crates/simbiguity-lightning/src/thunder.rs",
       "format": "cargo",
@@ -89593,6 +89665,15 @@
       "key": "uplift::tests::white_light_on_white_surface_returns_unit_srgb",
       "line": 654,
       "registeredAt": "2026-12-23T05:34:46.948077176+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `upward_zero_crossings` and `mean_period_from_crossings` recover exact fractional crossing times and period on a regular synthetic signal.",
+      "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
+      "format": "cargo",
+      "key": "upward_zero_crossings_and_period_estimate",
+      "line": 66,
+      "registeredAt": "2026-12-31T19:07:05.988535413+00:00",
       "runner": "cargo"
     },
     {

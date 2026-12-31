@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
 use super::*;
+use crate::browser_bench_cli::DEFAULT_PARTIAL_BENCH_OUT;
+use crate::browser_bench_gate::{has_full_catalog_browser_rows, missing_demo_slugs};
 use crate::browser_bench_load::{
     merge_cold_load_rows_into_bench, merge_load_json_into_bench_file, parse_load_report_rows,
 };
@@ -23,6 +25,7 @@ fn sample_row(slug: &str, variant: &str, ratio: f64) -> DemoTimingRow {
         encode_p50: 0.9,
         frame_p50: 4.2,
         ratio,
+        partial: false,
     }
 }
 
@@ -78,6 +81,49 @@ fn parse_args_handles_defaults_flags_and_errors() {
     assert!(parse_args(&[s("--slow-ms"), s("-1")]).is_err());
     assert!(parse_args(&[s("--demo"), s("   ")]).is_err());
     assert!(parse_args(&[s("--out")]).is_err());
+}
+
+/// `parse_args` and `is_subset_run` route partial subset runs to
+/// `DEFAULT_PARTIAL_BENCH_OUT` unless `--out`, `--check-only`, or `--load-json`
+/// is provided, while keeping full-catalog runs on `site/status/bench.json`.
+#[test]
+fn parse_args_routes_subset_runs_to_partial_output_path() {
+    let full = parse_args(&[]).unwrap();
+    assert_eq!(full.out, PathBuf::from("site/status/bench.json"));
+    assert!(!is_subset_run(&full));
+
+    let demo_subset = parse_args(&[s("--demo"), s("sea")]).unwrap();
+    assert_eq!(demo_subset.out, PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT));
+    assert!(is_subset_run(&demo_subset));
+
+    let scalar_only = parse_args(&[s("--scalar-only")]).unwrap();
+    assert_eq!(scalar_only.out, PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT));
+    assert!(is_subset_run(&scalar_only));
+
+    let simd_only = parse_args(&[s("--simd-only")]).unwrap();
+    assert_eq!(simd_only.out, PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT));
+    assert!(is_subset_run(&simd_only));
+
+    let explicit = parse_args(&[s("--demo"), s("sea"), s("--out"), s("tmp/custom.json")]).unwrap();
+    assert_eq!(explicit.out, PathBuf::from("tmp/custom.json"));
+    assert!(is_subset_run(&explicit));
+
+    let check_only = parse_args(&[
+        s("--scalar-only"),
+        s("--check-only"),
+        s("site/status/bench.json"),
+    ])
+    .unwrap();
+    assert_eq!(check_only.out, PathBuf::from("site/status/bench.json"));
+
+    let load_only = parse_args(&[
+        s("--demo"),
+        s("glaciers"),
+        s("--load-json"),
+        s("tmp/load.json"),
+    ])
+    .unwrap();
+    assert_eq!(load_only.out, PathBuf::from("site/status/bench.json"));
 }
 
 /// `discover_manifest_demos` reads every unique demo slug in order from
@@ -165,6 +211,71 @@ fn parse_demo_rows_json_parses_browser_rows_and_skips_native() {
     assert!(parse_demo_rows_json(broken).is_err());
 }
 
+/// `json_bool_field`, `parse_demo_rows_json`, `has_full_catalog_browser_rows`,
+/// and `validate_catalog_coverage` parse `partial` flags accurately, reject
+/// partial-only files when full catalog coverage is required, and still flag
+/// missing manifest demos on unmarked full-catalog snapshots.
+#[test]
+fn partial_rows_parse_and_gate_catalog_coverage() {
+    assert_eq!(
+        crate::browser_bench_parse::json_bool_field(r#"{"partial": true}"#, "partial"),
+        Some(true)
+    );
+    assert_eq!(
+        crate::browser_bench_parse::json_bool_field(r#"{"partial": false}"#, "partial"),
+        Some(false)
+    );
+    assert_eq!(
+        crate::browser_bench_parse::json_bool_field(r#"{"partial": trueish}"#, "partial"),
+        None
+    );
+    assert_eq!(
+        crate::browser_bench_parse::json_bool_field(r#"{"name": "sea"}"#, "partial"),
+        None
+    );
+
+    let json = r#"[
+      { "kind": "browser-demo", "partial": true, "slug": "sea", "variant": "scalar", "name": "sea", "stepP50": 1.0, "encodeP50": 0.5, "frameP50": 3.0, "ratio": 1.2 },
+      { "kind": "browser-demo", "partial": false, "slug": "caustics", "variant": "scalar", "name": "caustics", "stepP50": 1.0, "encodeP50": 0.5, "frameP50": 3.0, "ratio": 1.1 }
+    ]"#;
+    let parsed = parse_demo_rows_json(json).unwrap();
+    assert_eq!(parsed.len(), 2);
+    assert!(parsed[0].partial);
+    assert!(!parsed[1].partial);
+
+    let partial_only = vec![parsed[0].clone()];
+    assert!(!has_full_catalog_browser_rows(&[]));
+    assert!(!has_full_catalog_browser_rows(&partial_only));
+    assert!(has_full_catalog_browser_rows(&parsed));
+
+    let slugs = vec![s("sea"), s("caustics")];
+    let partial_err = validate_catalog_coverage(&partial_only, &slugs, true).unwrap_err();
+    assert!(
+        partial_err.contains("only partial browser-demo rows"),
+        "{partial_err}"
+    );
+
+    // Live single-variant runs produce partial-tagged rows for every slug and
+    // pass coverage when require_full_catalog is false.
+    let single_variant_all = vec![
+        parsed[0].clone(),
+        DemoTimingRow {
+            partial: true,
+            ..parsed[1].clone()
+        },
+    ];
+    assert_eq!(
+        validate_catalog_coverage(&single_variant_all, &slugs, false),
+        Ok(())
+    );
+
+    // An unmarked full-catalog snapshot missing a newly added manifest demo still fails.
+    let unmarked_incomplete = vec![parsed[1].clone()];
+    let missing_err = validate_catalog_coverage(&unmarked_incomplete, &slugs, true).unwrap_err();
+    assert!(missing_err.contains("1 demo(s) missing"), "{missing_err}");
+    assert!(missing_err.contains("sea"), "{missing_err}");
+}
+
 /// Acceptance invariant `browser_bench_covers_every_demo`: verifies every demo
 /// in `site/demos/manifest.json` has scalar and SIMD `max_ratio` budgets in
 /// `site/bench-budget.txt`, an HTML entry page on disk, and (when populated)
@@ -211,7 +322,7 @@ fn browser_bench_covers_every_demo() {
     if bench_path.exists() {
         let bench_text = fs::read_to_string(&bench_path).expect("bench.json readable");
         let rows = parse_demo_rows_json(&bench_text).expect("bench.json browser rows parse");
-        if !rows.is_empty() {
+        if has_full_catalog_browser_rows(&rows) {
             assert_eq!(missing_demo_slugs(&slugs, &rows).len(), 0);
             let scalar_rows: Vec<DemoTimingRow> = rows
                 .iter()
@@ -417,6 +528,29 @@ fn build_runner_args_and_check_only_verify_end_to_end() {
     )
     .unwrap_err();
     assert!(err.contains("exceeds max_ratio budget"), "{err}");
+
+    // Partial-only bench file is rejected explicitly by `--check-only`.
+    fs::write(
+        &bench,
+        r#"[{ "kind": "browser-demo", "partial": true, "slug": "sea", "variant": "scalar", "name": "sea", "medianUs": 4000, "p95Us": 6000, "stepP50": 1.0, "encodeP50": 0.5, "frameP50": 4.0, "ratio": 1.2 }]"#,
+    )
+    .unwrap();
+    let partial_err = run(
+        &dir,
+        &[
+            s("--manifest"),
+            manifest.to_string_lossy().into_owned(),
+            s("--budget"),
+            budget.to_string_lossy().into_owned(),
+            s("--check-only"),
+            bench.to_string_lossy().into_owned(),
+        ],
+    )
+    .unwrap_err();
+    assert!(
+        partial_err.contains("only partial browser-demo rows"),
+        "{partial_err}"
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }

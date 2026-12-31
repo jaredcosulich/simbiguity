@@ -46170,7 +46170,7 @@
   },
   {
     "description": "Scopes max_ratio budgets to the requested demo slugs and variants during subset xtask browser-bench runs while keeping full enforcement on full or --check-only runs.",
-    "filePath": "xtask/src/browser_bench.rs",
+    "filePath": "xtask/src/browser_bench_gate.rs",
     "name": "filter_budgets_for_cfg",
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
@@ -53105,7 +53105,7 @@
   },
   {
     "description": "Enforces max_ratio ceilings across browser-demo rows with bounded retry re-measurements.",
-    "filePath": "xtask/src/browser_bench.rs",
+    "filePath": "xtask/src/browser_bench_gate.rs",
     "name": "gate_browser_ratios",
     "tags": [
       "browser-bench",
@@ -55642,6 +55642,15 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Returns true when bench.json entries include at least one non-partial browser-demo timing row.",
+    "filePath": "scripts/browser-bench/budget.js",
+    "name": "hasFullCatalogBrowserRows",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Checks for active shared Chromium reader PID files while reclaiming dead or expired reader entries.",
     "filePath": "scripts/browser-bench/chromium-lock.js",
     "name": "hasLiveReaders",
@@ -55671,6 +55680,16 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Returns true when parsed browser-demo rows contain at least one non-partial full-catalog entry.",
+    "filePath": "xtask/src/browser_bench_gate.rs",
+    "name": "has_full_catalog_browser_rows",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Returns `true` when any collected attribute carries `ignore` with `tag`.",
@@ -61397,6 +61416,15 @@
     "testFile": "site/js/cold-load.test.js"
   },
   {
+    "description": "Returns true when browser-bench CLI options select a subset of demos or a single WASM variant.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "isSubsetBenchRun",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Checks whether a hook or draw return value exposes a callable then method so sync frames run without microtask delay.",
     "filePath": "site/js/frame-scheduler.js",
     "name": "isThenable",
@@ -61827,6 +61855,16 @@
     "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
+    "description": "Returns true when BrowserBenchConfig selects a subset of demos or fewer than two variants.",
+    "filePath": "xtask/src/browser_bench_cli.rs",
+    "name": "is_subset_run",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Returns true when a parsed TOML strip value enables full symbol stripping (true or symbols).",
     "filePath": "repo-rules/src/wasm_profile.rs",
     "name": "is_symbols_stripped",
@@ -62209,6 +62247,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Extracts a boolean field value from a raw JSON object substring with token-boundary checking.",
+    "filePath": "xtask/src/browser_bench_parse.rs",
+    "name": "json_bool_field",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Escapes a Rust string slice into a valid JSON string literal for deterministic manifest serialization.",
@@ -72515,7 +72563,7 @@
   },
   {
     "description": "Returns every manifest demo slug lacking a browser timing row.",
-    "filePath": "xtask/src/browser_bench.rs",
+    "filePath": "xtask/src/browser_bench_gate.rs",
     "name": "missing_demo_slugs",
     "tags": [
       "browser-bench",
@@ -101034,6 +101082,15 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Selects the default output path for browser-bench CLI runs, routing partial bench runs to target/browser-bench/partial-bench.json unless --out is explicit.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "resolveDefaultOut",
+    "tags": [
+      "browser-bench"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Resolves the active device tier and settings via URL override, versioned storage cache, or one-time GPU probe.",
     "filePath": "site/js/device-tier.js",
     "name": "resolveDeviceTier",
@@ -103154,7 +103211,7 @@
   },
   {
     "description": "Returns the canonical max_ratio budget key for a scalar or SIMD DemoTimingRow.",
-    "filePath": "xtask/src/browser_bench.rs",
+    "filePath": "xtask/src/browser_bench_gate.rs",
     "name": "row_budget_key",
     "tags": [
       "browser-bench",
@@ -124210,6 +124267,16 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Verifies manifest coverage for browser-demo rows, rejecting partial-only snapshots when full-catalog coverage is required and reporting missing demo slugs.",
+    "filePath": "xtask/src/browser_bench_gate.rs",
+    "name": "validate_catalog_coverage",
+    "tags": [
+      "browser-bench",
+      "xtask"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Validates non-empty design matrix, matching label length, and in-range class indices.",

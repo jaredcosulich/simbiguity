@@ -129,6 +129,25 @@ pub(crate) fn json_f64_field(obj: &str, key: &str) -> Option<f64> {
     trimmed[..end].parse::<f64>().ok()
 }
 
+pub(crate) fn json_bool_field(obj: &str, key: &str) -> Option<bool> {
+    let needle = format!("\"{key}\"");
+    let (_, after_key) = obj.split_once(&needle)?;
+    let (_, after_colon) = after_key.split_once(':')?;
+    let trimmed = after_colon.trim_start();
+    for (lit, val) in [("true", true), ("false", false)] {
+        if let Some(rest) = trimmed.strip_prefix(lit) {
+            let boundary = rest
+                .chars()
+                .next()
+                .map_or(true, |c| !(c.is_ascii_alphanumeric() || c == '_'));
+            if boundary {
+                return Some(val);
+            }
+        }
+    }
+    None
+}
+
 /// Returns raw JSON object strings for every `"kind": "browser-demo"` entry in `json`.
 pub fn extract_browser_demo_json_objects(json: &str) -> Vec<&str> {
     split_json_objects(json)
@@ -167,6 +186,7 @@ pub fn parse_demo_rows_json(json: &str) -> Result<Vec<DemoTimingRow>, String> {
             .ok_or_else(|| format!("browser-demo `{name}` missing frame p50"))?;
         let ratio = json_f64_field(obj, "ratio")
             .ok_or_else(|| format!("browser-demo `{name}` missing numeric `ratio`"))?;
+        let partial = json_bool_field(obj, "partial").unwrap_or(false);
         rows.push(DemoTimingRow {
             name,
             slug,
@@ -175,6 +195,7 @@ pub fn parse_demo_rows_json(json: &str) -> Result<Vec<DemoTimingRow>, String> {
             encode_p50,
             frame_p50,
             ratio,
+            partial,
         });
     }
     Ok(rows)

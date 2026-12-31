@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-import { parseCliArgs } from "./browser-bench/args.js";
+import { isSubsetBenchRun, parseCliArgs } from "./browser-bench/args.js";
 import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
@@ -125,6 +125,7 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
     const giRefit = summarizeSamples(snapshot.giRefitSamples);
     const ratioStats = computeInterleavedRatio(interleaved.subjSamples, interleaved.refSamples);
 
+    const partial = isSubsetBenchRun(opts);
     return buildDemoEntry({
       slug: demo.slug,
       variant,
@@ -140,6 +141,7 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
       referenceMs: ratioStats.medianReferenceMs,
       browser: env.browser,
       machine: env.machine,
+      partial,
     });
   } finally {
     await page.close();
@@ -238,7 +240,7 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const allBudgets = !opts.noGate && fs.existsSync(budgetPath)
     ? parseMaxRatioBudgets(fs.readFileSync(budgetPath, "utf8"))
     : new Map();
-  const isSubsetRun = opts.demos.length > 0 || opts.variants.length < 2;
+  const isSubsetRun = isSubsetBenchRun(opts);
   const budgets = isSubsetRun
     ? filterBudgetsForSelection(allBudgets, demos, opts.variants)
     : allBudgets;

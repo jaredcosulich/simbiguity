@@ -85,6 +85,16 @@ export function checkDemoRatioBudgets(budgets, entries) {
 }
 
 /**
+ * Returns `true` when `entries` contains at least one non-partial
+ * `browser-demo` timing row, distinguishing a full-catalog snapshot from
+ * a partial local `--demo` or single-variant run.
+ */
+export function hasFullCatalogBrowserRows(entries) {
+  if (!Array.isArray(entries)) return false;
+  return entries.some((row) => row && row.kind === "browser-demo" && row.partial !== true);
+}
+
+/**
  * Merges fresh browser-demo entries into existing `bench.json` entries,
  * preserving native entries, untouched demos, and a bounded per-demo history.
  */

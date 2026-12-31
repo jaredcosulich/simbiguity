@@ -3,6 +3,11 @@
 
 use std::path::{Path, PathBuf};
 
+/// Default output path for partial (`--demo`, `--scalar-only`, `--simd-only`)
+/// runs when `--out` is not explicitly provided, keeping `site/status/bench.json`
+/// free of incomplete local snapshots.
+pub const DEFAULT_PARTIAL_BENCH_OUT: &str = "target/browser-bench/partial-bench.json";
+
 /// Parsed CLI configuration for `xtask browser-bench`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrowserBenchConfig {
@@ -50,15 +55,22 @@ fn parse_positive_usize(flag: &str, raw: Option<&String>) -> Result<usize, Strin
     Ok(n)
 }
 
+/// Returns `true` when `cfg` selects a subset of demos or a single variant.
+pub fn is_subset_run(cfg: &BrowserBenchConfig) -> bool {
+    !cfg.demos.is_empty() || cfg.variants.len() < 2
+}
+
 /// Parses CLI arguments for `xtask browser-bench`.
 pub fn parse_args(args: &[String]) -> Result<BrowserBenchConfig, String> {
     let mut cfg = BrowserBenchConfig::default();
+    let mut explicit_out = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
             "--out" => {
                 i += 1;
                 cfg.out = PathBuf::from(args.get(i).ok_or("--out needs a path")?);
+                explicit_out = true;
             }
             "--budget" => {
                 i += 1;
@@ -120,6 +132,9 @@ pub fn parse_args(args: &[String]) -> Result<BrowserBenchConfig, String> {
             other => return Err(format!("unknown argument `{other}`")),
         }
         i += 1;
+    }
+    if !explicit_out && is_subset_run(&cfg) && cfg.check_only.is_none() && cfg.load_json.is_none() {
+        cfg.out = PathBuf::from(DEFAULT_PARTIAL_BENCH_OUT);
     }
     Ok(cfg)
 }

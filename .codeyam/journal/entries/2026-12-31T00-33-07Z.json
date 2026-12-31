@@ -1,0 +1,132 @@
+{
+  "timestamp": "2026-12-31T00:33:07Z",
+  "title": "Partial local browser-bench output breaks full-catalog coverage tests",
+  "feature": "Partial local browser-bench output breaks full-catalog coverage tests",
+  "type": "fix",
+  "userRequest": "## Root cause\n`scripts/browser-bench/args.js` defaults `--out` to `site/status/bench.json` even when `--demo` selects a subset of demos, so a single-demo local benchmark merges partial `browser-demo` rows into the gitignored `site/status/bench.json`. Both `browser_bench_covers_every_demo` tests treat any non-empty `browser-demo` list in `site/status/bench.json` as a full-catalog run and assert that every demo in `site/demos/manifest.json` has both scalar and SIMD rows.\n\n## Evidence\nfnd-e1d641b48cbc; `scripts/browser-bench/args.js:6` defaults `out` to `site/status/bench.json` and `scripts/browser-bench-runner.js:280` merges partial rows into it; `site/integration/browser-bench.test.js:173` and `xtask/src/browser_bench_tests.rs:206` fail on every missing demo whenever `site/status/bench.json` exists with partial `browser-demo` rows.\n\n## Smallest fix\nUpdate `scripts/browser-bench/args.js` and `scripts/browser-bench-runner.js` so partial `--demo` runs do not write incomplete snapshots to the default `site/status/bench.json` (or mark them as partial), and update `site/integration/browser-bench.test.js` and `xtask/src/browser_bench_tests.rs` so partial local outputs do not trip full-catalog coverage checks.\n\n## Cost of leaving it\nAny session or developer that benchmarks a single demo locally leaves `site/status/bench.json` in a state that blocks `browser-bench` and `xtask` test runs across unrelated work until the local rows are manually removed.",
+  "description": "Prevented partial local browser benchmarks (--demo, --demos, or single-variant runs) from overwriting site/status/bench.json and tripping full-catalog browser_bench_covers_every_demo checks. Subset runs now default --out to target/browser-bench/partial-bench.json in both scripts/browser-bench/args.js and xtask/src/browser_bench_cli.rs unless --out is explicitly supplied, tag emitted subset browser-demo rows with partial: true, and gate full-catalog coverage assertions on non-partial browser-demo rows (while xtask browser-bench --check-only explicitly rejects partial-only snapshots and unmarked incomplete full-catalog snapshots still fail). Extracted pure coverage/budget gating into xtask/src/browser_bench_gate.rs and added unit/integration tests plus measured prove-red fault-pinning proofs. Scope verdict: this cycle owns no project deliverables and none were deferred (all 3589 deliverables already resolved).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/partial-local-browser-bench-output-breaks-full-catalog-coverage-tests.md\t.codeyam/plans/completed/partial-local-browser-bench-output-breaks-full-catalog-coverage-tests.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/args.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/budget.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/stats.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/browser-bench.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench_cli.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/browser_bench_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/partial-local-browser-bench-output-breaks-full-catalog-coverage-tests.json",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/browser_bench_gate.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 24,
+    "dependencyGraph": 13
+  },
+  "testResults": {
+    "total": 143,
+    "passed": 73,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 70,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 41,
+        "passed": 41
+      },
+      {
+        "name": "node-browser",
+        "total": 32,
+        "passed": 32
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

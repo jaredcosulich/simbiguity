@@ -1,5 +1,33 @@
 // CLI argument parser for scripts/browser-bench-runner.js.
 
+export const DEFAULT_PARTIAL_BENCH_OUT = "target/browser-bench/partial-bench.json";
+
+/** Returns `true` when CLI options select a subset of demos or a single variant. */
+export function isSubsetBenchRun(opts) {
+  if (!opts || typeof opts !== "object") return false;
+  const demos = Array.isArray(opts.demos) ? opts.demos : [];
+  const variants = Array.isArray(opts.variants) ? opts.variants : DEFAULT_OPTIONS.variants;
+  return demos.length > 0 || variants.length < 2;
+}
+
+function resolveDefaultOut(opts, explicitOut) {
+  if (explicitOut) return opts.out;
+  if (opts.mode === "load") return "target/browser-bench/load.json";
+  if (opts.mtParity) return null;
+  const isDefaultBenchMode =
+    opts.mode === "bench"
+    && !opts.worldWalk
+    && !opts.healthGallery
+    && !opts.demoHealth
+    && opts.walkSeconds === 0
+    && opts.latencyDemos.length === 0
+    && opts.repeatVisitDemos.length === 0;
+  if (isDefaultBenchMode && isSubsetBenchRun(opts)) {
+    return DEFAULT_PARTIAL_BENCH_OUT;
+  }
+  return opts.out;
+}
+
 const DEFAULT_OPTIONS = Object.freeze({
   manifest: "site/demos/manifest.json",
   featured: "site/js/home/featured.js",
@@ -234,11 +262,6 @@ export function parseCliArgs(argv) {
         throw new Error(`unknown argument "${arg}"`);
     }
   }
-  if (opts.mode === "load" && !explicitOut) {
-    opts.out = "target/browser-bench/load.json";
-  }
-  if (opts.mtParity && !explicitOut) {
-    opts.out = null;
-  }
+  opts.out = resolveDefaultOut(opts, explicitOut);
   return opts;
 }

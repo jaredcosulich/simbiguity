@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseCliArgs } from "../../scripts/browser-bench/args.js";
+import {
+  DEFAULT_PARTIAL_BENCH_OUT,
+  isSubsetBenchRun,
+  parseCliArgs,
+} from "../../scripts/browser-bench/args.js";
 import {
   DEFAULT_LATENCY_SEED,
   LATENCY_TARGETS,
@@ -24,6 +28,7 @@ import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
   filterBudgetsForSelection,
+  hasFullCatalogBrowserRows,
   mergeBenchEntries,
   parseMaxRatioBudgets,
 } from "../../scripts/browser-bench/budget.js";
@@ -145,6 +150,44 @@ describe("browser-bench args", () => {
     assert.equal(custom.refIters, 250000);
   });
 
+  // Routes subset bench runs to DEFAULT_PARTIAL_BENCH_OUT unless --out is explicit while keeping full runs and other modes unchanged.
+  it("routes partial subset runs to default partial output path unless out is explicit", () => {
+    const full = parseCliArgs([]);
+    assert.equal(full.out, "site/status/bench.json");
+    assert.equal(isSubsetBenchRun(full), false);
+    assert.equal(isSubsetBenchRun(null), false);
+
+    const singleDemo = parseCliArgs(["--demo", "sea"]);
+    assert.equal(singleDemo.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(singleDemo), true);
+
+    const multiDemos = parseCliArgs(["--demos", "sea,caustics"]);
+    assert.equal(multiDemos.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(multiDemos), true);
+
+    const scalarOnly = parseCliArgs(["--variants", "scalar"]);
+    assert.equal(scalarOnly.out, DEFAULT_PARTIAL_BENCH_OUT);
+    assert.equal(isSubsetBenchRun(scalarOnly), true);
+
+    const simdOnly = parseCliArgs(["--variants", "simd"]);
+    assert.equal(simdOnly.out, DEFAULT_PARTIAL_BENCH_OUT);
+
+    const explicitOverride = parseCliArgs(["--demo", "sea", "--out", "custom/partial.json"]);
+    assert.equal(explicitOverride.out, "custom/partial.json");
+
+    const loadSubset = parseCliArgs(["--mode", "load", "--demo", "glaciers"]);
+    assert.equal(loadSubset.out, "target/browser-bench/load.json");
+
+    const mtSubset = parseCliArgs(["--mt-parity", "fluids"]);
+    assert.equal(mtSubset.out, null);
+
+    const walkSubset = parseCliArgs(["--walk", "5", "--demo", "flagship-room"]);
+    assert.equal(walkSubset.out, "site/status/bench.json");
+
+    const healthSubset = parseCliArgs(["--demo-health", "--demo", "sea"]);
+    assert.equal(healthSubset.out, "site/status/bench.json");
+  });
+
   // Rejects unknown flags, zero counts, negative slowdowns, and invalid variant names.
   it("rejects malformed flags and invalid numeric values", () => {
     assert.throws(() => parseCliArgs(["--unknown"]));
@@ -197,7 +240,7 @@ describe("browser-bench catalog", () => {
     if (fs.existsSync(benchPath)) {
       const benchData = JSON.parse(fs.readFileSync(benchPath, "utf8"));
       const browserRows = benchData.filter((row) => row && row.kind === "browser-demo");
-      if (browserRows.length > 0) {
+      if (hasFullCatalogBrowserRows(browserRows)) {
         const scalarSlugs = new Set(browserRows.filter((r) => r.variant === "scalar").map((r) => r.slug));
         const simdSlugs = new Set(browserRows.filter((r) => r.variant === "simd").map((r) => r.slug));
         const missingScalar = manifest.map((d) => d.slug).filter((slug) => !scalarSlugs.has(slug));
@@ -376,6 +419,23 @@ describe("browser-bench stats", () => {
       totalMs: 2.35,
     });
     assert.equal(giEntry.giRefitP50, 0.85);
+    assert.equal("partial" in entry, false);
+    assert.equal("partial" in giEntry, false);
+
+    const partialEntry = buildDemoEntry({
+      slug: "sea",
+      variant: "scalar",
+      step: { count: 5, p50: 1.0, p95: 1.1, p99: 1.2, max: 1.3 },
+      encode: { count: 5, p50: 0.2, p95: 0.3, p99: 0.4, max: 0.5 },
+      frame: { count: 5, p50: 2.0, p95: 2.2, p99: 2.4, max: 2.5 },
+      ratio: 0.9,
+      referenceMs: 1.0,
+      browser: "Chromium 130",
+      machine: "Linux x64",
+      partial: true,
+      recordedAt: "2026-12-30T00:00:00.000Z",
+    });
+    assert.equal(partialEntry.partial, true);
   });
 
   // Derives frame cost and total frame-interval samples independently for animated and static demos.
@@ -541,6 +601,42 @@ describe("browser-bench budgets and history merge", () => {
     assert.equal(merged[1].history.length, 2);
     assert.equal(merged[1].history[0].recordedAt, "t1");
     assert.equal(merged[1].history[1].recordedAt, "t2");
+  });
+
+  // Distinguishes full-catalog browser-demo snapshots from partial-only, native-only, empty, or invalid arrays.
+  it("detects full catalog browser rows while ignoring partial only snapshots", () => {
+    assert.equal(hasFullCatalogBrowserRows(null), false);
+    assert.equal(hasFullCatalogBrowserRows([]), false);
+    assert.equal(
+      hasFullCatalogBrowserRows([{ name: "hello circuit solve", medianUs: 2.5 }]),
+      false,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: true },
+        { kind: "browser-demo", slug: "sea", variant: "simd", partial: true },
+      ]),
+      false,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar" },
+      ]),
+      true,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: false },
+      ]),
+      true,
+    );
+    assert.equal(
+      hasFullCatalogBrowserRows([
+        { kind: "browser-demo", slug: "sea", variant: "scalar", partial: true },
+        { kind: "browser-demo", slug: "caustics", variant: "scalar" },
+      ]),
+      true,
+    );
   });
 });
 

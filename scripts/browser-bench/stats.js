@@ -152,6 +152,7 @@ export function buildDemoEntry({
   referenceMs,
   browser,
   machine,
+  partial = false,
   recordedAt = new Date().toISOString(),
 }) {
   const isSimd = variant === "simd";
@@ -175,6 +176,7 @@ export function buildDemoEntry({
       : null;
   return {
     kind: "browser-demo",
+    ...(partial ? { partial: true } : {}),
     slug,
     variant: isSimd ? "simd" : "scalar",
     name,

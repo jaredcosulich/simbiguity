@@ -27,6 +27,7 @@ mod bench_fixtures;
 mod bench_ratios;
 mod browser_bench;
 mod browser_bench_cli;
+mod browser_bench_gate;
 mod browser_bench_load;
 mod browser_bench_parse;
 #[cfg(test)]

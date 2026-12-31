@@ -1328,6 +1328,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance (`aurora_live_step_cost` warm allocs == 0): after warm-up, `AuroraView::step(0.16)` allocates zero heap memory across all four presets (`Quiet`, `Substorm`, `Sar`, `Dipole`), and warm fjord camera motion (`orbit` / `zoom`) allocates zero heap memory when re-baking water.",
+      "file": "crates/simbiguity-aurora-wasm/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "aurora_warm_live_step_allocates_nothing",
+      "line": 12,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "As autumn air cools an 8 °C freshwater lake toward 4 °C, convective adjustment overturns the entire water column so top-to-bottom spread drops to `<= 0.05 °C` when the surface crosses 4 °C.",
       "file": "crates/simbiguity-ice/tests/acceptance.rs",
       "format": "cargo",
@@ -9683,6 +9692,60 @@
       "runner": "cargo"
     },
     {
+      "description": "`fill_curtain_indices` emits two opposite-winding faces with every triangle index strictly inside the `2 * cols * rows` vertex range.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+      "format": "cargo",
+      "key": "curtain_mesh::tests::fill_curtain_indices_emits_double_sided_in_bounds_triangles",
+      "line": 230,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`populate_curtain_base_positions` scales and offsets ray coordinates and reverses ordering cleanly when `mirror_arc` is enabled.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+      "format": "cargo",
+      "key": "curtain_mesh::tests::populate_curtain_base_positions_respects_mirror_arc",
+      "line": 245,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rebuild_curtain_mesh_into` overwrites buffers in place without reallocating and matches a fresh `build_curtain_mesh` bit-for-bit.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_mesh.rs",
+      "format": "cargo",
+      "key": "curtain_mesh::tests::rebuild_curtain_mesh_into_matches_fresh_build_bit_for_bit",
+      "line": 262,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Warm cached `bake_curtain_texture` produces bit-identical RGBA8 pixels and tint compared to a freshly initialized uncached bake across steps.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
+      "format": "cargo",
+      "key": "curtain_texture::tests::cached_curtain_bake_matches_cold_bake_bit_for_bit",
+      "line": 263,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`compute_curtain_ray_weights` fills `w * 3` finite non-negative weights that taper smoothly near both arc ends and grow during substorm pulses.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
+      "format": "cargo",
+      "key": "curtain_texture::tests::compute_curtain_ray_weights_tapers_ends_and_responds_to_substorm",
+      "line": 245,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`CurtainBakeCache::refresh_altitude_profile` hits on unchanged `(kp, e0)` and invalidates immediately when either geomagnetic parameter changes.",
+      "file": "crates/simbiguity-aurora-wasm/src/curtain_texture.rs",
+      "format": "cargo",
+      "key": "curtain_texture::tests::curtain_cache_hits_on_same_params_and_invalidates_on_change",
+      "line": 222,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies equal-variance d' equals 2.000 ± 0.002 at (H=0.8413, FA=0.1587) and round-trips with rates_from_d_prime.",
       "file": "crates/simbiguity-perception/tests/acceptance.rs",
       "format": "cargo",
@@ -10865,6 +10928,15 @@
       "key": "dipole_field_geometry_and_validation",
       "line": 17,
       "registeredAt": "2026-12-15T16:08:26.074555002+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "In-place `rebuild_particle_trails_mesh_into` and `bake_earth_oval_texture_into` match fresh builders bit-for-bit without reallocating pre-reserved buffers.",
+      "file": "crates/simbiguity-aurora-wasm/src/dipole_mesh.rs",
+      "format": "cargo",
+      "key": "dipole_mesh::tests::dipole_in_place_rebuilds_match_fresh_builders_bit_for_bit",
+      "line": 269,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {
@@ -12907,6 +12979,24 @@
       "key": "fixtures::tests::fixtures_build_valid_meshes_and_respect_lit_flag",
       "line": 464,
       "registeredAt": "2026-12-09T22:40:08.503762125+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`refresh_fjord_visuals` marks water dirty on the first bake and on parameter changes, but skips water re-baking on warm steps with fixed eye.",
+      "file": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+      "format": "cargo",
+      "key": "fjord_view::tests::refresh_fjord_visuals_skips_water_rebake_when_eye_and_params_unchanged",
+      "line": 291,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`refresh_fjord_water` skips no-op camera calls with the same eye and re-bakes only when `eye` actually moves.",
+      "file": "crates/simbiguity-aurora-wasm/src/fjord_view.rs",
+      "format": "cargo",
+      "key": "fjord_view::tests::refresh_fjord_water_rebakes_only_on_eye_motion",
+      "line": 310,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {
@@ -34393,6 +34483,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Warm cached `format_readouts` output matches a fresh uncached `ReadoutCache` byte-for-byte after stepping and parameter changes.",
+      "file": "crates/simbiguity-aurora-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::cached_format_readouts_matches_cold_output_byte_for_byte",
+      "line": 188,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The circuit reading of the network: a mass is a capacitor of its heat capacity, a boundary a battery at its temperature, and each row is a small JSON object.",
       "file": "crates/simbiguity-thermal-wasm/src/readouts.rs",
       "format": "cargo",
@@ -34489,6 +34588,15 @@
       "key": "readouts::tests::reaction_json_has_every_field",
       "line": 238,
       "registeredAt": "2026-12-07T02:55:18.054933132+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ReadoutCache::refresh` hits across pure time steps and invalidates immediately when `kp` or `electron_energy_kev` changes.",
+      "file": "crates/simbiguity-aurora-wasm/src/readouts.rs",
+      "format": "cargo",
+      "key": "readouts::tests::readout_cache_hits_on_step_and_invalidates_on_param_change",
+      "line": 166,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {
@@ -41989,6 +42097,15 @@
       "key": "spectral::tests::daylight_is_white",
       "line": 317,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`SpectralPrimaries::encode_srgb_u8` matches `linear_to_srgb_u8` bit-for-bit at every threshold neighbor, edge value, and dense grid.",
+      "file": "crates/simbiguity-aurora-wasm/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::encode_srgb_u8_matches_exact_formula_bit_for_bit",
+      "line": 137,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {
@@ -49925,7 +50042,7 @@
       "file": "site/js/aurora-bridge.test.js",
       "format": "junit-xml",
       "key": "test › copies meshes textures frames and parsed readouts from WASM memory",
-      "line": 121,
+      "line": 123,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -52837,15 +52954,6 @@
       "runner": "node"
     },
     {
-      "description": "draw_frame_uploads_textures_referenced_by_box_drop_wasm: loads the real physics WASM bridge, encodes a box_drop frame, and verifies every texture id bound in the decoded command buffer was uploaded before execute.",
-      "file": "site/examples/box-drop/draw-frame.test.js",
-      "format": "junit-xml",
-      "key": "test › draw_frame_uploads_textures_referenced_by_box_drop_wasm",
-      "line": 164,
-      "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
-      "runner": "node"
-    },
-    {
       "description": "Draws 180-degree dashed libration centerline and plots the sampled phi trajectory.",
       "file": "site/demos/orbits/charts.test.js",
       "format": "junit-xml",
@@ -54308,7 +54416,7 @@
       "file": "site/js/aurora-bridge.test.js",
       "format": "junit-xml",
       "key": "test › exports preset codes and throws on null handle",
-      "line": 87,
+      "line": 89,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -57953,7 +58061,7 @@
       "file": "site/js/aurora-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards simulation camera and idempotent free calls",
-      "line": 94,
+      "line": 96,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -61616,7 +61724,7 @@
       "file": "site/demos/aurora/controller.test.js",
       "format": "junit-xml",
       "key": "test › manages scene lifecycle timers controls and hash updates",
-      "line": 103,
+      "line": 174,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -66451,6 +66559,15 @@
       "key": "test › quarters at twice the distance",
       "line": 68,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Exposes per-id mesh/texture counts, revision counters, and single-id buffer copies.",
+      "file": "site/js/aurora-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › queries per id mesh and texture versions and copies single resources",
+      "line": 151,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "node"
     },
     {
@@ -76781,7 +76898,7 @@
       "file": "site/js/aurora-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error message when bridge call fails",
-      "line": 142,
+      "line": 144,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -78259,6 +78376,15 @@
       "key": "test › uploads nothing on quiet frames and only changed items on partial updates",
       "line": 238,
       "registeredAt": "2026-12-30T09:50:42.563806822+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "With per-id versions, a live step uploads only dirty curtain meshes/textures and orbit uploads only water texture.",
+      "file": "site/demos/aurora/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads only dirty curtain resources on live step and water texture on orbit",
+      "line": 101,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "node"
     },
     {
@@ -81025,7 +81151,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::all_presets_round_trip_through_c_abi",
-      "line": 74,
+      "line": 76,
       "registeredAt": "2026-12-15T16:08:26.074555002+00:00",
       "runner": "cargo"
     },
@@ -81090,6 +81216,24 @@
       "key": "tests::arm_swap_inverts_lead_one",
       "line": 176,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`aurora_live_frame_hash_unchanged_from_golden == 0`): hashes encoded draw commands, every mesh buffer, every texture buffer, and JSON readouts after 30 live steps (`dt = 0.16 s`) across all four presets and pins the deterministic golden hash.",
+      "file": "crates/simbiguity-aurora-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::aurora_live_frame_hash_unchanged_from_golden",
+      "line": 222,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Per-resource dirty tracking bumps only the curtain meshes and curtain texture on a fjord live step, bumps only the water texture on camera motion, and bumps only trail meshes (or earth texture on `kp` change) in dipole mode.",
+      "file": "crates/simbiguity-aurora-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::aurora_live_step_bumps_only_dirty_resources",
+      "line": 249,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {
@@ -85227,7 +85371,7 @@
       "file": "crates/simbiguity-aurora-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::spectral_primaries_and_fjord_topography",
-      "line": 138,
+      "line": 140,
       "registeredAt": "2026-12-15T16:08:26.074555002+00:00",
       "runner": "cargo"
     },
@@ -88813,6 +88957,42 @@
       "runner": "cargo"
     },
     {
+      "description": "Bumping one mesh or texture advances only that slot and leaves sibling resources untouched.",
+      "file": "crates/simbiguity-aurora-wasm/src/versions.rs",
+      "format": "cargo",
+      "key": "versions::tests::resource_versions_bumps_only_targeted_ids",
+      "line": 97,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bumping out-of-range mesh or texture ids is a safe no-op that leaves valid slots unchanged.",
+      "file": "crates/simbiguity-aurora-wasm/src/versions.rs",
+      "format": "cargo",
+      "key": "versions::tests::resource_versions_ignores_out_of_range_bumps",
+      "line": 116,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ResourceVersions::init` seeds every mesh and texture slot at `1` while out-of-range queries return `0`.",
+      "file": "crates/simbiguity-aurora-wasm/src/versions.rs",
+      "format": "cargo",
+      "key": "versions::tests::resource_versions_initializes_slots_and_guards_bounds",
+      "line": 80,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Counter wraparound from `u32::MAX` skips `0` so valid resource revisions can never collide with the invalid-id sentinel `0`.",
+      "file": "crates/simbiguity-aurora-wasm/src/versions.rs",
+      "format": "cargo",
+      "key": "versions::tests::resource_versions_wraparound_never_hits_zero",
+      "line": 131,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Analytical Vialov (1958) steady-state isothermal ice cap on a flat bed with uniform accumulation: simulated interior profile matches the analytical Vialov solution `H(x) = H_0 [1 - (|x|/L)^(4/3)]^(3/8)` within `±2%`.",
       "file": "crates/simbiguity-glaciers/tests/acceptance.rs",
       "format": "cargo",
@@ -90043,6 +90223,33 @@
       "key": "wasm_size_reduction::world_render_wasm_growth_bytes",
       "line": 203,
       "registeredAt": "2026-12-23T20:30:14.514988636+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`bake_water_reflection_texture` resizes an empty texture and produces distinct pixels when the camera eye moves.",
+      "file": "crates/simbiguity-aurora-wasm/src/water.rs",
+      "format": "cargo",
+      "key": "water::tests::bake_water_reflection_texture_responds_to_eye_motion",
+      "line": 327,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`fill_water_ray_flux` produces non-negative boosted weights per ray and increases monotonically when a substorm pulse is active.",
+      "file": "crates/simbiguity-aurora-wasm/src/water.rs",
+      "format": "cargo",
+      "key": "water::tests::fill_water_ray_flux_scales_with_substorm_pulse",
+      "line": 269,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sample_water_reflection_rgb` returns bounded `[0, 1]` linear RGB values that respond to camera elevation via Fresnel weighting.",
+      "file": "crates/simbiguity-aurora-wasm/src/water.rs",
+      "format": "cargo",
+      "key": "water::tests::sample_water_reflection_rgb_is_bounded_and_view_dependent",
+      "line": 286,
+      "registeredAt": "2026-12-31T11:49:21.218391281+00:00",
       "runner": "cargo"
     },
     {

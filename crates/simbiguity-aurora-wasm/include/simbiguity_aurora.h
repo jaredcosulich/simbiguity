@@ -72,8 +72,11 @@ uintptr_t aurora_mesh_surface_len(uintptr_t handle, uint32_t id);
 /* Pointer to mesh `id` surface attribute buffer (`u, v, tx, ty, tz, sign`). */
 const float* aurora_mesh_surface_ptr(uintptr_t handle, uint32_t id);
 
-/* Returns the mesh/texture revision counter. */
+/* Returns the global mesh/texture revision counter. */
 uint32_t aurora_mesh_version(uintptr_t handle);
+
+/* Returns the per-mesh revision counter for mesh `id` (or `0` if invalid). */
+uint32_t aurora_mesh_version_at(uintptr_t handle, uint32_t id);
 
 /* Length (in `f32` elements) of mesh `id` vertex buffer. */
 uintptr_t aurora_mesh_vertices_len(uintptr_t handle, uint32_t id);
@@ -119,6 +122,9 @@ const uint8_t* aurora_texture_pixels_ptr(uintptr_t handle, uint32_t id);
 
 /* Returns `1` if texture `id` is sRGB-encoded, `0` for linear data, `-1` on error. */
 int32_t aurora_texture_srgb(uintptr_t handle, uint32_t id);
+
+/* Returns the per-texture revision counter for texture `id` (or `0` if invalid). */
+uint32_t aurora_texture_version(uintptr_t handle, uint32_t id);
 
 /* Width (texels) of texture `id`. */
 uint32_t aurora_texture_width(uintptr_t handle, uint32_t id);

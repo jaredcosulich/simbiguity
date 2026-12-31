@@ -2,18 +2,45 @@
 //! emission lines (`557.7 nm` O green, `630.0 nm` O crimson, `427.8 nm` N2+
 //! violet) using `simbiguity-colour`.
 
+use std::vec::Vec;
+
 use simbiguity_aurora::{EmissionSample, LAMBDA_N2_VIOLET_NM, LAMBDA_O_GREEN_NM, LAMBDA_O_RED_NM};
 use simbiguity_colour::cie::{colour_matching, encode_srgb, Xyz};
 use simbiguity_math::float;
 
 /// Linear sRGB primaries derived via CIE 1931 2° observer for the three
 /// principal auroral spectral lines, normalized to unit max channel so
-/// physical emission weights combine cleanly into HDR linear radiance.
-#[derive(Debug, Clone, Copy)]
+/// physical emission weights combine cleanly into HDR linear radiance,
+/// paired with an exact 256-entry sRGB threshold table.
+#[derive(Debug, Clone)]
 pub(crate) struct SpectralPrimaries {
     pub green_5577: [f64; 3],
     pub red_6300: [f64; 3],
     pub violet_4278: [f64; 3],
+    srgb_thresholds: Vec<f64>,
+}
+
+fn build_srgb_u8_thresholds() -> Vec<f64> {
+    let mut t = Vec::with_capacity(256);
+    t.push(0.0);
+    let max_bits = 1.0_f64.to_bits();
+    let mut lo_start = 0.0_f64.to_bits();
+    for k in 1..256usize {
+        let target = k as u8;
+        let mut lo = lo_start;
+        let mut hi = max_bits;
+        while lo < hi {
+            let mid = lo + ((hi - lo) >> 1);
+            if linear_to_srgb_u8(f64::from_bits(mid)) >= target {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        t.push(f64::from_bits(lo));
+        lo_start = lo;
+    }
+    t
 }
 
 /// Evaluates the CIE 1931 2° colour-matching functions at an arbitrary
@@ -57,6 +84,7 @@ impl SpectralPrimaries {
             green_5577: green,
             red_6300: red,
             violet_4278: violet,
+            srgb_thresholds: build_srgb_u8_thresholds(),
         }
     }
 
@@ -72,6 +100,23 @@ impl SpectralPrimaries {
             g * self.green_5577[2] + r * self.red_6300[2] + v * self.violet_4278[2],
         ]
     }
+
+    /// Encodes a linear-light channel in `[0, 1]` to an sRGB `u8` byte using
+    /// the precomputed exact threshold table (bit-identical to [`linear_to_srgb_u8`]).
+    #[inline(never)]
+    pub(crate) fn encode_srgb_u8(&self, linear: f64) -> u8 {
+        let c = float::clamp_f64(linear, 0.0, 1.0);
+        let t = self.srgb_thresholds.as_slice();
+        let mut lo = 0usize;
+        let mut step = 128usize;
+        while step > 0 {
+            if t.get(lo + step).is_some_and(|&thr| c >= thr) {
+                lo += step;
+            }
+            step >>= 1;
+        }
+        lo as u8
+    }
 }
 
 /// Encodes a linear-light channel in `[0, 1]` to an sRGB `u8` byte using
@@ -80,4 +125,30 @@ impl SpectralPrimaries {
 pub(crate) fn linear_to_srgb_u8(linear: f64) -> u8 {
     let encoded = encode_srgb(float::clamp_f64(linear, 0.0, 1.0));
     float::clamp_f64(float::round(encoded * 255.0), 0.0, 255.0) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `SpectralPrimaries::encode_srgb_u8` matches `linear_to_srgb_u8`
+    /// bit-for-bit at every threshold neighbor, edge value, and dense grid.
+    #[test]
+    fn encode_srgb_u8_matches_exact_formula_bit_for_bit() {
+        let prim = SpectralPrimaries::compute();
+        for edge in [-1.0, -1e-12, 0.0, 0.003_130_8, 0.5, 1.0, 2.0, f64::NAN] {
+            assert_eq!(prim.encode_srgb_u8(edge), linear_to_srgb_u8(edge));
+        }
+        for &thr in &prim.srgb_thresholds {
+            let below = f64::from_bits(thr.to_bits().saturating_sub(1));
+            let above = f64::from_bits(thr.to_bits().saturating_add(1));
+            for x in [below, thr, above] {
+                assert_eq!(prim.encode_srgb_u8(x), linear_to_srgb_u8(x));
+            }
+        }
+        for i in 0..=10_000usize {
+            let x = (i as f64) / 10_000.0;
+            assert_eq!(prim.encode_srgb_u8(x), linear_to_srgb_u8(x));
+        }
+    }
 }

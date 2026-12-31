@@ -65,53 +65,77 @@ export class AuroraScene {
     return this.w.aurora_mesh_version(this.handle);
   }
 
+  meshCount() {
+    return this.check(this.w.aurora_mesh_count(this.handle));
+  }
+
+  meshVersionAt(id) {
+    return this.w.aurora_mesh_version_at(this.handle, id);
+  }
+
+  mesh(id) {
+    const { w, handle: h } = this;
+    const surfaceLen = w.aurora_mesh_surface_len(h, id);
+    return {
+      id,
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.aurora_mesh_vertices_ptr(h, id),
+        w.aurora_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.aurora_mesh_indices_ptr(h, id),
+        w.aurora_mesh_indices_len(h, id),
+      ).slice(),
+      surface: surfaceLen > 0
+        ? new Float32Array(w.memory.buffer, w.aurora_mesh_surface_ptr(h, id), surfaceLen).slice()
+        : null,
+    };
+  }
+
+  textureCount() {
+    return this.check(this.w.aurora_texture_count(this.handle));
+  }
+
+  textureVersion(id) {
+    return this.w.aurora_texture_version(this.handle, id);
+  }
+
+  texture(id) {
+    const { w, handle: h } = this;
+    const srgb = this.check(w.aurora_texture_srgb(h, id)) === 1;
+    return {
+      id,
+      width: w.aurora_texture_width(h, id),
+      height: w.aurora_texture_height(h, id),
+      srgb,
+      pixels: new Uint8Array(
+        w.memory.buffer,
+        w.aurora_texture_pixels_ptr(h, id),
+        w.aurora_texture_pixels_len(h, id),
+      ).slice(),
+    };
+  }
+
   fingerprint() {
     return this.w.aurora_fingerprint(this.handle);
   }
 
   meshes() {
-    const { w, handle: h } = this;
-    const count = this.check(w.aurora_mesh_count(h));
+    const count = this.meshCount();
     const out = [];
     for (let id = 0; id < count; id++) {
-      const surfaceLen = w.aurora_mesh_surface_len(h, id);
-      out.push({
-        id,
-        vertices: new Float32Array(
-          w.memory.buffer,
-          w.aurora_mesh_vertices_ptr(h, id),
-          w.aurora_mesh_vertices_len(h, id),
-        ).slice(),
-        indices: new Uint32Array(
-          w.memory.buffer,
-          w.aurora_mesh_indices_ptr(h, id),
-          w.aurora_mesh_indices_len(h, id),
-        ).slice(),
-        surface: surfaceLen > 0
-          ? new Float32Array(w.memory.buffer, w.aurora_mesh_surface_ptr(h, id), surfaceLen).slice()
-          : null,
-      });
+      out.push(this.mesh(id));
     }
     return out;
   }
 
   textures() {
-    const { w, handle: h } = this;
-    const count = this.check(w.aurora_texture_count(h));
+    const count = this.textureCount();
     const out = [];
     for (let id = 0; id < count; id++) {
-      const srgb = this.check(w.aurora_texture_srgb(h, id)) === 1;
-      out.push({
-        id,
-        width: w.aurora_texture_width(h, id),
-        height: w.aurora_texture_height(h, id),
-        srgb,
-        pixels: new Uint8Array(
-          w.memory.buffer,
-          w.aurora_texture_pixels_ptr(h, id),
-          w.aurora_texture_pixels_len(h, id),
-        ).slice(),
-      });
+      out.push(this.texture(id));
     }
     return out;
   }

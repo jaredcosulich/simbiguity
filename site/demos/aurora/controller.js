@@ -13,19 +13,74 @@ export const LIVE_STEP_INTERVAL_MS = 350;
 /** Simulated seconds advanced per live tick. */
 export const LIVE_STEP_SECONDS = 0.16;
 
-/** Uploads every mesh and texture when `sim.meshVersion()` advances. */
-export function syncSceneGpuResources(sim, exec, uploadedVersion) {
-  const v = sim.meshVersion();
-  if (v !== uploadedVersion) {
+/**
+ * Uploads only meshes whose per-id version advanced since the last sync,
+ * falling back to uploading all meshes when per-id version queries are absent.
+ */
+function syncDirtyMeshes(sim, exec, uploadedMeshes) {
+  const hasMeshVersions = Boolean(
+    uploadedMeshes
+    && typeof sim.meshVersionAt === "function"
+    && typeof sim.meshCount === "function"
+    && typeof sim.mesh === "function",
+  );
+  if (!hasMeshVersions) {
     for (const m of sim.meshes()) {
       exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
     }
+    return;
+  }
+  const count = sim.meshCount();
+  for (let id = 0; id < count; id++) {
+    const mv = sim.meshVersionAt(id);
+    if (uploadedMeshes.get(id) === mv) continue;
+    const m = sim.mesh(id);
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+    uploadedMeshes.set(id, mv);
+  }
+}
+
+/**
+ * Uploads only textures whose per-id version advanced since the last sync,
+ * falling back to uploading all textures when per-id version queries are absent.
+ */
+function syncDirtyTextures(sim, exec, uploadedTextures) {
+  const hasTexVersions = Boolean(
+    uploadedTextures
+    && typeof sim.textureVersion === "function"
+    && typeof sim.textureCount === "function"
+    && typeof sim.texture === "function",
+  );
+  if (!hasTexVersions) {
     for (const t of sim.textures()) {
       exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
     }
-    return v;
+    return;
   }
-  return uploadedVersion;
+  const count = sim.textureCount();
+  for (let id = 0; id < count; id++) {
+    const tv = sim.textureVersion(id);
+    if (uploadedTextures.get(id) === tv) continue;
+    const t = sim.texture(id);
+    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+    uploadedTextures.set(id, tv);
+  }
+}
+
+/**
+ * Uploads only dirty meshes and textures when `sim.meshVersion()` advances.
+ * When `uploadedResources` (`{ meshes: Map, textures: Map }`) is provided and
+ * `sim` exposes per-id version queries, static meshes and unchanged textures
+ * are skipped without copying their buffers out of WASM memory.
+ */
+export function syncSceneGpuResources(sim, exec, uploadedVersion, uploadedResources = null) {
+  const v = sim.meshVersion();
+  if (v === uploadedVersion) {
+    return uploadedVersion;
+  }
+  syncDirtyMeshes(sim, exec, uploadedResources?.meshes ?? null);
+  syncDirtyTextures(sim, exec, uploadedResources?.textures ?? null);
+  return v;
 }
 
 /**
@@ -44,6 +99,7 @@ export function createAuroraController({
   let sim = null;
   let paused = state.still;
   let uploadedVersion = -1;
+  let uploadedResources = { meshes: new Map(), textures: new Map() };
   let stepTimer = null;
 
   const stopTimer = () => {
@@ -55,7 +111,7 @@ export function createAuroraController({
 
   const draw = () => {
     if (!sim) return;
-    uploadedVersion = syncSceneGpuResources(sim, exec, uploadedVersion);
+    uploadedVersion = syncSceneGpuResources(sim, exec, uploadedVersion, uploadedResources);
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -96,6 +152,7 @@ export function createAuroraController({
       sim.setCamera((yawDeg * Math.PI) / 180, (pitchDeg * Math.PI) / 180, dist);
     }
     uploadedVersion = -1;
+    uploadedResources = { meshes: new Map(), textures: new Map() };
     paused = state.still;
     syncControls(doc, state, paused);
     syncInputs(doc, state);

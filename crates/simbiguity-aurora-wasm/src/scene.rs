@@ -9,15 +9,37 @@ use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, OrbitCamera, Scene,
 };
 
-use crate::dipole_mesh::bake_earth_oval_texture;
+use crate::dipole_mesh::bake_earth_oval_texture_into;
 use crate::dipole_scene::DipoleBottleState;
 use crate::dipole_view::{build_dipole_scene, refresh_dipole_visuals, DipoleHandles};
 use crate::fjord_view::{
     build_fjord_scene, refresh_fjord_visuals, refresh_fjord_water, FjordHandles,
 };
 use crate::presets::{preset_camera, PresetKind};
-use crate::readouts::format_readouts;
+use crate::readouts::{format_readouts, ReadoutCache};
 use crate::spectral::SpectralPrimaries;
+use crate::versions::ResourceVersions;
+
+/// Configures realistic HDR + dual-filter bloom + filmic tone mapping while
+/// omitting heavy software-WebGL ray-marching passes (SSR/GTAO/shadows/TAA/probes).
+fn configure_aurora_look(scene: &mut Scene) {
+    Look::teaching(
+        LookFlags::ALL
+            .without_shadows()
+            .without_probes()
+            .without_ao()
+            .without_reflections()
+            .without_contact_shadows()
+            .without_taa()
+            .without_auto_exposure()
+            .without_dynamic_resolution()
+            .without_camera_effects(),
+    )
+    .apply_to_scene(scene);
+    scene.post.bloom = 0.085;
+    scene.post.spread = 0.58;
+    scene.post.glow = 0.40;
+}
 
 /// Running 3D aurora showcase scene (either nocturnal arctic fjord with HDR
 /// spectral curtains or 3D Earth dipole magnetic bottle).
@@ -36,7 +58,8 @@ pub struct AuroraView {
     pub camera: OrbitCamera,
     fjord: FjordHandles,
     dipole: DipoleHandles,
-    mesh_version: u32,
+    versions: ResourceVersions,
+    readout_cache: ReadoutCache,
     buf: FrameBuf,
     out: CommandBuffer,
     text: String,
@@ -66,26 +89,7 @@ impl AuroraView {
         let camera = preset_camera(kind);
 
         let mut scene = Scene::new();
-        // Realistic HDR + dual-filter bloom + filmic tone mapping; omit heavy
-        // software-WebGL ray-marching passes (SSR/GTAO/shadows/TAA/probes) so
-        // interactive frames stay responsive while the fjord water renders
-        // live Fresnel-rippled aurora reflections + clearcoat.
-        Look::teaching(
-            LookFlags::ALL
-                .without_shadows()
-                .without_probes()
-                .without_ao()
-                .without_reflections()
-                .without_contact_shadows()
-                .without_taa()
-                .without_auto_exposure()
-                .without_dynamic_resolution()
-                .without_camera_effects(),
-        )
-        .apply_to_scene(&mut scene);
-        scene.post.bloom = 0.085;
-        scene.post.spread = 0.58;
-        scene.post.glow = 0.40;
+        configure_aurora_look(&mut scene);
 
         let mut view = Self {
             kind,
@@ -96,21 +100,27 @@ impl AuroraView {
             camera,
             fjord: FjordHandles::default(),
             dipole: DipoleHandles::default(),
-            mesh_version: 1,
+            versions: ResourceVersions::new(),
+            readout_cache: ReadoutCache::default(),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
-            text: String::new(),
+            text: String::with_capacity(1024),
         };
 
         if kind.is_fjord() {
             view.fjord = build_fjord_scene(&mut view.scene, kind, &view.sim);
-            view.sync_fjord();
         } else {
             view.dipole = build_dipole_scene(
                 &mut view.scene,
                 view.sim.state().kp_index,
                 &view.dipole_state,
             );
+        }
+        view.versions
+            .init(view.scene.meshes.len(), view.scene.textures.len());
+        if kind.is_fjord() {
+            view.sync_fjord();
+        } else {
             view.sync_dipole();
         }
         Ok(view)
@@ -118,21 +128,64 @@ impl AuroraView {
 
     fn sync_fjord(&mut self) {
         let eye = self.camera.eye();
-        refresh_fjord_visuals(
+        let dirty = refresh_fjord_visuals(
             &mut self.scene,
-            &self.fjord,
+            &mut self.fjord,
             &self.sim,
             &self.primaries,
             eye,
         );
-        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        if dirty.curtain_meshes {
+            for i in 0..self.fjord.curtain_meshes.len() {
+                let mesh_id = self.fjord.curtain_meshes[i].0;
+                self.versions.bump_mesh(mesh_id);
+            }
+        }
+        if dirty.curtain_tex {
+            if let Some(tex_id) = self.fjord.curtain_tex {
+                self.versions.bump_texture(tex_id);
+            }
+        }
+        if dirty.water_tex {
+            if let Some(tex_id) = self.fjord.water_tex {
+                self.versions.bump_texture(tex_id);
+            }
+        }
+        if dirty.curtain_meshes || dirty.curtain_tex || dirty.water_tex {
+            self.versions.bump_global();
+        }
         self.refresh_readouts();
     }
 
     fn sync_dipole(&mut self) {
-        refresh_dipole_visuals(&mut self.scene, &self.dipole, &self.dipole_state);
-        self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
+        refresh_dipole_visuals(&mut self.scene, &mut self.dipole, &self.dipole_state);
+        if let Some(mesh_id) = self.dipole.trapped_trail_mesh {
+            self.versions.bump_mesh(mesh_id);
+        }
+        if let Some(mesh_id) = self.dipole.loss_trail_mesh {
+            self.versions.bump_mesh(mesh_id);
+        }
+        self.versions.bump_global();
         self.refresh_readouts();
+    }
+
+    fn sync_fjord_water_if_needed(&mut self) {
+        if !self.kind.is_fjord() {
+            return;
+        }
+        let eye = self.camera.eye();
+        if refresh_fjord_water(
+            &mut self.scene,
+            &mut self.fjord,
+            &self.sim,
+            &self.primaries,
+            eye,
+        ) {
+            if let Some(tex_id) = self.fjord.water_tex {
+                self.versions.bump_texture(tex_id);
+            }
+            self.versions.bump_global();
+        }
     }
 
     /// Advances the active aurora simulation by `dt_s` seconds.
@@ -165,9 +218,15 @@ impl AuroraView {
         if self.kind.is_fjord() {
             self.sync_fjord();
         } else {
-            if let Some(tex_id) = self.dipole.earth_tex {
-                if let Some(tex) = self.scene.textures.get_mut(tex_id.0 as usize) {
-                    *tex = bake_earth_oval_texture(self.sim.state().kp_index);
+            let new_kp = self.sim.state().kp_index;
+            let kp_bits = new_kp.to_bits();
+            if self.dipole.last_earth_kp_bits != Some(kp_bits) {
+                if let Some(tex_id) = self.dipole.earth_tex {
+                    if let Some(tex) = self.scene.textures.get_mut(tex_id.0 as usize) {
+                        bake_earth_oval_texture_into(tex, new_kp);
+                        self.dipole.last_earth_kp_bits = Some(kp_bits);
+                        self.versions.bump_texture(tex_id);
+                    }
                 }
             }
             self.sync_dipole();
@@ -178,10 +237,25 @@ impl AuroraView {
     pub fn trigger_substorm(&mut self, strength: f64) {
         self.sim.apply(AuroraInput::TriggerSubstormPulse(strength));
         if self.kind.is_fjord() {
+            self.fjord.last_water_key = None;
             self.sync_fjord();
         } else {
             self.sync_dipole();
         }
+    }
+
+    /// Orbits the camera by `(d_yaw, d_pitch)` radians, re-baking the fjord
+    /// water reflection texture only when the eye position moves.
+    pub fn orbit(&mut self, d_yaw: f64, d_pitch: f64) {
+        self.camera.orbit(d_yaw, d_pitch);
+        self.sync_fjord_water_if_needed();
+    }
+
+    /// Zooms the camera by multiplicative `factor`, re-baking the fjord water
+    /// reflection texture only when the eye position moves.
+    pub fn zoom(&mut self, factor: f64) {
+        self.camera.zoom(factor);
+        self.sync_fjord_water_if_needed();
     }
 
     /// Sets orbit camera angles/distance directly (used by URL `#cam=yaw,pitch,dist`).
@@ -196,23 +270,22 @@ impl AuroraView {
             self.camera.distance = distance;
         }
         self.camera.clamp();
-        if self.kind.is_fjord() {
-            let eye = self.camera.eye();
-            if refresh_fjord_water(
-                &mut self.scene,
-                &self.fjord,
-                &self.sim,
-                &self.primaries,
-                eye,
-            ) {
-                self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
-            }
-        }
+        self.sync_fjord_water_if_needed();
     }
 
-    /// Monotonic mesh/texture revision counter for GPU upload caching.
+    /// Monotonic global mesh/texture revision counter for GPU upload caching.
     pub fn mesh_version(&self) -> u32 {
-        self.mesh_version
+        self.versions.global()
+    }
+
+    /// Monotonic per-mesh revision counter (`0` if `id` is out of range).
+    pub fn mesh_version_at(&self, id: u32) -> u32 {
+        self.versions.mesh(id)
+    }
+
+    /// Monotonic per-texture revision counter (`0` if `id` is out of range).
+    pub fn texture_version(&self, id: u32) -> u32 {
+        self.versions.texture(id)
     }
 
     /// Bit-exact 64-bit state fingerprint for native-vs-WASM determinism checks.
@@ -221,7 +294,13 @@ impl AuroraView {
     }
 
     fn refresh_readouts(&mut self) {
-        format_readouts(self.kind, &self.sim, &self.dipole_state, &mut self.text);
+        format_readouts(
+            self.kind,
+            &self.sim,
+            &self.dipole_state,
+            &mut self.readout_cache,
+            &mut self.text,
+        );
     }
 
     /// Encodes one WebGL2 draw-command buffer frame for viewport `width × height`.

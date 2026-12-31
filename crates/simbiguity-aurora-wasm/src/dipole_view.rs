@@ -4,14 +4,14 @@
 use std::vec::Vec;
 
 use simbiguity_aurora::DipoleField;
-use simbiguity_math::Mat4;
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{Instances, Maps, Material, MeshId, Scene, TextureId};
 
 use crate::dipole_mesh::{
     bake_earth_oval_texture, build_dipole_field_lines_mesh, build_particle_trails_mesh,
-    build_uv_sphere,
+    build_uv_sphere, rebuild_particle_trails_mesh_into,
 };
-use crate::dipole_scene::{geomag_re_to_world, DipoleBottleState, RE_SCALE};
+use crate::dipole_scene::{geomag_re_to_world, DipoleBottleState, RE_SCALE, TRAIL_LEN};
 use crate::fjord::build_starfield_positions;
 use crate::presets::apply_dipole_lighting;
 
@@ -23,6 +23,8 @@ pub(crate) struct DipoleHandles {
     pub loss_trail_mesh: Option<MeshId>,
     pub trapped_inst_idx: Option<usize>,
     pub loss_inst_idx: Option<usize>,
+    pub pts_scratch: Vec<Vec3>,
+    pub last_earth_kp_bits: Option<u64>,
 }
 
 /// Populates `scene` with full-sphere stars, polar Earth globe with glowing
@@ -89,7 +91,7 @@ pub(crate) fn build_dipole_scene(
         mesh: head_mesh,
         material: trapped_head_mat,
         scale: 0.19,
-        offsets: Vec::new(),
+        offsets: Vec::with_capacity(dipole_state.particles.len()),
     });
 
     let mut loss_head_mat = Material::glow([1.0, 0.40, 0.92], 12.0);
@@ -99,7 +101,7 @@ pub(crate) fn build_dipole_scene(
         mesh: head_mesh,
         material: loss_head_mat,
         scale: 0.21,
-        offsets: Vec::new(),
+        offsets: Vec::with_capacity(dipole_state.particles.len()),
     });
 
     apply_dipole_lighting(scene);
@@ -109,46 +111,50 @@ pub(crate) fn build_dipole_scene(
         loss_trail_mesh: Some(loss_mesh),
         trapped_inst_idx: Some(trapped_inst_idx),
         loss_inst_idx: Some(loss_inst_idx),
+        pts_scratch: Vec::with_capacity(TRAIL_LEN),
+        last_earth_kp_bits: Some(kp_index.to_bits()),
     }
 }
 
-/// Updates helical Boris particle trail meshes and instanced head positions.
+/// Updates helical Boris particle trail meshes and instanced head positions in
+/// place without heap allocations.
 pub(crate) fn refresh_dipole_visuals(
     scene: &mut Scene,
-    handles: &DipoleHandles,
+    handles: &mut DipoleHandles,
     dipole_state: &DipoleBottleState,
 ) {
     if let Some(mesh_id) = handles.trapped_trail_mesh {
-        let mesh = build_particle_trails_mesh(dipole_state, false);
         if let Some(slot) = scene.meshes.get_mut(mesh_id.0 as usize) {
-            *slot = mesh;
+            rebuild_particle_trails_mesh_into(slot, dipole_state, false, &mut handles.pts_scratch);
         }
     }
     if let Some(mesh_id) = handles.loss_trail_mesh {
-        let mesh = build_particle_trails_mesh(dipole_state, true);
         if let Some(slot) = scene.meshes.get_mut(mesh_id.0 as usize) {
-            *slot = mesh;
-        }
-    }
-    let inv_re = 1.0 / dipole_state.dipole.radius_m;
-    let mut trapped_pos = Vec::new();
-    let mut loss_pos = Vec::new();
-    for bp in &dipole_state.particles {
-        let w = geomag_re_to_world(bp.particle.pos_m * inv_re);
-        if bp.is_loss_cone {
-            loss_pos.push(w);
-        } else {
-            trapped_pos.push(w);
+            rebuild_particle_trails_mesh_into(slot, dipole_state, true, &mut handles.pts_scratch);
         }
     }
     if let Some(idx) = handles.trapped_inst_idx {
         if let Some(inst) = scene.instances.get_mut(idx) {
-            inst.offsets = trapped_pos;
+            inst.offsets.clear();
         }
     }
     if let Some(idx) = handles.loss_inst_idx {
         if let Some(inst) = scene.instances.get_mut(idx) {
-            inst.offsets = loss_pos;
+            inst.offsets.clear();
+        }
+    }
+    let inv_re = 1.0 / dipole_state.dipole.radius_m;
+    for bp in &dipole_state.particles {
+        let w = geomag_re_to_world(bp.particle.pos_m * inv_re);
+        let target_idx = if bp.is_loss_cone {
+            handles.loss_inst_idx
+        } else {
+            handles.trapped_inst_idx
+        };
+        if let Some(idx) = target_idx {
+            if let Some(inst) = scene.instances.get_mut(idx) {
+                inst.offsets.push(w);
+            }
         }
     }
 }

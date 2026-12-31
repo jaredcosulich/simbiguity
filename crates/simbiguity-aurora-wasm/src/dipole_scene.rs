@@ -10,7 +10,7 @@ use simbiguity_math::{float, Vec3};
 /// Visual scaling: 1 Earth radius (`R_E`) = 1.6 scene units so the globe and
 /// L = 3.5..6.5 shells frame cleanly inside the orbit camera.
 pub(crate) const RE_SCALE: f64 = 1.6;
-const TRAIL_LEN: usize = 72;
+pub(crate) const TRAIL_LEN: usize = 72;
 
 /// Converts geomagnetic Cartesian `(x, y, z)` (magnetic north `+z`) into
 /// renderer world coordinates (`+y` up, scaled by `RE_SCALE`).

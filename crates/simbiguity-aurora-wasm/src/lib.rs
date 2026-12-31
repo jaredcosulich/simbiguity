@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod curtain_mesh;
+mod curtain_texture;
 mod determinism;
 mod dipole_mesh;
 mod dipole_scene;
@@ -20,6 +21,7 @@ mod spectral;
 mod status;
 #[cfg(test)]
 mod tests;
+mod versions;
 mod water;
 
 use std::boxed::Box;
@@ -134,7 +136,7 @@ pub extern "C" fn aurora_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32 {
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    view.camera.orbit(d_yaw, d_pitch);
+    view.orbit(d_yaw, d_pitch);
     0
 }
 
@@ -145,7 +147,7 @@ pub extern "C" fn aurora_zoom(handle: usize, factor: f64) -> i32 {
     let Some(view) = ptr_mut(handle) else {
         return -1;
     };
-    view.camera.zoom(factor);
+    view.zoom(factor);
     0
 }
 
@@ -160,10 +162,22 @@ pub extern "C" fn aurora_set_camera(handle: usize, yaw: f64, pitch: f64, distanc
     0
 }
 
-/// Returns the mesh/texture revision counter.
+/// Returns the global mesh/texture revision counter.
 #[no_mangle]
 pub extern "C" fn aurora_mesh_version(handle: usize) -> u32 {
     ptr_ref(handle).map_or(0, AuroraView::mesh_version)
+}
+
+/// Returns the per-mesh revision counter for mesh `id` (or `0` if invalid).
+#[no_mangle]
+pub extern "C" fn aurora_mesh_version_at(handle: usize, id: u32) -> u32 {
+    ptr_ref(handle).map_or(0, |v| v.mesh_version_at(id))
+}
+
+/// Returns the per-texture revision counter for texture `id` (or `0` if invalid).
+#[no_mangle]
+pub extern "C" fn aurora_texture_version(handle: usize, id: u32) -> u32 {
+    ptr_ref(handle).map_or(0, |v| v.texture_version(id))
 }
 
 /// Returns the bit-exact 64-bit state fingerprint for determinism checks.

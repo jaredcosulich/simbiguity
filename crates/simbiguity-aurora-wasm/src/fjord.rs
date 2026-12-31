@@ -178,6 +178,7 @@ pub(crate) fn bake_fjord_terrain_texture() -> Texture {
     }
 
     let mut pixels = vec![255u8; s * s * 4];
+    let mut px_chunks = pixels.chunks_exact_mut(4);
     for iy in 0..s {
         let z = Z_MIN + (iy as f64 + 0.5) * dz;
         let iy0 = iy.saturating_sub(1);
@@ -219,11 +220,12 @@ pub(crate) fn bake_fjord_terrain_texture() -> Texture {
             let g = granite[1] * (1.0 - w_snow) + snow[1] * w_snow;
             let b = granite[2] * (1.0 - w_snow) + snow[2] * w_snow;
 
-            let idx = (iy * s + ix) * 4;
-            pixels[idx] = linear_to_srgb_u8(r);
-            pixels[idx + 1] = linear_to_srgb_u8(g);
-            pixels[idx + 2] = linear_to_srgb_u8(b);
-            pixels[idx + 3] = 255;
+            if let Some(px) = px_chunks.next() {
+                px[0] = linear_to_srgb_u8(r);
+                px[1] = linear_to_srgb_u8(g);
+                px[2] = linear_to_srgb_u8(b);
+                px[3] = 255;
+            }
         }
     }
 

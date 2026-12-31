@@ -668,7 +668,7 @@ ABI version: **2** (raised after `v0.6.0` moved frame encoding to the shared `fr
 | status | `aurora_abi_version`, `aurora_last_error_len`, `aurora_last_error_ptr` |
 | determinism | `aurora_det_probe`, `aurora_det_replay` |
 | simulation | `aurora_fingerprint`, `aurora_free`, `aurora_new`, `aurora_orbit`, `aurora_readouts`, `aurora_set_camera`, `aurora_set_params`, `aurora_step`, `aurora_text_ptr`, `aurora_trigger_substorm`, `aurora_zoom` |
-| drawing | `aurora_commands_ptr`, `aurora_encode`, `aurora_mesh_count`, `aurora_mesh_indices_len`, `aurora_mesh_indices_ptr`, `aurora_mesh_surface_len`, `aurora_mesh_surface_ptr`, `aurora_mesh_version`, `aurora_mesh_vertices_len`, `aurora_mesh_vertices_ptr`, `aurora_texture_count`, `aurora_texture_height`, `aurora_texture_pixels_len`, `aurora_texture_pixels_ptr`, `aurora_texture_srgb`, `aurora_texture_width` |
+| drawing | `aurora_commands_ptr`, `aurora_encode`, `aurora_mesh_count`, `aurora_mesh_indices_len`, `aurora_mesh_indices_ptr`, `aurora_mesh_surface_len`, `aurora_mesh_surface_ptr`, `aurora_mesh_version`, `aurora_mesh_version_at`, `aurora_mesh_vertices_len`, `aurora_mesh_vertices_ptr`, `aurora_texture_count`, `aurora_texture_height`, `aurora_texture_pixels_len`, `aurora_texture_pixels_ptr`, `aurora_texture_srgb`, `aurora_texture_version`, `aurora_texture_width` |
 
 ### avalanche: `simbiguity_avalanche_wasm.wasm`, `engines/avalanche.js`
 

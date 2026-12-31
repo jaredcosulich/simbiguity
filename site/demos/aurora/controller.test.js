@@ -96,6 +96,77 @@ describe("syncSceneGpuResources", () => {
     assert.equal(v2, v1);
     assert.deepEqual(exec.uploaded, [["mesh", 0], ["tex", 0]]);
   });
+
+  // With per-id versions, a live step uploads only dirty curtain meshes/textures and orbit uploads only water texture.
+  it("uploads only dirty curtain resources on live step and water texture on orbit", () => {
+    let globalVersion = 1;
+    const meshVersions = [1, 1, 1, 1, 1];
+    const texVersions = [1, 1, 1, 1];
+    const sim = {
+      copiedMeshes: [],
+      copiedTextures: [],
+      meshVersion: () => globalVersion,
+      meshCount: () => meshVersions.length,
+      meshVersionAt: (id) => meshVersions[id],
+      mesh(id) {
+        this.copiedMeshes.push(id);
+        return {
+          id,
+          vertices: new Float32Array([id]),
+          indices: new Uint32Array([0]),
+          surface: null,
+        };
+      },
+      textureCount: () => texVersions.length,
+      textureVersion: (id) => texVersions[id],
+      texture(id) {
+        this.copiedTextures.push(id);
+        return { id, width: 1, height: 1, pixels: new Uint8Array(4), srgb: true };
+      },
+    };
+    const exec = {
+      uploaded: [],
+      uploadMesh(id) {
+        this.uploaded.push(["mesh", id]);
+      },
+      uploadTexture(id) {
+        this.uploaded.push(["tex", id]);
+      },
+    };
+    const cache = { meshes: new Map(), textures: new Map() };
+
+    // Initial sync uploads every mesh (0..4) and texture (0..3).
+    let v = syncSceneGpuResources(sim, exec, -1, cache);
+    assert.equal(v, 1);
+    assert.deepEqual(sim.copiedMeshes, [0, 1, 2, 3, 4]);
+    assert.deepEqual(sim.copiedTextures, [0, 1, 2, 3]);
+
+    // Live step bumps only curtain meshes (3, 4) and curtain texture (3).
+    exec.uploaded.length = 0;
+    sim.copiedMeshes.length = 0;
+    sim.copiedTextures.length = 0;
+    globalVersion += 1;
+    meshVersions[3] += 1;
+    meshVersions[4] += 1;
+    texVersions[3] += 1;
+    v = syncSceneGpuResources(sim, exec, v, cache);
+    assert.equal(v, 2);
+    assert.deepEqual(sim.copiedMeshes, [3, 4]);
+    assert.deepEqual(sim.copiedTextures, [3]);
+    assert.deepEqual(exec.uploaded, [["mesh", 3], ["mesh", 4], ["tex", 3]]);
+
+    // Orbit bumps only water reflection texture (1) and zero meshes.
+    exec.uploaded.length = 0;
+    sim.copiedMeshes.length = 0;
+    sim.copiedTextures.length = 0;
+    globalVersion += 1;
+    texVersions[1] += 1;
+    v = syncSceneGpuResources(sim, exec, v, cache);
+    assert.equal(v, 3);
+    assert.deepEqual(sim.copiedMeshes, []);
+    assert.deepEqual(sim.copiedTextures, [1]);
+    assert.deepEqual(exec.uploaded, [["tex", 1]]);
+  });
 });
 
 describe("createAuroraController", () => {

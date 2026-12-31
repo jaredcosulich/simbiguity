@@ -57,6 +57,8 @@ function makeFakeWasm(overrides = {}) {
       return 0;
     },
     aurora_mesh_version: () => 4,
+    aurora_mesh_version_at: (_h, id) => (id === 0 ? 1 : 5),
+    aurora_texture_version: (_h, id) => (id === 0 ? 3 : 0),
     aurora_fingerprint: () => 123456789n,
     aurora_mesh_count: () => 2,
     aurora_mesh_vertices_ptr: () => 512,
@@ -143,5 +145,28 @@ describe("AuroraScene", () => {
     const w = makeFakeWasm({ aurora_set_params: () => -1 });
     const scene = new AuroraScene(w, PRESETS.quiet);
     assert.throws(() => scene.setParams(Number.NaN, 2.0), /bad aurora call/);
+  });
+
+  // Exposes per-id mesh/texture counts, revision counters, and single-id buffer copies.
+  it("queries per id mesh and texture versions and copies single resources", () => {
+    const w = makeFakeWasm({ aurora_texture_srgb: (_h, id) => (id === 0 ? 1 : 0) });
+    const scene = new AuroraScene(w, PRESETS.quiet);
+
+    assert.equal(scene.meshCount(), 2);
+    assert.equal(scene.meshVersionAt(0), 1);
+    assert.equal(scene.meshVersionAt(1), 5);
+    const m0 = scene.mesh(0);
+    assert.equal(m0.id, 0);
+    assert.deepEqual(Array.from(m0.vertices), [1, 2, 3, 0, 1, 0]);
+    assert.deepEqual(Array.from(m0.surface), [0.25, 0.75, 1, 0, 0, 1]);
+    assert.equal(scene.mesh(1).surface, null);
+
+    assert.equal(scene.textureCount(), 1);
+    assert.equal(scene.textureVersion(0), 3);
+    assert.equal(scene.textureVersion(9), 0);
+    const t0 = scene.texture(0);
+    assert.equal(t0.id, 0);
+    assert.equal(t0.srgb, true);
+    assert.deepEqual(Array.from(t0.pixels), [30, 220, 110, 255]);
   });
 });

@@ -64,15 +64,21 @@ pub(crate) fn build_uv_sphere(radius: f64, segs_u: usize, segs_v: usize) -> Mesh
     }
 }
 
-/// Bakes an Earth globe texture with deep oceans, polar ice caps, and glowing
-/// northern/southern auroral oval rings whose latitude expands with `kp_index`.
-pub(crate) fn bake_earth_oval_texture(kp_index: f64) -> Texture {
+/// Bakes an Earth globe texture in place into `tex` with deep oceans, polar ice
+/// caps, and glowing northern/southern auroral oval rings for `kp_index`.
+pub(crate) fn bake_earth_oval_texture_into(tex: &mut Texture, kp_index: f64) {
     let w = 256usize;
     let h = 128usize;
-    let mut pixels = vec![255u8; w * h * 4];
+    if tex.pixels.len() != w * h * 4 {
+        tex.pixels.resize(w * h * 4, 255);
+    }
+    tex.width = w as u32;
+    tex.height = h as u32;
+    tex.srgb = true;
     let oval_lat = DipoleField::auroral_oval_latitude_deg(kp_index);
     let oval_width = 3.8 + 0.45 * float::clamp_f64(kp_index, 0.0, 9.0);
 
+    let mut px_chunks = tex.pixels.chunks_exact_mut(4);
     for iy in 0..h {
         let v = (iy as f64 + 0.5) / (h as f64);
         // v = 0 -> south pole (-90°), v = 1 -> north pole (+90°)
@@ -105,20 +111,27 @@ pub(crate) fn bake_earth_oval_texture(kp_index: f64) -> Texture {
             g = (g + 0.98 * glow).min(1.0);
             b = (b + 0.38 * glow).min(1.0);
 
-            let idx = (iy * w + ix) * 4;
-            pixels[idx] = linear_to_srgb_u8(r);
-            pixels[idx + 1] = linear_to_srgb_u8(g);
-            pixels[idx + 2] = linear_to_srgb_u8(b);
-            pixels[idx + 3] = 255;
+            if let Some(px) = px_chunks.next() {
+                px[0] = linear_to_srgb_u8(r);
+                px[1] = linear_to_srgb_u8(g);
+                px[2] = linear_to_srgb_u8(b);
+                px[3] = 255;
+            }
         }
     }
+}
 
-    Texture {
-        width: w as u32,
-        height: h as u32,
-        pixels,
+/// Bakes an Earth globe texture with deep oceans, polar ice caps, and glowing
+/// northern/southern auroral oval rings whose latitude expands with `kp_index`.
+pub(crate) fn bake_earth_oval_texture(kp_index: f64) -> Texture {
+    let mut tex = Texture {
+        width: 256,
+        height: 128,
+        pixels: vec![255u8; 256 * 128 * 4],
         srgb: true,
-    }
+    };
+    bake_earth_oval_texture_into(&mut tex, kp_index);
+    tex
 }
 
 /// Appends a smooth cylindrical tube along `points` with radius `radius` into
@@ -203,22 +216,82 @@ pub(crate) fn build_dipole_field_lines_mesh(dipole: &DipoleField) -> Mesh {
     }
 }
 
-/// Builds live helical trajectory trail tubes for either trapped (`loss_cone == false`)
-/// or loss-cone precipitating (`loss_cone == true`) particles.
-pub(crate) fn build_particle_trails_mesh(state: &DipoleBottleState, loss_cone: bool) -> Mesh {
-    let mut vertices = Vec::new();
-    let mut indices = Vec::new();
+/// Rebuilds live helical trajectory trail tubes in place into `mesh`, reusing
+/// existing vertex/index capacity and `pts_scratch` without heap allocations.
+pub(crate) fn rebuild_particle_trails_mesh_into(
+    mesh: &mut Mesh,
+    state: &DipoleBottleState,
+    loss_cone: bool,
+    pts_scratch: &mut Vec<Vec3>,
+) {
+    mesh.vertices.clear();
+    mesh.indices.clear();
+    let rad = if loss_cone { 0.055 } else { 0.048 };
     for bp in &state.particles {
         if bp.is_loss_cone != loss_cone || bp.trail.len() < 2 {
             continue;
         }
-        let pts: Vec<Vec3> = bp.trail.iter().copied().collect();
-        let rad = if loss_cone { 0.055 } else { 0.048 };
-        append_tube(&pts, rad, 6, &mut vertices, &mut indices);
+        pts_scratch.clear();
+        pts_scratch.extend(bp.trail.iter().copied());
+        append_tube(pts_scratch, rad, 6, &mut mesh.vertices, &mut mesh.indices);
     }
-    Mesh {
-        vertices,
-        indices,
+}
+
+/// Builds live helical trajectory trail tubes for either trapped (`loss_cone == false`)
+/// or loss-cone precipitating (`loss_cone == true`) particles, pre-reserving
+/// capacity for maximum trail length so warm steps allocate nothing.
+pub(crate) fn build_particle_trails_mesh(state: &DipoleBottleState, loss_cone: bool) -> Mesh {
+    let count = state
+        .particles
+        .iter()
+        .filter(|bp| bp.is_loss_cone == loss_cone)
+        .count();
+    let max_pts = crate::dipole_scene::TRAIL_LEN;
+    let sides = 6usize;
+    let mut mesh = Mesh {
+        vertices: Vec::with_capacity(count * max_pts * sides * 6),
+        indices: Vec::with_capacity(count * max_pts.saturating_sub(1) * sides * 6),
         surface: Vec::new(),
+    };
+    let mut pts_scratch = Vec::with_capacity(max_pts);
+    rebuild_particle_trails_mesh_into(&mut mesh, state, loss_cone, &mut pts_scratch);
+    mesh
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// In-place `rebuild_particle_trails_mesh_into` and
+    /// `bake_earth_oval_texture_into` match fresh builders bit-for-bit without
+    /// reallocating pre-reserved buffers.
+    #[test]
+    fn dipole_in_place_rebuilds_match_fresh_builders_bit_for_bit() {
+        let mut state = DipoleBottleState::new();
+        let mut trapped = build_particle_trails_mesh(&state, false);
+        let mut loss = build_particle_trails_mesh(&state, true);
+        let trapped_ptr = trapped.vertices.as_ptr();
+        let loss_ptr = loss.vertices.as_ptr();
+        let mut scratch = Vec::with_capacity(crate::dipole_scene::TRAIL_LEN);
+
+        state.advance(0.16);
+        rebuild_particle_trails_mesh_into(&mut trapped, &state, false, &mut scratch);
+        rebuild_particle_trails_mesh_into(&mut loss, &state, true, &mut scratch);
+
+        let fresh_trapped = build_particle_trails_mesh(&state, false);
+        let fresh_loss = build_particle_trails_mesh(&state, true);
+        assert_eq!(trapped.vertices.as_ptr(), trapped_ptr);
+        assert_eq!(loss.vertices.as_ptr(), loss_ptr);
+        assert_eq!(trapped.vertices, fresh_trapped.vertices);
+        assert_eq!(trapped.indices, fresh_trapped.indices);
+        assert_eq!(loss.vertices, fresh_loss.vertices);
+        assert_eq!(loss.indices, fresh_loss.indices);
+
+        let mut earth = bake_earth_oval_texture(2.0);
+        let earth_ptr = earth.pixels.as_ptr();
+        bake_earth_oval_texture_into(&mut earth, 7.5);
+        let fresh_earth = bake_earth_oval_texture(7.5);
+        assert_eq!(earth.pixels.as_ptr(), earth_ptr);
+        assert_eq!(earth.pixels, fresh_earth.pixels);
     }
 }

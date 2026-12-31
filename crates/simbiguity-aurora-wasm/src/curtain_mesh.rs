@@ -1,26 +1,15 @@
-//! 3D folded HDR aurora curtain ribbon mesh builder and live CIE-spectral
-//! emission texture baker.
+//! 3D folded HDR aurora curtain ribbon mesh builder with zero-allocation
+//! in-place vertex updates.
 
 use std::vec::Vec;
 
-use simbiguity_aurora::AuroraCurtainSim;
+use simbiguity_aurora::{AuroraCurtainSim, CurtainRay};
 use simbiguity_core::Simulation;
 use simbiguity_math::{float, Vec3};
-use simbiguity_render::{Mesh, Texture};
+use simbiguity_render::Mesh;
 
-use crate::spectral::{linear_to_srgb_u8, SpectralPrimaries};
-
-/// Spectral curtain texture width (horizontal arc rays).
-pub(crate) const CURTAIN_TEX_W: u32 = 192;
-/// Spectral curtain texture height (vertical thermosphere altitude 86–320 km).
-pub(crate) const CURTAIN_TEX_H: u32 = 48;
 /// Vertical subdivision rows along each 3D aurora curtain mesh.
 const CURTAIN_ROWS: usize = 16;
-
-/// Lowest thermospheric altitude mapped to curtain bottom (`v = 0`).
-pub(crate) const ALT_MIN_KM: f64 = 86.0;
-/// Highest thermospheric altitude mapped to curtain top (`v = 1`).
-pub(crate) const ALT_MAX_KM: f64 = 320.0;
 
 /// Placement parameters for one 3D aurora curtain ribbon above the fjord.
 #[derive(Debug, Clone, Copy)]
@@ -41,76 +30,15 @@ pub(crate) struct CurtainPlacement {
     pub mirror_arc: bool,
 }
 
-/// Builds a double-sided 3D folded curtain ribbon mesh from `AuroraCurtainSim`'s
-/// live Kelvin-Helmholtz rays, tilted along Earth's high-latitude magnetic dip
-/// angle (~79° inclination) so rays stream convincingly along field lines.
-pub(crate) fn build_curtain_mesh(sim: &AuroraCurtainSim, placement: CurtainPlacement) -> Mesh {
-    let rays = &sim.state().rays;
-    let cols = rays.len();
-    let rows = CURTAIN_ROWS;
-    if cols < 2 {
-        return Mesh::default();
-    }
-
+/// Builds the fixed double-sided triangle index buffer for a `cols × rows`
+/// folded curtain ribbon.
+#[inline]
+pub(crate) fn fill_curtain_indices(indices: &mut Vec<u32>, cols: usize, rows: usize) {
     let side_verts = cols * rows;
-    let mut vertices = Vec::with_capacity(side_verts * 2 * 6);
-    let mut surface = Vec::with_capacity(side_verts * 2 * 6);
-    let mut indices = Vec::with_capacity((cols - 1) * (rows - 1) * 12);
-
-    // Precompute base ray world positions and horizontal tangents.
-    let mut base_pos = Vec::with_capacity(cols);
-    for i in 0..cols {
-        let src_i = if placement.mirror_arc {
-            cols - 1 - i
-        } else {
-            i
-        };
-        let r = &rays[src_i];
-        let x = placement.x_offset + r.x * placement.xz_scale;
-        let z = placement.z_offset + r.z * placement.xz_scale;
-        base_pos.push((x, z, r.arc_u));
-    }
-
-    // Emit front side (side = 0) and back side (side = 1) so folded S-curls are
-    // luminous from both sides regardless of camera orbit angle.
+    let expected_indices = (cols - 1) * (rows - 1) * 12;
+    indices.clear();
+    indices.reserve(expected_indices);
     for side in 0..2 {
-        let sign = if side == 0 { 1.0_f64 } else { -1.0_f64 };
-        for ir in 0..rows {
-            let v = (ir as f64) / ((rows - 1) as f64);
-            let y = placement.y_bottom + v * (placement.y_top - placement.y_bottom);
-            // Magnetic field lines dip slightly southward as altitude rises.
-            let dz_dip = v * (placement.y_top - placement.y_bottom) * placement.dip_tilt_z;
-            // Subtle graceful outward flare at high altitudes (diverging dipole lines).
-            let flare = 1.0 + 0.08 * v * v;
-
-            for ic in 0..cols {
-                let (bx, bz, u) = base_pos[ic];
-                let (lx, lz, _) = base_pos[ic.saturating_sub(1)];
-                let (rx, rz, _) = base_pos[(ic + 1).min(cols - 1)];
-                let tx = (rx - lx) * flare;
-                let tz = (rz - lz) * flare;
-                let tlen = float::sqrt(tx * tx + tz * tz).max(1e-6);
-                let tang = Vec3::new(tx / tlen, 0.0, tz / tlen);
-                // Normal perpendicular to curtain tangent & vertical ray direction.
-                let nx = (-tang.z) * sign;
-                let nz = tang.x * sign;
-
-                let px = bx * flare;
-                let pz = bz + dz_dip;
-                vertices.extend_from_slice(&[
-                    px as f32, y as f32, pz as f32, nx as f32, 0.0, nz as f32,
-                ]);
-                surface.extend_from_slice(&[
-                    u as f32,
-                    v as f32,
-                    tang.x as f32,
-                    0.0,
-                    tang.z as f32,
-                    sign as f32,
-                ]);
-            }
-        }
-
         let offset = (side * side_verts) as u32;
         for ir in 0..(rows - 1) {
             for ic in 0..(cols - 1) {
@@ -126,121 +54,227 @@ pub(crate) fn build_curtain_mesh(sim: &AuroraCurtainSim, placement: CurtainPlace
             }
         }
     }
+}
 
-    Mesh {
-        vertices,
-        indices,
-        surface,
+/// Projects live Kelvin-Helmholtz rays into flat `[x, z, arc_u]` triples in
+/// `base_pos`, honoring `placement.mirror_arc`.
+#[inline]
+pub(crate) fn populate_curtain_base_positions(
+    rays: &[CurtainRay],
+    placement: CurtainPlacement,
+    base_pos: &mut Vec<f64>,
+) {
+    let cols = rays.len();
+    base_pos.clear();
+    if base_pos.capacity() < cols * 3 {
+        base_pos.reserve(cols * 3);
+    }
+    for i in 0..cols {
+        let src_i = if placement.mirror_arc {
+            cols - 1 - i
+        } else {
+            i
+        };
+        let r = &rays[src_i];
+        let x = placement.x_offset + r.x * placement.xz_scale;
+        let z = placement.z_offset + r.z * placement.xz_scale;
+        base_pos.extend_from_slice(&[x, z, r.arc_u]);
     }
 }
 
-/// Bakes the live `CURTAIN_TEX_W × CURTAIN_TEX_H` spectral emission texture
-/// from `AuroraCurtainSim` + `simbiguity-colour` CIE 1931 primaries.
-///
-/// Also returns the mean linear RGB aurora tint for dynamic mountain lighting
-/// and `SkyIbl` updates.
-pub(crate) fn bake_curtain_texture(
-    tex: &mut Texture,
+/// Overwrites `mesh.vertices` and `mesh.surface` in place for both ribbon
+/// faces from pre-projected `base_pos` `[x, z, arc_u]` triples.
+#[inline]
+pub(crate) fn write_curtain_vertices(
+    mesh: &mut Mesh,
+    base_pos: &[f64],
+    cols: usize,
+    rows: usize,
+    placement: CurtainPlacement,
+) {
+    let mut vert_chunks = mesh.vertices.chunks_exact_mut(6);
+    let mut surf_chunks = mesh.surface.chunks_exact_mut(6);
+    for side in 0..2 {
+        let sign = if side == 0 { 1.0_f64 } else { -1.0_f64 };
+        for ir in 0..rows {
+            let v = (ir as f64) / ((rows - 1) as f64);
+            let y = placement.y_bottom + v * (placement.y_top - placement.y_bottom);
+            let dz_dip = v * (placement.y_top - placement.y_bottom) * placement.dip_tilt_z;
+            let flare = 1.0 + 0.08 * v * v;
+
+            for ic in 0..cols {
+                let Some(cur) = base_pos.get(ic * 3..ic * 3 + 3) else {
+                    break;
+                };
+                let li = ic.saturating_sub(1) * 3;
+                let ri = (ic + 1).min(cols - 1) * 3;
+                let (lx, lz) = base_pos
+                    .get(li..li + 2)
+                    .map_or((cur[0], cur[1]), |s| (s[0], s[1]));
+                let (rx, rz) = base_pos
+                    .get(ri..ri + 2)
+                    .map_or((cur[0], cur[1]), |s| (s[0], s[1]));
+                let (bx, bz, u) = (cur[0], cur[1], cur[2]);
+                let tx = (rx - lx) * flare;
+                let tz = (rz - lz) * flare;
+                let tlen = float::sqrt(tx * tx + tz * tz).max(1e-6);
+                let tang = Vec3::new(tx / tlen, 0.0, tz / tlen);
+                let nx = (-tang.z) * sign;
+                let nz = tang.x * sign;
+
+                let px = bx * flare;
+                let pz = bz + dz_dip;
+                if let Some(vs) = vert_chunks.next() {
+                    vs.copy_from_slice(&[
+                        px as f32, y as f32, pz as f32, nx as f32, 0.0, nz as f32,
+                    ]);
+                }
+                if let Some(ss) = surf_chunks.next() {
+                    ss.copy_from_slice(&[
+                        u as f32,
+                        v as f32,
+                        tang.x as f32,
+                        0.0,
+                        tang.z as f32,
+                        sign as f32,
+                    ]);
+                }
+            }
+        }
+    }
+}
+
+/// Overwrites `mesh`'s vertex and surface buffers in place from `sim`'s live
+/// Kelvin-Helmholtz rays, keeping the fixed triangle index buffer untouched
+/// when the ray count has not changed.
+pub(crate) fn rebuild_curtain_mesh_into(
+    mesh: &mut Mesh,
     sim: &AuroraCurtainSim,
-    primaries: &SpectralPrimaries,
-) -> [f32; 3] {
-    let w = CURTAIN_TEX_W as usize;
-    let h = CURTAIN_TEX_H as usize;
-    if tex.pixels.len() != w * h * 4 {
-        tex.pixels.resize(w * h * 4, 255);
-        tex.width = CURTAIN_TEX_W;
-        tex.height = CURTAIN_TEX_H;
+    placement: CurtainPlacement,
+    base_pos: &mut Vec<f64>,
+) {
+    let rays = &sim.state().rays;
+    let cols = rays.len();
+    let rows = CURTAIN_ROWS;
+    if cols < 2 {
+        mesh.vertices.clear();
+        mesh.surface.clear();
+        mesh.indices.clear();
+        return;
     }
 
-    let state = sim.state();
-    let rays = &state.rays;
-    let n_rays = rays.len();
-    if n_rays < 2 {
-        return [0.2, 1.0, 0.35];
-    }
-    let model = state.emission_model();
-    let t = state.time_s;
+    let side_verts = cols * rows;
+    let expected_floats = side_verts * 2 * 6;
+    let expected_indices = (cols - 1) * (rows - 1) * 12;
 
-    // Precompute vertical altitude profiles for unit flux so the 2D bake is
-    // instantaneous (~0.15 ms) while keeping exact Chapman + quenching physics.
-    let mut alt_samples = Vec::with_capacity(h);
-    for iy in 0..h {
-        let v = (iy as f64 + 0.5) / (h as f64);
-        let alt_km = ALT_MIN_KM + v * (ALT_MAX_KM - ALT_MIN_KM);
-        let sample = model.sample(alt_km, 1.0);
-        // Smooth edge feathering at very bottom and very top so curtain quads
-        // dissolve seamlessly into the starry midnight sky.
-        let bottom_fade = float::clamp_f64((v / 0.11).min(1.0), 0.0, 1.0);
-        let top_fade = float::clamp_f64(((1.0 - v) / 0.18).min(1.0), 0.0, 1.0);
-        let edge_fade = bottom_fade * bottom_fade * bottom_fade * top_fade * top_fade;
-        let rgb = primaries.emission_to_linear_rgb(&sample);
-        alt_samples.push((rgb, edge_fade, v));
+    if mesh.vertices.len() != expected_floats {
+        mesh.vertices.resize(expected_floats, 0.0);
+    }
+    if mesh.surface.len() != expected_floats {
+        mesh.surface.resize(expected_floats, 0.0);
+    }
+    if mesh.indices.len() != expected_indices {
+        fill_curtain_indices(&mut mesh.indices, cols, rows);
     }
 
-    // Find peak channel across the curtain for clean HDR normalization into
-    // the RGBA8 texture (absolute brightness is then carried by `Material::emissive`).
-    let mut max_chan = 0.25_f64;
-    let mut tint_sum = [0.0_f64; 3];
-    let mut ray_weights = Vec::with_capacity(w);
+    populate_curtain_base_positions(rays, placement, base_pos);
+    write_curtain_vertices(mesh, base_pos.as_slice(), cols, rows, placement);
+}
 
-    for ix in 0..w {
-        let u = (ix as f64 + 0.5) / (w as f64);
-        let rf = u * ((n_rays - 1) as f64);
-        let i0 = (rf as usize).min(n_rays - 1);
-        let i1 = (i0 + 1).min(n_rays - 1);
-        let frac = rf - (i0 as f64);
-        let r0 = &rays[i0];
-        let r1 = &rays[i1];
-        let flux = r0.flux + (r1.flux - r0.flux) * frac;
-        let curl = r0.fold_curl + (r1.fold_curl - r0.fold_curl) * frac;
-        let ph = r0.alfven_phase + (r1.alfven_phase - r0.alfven_phase) * frac;
+/// Builds a double-sided 3D folded curtain ribbon mesh from `AuroraCurtainSim`'s
+/// live Kelvin-Helmholtz rays, tilted along Earth's high-latitude magnetic dip
+/// angle (~79° inclination) so rays stream convincingly along field lines.
+pub(crate) fn build_curtain_mesh(sim: &AuroraCurtainSim, placement: CurtainPlacement) -> Mesh {
+    let mut mesh = Mesh::default();
+    let mut base_pos = Vec::with_capacity(sim.state().rays.len() * 3);
+    rebuild_curtain_mesh_into(&mut mesh, sim, placement, &mut base_pos);
+    mesh
+}
 
-        // Crisp vertical Alfvénic ray striations running along the field lines.
-        let fine_beam = 0.55
-            + 0.30 * float::sin(u * 110.0 + ph * 1.4 + t * 2.1)
-            + 0.22 * float::sin(u * 235.0 - t * 3.4 + ph * 0.7);
-        let end_taper = float::sin(u * core::f64::consts::PI);
-        let smooth_end = end_taper * end_taper;
-        let boost = (1.0 + 0.55 * curl + 0.5 * state.substorm_pulse) * fine_beam.max(0.15);
-        let weight = flux * boost * smooth_end;
-        ray_weights.push((weight, u, ph));
-    }
+#[cfg(test)]
+mod tests {
+    use simbiguity_aurora::{AuroraConfig, AuroraCurtainSim};
+    use simbiguity_core::{Seconds, Simulation};
 
-    for &(rgb, fade, _) in &alt_samples {
-        let peak_row = rgb[0].max(rgb[1]).max(rgb[2]) * fade;
-        if peak_row * 1.6 > max_chan {
-            max_chan = peak_row * 1.6;
-        }
-        tint_sum[0] += rgb[0] * fade;
-        tint_sum[1] += rgb[1] * fade;
-        tint_sum[2] += rgb[2] * fade;
-    }
+    use super::*;
 
-    let inv_norm = 1.0 / max_chan.max(1e-6);
-
-    for (iy, &(rgb, fade, v)) in alt_samples.iter().enumerate() {
-        for (ix, &(weight, u, ph)) in ray_weights.iter().enumerate() {
-            // Subtle vertical scintillation wave climbing along each magnetic field line.
-            let vertical_shimmer = 0.85 + 0.15 * float::sin(v * 14.0 - t * 3.2 + u * 30.0 + ph);
-            let gain = weight * fade * vertical_shimmer * inv_norm;
-            // Gentle nonlinear compression keeps bright cores vivid while preserving
-            // delicate high-altitude crimson veils and lower violet fringes.
-            let rr = float::clamp_f64(rgb[0] * gain, 0.0, 1.0);
-            let gg = float::clamp_f64(rgb[1] * gain, 0.0, 1.0);
-            let bb = float::clamp_f64(rgb[2] * gain, 0.0, 1.0);
-
-            let idx = (iy * w + ix) * 4;
-            tex.pixels[idx] = linear_to_srgb_u8(rr);
-            tex.pixels[idx + 1] = linear_to_srgb_u8(gg);
-            tex.pixels[idx + 2] = linear_to_srgb_u8(bb);
-            tex.pixels[idx + 3] = 255;
+    fn sample_placement(mirror_arc: bool) -> CurtainPlacement {
+        CurtainPlacement {
+            xz_scale: 0.65,
+            z_offset: -26.0,
+            x_offset: 2.0,
+            y_bottom: 14.0,
+            y_top: 38.0,
+            dip_tilt_z: -0.19,
+            mirror_arc,
         }
     }
 
-    let max_t = tint_sum[0].max(tint_sum[1]).max(tint_sum[2]).max(1e-6);
-    [
-        (tint_sum[0] / max_t) as f32,
-        (tint_sum[1] / max_t) as f32,
-        (tint_sum[2] / max_t) as f32,
-    ]
+    fn test_sim() -> AuroraCurtainSim {
+        let mut sim = AuroraCurtainSim::new(AuroraConfig {
+            ray_count: 24,
+            kp_index: 3.0,
+            electron_energy_kev: 2.5,
+            shear_rate: 1.2,
+            span: 112.0,
+            seed: 7,
+        })
+        .expect("valid aurora config");
+        sim.step(Seconds(0.2));
+        sim
+    }
+
+    /// `fill_curtain_indices` emits two opposite-winding faces with every
+    /// triangle index strictly inside the `2 * cols * rows` vertex range.
+    #[test]
+    fn fill_curtain_indices_emits_double_sided_in_bounds_triangles() {
+        let mut indices = Vec::new();
+        fill_curtain_indices(&mut indices, 4, 3);
+        assert_eq!(indices.len(), 3 * 2 * 12);
+        let max_v = (4 * 3 * 2) as u32;
+        assert!(indices.iter().all(|&i| i < max_v));
+        // Front face starts [0, 1, 4]; back face starts with reversed winding [12, 16, 13].
+        assert_eq!(&indices[0..3], &[0, 1, 4]);
+        let half = indices.len() / 2;
+        assert_eq!(&indices[half..half + 3], &[12, 16, 13]);
+    }
+
+    /// `populate_curtain_base_positions` scales and offsets ray coordinates
+    /// and reverses ordering cleanly when `mirror_arc` is enabled.
+    #[test]
+    fn populate_curtain_base_positions_respects_mirror_arc() {
+        let sim = test_sim();
+        let rays = &sim.state().rays;
+        let mut normal = Vec::new();
+        let mut mirrored = Vec::new();
+        populate_curtain_base_positions(rays, sample_placement(false), &mut normal);
+        populate_curtain_base_positions(rays, sample_placement(true), &mut mirrored);
+
+        assert_eq!(normal.len(), rays.len() * 3);
+        assert_eq!(mirrored.len(), rays.len() * 3);
+        assert_eq!(&normal[0..3], &mirrored[mirrored.len() - 3..]);
+        assert_eq!(&normal[normal.len() - 3..], &mirrored[0..3]);
+    }
+
+    /// `rebuild_curtain_mesh_into` overwrites buffers in place without
+    /// reallocating and matches a fresh `build_curtain_mesh` bit-for-bit.
+    #[test]
+    fn rebuild_curtain_mesh_into_matches_fresh_build_bit_for_bit() {
+        let mut sim = test_sim();
+        let placement = sample_placement(false);
+        let mut mesh = build_curtain_mesh(&sim, placement);
+        let verts_ptr = mesh.vertices.as_ptr();
+        let idx_ptr = mesh.indices.as_ptr();
+        let mut scratch = Vec::with_capacity(sim.state().rays.len() * 3);
+
+        sim.step(Seconds(0.16));
+        rebuild_curtain_mesh_into(&mut mesh, &sim, placement, &mut scratch);
+        let fresh = build_curtain_mesh(&sim, placement);
+
+        assert_eq!(mesh.vertices.as_ptr(), verts_ptr);
+        assert_eq!(mesh.indices.as_ptr(), idx_ptr);
+        assert_eq!(mesh.vertices, fresh.vertices);
+        assert_eq!(mesh.surface, fresh.surface);
+        assert_eq!(mesh.indices, fresh.indices);
+    }
 }

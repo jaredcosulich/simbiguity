@@ -127,12 +127,11 @@ pub(crate) fn integrate_orientation_x2(q: &mut [F64x2; 4], w: Vec3x2, half_h: F6
         cz + dq_z * half_h,
     );
     let len = (nw * nw + nx * nx + ny * ny + nz * nz).sqrt();
-    let inv = F64x2::splat(1.0) / len;
     let ok = len.gt(F64x2::splat(0.0));
-    q[0] = F64x2::select(ok, nw * inv, F64x2::splat(1.0));
-    q[1] = F64x2::select(ok, nx * inv, F64x2::splat(0.0));
-    q[2] = F64x2::select(ok, ny * inv, F64x2::splat(0.0));
-    q[3] = F64x2::select(ok, nz * inv, F64x2::splat(0.0));
+    q[0] = F64x2::select(ok, nw / len, F64x2::splat(1.0));
+    q[1] = F64x2::select(ok, nx / len, F64x2::splat(0.0));
+    q[2] = F64x2::select(ok, ny / len, F64x2::splat(0.0));
+    q[3] = F64x2::select(ok, nz / len, F64x2::splat(0.0));
 }
 
 /// Component-wise vector addition matching `Vec3 + Vec3`.

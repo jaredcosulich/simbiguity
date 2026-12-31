@@ -8,34 +8,30 @@ use crate::impulse::SLIP_SPEED_THRESHOLD;
 use crate::impulse::{friction_delta, normal_bias, Constraint, Softness, SolverBody};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::rigid::RigidBody;
-use crate::vec_inline::{add, dot, quat_rotate, scale};
+use crate::vec_inline::{add, cross, dot, quat_rotate, scale, sub};
 
-/// Rotates `n` by `q.conjugate()` without calling out-of-line `Quat` methods.
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn quat_conj_rotate(q: Quat, n: Vec3) -> Vec3 {
-    quat_rotate(Quat::new(q.w, -q.x, -q.y, -q.z), n)
-}
-
-/// Refreshes `c.points[..].gap` using `(q · local_b) · n == local_b · (q* · n)`,
-/// rotating the contact normal once instead of rotating every contact point.
+/// Refreshes `c.points[..].gap` matching `bodies[cb].to_world(p.local_b)` and
+/// `p.separation + dot(sub(pb, p.local_a), normal)` bit-for-bit across native
+/// and `wasm32`.
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn refresh_fixed_a_gaps(c: &mut Constraint, pos_b: Vec3, q_b: Quat) {
     let normal = c.normal;
-    let pos_n = dot(pos_b, normal);
-    let n_local = if q_b == Quat::IDENTITY {
-        normal
-    } else {
-        quat_conj_rotate(q_b, normal)
-    };
+    let is_id = q_b == Quat::IDENTITY;
     for i in 0..c.point_count {
         let p = &mut c.points[i];
-        p.gap = (p.separation - dot(p.local_a, normal)) + pos_n + dot(p.local_b, n_local);
+        let pb = if is_id {
+            add(pos_b, p.local_b)
+        } else {
+            add(pos_b, quat_rotate(q_b, p.local_b))
+        };
+        p.gap = p.separation + dot(sub(pb, p.local_a), normal);
     }
 }
 
-/// One sweep over a ground/static contact (`c.a >= bodies.len()`) using
-/// precomputed angular Jacobians `rb_x_n` and `dw_b`.
+/// One sweep over a ground/static contact (`c.a >= bodies.len()`) using the
+/// exact IEEE-754 operation order of `solve_pair` so native and `wasm32`
+/// remain bit-identical.
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn solve_fixed_a_sweep(
@@ -53,7 +49,7 @@ pub(crate) fn solve_fixed_a_sweep(
         let i = if soft.is_some() { k } else { count - 1 - k };
         let p = c.points[i];
         let (bias, mass_scale, impulse_scale) = normal_bias(p.gap, inv_h, soft);
-        let vn = dot(sb.v, normal) + dot(sb.w, p.rb_x_n);
+        let vn = dot(add(sb.v, cross(sb.w, p.rb)), normal);
         let delta = -p.normal_mass * mass_scale * (vn + bias) - impulse_scale * p.lambda_n;
         let new_lambda = (p.lambda_n + delta).max(0.0);
         let applied = new_lambda - p.lambda_n;
@@ -61,8 +57,9 @@ pub(crate) fn solve_fixed_a_sweep(
         c.points[i].max_lambda_n = p.max_lambda_n.max(new_lambda);
         total_n += new_lambda;
         if applied != 0.0 && movable_b {
-            sb.v = add(sb.v, scale(normal, applied * sb.inv_mass));
-            sb.w = add(sb.w, scale(p.dw_b, applied));
+            let j = scale(normal, applied);
+            sb.v = add(sb.v, scale(j, sb.inv_mass));
+            sb.w = add(sb.w, sb.inv_inertia(cross(p.rb, j)));
         }
     }
 
@@ -73,16 +70,15 @@ pub(crate) fn solve_fixed_a_sweep(
     };
     let f = c.patch;
     if f.inv_det > 0.0 && (total_n > 0.0 || f.lambda.0 != 0.0 || f.lambda.1 != 0.0) {
-        let v1 = dot(sb.v, c.t1) + dot(sb.w, f.rb_x_t1);
-        let v2 = dot(sb.v, c.t2) + dot(sb.w, f.rb_x_t2);
+        let vr = add(sb.v, cross(sb.w, f.rb));
+        let v1 = dot(vr, c.t1);
+        let v2 = dot(vr, c.t2);
         let (next, (a1, a2)) = friction_delta(&f, v1, v2, mu * total_n);
         c.patch.lambda = next;
         if (a1 != 0.0 || a2 != 0.0) && movable_b {
-            sb.v = add(
-                sb.v,
-                scale(add(scale(c.t1, a1), scale(c.t2, a2)), sb.inv_mass),
-            );
-            sb.w = add(sb.w, add(scale(f.dw_b1, a1), scale(f.dw_b2, a2)));
+            let j = add(scale(c.t1, a1), scale(c.t2, a2));
+            sb.v = add(sb.v, scale(j, sb.inv_mass));
+            sb.w = add(sb.w, sb.inv_inertia(cross(f.rb, j)));
         }
     }
 
@@ -93,7 +89,7 @@ pub(crate) fn solve_fixed_a_sweep(
         let applied = new - f.lambda_twist;
         c.patch.lambda_twist = new;
         if applied != 0.0 && movable_b {
-            sb.w = add(sb.w, scale(f.dw_twist_b, applied));
+            sb.w = add(sb.w, sb.inv_inertia(scale(normal, applied)));
         }
     }
 }
@@ -136,32 +132,21 @@ pub(crate) fn solve_isolated_fixed_a(
             }
         }
         if movable_b {
-            let mut sum_n = 0.0;
             for p in c.points() {
                 if p.lambda_n != 0.0 {
-                    sum_n += p.lambda_n;
-                    sb.w = add(sb.w, scale(p.dw_b, p.lambda_n));
+                    let j = scale(normal, p.lambda_n);
+                    sb.v = add(sb.v, scale(j, sb.inv_mass));
+                    sb.w = add(sb.w, sb.inv_inertia(cross(p.rb, j)));
                 }
-            }
-            if sum_n != 0.0 {
-                sb.v = add(sb.v, scale(normal, sum_n * sb.inv_mass));
             }
             let f = c.patch;
             if f.lambda.0 != 0.0 || f.lambda.1 != 0.0 {
-                sb.v = add(
-                    sb.v,
-                    scale(
-                        add(scale(t1, f.lambda.0), scale(t2, f.lambda.1)),
-                        sb.inv_mass,
-                    ),
-                );
-                sb.w = add(
-                    sb.w,
-                    add(scale(f.dw_b1, f.lambda.0), scale(f.dw_b2, f.lambda.1)),
-                );
+                let j = add(scale(t1, f.lambda.0), scale(t2, f.lambda.1));
+                sb.v = add(sb.v, scale(j, sb.inv_mass));
+                sb.w = add(sb.w, sb.inv_inertia(cross(f.rb, j)));
             }
             if f.lambda_twist != 0.0 {
-                sb.w = add(sb.w, scale(f.dw_twist_b, f.lambda_twist));
+                sb.w = add(sb.w, sb.inv_inertia(scale(normal, f.lambda_twist)));
             }
         }
         for _ in 0..iters {
@@ -187,8 +172,9 @@ pub(crate) fn solve_isolated_fixed_a(
         }
         if total_n > 0.0 {
             let f = c.patch;
-            let v1 = dot(sb.v, t1) + dot(sb.w, f.rb_x_t1);
-            let v2 = dot(sb.v, t2) + dot(sb.w, f.rb_x_t2);
+            let vr = add(sb.v, cross(sb.w, f.rb));
+            let v1 = dot(vr, t1);
+            let v2 = dot(vr, t2);
             let spin_slip = dot(sb.w, normal).abs() * f.twist_radius;
             c.stuck = v1 * v1 + v2 * v2 <= SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD
                 && spin_slip <= SLIP_SPEED_THRESHOLD;

@@ -24,8 +24,6 @@ pub(crate) use crate::impulse_prepare::new_constraint_from_slice;
 pub(crate) use crate::impulse_prepare::{new_constraint, prepare};
 use crate::rigid::RigidBody;
 use crate::solver::{MAX_PUSH_SPEED, RESTITUTION_THRESHOLD};
-#[cfg(not(target_arch = "wasm32"))]
-use crate::vec_inline::quat_rotate;
 use crate::vec_inline::{add, cross, dot, scale, sub};
 
 /// Relative sliding speed (m/s) at which a contact switches between static
@@ -353,43 +351,15 @@ fn solve_pair(
     let mut total_n = 0.0;
 
     if recompute_gaps {
-        #[cfg(target_arch = "wasm32")]
-        {
-            let n = bodies.len();
-            for p in c.points_mut() {
-                let pa = if ca < n {
-                    bodies[ca].to_world(p.local_a)
-                } else {
-                    p.local_a
-                };
-                let pb = bodies[cb].to_world(p.local_b);
-                p.gap = p.separation + dot(sub(pb, pa), normal);
-            }
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let (pos_a, q_a) = (bodies[ca].position, bodies[ca].orientation);
-            let (pos_b, q_b) = (bodies[cb].position, bodies[cb].orientation);
-            let n_a = if q_a == simbiguity_math::Quat::IDENTITY {
-                normal
+        let n = bodies.len();
+        for p in c.points_mut() {
+            let pa = if ca < n {
+                bodies[ca].to_world(p.local_a)
             } else {
-                quat_rotate(
-                    simbiguity_math::Quat::new(q_a.w, -q_a.x, -q_a.y, -q_a.z),
-                    normal,
-                )
+                p.local_a
             };
-            let n_b = if q_b == simbiguity_math::Quat::IDENTITY {
-                normal
-            } else {
-                quat_rotate(
-                    simbiguity_math::Quat::new(q_b.w, -q_b.x, -q_b.y, -q_b.z),
-                    normal,
-                )
-            };
-            let pos_diff_n = dot(sub(pos_b, pos_a), normal);
-            for p in c.points_mut() {
-                p.gap = p.separation + pos_diff_n + dot(p.local_b, n_b) - dot(p.local_a, n_a);
-            }
+            let pb = bodies[cb].to_world(p.local_b);
+            p.gap = p.separation + dot(sub(pb, pa), normal);
         }
     }
 

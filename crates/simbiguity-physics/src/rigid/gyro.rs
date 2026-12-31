@@ -154,8 +154,7 @@ impl RigidBody {
         {
             let len = simbiguity_math::float::sqrt(nw * nw + nx * nx + ny * ny + nz * nz);
             self.orientation = if len > 0.0 && len.is_finite() {
-                let inv = 1.0 / len;
-                Quat::new(nw * inv, nx * inv, ny * inv, nz * inv)
+                Quat::new(nw / len, nx / len, ny / len, nz / len)
             } else {
                 Quat::IDENTITY
             };

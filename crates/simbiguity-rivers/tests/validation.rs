@@ -1,5 +1,10 @@
+mod stoker_support;
+
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_rivers::{Boundary, RiverField, GRAVITY};
+use stoker_support::{
+    l1_depth_error, measure_bore_speed, plateau_means, step_to_time, StokerState,
+};
 
 const MANIFEST: &str = include_str!("../validation/martin-moyce-1952-surge-front.toml");
 const DATASET: &str = include_str!("../validation/data/martin-moyce-1952-surge-front.csv");
@@ -217,5 +222,257 @@ fn martin_moyce_front_tracks_ritter_before_reflection() {
     assert!(
         (ratio - 1.0).abs() <= 0.03,
         "pre-reflection front / Ritter ratio = {ratio:.5} (expected 1.0 ± 0.03)"
+    );
+}
+
+const STOKER_NX: usize = 2000;
+const STOKER_DX: f64 = 0.01;
+const STOKER_DAM_CELL: usize = 800;
+const BORE_SAMPLE_TIMES: [f64; 4] = [0.75, 1.0, 1.25, 1.5];
+
+/// Solves Stoker's (1957) coupled rarefaction/Rankine–Hugoniot equations by
+/// bisection on `h_m in (h_r, h_l)` for a horizontal wet-bed dam break.
+pub(crate) fn stoker_exact(h_l: f64, h_r: f64, g: f64) -> StokerState {
+    assert!(h_l > h_r && h_r > 0.0 && g > 0.0);
+    let c_l = (g * h_l).sqrt();
+    let (mut lo, mut hi) = (h_r, h_l);
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        let u_raref = 2.0 * (c_l - (g * mid).sqrt());
+        let u_shock = (mid - h_r) * (g * (mid + h_r) / (2.0 * mid * h_r)).sqrt();
+        if u_raref > u_shock {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let h_m = 0.5 * (lo + hi);
+    let c_m = (g * h_m).sqrt();
+    let u_m = 2.0 * (c_l - c_m);
+    StokerState {
+        h_m,
+        u_m,
+        shock_speed: h_m * u_m / (h_m - h_r),
+        head_speed: -c_l,
+        tail_speed: u_m - c_m,
+    }
+}
+
+fn build_wet_bed_channel(nx: usize, dx: f64, dam_cell: usize, h_l: f64, h_r: f64) -> RiverField {
+    let bed = vec![0.0; nx];
+    let mut field = RiverField::new(nx, 1, &bed, dx, 0.0).expect("valid wet-bed channel");
+    field.set_boundaries(
+        Boundary::Closed,
+        Boundary::Open,
+        Boundary::Closed,
+        Boundary::Closed,
+    );
+    for x in 0..nx {
+        let h = if x < dam_cell { h_l } else { h_r };
+        field.set_depth(x, 0, h).expect("set initial depth");
+    }
+    field
+}
+
+fn run_plateau_case(h_l: f64, h_r: f64) -> (StokerState, f64, f64) {
+    let stoker = stoker_exact(h_l, h_r, GRAVITY);
+    let mut field = build_wet_bed_channel(STOKER_NX, STOKER_DX, STOKER_DAM_CELL, h_l, h_r);
+    step_to_time(&mut field, 1.5);
+    let (h_m, u_m) = plateau_means(
+        &field,
+        STOKER_DX,
+        STOKER_DAM_CELL as f64 * STOKER_DX,
+        &stoker,
+        5,
+    );
+    (stoker, h_m, u_m)
+}
+
+/// Analytic Stoker bisection helper reproduces the exact middle-state depth
+/// (0.39617 m for h_l/h_r = 1.0/0.1 and 0.72692 m for 1.0/0.5) and velocity to 1e-5.
+#[test]
+fn stoker_exact_middle_depth() {
+    let strong = stoker_exact(1.0, 0.1, GRAVITY);
+    assert!(
+        (strong.h_m - 0.39617).abs() <= 1e-5,
+        "strong h_m={:.6}",
+        strong.h_m
+    );
+    assert!(
+        (strong.u_m - 2.32135).abs() <= 1e-5,
+        "strong u_m={:.6}",
+        strong.u_m
+    );
+    let weak = stoker_exact(1.0, 0.5, GRAVITY);
+    assert!(
+        (weak.h_m - 0.72692).abs() <= 1e-5,
+        "weak h_m={:.6}",
+        weak.h_m
+    );
+    assert!(
+        (weak.u_m - 0.92336).abs() <= 1e-5,
+        "weak u_m={:.6}",
+        weak.u_m
+    );
+}
+
+/// Analytic Stoker bisection helper reproduces the exact bore speed (3.10513 m/s
+/// for h_l/h_r = 1.0/0.1 and 2.95792 m/s for 1.0/0.5) and satisfies Rankine-Hugoniot momentum.
+#[test]
+fn stoker_exact_bore_speed() {
+    let strong = stoker_exact(1.0, 0.1, GRAVITY);
+    assert!(
+        (strong.shock_speed - 3.10513).abs() <= 1e-5,
+        "S={:.6}",
+        strong.shock_speed
+    );
+    let lhs = strong.shock_speed * strong.h_m * strong.u_m;
+    let rhs = strong.h_m * strong.u_m * strong.u_m + 0.5 * GRAVITY * (strong.h_m.powi(2) - 0.01);
+    assert!(
+        (lhs - rhs).abs() <= 1e-12,
+        "RH residual={:.3e}",
+        (lhs - rhs).abs()
+    );
+    let weak = stoker_exact(1.0, 0.5, GRAVITY);
+    assert!(
+        (weak.shock_speed - 2.95792).abs() <= 1e-5,
+        "weak S={:.6}",
+        weak.shock_speed
+    );
+}
+
+/// Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose
+/// mean depth matches Stoker's 0.39617 m within +/-1%.
+#[test]
+fn wet_bed_dam_break_middle_depth_matches_stoker() {
+    let expected_h_m = 0.39617;
+    let (stoker, h_meas, _) = run_plateau_case(1.0, 0.1);
+    assert!((stoker.h_m - expected_h_m).abs() <= 1e-5);
+    let rel_err = (h_meas - expected_h_m).abs() / expected_h_m;
+    assert!(
+        rel_err <= 0.01,
+        "plateau depth {h_meas:.5} m vs {expected_h_m:.5} m"
+    );
+}
+
+/// Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose
+/// mean velocity matches Stoker's 2.32135 m/s within +/-2%.
+#[test]
+fn wet_bed_dam_break_middle_velocity_matches_stoker() {
+    let expected_u_m = 2.32135;
+    let (stoker, _, u_meas) = run_plateau_case(1.0, 0.1);
+    assert!((stoker.u_m - expected_u_m).abs() <= 1e-5);
+    let rel_err = (u_meas - expected_u_m).abs() / expected_u_m;
+    assert!(
+        rel_err <= 0.02,
+        "plateau velocity {u_meas:.5} m/s vs {expected_u_m:.5} m/s"
+    );
+}
+
+/// Strong wet-bed dam break bore propagates at Stoker's shock speed 3.10513 m/s
+/// within +/-2% as measured by least-squares fit over t = 0.75..=1.5 s.
+#[test]
+fn wet_bed_dam_break_bore_speed_matches_stoker() {
+    let expected_shock_speed = 3.10513;
+    let dam_x = STOKER_DAM_CELL as f64 * STOKER_DX;
+    let stoker = stoker_exact(1.0, 0.1, GRAVITY);
+    assert!((stoker.shock_speed - expected_shock_speed).abs() <= 1e-5);
+    let mut field = build_wet_bed_channel(STOKER_NX, STOKER_DX, STOKER_DAM_CELL, 1.0, 0.1);
+    let measured = measure_bore_speed(
+        &mut field,
+        STOKER_DX,
+        dam_x,
+        0.5 * (stoker.h_m + 0.1),
+        &BORE_SAMPLE_TIMES,
+    );
+    let rel_err = (measured - expected_shock_speed).abs() / expected_shock_speed;
+    assert!(
+        rel_err <= 0.02,
+        "strong bore speed {measured:.5} vs {expected_shock_speed:.5}"
+    );
+}
+
+/// Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) develops a plateau whose mean
+/// depth matches Stoker's 0.72692 m within +/-1%.
+#[test]
+fn weak_bore_middle_depth_matches_stoker() {
+    let expected_h_m = 0.72692;
+    let (stoker, h_meas, _) = run_plateau_case(1.0, 0.5);
+    assert!((stoker.h_m - expected_h_m).abs() <= 1e-5);
+    let rel_err = (h_meas - expected_h_m).abs() / expected_h_m;
+    assert!(
+        rel_err <= 0.01,
+        "weak bore depth {h_meas:.5} m vs {expected_h_m:.5} m"
+    );
+}
+
+/// Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) propagates at Stoker's shock
+/// speed 2.95792 m/s and achieves plateau velocity 0.92336 m/s, both within +/-2%.
+#[test]
+fn weak_bore_speed_matches_stoker() {
+    let (expected_shock_speed, expected_u_m) = (2.95792, 0.92336);
+    let dam_x = STOKER_DAM_CELL as f64 * STOKER_DX;
+    let stoker = stoker_exact(1.0, 0.5, GRAVITY);
+    assert!((stoker.shock_speed - expected_shock_speed).abs() <= 1e-5);
+    assert!((stoker.u_m - expected_u_m).abs() <= 1e-5);
+    let mut field = build_wet_bed_channel(STOKER_NX, STOKER_DX, STOKER_DAM_CELL, 1.0, 0.5);
+    let measured = measure_bore_speed(
+        &mut field,
+        STOKER_DX,
+        dam_x,
+        0.5 * (stoker.h_m + 0.5),
+        &BORE_SAMPLE_TIMES,
+    );
+    let speed_err = (measured - expected_shock_speed).abs() / expected_shock_speed;
+    assert!(
+        speed_err <= 0.02,
+        "weak bore speed {measured:.5} vs {expected_shock_speed:.5}"
+    );
+    let (_, u_meas) = plateau_means(&field, STOKER_DX, dam_x, &stoker, 5);
+    let vel_err = (u_meas - expected_u_m).abs() / expected_u_m;
+    assert!(
+        vel_err <= 0.02,
+        "weak bore velocity {u_meas:.5} vs {expected_u_m:.5}"
+    );
+}
+
+/// Global L1 depth error against Stoker's exact profile drops by at least 1.5x
+/// on each grid halving across dx = 0.02, 0.01, and 0.005 m.
+#[test]
+fn wet_bed_dam_break_converges_under_refinement() {
+    let (h_l, h_r) = (1.0, 0.1);
+    let stoker = stoker_exact(h_l, h_r, GRAVITY);
+    let configs = [(1000, 0.02, 400), (2000, 0.01, 800), (4000, 0.005, 1600)];
+    let errors: Vec<f64> = configs
+        .iter()
+        .map(|&(nx, dx, dam_cell)| {
+            let mut field = build_wet_bed_channel(nx, dx, dam_cell, h_l, h_r);
+            step_to_time(&mut field, 1.5);
+            l1_depth_error(&field, dx, dam_cell as f64 * dx, h_l, h_r, &stoker)
+        })
+        .collect();
+    let (ratio_1, ratio_2) = (errors[0] / errors[1], errors[1] / errors[2]);
+    assert!(
+        ratio_1 >= 1.5,
+        "L1 ratio 0.02->0.01 = {ratio_1:.4}, expected >= 1.5"
+    );
+    assert!(
+        ratio_2 >= 1.5,
+        "L1 ratio 0.01->0.005 = {ratio_2:.4}, expected >= 1.5"
+    );
+}
+
+/// Wet-bed dam break conserves total water volume to <= 1e-12 relative error
+/// before either wave reaches the domain boundaries.
+#[test]
+fn wet_bed_dam_break_conserves_water() {
+    let expected_drift = 0.0;
+    let mut field = build_wet_bed_channel(STOKER_NX, STOKER_DX, STOKER_DAM_CELL, 1.0, 0.1);
+    let v0 = field.water_volume();
+    step_to_time(&mut field, 1.5);
+    let rel_drift = (field.water_volume() - v0) / v0;
+    assert!(
+        (rel_drift - expected_drift).abs() <= 1e-12,
+        "water volume drift {rel_drift:.3e} (expected {expected_drift})"
     );
 }

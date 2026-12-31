@@ -21980,6 +21980,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Ordinary least-squares slope helper recovers exact linear speed across uniform and non-uniform time samples.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "least_squares_slope_recovers_exact_linear_speed",
+      "line": 108,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Leather bakes periodic pebble relief with measurable height variation, warm brown dielectric albedo, and roughness variation between burnished pebble crowns and creases.",
       "file": "crates/simbiguity-texture/src/leather.rs",
       "format": "cargo",
@@ -23595,7 +23604,7 @@
       "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "martin_moyce_front_tracks_ritter_before_reflection",
-      "line": 192,
+      "line": 197,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -23604,7 +23613,7 @@
       "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "martin_moyce_surge_front",
-      "line": 132,
+      "line": 137,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
@@ -28268,6 +28277,51 @@
       "key": "noise::tests::warped_noise_still_tiles",
       "line": 439,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Below rheobase (`I = 1.0 nA < 1.5 nA`), a noiseless LIF neuron produces zero spikes, whereas adding `sigma_V = 5 mV` white current noise drives fluctuation-induced firing at Siegert's `17.342 Hz` within ±3% (plus 3-SE).",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "noise_drives_firing_below_rheobase",
+      "line": 397,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At sub-rheobase `I = 1.3 nA` with `sigma_V = 5 mV` (`sigma_I = 1.58114 nA·sqrt(ms)`) and `dt = 0.005 ms`, the simulated noisy LIF firing rate matches Siegert's `34.620 Hz` within ±3% (plus 3-SE allowance, over >= 20,000 spikes).",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "noisy_lif_rate_at_1_3_na_matches_siegert",
+      "line": 312,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Above rheobase at `I = 2.0 nA` with `sigma_V = 5 mV` and `dt = 0.005 ms`, noise boosts the LIF firing rate from the deterministic `72.135 Hz` to Siegert's `80.921 Hz` within ±3% (plus 3-SE allowance).",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "noisy_lif_rate_at_2_0_na_matches_siegert",
+      "line": 337,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Across the step-size ladder `dt = 0.04, 0.02, 0.01, 0.005 ms`, the piecewise-constant white-noise crossing bias shrinks monotonically toward Siegert (positive slope of `|error|` vs `sqrt(dt)`, Hansel et al. 1998), reaching `<= 3%` relative error at `dt = 0.005 ms`.",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "noisy_lif_rate_converges_to_siegert_as_dt_shrinks",
+      "line": 437,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With an absolute refractory period `t_ref = 2 ms` at `I = 2.0 nA` and `sigma_V = 5 mV` (`dt = 0.005 ms`), the noisy LIF firing rate matches Siegert's `69.649 Hz` within ±3% (plus 3-SE allowance).",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "noisy_lif_rate_with_refractory_matches_siegert",
+      "line": 370,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
       "runner": "cargo"
     },
     {
@@ -40075,6 +40129,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The adaptive-Simpson Siegert quadrature helper reproduces the full Brunel (2000) / Siegert (1951) reference table at `sigma_V = 5 mV` (for both `t_ref = 0` and `t_ref = 2 ms`, including `47.480 Hz` at rheobase `1.5 nA`) to within ±1e-4 relative error.",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "siegert_reference_rate_at_1_5_na",
+      "line": 269,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `AvalancheField::step_scalar` produces bit-identical state and fingerprints to `Simulation::step` across dense flow and powder cloud updates.",
       "file": "crates/simbiguity-avalanche/src/sim.rs",
       "format": "cargo",
@@ -43329,6 +43392,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Analytic Stoker bisection helper reproduces the exact bore speed (3.10513 m/s for h_l/h_r = 1.0/0.1 and 2.95792 m/s for 1.0/0.5) and satisfies Rankine-Hugoniot momentum.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "stoker_exact_bore_speed",
+      "line": 53,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Analytic Stoker bisection helper reproduces the exact middle-state depth (0.39617 m for h_l/h_r = 1.0/0.1 and 0.72692 m for 1.0/0.5) and velocity to 1e-5.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "stoker_exact_middle_depth",
+      "line": 24,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Analytic Stoker profile helper returns exact values in all four wave regions (reservoir, rarefaction fan, plateau, tailwater) as well as the t = 0 step.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "stoker_profile_covers_all_four_regions_and_initial_step",
+      "line": 79,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Advisory acceptance value (`marble_512_generation_time`): baking a 512×512 Carrara marble tile succeeds and produces a valid non-empty height range (measured ≤ 150 ms in native release via `xtask bench`).",
       "file": "crates/simbiguity-texture/src/stone.rs",
       "format": "cargo",
@@ -43641,6 +43731,15 @@
       "key": "subsurface::tests::separable_kernel_and_thin_transmittance_behave_physically",
       "line": 435,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "With the firing threshold raised out of reach, the noisy LIF membrane is an Ornstein–Uhlenbeck process whose stationary voltage standard deviation matches `sigma_V / sqrt(2) = 3.5355 mV` within ±2%, directly pinning the `1 / sqrt(dt)` white-noise scaling.",
+      "file": "crates/simbiguity-neurons/tests/lif_siegert.rs",
+      "format": "cargo",
+      "key": "subthreshold_voltage_std_matches_ornstein_uhlenbeck",
+      "line": 484,
+      "registeredAt": "2026-12-31T08:42:44.465677861+00:00",
       "runner": "cargo"
     },
     {
@@ -89462,6 +89561,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) develops a plateau whose mean depth matches Stoker's 0.72692 m within +/-1%.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "weak_bore_middle_depth_matches_stoker",
+      "line": 169,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) propagates at Stoker's shock speed 2.95792 m/s and achieves plateau velocity 0.92336 m/s, both within +/-2%.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "weak_bore_speed_matches_stoker",
+      "line": 184,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance value (`open_plane_daylight_factor_is_one`): an upward point on an open floor with no walls or ceiling reaches sky on every cosine hemisphere ray (`1.0 ± 0.02`).",
       "file": "crates/simbiguity-render/src/wear/mod.rs",
       "format": "cargo",
@@ -89991,6 +90108,51 @@
       "format": "cargo",
       "key": "wells::tests::theis_drawdown_linearity_and_validation",
       "registeredAt": "2026-12-29T23:37:51Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Strong wet-bed dam break bore propagates at Stoker's shock speed 3.10513 m/s within +/-2% as measured by least-squares fit over t = 0.75..=1.5 s.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "wet_bed_dam_break_bore_speed_matches_stoker",
+      "line": 148,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wet-bed dam break conserves total water volume to <= 1e-12 relative error before either wave reaches the domain boundaries.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "wet_bed_dam_break_conserves_water",
+      "line": 253,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Global L1 depth error against Stoker's exact profile drops by at least 1.5x on each grid halving across dx = 0.02, 0.01, and 0.005 m.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "wet_bed_dam_break_converges_under_refinement",
+      "line": 215,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose mean depth matches Stoker's 0.39617 m within +/-1%.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "wet_bed_dam_break_middle_depth_matches_stoker",
+      "line": 118,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose mean velocity matches Stoker's 2.32135 m/s within +/-2%.",
+      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "format": "cargo",
+      "key": "wet_bed_dam_break_middle_velocity_matches_stoker",
+      "line": 133,
+      "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {

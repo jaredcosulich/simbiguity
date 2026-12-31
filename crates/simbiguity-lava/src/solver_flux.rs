@@ -14,6 +14,7 @@ fn record_face_flux(
     speed: f64,
     d_eta: f64,
     donor_h: f64,
+    face_h: f64,
     inv_dx: f64,
     don: usize,
     i_a: usize,
@@ -36,7 +37,7 @@ fn record_face_flux(
         if face_rate > *max_face_rate {
             *max_face_rate = face_rate;
         }
-        let v_face = q / donor_h;
+        let v_face = q / face_h;
         vel[i_a] += 0.5 * v_face;
         vel[i_b] += 0.5 * v_face;
         if speed > speed_buf[don] {
@@ -102,6 +103,8 @@ impl LavaFlow {
                 let don1 = if de1 < 0.0 { ix + 1 } else { ix + 2 };
                 let dh0 = th_r[don0];
                 let dh1 = th_r[don1];
+                let fh0 = (0.5 * (th_r[ix] + th_r[ix + 1])).min(dh0);
+                let fh1 = (0.5 * (th_r[ix + 1] + th_r[ix + 2])).min(dh1);
 
                 let grad_n = d_eta * inv_dx_v;
                 let en0 = F64x2::from_array([eta_n[ix], eta_n[ix + 1]]);
@@ -113,7 +116,7 @@ impl LavaFlow {
                 let (q_v, spd_v) = bingham::face_bingham_flux_x2(
                     grad_n,
                     grad_t,
-                    F64x2::new(dh0, dh1),
+                    F64x2::new(fh0, fh1),
                     rho,
                     F64x2::new(mu_r[don0], mu_r[don1]),
                     F64x2::new(tau_r[don0], tau_r[don1]),
@@ -126,6 +129,7 @@ impl LavaFlow {
                     s0,
                     de0,
                     dh0,
+                    fh0,
                     inv_dx,
                     don0,
                     ix,
@@ -141,6 +145,7 @@ impl LavaFlow {
                     s1,
                     de1,
                     dh1,
+                    fh1,
                     inv_dx,
                     don1,
                     ix + 1,
@@ -165,17 +170,19 @@ impl LavaFlow {
                     if donor_h <= H_DRY || abs(d_eta) <= 1.0e-15 {
                         fx_r[ix] = 0.0;
                     } else {
+                        let face_h = (0.5 * (hl + hr)).min(donor_h);
                         let grad_n = d_eta * inv_dx;
                         let grad_t = ((eta_n[ix] - eta_p[ix]) + (eta_n[ix + 1] - eta_p[ix + 1]))
                             * inv_dz_span;
                         let (q_x, speed) = bingham::face_bingham_flux(
-                            grad_n, grad_t, donor_h, rho, mu_r[don], tau_r[don],
+                            grad_n, grad_t, face_h, rho, mu_r[don], tau_r[don],
                         );
                         record_face_flux(
                             q_x,
                             speed,
                             d_eta,
                             donor_h,
+                            face_h,
                             inv_dx,
                             don,
                             ix,
@@ -226,6 +233,7 @@ impl LavaFlow {
                     self.flux_x[f_row + ix] = 0.0;
                     continue;
                 }
+                let face_h = (0.5 * (hl + hr)).min(donor_h);
                 let grad_n = d_eta * inv_dx;
                 let grad_t = ((self.eta[row_next + ix] - self.eta[row_prev + ix])
                     + (self.eta[row_next + ix + 1] - self.eta[row_prev + ix + 1]))
@@ -233,7 +241,7 @@ impl LavaFlow {
                 let (q_x, speed) = bingham::face_bingham_flux(
                     grad_n,
                     grad_t,
-                    donor_h,
+                    face_h,
                     rho,
                     self.mu_buf[donor],
                     self.tau_buf[donor],
@@ -243,6 +251,7 @@ impl LavaFlow {
                     speed,
                     d_eta,
                     donor_h,
+                    face_h,
                     inv_dx,
                     donor,
                     il,
@@ -284,6 +293,7 @@ impl LavaFlow {
             self.flux_z[ib] = 0.0;
             return;
         }
+        let face_h = (0.5 * (hb + hf)).min(donor_h);
         let grad_n = d_eta * inv_dx;
         let ixl = ix.saturating_sub(1);
         let ixr = (ix + 1).min(w - 1);
@@ -298,7 +308,7 @@ impl LavaFlow {
         let (q_z, speed) = bingham::face_bingham_flux(
             grad_n,
             grad_t,
-            donor_h,
+            face_h,
             rho,
             self.mu_buf[donor],
             self.tau_buf[donor],
@@ -308,6 +318,7 @@ impl LavaFlow {
             speed,
             d_eta,
             donor_h,
+            face_h,
             inv_dx,
             donor,
             ib,
@@ -360,6 +371,8 @@ impl LavaFlow {
                 let b1 = de1 < 0.0;
                 let dh0 = if b0 { th_b[ix] } else { th_f[ix] };
                 let dh1 = if b1 { th_b[ix + 1] } else { th_f[ix + 1] };
+                let fh0 = (0.5 * (th_b[ix] + th_f[ix])).min(dh0);
+                let fh1 = (0.5 * (th_b[ix + 1] + th_f[ix + 1])).min(dh1);
                 let don0 = if b0 { row + ix } else { next_row + ix };
                 let don1 = if b1 { row + ix + 1 } else { next_row + ix + 1 };
 
@@ -373,7 +386,7 @@ impl LavaFlow {
                 let (q_v, spd_v) = bingham::face_bingham_flux_x2(
                     grad_n,
                     grad_t,
-                    F64x2::new(dh0, dh1),
+                    F64x2::new(fh0, fh1),
                     rho,
                     F64x2::new(self.mu_buf[don0], self.mu_buf[don1]),
                     F64x2::new(self.tau_buf[don0], self.tau_buf[don1]),
@@ -386,6 +399,7 @@ impl LavaFlow {
                     s0,
                     de0,
                     dh0,
+                    fh0,
                     inv_dx,
                     don0,
                     row + ix,
@@ -401,6 +415,7 @@ impl LavaFlow {
                     s1,
                     de1,
                     dh1,
+                    fh1,
                     inv_dx,
                     don1,
                     row + ix + 1,

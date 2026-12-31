@@ -2107,6 +2107,15 @@
       "runner": "cargo"
     },
     {
+      "description": "A Bingham lava cylinder (`τ_y = 1000 Pa`, `ρ = 2600 kg/m³`, `V = 1000 m³`) released on a flat bed spreads and halts in Nye's (1951) / Liu & Mei's (1989) square-root equilibrium profile `h(r) = √(2 τ_y (R - r) / (ρ g))`.",
+      "file": "crates/simbiguity-lava/tests/flat_bed_spreading.rs",
+      "format": "cargo",
+      "key": "bingham_pile_stops_in_the_nye_profile",
+      "line": 351,
+      "registeredAt": "2026-12-31T13:29:10.800975013+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Seeded `Binomial(200, 0.3)` sampler over 100,000 draws matches the exact mean `60 ± 0.5` and variance `42 ± 1.5`, and handles both BINV (small `np`) and BTPE (`np >= 10`) regimes cleanly.",
       "file": "crates/simbiguity-evolution/tests/acceptance.rs",
       "format": "cargo",
@@ -14126,6 +14135,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Cross-checks the Huppert (1982) and Nye (1951) analytic formulas against exact closed-form volumes, front radii, centre thicknesses, and boundary zeroes.",
+      "file": "crates/simbiguity-lava/tests/flat_bed_spreading.rs",
+      "format": "cargo",
+      "key": "flat_bed_analytic_reference_formulas_are_self_consistent",
+      "line": 223,
+      "registeredAt": "2026-12-31T13:29:10.800975013+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A 4 cm flame at 1900 K rises at √(9.81 × 0.04 × 1606.85/1900) ≈ 0.58 m/s; gas no hotter than the room does not rise at all.",
       "file": "crates/simbiguity-chemistry/src/flicker.rs",
       "format": "cargo",
@@ -19403,6 +19421,24 @@
       "line": 819,
       "registeredAt": "2026-12-16T04:24:59.607599085+00:00",
       "runner": "realtime-budget"
+    },
+    {
+      "description": "An isothermal Newtonian lava pile (`ρ = 2600 kg/m³`, `μ = 1000 Pa·s`, `V = 1000 m³`) on a flat bed spreads at Huppert's (1982) `t^(1/8)` axisymmetric similarity rate, matching front radius, front ratio `80^(1/8)`, centre thickness, and strict volume conservation.",
+      "file": "crates/simbiguity-lava/tests/flat_bed_spreading.rs",
+      "format": "cargo",
+      "key": "huppert_axisymmetric_front_spreads_as_t_to_the_eighth",
+      "line": 266,
+      "registeredAt": "2026-12-31T13:29:10.800975013+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halving the grid spacing from `dx = 2 m` (64×64) to `dx = 1 m` (128×128) reduces the Huppert (1982) front-radius error at `t = 8000 s`.",
+      "file": "crates/simbiguity-lava/tests/flat_bed_spreading.rs",
+      "format": "cargo",
+      "key": "huppert_front_error_shrinks_with_grid_refinement",
+      "line": 322,
+      "registeredAt": "2026-12-31T13:29:10.800975013+00:00",
+      "runner": "cargo"
     },
     {
       "description": "Plan acceptance test (`prefiltered_sky_top_mip_size`, target `>= 256` px): default `SkyIbl` constructors (`from_radiance`, `from_sky_and_clouds`, `from_cube_faces`, `uniform`) pack a `>= 256 × 256` top octahedral mip with 5 GGX roughness mips (`388 × 258` compact pyramid), while `_sized` variants respect explicit top-mip resolutions and active clouds modulate the prefiltered sky map.",

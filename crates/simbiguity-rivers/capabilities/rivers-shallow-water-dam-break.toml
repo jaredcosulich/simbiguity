@@ -1,6 +1,6 @@
 [[capability]]
 name = "rivers.shallow-water.dam-break"
-description = "2D shallow-water dam break propagation over dry bed solved by finite-volume HLL fluxes with Audusse hydrostatic reconstruction."
+description = "2D shallow-water dam break propagation over dry and wet beds solved by finite-volume HLL fluxes with Audusse hydrostatic reconstruction."
 model = "Saint-Venant shallow-water equations with HLL approximate Riemann solver and hydrostatic bed reconstruction (Audusse et al. 2004)."
 assumptions = [
   "Hydrostatic pressure distribution (negligible vertical acceleration).",
@@ -12,5 +12,20 @@ references = [
   { title = "Audusse, Bouchut, Bristeau, Klein & Perthame (2004), A Fast and Stable Well-Balanced Scheme with Hydrostatic Reconstruction for Shallow Water Flows, SIAM J. Sci. Comput. 25(6)", url = "https://doi.org/10.1137/S1064827503431090" },
   { title = "Ritter (1892), Die Fortpflanzung der Wasserwellen, Zeitschrift des Vereines Deutscher Ingenieure 36(33)", url = "https://en.wikipedia.org/wiki/Dam-break_problem" },
   { title = "Martin & Moyce (1952), Part IV. An experimental study of the collapse of liquid columns on a rigid horizontal plane, Phil. Trans. R. Soc. Lond. A 244(882):312-324", url = "https://doi.org/10.1098/rsta.1952.0006" },
+  { title = "Stoker (1957), Water Waves: The Mathematical Theory with Applications, ch. 10.8 (Interscience)", url = "https://doi.org/10.1002/9781118033159" },
+  { title = "Delestre, Lucas, Ksinant, Darboux, Laguerre, Vo, James & Cordier (2013), SWASHES: a compilation of shallow water analytic solutions for hydraulic and environmental studies, Int. J. Numer. Meth. Fluids 72(3):269-300", url = "https://doi.org/10.1002/fld.3741" },
 ]
-proves = ["field::tests::dam_break_front_speed", "field::tests::water_volume_conserved", "field::tests::lake_at_rest_stays_still"]
+proves = [
+  "field::tests::dam_break_front_speed",
+  "field::tests::water_volume_conserved",
+  "field::tests::lake_at_rest_stays_still",
+  "tests/validation::stoker_exact_middle_depth",
+  "tests/validation::stoker_exact_bore_speed",
+  "tests/validation::wet_bed_dam_break_middle_depth_matches_stoker",
+  "tests/validation::wet_bed_dam_break_middle_velocity_matches_stoker",
+  "tests/validation::wet_bed_dam_break_bore_speed_matches_stoker",
+  "tests/validation::weak_bore_middle_depth_matches_stoker",
+  "tests/validation::weak_bore_speed_matches_stoker",
+  "tests/validation::wet_bed_dam_break_converges_under_refinement",
+  "tests/validation::wet_bed_dam_break_conserves_water",
+]

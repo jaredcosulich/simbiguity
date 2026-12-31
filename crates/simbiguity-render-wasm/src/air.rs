@@ -408,13 +408,14 @@ mod tests {
 
     /// Required acceptance test (`air_first_frame_hash_unchanged_from_golden`,
     /// tolerance 0): the first encoded 640x400 command buffer of every air room
-    /// is bit-identical (XOR == 0) to the pre-optimization golden hash.
+    /// is bit-identical (XOR == 0) to the recorded golden hash (including the
+    /// 54-word `Look::realistic()` GPU luminance-reduction pass).
     #[test]
     fn air_first_frame_hash_unchanged_from_golden() {
         const GOLDENS: [(AirRoom, u64, usize); 3] = [
-            (AirRoom::Sunbeam, 0xe6c7_ca9a_d972_53f6, 33_656),
-            (AirRoom::Study, 0xa57b_64f0_6e5f_0189, 28_486),
-            (AirRoom::Hallway, 0x251b_c745_2047_6f0a, 29_968),
+            (AirRoom::Sunbeam, 0x8cfe_0f9c_e8da_3603, 33_710),
+            (AirRoom::Study, 0x124a_c1d6_2877_b934, 28_540),
+            (AirRoom::Hallway, 0x5e59_fd1c_af90_f4ff, 30_022),
         ];
         for (room, golden_hash, golden_len) in GOLDENS {
             let mut view = AirView::new(room, true);

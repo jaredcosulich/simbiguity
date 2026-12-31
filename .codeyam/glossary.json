@@ -851,7 +851,7 @@
   },
   {
     "description": "Counts frame times in 0.25 ms buckets so p50, p95 and p99 cost nothing to keep.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "FrameHistogram",
     "tags": [
       "smoothness"
@@ -4950,6 +4950,15 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Rounds a byte row stride up to WebGPU 256-byte alignment for depth readback.",
+    "filePath": "site/js/wgpu-readback-hiz.js",
+    "name": "align256",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Rounds a byte row stride up to WebGPU's 256-byte buffer-to-texture copy alignment requirement.",
@@ -14241,6 +14250,16 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
+  },
+  {
+    "description": "Builds the summary statistics snapshot returned by FramePacer stats.",
+    "filePath": "site/js/frame-pacer-metrics.js",
+    "name": "buildPacerStats",
+    "tags": [
+      "smoothness",
+      "dynamic-resolution"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
   },
   {
     "description": "Packs the 160-byte WGSL Params uniform buffer with viewport dimensions, scene counts, LUT offsets, camera frame, exposure scale, and inverse view-projection matrix.",
@@ -40068,6 +40087,16 @@
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
   },
   {
+    "description": "Emits one BloomDown luminance-reduction stage target creation, viewport bind, texture bind, and draw.",
+    "filePath": "crates/simbiguity-render/src/pipeline_luminance.rs",
+    "name": "emit_lum_stage",
+    "tags": [
+      "3d-rendering",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-render/src/pipeline.rs"
+  },
+  {
     "description": "Emits optional DrawBounds, alpha-cutout state, and depth draw commands for a single shadow-casting node.",
     "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
     "name": "emit_shadow_caster",
@@ -42413,7 +42442,7 @@
   },
   {
     "description": "Reads back GPU indirect-draw args for `segmentId`, verifies conservative agreement against CPU `planes_intersect_aabb`, and measures the advisory Hi-Z occludable fraction against the scene target's depth buffer.",
-    "filePath": "site/js/wgpu-readback.js",
+    "filePath": "site/js/wgpu-readback-hiz.js",
     "name": "evaluateSegmentCullAndHiz",
     "testFile": "site/js/wgpu-readback.test.js"
   },
@@ -58171,6 +58200,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Returns the house view current Rust dynamic internal render scale.",
+    "filePath": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+    "name": "house_render_scale",
+    "tags": [
+      "house-culling",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/exposure_res.rs"
+  },
+  {
     "description": "Builds the 5 by 2 test house: ten lit rooms with tables and LOD brass balls, eleven doorways with doors, and the map extras.",
     "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
     "name": "house_scene",
@@ -58256,6 +58295,26 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Overrides the house view active dynamic render scale clamped to governor bounds.",
+    "filePath": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+    "name": "house_set_render_scale",
+    "tags": [
+      "house-culling",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/exposure_res.rs"
+  },
+  {
+    "description": "Configures min and max dynamic-resolution bounds on the house Rust governor.",
+    "filePath": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+    "name": "house_set_resolution_bounds",
+    "tags": [
+      "house-culling",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/exposure_res.rs"
+  },
+  {
     "description": "Toggles fine-scale detail-map and stochastic-tiling flags on all house scene materials via WASM FFI.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_set_surface_detail",
@@ -58289,6 +58348,26 @@
       "auto-exposure"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Advances house eye auto-exposure from GPU luminance-reduction exposed linear HDR RGB floats.",
+    "filePath": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+    "name": "house_step_exposure_rgb",
+    "tags": [
+      "house-culling",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/exposure_res.rs"
+  },
+  {
+    "description": "Advances the house Rust dynamic-resolution governor from measured frame timings.",
+    "filePath": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+    "name": "house_step_resolution",
+    "tags": [
+      "house-culling",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/exposure_res.rs"
   },
   {
     "description": "Returns byte length of the serialized progressive texture-binding JSON for the house scene.",
@@ -61181,7 +61260,7 @@
   },
   {
     "description": "Estimates whether an AABB is fully occluded behind `depth` (`depth32float`, WebGPU NDC z in `[0, 1]`) under column-major `vp16`. Returns `true` only when all 8 corners lie in front of the near plane and every sampled texel inside the projected screen rectangle has `storedDepth < minCornerDepth - eps`.",
-    "filePath": "site/js/wgpu-readback.js",
+    "filePath": "site/js/wgpu-readback-hiz.js",
     "name": "isAabbOccludedByDepth",
     "testFile": "site/js/wgpu-readback.test.js"
   },
@@ -61599,7 +61678,7 @@
   },
   {
     "description": "Validates that a frame sub-phase duration is a finite non-negative millisecond number.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "isValidDuration",
     "tags": [
       "smoothness",
@@ -68384,6 +68463,15 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Looks up a live Smooth view slot by handle or records an invalid-handle error.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "lookup_smooth",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "Measures the settled cone angle of repose below a height threshold in degrees.",
     "filePath": "crates/simbiguity-physics-view/src/granular/readouts.rs",
     "name": "lower_cone_angle_deg",
@@ -70862,7 +70950,7 @@
   },
   {
     "description": "Sets document.body.dataset.ready to true after the next requestAnimationFrame, tagged so browser-bench ignores it as a simulated frame.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "markReadyAfterFirstFrame",
     "tags": [
       "frame-pacer",
@@ -83054,6 +83142,16 @@
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
+    "description": "Returns the Smoothness view current Rust dynamic internal render scale.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "physics_smooth_render_scale",
+    "tags": [
+      "smoothness",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "Sets a view switch by number: interpolation, TAA, drift, heavy moment or pause; refuses unknown switches.",
     "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
     "name": "physics_smooth_set",
@@ -83074,6 +83172,26 @@
     "name": "physics_smooth_set_render_scale",
     "tags": [
       "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Configures min and max dynamic-resolution bounds on the Smoothness Rust governor.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "physics_smooth_set_resolution_bounds",
+    "tags": [
+      "smoothness",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Advances the Smoothness Rust dynamic-resolution governor from measured frame timings.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "physics_smooth_step_resolution",
+    "tags": [
+      "smoothness",
+      "dynamic-resolution"
     ],
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
@@ -88314,7 +88432,7 @@
   },
   {
     "description": "Publishes the active FramePacer instance onto a browser window target for automated benchmark probes.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "publishPacerProbe",
     "tags": [
       "smoothness",
@@ -91619,7 +91737,7 @@
   },
   {
     "description": "Safely reads the latest GPU frame time in milliseconds from a gpuTimer using poll or lastMs without throwing when absent.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "readGpuTimerMs",
     "tags": [
       "smoothness",
@@ -91829,6 +91947,16 @@
       "device-tier"
     ],
     "testFile": "site/js/device-tier.test.js"
+  },
+  {
+    "description": "Reads the 16x16 WebGL2 HDR luminance-reduction target top-down into a reused RGB Float32Array.",
+    "filePath": "site/js/gl-readback.js",
+    "name": "readLuminanceReductionFrame",
+    "tags": [
+      "webgl2",
+      "auto-exposure"
+    ],
+    "testFile": "site/js/webgl2-readback.test.js"
   },
   {
     "description": "Copies every mesh vertex, index, and optional surface buffer out of WASM linear memory for a paddock handle.",
@@ -92248,6 +92376,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Copies the walk scene encoded AcousticLayout Float64Array out of WASM linear memory.",
+    "filePath": "site/js/walk-bridge-io.js",
+    "name": "readWalkAcousticLayout",
+    "tags": [
+      "walkable-worlds",
+      "soundscape"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
     "description": "Queries document dataset renderer details, WebGPU adapter info, and load performance marks from the walk page.",
     "filePath": "scripts/browser-bench/walk.js",
     "name": "readWalkAdapterInfo",
@@ -92266,6 +92404,24 @@
       "flagship-scorecard"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Copies every walk scene mesh out of WASM linear memory for GPU upload.",
+    "filePath": "site/js/walk-bridge-io.js",
+    "name": "readWalkMeshes",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
+  },
+  {
+    "description": "Copies every procedural RGBA8 walk scene texture out of WASM linear memory.",
+    "filePath": "site/js/walk-bridge-io.js",
+    "name": "readWalkTextures",
+    "tags": [
+      "walkable-worlds"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
   },
   {
     "description": "Copies typed vertex, index, and surface attribute arrays for all meshes from surf WASM linear memory.",
@@ -92299,6 +92455,16 @@
     "testFile": "site/js/wgpu-readback.test.js"
   },
   {
+    "description": "Non-blocking cached async readback of the 16x16 WebGPU HDR luminance-reduction target.",
+    "filePath": "site/js/wgpu-readback.js",
+    "name": "readWgpuLuminanceReduction",
+    "tags": [
+      "webgpu-renderer",
+      "auto-exposure"
+    ],
+    "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
     "description": "Reads back an rgba16float pre-tonemap HDR offscreen target as a top-down linear RGB Float32Array.",
     "filePath": "site/js/wgpu-readback.js",
     "name": "readWgpuPreTonemapHdr",
@@ -92309,7 +92475,7 @@
   },
   {
     "description": "Reads a scene render target's `depth32float` texture into a top-down `Float32Array`.",
-    "filePath": "site/js/wgpu-readback.js",
+    "filePath": "site/js/wgpu-readback-hiz.js",
     "name": "readWgpuSceneDepth",
     "testFile": "site/js/wgpu-readback.test.js"
   },
@@ -101434,6 +101600,16 @@
     "filePath": "site/js/engines/materials.js",
     "name": "resolveMaterialIndex",
     "testFile": "site/js/engines/materials.test.js"
+  },
+  {
+    "description": "Resolves the next dynamic render scale delegating to a Rust governor callback or JS fallback.",
+    "filePath": "site/js/frame-pacer-metrics.js",
+    "name": "resolvePacerScale",
+    "tags": [
+      "smoothness",
+      "dynamic-resolution"
+    ],
+    "testFile": "site/js/frame-pacer.test.js"
   },
   {
     "description": "Polls Chrome's local DevTools HTTP endpoint to locate or create a blank page target and return its WebSocket debugger URL.",
@@ -115326,6 +115502,16 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Copies a GPU luminance-reduction RGB Float32Array into house WASM memory and steps auto-exposure.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "stepHouseExposureRgb",
+    "tags": [
+      "house-culling",
+      "auto-exposure"
+    ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
     "description": "Creates a stigmergy WASM scene and advances any initial steps or mid-run food relocation requested via URL hash.",
     "filePath": "site/demos/ants/demo.js",
     "name": "stepInitialScene",
@@ -115394,6 +115580,16 @@
       "circuits"
     ],
     "testFile": "site/demos/rc-charging/state.test.js"
+  },
+  {
+    "description": "Copies a GPU luminance-reduction RGB Float32Array into the walk WASM scratch buffer and steps auto-exposure.",
+    "filePath": "site/js/walk-bridge-io.js",
+    "name": "stepWalkExposureRgb",
+    "tags": [
+      "walkable-worlds",
+      "auto-exposure"
+    ],
+    "testFile": "site/js/walk-bridge.test.js"
   },
   {
     "description": "Advances a worker-backed paddock scene by one explicit slowmo-scaled step and redraws the active frame.",
@@ -117061,7 +117257,7 @@
   },
   {
     "description": "Summarizes a FrameHistogram into count, p50, p95, p99, and exact max milliseconds.",
-    "filePath": "site/js/frame-pacer.js",
+    "filePath": "site/js/frame-pacer-metrics.js",
     "name": "summarizeHistogram",
     "tags": [
       "smoothness",
@@ -126071,6 +126267,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the pointer to the walk bridge scratch buffer for 16x16 GPU luminance-reduction RGB floats.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_lum_buf_ptr",
+    "tags": [
+      "walkable-worlds",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
     "description": "Bridge export: number of level meshes to upload.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_mesh_count",
@@ -126182,6 +126388,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the walk view current Rust dynamic internal render scale.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_render_scale",
+    "tags": [
+      "walkable-worlds",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
     "description": "Puts every loose prop back where it started and dries the ramp.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_reset_props",
@@ -126218,6 +126434,26 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Overrides the walk view active dynamic render scale clamped to governor bounds.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_set_render_scale",
+    "tags": [
+      "walkable-worlds",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "Configures min and max dynamic-resolution bounds on the walk Rust governor.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_set_resolution_bounds",
+    "tags": [
+      "walkable-worlds",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
     "description": "Walks the static ES module import closure via BFS from an entry file and maps each file to its minimum depth.",
     "filePath": "repo-rules/src/demo_preloads_graph.rs",
     "name": "walk_static_graph",
@@ -126237,6 +126473,26 @@
       "auto-exposure"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Advances walk eye auto-exposure from GPU luminance-reduction RGB floats written to the scratch buffer.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_step_exposure_rgb",
+    "tags": [
+      "walkable-worlds",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
+  },
+  {
+    "description": "Advances the walk Rust dynamic-resolution governor from measured frame timings.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_step_resolution",
+    "tags": [
+      "walkable-worlds",
+      "dynamic-resolution"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
     "description": "Bridge export: length of the name of the piece under the crosshair.",
@@ -130068,6 +130324,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "De-monomorphized handle dispatch helper returning f64 for Smoothness WASM exports.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "with_f64",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
     "description": "Dispatches a two-f64 HouseView C-ABI export through lookup_slot without dyn closure overhead.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "with_f64_2",
@@ -130144,6 +130409,15 @@
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "with_frame_axes",
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
+  },
+  {
+    "description": "De-monomorphized handle dispatch helper returning i32 status for Smoothness WASM exports.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "with_i32",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
     "description": "Reads the waves bridge last-error string across single-threaded and WASI threads targets.",
@@ -130282,6 +130556,15 @@
       "parallel"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/threads.rs"
+  },
+  {
+    "description": "De-monomorphized handle dispatch helper returning raw pointer for Smoothness WASM exports.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "with_ptr",
+    "tags": [
+      "smoothness"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
     "description": "Dispatches a two-u32-argument pointer-returning indirect view FFI handler over a handle slot, returning null on invalid handle.",

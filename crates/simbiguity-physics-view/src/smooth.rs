@@ -83,6 +83,7 @@ pub struct Smooth {
     pub render_scale: f64,
     drift_time: f64,
     scene: Scene,
+    look: Look,
     #[cfg(test)]
     statics: usize,
     dynamic: DynamicNodes,
@@ -137,7 +138,8 @@ impl Smooth {
         scene.ambient_lux = 140.0;
         scene.ev100 = 8.0;
         scene.clear = [0.05, 0.055, 0.065, 1.0];
-        Look::realistic().apply_to_scene(&mut scene);
+        let look = Look::realistic();
+        look.apply_to_scene(&mut scene);
         #[cfg(test)]
         let statics = scene.nodes.len();
         let dynamic = add_pendulum_nodes(&mut scene, &world, &meshes);
@@ -167,6 +169,7 @@ impl Smooth {
             render_scale: 1.0,
             drift_time: 0.0,
             scene,
+            look,
             #[cfg(test)]
             statics,
             dynamic,
@@ -331,16 +334,50 @@ impl Smooth {
     /// Does not wipe TAA history or affect simulation state.
     pub fn set_render_scale(&mut self, scale: f64) {
         if scale.is_finite() {
-            let clamped =
-                simbiguity_math::clamp_f64(scale, simbiguity_render::taa::UPSCALER_MIN_SCALE, 1.0);
+            let clamped = self.look.set_render_scale(&mut self.scene, scale);
             if (clamped - self.render_scale).abs() > 1e-6 {
                 self.render_scale = clamped;
-                self.scene.render_scale = clamped;
                 if !self.paused || self.drift {
                     self.still_frames = 0;
                 }
             }
         }
+    }
+
+    /// Advances the Rust dynamic-resolution governor ([`Look::step_resolution`])
+    /// from measured frame timings (`cost_ms`, optional `interval_ms`, optional
+    /// `gpu_ms`) and returns the next internal render scale.
+    pub fn step_resolution(
+        &mut self,
+        cost_ms: f64,
+        interval_ms: Option<f64>,
+        gpu_ms: Option<f64>,
+    ) -> f64 {
+        let next = self
+            .look
+            .step_resolution(&mut self.scene, cost_ms, interval_ms, gpu_ms);
+        if (next - self.render_scale).abs() > 1e-6 {
+            self.render_scale = next;
+            if !self.paused || self.drift {
+                self.still_frames = 0;
+            }
+        }
+        next
+    }
+
+    /// Updates `[min_scale, max_scale]` bounds on the Rust dynamic-resolution
+    /// governor and syncs `render_scale`.
+    pub fn set_resolution_bounds(&mut self, min_scale: f64, max_scale: f64) -> f64 {
+        let next = self
+            .look
+            .set_resolution_bounds(&mut self.scene, min_scale, max_scale);
+        self.render_scale = next;
+        next
+    }
+
+    /// Current dynamic internal render scale (`min_scale..=max_scale`).
+    pub fn render_scale(&self) -> f64 {
+        self.scene.render_scale
     }
 
     /// Sets a physical 35 mm-equivalent lens focal length and fixed exposure
@@ -429,10 +466,12 @@ impl Smooth {
     }
 
     /// Re-applies the teaching look only when `self.taa` has toggled, avoiding
-    /// redundant per-frame scene setup.
+    /// redundant per-frame scene setup while preserving the governor state.
     fn sync_taa_look(&mut self) {
         if self.taa != self.applied_taa {
-            Look::teaching(LookFlags::ALL.with_taa(self.taa)).apply_to_scene(&mut self.scene);
+            self.look.flags = LookFlags::ALL.with_taa(self.taa);
+            self.look.post.taa = self.taa;
+            self.look.apply_to_scene(&mut self.scene);
             self.applied_taa = self.taa;
         }
     }
@@ -779,5 +818,31 @@ mod tests {
         let cam = s.camera();
         assert!(cam.eye().length() > 0.0);
         assert!(cam.fov_y > 0.0);
+    }
+
+    /// `Smooth::step_resolution`, `set_resolution_bounds`, and `render_scale`
+    /// delegate to Rust's `Look` governor and never perturb simulation state.
+    #[test]
+    fn smooth_resolution_governor_scales_without_perturbing_simulation() {
+        let mut s = Smooth::new().unwrap();
+        let hash_before = s.state_hash();
+        assert_eq!(s.render_scale(), 1.0);
+
+        let bounded = s.set_resolution_bounds(0.55, 0.85);
+        assert!((bounded - 0.85).abs() < 1e-12);
+        assert!((s.render_scale() - 0.85).abs() < 1e-12);
+
+        let lowered = s.step_resolution(32.0, Some(32.0), Some(30.0));
+        assert!((0.55..0.85).contains(&lowered), "lowered={lowered}");
+        assert!((s.render_scale() - lowered).abs() < 1e-12);
+
+        for _ in 0..40 {
+            s.step_resolution(4.0, Some(16.0), Some(3.0));
+        }
+        assert!(
+            s.render_scale() > lowered,
+            "expected recovery on calm frames"
+        );
+        assert_eq!(s.state_hash(), hash_before);
     }
 }

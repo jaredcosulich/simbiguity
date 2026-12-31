@@ -660,6 +660,9 @@ uint32_t physics_smooth_new(void);
  */
 double physics_smooth_readout(uint32_t h, uint32_t i);
 
+/* Returns the Smoothness view's active dynamic render scale (`NaN` on invalid handle). */
+double physics_smooth_render_scale(uint32_t h);
+
 /*
  * Sets a switch: 0 interpolation, 1 TAA, 2 camera drift, 3 the heavy
  * moment (any non-zero value starts it), 4 pause.
@@ -677,6 +680,20 @@ int32_t physics_smooth_set_lens(uint32_t h, double focal_35mm, double ev100);
  * upscaling while keeping display output at native canvas resolution.
  */
 int32_t physics_smooth_set_render_scale(uint32_t h, double scale);
+
+/*
+ * Configures `[min_scale, max_scale]` bounds on the Smoothness view's
+ * Rust dynamic-resolution governor.
+ */
+int32_t physics_smooth_set_resolution_bounds(uint32_t h, double min_scale, double max_scale);
+
+/*
+ * Advances the Smoothness view's Rust dynamic-resolution governor from
+ * measured frame timings (`cost_ms`, `interval_ms`, `gpu_ms`; pass `< 0`
+ * or `NaN` when unavailable) and returns the next internal render scale
+ * (or `NaN` on invalid handle).
+ */
+double physics_smooth_step_resolution(uint32_t h, double cost_ms, double interval_ms, double gpu_ms);
 
 /* Pointer to the last encoded frame command buffer. */
 const uint32_t* physics_softbody_commands_ptr(uint32_t h);

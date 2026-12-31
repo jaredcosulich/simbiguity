@@ -65,6 +65,11 @@ view.rs: impl WalkView :: pub fn push(&mut self) -> bool
 view.rs: impl WalkView :: pub fn advance(&mut self, seconds: f64) -> Result<u32, PhysicsError>
 view.rs: impl WalkView :: pub fn step(&mut self) -> Result<(), PhysicsError>
 view.rs: impl WalkView :: pub fn step_exposure(&mut self, dt: f64) -> f64
+view.rs: impl WalkView :: pub fn step_exposure_rgb(&mut self, exposed_rgb: &[f32], dt: f64) -> f64
+view.rs: impl WalkView :: pub fn step_resolution(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
+view.rs: impl WalkView :: pub fn set_resolution_bounds(&mut self, min_scale: f64, max_scale: f64) -> f64
+view.rs: impl WalkView :: pub fn set_render_scale(&mut self, scale: f64) -> f64
+view.rs: impl WalkView :: pub fn render_scale(&self) -> f64
 view.rs: impl WalkView :: pub fn adaptation_luminance(&self) -> f64
 view.rs: impl WalkView :: pub fn ev100(&self) -> f64
 view.rs: impl WalkView :: pub fn look(&mut self, d_yaw: f64, d_pitch: f64)
@@ -81,6 +86,12 @@ walk.rs: pub extern "C" fn walk_free(h: u32) -> i32
 walk.rs: pub extern "C" fn walk_set_input(h: u32, forward: f64, strafe: f64) -> i32
 walk.rs: pub extern "C" fn walk_advance(h: u32, seconds: f64) -> i32
 walk.rs: pub extern "C" fn walk_step_exposure(h: u32, dt: f64) -> i32
+walk.rs: pub extern "C" fn walk_lum_buf_ptr(h: u32) -> *mut f32
+walk.rs: pub extern "C" fn walk_step_exposure_rgb(h: u32, float_len: u32, dt: f64) -> i32
+walk.rs: pub extern "C" fn walk_step_resolution(h: u32, cost_ms: f64, interval_ms: f64, gpu_ms: f64) -> f64
+walk.rs: pub extern "C" fn walk_set_resolution_bounds(h: u32, min_scale: f64, max_scale: f64) -> i32
+walk.rs: pub extern "C" fn walk_set_render_scale(h: u32, scale: f64) -> i32
+walk.rs: pub extern "C" fn walk_render_scale(h: u32) -> f64
 walk.rs: pub extern "C" fn walk_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
 walk.rs: pub extern "C" fn walk_set_pose(h: u32, x: f64, y: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32
 walk.rs: pub extern "C" fn walk_push(h: u32) -> i32

@@ -16,16 +16,46 @@ pub mod abi {
         static VIEWS: RefCell<Vec<Option<Smooth>>> = const { RefCell::new(Vec::new()) };
     }
 
-    fn with<R>(h: u32, default: R, f: impl FnOnce(&mut Smooth) -> R) -> R {
-        VIEWS.with(|v| {
-            let mut v = v.borrow_mut();
-            match v.get_mut((h as usize).wrapping_sub(1)) {
-                Some(Some(s)) => f(s),
-                _ => {
-                    fail(ERR_HANDLE, "invalid smoothness handle".into());
-                    default
-                }
+    #[inline(never)]
+    fn lookup_smooth(v: &mut [Option<Smooth>], h: u32) -> Option<&mut Smooth> {
+        match v.get_mut((h as usize).wrapping_sub(1)) {
+            Some(Some(s)) => Some(s),
+            _ => {
+                fail(ERR_HANDLE, "invalid smoothness handle".into());
+                None
             }
+        }
+    }
+
+    #[inline(never)]
+    fn with_i32(h: u32, f: &mut dyn FnMut(&mut Smooth) -> i32) -> i32 {
+        VIEWS.with(|v| match lookup_smooth(&mut v.borrow_mut(), h) {
+            Some(s) => f(s),
+            None => ERR_HANDLE,
+        })
+    }
+
+    #[inline(never)]
+    fn with_f64(h: u32, f: &mut dyn FnMut(&mut Smooth) -> f64) -> f64 {
+        VIEWS.with(|v| match lookup_smooth(&mut v.borrow_mut(), h) {
+            Some(s) => f(s),
+            None => f64::NAN,
+        })
+    }
+
+    #[inline(never)]
+    fn with_ptr(h: u32, f: &mut dyn FnMut(&mut Smooth) -> *const ()) -> *const () {
+        VIEWS.with(|v| match lookup_smooth(&mut v.borrow_mut(), h) {
+            Some(s) => f(s),
+            None => core::ptr::null(),
+        })
+    }
+
+    #[cfg(test)]
+    fn with<R>(h: u32, default: R, f: impl FnOnce(&mut Smooth) -> R) -> R {
+        VIEWS.with(|v| match lookup_smooth(&mut v.borrow_mut(), h) {
+            Some(s) => f(s),
+            None => default,
         })
     }
 
@@ -49,7 +79,7 @@ pub mod abi {
     /// steps run, or a negative status.
     #[no_mangle]
     pub extern "C" fn physics_smooth_frame(h: u32, real_dt: f64) -> i32 {
-        with(h, ERR_HANDLE, |s| match s.frame(real_dt) {
+        with_i32(h, &mut |s| match s.frame(real_dt) {
             Ok(n) => n as i32,
             Err(_) => fail(-3, "physics step failed".into()),
         })
@@ -59,14 +89,14 @@ pub mod abi {
     /// the last one ([`Smooth::idle`]), so the page can skip drawing it.
     #[no_mangle]
     pub extern "C" fn physics_smooth_idle(h: u32, width: u32, height: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| i32::from(s.idle(width, height)))
+        with_i32(h, &mut |s| i32::from(s.idle(width, height)))
     }
 
     /// Sets a switch: 0 interpolation, 1 TAA, 2 camera drift, 3 the heavy
     /// moment (any non-zero value starts it), 4 pause.
     #[no_mangle]
     pub extern "C" fn physics_smooth_set(h: u32, which: u32, on: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| {
+        with_i32(h, &mut |s| {
             let on = on != 0;
             s.touch();
             match which {
@@ -90,10 +120,46 @@ pub mod abi {
     /// upscaling while keeping display output at native canvas resolution.
     #[no_mangle]
     pub extern "C" fn physics_smooth_set_render_scale(h: u32, scale: f64) -> i32 {
-        with(h, ERR_HANDLE, |s| {
+        with_i32(h, &mut |s| {
             s.set_render_scale(scale);
             OK
         })
+    }
+
+    /// Advances the Smoothness view's Rust dynamic-resolution governor from
+    /// measured frame timings (`cost_ms`, `interval_ms`, `gpu_ms`; pass `< 0`
+    /// or `NaN` when unavailable) and returns the next internal render scale
+    /// (or `NaN` on invalid handle).
+    #[no_mangle]
+    pub extern "C" fn physics_smooth_step_resolution(
+        h: u32,
+        cost_ms: f64,
+        interval_ms: f64,
+        gpu_ms: f64,
+    ) -> f64 {
+        let interval = (interval_ms.is_finite() && interval_ms >= 0.0).then_some(interval_ms);
+        let gpu = (gpu_ms.is_finite() && gpu_ms >= 0.0).then_some(gpu_ms);
+        with_f64(h, &mut |s| s.step_resolution(cost_ms, interval, gpu))
+    }
+
+    /// Configures `[min_scale, max_scale]` bounds on the Smoothness view's
+    /// Rust dynamic-resolution governor.
+    #[no_mangle]
+    pub extern "C" fn physics_smooth_set_resolution_bounds(
+        h: u32,
+        min_scale: f64,
+        max_scale: f64,
+    ) -> i32 {
+        with_i32(h, &mut |s| {
+            s.set_resolution_bounds(min_scale, max_scale);
+            OK
+        })
+    }
+
+    /// Returns the Smoothness view's active dynamic render scale (`NaN` on invalid handle).
+    #[no_mangle]
+    pub extern "C" fn physics_smooth_render_scale(h: u32) -> f64 {
+        with_f64(h, &mut |s| s.render_scale())
     }
 
     /// Sets the physical 35 mm-equivalent focal length and fixed exposure
@@ -103,7 +169,7 @@ pub mod abi {
         if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
             return fail(-2, "invalid lens focal length or ev100".into());
         }
-        with(h, ERR_HANDLE, |s| {
+        with_i32(h, &mut |s| {
             s.set_lens(focal_35mm, ev100);
             OK
         })
@@ -113,36 +179,37 @@ pub mod abi {
     /// [`physics_smooth_commands_ptr`]).
     #[no_mangle]
     pub extern "C" fn physics_smooth_encode(h: u32, width: u32, height: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| s.encode(width, height).len() as i32)
+        with_i32(h, &mut |s| s.encode(width, height).len() as i32)
     }
 
     /// The last encoded frame.
     #[no_mangle]
     pub extern "C" fn physics_smooth_commands_ptr(h: u32) -> *const u32 {
-        with(h, core::ptr::null(), |s| s.commands().as_ptr())
+        with_ptr(h, &mut |s| s.commands().as_ptr().cast()).cast()
     }
 
     /// Meshes to upload (by id).
     #[no_mangle]
     pub extern "C" fn physics_smooth_mesh_count(h: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| s.scene().meshes.len() as i32)
+        with_i32(h, &mut |s| s.scene().meshes.len() as i32)
     }
 
     /// Mesh `i`'s interleaved vertex floats.
     #[no_mangle]
     pub extern "C" fn physics_smooth_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-        with(h, core::ptr::null(), |s| {
+        with_ptr(h, &mut |s| {
             s.scene()
                 .meshes
                 .get(i as usize)
-                .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
+                .map_or(core::ptr::null(), |m| m.vertices.as_ptr().cast())
         })
+        .cast()
     }
 
     /// Length of mesh `i`'s vertex floats.
     #[no_mangle]
     pub extern "C" fn physics_smooth_mesh_vertices_len(h: u32, i: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| {
+        with_i32(h, &mut |s| {
             s.scene()
                 .meshes
                 .get(i as usize)
@@ -153,18 +220,19 @@ pub mod abi {
     /// Mesh `i`'s triangle indices.
     #[no_mangle]
     pub extern "C" fn physics_smooth_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-        with(h, core::ptr::null(), |s| {
+        with_ptr(h, &mut |s| {
             s.scene()
                 .meshes
                 .get(i as usize)
-                .map_or(core::ptr::null(), |m| m.indices.as_ptr())
+                .map_or(core::ptr::null(), |m| m.indices.as_ptr().cast())
         })
+        .cast()
     }
 
     /// Length of mesh `i`'s indices.
     #[no_mangle]
     pub extern "C" fn physics_smooth_mesh_indices_len(h: u32, i: u32) -> i32 {
-        with(h, ERR_HANDLE, |s| {
+        with_i32(h, &mut |s| {
             s.scene()
                 .meshes
                 .get(i as usize)
@@ -176,7 +244,7 @@ pub mod abi {
     /// hash_hi, hash_lo]` — the hash split into two exact 32-bit halves.
     #[no_mangle]
     pub extern "C" fn physics_smooth_readout(h: u32, i: u32) -> f64 {
-        with(h, f64::NAN, |s| {
+        with_f64(h, &mut |s| {
             let bob = s.bob_drawn();
             let hash = s.state_hash();
             match i {
@@ -300,8 +368,20 @@ pub mod abi {
             assert_eq!(with(h, 0.0, |s| s.render_scale), 0.5);
             assert_eq!(physics_smooth_set_lens(h, 50.0, 11.0), OK);
             assert_eq!(physics_smooth_set_lens(h, 0.0, 11.0), -2);
+            assert_eq!(physics_smooth_set_render_scale(h, 1.0), OK);
+            assert_eq!(physics_smooth_set_resolution_bounds(h, 0.5, 0.85), OK);
+            assert!((physics_smooth_render_scale(h) - 0.85).abs() < 1e-12);
+            let lowered = physics_smooth_step_resolution(h, 30.0, 30.0, -1.0);
+            assert!((0.5..0.85).contains(&lowered), "lowered={lowered}");
+            assert!((physics_smooth_render_scale(h) - lowered).abs() < 1e-12);
             assert_eq!(physics_smooth_free(h), OK);
             assert_eq!(physics_smooth_set_lens(h, 50.0, 11.0), ERR_HANDLE);
+            assert!(physics_smooth_render_scale(h).is_nan());
+            assert!(physics_smooth_step_resolution(h, 16.0, 16.0, -1.0).is_nan());
+            assert_eq!(
+                physics_smooth_set_resolution_bounds(h, 0.5, 1.0),
+                ERR_HANDLE
+            );
         }
     }
 }

@@ -12,6 +12,17 @@
 // recovers once it is calm. It changes pixels only: the simulation runs on
 // its own fixed clock and never sees it.
 
+import {
+  BUCKET_MS,
+  FrameHistogram,
+  buildPacerStats,
+  isValidDuration,
+  markReadyAfterFirstFrame,
+  publishPacerProbe,
+  readGpuTimerMs,
+  resolvePacerScale,
+  summarizeHistogram,
+} from "./frame-pacer-metrics.js";
 import { GpuTimer } from "./gpu-timer.js";
 import {
   NATIVE_SCALE,
@@ -25,121 +36,23 @@ import {
 } from "./render-scale.js";
 
 export {
+  BUCKET_MS,
+  FrameHistogram,
   GpuTimer,
   NATIVE_SCALE,
   UPSCALER_BALANCED_SCALE,
   UPSCALER_MIN_SCALE,
   UPSCALER_QUALITY_SCALE,
   UPSCALER_ULTRA_QUALITY_SCALE,
+  isValidDuration,
+  markReadyAfterFirstFrame,
   normalizeScaleLock,
+  publishPacerProbe,
+  readGpuTimerMs,
   resolveViewportDimensions,
   stepRenderScale,
+  summarizeHistogram,
 };
-
-/** Bucket width of a FrameHistogram, milliseconds. */
-export const BUCKET_MS = 0.25;
-
-/** Returns `true` when `ms` is a finite, non-negative millisecond duration. */
-export function isValidDuration(ms) {
-  return typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
-}
-
-/**
- * Safely reads the latest GPU frame time in milliseconds from `gpuTimer`,
- * tolerating executors whose timer omits `poll()` or `lastMs()`.
- */
-export function readGpuTimerMs(gpuTimer) {
-  if (!gpuTimer) return null;
-  if (typeof gpuTimer.poll === "function") return gpuTimer.poll();
-  if (typeof gpuTimer.lastMs === "function") return gpuTimer.lastMs();
-  return null;
-}
-
-/**
- * Counts frame times in fixed 0.25 ms buckets (the last bucket holds
- * everything slower), so percentiles cost nothing to keep.
- */
-export class FrameHistogram {
-  constructor(maxMs = 100) {
-    this.buckets = new Uint32Array(Math.ceil(maxMs / BUCKET_MS) + 1);
-    this.count = 0;
-    this.max = 0;
-  }
-
-  /** Records one frame time, in milliseconds. */
-  add(ms) {
-    const clamped = Math.max(0, ms);
-    const k = Math.min(this.buckets.length - 1, Math.floor(clamped / BUCKET_MS));
-    this.buckets[k] += 1;
-    this.count += 1;
-    if (clamped > this.max) this.max = clamped;
-  }
-
-  /**
-   * The time `p` (0..1) of frames came in under, to the top of its bucket:
-   * `percentile(0.99)` is the p99. `0` when nothing has been recorded.
-   */
-  percentile(p) {
-    if (this.count === 0) return 0;
-    const want = Math.max(1, Math.ceil(p * this.count));
-    let seen = 0;
-    for (let k = 0; k < this.buckets.length; k++) {
-      seen += this.buckets[k];
-      if (seen >= want) return (k + 1) * BUCKET_MS;
-    }
-    return this.buckets.length * BUCKET_MS;
-  }
-
-  reset() {
-    this.buckets.fill(0);
-    this.count = 0;
-    this.max = 0;
-  }
-}
-
-/** Summarises a `FrameHistogram` into `{ count, p50, p95, p99, max }`. */
-export function summarizeHistogram(hist) {
-  if (!hist || hist.count === 0) {
-    return { count: 0, p50: 0, p95: 0, p99: 0, max: 0 };
-  }
-  return {
-    count: hist.count,
-    p50: hist.percentile(0.5),
-    p95: hist.percentile(0.95),
-    p99: hist.percentile(0.99),
-    max: hist.max,
-  };
-}
-
-/** Publishes the active `FramePacer` on the browser window for benchmark probes. */
-export function publishPacerProbe(pacer, target = globalThis.window) {
-  if (target && typeof target === "object") {
-    target.__pacer = pacer;
-  }
-}
-
-/**
- * Signals that a demo has painted its first real frame by setting
- * `document.body.dataset.ready = "true"` after the next animation frame.
- * Safe in headless or test environments where `document` or `requestAnimationFrame`
- * may be absent or injected.
- */
-export function markReadyAfterFirstFrame({
-  doc = globalThis.document,
-  raf = globalThis.requestAnimationFrame,
-} = {}) {
-  const mark = () => {
-    if (doc?.body?.dataset) {
-      doc.body.dataset.ready = "true";
-    }
-  };
-  mark.__simbiguityReadyMarker = true;
-  if (typeof raf === "function") {
-    raf(mark);
-  } else {
-    mark();
-  }
-}
 
 /**
  * Measures frames and steers the render scale.
@@ -165,6 +78,7 @@ export class FramePacer {
     calmFrames = 30,
     recover = 0.02,
     scaleLock = null,
+    governor = null,
   } = {}) {
     this.budgetMs = budgetMs;
     this.minScale = minScale;
@@ -179,6 +93,7 @@ export class FramePacer {
     this.dropped = 0;
     this.refreshMs = Infinity;
     this.gpuMs = null;
+    this._governor = typeof governor === "function" ? governor : null;
     this.cost = new FrameHistogram();
     this.step = new FrameHistogram();
     this.encode = new FrameHistogram();
@@ -187,6 +102,16 @@ export class FramePacer {
     if (scaleLock !== null && scaleLock !== undefined) {
       this.setScaleLock(scaleLock);
     }
+  }
+
+  /**
+   * Attaches (or clears with `null`) a Rust `Look::step_resolution` governor
+   * callback `({ costMs, intervalMs, gpuMs }) => nextScale`. When attached,
+   * `FramePacer` only measures timings and reports them to Rust; Rust owns
+   * every render-scale decision.
+   */
+  setGovernor(governor) {
+    this._governor = typeof governor === "function" ? governor : null;
   }
 
   /** Locks dynamic resolution to `[minScale, 1]` or clears the lock (`null`/`"auto"`). */
@@ -219,15 +144,15 @@ export class FramePacer {
       this.gpu.add(gpuMs);
     }
     let late = false;
-    if (typeof intervalMs === "number" && Number.isFinite(intervalMs)) {
+    const validInterval = typeof intervalMs === "number" && Number.isFinite(intervalMs);
+    if (validInterval) {
       this.interval.add(intervalMs);
       if (this.interval.count >= 10) this.refreshMs = this.interval.percentile(0.1);
       if (intervalMs > 1.5 * this.refreshMs) this.dropped += 1;
       late = intervalMs > 1.5 * this.budgetMs;
     }
-    const paced = late ? Math.max(costMs, intervalMs) : costMs;
-    const load = hasGpu ? Math.max(costMs, gpuMs) : paced;
-    const next = stepRenderScale({
+    const next = resolvePacerScale({
+      governor: this._governor,
       scale: this.scale,
       scaleLock: this.scaleLock,
       calm: this.calm,
@@ -236,7 +161,10 @@ export class FramePacer {
       budgetMs: this.budgetMs,
       calmFrames: this.calmFrames,
       recover: this.recover,
-      load,
+      costMs,
+      intervalMs: validInterval ? intervalMs : null,
+      gpuMs: hasGpu ? gpuMs : null,
+      late,
     });
     this.scale = next.scale;
     this.calm = next.calm;
@@ -249,40 +177,7 @@ export class FramePacer {
    * scaleLock, upscaling flag, and gpuMs.
    */
   stats() {
-    const cost = summarizeHistogram(this.cost);
-    const step = summarizeHistogram(this.step);
-    const encode = summarizeHistogram(this.encode);
-    const gpu = summarizeHistogram(this.gpu);
-    const interval = summarizeHistogram(this.interval);
-    return {
-      frames: cost.count,
-      p50: cost.p50,
-      p95: cost.p95,
-      p99: cost.p99,
-      max: cost.max,
-      stepP50: step.p50,
-      stepP95: step.p95,
-      stepP99: step.p99,
-      stepMax: step.max,
-      encodeP50: encode.p50,
-      encodeP95: encode.p95,
-      encodeP99: encode.p99,
-      encodeMax: encode.max,
-      gpuP50: gpu.p50,
-      gpuP95: gpu.p95,
-      gpuP99: gpu.p99,
-      gpuMax: gpu.max,
-      intervalP50: interval.p50,
-      intervalP95: interval.p95,
-      intervalP99: interval.p99,
-      intervalMax: interval.max,
-      refreshMs: Number.isFinite(this.refreshMs) ? this.refreshMs : 0,
-      dropped: this.dropped,
-      scale: this.scale,
-      scaleLock: this.scaleLock,
-      upscaling: this.scale < 0.999,
-      gpuMs: this.gpuMs,
-    };
+    return buildPacerStats(this);
   }
 
   reset() {

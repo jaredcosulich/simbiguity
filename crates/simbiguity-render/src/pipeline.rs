@@ -142,6 +142,10 @@ pub const CAUSTIC_MAP_TARGET: u32 = 44;
 /// Default live WebGPU resolution (texels per side) of [`CAUSTIC_MAP_TARGET`].
 pub const CAUSTIC_MAP_SIZE: u32 = 512;
 
+pub use crate::pipeline_luminance::{
+    LUM_MID_SIZE, LUM_MID_TARGET, LUM_REDUCE_SIZE, LUM_REDUCE_TARGET,
+};
+
 /// Tile edge size in pixels for the motion-blur tile-maximum pass.
 pub const VELOCITY_TILE_SIZE: u32 = 16;
 
@@ -285,6 +289,10 @@ pub struct Post {
     /// Volumetric light in the air (froxel shafts, fog and aerial perspective).
     /// On by default; [`crate::LookFlags::without_air`] switches it off.
     pub air: bool,
+    /// Emits a two-stage GPU luminance-reduction pass (`64 × 64` → `16 × 16`
+    /// into [`LUM_REDUCE_TARGET`]) on filmic frames so [`crate::AutoExposure`]
+    /// can build its [`crate::LuminanceHistogram`] from rendered HDR pixels.
+    pub auto_exposure: bool,
 }
 
 impl Default for Post {
@@ -301,6 +309,7 @@ impl Default for Post {
             vision: false,
             camera: CameraPost::off(),
             air: true,
+            auto_exposure: false,
         }
     }
 }
@@ -319,6 +328,7 @@ impl Post {
             vision: false,
             camera: CameraPost::off(),
             air: true,
+            auto_exposure: false,
         }
     }
 
@@ -337,6 +347,12 @@ impl Post {
     /// The same settings with volumetric air switched `on` or off.
     pub const fn with_air(mut self, on: bool) -> Post {
         self.air = on;
+        self
+    }
+
+    /// The same settings with GPU luminance-reduction auto-exposure switched `on` or off.
+    pub const fn with_auto_exposure(mut self, on: bool) -> Post {
+        self.auto_exposure = on;
         self
     }
 }
@@ -418,16 +434,21 @@ impl HdrPipeline {
         };
         let (w0, h0) = self.level_size(0);
         out.push_op4(15, SCENE_TARGET, w0, h0, scene as u32);
-        for level in 1..=LEVELS {
-            let (w, h) = self.level_size(level);
-            out.push_op4(15, down_target(level), w, h, TargetFormat::Color as u32);
-        }
-        for level in 1..LEVELS {
-            let (w, h) = self.level_size(level);
-            out.push_op4(15, up_target(level), w, h, TargetFormat::Color as u32);
-        }
-        out.push_op1(16, SCENE_TARGET);
-        out.push_op2(2, self.width, self.height);
+        self.create_level_targets(
+            &[
+                (down_target(1) as u8, 1),
+                (down_target(2) as u8, 2),
+                (down_target(3) as u8, 3),
+                (down_target(4) as u8, 4),
+                (down_target(5) as u8, 5),
+                (up_target(1) as u8, 1),
+                (up_target(2) as u8, 2),
+                (up_target(3) as u8, 3),
+                (up_target(4) as u8, 4),
+            ],
+            out,
+        );
+        Self::bind_viewport(SCENE_TARGET, self.width, self.height, out);
     }
 
     /// Runs the bloom chain and the tone-map pass to the screen, leaving
@@ -472,19 +493,13 @@ impl HdrPipeline {
     ///    `scene · T + in-scatter`.
     #[inline(never)]
     pub fn air_begin(&self, out: &mut CommandBuffer) {
-        self.begin_color_targets(&[(AIR_TARGET, 1), (AIR_LIT_TARGET, 0)], out);
+        self.begin_color_targets(&[(AIR_TARGET as u8, 1), (AIR_LIT_TARGET as u8, 0)], out);
         for target in [
             AIR_FROXEL_TARGET_A,
             AIR_FROXEL_TARGET_B,
             AIR_INTEGRATED_TARGET,
         ] {
-            out.push_op4(
-                15,
-                target,
-                FROXEL_ATLAS_WIDTH,
-                FROXEL_ATLAS_HEIGHT,
-                TargetFormat::Color as u32,
-            );
+            Self::create_color_target(target, FROXEL_ATLAS_WIDTH, FROXEL_ATLAS_HEIGHT, out);
         }
     }
 
@@ -498,14 +513,10 @@ impl HdrPipeline {
         out: &mut CommandBuffer,
     ) {
         let (aw, ah) = froxels.atlas_size();
-        out.push_op1(16, target);
-        out.push_op2(2, aw, ah);
+        Self::bind_viewport(target, aw, ah, out);
         Self::bind_targets(&[(0, read_target as u8, 0)], out);
         out.push_vec4(Uniform::AirFroxel, froxels.atlas_uniform());
-        out.push_vec4(
-            Uniform::Pass,
-            [params[0], params[1], 1.0 / aw as f32, 1.0 / ah as f32],
-        );
+        Self::push_pass_params(aw, ah, params, out);
         out.push_op1(18, program as u32);
     }
 
@@ -603,24 +614,25 @@ impl HdrPipeline {
     /// Creates [`CLOUD_SHADOW_TARGET`] (`CLOUD_SHADOW_SIZE²`) and prepares
     /// state for [`Program::CloudShadow`].
     pub fn cloud_shadow_begin(&self, out: &mut CommandBuffer) {
-        out.push_op4(
-            15,
+        Self::create_color_target(
             CLOUD_SHADOW_TARGET,
             CLOUD_SHADOW_SIZE,
             CLOUD_SHADOW_SIZE,
-            TargetFormat::Color as u32,
+            out,
         );
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
     }
 
     /// Draws the 2D cloud-shadow transmittance map into [`CLOUD_SHADOW_TARGET`]
     /// with [`Program::CloudShadow`] already bound.
     pub fn cloud_shadow_pass(&self, out: &mut CommandBuffer) {
-        let inv = 1.0 / CLOUD_SHADOW_SIZE as f32;
-        out.push_op1(16, CLOUD_SHADOW_TARGET);
-        out.push_op2(2, CLOUD_SHADOW_SIZE, CLOUD_SHADOW_SIZE);
-        out.push_vec4(Uniform::Pass, [0.0, 0.0, inv, inv]);
+        Self::bind_viewport(
+            CLOUD_SHADOW_TARGET,
+            CLOUD_SHADOW_SIZE,
+            CLOUD_SHADOW_SIZE,
+            out,
+        );
+        Self::push_pass_params(CLOUD_SHADOW_SIZE, CLOUD_SHADOW_SIZE, [0.0, 0.0], out);
         out.push_op1(18, Program::CloudShadow as u32);
     }
 
@@ -630,9 +642,9 @@ impl HdrPipeline {
     pub fn clouds_begin(&self, out: &mut CommandBuffer) {
         self.begin_color_targets(
             &[
-                (CLOUD_TARGET, 1),
-                (CLOUD_HISTORY_TARGET, 1),
-                (CLOUD_LIT_TARGET, 0),
+                (CLOUD_TARGET as u8, 1),
+                (CLOUD_HISTORY_TARGET as u8, 1),
+                (CLOUD_LIT_TARGET as u8, 0),
             ],
             out,
         );
@@ -715,7 +727,7 @@ impl HdrPipeline {
     /// [`Self::gtao_pass`] (if occlusion is on) and [`Self::gi_passes`],
     /// each with its program bound and its uniforms set.
     pub fn gi_begin(&self, out: &mut CommandBuffer) {
-        self.begin_color_targets(&[(AO_TARGET, 0), (GI_LIT_TARGET, 0)], out);
+        self.begin_color_targets(&[(AO_TARGET as u8, 0), (GI_LIT_TARGET as u8, 0)], out);
     }
 
     /// Ground-truth ambient occlusion ([`Program::Gtao`], already bound)
@@ -769,9 +781,10 @@ impl HdrPipeline {
     /// Like [`Self::prepare_transmission`], reading the opaque background
     /// colour from `opaque_src` (either [`SCENE_TARGET`] or [`SSS_LIT_TARGET`]
     /// when opaque subsurface scattering ran before transmission).
+    #[inline(never)]
     pub fn prepare_transmission_from(&self, opaque_src: u32, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
-        out.push_op4(15, OPAQUE_BG_TARGET, w, h, TargetFormat::Color as u32);
+        Self::create_color_target(OPAQUE_BG_TARGET, w, h, out);
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
         out.set_pass_state(0, 0, Blend::Off);
 
@@ -812,8 +825,7 @@ impl HdrPipeline {
     #[inline(never)]
     fn bind_thickness_prepass(&self, out: &mut CommandBuffer, reset_blend: bool) {
         let (w, h) = self.level_size(0);
-        out.push_op1(16, THICKNESS_TARGET);
-        out.push_op2(2, w, h);
+        Self::bind_viewport(THICKNESS_TARGET, w, h, out);
         out.push_op4(1, 0, 0, 0, 0);
         if reset_blend {
             out.set_pass_state(1, 1, Blend::Off);
@@ -827,11 +839,11 @@ impl HdrPipeline {
     /// [`Program::Transmission`]: full-res opaque colour (`u_src0`), half/quarter/
     /// eighth blurred colour (`u_src1`, `u_src2`, `u_src4`), and back-face eye
     /// distance (`u_src3`).
+    #[inline(never)]
     pub fn begin_transmission_draw(&self, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
         out.push_op1(25, Cull::Back as u32);
-        out.push_op1(16, SCENE_TARGET);
-        out.push_op2(2, w, h);
+        Self::bind_viewport(SCENE_TARGET, w, h, out);
         out.set_pass_state(1, 1, Blend::Off);
         Self::bind_targets(
             &[
@@ -859,8 +871,7 @@ impl HdrPipeline {
     /// pre-pass.
     pub fn begin_sss_scene(&self, out: &mut CommandBuffer) {
         out.push_op1(25, Cull::Back as u32);
-        out.push_op1(16, SCENE_TARGET);
-        out.push_op2(2, self.width, self.height);
+        Self::bind_viewport(SCENE_TARGET, self.width, self.height, out);
     }
 
     /// Runs the two separable [`Program::Sss`] Burley diffusion passes:
@@ -868,7 +879,10 @@ impl HdrPipeline {
     /// combine into [`SSS_LIT_TARGET`]. Returns [`SSS_LIT_TARGET`].
     #[inline(never)]
     pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32 {
-        self.begin_color_targets(&[(SSS_BLUR_TARGET, 0), (SSS_LIT_TARGET, 0)], out);
+        self.begin_color_targets(
+            &[(SSS_BLUR_TARGET as u8, 0), (SSS_LIT_TARGET as u8, 0)],
+            out,
+        );
         out.push_op1(3, Program::Sss as u32);
 
         let lin = if linear { 1.0 } else { 0.0 };
@@ -923,13 +937,14 @@ impl HdrPipeline {
     /// [`VELOCITY_TARGET`] (`Program::MotionBlur` mode `0`). Caller may then
     /// overlay moving nodes via [`Program::Velocity`] before running
     /// [`Self::motion_blur_passes`] or TAA.
+    #[inline(never)]
     pub fn velocity_base_pass(
         &self,
         reproject: [f32; 16],
         depth_proj: [f32; 2],
         out: &mut CommandBuffer,
     ) {
-        self.begin_color_targets(&[(VELOCITY_TARGET, 0)], out);
+        self.begin_color_targets(&[(VELOCITY_TARGET as u8, 0)], out);
         out.push_op1(3, Program::MotionBlur as u32);
         self.pass_into(Some(VELOCITY_TARGET), 0, out);
         out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
@@ -960,7 +975,7 @@ impl HdrPipeline {
             (VEL_NEIGHBOR_TARGET, tw, th),
             (MOTION_LIT_TARGET, w, h),
         ] {
-            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
+            Self::create_color_target(id, width, height, out);
         }
         out.set_pass_state(0, 0, Blend::Off);
         out.push_op1(3, Program::MotionBlur as u32);
@@ -975,15 +990,13 @@ impl HdrPipeline {
         );
 
         // Pass 1 (tile-max) & Pass 2 (3×3 neighbourhood max).
-        let (inv_tw, inv_th) = (1.0 / tw as f32, 1.0 / th as f32);
         for (dst, src, mode) in [
             (VEL_TILE_TARGET, VELOCITY_TARGET, 1.0),
             (VEL_NEIGHBOR_TARGET, VEL_TILE_TARGET, 2.0),
         ] {
-            out.push_op1(16, dst);
-            out.push_op2(2, tw, th);
+            Self::bind_viewport(dst, tw, th, out);
             out.push_op3(17, 0, src, 0);
-            out.push_vec4(Uniform::Pass, [mode, 0.0, inv_tw, inv_th]);
+            Self::push_pass_params(tw, th, [mode, 0.0], out);
             out.push_op1(18, Program::MotionBlur as u32);
         }
 
@@ -1011,9 +1024,9 @@ impl HdrPipeline {
     pub fn dof_passes(&self, source: u32, dof_uniform: [f32; 4], out: &mut CommandBuffer) -> u32 {
         self.begin_color_targets(
             &[
-                (DOF_HALF_TARGET, 1),
-                (DOF_BOKEH_TARGET, 1),
-                (DOF_LIT_TARGET, 0),
+                (DOF_HALF_TARGET as u8, 1),
+                (DOF_BOKEH_TARGET as u8, 1),
+                (DOF_LIT_TARGET as u8, 0),
             ],
             out,
         );
@@ -1170,6 +1183,9 @@ impl HdrPipeline {
             }
             None => source,
         };
+        if post.auto_exposure && post.tone == Tone::Filmic {
+            self.luminance_reduction_pass(light, out);
+        }
         let use_glare = bloom && Self::glare_active(post);
         if bloom {
             self.bloom_chain(post, light, use_glare, out);
@@ -1279,7 +1295,7 @@ impl HdrPipeline {
                 post.camera.glare_share,
                 self.display_width,
             );
-            out.push_op4(15, GLARE_TARGET, gw, gh, TargetFormat::Color as u32);
+            Self::create_color_target(GLARE_TARGET, gw, gh, out);
             out.push_op1(3, Program::Glare as u32);
             self.pass_into(Some(GLARE_TARGET), 2, out);
             Self::bind_targets(
@@ -1311,7 +1327,7 @@ impl HdrPipeline {
     ) {
         let (width, height) = (self.display_width, self.display_height);
         for id in HISTORY_TARGETS {
-            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
+            Self::create_color_target(id, width, height, out);
         }
         out.push_op1(3, Program::Taa as u32);
         self.display_pass_into(Some(taa.write), out);
@@ -1340,33 +1356,52 @@ impl HdrPipeline {
         out.push_op1(18, Program::Taa as u32);
     }
 
+    #[inline(never)]
+    pub(crate) fn bind_viewport(target: u32, w: u32, h: u32, out: &mut CommandBuffer) {
+        out.push_op1(16, target);
+        out.push_op2(2, w, h);
+    }
+
+    #[inline(never)]
+    pub(crate) fn push_pass_params(w: u32, h: u32, weights: [f32; 2], out: &mut CommandBuffer) {
+        out.push_vec4(
+            Uniform::Pass,
+            [weights[0], weights[1], 1.0 / w as f32, 1.0 / h as f32],
+        );
+    }
+
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// display size.
-    #[inline(never)]
     fn display_pass_into(&self, target: Option<u32>, out: &mut CommandBuffer) {
-        out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
-        out.push_op2(2, self.display_width, self.display_height);
+        Self::bind_viewport(
+            target.unwrap_or(crate::commands::SCREEN),
+            self.display_width,
+            self.display_height,
+            out,
+        );
     }
 
     /// Emits `u_pass` for a display-resolution pass.
     fn push_display_params(&self, weights: [f32; 2], out: &mut CommandBuffer) {
-        out.push_vec4(
-            Uniform::Pass,
-            [
-                weights[0],
-                weights[1],
-                1.0 / self.display_width as f32,
-                1.0 / self.display_height as f32,
-            ],
-        );
+        Self::push_pass_params(self.display_width, self.display_height, weights, out);
     }
 
     #[inline(never)]
-    fn begin_color_targets(&self, targets: &[(u32, usize)], out: &mut CommandBuffer) {
+    pub(crate) fn create_color_target(id: u32, w: u32, h: u32, out: &mut CommandBuffer) {
+        out.push_op4(15, id, w, h, TargetFormat::Color as u32);
+    }
+
+    #[inline(never)]
+    fn create_level_targets(&self, targets: &[(u8, u8)], out: &mut CommandBuffer) {
         for &(id, level) in targets {
-            let (w, h) = self.level_size(level);
-            out.push_op4(15, id, w, h, TargetFormat::Color as u32);
+            let (w, h) = self.level_size(usize::from(level));
+            Self::create_color_target(u32::from(id), w, h, out);
         }
+    }
+
+    #[inline(never)]
+    fn begin_color_targets(&self, targets: &[(u8, u8)], out: &mut CommandBuffer) {
+        self.create_level_targets(targets, out);
         out.set_pass_state(0, 0, Blend::Off);
     }
 
@@ -1389,35 +1424,24 @@ impl HdrPipeline {
         prog: Program,
         out: &mut CommandBuffer,
     ) {
-        let (w, h) = self.level_size(level);
-        out.push_op1(16, target);
-        out.push_op2(2, w, h);
+        self.pass_into(Some(target), level, out);
         Self::bind_targets(srcs, out);
-        out.push_vec4(
-            Uniform::Pass,
-            [weights[0], weights[1], 1.0 / w as f32, 1.0 / h as f32],
-        );
+        self.push_params(level, weights, out);
         out.push_op1(18, prog as u32);
     }
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// size of `level`.
-    #[inline(never)]
     fn pass_into(&self, target: Option<u32>, level: usize, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
-        out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
-        out.push_op2(2, w, h);
+        Self::bind_viewport(target.unwrap_or(crate::commands::SCREEN), w, h, out);
     }
 
     /// Emits `u_pass` for a pass drawing level `level`: its two
     /// weights, then the size of one of its pixels.
-    #[inline(never)]
     fn push_params(&self, level: usize, weights: [f32; 2], out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
-        out.push_vec4(
-            Uniform::Pass,
-            [weights[0], weights[1], 1.0 / w as f32, 1.0 / h as f32],
-        );
+        Self::push_pass_params(w, h, weights, out);
     }
 }
 
@@ -2375,5 +2399,65 @@ mod tests {
             target: GLARE_TARGET,
             attachment: 0,
         }));
+    }
+
+    /// `HdrPipeline::luminance_reduction_pass` emits the `64 × 64` → `16 × 16`
+    /// `Program::BloomDown` pyramid into `LUM_MID_TARGET` and `LUM_REDUCE_TARGET`
+    /// only when `post.auto_exposure` is enabled on a filmic frame.
+    #[test]
+    fn luminance_reduction_pass_emits_two_step_pyramid_when_auto_exposure_enabled() {
+        let pipe = HdrPipeline::new(640, 400);
+
+        let mut direct = CommandBuffer::new();
+        pipe.luminance_reduction_pass(SCENE_TARGET, &mut direct);
+        let direct_cmds = CommandBuffer::decode(direct.words()).expect("direct lum decode");
+        assert!(direct_cmds.contains(&Command::CreateTarget {
+            id: LUM_MID_TARGET,
+            width: LUM_MID_SIZE,
+            height: LUM_MID_SIZE,
+            format: TargetFormat::Color,
+        }));
+        assert!(direct_cmds.contains(&Command::CreateTarget {
+            id: LUM_REDUCE_TARGET,
+            width: LUM_REDUCE_SIZE,
+            height: LUM_REDUCE_SIZE,
+            format: TargetFormat::Color,
+        }));
+        assert!(direct_cmds.contains(&Command::BindTarget(Some(LUM_MID_TARGET))));
+        assert!(direct_cmds.contains(&Command::BindTarget(Some(LUM_REDUCE_TARGET))));
+
+        let mut post_on = Post::filmic();
+        post_on.auto_exposure = true;
+        let mut out_on = CommandBuffer::new();
+        pipe.finish_camera(
+            &post_on,
+            None,
+            true,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut out_on,
+        );
+        let cmds_on = CommandBuffer::decode(out_on.words()).expect("auto_exposure on decode");
+        assert!(cmds_on.contains(&Command::BindTarget(Some(LUM_REDUCE_TARGET))));
+
+        let post_off = Post::filmic();
+        assert!(!post_off.auto_exposure);
+        let mut out_off = CommandBuffer::new();
+        pipe.finish_camera(
+            &post_off,
+            None,
+            true,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut out_off,
+        );
+        let cmds_off = CommandBuffer::decode(out_off.words()).expect("auto_exposure off decode");
+        assert!(!cmds_off.contains(&Command::BindTarget(Some(LUM_REDUCE_TARGET))));
     }
 }

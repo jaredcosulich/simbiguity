@@ -111,6 +111,7 @@ pub mod cull;
 pub mod decode;
 pub mod device_tier;
 pub mod eye;
+mod eye_histogram;
 pub mod frame;
 #[cfg(feature = "outdoor")]
 mod frame_outdoor;
@@ -124,6 +125,7 @@ mod impostor_bake;
 pub mod interp;
 pub mod lens_glare;
 pub mod look;
+mod look_flags;
 pub mod ltc;
 pub mod luminaire;
 mod material_cache;
@@ -145,6 +147,7 @@ mod photometry_lm63;
 pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
+mod pipeline_luminance;
 pub mod portals;
 mod portals_query;
 pub mod probes;
@@ -248,7 +251,10 @@ pub use ocean::{
 };
 pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
-pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
+pub use pipeline::{
+    CameraPost, HdrPipeline, Post, Tone, LUM_MID_SIZE, LUM_MID_TARGET, LUM_REDUCE_SIZE,
+    LUM_REDUCE_TARGET,
+};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{
     GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes,

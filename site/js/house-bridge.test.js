@@ -23,6 +23,7 @@ import {
   readHouseTextures,
   readHouseTraceCamera,
   setHouseTextureBudget,
+  stepHouseExposureRgb,
 } from "./house-bridge-io.js";
 
 describe("houseReadoutsFromArray", () => {
@@ -307,5 +308,56 @@ describe("houseClass", () => {
     assert.deepEqual(call, [h.handle, 0, 0]);
     delete w.house_set_lived_in;
     h.setLivedIn(40, 0.5);
+  });
+
+  // Verifies stepHouseExposureRgb copies RGB floats into linear memory and House resolution methods forward and fall back cleanly.
+  it("forwards house exposure rgb and dynamic resolution controls", () => {
+    const { w } = fakeExports();
+    const calls = [];
+    const freed = [];
+    w.house_mem_alloc = () => 1200;
+    w.house_mem_free = (ptr, len) => { freed.push([ptr, len]); };
+    w.house_step_exposure_rgb = (h, ptr, len, dt) => {
+      const copied = Array.from(new Float32Array(w.memory.buffer, ptr, len));
+      calls.push(["expRgb", h, copied, dt]);
+      return 0;
+    };
+    w.house_step_exposure = (h, dt) => { calls.push(["expCpu", h, dt]); return 0; };
+    w.house_step_resolution = (h, cost, iv, gpu) => {
+      calls.push(["stepRes", h, cost, iv, gpu]);
+      return 0.75;
+    };
+    w.house_set_resolution_bounds = (h, lo, hi) => { calls.push(["bounds", h, lo, hi]); return 0; };
+    w.house_set_render_scale = (h, s) => { calls.push(["setScale", h, s]); return 0; };
+    w.house_render_scale = (h) => { calls.push(["getScale", h]); return 0.75; };
+
+    const rgb = new Float32Array([0.2, 0.4, 0.6]);
+    assert.equal(stepHouseExposureRgb(w, check, 4, rgb, 0.05), true);
+    assert.equal(freed.length, 1);
+    assert.equal(stepHouseExposureRgb(w, check, 4, new Float32Array(2), 0.05), false);
+
+    const House = houseClass(w, check);
+    const house = new House();
+    house.stepExposureRgb(rgb, 0.1);
+    house.stepExposureRgb(null, 0.1);
+    assert.equal(house.stepResolution(24, null, 18), 0.75);
+    house.setResolutionBounds(0.5, 0.85);
+    house.setRenderScale(0.75);
+    assert.equal(house.renderScale(), 0.75);
+
+    assert.deepEqual(calls, [
+      ["expRgb", 4, [0.20000000298023224, 0.4000000059604645, 0.6000000238418579], 0.05],
+      ["expRgb", house.handle, [0.20000000298023224, 0.4000000059604645, 0.6000000238418579], 0.1],
+      ["expCpu", house.handle, 0.1],
+      ["stepRes", house.handle, 24, -1, 18],
+      ["bounds", house.handle, 0.5, 0.85],
+      ["setScale", house.handle, 0.75],
+      ["getScale", house.handle],
+    ]);
+
+    delete w.house_step_resolution;
+    delete w.house_render_scale;
+    assert.equal(house.stepResolution(24, 24, 24), 1);
+    assert.equal(house.renderScale(), 1);
   });
 });

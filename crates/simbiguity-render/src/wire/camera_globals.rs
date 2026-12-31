@@ -104,6 +104,7 @@ pub(crate) fn write_globals(enc: &mut BufWriter<'_>, g: &Scene) {
     enc.bool(g.post.taa);
     enc.bool(g.post.vision);
     enc.bool(g.post.air);
+    enc.bool(g.post.auto_exposure);
 
     let cp = &g.post.camera;
     enc.bool(cp.enabled);
@@ -164,6 +165,7 @@ fn read_post(dec: &mut BufReader<'_>) -> Result<Post, WireError> {
     let taa = dec.bool()?;
     let vision = dec.bool()?;
     let air = dec.bool()?;
+    let auto_exposure = dec.bool()?;
 
     let enabled = dec.bool()?;
     let focal_length_mm = dec.f64()?;
@@ -193,6 +195,7 @@ fn read_post(dec: &mut BufReader<'_>) -> Result<Post, WireError> {
         taa,
         vision,
         air,
+        auto_exposure,
         camera: CameraPost {
             enabled,
             lens: PhysicalCamera {
@@ -265,4 +268,31 @@ pub(crate) fn read_globals(dec: &mut BufReader<'_>, scene: &mut Scene) -> Result
         far,
     };
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `write_globals` / `read_globals` preserve `post.auto_exposure` across
+    /// wire serialisation for both enabled and disabled states.
+    #[test]
+    fn post_auto_exposure_round_trips_over_wire() {
+        for flag in [false, true] {
+            let mut src = Scene::new();
+            src.post = Post::filmic();
+            src.post.auto_exposure = flag;
+            let mut buf = Vec::new();
+            let mut enc = BufWriter { buf: &mut buf };
+            write_globals(&mut enc, &src);
+            let mut dst = Scene::new();
+            let mut dec = BufReader {
+                bytes: &buf,
+                pos: 0,
+            };
+            read_globals(&mut dec, &mut dst).expect("globals decode");
+            assert_eq!(dst.post.auto_exposure, flag);
+            assert_eq!(dst.post.tone, src.post.tone);
+        }
+    }
 }

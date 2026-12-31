@@ -24,6 +24,7 @@ import {
   readHouseTextures,
   readHouseTraceCamera,
   setHouseTextureBudget,
+  stepHouseExposureRgb,
 } from "./house-bridge-io.js";
 
 /** `f64`s in the house readouts buffer (HOUSE_READOUT_COUNT in house.rs). */
@@ -183,6 +184,50 @@ export function houseClass(w, check) {
       if (typeof w.house_step_exposure === "function") {
         check(w.house_step_exposure(this.handle, dt));
       }
+    }
+
+    /**
+     * Advances eye auto-exposure by `dt` seconds from the `16 × 16` GPU
+     * luminance-reduction RGB frame, falling back to scene-based exposure when
+     * no GPU pixels are available.
+     */
+    stepExposureRgb(rgb, dt) {
+      if (!stepHouseExposureRgb(w, check, this.handle, rgb, dt)) {
+        this.stepExposure(dt);
+      }
+    }
+
+    /**
+     * Advances Rust's `Look::step_resolution` dynamic-resolution governor with
+     * measured frame timings and returns the next internal render scale.
+     */
+    stepResolution(costMs, intervalMs = null, gpuMs = null) {
+      if (typeof w.house_step_resolution !== "function") return 1;
+      const iv = typeof intervalMs === "number" && Number.isFinite(intervalMs) ? intervalMs : -1;
+      const g = typeof gpuMs === "number" && Number.isFinite(gpuMs) ? gpuMs : -1;
+      const scale = w.house_step_resolution(this.handle, costMs, iv, g);
+      return Number.isFinite(scale) ? scale : 1;
+    }
+
+    /** Sets `[minScale, maxScale]` bounds on Rust's dynamic-resolution governor. */
+    setResolutionBounds(minScale, maxScale) {
+      if (typeof w.house_set_resolution_bounds === "function") {
+        check(w.house_set_resolution_bounds(this.handle, minScale, maxScale));
+      }
+    }
+
+    /** Overrides Rust's active dynamic render scale (clamped to governor bounds). */
+    setRenderScale(scale) {
+      if (typeof w.house_set_render_scale === "function") {
+        check(w.house_set_render_scale(this.handle, scale));
+      }
+    }
+
+    /** Current Rust dynamic internal render scale (`minScale..=maxScale`). */
+    renderScale() {
+      if (typeof w.house_render_scale !== "function") return 1;
+      const s = w.house_render_scale(this.handle);
+      return Number.isFinite(s) ? s : 1;
     }
 
     setPose(x, z, yawDeg, pitchDeg) { check(w.house_set_pose(this.handle, x, z, yawDeg, pitchDeg)); }

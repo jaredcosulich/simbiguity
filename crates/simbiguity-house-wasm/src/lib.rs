@@ -31,6 +31,7 @@
 //!   `house_last_error_ptr()/house_last_error_len()`.
 
 mod determinism;
+mod exposure_res;
 mod furnishing;
 pub mod house;
 mod house_acoustic;

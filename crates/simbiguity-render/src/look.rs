@@ -30,213 +30,10 @@ use crate::shadow::Shadow;
 use crate::shadow_pass::ShadowBudget;
 use crate::taa::{RenderScaleConfig, RenderScaleGovernor};
 
+pub use crate::look_flags::LookFlags;
+
 /// Default physical radius (metres) for point/spot shadow penumbrae (a 60 W bulb).
 pub const DEFAULT_LIGHT_SIZE: f64 = 0.03;
-
-/// Which realistic effects a [`Look`] switches on.
-///
-/// Start from [`LookFlags::ALL`] and turn individual effects off with
-/// `without_*` for teaching comparisons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LookFlags {
-    /// Shadow maps for scene lights (budgeted by [`ShadowBudget`]).
-    pub shadows: bool,
-    /// Automatic irradiance probes for diffuse bounce light.
-    pub probes: bool,
-    /// Ground-truth screen-space ambient occlusion (GTAO).
-    pub ao: bool,
-    /// Screen-space reflections (SSR).
-    pub reflections: bool,
-    /// Short screen-space ray-marched contact shadows grounding objects.
-    pub contact_shadows: bool,
-    /// Temporal anti-aliasing (TAA) and upsampling.
-    pub taa: bool,
-    /// Energy-preserving dual-filter lens bloom.
-    pub bloom: bool,
-    /// Filmic tone mapping (AgX-style curve) in physical light units.
-    pub filmic: bool,
-    /// Histogram-driven camera auto-exposure ([`AutoExposure`]).
-    pub auto_exposure: bool,
-    /// Frame-time-driven dynamic resolution ([`RenderScaleGovernor`]).
-    pub dynamic_resolution: bool,
-    /// Physical camera lens & sensor effects (depth of field, motion blur,
-    /// vignetting, grain and grading LUT) with tasteful defaults.
-    pub camera_effects: bool,
-    /// Volumetric light in the air (froxel shafts, fog and aerial perspective).
-    pub air: bool,
-}
-
-impl LookFlags {
-    /// Every realistic effect switched on.
-    pub const ALL: LookFlags = LookFlags {
-        shadows: true,
-        probes: true,
-        ao: true,
-        reflections: true,
-        contact_shadows: true,
-        taa: true,
-        bloom: true,
-        filmic: true,
-        auto_exposure: true,
-        dynamic_resolution: true,
-        camera_effects: true,
-        air: true,
-    };
-
-    /// Every optional effect switched off (filmic tone mapping still controllable).
-    pub const NONE: LookFlags = LookFlags {
-        shadows: false,
-        probes: false,
-        ao: false,
-        reflections: false,
-        contact_shadows: false,
-        taa: false,
-        bloom: false,
-        filmic: false,
-        auto_exposure: false,
-        dynamic_resolution: false,
-        camera_effects: false,
-        air: false,
-    };
-
-    /// Returns a copy with shadow maps set to `on`.
-    pub const fn with_shadows(mut self, on: bool) -> LookFlags {
-        self.shadows = on;
-        self
-    }
-
-    /// Returns a copy with shadow maps switched off.
-    pub const fn without_shadows(self) -> LookFlags {
-        self.with_shadows(false)
-    }
-
-    /// Returns a copy with irradiance probes set to `on`.
-    pub const fn with_probes(mut self, on: bool) -> LookFlags {
-        self.probes = on;
-        self
-    }
-
-    /// Returns a copy with irradiance probes switched off.
-    pub const fn without_probes(self) -> LookFlags {
-        self.with_probes(false)
-    }
-
-    /// Returns a copy with screen-space ambient occlusion set to `on`.
-    pub const fn with_ao(mut self, on: bool) -> LookFlags {
-        self.ao = on;
-        self
-    }
-
-    /// Returns a copy with screen-space ambient occlusion switched off.
-    pub const fn without_ao(self) -> LookFlags {
-        self.with_ao(false)
-    }
-
-    /// Returns a copy with screen-space reflections set to `on`.
-    pub const fn with_reflections(mut self, on: bool) -> LookFlags {
-        self.reflections = on;
-        self
-    }
-
-    /// Returns a copy with screen-space reflections switched off.
-    pub const fn without_reflections(self) -> LookFlags {
-        self.with_reflections(false)
-    }
-
-    /// Returns a copy with screen-space contact shadows set to `on`.
-    pub const fn with_contact_shadows(mut self, on: bool) -> LookFlags {
-        self.contact_shadows = on;
-        self
-    }
-
-    /// Returns a copy with screen-space contact shadows switched off.
-    pub const fn without_contact_shadows(self) -> LookFlags {
-        self.with_contact_shadows(false)
-    }
-
-    /// Returns a copy with temporal anti-aliasing set to `on`.
-    pub const fn with_taa(mut self, on: bool) -> LookFlags {
-        self.taa = on;
-        self
-    }
-
-    /// Returns a copy with temporal anti-aliasing switched off.
-    pub const fn without_taa(self) -> LookFlags {
-        self.with_taa(false)
-    }
-
-    /// Returns a copy with lens bloom set to `on`.
-    pub const fn with_bloom(mut self, on: bool) -> LookFlags {
-        self.bloom = on;
-        self
-    }
-
-    /// Returns a copy with lens bloom switched off.
-    pub const fn without_bloom(self) -> LookFlags {
-        self.with_bloom(false)
-    }
-
-    /// Returns a copy with filmic tone mapping set to `on`.
-    pub const fn with_filmic(mut self, on: bool) -> LookFlags {
-        self.filmic = on;
-        self
-    }
-
-    /// Returns a copy with filmic tone mapping switched off.
-    pub const fn without_filmic(self) -> LookFlags {
-        self.with_filmic(false)
-    }
-
-    /// Returns a copy with auto-exposure set to `on`.
-    pub const fn with_auto_exposure(mut self, on: bool) -> LookFlags {
-        self.auto_exposure = on;
-        self
-    }
-
-    /// Returns a copy with auto-exposure switched off.
-    pub const fn without_auto_exposure(self) -> LookFlags {
-        self.with_auto_exposure(false)
-    }
-
-    /// Returns a copy with dynamic resolution set to `on`.
-    pub const fn with_dynamic_resolution(mut self, on: bool) -> LookFlags {
-        self.dynamic_resolution = on;
-        self
-    }
-
-    /// Returns a copy with dynamic resolution switched off.
-    pub const fn without_dynamic_resolution(self) -> LookFlags {
-        self.with_dynamic_resolution(false)
-    }
-
-    /// Returns a copy with physical camera effects set to `on`.
-    pub const fn with_camera_effects(mut self, on: bool) -> LookFlags {
-        self.camera_effects = on;
-        self
-    }
-
-    /// Returns a copy with physical camera effects switched off.
-    pub const fn without_camera_effects(self) -> LookFlags {
-        self.with_camera_effects(false)
-    }
-
-    /// Returns a copy with volumetric air set to `on`.
-    pub const fn with_air(mut self, on: bool) -> LookFlags {
-        self.air = on;
-        self
-    }
-
-    /// Returns a copy with volumetric air switched off.
-    pub const fn without_air(self) -> LookFlags {
-        self.with_air(false)
-    }
-}
-
-impl Default for LookFlags {
-    fn default() -> LookFlags {
-        LookFlags::ALL
-    }
-}
 
 /// One frame look shared by every 3D scene: shadows, bounce probes, screen-space
 /// AO/reflections, TAA, bloom, filmic tone mapping, auto-exposure, and dynamic
@@ -291,6 +88,7 @@ impl Look {
         }
         post.taa = flags.taa;
         post.air = flags.air;
+        post.auto_exposure = flags.auto_exposure && flags.filmic;
         if flags.filmic && flags.camera_effects {
             post.camera = CameraPost::realistic();
         }
@@ -397,6 +195,7 @@ impl Look {
         }
         post.taa = self.flags.taa;
         post.air = self.flags.air;
+        post.auto_exposure = self.flags.auto_exposure && self.flags.filmic;
         post.vision = keep_vision || self.post.vision;
         if !self.flags.filmic || !self.flags.camera_effects {
             post.camera = CameraPost::off();
@@ -464,6 +263,32 @@ impl Look {
         ev
     }
 
+    /// Advances auto-exposure from pre-tonemap exposed linear HDR RGB pixels
+    /// produced by the GPU luminance-reduction pass (`LUM_REDUCE_TARGET`),
+    /// updates `scene.ev100`, and meters the physical lens in aperture-priority
+    /// mode. Falls back without snapping when `exposed_rgb` is empty.
+    #[inline(never)]
+    pub fn step_exposure_from_rgb(
+        &mut self,
+        scene: &mut Scene,
+        exposed_rgb: &[f32],
+        dt: f64,
+    ) -> f64 {
+        if !self.flags.auto_exposure || exposed_rgb.len() < 3 {
+            return scene.ev100;
+        }
+        let ev = self
+            .auto_exposure
+            .step_exposed_rgb(exposed_rgb, scene.ev100, dt);
+        scene.ev100 = ev;
+        if self.flags.camera_effects
+            && scene.post.camera.lens.exposure_mode == ExposureMode::AperturePriority
+        {
+            scene.post.camera.lens.meter(ev);
+        }
+        ev
+    }
+
     /// The scene luminance the camera's eye is currently adapted to, cd/m².
     pub fn adaptation_luminance(&self) -> f64 {
         self.auto_exposure.adaptation_luminance()
@@ -472,6 +297,38 @@ impl Look {
     /// The active EV₁₀₀ implied by the eye's current adaptation state.
     pub fn ev100(&self) -> f64 {
         self.auto_exposure.ev100()
+    }
+
+    /// Current dynamic render scale (`1.0` when `flags.dynamic_resolution` is off).
+    pub fn render_scale(&self) -> f64 {
+        if self.flags.dynamic_resolution {
+            self.governor.scale()
+        } else {
+            1.0
+        }
+    }
+
+    /// Updates the dynamic-resolution governor's `[min_scale, max_scale]`
+    /// bounds (e.g. from device-tier settings) and syncs `scene.render_scale`.
+    pub fn set_resolution_bounds(
+        &mut self,
+        scene: &mut Scene,
+        min_scale: f64,
+        max_scale: f64,
+    ) -> f64 {
+        self.governor.set_bounds(min_scale, max_scale);
+        let scale = self.render_scale();
+        scene.render_scale = scale;
+        scale
+    }
+
+    /// Overrides the active dynamic render scale (clamped to governor bounds)
+    /// and syncs `scene.render_scale`.
+    pub fn set_render_scale(&mut self, scene: &mut Scene, scale: f64) -> f64 {
+        self.governor.set_scale(scale);
+        let clamped = self.render_scale();
+        scene.render_scale = clamped;
+        clamped
     }
 
     /// Advances the dynamic-resolution governor with the latest measured frame
@@ -803,5 +660,51 @@ mod tests {
         assert!((laptop.governor.scale() - 0.85).abs() < 1e-12);
         assert_eq!(laptop.governor.config.max_scale, 0.85);
         assert_eq!(laptop.governor.config.min_scale, 0.5);
+    }
+
+    /// `Look::step_exposure_from_rgb`, `set_resolution_bounds`,
+    /// `set_render_scale`, and `render_scale` update `scene` when enabled and
+    /// respect opt-out flags.
+    #[test]
+    fn look_gpu_rgb_exposure_and_resolution_bounds_update_scene() {
+        let mut s = sample_scene();
+        let mut look = Look::realistic().with_auto_exposure(AutoExposure::from_ev100(2.0));
+        look.apply_to_scene(&mut s);
+        s.ev100 = 2.0;
+        assert!(s.post.auto_exposure);
+
+        // Bright exposed pixels raise EV100 and meter the physical lens.
+        let bright_px = [10.0f32; 12];
+        let ev = look.step_exposure_from_rgb(&mut s, &bright_px, 0.5);
+        assert_eq!(ev, s.ev100);
+        assert!(ev > 2.0, "expected EV100 to rise above 2.0, got {ev}");
+        assert!((s.post.camera.lens.ev100() - s.ev100).abs() <= 1e-9);
+
+        // Empty slice leaves EV100 untouched.
+        assert_eq!(look.step_exposure_from_rgb(&mut s, &[], 0.5), ev);
+
+        // Resolution bounds clamp current scale and sync `scene.render_scale`.
+        let bounded = look.set_resolution_bounds(&mut s, 0.55, 0.80);
+        assert!((bounded - 0.80).abs() < 1e-12);
+        assert!((look.render_scale() - 0.80).abs() < 1e-12);
+        assert!((s.render_scale - 0.80).abs() < 1e-12);
+
+        let clamped = look.set_render_scale(&mut s, 0.20);
+        assert!((clamped - 0.55).abs() < 1e-12);
+        assert!((s.render_scale - 0.55).abs() < 1e-12);
+
+        // Opt-out flags make auto-exposure and dynamic resolution no-ops.
+        let mut fixed = Look::teaching(
+            LookFlags::ALL
+                .without_auto_exposure()
+                .without_dynamic_resolution(),
+        );
+        fixed.apply_to_scene(&mut s);
+        assert!(!s.post.auto_exposure);
+        assert_eq!(fixed.render_scale(), 1.0);
+        assert_eq!(fixed.set_resolution_bounds(&mut s, 0.5, 0.75), 1.0);
+        assert_eq!(fixed.set_render_scale(&mut s, 0.6), 1.0);
+        s.ev100 = 5.0;
+        assert_eq!(fixed.step_exposure_from_rgb(&mut s, &bright_px, 1.0), 5.0);
     }
 }

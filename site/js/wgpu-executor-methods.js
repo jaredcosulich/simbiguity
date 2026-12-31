@@ -7,6 +7,7 @@ import { readSegmentIndirectArgs } from "./wgpu-cull.js";
 import {
   evaluateSegmentCullAndHiz,
   readWgpuCanvasRgba,
+  readWgpuLuminanceReduction,
   readWgpuPreTonemapHdr,
 } from "./wgpu-readback.js";
 import {
@@ -171,6 +172,7 @@ export function installWgpuExecutorMethods(proto) {
     lastGiPerPassMs() { return this.giEngine?.lastPerPassMs ?? this.giEngine?.lastStageMs?.perPassMs ?? null; },
     lastGiRefitMs() { return this.giEngine?.lastRefitMs ?? null; },
     enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); },
+    readLuminanceReduction() { return readWgpuLuminanceReduction(this); },
     readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); },
     readCanvasRgba() { return readWgpuCanvasRgba(this); },
     startTimestampReadback() { startExecutorTimestampReadback(this); },

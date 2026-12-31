@@ -784,6 +784,8 @@ eye.rs: impl LuminanceHistogram :: pub fn add_luminance(&mut self, luminance: f6
 eye.rs: impl LuminanceHistogram :: pub fn add_rgb(&mut self, rgb: [f32; 3])
 eye.rs: impl LuminanceHistogram :: pub fn from_luminances(samples: &[f64]) -> LuminanceHistogram
 eye.rs: impl LuminanceHistogram :: pub fn from_rgb(pixels: &[[f32; 3]]) -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb(pixels: &[[f32; 3]], ev100: f64) -> LuminanceHistogram
+eye.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb_flat(rgb: &[f32], ev100: f64) -> LuminanceHistogram
 eye.rs: impl LuminanceHistogram :: pub fn from_scene(scene: &Scene, eye: Vec3) -> LuminanceHistogram
 eye.rs: impl LuminanceHistogram :: pub fn total(&self) -> u32
 eye.rs: impl LuminanceHistogram :: pub fn bin_count(&self, bin: usize) -> u32
@@ -804,6 +806,7 @@ eye.rs: impl AutoExposure :: pub fn ev100(&self) -> f64
 eye.rs: impl AutoExposure :: pub fn step_luminance(&mut self, scene_luminance: f64, dt: f64) -> f64
 eye.rs: impl AutoExposure :: pub fn step_histogram(&mut self, histogram: &LuminanceHistogram, dt: f64) -> f64
 eye.rs: impl AutoExposure :: pub fn step_scene(&mut self, scene: &Scene, eye_pos: Vec3, dt: f64) -> f64
+eye.rs: impl AutoExposure :: pub fn step_exposed_rgb(&mut self, exposed_rgb: &[f32], ev100: f64, dt: f64) -> f64
 frame/gi.rs: pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame/gi.rs: pub fn ensure_auto_reflection_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame.rs: pub struct InstanceStats
@@ -1097,7 +1100,7 @@ lib.rs: pub use motes::Motes
 lib.rs: pub use ocean::{f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer, OceanSprayField, OceanSprayParticle}
 lib.rs: pub use photometry::{IesError, IesId, IesProfile}
 lib.rs: pub use pick::{Aabb, Hit, Ray}
-lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
+lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone, LUM_MID_SIZE, LUM_MID_TARGET, LUM_REDUCE_SIZE, LUM_REDUCE_TARGET}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use reflection_probes::{box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms, ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT, REFL_PROBE_TOP_INNER}
@@ -1178,8 +1181,12 @@ look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &
 look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
 look.rs: impl Look :: pub fn apply_to_scene_with_level(&self, scene: &mut Scene, level: &Level)
 look.rs: impl Look :: pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64
+look.rs: impl Look :: pub fn step_exposure_from_rgb(&mut self, scene: &mut Scene, exposed_rgb: &[f32], dt: f64) -> f64
 look.rs: impl Look :: pub fn adaptation_luminance(&self) -> f64
 look.rs: impl Look :: pub fn ev100(&self) -> f64
+look.rs: impl Look :: pub fn render_scale(&self) -> f64
+look.rs: impl Look :: pub fn set_resolution_bounds(&mut self, scene: &mut Scene, min_scale: f64, max_scale: f64) -> f64
+look.rs: impl Look :: pub fn set_render_scale(&mut self, scene: &mut Scene, scale: f64) -> f64
 look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
 ltc.rs: pub const LTC_TABLE_SIZE: usize = 16
 ltc.rs: pub const LIGHT_LUT_WIDTH: u32 = (LTC_TABLE_SIZE * 2) as u32
@@ -1645,6 +1652,10 @@ pipeline.rs: pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_
 pipeline.rs: pub const AIR_INTEGRATED_TARGET: u32 = 46
 pipeline.rs: pub const CAUSTIC_MAP_TARGET: u32 = 44
 pipeline.rs: pub const CAUSTIC_MAP_SIZE: u32 = 512
+pipeline.rs: pub const LUM_MID_TARGET: u32 = 47
+pipeline.rs: pub const LUM_REDUCE_TARGET: u32 = 48
+pipeline.rs: pub const LUM_MID_SIZE: u32 = 64
+pipeline.rs: pub const LUM_REDUCE_SIZE: u32 = 16
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -1676,10 +1687,12 @@ pipeline.rs: struct Post :: pub taa: bool
 pipeline.rs: struct Post :: pub vision: bool
 pipeline.rs: struct Post :: pub camera: CameraPost
 pipeline.rs: struct Post :: pub air: bool
+pipeline.rs: struct Post :: pub auto_exposure: bool
 pipeline.rs: impl Post :: pub fn filmic() -> Post
 pipeline.rs: impl Post :: pub const fn with_taa(mut self, on: bool) -> Post
 pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
 pipeline.rs: impl Post :: pub const fn with_air(mut self, on: bool) -> Post
+pipeline.rs: impl Post :: pub const fn with_auto_exposure(mut self, on: bool) -> Post
 pipeline.rs: pub struct HdrPipeline
 pipeline.rs: struct HdrPipeline :: pub width: u32
 pipeline.rs: struct HdrPipeline :: pub height: u32
@@ -1723,6 +1736,7 @@ pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Opt
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera_with_weather(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], lens_rain: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn glare_active(post: &Post) -> bool
+pipeline.rs: impl HdrPipeline :: pub fn luminance_reduction_pass(&self, light: u32, out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const OUTSIDE_CELL: CellId = CellId(usize::MAX)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
@@ -2664,6 +2678,7 @@ taa/governor.rs: impl RenderScaleGovernor :: pub fn new(config: RenderScaleConfi
 taa/governor.rs: impl RenderScaleGovernor :: pub fn scale(&self) -> f64
 taa/governor.rs: impl RenderScaleGovernor :: pub fn last_gpu_ms(&self) -> Option<f64>
 taa/governor.rs: impl RenderScaleGovernor :: pub fn set_scale(&mut self, scale: f64)
+taa/governor.rs: impl RenderScaleGovernor :: pub fn set_bounds(&mut self, min_scale: f64, max_scale: f64)
 taa/governor.rs: impl RenderScaleGovernor :: pub fn reset(&mut self)
 taa/governor.rs: impl RenderScaleGovernor :: pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
 taa/governor.rs: impl RenderScaleGovernor :: pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32)

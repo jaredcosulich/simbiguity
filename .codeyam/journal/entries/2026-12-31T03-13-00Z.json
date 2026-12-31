@@ -1,0 +1,335 @@
+{
+  "timestamp": "2026-12-31T03:13:00Z",
+  "title": "Finish: 3. Auto-exposure and dynamic resolution",
+  "feature": "Finish: 3. Auto-exposure and dynamic resolution",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `realistic-by-default-one-look-every-3d-demo-uses-with-shadows-bounce-light-auto-exposure-and-dynamic-resolution` closed with this part unbuilt:\n\n> ### 3. Auto-exposure and dynamic resolution — Rust AutoExposure, LuminanceHistogram, RenderScaleGovernor, and Look::step_resolution are implemented and tested in simbiguity-render, and JS FramePacer/GpuTimer steer render s…\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Implemented GPU luminance-reduction readback (64x64 to 16x16 in HdrPipeline, exposed via WebGL2/WebGPU readLuminanceReduction() into Look::step_exposure_from_rgb / AutoExposure::step_exposed_rgb) and wired Rust RenderScaleGovernor dynamic resolution bounds and stepping through the House, Walk, and Smoothness WASM bridges and FramePacer onto native-resolution output canvases. Extracted cohesive Rust and JS helper modules, added unit tests across all touched crates and bridges, and updated the five golden command-buffer hashes for the new Look::realistic() luminance-reduction pass while keeping every WASM bundle within its byte budget. SCOPE VERDICT: Delivered the full auto-exposure and dynamic-resolution plan (this cycle owns no tracked project deliverables and none are open; none deferred).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-3-auto-exposure-and-dynamic-resolution.md\t.codeyam/plans/completed/finish-3-auto-exposure-and-dynamic-resolution.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/house.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/walk.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-house-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-walk-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/include/simbiguity_house.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/include/simbiguity_physics.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/smooth.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/governor.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/camera_globals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/include/simbiguity_walk.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/walk.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/session.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/smooth.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/smooth.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/physics.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/walk.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-readback.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/walk-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/walk-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor-methods.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-readback.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-executor-methods.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-readback.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-readback.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/exposure_res.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye_histogram.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look_flags.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline_luminance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/frame-pacer-metrics.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/walk-bridge-io.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-readback-hiz.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 6,
+    "testCache": 121,
+    "dependencyGraph": 89
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment 67% Temporal Upscaling",
+      "screenshotPath": "smoothness-heavy-moment-67-temporal-upscaling--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 97,
+    "passed": 21,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 74,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 24,
+        "passed": 21
+      },
+      {
+        "name": "node-browser",
+        "total": 19,
+        "passed": 16
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -95,6 +95,9 @@ pub struct WalkView {
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+    /// Scratch buffer (`16 × 16 × 3` floats) receiving GPU luminance-reduction
+    /// RGB pixels over WASM linear memory without per-frame allocation.
+    pub(crate) lum_buf: Vec<f32>,
     /// Encoded [`simbiguity_geometry::AcousticLayout`] describing the walk room and floor patches.
     pub acoustic_layout: Vec<f64>,
 }
@@ -130,6 +133,7 @@ impl WalkView {
             look: built.look,
             buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
+            lum_buf: std::vec![0.0; (simbiguity_render::LUM_REDUCE_SIZE * simbiguity_render::LUM_REDUCE_SIZE * 3) as usize],
             acoustic_layout: build_walk_acoustic_layout().encode(),
         };
         v.place_bodies();
@@ -289,6 +293,49 @@ impl WalkView {
         } else {
             self.scene.ev100
         }
+    }
+
+    /// Advances eye auto-exposure by `dt` seconds from pre-tonemap exposed
+    /// linear HDR RGB pixels produced by the GPU luminance-reduction pass
+    /// (`LUM_REDUCE_TARGET`), returning the adapted EV₁₀₀.
+    pub fn step_exposure_rgb(&mut self, exposed_rgb: &[f32], dt: f64) -> f64 {
+        if dt.is_finite() && dt > 0.0 && exposed_rgb.len() >= 3 {
+            self.look
+                .step_exposure_from_rgb(&mut self.scene, exposed_rgb, dt)
+        } else {
+            self.scene.ev100
+        }
+    }
+
+    /// Advances the Rust dynamic-resolution governor ([`Look::step_resolution`])
+    /// from the measured frame timings (`cost_ms`, optional `interval_ms`,
+    /// optional `gpu_ms`) and returns the next internal render scale.
+    pub fn step_resolution(
+        &mut self,
+        cost_ms: f64,
+        interval_ms: Option<f64>,
+        gpu_ms: Option<f64>,
+    ) -> f64 {
+        self.look
+            .step_resolution(&mut self.scene, cost_ms, interval_ms, gpu_ms)
+    }
+
+    /// Updates the dynamic-resolution governor bounds `[min_scale, max_scale]`
+    /// and syncs `scene.render_scale`.
+    pub fn set_resolution_bounds(&mut self, min_scale: f64, max_scale: f64) -> f64 {
+        self.look
+            .set_resolution_bounds(&mut self.scene, min_scale, max_scale)
+    }
+
+    /// Overrides the active dynamic render scale (clamped to governor bounds)
+    /// and syncs `scene.render_scale`.
+    pub fn set_render_scale(&mut self, scale: f64) -> f64 {
+        self.look.set_render_scale(&mut self.scene, scale)
+    }
+
+    /// Current dynamic internal render scale (`min_scale..=max_scale`).
+    pub fn render_scale(&self) -> f64 {
+        self.scene.render_scale
     }
 
     /// Current eye adaptation luminance, cd/m².
@@ -463,4 +510,28 @@ pub fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
         a[1] + (b[1] - a[1]) * t,
         a[2] + (b[2] - a[2]) * t,
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Exercises `WalkView::step_exposure_rgb` and resolution methods directly.
+    #[test]
+    fn walk_view_step_exposure_rgb_and_resolution_methods_work_directly() {
+        let mut view = WalkView::new().expect("walk view");
+        let before = view.scene.ev100;
+        let bright = [8.0f32; 16 * 16 * 3];
+        let after = view.step_exposure_rgb(&bright, 0.5);
+        assert_eq!(after, view.scene.ev100);
+        assert!(after != before);
+        assert_eq!(view.step_exposure_rgb(&[], 0.5), after);
+
+        let bounded = view.set_resolution_bounds(0.5, 0.85);
+        assert!((bounded - 0.85).abs() < 1e-12);
+        let lowered = view.step_resolution(30.0, Some(30.0), None);
+        assert!((0.5..0.85).contains(&lowered));
+        assert!((view.set_render_scale(0.7) - 0.7).abs() < 1e-12);
+        assert!((view.render_scale() - 0.7).abs() < 1e-12);
+    }
 }

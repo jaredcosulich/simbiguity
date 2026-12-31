@@ -15,6 +15,7 @@ import {
   startFrameLoop,
   summarizeHistogram,
 } from "./frame-pacer.js";
+import { buildPacerStats, resolvePacerScale } from "./frame-pacer-metrics.js";
 
 describe("FrameHistogram", () => {
   // A histogram with nothing in it has no percentiles: 0, not NaN.
@@ -508,5 +509,66 @@ describe("markReadyAfterFirstFrame", () => {
     assert.equal(doc.body.dataset.ready, "true");
     assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: null, raf: null }));
     assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: {}, raf: null }));
+  });
+});
+
+describe("FramePacer governor delegation and metrics helpers", () => {
+  // Delegates render-scale decisions to an attached Rust governor callback and forwards cost, interval, and gpu timings.
+  it("delegates scale decisions to attached governor callback", () => {
+    const calls = [];
+    const pacer = new FramePacer({
+      governor: (timings) => {
+        calls.push(timings);
+        return 0.72;
+      },
+    });
+    const next = pacer.frame(14.5, 16.6, 11.2);
+    assert.equal(next, 0.72);
+    assert.equal(pacer.scale, 0.72);
+    assert.deepEqual(calls, [{ costMs: 14.5, intervalMs: 16.6, gpuMs: 11.2 }]);
+
+    // Non-finite governor return keeps current scale instead of corrupting it.
+    pacer.setGovernor(() => Number.NaN);
+    assert.equal(pacer.frame(20, null, null), 0.72);
+
+    // Manual scaleLock overrides the governor without invoking it.
+    let invoked = false;
+    pacer.setGovernor(() => { invoked = true; return 0.55; });
+    pacer.setScaleLock(0.67);
+    assert.equal(pacer.frame(30, 30, 30), 0.67);
+    assert.equal(invoked, false);
+
+    // Clearing the governor restores the built-in JS fallback stepRenderScale.
+    pacer.setScaleLock("auto");
+    pacer.setGovernor(null);
+    assert.ok(pacer.frame(35, 35, null) < 0.67);
+  });
+
+  // Verifies resolvePacerScale and buildPacerStats handle both governed and fallback paths cleanly.
+  it("resolves pacer scale and builds stats snapshots directly", () => {
+    const governed = resolvePacerScale({
+      governor: ({ costMs }) => (costMs > 20 ? 0.6 : 1.0),
+      scale: 1.0,
+      scaleLock: null,
+      calm: 5,
+      minScale: 0.5,
+      maxScale: 1.0,
+      budgetMs: 16.67,
+      calmFrames: 30,
+      recover: 0.02,
+      costMs: 25,
+      intervalMs: 25,
+      gpuMs: null,
+      late: true,
+    });
+    assert.deepEqual(governed, { scale: 0.6, calm: 5 });
+
+    const pacer = new FramePacer();
+    pacer.frame(8, 16, 6, 2, 1);
+    const stats = buildPacerStats(pacer);
+    assert.equal(stats.frames, 1);
+    assert.equal(stats.gpuMs, 6);
+    assert.equal(stats.stepMax, 2);
+    assert.equal(stats.encodeMax, 1);
   });
 });

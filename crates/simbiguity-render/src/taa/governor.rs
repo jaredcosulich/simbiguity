@@ -90,6 +90,24 @@ impl RenderScaleGovernor {
         }
     }
 
+    /// Updates the governor's `[min_scale, max_scale]` bounds (e.g. from a
+    /// device tier) and clamps the active scale inside the new range.
+    pub fn set_bounds(&mut self, min_scale: f64, max_scale: f64) {
+        let max_s = if max_scale.is_finite() {
+            max_scale.clamp(0.25, 1.0)
+        } else {
+            self.config.max_scale
+        };
+        let min_s = if min_scale.is_finite() {
+            simbiguity_math::clamp_f64(min_scale, 0.25, max_s)
+        } else {
+            self.config.min_scale.min(max_s)
+        };
+        self.config.min_scale = min_s;
+        self.config.max_scale = max_s;
+        self.scale = simbiguity_math::clamp_f64(self.scale, min_s, max_s);
+    }
+
     /// Resets the governor to full scale with zero calm streak.
     pub fn reset(&mut self) {
         self.scale = self.config.max_scale;
@@ -154,5 +172,35 @@ impl RenderScaleGovernor {
         let w = float::round(f64::from(display_width.max(1)) * self.scale) as u32;
         let h = float::round(f64::from(display_height.max(1)) * self.scale) as u32;
         (w.max(1), h.max(1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `RenderScaleGovernor::set_bounds` clamps the active scale into the new
+    /// `[min_scale, max_scale]` window and sanitises out-of-range inputs.
+    #[test]
+    fn set_bounds_clamps_active_scale_and_sanitizes_limits() {
+        let mut gov = RenderScaleGovernor::default();
+        assert_eq!(gov.scale(), 1.0);
+
+        gov.set_bounds(0.55, 0.80);
+        assert!((gov.config.min_scale - 0.55).abs() < 1e-12);
+        assert!((gov.config.max_scale - 0.80).abs() < 1e-12);
+        assert!((gov.scale() - 0.80).abs() < 1e-12);
+
+        gov.set_scale(0.55);
+        gov.set_bounds(0.65, 0.90);
+        assert!((gov.scale() - 0.65).abs() < 1e-12);
+
+        // Inverted or out-of-range bounds clamp cleanly (max first, then min <= max).
+        gov.set_bounds(0.10, 2.00);
+        assert!((gov.config.min_scale - 0.25).abs() < 1e-12);
+        assert!((gov.config.max_scale - 1.0).abs() < 1e-12);
+        gov.set_bounds(0.85, 0.60);
+        assert!((gov.config.min_scale - 0.60).abs() < 1e-12);
+        assert!((gov.config.max_scale - 0.60).abs() < 1e-12);
     }
 }

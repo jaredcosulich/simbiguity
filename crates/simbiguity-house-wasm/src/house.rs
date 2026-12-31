@@ -25,6 +25,10 @@ use simbiguity_render::{
     TextureResidency, Visibility,
 };
 
+pub use crate::exposure_res::{
+    house_render_scale, house_set_render_scale, house_set_resolution_bounds,
+    house_step_exposure_rgb, house_step_resolution,
+};
 pub use crate::house_scene::{
     apply_scanned_model, house_scene, house_scene_with_seed, HouseLayout, ScannedSlot,
     DEFAULT_HOUSE_SEED,
@@ -69,7 +73,7 @@ pub struct HouseView {
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
     pub(crate) size: (u32, u32),
-    look: Look,
+    pub(crate) look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
     materials: MaterialCache,
@@ -692,7 +696,7 @@ fn with_u32_2(h: u32, a: u32, b: u32, f: fn(&mut HouseView, u32, u32) -> i32) ->
 }
 
 #[inline(never)]
-fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
+pub(crate) fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
     VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
         Ok((v, _)) => f(v, a, b),
         Err(e) => e,

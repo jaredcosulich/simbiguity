@@ -72,6 +72,12 @@ const uint8_t* walk_last_error_ptr(void);
 /* Turns by `d_yaw_deg` (positive turns left) and tilts by `d_pitch_deg`. */
 int32_t walk_look(uint32_t h, double d_yaw_deg, double d_pitch_deg);
 
+/*
+ * Address of the reusable `f32` scratch buffer (`16 × 16 × 3` floats) for
+ * passing GPU luminance-reduction RGB samples to [`walk_step_exposure_rgb`].
+ */
+float* walk_lum_buf_ptr(uint32_t h);
+
 /* Number of meshes to upload. */
 int32_t walk_mesh_count(uint32_t h);
 
@@ -108,6 +114,9 @@ int32_t walk_readouts(uint32_t h);
 /* Address of the readouts buffer. */
 const double* walk_readouts_ptr(uint32_t h);
 
+/* Returns the walk view's current dynamic internal render scale (`NaN` on invalid handle). */
+double walk_render_scale(uint32_t h);
+
 /* Puts every loose prop back where it started and dries the ramp. */
 int32_t walk_reset_props(uint32_t h);
 
@@ -123,8 +132,31 @@ int32_t walk_set_pose(uint32_t h, double x, double y, double z, double yaw_deg, 
 /* Sets how wet the ramp is, 0 (dry) … 1 (soaked). */
 int32_t walk_set_ramp_wetness(uint32_t h, double wetness);
 
+/* Overrides the walk view's active dynamic render scale (clamped to bounds). */
+int32_t walk_set_render_scale(uint32_t h, double scale);
+
+/*
+ * Configures `[min_scale, max_scale]` bounds on the walk view's Rust
+ * dynamic-resolution governor.
+ */
+int32_t walk_set_resolution_bounds(uint32_t h, double min_scale, double max_scale);
+
 /* Advances eye auto-exposure by `dt` seconds (even while standing still). */
 int32_t walk_step_exposure(uint32_t h, double dt);
+
+/*
+ * Advances eye auto-exposure by `dt` seconds from the first `float_len`
+ * interleaved RGB floats written into [`walk_lum_buf_ptr`].
+ */
+int32_t walk_step_exposure_rgb(uint32_t h, uint32_t float_len, double dt);
+
+/*
+ * Advances the walk view's Rust dynamic-resolution governor from measured
+ * frame timings (`cost_ms`, `interval_ms`, `gpu_ms`; pass `< 0` or `NaN` for
+ * unavailable `interval_ms` / `gpu_ms`) and returns the next internal render
+ * scale (or `NaN` on invalid handle).
+ */
+double walk_step_resolution(uint32_t h, double cost_ms, double interval_ms, double gpu_ms);
 
 /* Length in bytes of the label at [`walk_target_label_ptr`]. */
 int32_t walk_target_label_len(uint32_t h);

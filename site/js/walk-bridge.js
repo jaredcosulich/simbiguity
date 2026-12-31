@@ -8,6 +8,13 @@
 // The character controller, collisions and crosshair ray cast all run in Rust;
 // this only moves numbers.
 
+import {
+  readWalkAcousticLayout,
+  readWalkMeshes,
+  readWalkTextures,
+  stepWalkExposureRgb,
+} from "./walk-bridge-io.js";
+
 /** `f64`s in the walk readouts buffer (WALK_READOUT_COUNT in walk.rs). */
 export const WALK_READOUT_COUNT = 17;
 
@@ -51,49 +58,10 @@ export function walkClass(w, check, utf8) {
     constructor() { this.handle = check(w.walk_new()) || check(-3); }
 
     /** Every mesh, copied out of linear memory for upload. */
-    meshes() {
-      const h = this.handle;
-      const out = [];
-      const count = check(w.walk_mesh_count(h));
-      for (let i = 0; i < count; i++) {
-        const vlen = check(w.walk_mesh_vertices_len(h, i));
-        const ilen = check(w.walk_mesh_indices_len(h, i));
-        const slen = typeof w.walk_mesh_surface_len === "function"
-          ? check(w.walk_mesh_surface_len(h, i))
-          : 0;
-        out.push({
-          id: i,
-          vertices: new Float32Array(w.memory.buffer, w.walk_mesh_vertices_ptr(h, i), vlen).slice(),
-          indices: new Uint32Array(w.memory.buffer, w.walk_mesh_indices_ptr(h, i), ilen).slice(),
-          surface: slen > 0
-            ? new Float32Array(w.memory.buffer, w.walk_mesh_surface_ptr(h, i), slen).slice()
-            : null,
-        });
-      }
-      return out;
-    }
+    meshes() { return readWalkMeshes(w, check, this.handle); }
 
     /** Every procedural texture registered on the walk scene, copied out for upload. */
-    textures() {
-      const h = this.handle;
-      if (typeof w.walk_texture_count !== "function") return [];
-      const out = [];
-      const count = check(w.walk_texture_count(h));
-      for (let i = 0; i < count; i++) {
-        const width = check(w.walk_texture_width(h, i));
-        const height = check(w.walk_texture_height(h, i));
-        const srgb = check(w.walk_texture_srgb(h, i)) !== 0;
-        const plen = check(w.walk_texture_pixels_len(h, i));
-        out.push({
-          id: i,
-          width,
-          height,
-          srgb,
-          pixels: new Uint8Array(w.memory.buffer, w.walk_texture_pixels_ptr(h, i), plen).slice(),
-        });
-      }
-      return out;
-    }
+    textures() { return readWalkTextures(w, check, this.handle); }
 
     /** Holds walk input: `forward` and `strafe` in −1..1. */
     setInput(forward, strafe) { check(w.walk_set_input(this.handle, forward, strafe)); }
@@ -106,6 +74,50 @@ export function walkClass(w, check, utf8) {
       if (typeof w.walk_step_exposure === "function") {
         check(w.walk_step_exposure(this.handle, dt));
       }
+    }
+
+    /**
+     * Advances eye auto-exposure by `dt` seconds from the `16 × 16` GPU
+     * luminance-reduction RGB frame, falling back to scene-based exposure when
+     * no GPU pixels are available.
+     */
+    stepExposureRgb(rgb, dt) {
+      if (!stepWalkExposureRgb(w, check, this.handle, rgb, dt)) {
+        this.stepExposure(dt);
+      }
+    }
+
+    /**
+     * Advances Rust's `Look::step_resolution` dynamic-resolution governor with
+     * measured frame timings and returns the next internal render scale.
+     */
+    stepResolution(costMs, intervalMs = null, gpuMs = null) {
+      if (typeof w.walk_step_resolution !== "function") return 1;
+      const iv = typeof intervalMs === "number" && Number.isFinite(intervalMs) ? intervalMs : -1;
+      const g = typeof gpuMs === "number" && Number.isFinite(gpuMs) ? gpuMs : -1;
+      const scale = w.walk_step_resolution(this.handle, costMs, iv, g);
+      return Number.isFinite(scale) ? scale : 1;
+    }
+
+    /** Sets `[minScale, maxScale]` bounds on Rust's dynamic-resolution governor. */
+    setResolutionBounds(minScale, maxScale) {
+      if (typeof w.walk_set_resolution_bounds === "function") {
+        check(w.walk_set_resolution_bounds(this.handle, minScale, maxScale));
+      }
+    }
+
+    /** Overrides Rust's active dynamic render scale (clamped to bounds). */
+    setRenderScale(scale) {
+      if (typeof w.walk_set_render_scale === "function") {
+        check(w.walk_set_render_scale(this.handle, scale));
+      }
+    }
+
+    /** Current Rust dynamic internal render scale (`minScale..=maxScale`). */
+    renderScale() {
+      if (typeof w.walk_render_scale !== "function") return 1;
+      const s = w.walk_render_scale(this.handle);
+      return Number.isFinite(s) ? s : 1;
     }
 
     /** Positive yaw turns left, positive pitch looks up (degrees). */
@@ -140,17 +152,7 @@ export function walkClass(w, check, utf8) {
     }
 
     /** Encoded `AcousticLayout` `Float64Array` describing the walk room and floor patches. */
-    acousticLayout() {
-      if (
-        typeof w.walk_acoustic_layout_len !== "function" ||
-        typeof w.walk_acoustic_layout_ptr !== "function"
-      ) {
-        return new Float64Array(0);
-      }
-      const len = check(w.walk_acoustic_layout_len(this.handle));
-      if (len <= 0) return new Float64Array(0);
-      return new Float64Array(w.memory.buffer, w.walk_acoustic_layout_ptr(this.handle), len).slice();
-    }
+    acousticLayout() { return readWalkAcousticLayout(w, check, this.handle); }
 
     free() { check(w.walk_free(this.handle)); }
   };

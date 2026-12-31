@@ -3,6 +3,10 @@
 
 import { isColdLoadEntry, renderColdLoadTable } from "./cold-load-table.js";
 import { el } from "./dom.js";
+import {
+  hasPressureSolverComparison,
+  renderPressureSolverTable,
+} from "./pressure-solver-table.js";
 import { renderSectionIntro } from "./section-intro.js";
 
 export { isColdLoadEntry };
@@ -268,7 +272,8 @@ function renderNativeTable(native, withSpacing) {
 
 function renderBenchTable(bench) {
   const { native, demos, coldLoad } = partitionBenchEntries(bench);
-  if (demos.length === 0 && coldLoad.length === 0) {
+  const hasPressure = hasPressureSolverComparison(native);
+  if (demos.length === 0 && coldLoad.length === 0 && !hasPressure) {
     return renderNativeTable(native, false);
   }
   const nodes = [];
@@ -277,6 +282,9 @@ function renderBenchTable(bench) {
   }
   if (demos.length > 0) {
     nodes.push(...renderDemoTable(demos));
+  }
+  if (hasPressure) {
+    nodes.push(...renderPressureSolverTable(native, nodes.length > 0));
   }
   if (native.length > 0) {
     nodes.push(renderNativeTable(native, nodes.length > 0));

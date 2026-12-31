@@ -3,6 +3,7 @@ use simbiguity_core::{Rng, Simulation};
 use simbiguity_fluids::grid::{Boundaries, Boundary, Grid};
 use simbiguity_fluids::poisson::{
     project_with_sources, project_with_sources_scalar, Preconditioner, PressureSystem,
+    SparseLuPressureSolver,
 };
 use simbiguity_fluids::{Liquid, LiquidInput, LiquidParams, Tap};
 use simbiguity_math::Vec3;
@@ -45,6 +46,9 @@ pub fn run_all() -> Vec<BenchResult> {
         "poisson_64_cubed_scalar",
         "poisson_mic0_64",
         "poisson_mgpcg_64",
+        "poisson_cg_mic0_10_cubed",
+        "poisson_sparselu_10_cubed",
+        "poisson_sparselu_solve_10_cubed",
         "pour_glass_one_second",
         "pour_glass_one_second_full",
         "advect_32_cubed_simd",
@@ -100,6 +104,11 @@ pub fn run_single(name: &str) -> Option<BenchResult> {
             name,
             Preconditioner::Multigrid,
         )),
+        // Build-time comparison: preconditioned CG (MIC(0)) vs direct SparseLu
+        // on the same 10^3 open-top 3D pressure Poisson system.
+        "poisson_cg_mic0_10_cubed" => Some(bench_poisson_cg_10_cubed(name)),
+        "poisson_sparselu_10_cubed" => Some(bench_poisson_sparselu_10_cubed(name, true)),
+        "poisson_sparselu_solve_10_cubed" => Some(bench_poisson_sparselu_10_cubed(name, false)),
         // Pouring into a glass for one simulated second: narrow-band vs full FLIP.
         "pour_glass_one_second" => Some(bench_pour_glass_one_second(name, 3)),
         "pour_glass_one_second_full" => Some(bench_pour_glass_one_second(name, 0)),
@@ -257,6 +266,76 @@ fn bench_poisson_preconditioner_64(name: &str, preconditioner: Preconditioner) -
     })
 }
 
+fn open_top_plume_10_cubed() -> (Grid, [Vec<f64>; 3]) {
+    let mut b = Boundaries::closed();
+    b.y[1] = Boundary::Open;
+    let g = Grid::new(10, 10, 10, 0.1, b).unwrap();
+    let mut rng = Rng::new(0x1010_501e);
+    let u_init = [
+        (0..g.face_dims(0).iter().product::<usize>())
+            .map(|_| rng.next_f64() * 0.2 - 0.1)
+            .collect::<Vec<_>>(),
+        (0..g.face_dims(1).iter().product::<usize>())
+            .map(|f| {
+                let [i, j, k] = g.face_ijk(1, f);
+                let dx = i as f64 / 10.0 - 0.5;
+                let dz = k as f64 / 10.0 - 0.5;
+                let r2 = dx * dx + dz * dz;
+                let plume = if r2 < 0.08 && j > 1 && j < 8 {
+                    1.0 - r2 / 0.08
+                } else {
+                    0.0
+                };
+                plume + (rng.next_f64() * 0.2 - 0.1)
+            })
+            .collect::<Vec<_>>(),
+        (0..g.face_dims(2).iter().product::<usize>())
+            .map(|_| rng.next_f64() * 0.2 - 0.1)
+            .collect::<Vec<_>>(),
+    ];
+    (g, u_init)
+}
+
+fn bench_poisson_cg_10_cubed(name: &str) -> BenchResult {
+    let (g, u_init) = open_top_plume_10_cubed();
+    let system = PressureSystem::new_with(&g, Preconditioner::Mic0);
+    let mut u = u_init.clone();
+    let mut phi = vec![0.0; g.cell_count()];
+    bench_with_counts(name, 2, 15, || {
+        for a in 0..3 {
+            u[a].copy_from_slice(&u_init[a]);
+        }
+        phi.fill(0.0);
+        let stats = project_with_sources(&g, &system, &mut u, &mut phi, &[], 1e-8, 400);
+        std::hint::black_box(stats);
+    })
+}
+
+fn bench_poisson_sparselu_10_cubed(name: &str, include_factor: bool) -> BenchResult {
+    let (g, u_init) = open_top_plume_10_cubed();
+    let system = PressureSystem::new_with(&g, Preconditioner::Mic0);
+    let mut solver = SparseLuPressureSolver::new(&system).unwrap();
+    let mut u = u_init.clone();
+    let mut phi = vec![0.0; g.cell_count()];
+    let (warmups, iters) = if include_factor { (1, 5) } else { (2, 15) };
+    bench_with_counts(name, warmups, iters, || {
+        for a in 0..3 {
+            u[a].copy_from_slice(&u_init[a]);
+        }
+        phi.fill(0.0);
+        let stats = if include_factor {
+            solver
+                .factor_and_project(&g, &system, &mut u, &mut phi, &[])
+                .unwrap()
+        } else {
+            solver
+                .solve_and_project(&g, &system, &mut u, &mut phi, &[])
+                .unwrap()
+        };
+        std::hint::black_box(stats);
+    })
+}
+
 fn bench_pour_glass_one_second(name: &str, narrow_band_cells: usize) -> BenchResult {
     bench_with_counts(name, 1, 3, || {
         let mut params = LiquidParams::water(64, 64, 1, 0.005, 1.0 / 120.0);
@@ -390,6 +469,11 @@ pub const SIMD_SPEEDUP_PAIRS: &[(&str, &str, &str)] = &[
         "poisson_mgpcg_64_speedup",
         "poisson_mgpcg_64",
         "poisson_mic0_64",
+    ),
+    (
+        "poisson_cg_vs_sparselu_speedup",
+        "poisson_cg_mic0_10_cubed",
+        "poisson_sparselu_10_cubed",
     ),
     (
         "advect_32_cubed_simd_speedup",
@@ -758,5 +842,35 @@ mod tests {
         assert_eq!(res.name, "pour_glass_one_second");
         assert!(res.median_us.is_finite() && res.median_us >= 0.0);
         assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
+
+    /// 10^3 open-top CG and SparseLu pressure-solve benchmark fixtures dispatch
+    /// cleanly via `run_single` and produce a valid `poisson_cg_vs_sparselu_speedup`
+    /// ratio in `simd_speedup_summary`.
+    #[test]
+    fn bench_poisson_cg_and_sparselu_10_cubed_run_cleanly() {
+        let cg = super::run_single("poisson_cg_mic0_10_cubed").expect("cg fixture exists");
+        let lu =
+            super::run_single("poisson_sparselu_10_cubed").expect("sparselu factor fixture exists");
+        let lu_solve = super::run_single("poisson_sparselu_solve_10_cubed")
+            .expect("sparselu solve fixture exists");
+        for (res, expected) in [
+            (&cg, "poisson_cg_mic0_10_cubed"),
+            (&lu, "poisson_sparselu_10_cubed"),
+            (&lu_solve, "poisson_sparselu_solve_10_cubed"),
+        ] {
+            assert_eq!(res.name, expected);
+            assert!(res.median_us.is_finite() && res.median_us > 0.0);
+            assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+        }
+        let summary = simd_speedup_summary(&[cg, lu, lu_solve]);
+        assert!(
+            summary
+                .iter()
+                .any(|&(k, ratio)| k == "poisson_cg_vs_sparselu_speedup"
+                    && ratio.is_finite()
+                    && ratio > 0.0),
+            "expected poisson_cg_vs_sparselu_speedup in {summary:?}"
+        );
     }
 }

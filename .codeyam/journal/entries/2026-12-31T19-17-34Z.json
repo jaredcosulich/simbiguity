@@ -1,0 +1,143 @@
+{
+  "timestamp": "2026-12-31T19:17:34Z",
+  "title": "Build-time benchmark of conjugate gradient vs SparseLu for the pressure solve",
+  "feature": "Finish: Build-time benchmark of conjugate gradient vs SparseLu for the pressure solve",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `fluids-engine-smoke-steam-and-air-currents-with-stable-fluids` closed with this part unbuilt:\n\n> Build-time benchmark of conjugate gradient vs SparseLu for the pressure solve — not built; conjugate gradient with an MIC(0) preconditioner was chosen and the reason is documented in poisson.rs\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Added PressureSystem::to_sparse_matrix and SparseLuPressureSolver in simbiguity-fluids (with poisson/assemble.rs extracted to stay under the file-size ceiling), wired build-time 10x10x10 open-top 3D MAC pressure-solve benchmarks (poisson_cg_mic0_10_cubed, poisson_sparselu_10_cubed, poisson_sparselu_solve_10_cubed) and the min_ratio poisson_cg_vs_sparselu_speedup 5.0 budget gate (~18.97x measured CG speedup over SparseLu factor+solve in release), and extracted the Engine Status pressure-solver comparison table (site/status/pressure-solver-table.js) with unit tests and verified Desktop scenarios. Scope verdict: delivered all plan items with none deferred (this cycle owns no deliverables and none are open).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/bench-budget.txt — absolute timing budget, checked by crates/simbiguity-fluids/src/poisson.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-build-time-benchmark-of-conjugate-gradient-vs-sparselu-for-the-pressure-solve.md\t.codeyam/plans/completed/finish-build-time-benchmark-of-conjugate-gradient-vs-sparselu-for-the-pressure-solve.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/bench-section.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/bench-section.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/simd_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/renderpressuresolvertable.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-pressure-solver-cg-vs-sparselu.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-pressure-solver-without-cached-solve.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson/assemble.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/poisson/sparse_lu.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/status/pressure-solver-table.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 20,
+    "dependencyGraph": 25
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - Pressure Solver CG vs SparseLu",
+      "screenshotPath": "engine-status-pressure-solver-cg-vs-sparselu--desktop.png"
+    },
+    {
+      "name": "Engine Status - Pressure Solver Without Cached Solve",
+      "screenshotPath": "engine-status-pressure-solver-without-cached-solve--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 111,
+    "passed": 22,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 89,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 22,
+        "passed": 22
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

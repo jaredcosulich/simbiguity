@@ -11175,6 +11175,16 @@
     }
   },
   {
+    "description": "Benchmarks MIC(0)-preconditioned conjugate gradient pressure projection on the 10x10x10 open-top 3D MAC grid.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_poisson_cg_10_cubed",
+    "tags": [
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
     "description": "Benchmarks the 64-cubed 3D room pressure solve with a chosen Preconditioner (MIC0 or Multigrid) to measure MGPCG speedup.",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_poisson_preconditioner_64",
@@ -11183,6 +11193,16 @@
       "justification": "Heavy benchmark fixture covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
       "kind": "test-fixture"
     }
+  },
+  {
+    "description": "Benchmarks direct SparseLu pressure projection (full numeric factor + solve or cached triangular solve) on the 10x10x10 open-top 3D MAC grid.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "bench_poisson_sparselu_10_cubed",
+    "tags": [
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
     "description": "Benchmarks one second of pouring water into a glass at 64x64 with a configurable narrow_band_cells width.",
@@ -51873,6 +51893,17 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Formats a pressure solver median microsecond timing relative to the MIC(0) conjugate gradient baseline as slower or faster, or an em-dash for invalid inputs.",
+    "filePath": "site/status/pressure-solver-table.js",
+    "name": "formatPressureSolverDelta",
+    "tags": [
+      "engine-status",
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Formats probe accuracies and peak attention token into Learn demo readout strings.",
     "filePath": "site/demos/learn/readouts.js",
     "name": "formatProbeReadouts",
@@ -52365,6 +52396,17 @@
       "dunes"
     ],
     "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
+    "description": "Formats a finite microsecond timing to two decimal places or returns an em-dash when absent.",
+    "filePath": "site/status/pressure-solver-table.js",
+    "name": "formatUs",
+    "tags": [
+      "engine-status",
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Formats a UTC calendar date and fractional hour into a readable tide-table timestamp.",
@@ -56438,6 +56480,17 @@
       "chromium-lock"
     ],
     "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
+    "description": "Returns true when native benchmark entries contain both poisson_cg_mic0_10_cubed and poisson_sparselu_10_cubed rows.",
+    "filePath": "site/status/pressure-solver-table.js",
+    "name": "hasPressureSolverComparison",
+    "tags": [
+      "engine-status",
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Checks whether a WebGPU probe info object represents an available adapter.",
@@ -76666,6 +76719,16 @@
     "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
+    "description": "Builds the deterministic 10x10x10 open-top 3D MAC grid and divergent plume velocity field shared by the CG and SparseLu pressure-solve benchmarks.",
+    "filePath": "xtask/src/bench_fixtures.rs",
+    "name": "open_top_plume_10_cubed",
+    "tags": [
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
     "description": "True when an opening has positive size and lies wholly within its wall.",
     "filePath": "crates/simbiguity-geometry/src/room.rs",
     "name": "opening_fits",
@@ -96584,6 +96647,17 @@
       "transmission"
     ],
     "testFile": "site/integration/refraction-parity.test.js"
+  },
+  {
+    "description": "Renders the 10x10x10 open-top 3D MAC grid conjugate gradient vs SparseLu pressure-solver comparison lede and table on the Engine Status Benchmarks view.",
+    "filePath": "site/status/pressure-solver-table.js",
+    "name": "renderPressureSolverTable",
+    "tags": [
+      "engine-status",
+      "benchmarks",
+      "fluids"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Runs probe comparison in WASM and renders loss curves, attention weights, and readouts.",

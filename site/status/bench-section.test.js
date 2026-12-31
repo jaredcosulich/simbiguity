@@ -59,6 +59,9 @@ let renderBench;
 let shouldFocusBenchmarks;
 let formatColdLoadDeltaPct;
 let renderColdLoadTable;
+let hasPressureSolverComparison;
+let formatPressureSolverDelta;
+let renderPressureSolverTable;
 
 before(async () => {
   globalThis.Node = FakeNode;
@@ -81,6 +84,11 @@ before(async () => {
     shouldFocusBenchmarks,
   } = await import("./bench-section.js"));
   ({ formatColdLoadDeltaPct, renderColdLoadTable } = await import("./cold-load-table.js"));
+  ({
+    hasPressureSolverComparison,
+    formatPressureSolverDelta,
+    renderPressureSolverTable,
+  } = await import("./pressure-solver-table.js"));
 });
 
 describe("loadBench", () => {
@@ -366,5 +374,118 @@ describe("bench-section helpers", () => {
     assert.equal(shouldFocusBenchmarks("?view=benchmarks", ""), true);
     assert.equal(shouldFocusBenchmarks("", "#benchmarks"), true);
     assert.equal(shouldFocusBenchmarks("?view=scorecard", ""), false);
+  });
+});
+
+describe("hasPressureSolverComparison", () => {
+  // Returns true only when both the CG baseline and SparseLu factor+solve entries are present.
+  it("detects when both required pressure-solver rows exist", () => {
+    assert.equal(
+      hasPressureSolverComparison([
+        { name: "poisson_cg_mic0_10_cubed", medianUs: 370, p95Us: 410 },
+        { name: "poisson_sparselu_10_cubed", medianUs: 7000, p95Us: 8400 },
+      ]),
+      true,
+    );
+  });
+
+  // Returns false for null, non-array, empty, or partial entry lists.
+  it("returns false for absent or partial solver inputs", () => {
+    assert.equal(hasPressureSolverComparison(null), false);
+    assert.equal(hasPressureSolverComparison([]), false);
+    assert.equal(
+      hasPressureSolverComparison([{ name: "poisson_cg_mic0_10_cubed", medianUs: 370, p95Us: 410 }]),
+      false,
+    );
+    assert.equal(
+      hasPressureSolverComparison([{ name: "poisson_sparselu_10_cubed", medianUs: 7000, p95Us: 8400 }]),
+      false,
+    );
+  });
+});
+
+describe("formatPressureSolverDelta", () => {
+  // Formats slower timings as a multiple greater than or equal to 1.00x slower.
+  it("formats slower solver timings relative to CG", () => {
+    assert.equal(formatPressureSolverDelta(7000, 350), "20.00× slower");
+    assert.equal(formatPressureSolverDelta(350, 350), "1.00× slower");
+  });
+
+  // Formats faster timings as a multiple faster than CG.
+  it("formats faster solver timings relative to CG", () => {
+    assert.equal(formatPressureSolverDelta(140, 280), "2.00× faster");
+  });
+
+  // Returns an em-dash for zero, negative, non-finite, or missing inputs.
+  it("returns em-dash for invalid or non-positive timings", () => {
+    assert.equal(formatPressureSolverDelta(0, 350), "—");
+    assert.equal(formatPressureSolverDelta(350, 0), "—");
+    assert.equal(formatPressureSolverDelta(-10, 350), "—");
+    assert.equal(formatPressureSolverDelta(Number.NaN, 350), "—");
+    assert.equal(formatPressureSolverDelta(null, 350), "—");
+  });
+});
+
+describe("renderPressureSolverTable", () => {
+  // Renders all three solver rows and the speedup lede when cached solve timing is present.
+  it("renders three-row CG vs SparseLu table with cached solve row", () => {
+    const entries = [
+      { name: "poisson_cg_mic0_10_cubed", medianUs: 370, p95Us: 411.27 },
+      { name: "poisson_sparselu_10_cubed", medianUs: 7030, p95Us: 8468.16 },
+      { name: "poisson_sparselu_solve_10_cubed", medianUs: 185, p95Us: 211.58 },
+    ];
+    const nodes = renderPressureSolverTable(entries, false);
+    assert.equal(nodes.length, 2);
+    assert.ok(text(nodes[0]).includes("19.00× faster than SparseLu factor + solve"));
+
+    const tables = findAll(nodes, "table");
+    assert.equal(tables.length, 1);
+    assert.equal(tables[0].className, "bench bench-pressure-solver");
+    assert.equal(tables[0].attributes.style, undefined);
+
+    const rows = findAll(findAll(tables[0], "tbody"), "tr");
+    assert.equal(rows.length, 3);
+    assert.deepEqual(
+      findAll(rows[0], "td").map(text),
+      ["Conjugate gradient (MIC(0))", "370.00", "411.27", "1.00× (baseline)"],
+    );
+    assert.deepEqual(
+      findAll(rows[1], "td").map(text),
+      ["SparseLu (factor + solve)", "7030.00", "8468.16", "19.00× slower"],
+    );
+    assert.deepEqual(
+      findAll(rows[2], "td").map(text),
+      ["SparseLu (cached solve only)", "185.00", "211.58", "2.00× faster"],
+    );
+  });
+
+  // Omits the cached solve row when only CG and SparseLu factor+solve rows are present, and applies top margin when spaced.
+  it("renders two rows without cached solve and applies spacing attribute", () => {
+    const entries = [
+      { name: "poisson_cg_mic0_10_cubed", medianUs: 400, p95Us: 450 },
+      { name: "poisson_sparselu_10_cubed", medianUs: 6000, p95Us: 7000 },
+    ];
+    const nodes = renderPressureSolverTable(entries, true);
+    const tables = findAll(nodes, "table");
+    assert.equal(tables.length, 1);
+    assert.equal(tables[0].attributes.style, "margin-top: 1rem");
+    const rows = findAll(findAll(tables[0], "tbody"), "tr");
+    assert.equal(rows.length, 2);
+  });
+
+  // Returns an empty array when baseline rows are missing and integrates cleanly inside renderBench.
+  it("returns empty array when absent and renders above native table in renderBench", () => {
+    assert.deepEqual(renderPressureSolverTable(SAMPLE_BENCH), []);
+
+    const combined = [
+      ...SAMPLE_BENCH,
+      { name: "poisson_cg_mic0_10_cubed", medianUs: 369.8, p95Us: 411.27 },
+      { name: "poisson_sparselu_10_cubed", medianUs: 7014.47, p95Us: 8468.16 },
+    ];
+    const nodes = renderBench(combined);
+    const tables = findAll(nodes, "table");
+    assert.equal(tables.length, 2);
+    assert.equal(tables[0].className, "bench bench-pressure-solver");
+    assert.equal(tables[1].className, "bench");
   });
 });

@@ -2709,7 +2709,9 @@
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
         "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
         "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/bench_fixtures.rs::bench_with_counts",
@@ -2765,7 +2767,9 @@
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
         "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
         "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/bench_fixtures.rs::bench_with_counts",
@@ -2972,6 +2976,30 @@
         "unwrap"
       ]
     },
+    "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
+        "xtask/src/bench_fixtures.rs::open_top_plume_10_cubed"
+      ],
+      "name": "bench_poisson_cg_10_cubed",
+      "namedMethods": [
+        "black_box",
+        "cell_count",
+        "clone",
+        "copy_from_slice",
+        "fill",
+        "new_with"
+      ]
+    },
     "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
@@ -3006,6 +3034,34 @@
         "new_with",
         "next_f64",
         "product",
+        "unwrap"
+      ]
+    },
+    "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_single"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
+        "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
+        "crates/simbiguity-fluids/src/poisson/sparse_lu.rs::SparseLuPressureSolver",
+        "xtask/src/bench_fixtures.rs::BenchResult",
+        "xtask/src/bench_fixtures.rs::BenchResult::name",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
+        "xtask/src/bench_fixtures.rs::open_top_plume_10_cubed"
+      ],
+      "name": "bench_poisson_sparselu_10_cubed",
+      "namedMethods": [
+        "black_box",
+        "cell_count",
+        "clone",
+        "copy_from_slice",
+        "factor_and_project",
+        "fill",
+        "new",
+        "new_with",
+        "solve_and_project",
         "unwrap"
       ]
     },
@@ -3066,7 +3122,9 @@
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
         "xtask/src/stencil_bench.rs::bench_aeolian_256",
         "xtask/src/stencil_bench.rs::bench_glaciers_256",
@@ -3126,6 +3184,32 @@
         "unwrap"
       ]
     },
+    "xtask/src/bench_fixtures.rs::open_top_plume_10_cubed": {
+      "filePath": "xtask/src/bench_fixtures.rs",
+      "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed",
+        "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundaries",
+        "crates/simbiguity-fluids/src/grid/boundary.rs::Boundary"
+      ],
+      "name": "open_top_plume_10_cubed",
+      "namedMethods": [
+        "closed",
+        "collect",
+        "face_dims",
+        "face_ijk",
+        "iter",
+        "map",
+        "new",
+        "next_f64",
+        "product",
+        "unwrap"
+      ]
+    },
     "xtask/src/bench_fixtures.rs::run_all": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
@@ -3173,7 +3257,9 @@
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
         "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
+        "xtask/src/bench_fixtures.rs::bench_poisson_cg_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/bench_fixtures.rs::bench_poisson_sparselu_10_cubed",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
         "xtask/src/bench_fixtures.rs::bench_smoothness_walk_path_frame",
         "xtask/src/circuit_bench.rs::run_single",
@@ -46492,6 +46578,7 @@
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/sparse_lu.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics/src/cloth.rs",

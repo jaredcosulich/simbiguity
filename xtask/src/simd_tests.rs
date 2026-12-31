@@ -723,6 +723,24 @@ async function load(stem) {
         );
     }
 
+    /// Build-time pressure-solve comparison: MIC(0) preconditioned CG on a 10^3
+    /// open-top 3D MAC grid is at least 5x faster than direct SparseLu factor +
+    /// solve on the exact same matrix in release mode.
+    #[test]
+    #[ignore = "xtask_perf"]
+    fn poisson_cg_vs_sparselu_speedup() {
+        let ratio = measure_release_simd_speedup(
+            "poisson_cg_vs_sparselu_speedup",
+            "poisson_cg_mic0_10_cubed",
+            "poisson_sparselu_10_cubed",
+            5.0,
+        );
+        assert!(
+            ratio >= 5.0,
+            "poisson_cg_vs_sparselu_speedup = {ratio:.2}x, expected >= 5.0x"
+        );
+    }
+
     /// One second of 64x64 cloth XPBD simulation with colored F64x2 SoA batches
     /// is at least 1.3x faster than its bit-identical scalar twin on the same
     /// machine.

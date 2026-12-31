@@ -37,65 +37,10 @@ use simbiguity_math::float;
 
 use crate::error::{positive, FluidError};
 
+mod boundary;
 mod sample;
 
-/// What happens at one side of the box.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Boundary {
-    /// A solid wall: no flow through it, and (for viscous flow) none along
-    /// it either: the fluid sticks to it ("no slip").
-    Wall,
-    /// Open to still air at zero pressure: fluid may leave or enter freely,
-    /// like the top of a chimney or an open doorway.
-    Open,
-    /// Air blown in at this speed (m/s), straight into the box: a fan or a
-    /// draught through a window. Otherwise behaves like a wall.
-    Inflow(f64),
-    /// Wraps around to the opposite side, as if the box repeated forever
-    /// along this axis. Both sides of an axis must be periodic together.
-    Periodic,
-}
-
-/// The six sides of the box, as `[low, high]` pairs per axis.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Boundaries {
-    /// The x = 0 and x = width sides.
-    pub x: [Boundary; 2],
-    /// The y = 0 (floor) and y = height (ceiling) sides.
-    pub y: [Boundary; 2],
-    /// The z = 0 and z = depth sides.
-    pub z: [Boundary; 2],
-}
-
-impl Boundaries {
-    /// A closed box: walls on every side.
-    pub const fn closed() -> Boundaries {
-        Boundaries {
-            x: [Boundary::Wall; 2],
-            y: [Boundary::Wall; 2],
-            z: [Boundary::Wall; 2],
-        }
-    }
-
-    /// The pair for axis `a` (0 = x, 1 = y, 2 = z).
-    pub fn axis(&self, a: usize) -> [Boundary; 2] {
-        match a {
-            0 => self.x,
-            1 => self.y,
-            _ => self.z,
-        }
-    }
-}
-
-/// A face's velocity is either solved for, or held at a known value.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Face {
-    /// The solver moves it.
-    Free,
-    /// Held at this value (m/s): zero at a wall or beside a solid cell, the
-    /// blowing speed at an inflow.
-    Fixed(f64),
-}
+pub use boundary::{Boundaries, Boundary, Face};
 
 /// The axis names, for error messages.
 const AXIS_NAMES: [&str; 3] = ["x", "y", "z"];
@@ -104,12 +49,12 @@ const AXIS_NAMES: [&str; 3] = ["x", "y", "z"];
 /// which cells are solid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Grid {
-    n: [usize; 3],
+    pub(super) n: [usize; 3],
     h: f64,
-    boundaries: Boundaries,
+    pub(super) boundaries: Boundaries,
     solid: Vec<bool>,
     /// Per velocity component, per face: free or fixed.
-    faces: [Vec<Face>; 3],
+    pub(super) faces: [Vec<Face>; 3],
 }
 
 impl Grid {
@@ -136,19 +81,13 @@ impl Grid {
             if lo_p != hi_p {
                 return Err(FluidError::UnpairedPeriodic(name));
             }
-            for side in [lo, hi] {
-                if let Boundary::Inflow(s) = side {
-                    if !s.is_finite() {
-                        return Err(FluidError::InvalidParameter("inflow speed"));
-                    }
-                }
-            }
             if n[a] == 1 && lo_p {
                 return Err(FluidError::InvalidParameter(
                     "a flat (one-cell) axis cannot be periodic",
                 ));
             }
         }
+        boundaries.validate()?;
         let mut grid = Grid {
             n,
             h,
@@ -307,93 +246,6 @@ impl Grid {
     /// Whether each face of component `a` is free or fixed.
     pub fn face_kinds(&self, a: usize) -> &[Face] {
         &self.faces[a]
-    }
-
-    /// The faces of component `a` that the solver does not move are reset
-    /// to their fixed values in `field`.
-    pub fn impose(&self, a: usize, field: &mut [f64]) {
-        for (value, kind) in field.iter_mut().zip(&self.faces[a]) {
-            if let Face::Fixed(v) = kind {
-                *value = *v;
-            }
-        }
-        if self.periodic(a) {
-            // The last face along a periodic axis is the first one again.
-            let d = self.face_dims(a);
-            for k in 0..d[2] {
-                for j in 0..d[1] {
-                    for i in 0..d[0] {
-                        let ijk = [i, j, k];
-                        if ijk[a] == self.n[a] {
-                            let mut first = ijk;
-                            first[a] = 0;
-                            field[self.face(a, i, j, k)] =
-                                field[self.face(a, first[0], first[1], first[2])];
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Decides, for every face, whether the solver moves it.
-    fn classify_faces(&mut self) {
-        for a in 0..3 {
-            let d = self.face_dims(a);
-            let mut kinds = Vec::with_capacity(d[0] * d[1] * d[2]);
-            for k in 0..d[2] {
-                for j in 0..d[1] {
-                    for i in 0..d[0] {
-                        kinds.push(self.classify(a, [i, j, k]));
-                    }
-                }
-            }
-            self.faces[a] = kinds;
-        }
-    }
-
-    fn classify(&self, a: usize, ijk: [usize; 3]) -> Face {
-        if !self.active(a) {
-            return Face::Fixed(0.0);
-        }
-        let n = self.n[a];
-        let [lo, hi] = self.boundaries.axis(a);
-        // The cells on either side of this face (None = outside the box).
-        let mut left = ijk;
-        let right = ijk;
-        let (left_cell, right_cell, side) = if ijk[a] == 0 {
-            if lo == Boundary::Periodic {
-                left[a] = n - 1;
-                (Some(left), Some(right), None)
-            } else {
-                (None, Some(right), Some((lo, 1.0)))
-            }
-        } else if ijk[a] == n {
-            left[a] = n - 1;
-            if hi == Boundary::Periodic {
-                let mut wrap = ijk;
-                wrap[a] = 0;
-                (Some(left), Some(wrap), None)
-            } else {
-                (Some(left), None, Some((hi, -1.0)))
-            }
-        } else {
-            left[a] -= 1;
-            (Some(left), Some(right), None)
-        };
-        let blocked = [left_cell, right_cell]
-            .iter()
-            .flatten()
-            .any(|c| self.is_solid(*c));
-        if blocked {
-            return Face::Fixed(0.0);
-        }
-        match side {
-            None => Face::Free,
-            Some((Boundary::Open, _)) => Face::Free,
-            Some((Boundary::Inflow(speed), inward)) => Face::Fixed(speed * inward),
-            Some(_) => Face::Fixed(0.0),
-        }
     }
 }
 

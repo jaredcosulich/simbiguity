@@ -137,6 +137,7 @@ impl FluidParams {
         if self.max_iterations == 0 {
             return Err(FluidError::InvalidParameter("max iterations"));
         }
+        self.boundaries.validate()?;
         Ok(())
     }
 }
@@ -247,6 +248,32 @@ mod tests {
         assert_eq!(
             p.validate(),
             Err(FluidError::InvalidParameter("max iterations"))
+        );
+    }
+
+    /// `FluidParams::validate` checks boundary velocities too: a sliding wall
+    /// with a normal component or a non-finite inflow speed is refused before
+    /// constructing the solver.
+    #[test]
+    fn validate_rejects_invalid_sliding_and_inflow_boundaries() {
+        use crate::grid::Boundary;
+
+        let mut p = FluidParams::air(4, 4, 1, 0.01, 0.01);
+        p.boundaries.y[1] = Boundary::Sliding([1.0, 0.2, 0.0]);
+        assert_eq!(
+            p.validate(),
+            Err(FluidError::InvalidParameter(
+                "sliding wall normal velocity must be zero"
+            ))
+        );
+
+        p.boundaries.y[1] = Boundary::Sliding([1.0, 0.0, 0.0]);
+        assert!(p.validate().is_ok());
+
+        p.boundaries.x[0] = Boundary::Inflow(f64::NAN);
+        assert_eq!(
+            p.validate(),
+            Err(FluidError::InvalidParameter("inflow speed"))
         );
     }
 }

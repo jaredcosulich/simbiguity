@@ -48,7 +48,9 @@
       "inherentMethod": true,
       "name": "RigidBody::angular_velocity_body",
       "namedMethods": [
-        "new"
+        "conjugate",
+        "new",
+        "rotate"
       ]
     },
     "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::integrate_angular_velocity": {
@@ -93,6 +95,7 @@
       "namedMethods": [
         "is_finite",
         "new",
+        "normalize",
         "sqrt"
       ]
     },
@@ -113,8 +116,10 @@
       "inherentMethod": true,
       "name": "RigidBody::step_gyroscopic",
       "namedMethods": [
+        "conjugate",
         "integrate_orientation",
-        "new"
+        "new",
+        "rotate"
       ]
     },
     "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_rotation": {
@@ -448,7 +453,8 @@
     "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core": {
       "filePath": "crates/simbiguity-physics/src/rigid/shape.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/rigid/shape.rs::Shape"
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -491,14 +497,19 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Hull",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Sphere",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot"
       ],
       "inherentMethod": true,
       "name": "Shape::max_spin_speed",
       "namedMethods": [
+        "cross",
         "fold",
+        "into_iter",
         "iter",
+        "length",
+        "local_core",
         "map",
         "max",
         "new",

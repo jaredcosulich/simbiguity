@@ -1,0 +1,16 @@
+[[capability]]
+name = "Lid-driven cavity flow at Re = 100 (Ghia, Ghia & Shin 1982)"
+description = "A 2D square cavity driven by a tangentially sliding top lid at Re = 100 settles to a steady recirculating vortex whose vertical- and horizontal-centreline velocity profiles match Ghia, Ghia & Shin's (1982) benchmark tables within 5% on extrema and 0.015 RMS on interior u, converging monotonically from 32² to 64²."
+model = "Incompressible Navier–Stokes on a staggered MAC grid with Boundary::Sliding([U, 0, 0]) enforcing the moving lid through an implicit viscous ghost (2U − q) and impermeable zero-normal pressure projection, paired with second-order MacCormack advection (Selle et al. 2008 min/max limiter)."
+assumptions = [
+    "Laminar steady 2D flow at Re = U·L/ν = 100 with zero gravity and uniform grid spacing.",
+    "The lid slides along a flat grid boundary face with zero normal velocity.",
+]
+valid_range = "Grid resolutions from 32 × 32 upward with CFL ≤ 0.5 (dt = 0.5·h/U) and pressure tolerance ≤ 10⁻¹⁰."
+references = [
+    { title = "Ghia, Ghia & Shin, High-Re solutions for incompressible flow using the Navier-Stokes equations and a multigrid method, J. Comput. Phys. 48, 387–411 (1982)", url = "https://doi.org/10.1016/0021-9991(82)90058-4" },
+]
+proves = [
+    "tests/validation::lid_driven_cavity_re100_matches_ghia_1982",
+    "tests/validation::lid_driven_cavity_error_shrinks_with_refinement",
+]

@@ -20617,6 +20617,7 @@
         "crates/simbiguity-physics/src/impulse.rs::Constraint::patch",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::point_count",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::restitution",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::stuck",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::t1",
@@ -20720,9 +20721,8 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
-        "crates/simbiguity-physics/src/impulse.rs::apply_restitution",
-        "crates/simbiguity-physics/src/impulse.rs::points",
-        "crates/simbiguity-physics/src/impulse.rs::solve_pair"
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
+        "crates/simbiguity-physics/src/impulse.rs::points"
       ],
       "imports": [],
       "name": "Constraint::point_count"
@@ -20731,7 +20731,7 @@
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
-        "crates/simbiguity-physics/src/impulse.rs::apply_restitution",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::points",
         "crates/simbiguity-physics/src/impulse.rs::solve_pair",
         "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
@@ -20748,6 +20748,22 @@
       ],
       "inherentMethod": true,
       "name": "Constraint::points"
+    },
+    "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut": {
+      "filePath": "crates/simbiguity-physics/src/impulse.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/impulse.rs::Constraint",
+        "crates/simbiguity-physics/src/impulse.rs::apply_restitution",
+        "crates/simbiguity-physics/src/impulse.rs::solve_pair"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::point_count",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
+        "crates/simbiguity-physics/src/impulse.rs::Point",
+        "crates/simbiguity-physics/src/impulse.rs::points"
+      ],
+      "inherentMethod": true,
+      "name": "Constraint::points_mut"
     },
     "crates/simbiguity-physics/src/impulse.rs::Constraint::restitution": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
@@ -21040,6 +21056,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::ZERO",
         "crates/simbiguity-physics/src/impulse.rs::points",
         "crates/simbiguity-physics/src/impulse_prepare.rs::new_constraint_from_slice"
@@ -21665,8 +21682,7 @@
         "crates/simbiguity-physics/src/impulse.rs::Constraint::a",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::b",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::normal",
-        "crates/simbiguity-physics/src/impulse.rs::Constraint::point_count",
-        "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::restitution",
         "crates/simbiguity-physics/src/impulse.rs::PatchFriction::ra",
         "crates/simbiguity-physics/src/impulse.rs::PatchFriction::rb",
@@ -21678,7 +21694,6 @@
         "crates/simbiguity-physics/src/impulse.rs::Point::rb",
         "crates/simbiguity-physics/src/impulse.rs::SolverBody",
         "crates/simbiguity-physics/src/impulse.rs::apply",
-        "crates/simbiguity-physics/src/impulse.rs::points",
         "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
         "crates/simbiguity-physics/src/solver.rs::RESTITUTION_THRESHOLD",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
@@ -21686,7 +21701,8 @@
       ],
       "name": "apply_restitution",
       "namedMethods": [
-        "max"
+        "max",
+        "points_mut"
       ]
     },
     "crates/simbiguity-physics/src/impulse.rs::friction_delta": {
@@ -21703,12 +21719,6 @@
         "crates/simbiguity-physics/src/impulse.rs::PatchFriction::lambda"
       ],
       "name": "friction_delta"
-    },
-    "crates/simbiguity-physics/src/impulse.rs::new_constraint": {
-      "filePath": "crates/simbiguity-physics/src/impulse.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "new_constraint"
     },
     "crates/simbiguity-physics/src/impulse.rs::normal_bias": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
@@ -21734,7 +21744,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
-        "crates/simbiguity-physics/src/impulse.rs::apply_restitution",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::solve_pair",
         "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
         "crates/simbiguity-physics/src/impulse.rs::warm_start"
@@ -21745,12 +21755,6 @@
         "crates/simbiguity-physics/src/impulse.rs::Point"
       ],
       "name": "points"
-    },
-    "crates/simbiguity-physics/src/impulse.rs::prepare": {
-      "filePath": "crates/simbiguity-physics/src/impulse.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "prepare"
     },
     "crates/simbiguity-physics/src/impulse.rs::relative_velocity": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
@@ -21783,6 +21787,7 @@
     "crates/simbiguity-physics/src/impulse.rs::solve": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -21820,8 +21825,8 @@
         "crates/simbiguity-physics/src/impulse.rs::Constraint::friction_kinetic",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::normal",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::patch",
-        "crates/simbiguity-physics/src/impulse.rs::Constraint::point_count",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::points",
+        "crates/simbiguity-physics/src/impulse.rs::Constraint::points_mut",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::stuck",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::t1",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::t2",
@@ -21865,13 +21870,18 @@
       "namedMethods": [
         "clamp_f64",
         "is_some",
+        "len",
         "max",
-        "new"
+        "new",
+        "points",
+        "points_mut",
+        "to_world"
       ]
     },
     "crates/simbiguity-physics/src/impulse.rs::update_stick_slip": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -21907,6 +21917,7 @@
     "crates/simbiguity-physics/src/impulse.rs::warm_start": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -23260,9 +23271,11 @@
       ],
       "name": "new_constraint_from_slice",
       "namedMethods": [
+        "collect",
         "iter",
         "iter_mut",
         "len",
+        "map",
         "min",
         "take",
         "zip"
@@ -23306,6 +23319,8 @@
         "map_or",
         "max",
         "ok",
+        "points",
+        "points_mut",
         "take",
         "to_local"
       ]
@@ -24331,6 +24346,7 @@
       "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/joints.rs::__file_root__",
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -24469,6 +24485,7 @@
       "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/joints.rs::__file_root__",
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -26237,6 +26254,12 @@
         "crates/simbiguity/examples/drop_table.rs::room_cost",
         "crates/simbiguity/examples/drop_table.rs::run",
         "crates/simbiguity/examples/room_with_a_falling_book.rs::build_physics_world",
+        "crates/simbiguity/examples/shared_room_mesh.rs::build_rigid_world",
+        "crates/simbiguity/examples/shared_room_mesh.rs::probe_room_rays",
+        "crates/simbiguity/examples/shared_room_mesh.rs::run",
+        "crates/simbiguity/examples/shared_room_mesh.rs::simulate_rigid_bodies_in_room",
+        "crates/simbiguity/examples/shared_room_mesh.rs::simulate_walker_in_room",
+        "crates/simbiguity/examples/shared_room_mesh.rs::walk_controller",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -27918,6 +27941,7 @@
     "crates/simbiguity-physics/src/mechanism_rows.rs::solve_couplings": {
       "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -27964,6 +27988,7 @@
     "crates/simbiguity-physics/src/mechanism_rows.rs::warm_start_couplings": {
       "filePath": "crates/simbiguity-physics/src/mechanism_rows.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -32129,24 +32154,27 @@
         "crates/simbiguity-physics/src/pairs.rs::find_contacts"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by",
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody"
       ],
       "name": "collect_broadphase_pairs",
       "namedMethods": [
+        "build",
         "cmp",
         "collect",
         "dedup",
         "enumerate",
+        "heapsort_by",
         "iter",
         "len",
         "map",
         "max",
         "min",
         "new",
+        "overlapping",
         "push",
-        "sort_unstable",
-        "sort_unstable_by",
         "then",
         "total_cmp"
       ]
@@ -33061,6 +33089,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::core",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::position",
@@ -33076,6 +33105,8 @@
       "namedMethods": [
         "abs",
         "around",
+        "core",
+        "expanded",
         "iter",
         "map",
         "new",
@@ -33150,7 +33181,8 @@
     "crates/simbiguity-physics/src/rigid.rs::RigidBody::core": {
       "filePath": "crates/simbiguity-physics/src/rigid.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/rigid.rs::RigidBody"
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::bounds"
       ],
       "imports": [
         "crates/simbiguity-physics/src/contacts.rs::ConvexCore",
@@ -35850,6 +35882,7 @@
     "crates/simbiguity-physics/src/rope.rs::check_breaking_ropes": {
       "filePath": "crates/simbiguity-physics/src/rope.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -35924,6 +35957,7 @@
     "crates/simbiguity-physics/src/rope.rs::solve_ropes": {
       "filePath": "crates/simbiguity-physics/src/rope.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -35972,6 +36006,7 @@
     "crates/simbiguity-physics/src/rope.rs::warm_start_ropes": {
       "filePath": "crates/simbiguity-physics/src/rope.rs",
       "importedBy": [
+        "crates/simbiguity-physics/src/solver.rs::step_with_ropes",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps"
       ],
       "imports": [
@@ -38235,17 +38270,28 @@
         "crates/simbiguity-physics/src/hands/grip.rs::GripImpulse",
         "crates/simbiguity-physics/src/hands/grip.rs::grip_rows",
         "crates/simbiguity-physics/src/hands/grip.rs::record_strain",
+        "crates/simbiguity-physics/src/hands/grip.rs::solve_grips",
         "crates/simbiguity-physics/src/impulse.rs::Softness",
         "crates/simbiguity-physics/src/impulse.rs::apply_restitution",
+        "crates/simbiguity-physics/src/impulse.rs::solve",
+        "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
+        "crates/simbiguity-physics/src/impulse.rs::warm_start",
         "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
+        "crates/simbiguity-physics/src/joint_rows.rs::solve_joint",
+        "crates/simbiguity-physics/src/joint_rows.rs::warm_start_joint",
         "crates/simbiguity-physics/src/joints.rs::JOINT_DAMPING_RATIO",
         "crates/simbiguity-physics/src/joints.rs::JOINT_HERTZ",
         "crates/simbiguity-physics/src/joints.rs::Joint",
         "crates/simbiguity-physics/src/mechanism_rows.rs::coupling_links",
+        "crates/simbiguity-physics/src/mechanism_rows.rs::solve_couplings",
+        "crates/simbiguity-physics/src/mechanism_rows.rs::warm_start_couplings",
         "crates/simbiguity-physics/src/mechanisms.rs::Coupling",
         "crates/simbiguity-physics/src/pairs.rs::find_contacts",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/rope.rs::Rope",
+        "crates/simbiguity-physics/src/rope.rs::check_breaking_ropes",
+        "crates/simbiguity-physics/src/rope.rs::solve_ropes",
+        "crates/simbiguity-physics/src/rope.rs::warm_start_ropes",
         "crates/simbiguity-physics/src/sleep.rs::is_awake",
         "crates/simbiguity-physics/src/sleep.rs::update_sleep",
         "crates/simbiguity-physics/src/solver.rs::CONTACT_DAMPING_RATIO",
@@ -38277,7 +38323,9 @@
         "count",
         "default",
         "extend",
+        "fill",
         "filter",
+        "inv_inertia",
         "iter",
         "iter_mut",
         "len",
@@ -38286,6 +38334,7 @@
         "min",
         "new",
         "record",
+        "step_gyroscopic",
         "then",
         "then_some",
         "vec",
@@ -39429,7 +39478,10 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
       ],
-      "name": "quat_rotate"
+      "name": "quat_rotate",
+      "namedMethods": [
+        "rotate"
+      ]
     },
     "crates/simbiguity-physics/src/vec_inline.rs::sub": {
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
@@ -47394,6 +47446,9 @@
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver_cache.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
@@ -47586,6 +47641,8 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs",
         "crates/simbiguity-physics/src/rope.rs",
         "crates/simbiguity-physics/src/rope.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs"
       ],
@@ -47804,6 +47861,14 @@
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -48059,6 +48124,8 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/locks.rs",
         "crates/simbiguity-physics/src/mechanisms.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs"
@@ -48325,7 +48392,10 @@
         "crates/simbiguity-physics/src/solver.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs",
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/bvh.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/ccd.rs",
@@ -48576,6 +48646,9 @@
         "crates/simbiguity-physics/src/rope_tests.rs",
         "crates/simbiguity-physics/src/rope_tests.rs",
         "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
+        "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
         "crates/simbiguity-physics/src/solver_substeps.rs",
@@ -48808,25 +48881,36 @@
         "crates/simbiguity-physics/src/hands/grip.rs",
         "crates/simbiguity-physics/src/hands/grip.rs",
         "crates/simbiguity-physics/src/hands/grip.rs",
+        "crates/simbiguity-physics/src/hands/grip.rs",
         "crates/simbiguity-physics/src/id.rs",
         "crates/simbiguity-physics/src/id.rs",
         "crates/simbiguity-physics/src/id.rs",
         "crates/simbiguity-physics/src/id.rs",
+        "crates/simbiguity-physics/src/impulse.rs",
+        "crates/simbiguity-physics/src/impulse.rs",
+        "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse_prepare.rs",
+        "crates/simbiguity-physics/src/joint_rows.rs",
+        "crates/simbiguity-physics/src/joint_rows.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/joints.rs",
         "crates/simbiguity-physics/src/joints.rs",
+        "crates/simbiguity-physics/src/mechanism_rows.rs",
+        "crates/simbiguity-physics/src/mechanism_rows.rs",
         "crates/simbiguity-physics/src/mechanism_rows.rs",
         "crates/simbiguity-physics/src/mechanisms.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/rope.rs",
+        "crates/simbiguity-physics/src/rope.rs",
+        "crates/simbiguity-physics/src/rope.rs",
         "crates/simbiguity-physics/src/rope.rs",
         "crates/simbiguity-physics/src/sleep.rs",
         "crates/simbiguity-physics/src/sleep.rs",
@@ -48880,6 +48964,7 @@
         "crates/simbiguity-physics/src/world_step.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/impulse.rs",
@@ -49046,6 +49131,10 @@
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs"
+      ],
+      "namedMethods": [
+        "cross",
+        "dot"
       ]
     },
     "crates/simbiguity-physics/src/world.rs": {

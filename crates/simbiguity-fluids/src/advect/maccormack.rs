@@ -96,10 +96,27 @@ pub fn advect_faces_maccormack_into(
     advect_face_field_into(grid, u, a, &u[a], dt, fwd);
     grid.impose(a, fwd);
     advect_face_field_into(grid, u, a, fwd, -dt, bwd);
+    let h = grid.spacing();
+    let clamped = |p: [f64; 3]| -> bool {
+        (0..3).any(|b| {
+            if !grid.active(b) || grid.periodic(b) {
+                return false;
+            }
+            let off = if b == a { 0.0 } else { 0.5 };
+            let g = p[b] / h - off;
+            g < 0.0 || g > (d[b] - 1) as f64
+        })
+    };
     for f in 0..count {
-        let from = backtrace(grid, u, face_position(grid, a, grid.face_ijk(a, f)), dt);
-        let (lo, hi) = grid.sample_face_bounds(a, &u[a], from);
-        out[f] = limit_maccormack(u[a][f], fwd[f], bwd[f], lo, hi);
+        let p = face_position(grid, a, grid.face_ijk(a, f));
+        let from = backtrace(grid, u, p, dt);
+        let bwd_from = backtrace(grid, u, p, -dt);
+        if clamped(from) || clamped(bwd_from) {
+            out[f] = fwd[f];
+        } else {
+            let (lo, hi) = grid.sample_face_bounds(a, &u[a], from);
+            out[f] = limit_maccormack(u[a][f], fwd[f], bwd[f], lo, hi);
+        }
     }
 }
 
@@ -277,5 +294,33 @@ mod tests {
                 "face MacCormack created out-of-range extreme {v}"
             );
         }
+    }
+
+    /// On a non-periodic box, faces whose forward or backward trace exits the
+    /// interior face range revert to the semi-Lagrangian sample `fwd` (Selle et
+    /// al. 2008 boundary fallback) so clamped traces cannot inject spurious
+    /// MacCormack corrections near walls.
+    #[test]
+    fn maccormack_faces_reverts_to_semi_lagrangian_when_trace_clamps_at_wall() {
+        let g = Grid::new(6, 6, 1, 1.0, Boundaries::closed()).expect("closed 6x6 grid");
+        let mut u = uniform(&g, 0.0);
+        let d0 = g.face_dims(0);
+        for j in 0..d0[1] {
+            for i in 1..d0[0] - 1 {
+                // Non-linear shear in y so MacCormack differs from semi-Lagrangian.
+                u[0][g.face(0, i, j, 0)] = ((j as f64) * 0.25).powi(2);
+            }
+        }
+        // Upward flow pushes the backward (-dt) trace of top-row faces past y = ny - 0.5h.
+        let d1 = g.face_dims(1);
+        for j in 1..d1[1] - 1 {
+            for i in 0..d1[0] {
+                u[1][g.face(1, i, j, 0)] = 0.6;
+            }
+        }
+        let sl = crate::advect::advect_faces(&g, &u, 0, 1.0);
+        let mc = advect_faces_maccormack(&g, &u, 0, 1.0);
+        let top_face = g.face(0, 3, 5, 0);
+        assert_eq!(mc[top_face].to_bits(), sl[top_face].to_bits());
     }
 }

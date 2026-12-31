@@ -22,6 +22,7 @@
 //!   and moves to the right-hand side;
 //! * across a **wall** side, the fluid sticks ("no slip"): an imaginary
 //!   ghost value `−q` beyond the wall makes the velocity zero exactly at it;
+//!   a **sliding** wall at tangential velocity `U` uses ghost `2U − q`;
 //! * across an **open** side the fluid slides freely (zero gradient);
 //! * a **periodic** side wraps to the opposite one.
 
@@ -30,6 +31,29 @@ use alloc::vec::Vec;
 
 use crate::grid::{Boundary, Face, Grid};
 use crate::poisson::{conjugate_gradient_with_scratch, CgScratch, SolveStats};
+
+/// Adds the ghost-cell viscous stencil contribution for velocity component `a`
+/// at a tangential box boundary `side`: zero-gradient on [`Boundary::Open`],
+/// ghost `2·U − q` on [`Boundary::Sliding`], and no-slip ghost `−q` on solid
+/// walls and inflows.
+fn apply_tangential_boundary(
+    side: Boundary,
+    a: usize,
+    c: f64,
+    diag: &mut f64,
+    fixed_rhs: &mut f64,
+) {
+    match side {
+        Boundary::Open => {}
+        Boundary::Sliding(vel) => {
+            *diag += 2.0 * c;
+            *fixed_rhs += 2.0 * c * vel[a];
+        }
+        Boundary::Wall | Boundary::Inflow(_) | Boundary::Periodic => {
+            *diag += 2.0 * c;
+        }
+    }
+}
 
 /// A symmetric system `A x = b` with at most six off-diagonal entries per
 /// row, stored in flat CSR arrays so the solve sweeps contiguously in cache.
@@ -154,10 +178,7 @@ impl Stencil {
                         continue;
                     } else {
                         let side = grid.boundaries().axis(b)[usize::from(step > 0)];
-                        if side != Boundary::Open {
-                            // No slip: the ghost −q makes zero at the wall.
-                            diag[f] += 2.0 * c;
-                        }
+                        apply_tangential_boundary(side, a, c, &mut diag[f], &mut fixed_rhs[f]);
                         continue;
                     }
                     let col = grid.face(a, q[0], q[1], q[2]);
@@ -300,5 +321,33 @@ mod tests {
         s.solve(&mut u, 1e-13, 200);
         assert!(u[f] > 0.0 && u[f] < 1.0);
         assert!(u[g.face(0, 3, 4, 0)] > 0.0);
+    }
+
+    /// A sliding top lid over still fluid drags the first interior row in the
+    /// lid's direction on a single implicit diffusion step, decaying with depth
+    /// below the lid and flipping sign symmetrically when the lid reverses.
+    #[test]
+    fn sliding_lid_drags_adjacent_fluid_in_lid_direction() {
+        let mut b_pos = Boundaries::closed();
+        b_pos.y[1] = Boundary::Sliding([1.0, 0.0, 0.0]);
+        let g_pos = Grid::new(8, 8, 1, 0.1, b_pos).expect("positive lid grid");
+        let s_pos = Stencil::for_velocity(&g_pos, 0, 0.5);
+        let mut u_pos = vec![0.0; g_pos.face_dims(0).iter().product()];
+        let stats = s_pos.solve(&mut u_pos, 1e-13, 200);
+        assert!(stats.converged);
+
+        let top = u_pos[g_pos.face(0, 4, 7, 0)];
+        let mid = u_pos[g_pos.face(0, 4, 6, 0)];
+        let bot = u_pos[g_pos.face(0, 4, 0, 0)];
+        assert!(top > 0.0 && top < 1.0, "top row dragged positively: {top}");
+        assert!(top > mid && mid > bot && bot > 0.0);
+
+        let mut b_neg = Boundaries::closed();
+        b_neg.y[1] = Boundary::Sliding([-1.0, 0.0, 0.0]);
+        let g_neg = Grid::new(8, 8, 1, 0.1, b_neg).expect("negative lid grid");
+        let s_neg = Stencil::for_velocity(&g_neg, 0, 0.5);
+        let mut u_neg = vec![0.0; g_neg.face_dims(0).iter().product()];
+        s_neg.solve(&mut u_neg, 1e-13, 200);
+        assert!((u_neg[g_neg.face(0, 4, 7, 0)] + top).abs() < 1e-12);
     }
 }

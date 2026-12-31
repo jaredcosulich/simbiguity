@@ -88,7 +88,7 @@ pub fn room_solid_box(kind: RoomKind) -> ([f64; 3], [f64; 3]) {
 
 fn boundary_code(b: Boundary) -> f32 {
     match b {
-        Boundary::Wall => 0.0,
+        Boundary::Wall | Boundary::Sliding(_) => 0.0,
         Boundary::Open => 1.0,
         Boundary::Inflow(_) => 2.0,
         Boundary::Periodic => 3.0,

@@ -1,212 +1,64 @@
-use simbiguity_fluids::{Liquid, LiquidParams, GRAVITY};
+#[path = "validation/ghia.rs"]
+mod ghia;
+#[path = "validation/martin_moyce.rs"]
+mod martin_moyce;
 
-const MANIFEST: &str = include_str!("../validation/martin-moyce-1952-flip.toml");
-const DATASET: &str = include_str!("../validation/data/martin-moyce-1952-surge-front.csv");
+use ghia::{
+    evaluate_ghia_metrics, print_ghia_table, run_lid_driven_cavity, sample_centreline_u,
+    sample_centreline_v,
+};
+use martin_moyce::{
+    assert_manifest_pins, evaluate_surge_front_error, interp_z, parse_curve_line,
+    parse_curve_points, parse_martin_moyce_csv, parse_pinned_measured, run_flip_dam_break, DATASET,
+    MANIFEST,
+};
+use simbiguity_fluids::{Advection, Boundaries, Boundary, Grid};
 
-/// Martin & Moyce (1952) Table 2 column width: 2.25 in = 0.05715 m (`h0 = 2a`).
-const COLUMN_WIDTH_A: f64 = 0.05715;
-/// 99th-percentile particle x-coordinate, excluding isolated splashed droplets.
-const FRONT_PERCENTILE: f64 = 0.99;
+/// Ghia, Ghia & Shin (1982), *J. Comput. Phys.* 48, 387–411, Table I:
+/// `u`-velocity along the vertical geometric centreline (`x = 0.5`) at `Re = 100`.
+/// Pairs are `(y, u)` from top lid (`y = 1.0`, row 1) to bottom wall (`y = 0.0`, row 17).
+const GHIA_RE100_U: [(f64, f64); 17] = [
+    (1.0000, 1.00000),  // Table I, grid point 129
+    (0.9766, 0.84123),  // Table I, grid point 126
+    (0.9688, 0.78871),  // Table I, grid point 125
+    (0.9609, 0.73722),  // Table I, grid point 124
+    (0.9531, 0.68717),  // Table I, grid point 123
+    (0.8516, 0.23151),  // Table I, grid point 110
+    (0.7344, 0.00332),  // Table I, grid point 95
+    (0.6172, -0.13641), // Table I, grid point 80
+    (0.5000, -0.20581), // Table I, grid point 65
+    (0.4531, -0.21090), // Table I, grid point 59 (minimum u)
+    (0.2813, -0.15662), // Table I, grid point 37
+    (0.1719, -0.10150), // Table I, grid point 23
+    (0.1016, -0.06434), // Table I, grid point 14
+    (0.0703, -0.04775), // Table I, grid point 10
+    (0.0625, -0.04192), // Table I, grid point 9
+    (0.0547, -0.03717), // Table I, grid point 8
+    (0.0000, 0.00000),  // Table I, grid point 1
+];
 
-fn parse_pinned_measured(toml: &str) -> f64 {
-    toml.lines()
-        .find_map(|line| {
-            let (k, v) = line.split_once('=')?;
-            (k.trim() == "measured").then(|| v.trim().parse::<f64>().expect("valid measured f64"))
-        })
-        .expect("manifest must define `measured`")
-}
-
-fn parse_curve_line(line: &str) -> Option<(f64, f64, f64)> {
-    let trimmed = line.trim();
-    if !trimmed.starts_with("{ x =") {
-        return None;
-    }
-    let inner = trimmed
-        .trim_start_matches('{')
-        .trim_end_matches(',')
-        .trim_end_matches('}');
-    let (mut x, mut pub_z, mut sim_z) = (None, None, None);
-    for part in inner.split(',') {
-        let Some((k, v)) = part.split_once('=') else {
-            continue;
-        };
-        let val: f64 = v.trim().parse().ok()?;
-        match k.trim() {
-            "x" => x = Some(val),
-            "published" => pub_z = Some(val),
-            "simulated" => sim_z = Some(val),
-            _ => {}
-        }
-    }
-    Some((x?, pub_z?, sim_z?))
-}
-
-fn parse_curve_points(toml: &str) -> Vec<(f64, f64, f64)> {
-    toml.lines().filter_map(parse_curve_line).collect()
-}
-
-fn parse_martin_moyce_csv(csv: &str) -> Vec<(f64, f64)> {
-    csv.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("T_dimless"))
-        .map(|l| {
-            let mut cols = l.split(',');
-            let t: f64 = cols.next().expect("T").trim().parse().expect("T f64");
-            let z: f64 = cols.next().expect("Z").trim().parse().expect("Z f64");
-            (t, z)
-        })
-        .collect()
-}
-
-fn interp_z(trajectory: &[(f64, f64)], t_target: f64) -> f64 {
-    for w in trajectory.windows(2) {
-        let (t0, z0) = w[0];
-        let (t1, z1) = w[1];
-        if t_target >= t0 && t_target <= t1 {
-            let frac = if (t1 - t0).abs() > 0.0 {
-                (t_target - t0) / (t1 - t0)
-            } else {
-                0.0
-            };
-            return z0 + frac * (z1 - z0);
-        }
-    }
-    trajectory.last().expect("non-empty trajectory").1
-}
-
-fn front_percentile_x(liquid: &Liquid, percentile: f64) -> f64 {
-    let mut xs: Vec<f64> = liquid.particles().iter().map(|p| p.position[0]).collect();
-    assert!(!xs.is_empty(), "liquid must contain particles");
-    xs.sort_by(f64::total_cmp);
-    let idx = (((xs.len() - 1) as f64) * percentile).round() as usize;
-    xs[idx.min(xs.len() - 1)]
-}
-
-struct DamBreakRun {
-    trajectory: Vec<(f64, f64)>,
-    max_ritter_ratio: f64,
-    surface_vol_rel_change: f64,
-    particle_vol_rel_change: f64,
-    occupied_vol_ratio: f64,
-}
-
-fn build_dam_break_liquid(
-    cells_per_a: usize,
-    channel_multiples: usize,
-    dt: f64,
-    particles_per_axis: usize,
-) -> Liquid {
-    let a = COLUMN_WIDTH_A;
-    let h0 = 2.0 * a;
-    let h = a / (cells_per_a as f64);
-    let nx = channel_multiples * cells_per_a;
-    let ny = 3 * cells_per_a;
-    let mut params = LiquidParams::water(nx, ny, 1, h, dt);
-    params.particles_per_axis = particles_per_axis;
-    let mut liquid = Liquid::new(params).expect("valid Martin & Moyce FLIP parameters");
-    liquid.fill_box([0.0; 3], [a, h0, 1.0]);
-    liquid
-}
-
-fn run_flip_dam_break(
-    cells_per_a: usize,
-    channel_multiples: usize,
-    dt: f64,
-    particles_per_axis: usize,
-) -> DamBreakRun {
-    let a = COLUMN_WIDTH_A;
-    let h0 = 2.0 * a;
-    let mut liquid = build_dam_break_liquid(cells_per_a, channel_multiples, dt, particles_per_axis);
-
-    let initial_surface_vol = liquid.surface_volume();
-    let initial_particle_vol = liquid.volume();
-    let initial_occupied_vol = liquid.occupied_volume();
-
-    let t_scale = (2.0 * GRAVITY / a).sqrt();
-    let c0 = (GRAVITY * h0).sqrt();
-    let t_end = 3.4 / t_scale;
-    let steps = (t_end / dt).ceil() as usize;
-
-    let mut trajectory = Vec::with_capacity(steps + 1);
-    let init_front = front_percentile_x(&liquid, FRONT_PERCENTILE);
-    trajectory.push((0.0, init_front / a));
-    let mut max_ritter_ratio = init_front / a;
-
-    for step_idx in 1..=steps {
-        let stats = liquid.advance();
-        assert!(
-            stats.converged,
-            "pressure solve failed to converge at step {step_idx}"
-        );
-        let t = liquid.fields().time;
-        let t_dimless = t * t_scale;
-        let front_x = front_percentile_x(&liquid, FRONT_PERCENTILE);
-        trajectory.push((t_dimless, front_x / a));
-
-        let ritter_front = a + 2.0 * c0 * t;
-        max_ritter_ratio = max_ritter_ratio.max(front_x / ritter_front);
-    }
-
-    let surface_vol_rel_change =
-        (liquid.surface_volume() - initial_surface_vol).abs() / initial_surface_vol;
-    let particle_vol_rel_change =
-        (liquid.volume() - initial_particle_vol).abs() / initial_particle_vol;
-    let occupied_vol_ratio = liquid.occupied_volume() / initial_occupied_vol;
-
-    DamBreakRun {
-        trajectory,
-        max_ritter_ratio,
-        surface_vol_rel_change,
-        particle_vol_rel_change,
-        occupied_vol_ratio,
-    }
-}
-
-fn evaluate_surge_front_error(
-    trajectory: &[(f64, f64)],
-    published: &[(f64, f64)],
-    min_t: f64,
-) -> (f64, Vec<(f64, f64, f64)>) {
-    let mut err_sum = 0.0;
-    let mut err_count = 0usize;
-    let mut sim_points = Vec::with_capacity(published.len());
-
-    for &(t_pub, z_pub) in published {
-        let z_sim = interp_z(trajectory, t_pub);
-        sim_points.push((t_pub, z_pub, z_sim));
-        if t_pub >= min_t {
-            err_sum += (z_sim - z_pub).abs() / z_pub;
-            err_count += 1;
-        }
-    }
-    assert!(
-        err_count > 0,
-        "at least one point must satisfy T >= {min_t}"
-    );
-    (err_sum / (err_count as f64), sim_points)
-}
-
-fn assert_manifest_pins(manifest: &str, mean_rel_err: f64, sim_points: &[(f64, f64, f64)]) {
-    let pinned = parse_pinned_measured(manifest);
-    let rel_pin = (mean_rel_err - pinned).abs() / pinned.abs().max(1e-15);
-    assert!(
-        rel_pin <= 1e-12,
-        "stale measured pin in martin-moyce-1952-flip.toml: computed={mean_rel_err:.15}, pinned={pinned:.15}, curve={sim_points:?}"
-    );
-
-    let manifest_curve = parse_curve_points(manifest);
-    assert_eq!(manifest_curve.len(), sim_points.len());
-    for ((t_m, p_m, s_m), (t_c, p_c, s_c)) in manifest_curve.iter().zip(sim_points) {
-        assert!((t_m - t_c).abs() < 1e-9);
-        assert!((p_m - p_c).abs() < 1e-9);
-        let diff = (s_m - s_c).abs() / s_c.abs().max(1e-15);
-        assert!(
-            diff <= 1e-12,
-            "stale curve pin at T={t_c}: computed={s_c:.15}, pinned={s_m:.15}"
-        );
-    }
-}
+/// Ghia, Ghia & Shin (1982), *J. Comput. Phys.* 48, 387–411, Table II:
+/// `v`-velocity along the horizontal geometric centreline (`y = 0.5`) at `Re = 100`.
+/// Pairs are `(x, v)` from right wall (`x = 1.0`, row 1) to left wall (`x = 0.0`, row 17).
+const GHIA_RE100_V: [(f64, f64); 17] = [
+    (1.0000, 0.00000),  // Table II, grid point 129
+    (0.9688, -0.05906), // Table II, grid point 125
+    (0.9609, -0.07391), // Table II, grid point 124
+    (0.9531, -0.08864), // Table II, grid point 123
+    (0.9453, -0.10313), // Table II, grid point 122
+    (0.9063, -0.16914), // Table II, grid point 117
+    (0.8594, -0.22445), // Table II, grid point 111
+    (0.8047, -0.24533), // Table II, grid point 104 (minimum v)
+    (0.5000, 0.05454),  // Table II, grid point 65
+    (0.2344, 0.17527),  // Table II, grid point 31 (maximum v)
+    (0.2266, 0.17507),  // Table II, grid point 30
+    (0.1563, 0.16077),  // Table II, grid point 21
+    (0.0938, 0.12317),  // Table II, grid point 13
+    (0.0781, 0.10890),  // Table II, grid point 11
+    (0.0703, 0.10091),  // Table II, grid point 10
+    (0.0625, 0.09233),  // Table II, grid point 9
+    (0.0000, 0.00000),  // Table II, grid point 1
+];
 
 /// Validates the 2D FLIP liquid column collapse against Martin & Moyce (1952)
 /// Table 2 (`n^2 = 2`, `a = 0.05715 m`, `h0 = 2a`): the 99th-percentile surge
@@ -310,4 +162,162 @@ fn validation_interp_error_and_pin_helpers_match_expected() {
 
     let manifest = "measured = 0.35\ncurve = [\n  { x = 0.2, published = 9.9, simulated = 1.2 },\n  { x = 0.5, published = 1.0, simulated = 1.5 },\n  { x = 2.0, published = 2.5, simulated = 3.0 },\n]\n";
     assert_manifest_pins(manifest, mean_err, &pts);
+}
+
+/// Verifies bilinear MAC centreline sampling on linear velocity fields and
+/// wall-strip linear interpolation to `u(0)=0`, `u(1)=1`, `v(0)=0`, `v(1)=0`,
+/// and checks the embedded Ghia (1982) tables have 17 rows each.
+#[test]
+fn ghia_centreline_sampling_is_exact_on_linear_fields() {
+    assert_eq!(GHIA_RE100_U.len(), 17);
+    assert_eq!(GHIA_RE100_V.len(), 17);
+
+    let g = Grid::new(8, 8, 1, 0.125, Boundaries::closed()).expect("valid 8x8 grid");
+    let u: Vec<f64> = (0..g.face_dims(0).iter().product())
+        .map(|f| (g.face_ijk(0, f)[1] as f64 + 0.5) * g.spacing())
+        .collect();
+    for y in [0.0, 0.03, 0.25, 0.5, 0.97, 1.0] {
+        let got = sample_centreline_u(&g, &u, y);
+        assert!((got - y).abs() < 1e-12, "linear u(y)=y at y={y}: got {got}");
+    }
+
+    let v: Vec<f64> = (0..g.face_dims(1).iter().product())
+        .map(|f| {
+            let x = (g.face_ijk(1, f)[0] as f64 + 0.5) * g.spacing();
+            if x <= 0.5 {
+                x
+            } else {
+                1.0 - x
+            }
+        })
+        .collect();
+    assert!((sample_centreline_v(&g, &v, 0.0)).abs() < 1e-12);
+    assert!((sample_centreline_v(&g, &v, 0.03) - 0.03).abs() < 1e-12);
+    assert!((sample_centreline_v(&g, &v, 0.25) - 0.25).abs() < 1e-12);
+    assert!((sample_centreline_v(&g, &v, 0.97) - 0.03).abs() < 1e-12);
+    assert!((sample_centreline_v(&g, &v, 1.0)).abs() < 1e-12);
+}
+
+/// Validates the 64 × 64 2D lid-driven cavity at `Re = 100` (`U = 1`, `L = 1`,
+/// `ν = 0.01`, MacCormack advection) against Ghia, Ghia & Shin (1982) Tables I
+/// and II: runs to steady state (`max |Δu|/dt < 1e-5` over 1 s), checks the
+/// three centreline velocity extrema within 5%, the `u`-minimum height within
+/// one cell (`0.016`), and the 15-point interior `u` RMS error `<= 0.015`, and
+/// prints both MacCormack and first-order semi-Lagrangian profiles side by side.
+#[test]
+fn lid_driven_cavity_re100_matches_ghia_1982() {
+    let mc_run = run_lid_driven_cavity(64, Advection::MacCormack);
+    assert_eq!(
+        mc_run.fluid.params().boundaries.y[1],
+        Boundary::Sliding([1.0, 0.0, 0.0])
+    );
+    assert!(mc_run.fluid.params().validate().is_ok());
+    assert!(
+        mc_run.settled,
+        "64x64 MacCormack cavity did not reach steady state by t={:.2}s (max |du|/dt={:.3e})",
+        mc_run.final_time, mc_run.max_du_dt
+    );
+    let mc = evaluate_ghia_metrics(&mc_run.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+    print_ghia_table("64x64 MacCormack", &mc_run, &mc);
+
+    let sl_run = run_lid_driven_cavity(64, Advection::SemiLagrangian);
+    let sl = evaluate_ghia_metrics(&sl_run.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+    print_ghia_table("64x64 SemiLagrangian (baseline)", &sl_run, &sl);
+
+    let u_min_err = (mc.u_min - (-0.21090)).abs() / 0.21090;
+    assert!(
+        u_min_err <= 0.05,
+        "vertical centreline u_min={:.5} differs from Ghia -0.21090 by {:.2}% (> 5%)",
+        mc.u_min,
+        u_min_err * 100.0
+    );
+
+    let v_max_err = (mc.v_max - 0.17527).abs() / 0.17527;
+    assert!(
+        v_max_err <= 0.05,
+        "horizontal centreline v_max={:.5} differs from Ghia 0.17527 by {:.2}% (> 5%)",
+        mc.v_max,
+        v_max_err * 100.0
+    );
+
+    let v_min_err = (mc.v_min - (-0.24533)).abs() / 0.24533;
+    assert!(
+        v_min_err <= 0.05,
+        "horizontal centreline v_min={:.5} differs from Ghia -0.24533 by {:.2}% (> 5%)",
+        mc.v_min,
+        v_min_err * 100.0
+    );
+
+    assert!(
+        (mc.y_of_u_min - 0.4531).abs() <= 0.016,
+        "y of u_min={:.4} differs from Ghia 0.4531 by {:.4} (> 0.016)",
+        mc.y_of_u_min,
+        (mc.y_of_u_min - 0.4531).abs()
+    );
+
+    assert!(
+        mc.u_rms_interior <= 0.015,
+        "interior u RMS error {:.5} exceeds 0.015",
+        mc.u_rms_interior
+    );
+}
+
+/// Verifies grid-refinement convergence of the Re = 100 lid-driven cavity:
+/// refining from 32 × 32 to 64 × 64 shrinks the interior vertical-centreline
+/// `u` RMS error against Ghia (1982) Table I by at least 1.5×.
+#[test]
+fn lid_driven_cavity_error_shrinks_with_refinement() {
+    let run_32 = run_lid_driven_cavity(32, Advection::MacCormack);
+    let m32 = evaluate_ghia_metrics(&run_32.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+    assert!(
+        run_32.settled,
+        "32x32 cavity did not settle (max |du|/dt={:.3e}, u_rms={:.5})",
+        run_32.max_du_dt, m32.u_rms_interior
+    );
+
+    let run_64 = run_lid_driven_cavity(64, Advection::MacCormack);
+    let m64 = evaluate_ghia_metrics(&run_64.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+    assert!(
+        run_64.settled,
+        "64x64 cavity did not settle (max |du|/dt={:.3e})",
+        run_64.max_du_dt
+    );
+
+    let ratio = m32.u_rms_interior / m64.u_rms_interior;
+    println!(
+        "Refinement convergence: u_rms(32x32)={:.5}, u_rms(64x64)={:.5}, ratio={:.2}x",
+        m32.u_rms_interior, m64.u_rms_interior, ratio
+    );
+    assert!(
+        ratio >= 1.5,
+        "expected >= 1.5x RMS u error reduction from 32x32 ({:.5}) to 64x64 ({:.5}), got {:.2}x",
+        m32.u_rms_interior,
+        m64.u_rms_interior,
+        ratio
+    );
+}
+
+/// High-resolution 128 × 128 refinement check for the Re = 100 lid-driven
+/// cavity (ignored by default due to runtime): confirms error continues to
+/// decrease past 64 × 64.
+#[test]
+#[ignore = "validation_slow"]
+fn lid_driven_cavity_128_refinement() {
+    let run_64 = run_lid_driven_cavity(64, Advection::MacCormack);
+    let m64 = evaluate_ghia_metrics(&run_64.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+
+    let run_128 = run_lid_driven_cavity(128, Advection::MacCormack);
+    assert!(
+        run_128.settled,
+        "128x128 cavity did not settle (max |du|/dt={:.3e})",
+        run_128.max_du_dt
+    );
+    let m128 = evaluate_ghia_metrics(&run_128.fluid, &GHIA_RE100_U, &GHIA_RE100_V);
+    print_ghia_table("128x128 MacCormack", &run_128, &m128);
+    assert!(
+        m128.u_rms_interior < m64.u_rms_interior,
+        "expected 128x128 u RMS ({:.5}) < 64x64 ({:.5})",
+        m128.u_rms_interior,
+        m64.u_rms_interior
+    );
 }

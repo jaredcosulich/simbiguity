@@ -328,6 +328,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies MacCormack face advection reverts to the semi-Lagrangian sample whenever the forward or backward trace clamps against a non-periodic wall.",
+      "file": "crates/simbiguity-fluids/src/advect/maccormack.rs",
+      "format": "cargo",
+      "key": "advect::maccormack::tests::maccormack_faces_reverts_to_semi_lagrangian_when_trace_clamps_at_wall",
+      "line": 304,
+      "registeredAt": "2026-12-31T16:51:19.188799380+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Solid cells remain untouched during MacCormack scalar advection.",
       "format": "cargo",
       "key": "advect::maccormack::tests::maccormack_keeps_solid_cells_unchanged",
@@ -10872,8 +10881,17 @@
       "file": "crates/simbiguity-fluids/src/diffuse.rs",
       "format": "cargo",
       "key": "diffuse::tests::no_diffusion_leaves_a_field_alone",
-      "line": 253,
+      "line": 274,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sliding top lid over still fluid drags the first interior row in the lid's direction on a single implicit diffusion step, decaying with depth below the lid and flipping sign symmetrically when the lid reverses.",
+      "file": "crates/simbiguity-fluids/src/diffuse.rs",
+      "format": "cargo",
+      "key": "diffuse::tests::sliding_lid_drags_adjacent_fluid_in_lid_direction",
+      "line": 330,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
       "runner": "cargo"
     },
     {
@@ -10881,7 +10899,7 @@
       "file": "crates/simbiguity-fluids/src/diffuse.rs",
       "format": "cargo",
       "key": "diffuse::tests::spreading_conserves_the_total_and_lowers_the_peak",
-      "line": 265,
+      "line": 286,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -10890,7 +10908,7 @@
       "file": "crates/simbiguity-fluids/src/diffuse.rs",
       "format": "cargo",
       "key": "diffuse::tests::two_cells_share_by_the_implicit_formula",
-      "line": 281,
+      "line": 302,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -10899,7 +10917,7 @@
       "file": "crates/simbiguity-fluids/src/diffuse.rs",
       "format": "cargo",
       "key": "diffuse::tests::viscosity_slows_a_fast_face",
-      "line": 294,
+      "line": 315,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -14790,7 +14808,7 @@
       "file": "crates/simbiguity-fluids/tests/validation.rs",
       "format": "cargo",
       "key": "flip_martin_moyce_coarse_grid_resolution_floor",
-      "line": 255,
+      "line": 61,
       "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
       "runner": "cargo"
     },
@@ -14799,7 +14817,7 @@
       "file": "crates/simbiguity-fluids/tests/validation.rs",
       "format": "cargo",
       "key": "flip_martin_moyce_surge_front",
-      "line": 219,
+      "line": 25,
       "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
       "runner": "cargo"
     },
@@ -16677,6 +16695,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies bilinear MAC centreline sampling on linear velocity fields and wall-strip linear interpolation to `u(0)=0`, `u(1)=1`, `v(0)=0`, `v(1)=0`, and checks the embedded Ghia (1982) tables have 17 rows each.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "ghia_centreline_sampling_is_exact_on_linear_fields",
+      "line": 125,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Encoding the 1440p Foyer GI scene across a live chandelier light switch shades all 5,184 probe rays per frame, tints the white ceiling from the red wallpaper, dims bounce light once the chandelier switches off, emits `Command::UploadProbes`, `Program::Gtao`, `Program::Ssr`, and `Program::Tonemap` in order at `2560 × 1440`, and stays free of render-target feedback loops on every regular test run.",
       "file": "crates/simbiguity-render/tests/gi_budget.rs",
       "format": "cargo",
@@ -17391,6 +17418,33 @@
       "runner": "cargo"
     },
     {
+      "description": "A valid tangential sliding lid builds a grid whose normal faces on the sliding side remain fixed at zero (impermeable to pressure projection) while interior tangential faces remain free to move.",
+      "file": "crates/simbiguity-fluids/src/grid/boundary.rs",
+      "format": "cargo",
+      "key": "grid::boundary::tests::sliding_wall_accepts_tangential_velocity_and_fixes_normal_faces",
+      "line": 258,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Non-finite speeds on sliding or inflow sides would poison the viscous right-hand side or boundary faces, so validation refuses NaN and ±Inf.",
+      "file": "crates/simbiguity-fluids/src/grid/boundary.rs",
+      "format": "cargo",
+      "key": "grid::boundary::tests::sliding_wall_and_inflow_reject_non_finite_velocities",
+      "line": 236,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A sliding wall moves strictly in its own plane; any non-zero normal component (along x on an x-side, y on a y-side, or z on a z-side) is rejected by both `Boundaries::validate` and `Grid::new`.",
+      "file": "crates/simbiguity-fluids/src/grid/boundary.rs",
+      "format": "cargo",
+      "key": "grid::boundary::tests::sliding_wall_rejects_nonzero_normal_velocity",
+      "line": 198,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`sample_cell_bounds` returns the exact min and max of the 4 (2D) or 8 (3D) interpolation stencil corners, always bracketing `sample_cell`.",
       "format": "cargo",
       "key": "grid::sample::tests::sample_cell_bounds_brackets_interpolated_value_in_2d_and_3d",
@@ -17416,7 +17470,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::a_solid_cell_fixes_its_faces",
-      "line": 476,
+      "line": 328,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17425,7 +17479,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::cell_at_finds_the_containing_cell",
-      "line": 442,
+      "line": 294,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17434,7 +17488,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::cell_indices_round_trip",
-      "line": 408,
+      "line": 260,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17443,7 +17497,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::face_indices_round_trip",
-      "line": 489,
+      "line": 341,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17452,7 +17506,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::impose_resets_wall_and_inflow_faces",
-      "line": 462,
+      "line": 314,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17461,7 +17515,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::one_cell_deep_is_two_dimensional",
-      "line": 433,
+      "line": 285,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17470,7 +17524,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::periodic_sides_must_come_in_pairs",
-      "line": 422,
+      "line": 274,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17479,7 +17533,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::sample_face_interpolates_between_faces",
-      "line": 501,
+      "line": 353,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -17488,7 +17542,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::sample_x2_matches_scalar_bit_for_bit",
-      "line": 515,
+      "line": 367,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
       "runner": "cargo"
     },
@@ -17497,7 +17551,7 @@
       "file": "crates/simbiguity-fluids/src/grid.rs",
       "format": "cargo",
       "key": "grid::tests::sampling_is_exact_on_a_linear_field",
-      "line": 451,
+      "line": 303,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -22841,6 +22895,24 @@
       "key": "libtest_output::tests::unrelated_lines_are_ignored",
       "line": 91,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies grid-refinement convergence of the Re = 100 lid-driven cavity: refining from 32 × 32 to 64 × 64 shrinks the interior vertical-centreline `u` RMS error against Ghia (1982) Table I by at least 1.5×.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "lid_driven_cavity_error_shrinks_with_refinement",
+      "line": 218,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Validates the 64 × 64 2D lid-driven cavity at `Re = 100` (`U = 1`, `L = 1`, `ν = 0.01`, MacCormack advection) against Ghia, Ghia & Shin (1982) Tables I and II: runs to steady state (`max |Δu|/dt < 1e-5` over 1 s), checks the three centreline velocity extrema within 5%, the `u`-minimum height within one cell (`0.016`), and the 15-point interior `u` RMS error `<= 0.015`, and prints both MacCormack and first-order semi-Lagrangian profiles side by side.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "lid_driven_cavity_re100_matches_ghia_1982",
+      "line": 162,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
       "runner": "cargo"
     },
     {
@@ -29974,7 +30046,7 @@
       "file": "crates/simbiguity-physics/src/pairs.rs",
       "format": "cargo",
       "key": "pairs::tests::collide_box_ground_into_matches_collide_half_space",
-      "line": 355,
+      "line": 397,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -29983,7 +30055,7 @@
       "file": "crates/simbiguity-physics/src/pairs.rs",
       "format": "cargo",
       "key": "pairs::tests::swept_broadphase_bounds_covers_displaced_accelerated_body",
-      "line": 394,
+      "line": 436,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -30055,7 +30127,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::air_starts_as_still_room_air",
-      "line": 203,
+      "line": 204,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -30064,8 +30136,17 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_a_zero_step_or_cell",
-      "line": 219,
+      "line": 220,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`FluidParams::validate` checks boundary velocities too: a sliding wall with a normal component or a non-finite inflow speed is refused before constructing the solver.",
+      "file": "crates/simbiguity-fluids/src/params.rs",
+      "format": "cargo",
+      "key": "params::tests::validate_rejects_invalid_sliding_and_inflow_boundaries",
+      "line": 258,
+      "registeredAt": "2026-12-31T16:31:20.449312817+00:00",
       "runner": "cargo"
     },
     {
@@ -30073,7 +30154,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_negative_viscosity_and_nan_forces",
-      "line": 230,
+      "line": 231,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -30082,7 +30163,7 @@
       "file": "crates/simbiguity-fluids/src/params.rs",
       "format": "cargo",
       "key": "params::tests::validate_rejects_zero_iterations",
-      "line": 244,
+      "line": 245,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
       "runner": "cargo"
     },
@@ -36853,7 +36934,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::implicit_gyroscopic_conserves_energy_and_angular_momentum_magnitude",
-      "line": 206,
+      "line": 238,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -36862,7 +36943,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_gyroscopic_kinematic_and_torqued_step_rotation",
-      "line": 244,
+      "line": 276,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -36871,7 +36952,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_rotation_conserves_world_angular_momentum_vector",
-      "line": 224,
+      "line": 256,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -36907,7 +36988,7 @@
       "file": "crates/simbiguity-physics/src/rigid/shape.rs",
       "format": "cargo",
       "key": "rigid::shape::tests::max_spin_speed_matches_local_core_corners",
-      "line": 185,
+      "line": 200,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -36916,7 +36997,7 @@
       "file": "crates/simbiguity-physics/src/rigid.rs",
       "format": "cargo",
       "key": "rigid::tests::analytical_bounds_match_world_core_aabb",
-      "line": 367,
+      "line": 386,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -42005,7 +42086,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::a_kinematic_body_keeps_its_speed",
-      "line": 453,
+      "line": 513,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -42014,7 +42095,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::a_sleeping_body_is_frozen",
-      "line": 441,
+      "line": 501,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -42030,7 +42111,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::an_awake_body_keeps_its_speed_and_mass",
-      "line": 430,
+      "line": 490,
       "registeredAt": "2026-12-07T05:33:01.999920742+00:00",
       "runner": "cargo"
     },
@@ -42101,7 +42182,7 @@
       "file": "crates/simbiguity-physics/src/solver.rs",
       "format": "cargo",
       "key": "solver::tests::step_mechanisms_turns_a_follower_with_its_driver",
-      "line": 464,
+      "line": 524,
       "registeredAt": "2026-12-07T05:36:58.527127506+00:00",
       "runner": "cargo"
     },
@@ -89258,7 +89339,7 @@
       "file": "crates/simbiguity-fluids/tests/validation.rs",
       "format": "cargo",
       "key": "validation_interp_error_and_pin_helpers_match_expected",
-      "line": 298,
+      "line": 104,
       "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
       "runner": "cargo"
     },
@@ -89267,7 +89348,7 @@
       "file": "crates/simbiguity-fluids/tests/validation.rs",
       "format": "cargo",
       "key": "validation_parsers_handle_headers_comments_and_curve_rows",
-      "line": 273,
+      "line": 79,
       "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
       "runner": "cargo"
     },
@@ -89456,7 +89537,7 @@
       "file": "crates/simbiguity-physics/src/vec_inline.rs",
       "format": "cargo",
       "key": "vec_inline::tests::inline_quat_rotate_is_bit_identical_to_simbiguity_math",
-      "line": 225,
+      "line": 267,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -89465,7 +89546,7 @@
       "file": "crates/simbiguity-physics/src/vec_inline.rs",
       "format": "cargo",
       "key": "vec_inline::tests::inline_vec3_ops_are_bit_identical_to_simbiguity_math",
-      "line": 202,
+      "line": 244,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },

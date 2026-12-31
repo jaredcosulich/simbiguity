@@ -5,6 +5,21 @@ function setText(doc, id, text) {
   if (el) el.textContent = text;
 }
 
+/** Formats a downslope position with optional displacement from initial origin `x0`. */
+export function formatPositionWithDelta(x, x0) {
+  if (!Number.isFinite(x)) return "–";
+  if (Number.isFinite(x0)) {
+    return `${x.toFixed(1)} m (Δ ${(x - x0).toFixed(1)} m)`;
+  }
+  return `${x.toFixed(1)} m`;
+}
+
+/** Formats the centre-of-mass vs Coulomb block speed pair. */
+export function formatSpeedPair(comV, blockV) {
+  if (!Number.isFinite(comV) || !Number.isFinite(blockV)) return "–";
+  return `${comV.toFixed(1)} / ${blockV.toFixed(1)} m/s`;
+}
+
 /** Updates all numeric telemetry rows from a `sim.readouts()` object. */
 export function writeReadouts(doc, r) {
   if (!r) return;
@@ -12,6 +27,9 @@ export function writeReadouts(doc, r) {
   setText(doc, "r-speed", `${r.peakSpeedMps.toFixed(1)} m/s`);
   setText(doc, "r-impact", `${r.peakImpactKpa.toFixed(1)} kPa`);
   setText(doc, "r-front", `${r.frontDistanceM.toFixed(0)} m`);
+  setText(doc, "r-com", formatPositionWithDelta(r.centerOfMassXM, r.initialCenterXM));
+  setText(doc, "r-block", formatPositionWithDelta(r.blockPredictedXM, r.initialCenterXM));
+  setText(doc, "r-com-speed", formatSpeedPair(r.centerOfMassSpeedMps, r.blockPredictedSpeedMps));
   setText(doc, "r-status", r.isArrested ? "Arrested (stick-stop)" : "Flowing");
 
   setText(doc, "r-powder-h", r.powderPeakHeightM > 0.5 ? `${r.powderPeakHeightM.toFixed(1)} m` : "None");

@@ -177,6 +177,7 @@
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field_seeded",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::build_warmed",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::new",
@@ -1096,7 +1097,7 @@
     "crates/simbiguity-avalanche/src/powder.rs::optical_density": {
       "filePath": "crates/simbiguity-avalanche/src/powder.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets",
         "crates/simbiguity-avalanche/src/field_ops.rs::sample_state_at",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
@@ -1268,6 +1269,7 @@
       "filePath": "crates/simbiguity-avalanche/src/savage_hutter.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field_seeded",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::compute_earth_pressure_field",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::compute_earth_pressure_field_scalar",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::earth_pressure_cell",
@@ -1291,6 +1293,7 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_conserves_mass_without_entrainment",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_entrainment_grows_mass_and_powder_cloud",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity/src/prelude.rs::__file_root__",
@@ -1679,18 +1682,25 @@
         "crates/simbiguity-avalanche-wasm/src/powder_mesh.rs::for_each_powder_peak",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::build_preset_field_seeded",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::from_field",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::reset_to_field",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::BlockTracker::step",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::from_field",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::AvalancheView::mesh_version",
         "crates/simbiguity-avalanche-wasm/src/scene.rs::init_scene_meshes",
+        "crates/simbiguity-avalanche-wasm/src/scene.rs::step_field_and_tracker",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::bake_dirty",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::bake_full",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::bake_region",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::build",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs::TerrainTextureCache::rebuild",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche-wasm/src/textures.rs::bake_terrain_texture",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::VisualInputCache",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::VisualInputCache::capture",
@@ -1708,6 +1718,7 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_deterministic",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_entrainment_grows_mass_and_powder_cloud",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
         "crates/simbiguity/src/prelude.rs::__file_root__",
@@ -2605,6 +2616,8 @@
     "crates/simbiguity-avalanche/src/state.rs::AvalancheState": {
       "filePath": "crates/simbiguity-avalanche/src/state.rs",
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::centre_of_mass_summary",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::VisualInputCache",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::VisualInputCache::advance_clump_time",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs::VisualInputCache::apply_force_dirty",
@@ -2623,6 +2636,7 @@
         "crates/simbiguity-avalanche/src/sim.rs::State",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheSnapshot",
         "crates/simbiguity-avalanche/src/state.rs::AvalancheSnapshot::state",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::coulomb_pile_metrics",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -2872,6 +2886,7 @@
       "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs::run",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
         "crates/simbiguity-avalanche/src/voellmy.rs::VoellmyParams",
@@ -2890,6 +2905,7 @@
     "crates/simbiguity-avalanche/src/voellmy.rs::DRY_DEPTH_EPS": {
       "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::centre_of_mass_summary",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::compute_earth_pressure_field",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::earth_pressure_cell",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::max_wave_speed",
@@ -2904,7 +2920,10 @@
         "crates/simbiguity-avalanche/src/powder.rs::step_powder_interior_row_simd",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction",
         "crates/simbiguity-avalanche/src/voellmy.rs::apply_voellmy_friction_x2",
-        "crates/simbiguity-avalanche/src/voellmy.rs::slab_factor_of_safety"
+        "crates/simbiguity-avalanche/src/voellmy.rs::slab_factor_of_safety",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::coulomb_pile_centre_of_mass_travel_30_degrees",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::coulomb_pile_centre_of_mass_travel_38_degrees",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::coulomb_pile_metrics"
       ],
       "imports": [],
       "name": "DRY_DEPTH_EPS"
@@ -2912,6 +2931,8 @@
     "crates/simbiguity-avalanche/src/voellmy.rs::GRAVITY": {
       "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
       "importedBy": [
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::step_coulomb_block",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::compute_bed_geometry",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::max_wave_speed",
         "crates/simbiguity-avalanche/src/earth_pressure.rs::max_wave_speed_scalar",
@@ -2935,6 +2956,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-avalanche-wasm/src/presets.rs::PresetKind::default_params",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs::coulomb_block_tracker_and_com_readouts_match_physics",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs::run",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
         "crates/simbiguity-avalanche/src/powder.rs::apply_powder_entrainment_cell",
@@ -2961,6 +2983,7 @@
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_deterministic",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_entrainment_grows_mass_and_powder_cloud",
         "crates/simbiguity-avalanche/tests/acceptance.rs::avalanche_stops_on_gentle_runout_slope",
+        "crates/simbiguity-avalanche/tests/acceptance.rs::run_coulomb_pile_chute",
         "crates/simbiguity-avalanche/tests/acceptance.rs::voellmy_terminal_velocity_matches_analytic",
         "crates/simbiguity-avalanche/tests/unit.rs::ParamMutator",
         "crates/simbiguity-avalanche/tests/unit.rs::powder_optics_field_errors_and_inputs",
@@ -3276,7 +3299,8 @@
     "crates/simbiguity-avalanche/src/voellmy.rs::impact_pressure_pa": {
       "filePath": "crates/simbiguity-avalanche/src/voellmy.rs",
       "importedBy": [
-        "crates/simbiguity-avalanche-wasm/src/readouts.rs::format_readouts",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::summarize_powder_and_chalets",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs::write_centerline_profile",
         "crates/simbiguity-avalanche/src/field_ops.rs::refresh_state_diagnostics",
         "crates/simbiguity-avalanche/src/field_ops.rs::sample_state_at",
         "crates/simbiguity-avalanche/src/lib.rs::__file_root__",
@@ -3631,6 +3655,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
         "crates/simbiguity-avalanche/src/earth_pressure.rs",
         "crates/simbiguity-avalanche/src/earth_pressure.rs",
         "crates/simbiguity-avalanche/src/field_ops.rs",
@@ -3694,6 +3719,7 @@
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/scene.rs",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
         "crates/simbiguity-avalanche-wasm/src/textures.rs",
         "crates/simbiguity-avalanche-wasm/src/visual_cache.rs",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
@@ -3744,6 +3770,7 @@
       "importedBy": [
         "crates/simbiguity-avalanche-wasm/src/lighting.rs",
         "crates/simbiguity-avalanche-wasm/src/presets.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/scene.rs",
         "crates/simbiguity-avalanche-wasm/src/terrain_tex_cache.rs",
         "crates/simbiguity-avalanche-wasm/src/tests.rs",
@@ -3761,6 +3788,7 @@
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
+        "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/unit.rs",
         "crates/simbiguity/src/prelude.rs",
@@ -3788,6 +3816,11 @@
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
         "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+        "crates/simbiguity-avalanche-wasm/src/readouts.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
+        "crates/simbiguity-avalanche-wasm/src/tests.rs",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
         "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
@@ -3818,6 +3851,7 @@
         "crates/simbiguity-avalanche/src/savage_hutter.rs",
         "crates/simbiguity-avalanche/src/sim.rs",
         "crates/simbiguity-avalanche/src/state.rs",
+        "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",
         "crates/simbiguity-avalanche/tests/acceptance.rs",

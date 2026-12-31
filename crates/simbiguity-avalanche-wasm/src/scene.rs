@@ -19,10 +19,21 @@ use crate::lighting::{apply_alpine_lighting, update_powder_medium};
 use crate::pick::pick_terrain;
 use crate::powder_mesh::{build_powder_cloud_mesh, build_powder_cloud_mesh_into};
 use crate::presets::{build_preset_field, preset_camera, PresetKind};
-use crate::readouts::format_readouts;
+use crate::readouts::{format_readouts, BlockTracker};
 use crate::terrain_tex_cache::TerrainTextureCache;
 use crate::textures::create_scene_textures;
 use crate::visual_cache::{VisualDiff, VisualInputCache};
+
+/// Advances both the avalanche field and Coulomb block tracker in 0.25 s chunks.
+fn step_field_and_tracker(field: &mut AvalancheField, tracker: &mut BlockTracker, total_s: f64) {
+    let mut rem = total_s;
+    while rem > 1.0e-6 {
+        let chunk = rem.min(0.25);
+        field.step(Seconds(chunk));
+        tracker.step(field, chunk);
+        rem -= chunk;
+    }
+}
 
 fn init_scene_meshes(
     scene: &mut Scene,
@@ -81,6 +92,7 @@ pub struct AvalancheView {
     pub(crate) texture_version: u32,
     pub(crate) visual_cache: VisualInputCache,
     pub(crate) tex_cache: TerrainTextureCache,
+    pub(crate) block_tracker: BlockTracker,
     pub(crate) buf: FrameBuf,
     out: CommandBuffer,
     text: String,
@@ -90,8 +102,7 @@ impl AvalancheView {
     /// Constructs a preset showcase scene warmed to its default showcase time.
     pub fn new(kind: PresetKind) -> Result<Self, AvalancheError> {
         let slab_depth_m = kind.default_slab_depth();
-        let (field, berm_count) = build_preset_field(kind, slab_depth_m, kind.default_warmup_s())?;
-        Self::from_field(kind, field, slab_depth_m, berm_count)
+        Self::build_warmed(kind, slab_depth_m, kind.default_warmup_s())
     }
 
     /// Constructs a preset showcase scene at a custom initial warmup time `warmup_s`
@@ -102,8 +113,20 @@ impl AvalancheView {
         warmup_s: f64,
     ) -> Result<Self, AvalancheError> {
         let slab = clamp_f64(slab_depth_m, 0.5, 6.0);
-        let (field, berm_count) = build_preset_field(kind, slab, warmup_s.max(0.0))?;
-        Self::from_field(kind, field, slab, berm_count)
+        Self::build_warmed(kind, slab, warmup_s.max(0.0))
+    }
+
+    fn build_warmed(
+        kind: PresetKind,
+        slab_depth_m: f64,
+        warmup_s: f64,
+    ) -> Result<Self, AvalancheError> {
+        let (mut field, berm_count) = build_preset_field(kind, slab_depth_m, 0.0)?;
+        let mut block_tracker = BlockTracker::from_field(&field);
+        if warmup_s > 0.0 {
+            step_field_and_tracker(&mut field, &mut block_tracker, warmup_s.min(45.0));
+        }
+        Self::from_field(kind, field, slab_depth_m, berm_count, block_tracker)
     }
 
     fn from_field(
@@ -111,6 +134,7 @@ impl AvalancheView {
         field: AvalancheField,
         slab_depth_m: f64,
         berm_count: usize,
+        block_tracker: BlockTracker,
     ) -> Result<Self, AvalancheError> {
         let mut scene = Scene::new();
         Look::realistic().apply_to_scene(&mut scene);
@@ -161,6 +185,7 @@ impl AvalancheView {
             texture_version: 1,
             visual_cache,
             tex_cache,
+            block_tracker,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
             text: String::new(),
@@ -175,12 +200,7 @@ impl AvalancheView {
         if !(dt_s.is_finite() && dt_s > 0.0) {
             return false;
         }
-        let mut rem = dt_s.min(20.0);
-        while rem > 1.0e-6 {
-            let chunk = rem.min(0.25);
-            self.field.step(Seconds(chunk));
-            rem -= chunk;
-        }
+        step_field_and_tracker(&mut self.field, &mut self.block_tracker, dt_s.min(20.0));
         true
     }
 
@@ -231,6 +251,7 @@ impl AvalancheView {
             radius_z: 56.0,
             depth_m: self.slab_depth_m,
         });
+        self.block_tracker.reset_to_field(&self.field);
         self.visual_cache.invalidate();
         self.rebuild_visuals();
     }
@@ -246,6 +267,7 @@ impl AvalancheView {
             width_m: 13.5,
         });
         self.berm_count += 1;
+        self.block_tracker.reset_to_field(&self.field);
         self.visual_cache.invalidate();
         self.rebuild_visuals();
     }
@@ -367,6 +389,7 @@ impl AvalancheView {
             &self.field,
             self.slab_depth_m,
             self.berm_count,
+            &self.block_tracker,
             &mut self.text,
         );
     }

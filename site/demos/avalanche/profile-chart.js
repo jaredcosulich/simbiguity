@@ -1,6 +1,113 @@
 // profile-chart.js — renders the 2D longitudinal mountain chute profile,
 // dense granular flow depth, and suspended powder-cloud envelope in the sidebar.
 
+function sampleProfileAt(prof, x) {
+  if (x <= prof[0][0]) return { bed: prof[0][1], depth: prof[0][2] };
+  const last = prof[prof.length - 1];
+  if (x >= last[0]) return { bed: last[1], depth: last[2] };
+  for (let i = 1; i < prof.length; i++) {
+    const x0 = prof[i - 1][0];
+    const x1 = prof[i][0];
+    if (x <= x1) {
+      const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+      return {
+        bed: prof[i - 1][1] + (prof[i][1] - prof[i - 1][1]) * t,
+        depth: prof[i - 1][2] + (prof[i][2] - prof[i - 1][2]) * t,
+      };
+    }
+  }
+  return { bed: last[1], depth: last[2] };
+}
+
+function drawDiamond(ctx, cx, cy, r) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r, cy);
+  ctx.closePath();
+}
+
+function drawCentreOfMassMarkers(ctx, readouts, prof, sx, sy, padT, plotH) {
+  const hasCom = Number.isFinite(readouts.centerOfMassXM) && readouts.centerOfMassXM > 0;
+  const hasBlock = Number.isFinite(readouts.blockPredictedXM) && readouts.blockPredictedXM > 0;
+  if (!hasCom && !hasBlock) return false;
+
+  const topY = padT + 14;
+  const botY = padT + plotH;
+
+  // Savage-Hutter Coulomb block-sliding prediction (dashed amber line + hollow diamond).
+  if (hasBlock) {
+    const bx = sx(readouts.blockPredictedXM);
+    const sample = sampleProfileAt(prof, readouts.blockPredictedXM);
+    const by = sy(sample.bed);
+    ctx.setLineDash?.([4, 3]);
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx, topY);
+    ctx.lineTo(bx, Math.min(botY, by));
+    ctx.stroke();
+    ctx.setLineDash?.([]);
+
+    drawDiamond(ctx, bx, by, 4.5);
+    ctx.fillStyle = "#fff8eb";
+    ctx.fill();
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  // Actual depth-weighted pile centre of mass (solid crimson line + filled marker).
+  if (hasCom) {
+    const cx = sx(readouts.centerOfMassXM);
+    const sample = sampleProfileAt(prof, readouts.centerOfMassXM);
+    const cy = sy(sample.bed + sample.depth * 3.0);
+    ctx.strokeStyle = "#c81e1e";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, topY);
+    ctx.lineTo(cx, Math.min(botY, cy));
+    ctx.stroke();
+
+    if (typeof ctx.arc === "function") {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+    } else {
+      drawDiamond(ctx, cx, cy, 3.8);
+    }
+    ctx.fillStyle = "#c81e1e";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  return true;
+}
+
+function drawProfileLegend(ctx, drewMarkers, maxX, padL, padR, plotW, w, h) {
+  ctx.fillStyle = "#505d6e";
+  ctx.textAlign = "left";
+  ctx.fillText("0 m (Crown)", padL, h - 6);
+  ctx.textAlign = "right";
+  ctx.fillText(`${Math.round(maxX)} m (Valley)`, w - padR, h - 6);
+  if (drewMarkers) {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#c81e1e";
+    ctx.fillText("● CoM", padL + 2, 11);
+    ctx.fillStyle = "#d97706";
+    ctx.fillText("◇ Block", padL + 46, 11);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1c6ea4";
+    ctx.fillText("Dense + plume", w - padR, 11);
+  } else {
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#1c6ea4";
+    ctx.fillText("Dense core + powder plume", padL + plotW * 0.5, 11);
+  }
+}
+
 /** Draws the centerline terrain, dense flow, and powder plume profile onto `canvas`. */
 export function drawProfileChart(canvas, readouts) {
   if (!canvas || !readouts || !Array.isArray(readouts.profile) || readouts.profile.length < 2) {
@@ -101,13 +208,6 @@ export function drawProfileChart(canvas, readouts) {
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // Bottom axis label & legend.
-  ctx.fillStyle = "#505d6e";
-  ctx.textAlign = "left";
-  ctx.fillText("0 m (Crown)", padL, h - 6);
-  ctx.textAlign = "right";
-  ctx.fillText(`${Math.round(maxX)} m (Valley)`, w - padR, h - 6);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#1c6ea4";
-  ctx.fillText("Dense core + powder plume", padL + plotW * 0.5, 11);
+  const drewMarkers = drawCentreOfMassMarkers(ctx, readouts, prof, sx, sy, padT, plotH);
+  drawProfileLegend(ctx, drewMarkers, maxX, padL, padR, plotW, w, h);
 }

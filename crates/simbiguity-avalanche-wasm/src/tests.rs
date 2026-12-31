@@ -216,6 +216,85 @@ fn berm_protects_chalets_and_noop_step_is_idempotent() {
     assert!(PresetKind::Dry.default_params().mu < PresetKind::Wet.default_params().mu);
 }
 
+/// Verifies `step_coulomb_block` reproduces the analytical Savage-Hutter block
+/// displacement on a 30° incline, arrests cleanly on a gentle slope (`tan θ < μ`),
+/// and `centre_of_mass_summary` + `format_readouts` emit the CoM/block fields.
+#[test]
+fn coulomb_block_tracker_and_com_readouts_match_physics() {
+    use crate::readouts::{centre_of_mass_summary, step_coulomb_block};
+    use simbiguity_avalanche::{AvalancheField, Boundary, VoellmyParams, DEG_TO_RAD, GRAVITY};
+
+    let (w, h, dx) = (120, 8, 1.0);
+    let slope_rad = 30.0 * DEG_TO_RAD;
+    let tan_s = slope_rad.tan();
+    let bed: std::vec::Vec<f64> = (0..h)
+        .flat_map(|_| (0..w).map(|ix| 1000.0 - tan_s * ((ix as f64 + 0.5) * dx)))
+        .collect();
+
+    let mut bx = 10.0;
+    let mut bv = 0.0;
+    step_coulomb_block(&mut bx, &mut bv, &bed, w, h, dx, 0.30, 4.0);
+    let expected_a = GRAVITY * (slope_rad.sin() - 0.30 * slope_rad.cos());
+    assert!(
+        ((bx - 10.0) - 0.5 * expected_a * 16.0).abs() < 0.05,
+        "30° block travel {:.4} m differed from analytic {:.4} m",
+        bx - 10.0,
+        0.5 * expected_a * 16.0
+    );
+    assert!(
+        (bv - expected_a * 4.0).abs() < 0.05,
+        "30° block speed {:.4} m/s differed from analytic {:.4} m/s",
+        bv,
+        expected_a * 4.0
+    );
+
+    // Gentle 10° slope with μ = 0.30 (tan 10° = 0.176 < 0.30): stays put from rest.
+    let tan_gentle = (10.0 * DEG_TO_RAD).tan();
+    let gentle_bed: std::vec::Vec<f64> = (0..h)
+        .flat_map(|_| (0..w).map(|ix| 1000.0 - tan_gentle * ((ix as f64 + 0.5) * dx)))
+        .collect();
+    let mut gx = 20.0;
+    let mut gv = 0.0;
+    step_coulomb_block(&mut gx, &mut gv, &gentle_bed, w, h, dx, 0.30, 4.0);
+    assert_eq!(gx, 20.0);
+    assert_eq!(gv, 0.0);
+
+    // centre_of_mass_summary returns (0, 0) on an empty field and exact depth-weighted CoM when populated.
+    let mut field =
+        AvalancheField::new(w, h, &bed, dx, VoellmyParams::dry_snow(), 1).expect("field");
+    field.set_boundary(Boundary::Closed);
+    assert_eq!(centre_of_mass_summary(field.state()), (0.0, 0.0));
+    let mut depth = std::vec![0.0; w * h];
+    depth[4 * w + 10] = 2.0;
+    depth[4 * w + 20] = 2.0;
+    field.set_depth(&depth).expect("depth");
+    field.set_uniform_velocity(5.0, 0.0).expect("vel");
+    let (com_x, com_v) = centre_of_mass_summary(field.state());
+    assert!((com_x - 15.5).abs() < 1.0e-9);
+    assert!((com_v - 5.0).abs() < 1.0e-9);
+
+    // AvalancheView JSON telemetry includes CoM and block-sliding fields and resets on slab trigger.
+    let mut view = AvalancheView::new(PresetKind::Dry).expect("dry view");
+    let json = unsafe {
+        std::str::from_utf8(slice::from_raw_parts(view.text_ptr(), view.text_len())).expect("utf8")
+    };
+    for key in [
+        "\"centerOfMassXM\":",
+        "\"centerOfMassSpeedMps\":",
+        "\"blockPredictedXM\":",
+        "\"blockPredictedSpeedMps\":",
+        "\"initialCenterXM\":",
+    ] {
+        assert!(json.contains(key), "missing readout key {key} in: {json}");
+    }
+    assert!(view.block_tracker.block_x_m > view.block_tracker.initial_com_x_m);
+    view.trigger_slab_at(96.0, 256.0);
+    assert_eq!(
+        view.block_tracker.block_x_m,
+        view.block_tracker.initial_com_x_m
+    );
+}
+
 struct StageBreakdownMs {
     step_ms: f64,
     diff_ms: f64,

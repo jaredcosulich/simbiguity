@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use simbiguity_avalanche::{
     slab_factor_of_safety, voellmy_terminal_velocity, will_arrest, AvalancheField, AvalancheInput,
-    Boundary, VoellmyParams, DEG_TO_RAD,
+    AvalancheState, Boundary, VoellmyParams, DEG_TO_RAD, DRY_DEPTH_EPS,
 };
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 
@@ -22,6 +22,71 @@ fn uniform_chute_bed(width: usize, height: usize, dx: f64, slope_deg: f64) -> Ve
         }
     }
     bed
+}
+
+fn parabolic_pile(w: usize, h: usize, dx: f64, c_m: f64, half_l: f64, d_m: f64) -> Vec<f64> {
+    let row: Vec<f64> = (0..w)
+        .map(|ix| {
+            let rel = ((ix as f64 + 0.5) * dx - c_m) / half_l;
+            if rel.abs() < 1.0 {
+                d_m * (1.0 - rel * rel)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    (0..h).flat_map(|_| row.iter().copied()).collect()
+}
+
+fn coulomb_pile_metrics(st: &AvalancheState) -> (f64, f64, f64, f64) {
+    let (w, dx) = (st.width, st.cell_size);
+    let (mut sum_h, mut sum_hx, mut sum_qx, mut tail_h) = (0.0, 0.0, 0.0, 0.0);
+    let (mut min_ix, mut max_ix) = (w, 0usize);
+    for (idx, (&h, &qx)) in st.depth.iter().zip(st.qx.iter()).enumerate() {
+        let ix = idx % w;
+        if h > DRY_DEPTH_EPS {
+            sum_h += h;
+            sum_hx += h * ((ix as f64 + 0.5) * dx);
+            sum_qx += qx;
+        }
+        if h > 1.0e-3 {
+            min_ix = min_ix.min(ix);
+            max_ix = max_ix.max(ix);
+        }
+        if ix >= w.saturating_sub(10) {
+            tail_h += h;
+        }
+    }
+    let len = if max_ix >= min_ix {
+        (max_ix - min_ix + 1) as f64 * dx
+    } else {
+        0.0
+    };
+    (sum_hx / sum_h, sum_qx / sum_h, len, tail_h)
+}
+
+fn run_coulomb_pile_chute(slope_deg: f64, mu: f64, duration_s: f64) -> (AvalancheField, f64, f64) {
+    let (w, h, dx) = (120, 8, 1.0);
+    let params = VoellmyParams {
+        mu,
+        xi: 1.0e9,
+        entrainment_rate: 0.0,
+        powder_entrainment: 0.0,
+        internal_friction_deg: 30.0,
+        ..VoellmyParams::dry_snow()
+    };
+    let bed = uniform_chute_bed(w, h, dx, slope_deg);
+    let mut field = AvalancheField::new(w, h, &bed, dx, params, 7).expect("valid field");
+    field.set_boundary(Boundary::Closed);
+    field
+        .set_depth(&parabolic_pile(w, h, dx, 10.0, 5.0, 1.0))
+        .expect("valid pile");
+    let (x0, _, len0, _) = coulomb_pile_metrics(field.state());
+    let steps = (duration_s / 0.02).round() as usize;
+    for _ in 0..steps {
+        field.step(Seconds(duration_s / (steps as f64)));
+    }
+    (field, x0, len0)
 }
 
 fn alpine_runout_bed(width: usize, height: usize, dx: f64) -> Vec<f64> {
@@ -358,5 +423,74 @@ fn avalanche_128x128_step() {
     assert!(
         median_ms <= 3.0,
         "128x128 avalanche step median took {median_ms:.3} ms (budget <= 3.0 ms)"
+    );
+}
+
+/// Savage-Hutter (1989, §4): a finite dry Coulomb pile on a 30° incline with
+/// `μ = 0.30` slides so its centre of mass travels `½ g (sin 30° - μ cos 30°) t²`
+/// (= 18.844 m at `t = 4 s`) within `±2%` without touching the far boundary.
+#[test]
+fn coulomb_pile_centre_of_mass_travel_30_degrees() {
+    let (field, x0, _) = run_coulomb_pile_chute(30.0, 0.30, 4.0);
+    let (x1, _, _, tail_h) = coulomb_pile_metrics(field.state());
+    assert!(
+        tail_h <= DRY_DEPTH_EPS,
+        "pile reached last 10 cells ({tail_h:.6})"
+    );
+    let expected = 18.844_f64;
+    let rel_err = ((x1 - x0) - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.02,
+        "30° CoM travel {:.4} vs {expected:.3} m ({:.3}%)",
+        x1 - x0,
+        rel_err * 100.0
+    );
+}
+
+/// Savage-Hutter (1989, §4): the centre-of-mass speed at `t = 4 s` on a 30°
+/// incline (`μ = 0.30`) matches `g (sin 30° - μ cos 30°) t` (= 9.4219 m/s) within `±2%`.
+#[test]
+fn coulomb_pile_centre_of_mass_speed_30_degrees() {
+    let (field, _, _) = run_coulomb_pile_chute(30.0, 0.30, 4.0);
+    let (_, v1, _, _) = coulomb_pile_metrics(field.state());
+    let expected = 9.4219_f64;
+    let rel_err = (v1 - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.02,
+        "30° CoM speed {v1:.4} vs {expected:.4} m/s ({:.3}%)",
+        rel_err * 100.0
+    );
+}
+
+/// Savage-Hutter (1989, §4): on a steeper 38° incline with higher basal friction
+/// `μ = 0.50`, the centre of mass travels `17.390 m` in `4 s` within `±2%`.
+#[test]
+fn coulomb_pile_centre_of_mass_travel_38_degrees() {
+    let (field, x0, _) = run_coulomb_pile_chute(38.0, 0.50, 4.0);
+    let (x1, _, _, tail_h) = coulomb_pile_metrics(field.state());
+    assert!(
+        tail_h <= DRY_DEPTH_EPS,
+        "38° pile reached last 10 cells ({tail_h:.6})"
+    );
+    let expected = 17.390_f64;
+    let rel_err = ((x1 - x0) - expected).abs() / expected;
+    assert!(
+        rel_err <= 0.02,
+        "38° CoM travel {:.4} vs {expected:.3} m ({:.3}%)",
+        x1 - x0,
+        rel_err * 100.0
+    );
+}
+
+/// Rankine earth-pressure gradients spread the finite Coulomb pile to at least
+/// `1.5×` its initial length over 4 s while its centre of mass tracks the block.
+#[test]
+fn coulomb_pile_spreads_while_centre_slides() {
+    let (field, _, len0) = run_coulomb_pile_chute(30.0, 0.30, 4.0);
+    let (_, _, len1, _) = coulomb_pile_metrics(field.state());
+    assert!(
+        len1 / len0 >= 1.5,
+        "spread ratio {:.3} < 1.5 ({len0:.1} -> {len1:.1} m)",
+        len1 / len0
     );
 }

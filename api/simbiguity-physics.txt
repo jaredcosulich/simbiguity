@@ -257,6 +257,9 @@ forces.rs: struct Drive :: pub amplitude: f64
 forces.rs: struct Drive :: pub omega: f64
 forces.rs: struct Drive :: pub phase: f64
 forces.rs: struct Drive :: pub kind: DriveKind
+fracture/assess.rs: pub fn sample_weibull_strength(strength: &Strength, seed: u64) -> f64
+fracture/assess.rs: pub fn default_contact_radius(shape: &Shape) -> f64
+fracture/assess.rs: pub fn fracture_check(contact: &ImpactContact, bodies: &[RigidBody], statics: &[StaticBody], ground_material: Option<&str>) -> Vec<FractureAssessment>
 fracture/polyhedron.rs: pub struct ConvexPolyhedron
 fracture/polyhedron.rs: struct ConvexPolyhedron :: pub vertices: Vec<Vec3>
 fracture/polyhedron.rs: struct ConvexPolyhedron :: pub faces: Vec<Vec<usize>>
@@ -269,10 +272,14 @@ fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn recentered(&self) -> (Se
 fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn to_shape(&self) -> Shape
 fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn triangles(&self) -> Vec<[Vec3; 3]>
 fracture/polyhedron.rs: impl ConvexPolyhedron :: pub fn bounds(&self) -> (Vec3, Vec3)
+fracture/shatter.rs: pub fn fracture_body(body: &RigidBody, assessment: &FractureAssessment) -> (Vec<RigidBody>, Vec<ConvexPolyhedron>)
+fracture/shatter.rs: pub fn total_momentum(bodies: &[RigidBody], origin: Vec3) -> (Vec3, Vec3)
 fracture/voronoi.rs: pub fn sample_voronoi_seeds(poly: &ConvexPolyhedron, local_impact: Vec3, count: usize, seed: u64) -> Vec<Vec3>
 fracture/voronoi.rs: pub fn voronoi_cells(poly: &ConvexPolyhedron, seeds: &[Vec3], min_volume_fraction: f64) -> Vec<ConvexPolyhedron>
 fracture/voronoi.rs: pub fn voronoi_fragments(hull: &Shape, seeds: &[Vec3]) -> Vec<Shape>
+fracture.rs: pub use assess::{default_contact_radius, fracture_check, sample_weibull_strength}
 fracture.rs: pub use polyhedron::ConvexPolyhedron
+fracture.rs: pub use shatter::{fracture_body, total_momentum}
 fracture.rs: pub use voronoi::{sample_voronoi_seeds, voronoi_cells, voronoi_fragments}
 fracture.rs: pub const SURFACE_FLAW_GEOMETRY_FACTOR: f64 = 1.12
 fracture.rs: pub const DEFAULT_MAX_FRAGMENTS: usize = 18
@@ -306,11 +313,6 @@ fracture.rs: struct Fractured :: pub point: Vec3
 fracture.rs: struct Fractured :: pub energy: f64
 fracture.rs: struct Fractured :: pub peak_stress: f64
 fracture.rs: struct Fractured :: pub strength: f64
-fracture.rs: pub fn sample_weibull_strength(strength: &Strength, seed: u64) -> f64
-fracture.rs: pub fn default_contact_radius(shape: &Shape) -> f64
-fracture.rs: pub fn fracture_check(contact: &ImpactContact, bodies: &[RigidBody], statics: &[StaticBody], ground_material: Option<&str>) -> Vec<FractureAssessment>
-fracture.rs: pub fn fracture_body(body: &RigidBody, assessment: &FractureAssessment) -> (Vec<RigidBody>, Vec<ConvexPolyhedron>)
-fracture.rs: pub fn total_momentum(bodies: &[RigidBody], origin: Vec3) -> (Vec3, Vec3)
 gjk.rs: pub const MAX_GJK_ROUNDS: usize = 64
 gjk.rs: pub const MAX_EPA_ROUNDS: usize = 64
 gjk.rs: pub enum Proximity

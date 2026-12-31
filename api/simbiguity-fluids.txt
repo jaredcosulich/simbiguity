@@ -262,6 +262,7 @@ params.rs: FluidInput :: Calm
 poisson/apply.rs: impl PressureSystem :: pub fn apply_on(&self, exec: &dyn Executor, x: &[f64], out: &mut [f64])
 poisson/apply.rs: impl PressureSystem :: pub fn apply(&self, x: &[f64], out: &mut [f64])
 poisson/apply.rs: impl PressureSystem :: pub fn apply_scalar(&self, x: &[f64], out: &mut [f64])
+poisson/assemble.rs: impl PressureSystem :: pub fn rebuild_liquid(&mut self, grid: &Grid, liquid: &[bool], level: Option<&[f64]>)
 poisson/cg.rs: pub use simbiguity_math::cg::{conjugate_gradient, conjugate_gradient_scalar, conjugate_gradient_with_scratch, CgScratch, SolveStats}
 poisson/mic0.rs: impl PressureSystem :: pub fn precondition(&self, r: &[f64], out: &mut [f64])
 poisson/mic0.rs: impl PressureSystem :: pub fn precondition_scalar(&self, r: &[f64], out: &mut [f64])
@@ -272,9 +273,23 @@ poisson/project.rs: pub fn project_with_sources(grid: &Grid, system: &PressureSy
 poisson/project.rs: pub fn project_with_preconditioner(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], preconditioner: Preconditioner, tolerance: f64, max_iterations: u32) -> SolveStats
 poisson/project.rs: pub fn project_with_preconditioner_on(exec: &dyn Executor, grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], preconditioner: Preconditioner, tolerance: f64, max_iterations: u32) -> SolveStats
 poisson/project.rs: pub fn project_with_sources_scalar(grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64], tolerance: f64, max_iterations: u32) -> SolveStats
+poisson/sparse_lu.rs: pub struct SparseLuStats
+poisson/sparse_lu.rs: struct SparseLuStats :: pub matrix_nnz: usize
+poisson/sparse_lu.rs: struct SparseLuStats :: pub factor_nnz: usize
+poisson/sparse_lu.rs: struct SparseLuStats :: pub fill_ratio: f64
+poisson/sparse_lu.rs: struct SparseLuStats :: pub residual: f64
+poisson/sparse_lu.rs: impl PressureSystem :: pub fn to_sparse_matrix(&self) -> SparseMatrix
+poisson/sparse_lu.rs: pub struct SparseLuPressureSolver
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn new(system: &PressureSystem) -> Result<Self, SolveError>
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn matrix_nnz(&self) -> usize
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn factor_nnz(&self) -> usize
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn fill_ratio(&self) -> f64
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn factor_and_project(&mut self, grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64]) -> Result<SparseLuStats, SolveError>
+poisson/sparse_lu.rs: impl SparseLuPressureSolver :: pub fn solve_and_project(&mut self, grid: &Grid, system: &PressureSystem, u: &mut [Vec<f64>; 3], phi: &mut [f64], sources: &[f64]) -> Result<SparseLuStats, SolveError>
 poisson.rs: pub mod cg
 poisson.rs: pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats}
 poisson.rs: pub use project::{cell_divergence, project, project_on, project_with_preconditioner, project_with_preconditioner_on, project_with_sources, project_with_sources_scalar}
+poisson.rs: pub use sparse_lu::{SparseLuPressureSolver, SparseLuStats}
 poisson.rs: pub enum Preconditioner
 poisson.rs: Preconditioner :: Mic0
 poisson.rs: Preconditioner :: Multigrid
@@ -287,7 +302,6 @@ poisson.rs: impl PressureSystem :: pub fn with_free_surface(grid: &Grid, liquid:
 poisson.rs: impl PressureSystem :: pub fn with_free_surface_preconditioner(grid: &Grid, liquid: &[bool], level: &[f64], preconditioner: Preconditioner) -> PressureSystem
 poisson.rs: impl PressureSystem :: pub fn preconditioner(&self) -> Preconditioner
 poisson.rs: impl PressureSystem :: pub fn is_singular(&self) -> bool
-poisson.rs: impl PressureSystem :: pub fn rebuild_liquid(&mut self, grid: &Grid, liquid: &[bool], level: Option<&[f64]>)
 stable/inputs.rs: impl Fluid :: pub fn set_velocity_field(&mut self, mut velocity: impl FnMut([f64; 3]) -> [f64; 3])
 stable/measure.rs: impl Fluid :: pub fn velocity_at(&self, p: [f64; 3]) -> [f64; 3]
 stable/measure.rs: impl Fluid :: pub fn divergence(&self, c: usize) -> f64

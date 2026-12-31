@@ -54,11 +54,15 @@ fn house_can_call_flip_from_the_facade() {
 
 /// Expands `pub use path::{a, b}` lines in an `api/*.txt` snapshot into
 /// individual canonical public-item entries so additive grouped re-exports
-/// compare cleanly against single-item lines.
+/// and inline-vs-file `pub mod prelude` splits compare cleanly.
 fn expand_api_items(contents: &str) -> std::collections::BTreeSet<String> {
     let mut items = std::collections::BTreeSet::new();
     for line in contents.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        if let Some((prefix, rest)) = line.split_once("::{") {
+        let canonical = line
+            .strip_prefix("lib.rs: mod prelude :: ")
+            .map(|rest| format!("prelude.rs: {rest}"))
+            .unwrap_or_else(|| line.to_string());
+        if let Some((prefix, rest)) = canonical.split_once("::{") {
             if let Some(inner) = rest.strip_suffix('}') {
                 for member in inner.split(',').map(str::trim).filter(|m| !m.is_empty()) {
                     items.insert(format!("{prefix}::{member}"));
@@ -66,7 +70,7 @@ fn expand_api_items(contents: &str) -> std::collections::BTreeSet<String> {
                 continue;
             }
         }
-        items.insert(line.to_string());
+        items.insert(canonical);
     }
     items
 }

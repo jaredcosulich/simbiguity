@@ -3,6 +3,8 @@
 //! through queued [`PhysicsInput`]s, exactly as a player would, and checks
 //! the answer against one worked out by hand.
 
+extern crate std;
+
 use simbiguity_math::{Quat, Vec3};
 
 use crate::constraints::Ground;
@@ -343,4 +345,60 @@ fn the_same_moves_replay_bit_for_bit() {
         )
     };
     assert_eq!(play(), play());
+}
+
+/// Advisory real-time budget: one fixed-step solve of a held body's 6-DOF
+/// grab constraint stays within `<= 0.05 ms` per held body on native
+/// (raw per-step p99 measured via `FramePacingStats::record`, isolated
+/// under `#[ignore = "realtime_budget"]` for serial execution). Exercises
+/// both linear pull under gravity and angular twist while gliding and
+/// tilting a 1 kg box.
+#[test]
+#[ignore = "realtime_budget"]
+fn grab_constraint_cost() {
+    const BUDGET_MS: f64 = 0.05;
+    const STEPS: usize = 240;
+
+    let at = Vec3::new(0.0, 1.0, 0.0);
+    let mut w = held_box(1.0, at, HandSettings::ONE_HAND);
+    // Warm up caches on the first step before sampling individual steps.
+    w.step(DT).expect("a valid step");
+
+    let stats = simbiguity_core::timing::FramePacingStats::record(STEPS, |frame| {
+        let phase = (frame + 1) as f64 / STEPS as f64;
+        let wanted = at + Vec3::new(0.15 * phase, 0.05 * phase, 0.0);
+        let turn = Quat::from_axis_angle(Vec3::Z, 0.25 * phase);
+        w.apply(PhysicsInput::MoveHand {
+            hand: HandId(0),
+            eye: wanted,
+            wanted,
+            turn,
+        });
+        w.step(DT).expect("a valid step");
+    });
+    std::eprintln!("{}", stats.summary("grab_constraint_cost"));
+
+    assert!(!w.bodies[0].sleeping, "held body stays awake");
+    assert!(
+        w.bodies[0].position.is_finite(),
+        "held body position is finite"
+    );
+    assert!(w.hands[0].strain > 0.0, "hand feels the weight");
+    let expected = at + Vec3::new(0.15, 0.05, 0.0);
+    assert!(
+        (w.bodies[0].position - expected).length() < 0.02,
+        "body followed hand to {:?}, expected near {expected:?}",
+        w.bodies[0].position,
+    );
+
+    stats
+        .check_budget(BUDGET_MS, false, "grab_constraint_cost")
+        .unwrap_or_else(|e| panic!("{e}"));
+    if cfg!(not(coverage)) {
+        assert!(
+            stats.p99_ms <= 0.05,
+            "{} exceeded {BUDGET_MS:.3} ms p99 budget",
+            stats.summary("grab_constraint_cost"),
+        );
+    }
 }

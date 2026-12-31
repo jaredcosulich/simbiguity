@@ -1,16 +1,20 @@
 [[capability]]
 name = "Leaky integrate-and-fire membrane and f-I curve"
-description = "Subthreshold RC membrane charging (parallel to the circuits engine's RC demo), threshold reset, refractory period, exact rheobase current, and firing-rate vs current (f-I) curve."
+description = "Subthreshold RC membrane charging (parallel to the circuits engine's RC demo), threshold reset, refractory period, exact rheobase current, deterministic f-I curve, and stochastic white-noise-driven firing matching the Siegert first-passage rate even below rheobase."
 demo = "demos/neurons/#panel=membrane&preset=fi-curve"
-model = "tau_m * dV/dt = -(V - V_rest) + R_m * I_ext with exact exponential integration, threshold reset, and analytic inter-spike interval T = t_ref + tau_m * ln((V_inf - V_reset) / (V_inf - V_th))."
+model = "tau_m * dV/dt = -(V - V_rest) + R_m * (I_ext + noise) with exact exponential integration, threshold reset, deterministic ISI T = t_ref + tau_m * ln((V_inf - V_reset) / (V_inf - V_th)), and white-noise mean first-passage rate given by the Siegert (1951) / Brunel (2000) integral."
 assumptions = [
     "Single isopotential point compartment with linear subthreshold leak (no active spike waveform).",
     "Instantaneous reset to V_reset upon crossing V_threshold and fixed absolute refractory duration.",
     "Constant membrane resistance R_m and capacitance C_m; no ion concentration changes.",
+    "Piecewise-constant Gaussian current noise over each step dt under-counts inter-step Brownian excursions with an O(sqrt(dt / tau_m)) crossing bias (Hansel et al., 1998), so noisy firing rates converge to the Siegert limit from below as dt -> 0.",
 ]
 valid_range = "Positive resistance R_m and time constant tau_m, V_threshold strictly above V_reset and V_rest, and positive time steps dt_ms."
 references = [
     { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5 (Model Neurons I)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+    { title = "Siegert, On the First Passage Time Probability Problem, Phys. Rev. 81, 617 (1951)", url = "https://doi.org/10.1103/PhysRev.81.617" },
+    { title = "Brunel, Dynamics of Sparsely Connected Networks of Excitatory and Inhibitory Spiking Neurons, J. Comput. Neurosci. 8, 183-208 (2000)", url = "https://doi.org/10.1023/A:1008925309027" },
+    { title = "Hansel, Mato, Meunier & Neltner, On Numerical Simulations of Integrate-and-Fire Neural Networks, Neural Comput. 10, 467-483 (1998)", url = "https://doi.org/10.1162/089976698300017845" },
 ]
 proves = [
     "lif::tests::lif_rheobase",
@@ -18,4 +22,11 @@ proves = [
     "lif::tests::lif_subthreshold_follows_rc_charging_curve",
     "lif::tests::lif_refractory_period_caps_firing_rate",
     "lif::tests::lif_snapshot_restore_with_noise_is_bit_identical",
+    "tests/lif_siegert::siegert_reference_rate_at_1_5_na",
+    "tests/lif_siegert::noisy_lif_rate_at_1_3_na_matches_siegert",
+    "tests/lif_siegert::noisy_lif_rate_at_2_0_na_matches_siegert",
+    "tests/lif_siegert::noisy_lif_rate_with_refractory_matches_siegert",
+    "tests/lif_siegert::noise_drives_firing_below_rheobase",
+    "tests/lif_siegert::noisy_lif_rate_converges_to_siegert_as_dt_shrinks",
+    "tests/lif_siegert::subthreshold_voltage_std_matches_ornstein_uhlenbeck",
 ]

@@ -230,8 +230,7 @@
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_coast_and_town",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene_vec3",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_surge_node"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::SCENE_PER_PHYS",
@@ -288,7 +287,10 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable::ensure_dims",
@@ -393,6 +395,7 @@
     "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -1355,7 +1358,22 @@
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_ATLAS_RES": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::new",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_cos1",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_cos2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_cos3",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_sin1",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_sin2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::u_sin3",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_cos1",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_cos2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_cos3",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_sin1",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_sin2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::v_sin3",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
@@ -1365,7 +1383,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::new"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::new",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OCEAN_CASCADE_FREQS"
@@ -1373,7 +1392,8 @@
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::base_rough",
@@ -1393,7 +1413,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::base_rough"
@@ -1402,7 +1423,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::cp2"
@@ -1411,7 +1433,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::cp3"
@@ -1420,7 +1443,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::cp_dx"
@@ -1429,7 +1453,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::foam_scale"
@@ -1438,7 +1463,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::phase"
@@ -1447,7 +1473,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::sp2"
@@ -1456,7 +1483,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::sp3"
@@ -1465,7 +1493,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::sp_dx"
@@ -1474,7 +1503,8 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
       ],
       "imports": [],
       "name": "OceanPhaseTrig::wind_norm"
@@ -1483,6 +1513,10 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_tables"
       ],
       "imports": [
@@ -1508,7 +1542,8 @@
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::new": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables"
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_ATLAS_RES",
@@ -1687,6 +1722,7 @@
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_ATLAS_RES",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables::new",
         "crates/simbiguity-render/src/clipmap.rs::Clipmap",
         "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
         "crates/simbiguity-render/src/clipmap.rs::FlatHeightfield",
@@ -1715,29 +1751,15 @@
     },
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
-      "importedBy": [
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
-      ],
-      "imports": [
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::to_u8",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::COVERAGE_TEX_SIZE",
-        "crates/simbiguity-hurricanes/src/storm.rs::Storm",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::TextureId"
-      ],
-      "name": "bake_coverage_texture",
-      "namedMethods": [
-        "cloud_coverage",
-        "get_mut",
-        "grid_dims",
-        "min"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "bake_coverage_texture"
     },
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
+      ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_ATLAS_RES",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
@@ -1778,27 +1800,43 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_ATLAS_RES",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::to_u8",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OCEAN_CASCADE_FREQS",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::base_rough",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::cp2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::cp3",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::cp_dx",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::foam_scale",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::phase",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::sp2",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::sp3",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::sp_dx",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanPhaseTrig::wind_norm",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::borrow_three_textures_mut",
         "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "bake_ocean_textures",
       "namedMethods": [
-        "get_mut",
-        "max"
+        "enumerate",
+        "iter",
+        "len",
+        "resize"
       ]
     },
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::borrow_three_textures_mut": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
+      ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Texture"
       ],
@@ -1813,8 +1851,8 @@
     "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::to_u8": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
       "importedBy": [
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures"
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_cascade"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64"
@@ -1836,7 +1874,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_landfall",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_latitude",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye"
       ],
       "imports": [],
@@ -1969,7 +2007,11 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::hurricanes_browser_ratio",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::hurricanes_simd_browser_ratio",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs::presets_and_camera_modes_decode_cleanly",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::storm_frame_stage_timings",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::sync_textures_skips_unchanged_ocean_and_coverage_rebuilds",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs::view_scene_encoding_and_physics_controls",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
@@ -2133,7 +2175,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_landfall",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_surge_node"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
@@ -2228,7 +2270,9 @@
     },
     "crates/simbiguity-hurricanes-wasm/src/readouts.rs::eval_radial_profile_sample": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/readouts.rs::format_readouts"
+      ],
       "imports": [
         "crates/simbiguity-hurricanes/src/vortex.rs::HollandVortex",
         "crates/simbiguity-math/src/float.rs::exp",
@@ -2254,14 +2298,17 @@
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::PresetKind",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::TOWN_POS_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs::PROFILE_SAMPLES",
+        "crates/simbiguity-hurricanes-wasm/src/readouts.rs::eval_radial_profile_sample",
         "crates/simbiguity-hurricanes/src/balance.rs::coriolis_parameter",
         "crates/simbiguity-hurricanes/src/intensity.rs::M_S_TO_KNOTS",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm",
+        "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec2"
       ],
       "name": "format_readouts",
       "namedMethods": [
+        "abs",
         "ambient_pressure_hpa",
         "as_str",
         "category",
@@ -2269,9 +2316,9 @@
         "central_pressure_hpa",
         "clear",
         "config",
+        "coriolis_parameter",
         "enthalpy_disequilibrium_j_kg",
         "environment",
-        "gradient_wind_at",
         "holland_b",
         "hours_over_land",
         "inverse_barometer_m",
@@ -2281,7 +2328,7 @@
         "number",
         "over_land",
         "potential_intensity_m_s",
-        "pressure_at",
+        "pressure_deficit_hpa",
         "push",
         "push_str",
         "rmax_m",
@@ -2303,8 +2350,11 @@
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
-        "crates/simbiguity-hurricanes-wasm/src/lib.rs::__file_root__",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture"
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable::ensure_dims",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable::new",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs::__file_root__"
       ],
       "imports": [],
       "name": "COVERAGE_TEX_SIZE"
@@ -2332,6 +2382,10 @@
         "crates/simbiguity-hurricanes-wasm/src/lib.rs::ptr_mut",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs::ptr_ref",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::hurricanes_browser_ratio",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::hurricanes_simd_browser_ratio",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::storm_frame_stage_timings",
+        "crates/simbiguity-hurricanes-wasm/src/tests.rs::sync_textures_skips_unchanged_ocean_and_coverage_rebuilds",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs::view_scene_encoding_and_physics_controls",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
       ],
@@ -2341,12 +2395,13 @@
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_lighting_and_clouds",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_orbit_camera",
-        "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene_vec3",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::EarthCoastHeightfield",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::attach_coast_ground",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::CameraMode",
@@ -2361,17 +2416,21 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::camera_mode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::cloud_volume",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::commands_ptr",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::encode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::fingerprint",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::frame_index",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::landfall_steered",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::last_ocean_key",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_atlas_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_mr_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_normal_tex",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_tables",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_atmosphere",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_camera",
@@ -2389,9 +2448,11 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sst_c",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::surge_node",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::text",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::text_len",
@@ -2401,12 +2462,13 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::SCENE_PER_PHYS",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::texture_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_cloud_layer",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_ocean_layer",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_surge_node",
         "crates/simbiguity-hurricanes/src/error.rs::HurricaneError",
         "crates/simbiguity-hurricanes/src/storm.rs::Storm",
         "crates/simbiguity-hurricanes/src/storm_types.rs::StormInput",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -2439,6 +2501,7 @@
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::enthalpy_disequilibrium",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::outflow_c",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sst_c",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
@@ -2518,6 +2581,14 @@
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::apply_thermo_env",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_landfall",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_latitude",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
@@ -2527,6 +2598,9 @@
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -2540,7 +2614,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2638,6 +2712,10 @@
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::last_ocean_key": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [],
@@ -2657,8 +2735,10 @@
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_orbit_camera",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene_vec3",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::EarthCoastHeightfield",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::attach_coast_ground",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::CameraMode",
@@ -2672,15 +2752,19 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::camera_mode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::cloud_volume",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::commands_ptr",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::encode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::frame_index",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::landfall_steered",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::last_ocean_key",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_atlas_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_mr_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_normal_tex",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_tables",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_atmosphere",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_camera",
@@ -2698,6 +2782,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sst_c",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::surge_node",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye",
@@ -2735,9 +2820,8 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_landfall",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::attach_coast_and_town",
@@ -2745,7 +2829,9 @@
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::make_orbit_camera",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene_vec3",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::CoverageResampleTable",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::attach_coast_ground",
+        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::OceanWaveTables",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::attach_tropical_ocean",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::CameraMode",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::PresetKind",
@@ -2754,14 +2840,18 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::buf",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::camera_mode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::cloud_volume",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_table",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::frame_index",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::landfall_steered",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::last_ocean_key",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_atlas_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_mr_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_normal_tex",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_tables",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_atmosphere",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_camera",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::out",
@@ -2792,10 +2882,12 @@
         "clear",
         "default_camera_mode",
         "generate",
+        "grid_dims",
         "new",
         "realistic",
         "state",
-        "sync_visuals"
+        "sync_visuals",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_atlas_tex": {
@@ -2804,7 +2896,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2817,7 +2909,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2830,7 +2922,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2840,6 +2932,9 @@
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_tables": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -2970,7 +3065,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_camera_mode",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_latitude",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -3009,6 +3104,7 @@
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::TOWN_POS_PHYS_M",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::landfall_steered",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
@@ -3039,6 +3135,7 @@
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs::EarthCoastHeightfield",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::buf",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::scene",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals",
@@ -3094,8 +3191,10 @@
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::build_preset_params",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::buf",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::camera_mode",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::eye_camera",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::landfall_steered",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::last_ocean_key",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_atmosphere",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::orbit_camera",
@@ -3149,6 +3248,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version"
       ],
       "imports": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_dirty",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals",
@@ -3175,7 +3275,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::refresh_readouts",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_sst",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [],
       "name": "HurricaneView::sst_c"
@@ -3187,35 +3287,26 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::time_s",
-        "crates/simbiguity-hurricanes/src/error.rs::HurricaneError",
-        "crates/simbiguity-hurricanes/src/storm_types.rs::StormInput",
-        "crates/simbiguity-math/src/vec.rs::Vec2"
+        "crates/simbiguity-hurricanes/src/error.rs::HurricaneError"
       ],
       "inherentMethod": true,
       "name": "HurricaneView::step_hours",
       "namedMethods": [
-        "apply",
-        "clamp",
-        "environment",
-        "is_finite",
-        "min",
-        "new",
-        "state",
+        "step_storm_only",
         "sync_cameras_to_eye",
-        "sync_visuals",
-        "try_step"
+        "sync_visuals"
       ]
     },
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours"
+      ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs::COAST_X_PHYS_M",
@@ -3253,9 +3344,9 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_latitude",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_track",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_cameras_to_eye",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-hurricanes/src/storm.rs::Storm"
@@ -3268,7 +3359,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::NodeId"
@@ -3308,7 +3399,10 @@
     },
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+      ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs::bake_coverage_texture",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures",
@@ -3353,43 +3447,14 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours"
       ],
       "imports": [
-        "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs::phys_to_scene",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_coverage_texture",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs::bake_ocean_textures",
-        "crates/simbiguity-hurricanes-wasm/src/presets.rs::TOWN_POS_PHYS_M",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::coverage_tex",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_atlas_tex",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_mr_tex",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::ocean_normal_tex",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::refresh_readouts",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::scene",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sst_c",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::storm",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::surge_node",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::time_s",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::texture_version",
-        "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "inherentMethod": true,
       "name": "HurricaneView::sync_visuals",
       "namedMethods": [
-        "as_mut",
-        "get_mut",
-        "max",
-        "min",
-        "new",
         "refresh_readouts",
-        "state",
-        "surge_at",
-        "translation",
-        "wrapping_add"
+        "sync_textures_and_scene"
       ]
     },
     "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::text": {
@@ -3443,8 +3508,8 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::set_preset",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_hours",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::step_storm_only",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [],
       "name": "HurricaneView::time_s"
@@ -3534,7 +3599,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::mesh_version",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::new",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_visuals"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [],
       "name": "texture_version"
@@ -3542,6 +3607,7 @@
     "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_cloud_layer": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -3556,6 +3622,7 @@
     "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_ocean_layer": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -3570,6 +3637,7 @@
     "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs::sync_surge_node": {
       "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs::HurricaneView::sync_textures_and_scene"
       ],
       "imports": [
@@ -3881,7 +3949,9 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs"
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs"
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
@@ -3923,10 +3993,14 @@
     },
     "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs": {
       "declaredBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs"
       ],
@@ -3999,12 +4073,14 @@
     "crates/simbiguity-hurricanes-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs"
       ],
       "importedBy": [
@@ -4050,6 +4126,7 @@
       ],
       "imports": [
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
         "crates/simbiguity-hurricanes-wasm/src/determinism.rs",
@@ -4068,6 +4145,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs"
       ],
       "namedMethods": [
@@ -4082,14 +4160,15 @@
         "crates/simbiguity-hurricanes-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs"
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs"
       ],
       "imports": [
-        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
-        "crates/simbiguity-hurricanes/src/storm.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -4106,6 +4185,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-hurricanes-wasm/src/presets.rs": {
@@ -4132,6 +4214,7 @@
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs",
@@ -4165,6 +4248,7 @@
         "crates/simbiguity-hurricanes/src/balance.rs",
         "crates/simbiguity-hurricanes/src/intensity.rs",
         "crates/simbiguity-hurricanes/src/storm.rs",
+        "crates/simbiguity-hurricanes/src/vortex.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs"
       ],
@@ -4180,6 +4264,7 @@
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
@@ -4188,7 +4273,6 @@
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
-        "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
         "crates/simbiguity-hurricanes-wasm/src/tests.rs",
         "xtask/src/realism_builders_extended.rs"
       ],
@@ -4200,7 +4284,8 @@
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
-        "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
+        "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
         "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
@@ -4213,12 +4298,13 @@
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
         "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
         "crates/simbiguity-hurricanes/src/error.rs",
         "crates/simbiguity-hurricanes/src/storm.rs",
         "crates/simbiguity-hurricanes/src/storm_types.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
@@ -4238,10 +4324,15 @@
     },
     "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs": {
       "declaredBy": [
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/lib.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
+        "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs",
         "crates/simbiguity-hurricanes-wasm/src/scene.rs"
@@ -4276,6 +4367,10 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",
         "crates/simbiguity-hurricanes-wasm/src/lib.rs",

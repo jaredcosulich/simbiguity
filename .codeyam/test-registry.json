@@ -22502,6 +22502,33 @@
       "runner": "cargo"
     },
     {
+      "description": "At fixed `C = 0.5`, refining the grid through `N = 16, 32, 64` reduces the relative frequency error against `n·π·c/L` at second order in `dx`: both `log2(e₁₆ / e₃₂)` and `log2(e₃₂ / e₆₄)` land within `2.0 ± 0.1`.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::leapfrog_converges_at_second_order_in_dx",
+      "line": 126,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At the magic time step `C = 1` (`N = 32`), the leapfrog scheme has zero numerical dispersion: the measured frequency matches `n·π·c/L` to round-off (relative error `< 1e-9`).",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::leapfrog_is_exact_at_courant_one",
+      "line": 156,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At `N = 32`, `C = 0.5`, both mode 1 and mode 4 oscillate at the closed-form leapfrog frequency `(2/dt) · asin(C · sin(k·dx/2))` to within 1e-3 relative error, measured over at least 20 periods.",
+      "file": "crates/simbiguity-waves/src/line_dispersion_tests.rs",
+      "format": "cargo",
+      "key": "line::line_dispersion_tests::leapfrog_mode_frequency_matches_discrete_dispersion",
+      "line": 108,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A bump released from rest splits into two halves running apart at c (d'Alembert's solution). At C = 1 the scheme moves a wave exactly one cell per step, so after 20 steps each half has moved 20 cells: the peaks sit at nodes 30 and 70, each half as tall as the original bump (to a few billionths, the small error of starting from rest).",
       "file": "crates/simbiguity-waves/src/line.rs",
       "format": "cargo",
@@ -42915,11 +42942,29 @@
       "runner": "cargo"
     },
     {
+      "description": "At `C = 1`, `discrete_harmonic(n)` equals the ideal `harmonic(n)` across resolved modes; at `C = 0.5`, numerical dispersion pulls the discrete pitch flat to the closed-form leapfrog frequency.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::discrete_harmonic_matches_ideal_at_courant_one_and_flattens_below",
+      "line": 350,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range `asin` arguments without producing NaN, and raises pitch when `mu > 0`.",
+      "file": "crates/simbiguity-waves/src/string.rs",
+      "format": "cargo",
+      "key": "string::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness",
+      "line": 422,
+      "registeredAt": "2026-12-31T00:59:43.976578385+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`for_audio` picks the finest grid the CFL limit allows: ⌊L·rate/c⌋ = ⌊0.65 × 44 100 / 143⌋ = 200 segments, a Courant number just under 1. A string too short to hold two segments is refused.",
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::for_audio_chooses_the_finest_stable_grid",
-      "line": 299,
+      "line": 336,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42928,7 +42973,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::plucking_the_middle_silences_even_harmonics",
-      "line": 222,
+      "line": 259,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42937,7 +42982,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::stiff_string_energy_is_conserved",
-      "line": 252,
+      "line": 289,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42946,7 +42991,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::stiffness_makes_high_harmonics_sharp",
-      "line": 271,
+      "line": 308,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42955,7 +43000,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::string_energy_without_damping",
-      "line": 237,
+      "line": 274,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42964,7 +43009,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::string_fundamental_frequency",
-      "line": 210,
+      "line": 247,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -42973,7 +43018,7 @@
       "file": "crates/simbiguity-waves/src/string.rs",
       "format": "cargo",
       "key": "string::tests::wave_speed_from_tension_is_root_t_over_rho",
-      "line": 287,
+      "line": 324,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -44490,7 +44535,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cloth 20x20",
-      "line": 118,
+      "line": 120,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -44499,7 +44544,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cradle",
-      "line": 96,
+      "line": 98,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -44508,7 +44553,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Every preset",
-      "line": 186,
+      "line": 188,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -44571,7 +44616,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Replay",
-      "line": 135,
+      "line": 137,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -44832,7 +44877,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › advanceWorldToTime pre-steps real WASM presets to target time",
-      "line": 167,
+      "line": 169,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -44841,7 +44886,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › advanceWorldToTime_and_double_pendulum_initial_log_diff",
-      "line": 200,
+      "line": 202,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51573,7 +51618,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › double_pendulum_twins_agree_at_first",
-      "line": 53,
+      "line": 55,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51582,7 +51627,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › double_pendulum_twins_diverge",
-      "line": 71,
+      "line": 73,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51672,7 +51717,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_encodes_for_the_canvas_size_and_executes",
-      "line": 62,
+      "line": 59,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51681,7 +51726,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_falls_back_to_textures_map_when_has_texture_is_absent",
-      "line": 122,
+      "line": 119,
       "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
       "runner": "node"
     },
@@ -51690,7 +51735,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_forwards_mesh_surface_to_upload_mesh",
-      "line": 91,
+      "line": 88,
       "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
       "runner": "node"
     },
@@ -51699,7 +51744,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_paced_awaits_execute_paced_after_uploading_resources",
-      "line": 138,
+      "line": 135,
       "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
       "runner": "node"
     },
@@ -51708,7 +51753,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_paced_falls_back_to_sync_execute_when_execute_paced_is_absent",
-      "line": 155,
+      "line": 152,
       "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
       "runner": "node"
     },
@@ -51717,7 +51762,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_uploads_each_mesh_once",
-      "line": 70,
+      "line": 67,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -51726,7 +51771,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_uploads_each_procedural_texture_once_before_executing",
-      "line": 104,
+      "line": 101,
       "registeredAt": "2026-12-30T21:43:27.368336622+00:00",
       "runner": "node"
     },
@@ -51735,7 +51780,7 @@
       "file": "site/examples/box-drop/draw-frame.test.js",
       "format": "junit-xml",
       "key": "test › draw_frame_uploads_meshes_before_executing",
-      "line": 83,
+      "line": 80,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -62481,7 +62526,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › orbit_explicit_euler_gains_energy_verlet_does_not",
-      "line": 29,
+      "line": 31,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -66081,7 +66126,7 @@
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › reads real positions from the WASM double_pendulum preset",
-      "line": 154,
+      "line": 156,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -81410,7 +81455,7 @@
       "file": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::gaits_paddock_deterministic",
-      "line": 801,
+      "line": 883,
       "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },

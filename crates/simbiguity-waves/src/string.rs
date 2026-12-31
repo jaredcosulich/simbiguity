@@ -121,6 +121,26 @@ impl WaveString {
         n * p.wave_speed / (2.0 * p.length) * simbiguity_math::float::sqrt(1.0 + b * n * n)
     }
 
+    /// The frequency of harmonic `n` (1 = the fundamental) produced by the
+    /// leapfrog solver on this string's grid:
+    /// `f_num = (1 / (π·dt)) · asin(√(C²·sin²(θ) + 4μ²·sin⁴(θ)))`, with
+    /// `θ = n·π / (2·segments)`.
+    ///
+    /// For an ideal string (`stiffness = 0`) at `C = 1`, this equals
+    /// [`WaveString::harmonic`] for every resolved mode `n < segments`. At
+    /// `C < 1`, numerical dispersion pulls the discrete frequency flat
+    /// relative to the textbook pitch.
+    pub fn discrete_harmonic(&self, n: u32) -> f64 {
+        let p = self.line.params();
+        let dx = self.line.dx();
+        let mu = if p.stiffness > 0.0 {
+            p.stiffness * p.dt / (dx * dx)
+        } else {
+            0.0
+        };
+        discrete_mode_frequency(p.segments, p.dt, self.line.courant(), mu, n)
+    }
+
     /// The fundamental frequency `c/2L` (with any stiffness stretch).
     pub fn fundamental(&self) -> f64 {
         self.harmonic(1)
@@ -144,6 +164,23 @@ impl WaveString {
     pub fn advance(&mut self) {
         self.line.advance();
     }
+}
+
+/// Leapfrog discrete harmonic frequency in Hz for mode `n` on a fixed-fixed
+/// grid of `segments` cells with time step `dt`, Courant number `courant`, and
+/// stiffness number `mu = κ·dt/dx²`.
+fn discrete_mode_frequency(segments: usize, dt: f64, courant: f64, mu: f64, n: u32) -> f64 {
+    let pi = core::f64::consts::PI;
+    let theta = f64::from(n) * pi / (2.0 * segments as f64);
+    let s = simbiguity_math::float::abs(simbiguity_math::float::sin(theta));
+    let arg = if mu > 0.0 {
+        let s2 = s * s;
+        simbiguity_math::float::sqrt(courant * courant * s2 + 4.0 * mu * mu * s2 * s2)
+    } else {
+        courant * s
+    };
+    let clamped = simbiguity_math::clamp_f64(arg, 0.0, 1.0);
+    simbiguity_math::float::asin(clamped) / (pi * dt)
 }
 
 impl simbiguity_core::Simulation for WaveString {
@@ -304,5 +341,103 @@ mod tests {
             .unwrap_or(f64::NAN);
         assert!(c <= 1.0 && c > 0.99, "{c}");
         assert!(StringParams::for_audio(0.001, 143.0, SAMPLE_RATE).is_err());
+    }
+
+    /// At `C = 1`, `discrete_harmonic(n)` equals the ideal `harmonic(n)` across
+    /// resolved modes; at `C = 0.5`, numerical dispersion pulls the discrete
+    /// pitch flat to the closed-form leapfrog frequency.
+    #[test]
+    fn discrete_harmonic_matches_ideal_at_courant_one_and_flattens_below() {
+        let length = 1.0;
+        let wave_speed = 100.0;
+        let segments = 32;
+        let dx = length / segments as f64;
+
+        let exact_cfl = WaveString::new(StringParams {
+            length,
+            wave_speed,
+            damping: 0.0,
+            stiffness: 0.0,
+            segments,
+            dt: dx / wave_speed,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(exact_cfl.discrete_harmonic(0), 0.0);
+        for n in 1..=8 {
+            let ideal = exact_cfl.harmonic(n);
+            let disc = exact_cfl.discrete_harmonic(n);
+            let rel = (disc - ideal).abs() / ideal;
+            assert!(rel < 1e-12, "n={n}: discrete={disc} ideal={ideal}");
+        }
+
+        let half_cfl = WaveString::new(StringParams {
+            length,
+            wave_speed,
+            damping: 0.0,
+            stiffness: 0.0,
+            segments,
+            dt: 0.5 * dx / wave_speed,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        let pi = core::f64::consts::PI;
+        for n in 1..=4 {
+            let ideal = half_cfl.harmonic(n);
+            let disc = half_cfl.discrete_harmonic(n);
+            assert!(disc < ideal, "n={n}: expected flat detuning");
+            let expected = (0.5 * (f64::from(n) * pi / (2.0 * segments as f64)).sin()).asin()
+                / (pi * half_cfl.line().params().dt);
+            assert!(
+                (disc - expected).abs() / expected < 1e-12,
+                "n={n}: discrete={disc} expected={expected}"
+            );
+        }
+
+        // Stiff string: discrete frequency includes the 4μ²·sin⁴(θ) bending term
+        // and exceeds the flexible discrete frequency at high harmonics.
+        let stiff = WaveString::new(StringParams {
+            length: 0.65,
+            wave_speed: 143.0,
+            damping: 0.0,
+            stiffness: 0.01,
+            segments: 150,
+            dt: 1.0 / SAMPLE_RATE,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        let flex_same_grid = WaveString::new(StringParams {
+            length: 0.65,
+            wave_speed: 143.0,
+            damping: 0.0,
+            stiffness: 0.0,
+            segments: 150,
+            dt: 1.0 / SAMPLE_RATE,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(stiff.discrete_harmonic(5) > flex_same_grid.discrete_harmonic(5));
+    }
+
+    /// `discrete_mode_frequency` returns 0 for mode 0, hits the exact Nyquist
+    /// frequency `1 / (2·dt)` at `n = segments, C = 1`, clamps out-of-range
+    /// `asin` arguments without producing NaN, and raises pitch when `mu > 0`.
+    #[test]
+    fn discrete_mode_frequency_handles_zero_nyquist_and_stiffness() {
+        let dt = 1.0e-3;
+        assert_eq!(discrete_mode_frequency(32, dt, 0.5, 0.0, 0), 0.0);
+
+        let nyquist = 0.5 / dt;
+        let at_nyquist = discrete_mode_frequency(32, dt, 1.0, 0.0, 32);
+        assert!(
+            (at_nyquist - nyquist).abs() < 1e-12,
+            "at_nyquist={at_nyquist} expected={nyquist}"
+        );
+
+        let clamped = discrete_mode_frequency(32, dt, 1.0 + 1e-9, 0.0, 32);
+        assert!(
+            clamped.is_finite() && (clamped - nyquist).abs() < 1e-12,
+            "clamped={clamped}"
+        );
+
+        let flex = discrete_mode_frequency(32, dt, 0.5, 0.0, 4);
+        let stiff = discrete_mode_frequency(32, dt, 0.5, 0.2, 4);
+        assert!(stiff > flex, "stiff={stiff} should exceed flex={flex}");
     }
 }

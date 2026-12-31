@@ -622,3 +622,7 @@ mod tests {
         assert_eq!(l.energy(), 0.0);
     }
 }
+
+#[cfg(test)]
+#[path = "line_dispersion_tests.rs"]
+mod line_dispersion_tests;

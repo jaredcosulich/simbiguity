@@ -3,3 +3,15 @@ file = "tests/acceptance.rs"
 test = "erode_512_by_1000_steps_time"
 kind = "SameRunRatio"
 guards = "512x512 terrain erosion throughput ratio vs reference work loop"
+
+[[entry]]
+file = "tests/acceptance.rs"
+test = "erode_512_step_cost_halved"
+kind = "SameRunRatio"
+guards = "512x512 Plateau erosion step cost halved (<= 0.76x reference work loop)"
+
+[[entry]]
+file = "tests/acceptance.rs"
+test = "erode_512_routing_stage_ms"
+kind = "PrintOnly"
+guards = "advisory p50 D8 routing + Priority-Flood stage ratio check vs baseline (unignored acceptance test)"

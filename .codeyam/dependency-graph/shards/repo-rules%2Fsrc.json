@@ -19723,14 +19723,12 @@
       "filePath": "repo-rules/src/test_descriptions.rs",
       "importedBy": [
         "repo-rules/src/test_descriptions.rs::TestSource",
-        "repo-rules/src/test_descriptions.rs::brace_delta",
         "repo-rules/src/test_descriptions.rs::comment_above",
         "repo-rules/src/test_descriptions.rs::fn_name",
         "repo-rules/src/test_descriptions.rs::mod_declaration",
         "repo-rules/src/test_descriptions.rs::path_attribute",
         "repo-rules/src/test_descriptions.rs::scan_source",
-        "repo-rules/src/test_descriptions.rs::strip_visibility",
-        "repo-rules/src/test_descriptions.rs::update_raw_string_state"
+        "repo-rules/src/test_descriptions.rs::strip_visibility"
       ],
       "imports": [],
       "name": "TestSource::line"
@@ -19752,23 +19750,6 @@
       ],
       "imports": [],
       "name": "__file_root__"
-    },
-    "repo-rules/src/test_descriptions.rs::brace_delta": {
-      "filePath": "repo-rules/src/test_descriptions.rs",
-      "importedBy": [
-        "repo-rules/src/test_descriptions.rs::scan_source"
-      ],
-      "imports": [
-        "repo-rules/src/test_descriptions.rs::TestSource::line"
-      ],
-      "name": "brace_delta",
-      "namedMethods": [
-        "chars",
-        "clone",
-        "next",
-        "peek",
-        "peekable"
-      ]
     },
     "repo-rules/src/test_descriptions.rs::comment_above": {
       "filePath": "repo-rules/src/test_descriptions.rs",
@@ -19794,19 +19775,6 @@
         "trim"
       ]
     },
-    "repo-rules/src/test_descriptions.rs::find_raw_close": {
-      "filePath": "repo-rules/src/test_descriptions.rs",
-      "importedBy": [
-        "repo-rules/src/test_descriptions.rs::update_raw_string_state"
-      ],
-      "imports": [],
-      "name": "find_raw_close",
-      "namedMethods": [
-        "all",
-        "iter",
-        "len"
-      ]
-    },
     "repo-rules/src/test_descriptions.rs::fn_name": {
       "filePath": "repo-rules/src/test_descriptions.rs",
       "importedBy": [
@@ -19823,17 +19791,6 @@
         "strip_prefix",
         "to_string",
         "unwrap_or"
-      ]
-    },
-    "repo-rules/src/test_descriptions.rs::is_raw_prefix_start": {
-      "filePath": "repo-rules/src/test_descriptions.rs",
-      "importedBy": [
-        "repo-rules/src/test_descriptions.rs::update_raw_string_state"
-      ],
-      "imports": [],
-      "name": "is_raw_prefix_start",
-      "namedMethods": [
-        "is_ascii_alphanumeric"
       ]
     },
     "repo-rules/src/test_descriptions.rs::mod_declaration": {
@@ -19896,7 +19853,12 @@
     "repo-rules/src/test_descriptions.rs::scan_source": {
       "filePath": "repo-rules/src/test_descriptions.rs",
       "importedBy": [
-        "repo-rules/src/test_descriptions.rs::walk"
+        "repo-rules/src/test_descriptions.rs::walk",
+        "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_and_mods_inside_multiline_regular_strings",
+        "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_inside_multiline_block_comments",
+        "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_inside_raw_string_literals",
+        "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_on_test_descriptions_lex_handles_quote_char_literals",
+        "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_on_test_descriptions_tests_has_no_phantoms"
       ],
       "imports": [
         "repo-rules/src/test_descriptions.rs::ChildModule",
@@ -19908,12 +19870,12 @@
         "repo-rules/src/test_descriptions.rs::TestSource::file",
         "repo-rules/src/test_descriptions.rs::TestSource::line",
         "repo-rules/src/test_descriptions.rs::TestSource::path",
-        "repo-rules/src/test_descriptions.rs::brace_delta",
         "repo-rules/src/test_descriptions.rs::comment_above",
         "repo-rules/src/test_descriptions.rs::fn_name",
         "repo-rules/src/test_descriptions.rs::mod_declaration",
         "repo-rules/src/test_descriptions.rs::path_attribute",
-        "repo-rules/src/test_descriptions.rs::update_raw_string_state"
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
       ],
       "name": "scan_source",
       "namedMethods": [
@@ -19923,7 +19885,6 @@
         "extend",
         "is_empty",
         "is_none",
-        "is_some",
         "iter",
         "join",
         "last",
@@ -19954,23 +19915,6 @@
         "strip_prefix",
         "trim_start",
         "unwrap_or"
-      ]
-    },
-    "repo-rules/src/test_descriptions.rs::update_raw_string_state": {
-      "filePath": "repo-rules/src/test_descriptions.rs",
-      "importedBy": [
-        "repo-rules/src/test_descriptions.rs::scan_source"
-      ],
-      "imports": [
-        "repo-rules/src/test_descriptions.rs::TestSource::line",
-        "repo-rules/src/test_descriptions.rs::find_raw_close",
-        "repo-rules/src/test_descriptions.rs::is_raw_prefix_start"
-      ],
-      "name": "update_raw_string_state",
-      "namedMethods": [
-        "as_bytes",
-        "get",
-        "len"
       ]
     },
     "repo-rules/src/test_descriptions.rs::walk": {
@@ -20004,6 +19948,243 @@
         "to_string_lossy",
         "unwrap_or",
         "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs::LexState": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions.rs::scan_source",
+        "repo-rules/src/test_descriptions_lex.rs::brace_delta",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState::BlockComment",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::Code",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::RawString",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::String"
+      ],
+      "name": "LexState"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::LexState::BlockComment": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "LexState::BlockComment"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::LexState::Code": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::brace_delta",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "LexState::Code"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::LexState::RawString": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "LexState::RawString"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::LexState::String": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "LexState::String"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::__file_root__": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::brace_delta": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::Code",
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "name": "brace_delta"
+    },
+    "repo-rules/src/test_descriptions_lex.rs::char_literal_end": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "char_literal_end",
+      "namedMethods": [
+        "all",
+        "as_str",
+        "chars",
+        "find",
+        "is_ascii_hexdigit",
+        "len",
+        "len_utf8",
+        "next"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs::find_raw_close": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [],
+      "name": "find_raw_close",
+      "namedMethods": [
+        "all",
+        "iter",
+        "len"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs::is_raw_prefix_start": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::raw_string_open"
+      ],
+      "imports": [],
+      "name": "is_raw_prefix_start",
+      "namedMethods": [
+        "is_ascii_alphanumeric"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs::raw_string_open": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs::scan_line"
+      ],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex.rs::is_raw_prefix_start"
+      ],
+      "name": "raw_string_open",
+      "namedMethods": [
+        "get",
+        "len"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs::scan_line": {
+      "filePath": "repo-rules/src/test_descriptions_lex.rs",
+      "importedBy": [
+        "repo-rules/src/test_descriptions.rs::scan_source",
+        "repo-rules/src/test_descriptions_lex.rs::brace_delta"
+      ],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex.rs::LexState",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::BlockComment",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::Code",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::RawString",
+        "repo-rules/src/test_descriptions_lex.rs::LexState::String",
+        "repo-rules/src/test_descriptions_lex.rs::char_literal_end",
+        "repo-rules/src/test_descriptions_lex.rs::find_raw_close",
+        "repo-rules/src/test_descriptions_lex.rs::raw_string_open"
+      ],
+      "name": "scan_line",
+      "namedMethods": [
+        "as_bytes",
+        "get",
+        "len"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_and_mods_inside_multiline_regular_strings": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs::scan_source"
+      ],
+      "name": "scan_source_ignores_tests_and_mods_inside_multiline_regular_strings",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "is_empty",
+        "iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_inside_multiline_block_comments": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs::scan_source"
+      ],
+      "name": "scan_source_ignores_tests_inside_multiline_block_comments",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "is_empty",
+        "iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_ignores_tests_inside_raw_string_literals": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs::scan_source"
+      ],
+      "name": "scan_source_ignores_tests_inside_raw_string_literals",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "is_empty",
+        "iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_on_test_descriptions_lex_handles_quote_char_literals": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs::scan_source"
+      ],
+      "name": "scan_source_on_test_descriptions_lex_handles_quote_char_literals",
+      "namedMethods": [
+        "as_deref",
+        "is_empty",
+        "len",
+        "name",
+        "path_attr",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs::scan_source_on_test_descriptions_tests_has_no_phantoms": {
+      "filePath": "repo-rules/src/test_descriptions_lex_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs::scan_source"
+      ],
+      "name": "scan_source_on_test_descriptions_tests_has_no_phantoms",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "description",
+        "is_empty",
+        "is_some",
+        "iter",
+        "map",
+        "path",
+        "to_string"
       ]
     },
     "repo-rules/src/test_descriptions_tests.rs::PLACEHOLDER_DESCRIPTIONS": {
@@ -27566,6 +27747,7 @@
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/test_descriptions_lex.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget_policy.rs",
@@ -27719,6 +27901,7 @@
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks_budget.rs",
         "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/test_descriptions_lex.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget_policy.rs",
@@ -29039,13 +29222,48 @@
       "importedBy": [
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/lib.rs",
+        "repo-rules/src/test_descriptions_lex_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs"
       ],
       "imports": [
+        "repo-rules/src/test_descriptions_lex.rs",
+        "repo-rules/src/test_descriptions_lex.rs",
         "repo-rules/src/test_descriptions_tests.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/test_descriptions_tests.rs"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/test_descriptions_lex_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/test_descriptions_lex_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/test_descriptions_lex_tests.rs"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/test_descriptions_lex_tests.rs"
+      ]
+    },
+    "repo-rules/src/test_descriptions_lex_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/test_descriptions_lex.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/test_descriptions_lex.rs"
+      ],
+      "imports": [
+        "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/test_descriptions_lex.rs"
       ]
     },
     "repo-rules/src/test_descriptions_tests.rs": {
@@ -29070,7 +29288,6 @@
         "into_iter",
         "is_empty",
         "join",
-        "len",
         "map",
         "new",
         "path",

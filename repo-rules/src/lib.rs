@@ -76,6 +76,7 @@ mod shell_script_shards;
 pub mod static_checks;
 mod static_checks_budget;
 pub mod test_descriptions;
+mod test_descriptions_lex;
 pub mod timing_budget;
 mod timing_budget_policy;
 mod timing_budget_scan;

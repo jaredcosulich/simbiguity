@@ -13326,13 +13326,14 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
-    "description": "Net brace count of a line, ignoring strings, char literals and comments.",
-    "filePath": "repo-rules/src/test_descriptions.rs",
+    "description": "Net brace count of a line, ignoring string, raw-string, and char literals as well as line and block comments.",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
     "name": "brace_delta",
     "tags": [
-      "engine-status"
+      "repo-rules",
+      "test-descriptions"
     ],
-    "testFile": "repo-rules/src/test_descriptions_tests.rs"
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
   },
   {
     "description": "The keyframes either side of `hours` and how far between them it is.",
@@ -20985,6 +20986,16 @@
       "image"
     ],
     "testFile": "crates/simbiguity-reference/src/image.rs"
+  },
+  {
+    "description": "Returns the byte offset immediately after a Rust char or byte literal closing quote, distinguishing literals from lifetimes and loop labels.",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
+    "name": "char_literal_end",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
   },
   {
     "description": "The colour and strength of the charge particles for a loop current.",
@@ -46881,13 +46892,13 @@
   },
   {
     "description": "Finds the closing delimiter of a Rust raw string literal matching the given hash count.",
-    "filePath": "repo-rules/src/test_descriptions.rs",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
     "name": "find_raw_close",
     "tags": [
       "repo-rules",
       "test-descriptions"
     ],
-    "testFile": "repo-rules/src/test_descriptions_tests.rs"
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
   },
   {
     "description": "Checks whether two clusters share a continuous UV coordinate chart across incident faces to avoid collapsing across UV seams.",
@@ -62010,14 +62021,14 @@
     "testFile": "xtask/src/publish_tests.rs"
   },
   {
-    "description": "Checks whether an r byte begins a raw string or raw byte string literal prefix.",
-    "filePath": "repo-rules/src/test_descriptions.rs",
+    "description": "Checks whether an r byte begins a raw string, raw byte string, or raw C-string literal prefix.",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
     "name": "is_raw_prefix_start",
     "tags": [
       "repo-rules",
       "test-descriptions"
     ],
-    "testFile": "repo-rules/src/test_descriptions_tests.rs"
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
   },
   {
     "description": "Returns true when a trimmed baseline comment line is a non-empty '# reason:' justification comment.",
@@ -91183,6 +91194,16 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Detects a Rust raw string literal opening delimiter and returns its hash count and byte offset immediately after the opening quote.",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
+    "name": "raw_string_open",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
+  },
+  {
     "description": "Nearest hit of a ray among several mesh colliders, naming which collider; ties go to the lower collider.",
     "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
     "name": "ray_cast",
@@ -106836,6 +106857,16 @@
     "filePath": "repo-rules/src/ignored_test_gate.rs",
     "name": "scan_ignored_tests_in_source",
     "testFile": "repo-rules/src/ignored_test_gate.rs"
+  },
+  {
+    "description": "Advances multi-line regular string, raw string, and nested block comment state across one Rust source line and returns the net brace delta outside literals and comments.",
+    "filePath": "repo-rules/src/test_descriptions_lex.rs",
+    "name": "scan_line",
+    "tags": [
+      "repo-rules",
+      "test-descriptions"
+    ],
+    "testFile": "repo-rules/src/test_descriptions_lex_tests.rs"
   },
   {
     "description": "Scans the 26 surrounding cells in near-octant-first order and skips cells whose lower-bound squared distance exceeds the active threshold.",
@@ -123744,16 +123775,6 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
     "name": "update_powder_medium",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
-  },
-  {
-    "description": "Advances multiline raw-string literal tracking across a single Rust source line.",
-    "filePath": "repo-rules/src/test_descriptions.rs",
-    "name": "update_raw_string_state",
-    "tags": [
-      "repo-rules",
-      "test-descriptions"
-    ],
-    "testFile": "repo-rules/src/test_descriptions_tests.rs"
   },
   {
     "description": "Updates the placement and Gold safety colors of the walker, snowmobile, and car 3D indicators.",

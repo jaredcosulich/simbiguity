@@ -1,0 +1,38 @@
+# Martin & Moyce (1952) Table 2 rectangular dam-break surge front (n^2 = 2, a = 2.25 in = 0.05715 m, h0 = 2a = 0.1143 m).
+# Dimensionless scaling: Z = x_front / a (from back wall), T = t * sqrt(2 * g / a).
+# 2D FLIP liquid (12 cells across a, h = 4.76 mm, dt = 0.75 ms, 3x3 particles/cell) resolves vertical
+# acceleration during column collapse, tracking the lab front within 2.83% mean relative error for
+# T >= 0.5 (vs 50.8% for 1D hydrostatic shallow water in simbiguity-rivers) while staying below the
+# inviscid Ritter bound (max ratio 0.962 <= 1.02) and conserving surface volume within 0.83% (<= 2%).
+id = "martin-moyce-1952-flip"
+title = "Martin & Moyce (1952) FLIP dam-break surge front"
+quantity = "mean relative front-position error vs Martin & Moyce (T >= 0.5)"
+unit = "dimensionless"
+dataset = "data/martin-moyce-1952-surge-front.csv"
+measured = 0.028267741254084
+metric = "rel_error"
+tolerance = 0.10
+level = "target"
+kind = "observation"
+references = [
+  { title = "Martin & Moyce, An experimental study of the collapse of liquid columns on a rigid horizontal plane, Phil. Trans. R. Soc. Lond. A 244(882):312-324", year = 1952, url = "https://doi.org/10.1098/rsta.1952.0006" },
+]
+proves = "tests/validation::flip_martin_moyce_surge_front"
+note = "2D FLIP liquid (72x36x1, 12 cells across a, h = 4.76 mm, dt = 0.75 ms, 3x3 particles/cell, 99th-percentile particle x front) tracks the published surge front within 2.83% mean relative error for T >= 0.5 (vs 50.8% for 1D shallow water), stays under the Ritter bound (max ratio 0.962 <= 1.02), and conserves surface volume within 0.83% (particle volume exact)."
+curve = [
+  { x = 0.41, published = 1.11, simulated = 1.014965441360061 },
+  { x = 0.84, published = 1.22, simulated = 1.198838546757349 },
+  { x = 1.19, published = 1.44, simulated = 1.478493909776925 },
+  { x = 1.43, published = 1.67, simulated = 1.724532067185847 },
+  { x = 1.63, published = 1.89, simulated = 1.951886505036185 },
+  { x = 1.83, published = 2.11, simulated = 2.192878094464774 },
+  { x = 1.98, published = 2.33, simulated = 2.381063595491049 },
+  { x = 2.20, published = 2.56, simulated = 2.666767512706170 },
+  { x = 2.32, published = 2.78, simulated = 2.827062203248616 },
+  { x = 2.51, published = 3.00, simulated = 3.086966225357837 },
+  { x = 2.65, published = 3.22, simulated = 3.284264554439153 },
+  { x = 2.83, published = 3.44, simulated = 3.543504214485186 },
+  { x = 2.98, published = 3.67, simulated = 3.763787991350513 },
+  { x = 3.11, published = 3.89, simulated = 3.957913401254415 },
+  { x = 3.33, published = 4.11, simulated = 4.292462267462349 },
+]

@@ -14480,6 +14480,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Demonstrates why the resolution floor (`>= 8` cells across `a`) matters: at 4 cells across `a` (`h ≈ 14.3 mm`), the thin advancing surge tongue is barely one cell high, inflating occupied-cell volume bloat (`> 15%`) and degrading surface-volume conservation compared with the resolved 12-cell validation grid even while remaining below the Ritter bound.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "flip_martin_moyce_coarse_grid_resolution_floor",
+      "line": 255,
+      "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Validates the 2D FLIP liquid column collapse against Martin & Moyce (1952) Table 2 (`n^2 = 2`, `a = 0.05715 m`, `h0 = 2a`): the 99th-percentile surge front never outruns Ritter's `a + 2*sqrt(g*h0)*t` bound (`<= 1.02`), stays within 10% mean relative position error of the lab curve for `T >= 0.5`, conserves both drawn surface volume and particle volume within 2%, and reproduces the pinned `measured` value and curve points in `validation/martin-moyce-1952-flip.toml` bit-deterministically.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "flip_martin_moyce_surge_front",
+      "line": 219,
+      "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "abs and copysign only touch the sign bit, so they must preserve signed zero, infinities and the magnitude exactly.",
       "file": "crates/simbiguity-math/src/float.rs",
       "format": "cargo",
@@ -87596,6 +87614,24 @@
       "key": "usgs_moment_magnitudes",
       "line": 104,
       "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies piecewise-linear trajectory interpolation, surge-front error windowing (`T >= min_t`), and manifest pin validation across exact, interpolated, degenerate-interval, and clamped-tail inputs.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "validation_interp_error_and_pin_helpers_match_expected",
+      "line": 298,
+      "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the validation manifest and CSV parsers skip comments/headers, extract `measured` and `curve` rows accurately, and reject malformed curve lines so manifest pin checks cannot silently miss entries.",
+      "file": "crates/simbiguity-fluids/tests/validation.rs",
+      "format": "cargo",
+      "key": "validation_parsers_handle_headers_comments_and_curve_rows",
+      "line": 273,
+      "registeredAt": "2026-12-31T02:40:42.242072431+00:00",
       "runner": "cargo"
     },
     {

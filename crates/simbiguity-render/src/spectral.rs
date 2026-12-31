@@ -118,18 +118,22 @@ pub fn effective_albedo(surface: &Bands, lights: &[(Bands, f64)]) -> Option<[f32
             den[k] += weight * tint[k];
         }
     }
+    finish_albedo(num, den)
+}
+
+/// Normalises accumulated `(num, den)` channel sums into an RGB albedo, or
+/// `None` when no positive light reached the surface.
+fn finish_albedo(num: [f64; 3], den: [f64; 3]) -> Option<[f32; 3]> {
     if den.iter().all(|d| *d <= 0.0) {
         return None;
     }
-    let mut out = [0.0f32; 3];
-    for k in 0..3 {
-        out[k] = if den[k] > 0.0 {
+    Some([0, 1, 2].map(|k| {
+        if den[k] > 0.0 {
             (num[k] / den[k]) as f32
         } else {
             0.0
-        };
-    }
-    Some(out)
+        }
+    }))
 }
 
 impl Scene {
@@ -188,16 +192,84 @@ impl Scene {
     /// its colour). Call after changing a spectral light or moving a
     /// spectral object; returns how many nodes were shaded.
     pub fn shade_spectral(&mut self) -> usize {
+        if self.spectral.surfaces.is_empty() || self.spectral.lights.is_empty() {
+            return 0;
+        }
+        let prepared: alloc::vec::Vec<PreparedLight> = self
+            .spectral
+            .lights
+            .iter()
+            .filter_map(|&(index, bands)| {
+                if index >= self.lights.len() {
+                    return None;
+                }
+                let xyz = bands.xyz();
+                Some(PreparedLight {
+                    index,
+                    bands,
+                    white_y: xyz.y,
+                    tint: rgb(xyz.normalised()),
+                })
+            })
+            .collect();
+        if prepared.is_empty() {
+            return 0;
+        }
         let mut shaded = 0;
-        for i in 0..self.spectral.surfaces.len() {
-            let node = self.spectral.surfaces[i].0;
-            if let Some(albedo) = self.spectral_albedo(node) {
+        for &(node, ref surface) in &self.spectral.surfaces {
+            let centre = self.world_bounds(node).centre();
+            if let Some(albedo) =
+                effective_albedo_prepared(surface, centre, &prepared, &self.lights, &self.textures)
+            {
                 self.nodes[node.0].material.color = albedo;
                 shaded += 1;
             }
         }
         shaded
     }
+}
+
+/// Per-light tristimulus terms precomputed once per [`Scene::shade_spectral`]
+/// call so each spectral surface avoids recomputing `light_tint` and `white_y`.
+struct PreparedLight {
+    index: usize,
+    bands: Bands,
+    white_y: f64,
+    tint: [f64; 3],
+}
+
+/// Computes a surface's effective albedo using precomputed per-light terms,
+/// matching [`effective_albedo`] without allocating per surface.
+fn effective_albedo_prepared(
+    surface: &Bands,
+    centre: simbiguity_math::Vec3,
+    prepared: &[PreparedLight],
+    lights: &[LightSource],
+    textures: &[Texture],
+) -> Option<[f32; 3]> {
+    let mut num = [0.0; 3];
+    let mut den = [0.0; 3];
+    for light in prepared {
+        let weight = strength_at(&lights[light.index], centre, textures);
+        if !(weight > 0.0 && weight.is_finite()) {
+            continue;
+        }
+        let lit = if light.white_y > 0.0 && light.white_y.is_finite() {
+            let c = light.bands.product(surface).xyz();
+            rgb(simbiguity_colour::Xyz::new(
+                c.x / light.white_y,
+                c.y / light.white_y,
+                c.z / light.white_y,
+            ))
+        } else {
+            [0.0; 3]
+        };
+        for k in 0..3 {
+            num[k] += weight * lit[k];
+            den[k] += weight * light.tint[k];
+        }
+    }
+    finish_albedo(num, den)
 }
 
 /// How strongly `light` lights a point, facing it head on, lux.
@@ -483,5 +555,56 @@ mod tests {
         for k in 0..3 {
             assert!((dark_albedo[k] - pure_d65[k]).abs() < 1e-6);
         }
+    }
+
+    /// `Scene::shade_spectral` with precomputed per-light tristimulus terms
+    /// produces the exact same albedo as `Scene::spectral_albedo` across mixed
+    /// spectra, zero-luminance dark lights, and stale light indices.
+    #[test]
+    fn shade_spectral_matches_spectral_albedo_across_mixed_and_dark_lights() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.2, 0.2, 0.2)));
+        let n0 = scene.add_node(
+            mesh,
+            Mat4::translation(Vec3::new(-0.3, 0.5, -1.0)),
+            Material::pbr([0.5; 3], 0.8, 0.0),
+        );
+        let n1 = scene.add_node(
+            mesh,
+            Mat4::translation(Vec3::new(0.3, 0.5, -1.0)),
+            Material::pbr([0.5; 3], 0.8, 0.0),
+        );
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::Y,
+            lux: 200.0,
+            color: [1.0; 3],
+        });
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(0.0, 1.5, -0.5),
+            lumens: 500.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(0.0, 1.0, -0.5),
+            lumens: 500.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        });
+
+        let pair = lamplight_greens().unwrap();
+        scene.set_surface_reflectance(n0, &pair.original);
+        scene.set_surface_reflectance(n1, &pair.copy);
+        scene.set_light_spectrum(0, &Spectrum::d65());
+        scene.set_light_spectrum(1, &Spectrum::blackbody(2200.0).unwrap());
+        scene.set_light_spectrum(2, &Spectrum::constant(0.0));
+        // Push a stale out-of-range spectral light entry to exercise skipping.
+        scene.spectral.lights.push((99, bands(&Spectrum::d65())));
+
+        let expected_0 = scene.spectral_albedo(n0).unwrap();
+        let expected_1 = scene.spectral_albedo(n1).unwrap();
+        assert_eq!(scene.shade_spectral(), 2);
+        assert_eq!(scene.node(n0).material.color, expected_0);
+        assert_eq!(scene.node(n1).material.color, expected_1);
     }
 }

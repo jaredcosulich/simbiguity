@@ -43418,6 +43418,19 @@
     "testFile": "crates/simbiguity-anim/src/spring.rs"
   },
   {
+    "description": "Computes the exact analytical periodic mean arterial pressure MAP = P_v + (R + Z_c) * SV / T for a Windkessel driven by a CardiacWave.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "exact_mean_arterial_pressure",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_mean_pressure_is_r_plus_zc_times_mean_flow"
+    ]
+  },
+  {
     "description": "Checks whether the current directional sun shadow pass should omit transmissive nodes because caustics handle them.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "exclude_transmissive_for_sun",
@@ -56107,6 +56120,22 @@
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
   },
   {
+    "description": "Evaluates the exact closed-form periodic steady-state PulseSummary (systolic, diastolic, mean, and pulse pressure) for a two- or three-element Windkessel driven by a half-sine CardiacWave.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "half_sine_steady_state",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_mean_pressure_is_r_plus_zc_times_mean_flow",
+      "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_stiff_pulse_pressure_ratio_matches_closed_form"
+    ]
+  },
+  {
     "description": "Characteristic time scale t0 (seconds) for the Halfar (1983) time-dependent axisymmetric isothermal (n = 3) ice-dome similarity solution on a flat bed.",
     "filePath": "crates/simbiguity-glaciers/src/sia.rs",
     "name": "halfar_t0",
@@ -60869,6 +60898,23 @@
       "walkable-worlds"
     ],
     "testFile": "site/demos/walk/controls.test.js"
+  },
+  {
+    "description": "Computes the closed-form Westerhof three-element Windkessel input impedance Z(i*omega) = Z_c + R/(1 + i*omega*R*C) at a given frequency in Hz, returning (magnitude, phase_rad).",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "input_impedance",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_impedance_matches_westerhof_at_heart_rate",
+      "windkessel_exact_tests::windkessel_impedance_phase_matches_westerhof_at_heart_rate",
+      "windkessel_exact_tests::windkessel_impedance_matches_westerhof_at_low_frequency",
+      "windkessel_exact_tests::windkessel_impedance_matches_westerhof_at_second_harmonic",
+      "windkessel_exact_tests::windkessel_sinusoidal_inflow_validation_and_dc_impedance"
+    ]
   },
   {
     "description": "Stores a chemistry view in the first free table place and returns its non-zero handle.",
@@ -72770,6 +72816,21 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Advances a Windkessel simulation through one complete cardiac beat and aggregates systolic, diastolic, mean, and pulse pressure metrics.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "measure_one_cycle",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_mean_pressure_is_r_plus_zc_times_mean_flow",
+      "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form"
+    ]
   },
   {
     "description": "Prints average AABB and triangle test counts per primary and sun shadow ray over the flagship room BVH.",
@@ -106390,6 +106451,22 @@
     "testFile": "xtask/src/perf_history_tests.rs"
   },
   {
+    "description": "Validates parameters, warms up a Windkessel simulation over warmup_cycles cardiac beats, and records one steady-state cycle's PulseSummary.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "run_steady_pulse_summary",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_mean_pressure_is_r_plus_zc_times_mean_flow",
+      "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_stiff_pulse_pressure_ratio_matches_closed_form"
+    ]
+  },
+  {
     "description": "Maps an xtask subcommand Result into ExitCode::SUCCESS or prints a prefixed error and returns ExitCode::FAILURE.",
     "filePath": "xtask/src/main.rs",
     "name": "run_subcommand",
@@ -107277,6 +107354,20 @@
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "sample_surface_bounce",
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Samples the closed-form periodic arterial pressure waveform P_a(t) on a uniform 4096-step systole grid to extract exact systolic and diastolic pressures.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "sample_systolic_extrema",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form"
+    ]
   },
   {
     "description": "Bilinearly samples terrain elevation in metres from a wildfire heightfield.",
@@ -113690,6 +113781,21 @@
     "filePath": "crates/simbiguity-physics/src/rope.rs",
     "name": "solve_group",
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
+  },
+  {
+    "description": "Solves the linear Windkessel ODE for half-sine systolic ejection with periodic boundary matching P_c(0) = P_c(T), returning the particular and homogeneous solution coefficients.",
+    "filePath": "crates/simbiguity-hemodynamics/src/impedance.rs",
+    "name": "solve_half_sine_coeffs",
+    "tags": [
+      "hemodynamics",
+      "windkessel"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/windkessel_exact_tests.rs",
+    "tests": [
+      "windkessel_exact_tests::windkessel_half_sine_systolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_half_sine_diastolic_matches_closed_form",
+      "windkessel_exact_tests::windkessel_stiff_pulse_pressure_ratio_matches_closed_form"
+    ]
   },
   {
     "description": "Solves the nonlinear implicit Braun-Willett stream-power equation for general slope exponent n using bracketed Newton-Raphson.",

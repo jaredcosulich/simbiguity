@@ -88,13 +88,17 @@ hrf.rs: pub fn build_event_train(events: &[NeuralEvent], dt_s: f64, duration_s: 
 hrf.rs: pub fn build_block_design(blocks: &[NeuralBlock], dt_s: f64, duration_s: f64) -> Result<Vec<f64>, HemodynamicsError>
 hrf.rs: pub fn convolve(stimulus: &[f64], kernel: &[f64], dt_s: f64) -> Result<Vec<f64>, HemodynamicsError>
 hrf.rs: pub fn deconvolve(observed: &[f64], kernel: &[f64], dt_s: f64, lambda: f64) -> Result<Vec<f64>, HemodynamicsError>
+impedance.rs: pub fn input_impedance(params: WindkesselParams, frequency_hz: f64) -> (f64, f64)
+impedance.rs: pub fn half_sine_steady_state(params: WindkesselParams, wave: CardiacWave) -> PulseSummary
 lib.rs: pub mod balloon
 lib.rs: pub mod error
 lib.rs: pub mod hrf
+lib.rs: pub mod impedance
 lib.rs: pub mod windkessel
 lib.rs: pub use balloon::{Balloon, BalloonInput, BalloonParams, BalloonState}
 lib.rs: pub use error::HemodynamicsError
 lib.rs: pub use hrf::{build_block_design, build_event_train, convolve, deconvolve, gamma_pdf, ln_gamma, CanonicalHrfParams, GammaVariateParams, Hrf, NeuralBlock, NeuralEvent}
+lib.rs: pub use impedance::{half_sine_steady_state, input_impedance}
 lib.rs: pub use windkessel::{CardiacWave, PulseSummary, Windkessel, WindkesselInput, WindkesselParams, WindkesselState}
 windkessel.rs: pub struct WindkesselParams
 windkessel.rs: struct WindkesselParams :: pub resistance: f64
@@ -125,6 +129,7 @@ windkessel.rs: struct WindkesselState :: pub outflow_ml_per_s: f64
 windkessel.rs: pub enum WindkesselInput
 windkessel.rs: WindkesselInput :: SetInflowMlPerS(f64)
 windkessel.rs: WindkesselInput :: SetCardiacWave(CardiacWave)
+windkessel.rs: WindkesselInput :: SetSinusoidalInflow
 windkessel.rs: WindkesselInput :: SetCompliance(f64)
 windkessel.rs: WindkesselInput :: SetResistance(f64)
 windkessel.rs: WindkesselInput :: SetImpedance(f64)

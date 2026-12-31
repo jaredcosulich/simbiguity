@@ -25,9 +25,9 @@ use simbiguity_core::{Seconds, Simulation, Snapshot};
 use simbiguity_math::float;
 
 use crate::error::{
-    check_non_negative, check_positive_param, check_positive_step, check_positive_tc,
-    HemodynamicsError,
+    check_non_negative, check_positive_param, check_positive_step, HemodynamicsError,
 };
+use crate::impedance::{run_steady_pulse_summary, InflowSource};
 
 /// Parameters of a two-element (`characteristic_impedance == 0`) or
 /// three-element (`characteristic_impedance > 0`) arterial Windkessel model.
@@ -212,6 +212,19 @@ pub enum WindkesselInput {
     SetInflowMlPerS(f64),
     /// Drives the artery with a periodic [`CardiacWave`].
     SetCardiacWave(CardiacWave),
+    /// Drives the artery with a sinusoidal inflow
+    /// `Q_in(t) = mean_ml_per_s + amplitude_ml_per_s * sin(2 * pi * frequency_hz * t)`.
+    ///
+    /// Ignored if `mean_ml_per_s` is non-finite or if `amplitude_ml_per_s` or
+    /// `frequency_hz` is non-positive or non-finite.
+    SetSinusoidalInflow {
+        /// Mean (DC) inflow in `mL/s`.
+        mean_ml_per_s: f64,
+        /// Sinusoidal peak amplitude in `mL/s` (must be positive and finite).
+        amplitude_ml_per_s: f64,
+        /// Oscillation frequency in `Hz` (must be positive and finite).
+        frequency_hz: f64,
+    },
     /// Updates arterial compliance `C` in `mL/mmHg` (ignored if non-positive or non-finite).
     SetCompliance(f64),
     /// Updates peripheral resistance `R` in `mmHg·s/mL` (ignored if non-positive or non-finite).
@@ -240,8 +253,7 @@ pub struct PulseSummary {
 pub struct Windkessel {
     params: WindkesselParams,
     state: WindkesselState,
-    wave: Option<CardiacWave>,
-    manual_inflow: f64,
+    inflow: InflowSource,
 }
 
 impl Default for Windkessel {
@@ -267,8 +279,7 @@ impl Windkessel {
                 inflow_ml_per_s: q0,
                 outflow_ml_per_s: (pc - params.venous_pressure_mmhg) / params.resistance,
             },
-            wave: Some(wave),
-            manual_inflow: 0.0,
+            inflow: InflowSource::Cardiac(wave),
         }
     }
 
@@ -292,8 +303,7 @@ impl Windkessel {
                 outflow_ml_per_s: (initial_pressure_mmhg - params.venous_pressure_mmhg)
                     / params.resistance,
             },
-            wave: None,
-            manual_inflow: 0.0,
+            inflow: InflowSource::Constant(0.0),
         })
     }
 
@@ -338,47 +348,11 @@ impl Windkessel {
         warmup_cycles: usize,
         dt_s: f64,
     ) -> Result<PulseSummary, HemodynamicsError> {
-        params.validate()?;
-        let dt = check_positive_tc("dt_s", dt_s)?;
-        let mean_q = wave.stroke_volume_ml / wave.period_s();
-        let initial_p = params.venous_pressure_mmhg + params.resistance * mean_q;
-        let mut sim = Self::try_new(params, initial_p)?.with_cardiac_wave(wave);
-
-        let period = wave.period_s();
-        let steps_per_beat = ((float::round(period / dt) as usize).max(1)).max(1);
-        let step_dt = Seconds(period / steps_per_beat as f64);
-
-        for _ in 0..(warmup_cycles * steps_per_beat) {
-            sim.step(step_dt);
-        }
-
-        let mut systolic = f64::NEG_INFINITY;
-        let mut diastolic = f64::INFINITY;
-        let mut sum_p = 0.0;
-        for _ in 0..steps_per_beat {
-            sim.step(step_dt);
-            let p = sim.state().arterial_pressure_mmhg;
-            if p > systolic {
-                systolic = p;
-            }
-            if p < diastolic {
-                diastolic = p;
-            }
-            sum_p += p;
-        }
-        Ok(PulseSummary {
-            systolic_mmhg: systolic,
-            diastolic_mmhg: diastolic,
-            mean_mmhg: sum_p / steps_per_beat as f64,
-            pulse_pressure_mmhg: systolic - diastolic,
-        })
+        run_steady_pulse_summary(params, wave, warmup_cycles, dt_s)
     }
 
     fn inflow_at(&self, t_s: f64) -> f64 {
-        match self.wave {
-            Some(w) => w.flow_ml_per_s(t_s),
-            None => self.manual_inflow,
-        }
+        self.inflow.flow_ml_per_s(t_s)
     }
 
     fn dpc_dt(&self, t_s: f64, pc: f64) -> f64 {
@@ -398,14 +372,10 @@ impl Windkessel {
 
         let t1 = t0 + h;
         let pc1 = pc0 + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
-        let q_in = self.inflow_at(t1);
-        let q_out = (pc1 - self.params.venous_pressure_mmhg) / self.params.resistance;
 
         self.state.time_s = t1;
         self.state.compliance_pressure_mmhg = pc1;
-        self.state.inflow_ml_per_s = q_in;
-        self.state.outflow_ml_per_s = q_out;
-        self.state.arterial_pressure_mmhg = pc1 + self.params.characteristic_impedance * q_in;
+        self.refresh_outputs();
     }
 
     fn refresh_outputs(&mut self) {
@@ -443,14 +413,25 @@ impl Simulation for Windkessel {
         match input {
             WindkesselInput::SetInflowMlPerS(q) => {
                 if q.is_finite() {
-                    self.wave = None;
-                    self.manual_inflow = q;
+                    self.inflow = InflowSource::Constant(q);
                     self.refresh_outputs();
                 }
             }
             WindkesselInput::SetCardiacWave(w) => {
-                self.wave = Some(w);
+                self.inflow = InflowSource::Cardiac(w);
                 self.refresh_outputs();
+            }
+            WindkesselInput::SetSinusoidalInflow {
+                mean_ml_per_s,
+                amplitude_ml_per_s,
+                frequency_hz,
+            } => {
+                if let Ok(source) =
+                    InflowSource::try_sinusoid(mean_ml_per_s, amplitude_ml_per_s, frequency_hz)
+                {
+                    self.inflow = source;
+                    self.refresh_outputs();
+                }
             }
             WindkesselInput::SetCompliance(c) => {
                 if c.is_finite() && c > 0.0 {

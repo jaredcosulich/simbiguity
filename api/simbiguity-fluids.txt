@@ -137,6 +137,23 @@ flip.rs: impl Liquid :: pub fn particles_per_cell(&self) -> usize
 flip.rs: impl Liquid :: pub fn fill_box(&mut self, lo: [f64; 3], hi: [f64; 3]) -> usize
 flip.rs: impl Liquid :: pub fn advance(&mut self) -> SolveStats
 flip.rs: impl Liquid :: pub fn try_advance(&mut self) -> Result<SolveStats, FluidError>
+grid/boundary.rs: pub enum Boundary
+grid/boundary.rs: Boundary :: Wall
+grid/boundary.rs: Boundary :: Open
+grid/boundary.rs: Boundary :: Inflow(f64)
+grid/boundary.rs: Boundary :: Periodic
+grid/boundary.rs: Boundary :: Sliding([f64; 3])
+grid/boundary.rs: pub struct Boundaries
+grid/boundary.rs: struct Boundaries :: pub x: [Boundary; 2]
+grid/boundary.rs: struct Boundaries :: pub y: [Boundary; 2]
+grid/boundary.rs: struct Boundaries :: pub z: [Boundary; 2]
+grid/boundary.rs: impl Boundaries :: pub const fn closed() -> Boundaries
+grid/boundary.rs: impl Boundaries :: pub fn axis(&self, a: usize) -> [Boundary; 2]
+grid/boundary.rs: impl Boundaries :: pub fn validate(&self) -> Result<(), FluidError>
+grid/boundary.rs: pub enum Face
+grid/boundary.rs: Face :: Free
+grid/boundary.rs: Face :: Fixed(f64)
+grid/boundary.rs: impl Grid :: pub fn impose(&self, a: usize, field: &mut [f64])
 grid/sample/x2.rs: impl Grid :: pub fn sample_face_x2(&self, a: usize, field: &[f64], p: [F64x2; 3]) -> F64x2
 grid/sample/x2.rs: impl Grid :: pub fn sample_cell_x2(&self, field: &[f64], p: [F64x2; 3]) -> F64x2
 grid/sample/x2.rs: impl Grid :: pub fn sample_cell_pair_x2(&self, q0: &[f64], q1: &[f64], p: [F64x2; 3]) -> [F64x2; 2]
@@ -144,20 +161,7 @@ grid/sample/x2.rs: impl Grid :: pub fn velocity_at_x2(&self, u: &[Vec<f64>; 3], 
 grid/sample.rs: impl Grid :: pub fn sample_face(&self, a: usize, field: &[f64], p: [f64; 3]) -> f64
 grid/sample.rs: impl Grid :: pub fn sample_cell(&self, field: &[f64], p: [f64; 3]) -> f64
 grid/sample.rs: impl Grid :: pub fn velocity_at(&self, u: &[Vec<f64>; 3], p: [f64; 3]) -> [f64; 3]
-grid.rs: pub enum Boundary
-grid.rs: Boundary :: Wall
-grid.rs: Boundary :: Open
-grid.rs: Boundary :: Inflow(f64)
-grid.rs: Boundary :: Periodic
-grid.rs: pub struct Boundaries
-grid.rs: struct Boundaries :: pub x: [Boundary; 2]
-grid.rs: struct Boundaries :: pub y: [Boundary; 2]
-grid.rs: struct Boundaries :: pub z: [Boundary; 2]
-grid.rs: impl Boundaries :: pub const fn closed() -> Boundaries
-grid.rs: impl Boundaries :: pub fn axis(&self, a: usize) -> [Boundary; 2]
-grid.rs: pub enum Face
-grid.rs: Face :: Free
-grid.rs: Face :: Fixed(f64)
+grid.rs: pub use boundary::{Boundaries, Boundary, Face}
 grid.rs: pub struct Grid
 grid.rs: impl Grid :: pub fn new(nx: usize, ny: usize, nz: usize, h: f64, boundaries: Boundaries) -> Result<Grid, FluidError>
 grid.rs: impl Grid :: pub fn dims(&self) -> [usize; 3]
@@ -180,7 +184,6 @@ grid.rs: impl Grid :: pub fn face_dims(&self, a: usize) -> [usize; 3]
 grid.rs: impl Grid :: pub fn face(&self, a: usize, i: usize, j: usize, k: usize) -> usize
 grid.rs: impl Grid :: pub fn face_ijk(&self, a: usize, f: usize) -> [usize; 3]
 grid.rs: impl Grid :: pub fn face_kinds(&self, a: usize) -> &[Face]
-grid.rs: impl Grid :: pub fn impose(&self, a: usize, field: &mut [f64])
 lib.rs: pub mod advect
 lib.rs: pub mod diffuse
 lib.rs: pub mod emitters

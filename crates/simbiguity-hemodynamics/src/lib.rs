@@ -58,6 +58,7 @@ extern crate std;
 pub mod balloon;
 pub mod error;
 pub mod hrf;
+pub mod impedance;
 pub mod windkessel;
 
 pub use balloon::{Balloon, BalloonInput, BalloonParams, BalloonState};
@@ -66,9 +67,12 @@ pub use hrf::{
     build_block_design, build_event_train, convolve, deconvolve, gamma_pdf, ln_gamma,
     CanonicalHrfParams, GammaVariateParams, Hrf, NeuralBlock, NeuralEvent,
 };
+pub use impedance::{half_sine_steady_state, input_impedance};
 pub use windkessel::{
     CardiacWave, PulseSummary, Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
 };
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod windkessel_exact_tests;

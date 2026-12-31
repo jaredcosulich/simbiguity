@@ -350,4 +350,35 @@ mod tests {
         s_neg.solve(&mut u_neg, 1e-13, 200);
         assert!((u_neg[g_neg.face(0, 4, 7, 0)] + top).abs() < 1e-12);
     }
+
+    /// Directly verifies tangential ghost contributions across open, sliding,
+    /// wall, inflow, and periodic boundary kinds.
+    #[test]
+    fn apply_tangential_boundary_covers_all_boundary_kinds() {
+        let mut diag = 1.0;
+        let mut rhs = 0.0;
+        apply_tangential_boundary(Boundary::Open, 0, 0.5, &mut diag, &mut rhs);
+        assert_eq!(diag, 1.0);
+        assert_eq!(rhs, 0.0);
+
+        apply_tangential_boundary(
+            Boundary::Sliding([2.0, -3.0, 0.0]),
+            0,
+            0.5,
+            &mut diag,
+            &mut rhs,
+        );
+        assert!((diag - 2.0).abs() < 1e-12);
+        assert!((rhs - 2.0).abs() < 1e-12);
+
+        apply_tangential_boundary(Boundary::Wall, 0, 0.5, &mut diag, &mut rhs);
+        assert!((diag - 3.0).abs() < 1e-12);
+        assert!((rhs - 2.0).abs() < 1e-12);
+
+        apply_tangential_boundary(Boundary::Inflow(1.0), 0, 0.25, &mut diag, &mut rhs);
+        assert!((diag - 3.5).abs() < 1e-12);
+
+        apply_tangential_boundary(Boundary::Periodic, 0, 0.25, &mut diag, &mut rhs);
+        assert!((diag - 4.0).abs() < 1e-12);
+    }
 }

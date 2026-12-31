@@ -112,6 +112,8 @@ mod release_checks;
 mod release_tests;
 mod report;
 mod report_json;
+#[cfg(test)]
+mod screenshot_pixel_compare;
 mod screenshot_tests;
 #[cfg(test)]
 mod sea_acceptance_tests;

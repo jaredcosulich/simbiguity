@@ -38654,11 +38654,110 @@
       "runner": "cargo"
     },
     {
+      "description": "`analyze_region` returns zero stats for empty rectangles, clamps stride 0 to 1, and produces monotonic luminance percentiles on a gradient.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::analyze_region_handles_empty_rect_and_computes_percentiles_and_cool_share",
+      "line": 544,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`compare_region` reports zero diff on identical frames, measures sRGB gamma-aware brightness ratios, returns infinity against a black frame, and flags cool-chromatic pixels absent from warm scenes.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::compare_region_distinguishes_identical_dimmer_and_chromatic_frames",
+      "line": 586,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`is_page_background` and `is_cool_chromatic` separate white page chrome, warm tungsten neutrals, dark shadows, and saturated cool hues.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::cool_chromatic_and_background_predicates_separate_warm_neutral_and_cool_pixels",
+      "line": 459,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`detect_canvas_rect` isolates the 3D canvas block, skips short header bars, stops above a lower explanation panel, and returns `None` for tiny or blank images.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::detect_canvas_rect_finds_canvas_and_ignores_lower_panel",
+      "line": 493,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`rgba_to_linear_rgb` and `rgba_linear_luminance` follow sRGB gamma decoding and Rec. 709 primary luminance weights for endpoints and midtones.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::linear_rgb_and_luminance_preserve_srgb_gamma_and_rec709_weights",
+      "line": 443,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`longest_non_background_run` returns `None` for blank rows or zero width, selects the widest run among multiple segments, and clips to `x_limit`.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::longest_non_background_run_finds_widest_segment_and_handles_empty_rows",
+      "line": 474,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`predicted_plaster_floor_luma` produces bounded display-linear luminance that decreases monotonically as the overhead bulb moves farther away.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::predicted_plaster_floor_luma_follows_inverse_square_drop",
+      "line": 623,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Rect::width`, `Rect::height`, and `Rect::split_horizontal` handle typical, odd-width, and degenerate inverted rectangles without panicking.",
+      "file": "xtask/src/screenshot_pixel_compare.rs",
+      "format": "cargo",
+      "key": "screenshot_pixel_compare::tests::rect_dimensions_and_horizontal_split_cover_edge_cases",
+      "line": 406,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pixel-comparing test for `site/js/shaders/pbr.frag` on the captured `circuit-3d` scenarios: verifies that closing the switch makes the bulb physically light the PBR circuit board, warms its colour balance, and brightens monotonically from switch-open through warming-up, rated voltage, and overdriven states.",
+      "file": "xtask/src/screenshot_tests.rs",
+      "format": "cargo",
+      "key": "screenshot_tests::tests::pbr_circuit_3d_bulb_lighting_pixel_comparison",
+      "line": 274,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pixel-comparing test for `site/js/shaders/pbr.frag` on the 8-light coloured ring scenario vs the single warm bulb: verifies multi-light evaluation changes the rendered pixels and injects cool/multi-hue light.",
+      "file": "xtask/src/screenshot_tests.rs",
+      "format": "cargo",
+      "key": "screenshot_tests::tests::pbr_materials_eight_lights_pixel_comparison",
+      "line": 234,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pixel-comparing test for `site/js/shaders/pbr.frag` on the captured `materials` 1 m vs 2 m scenarios: verifies inverse-square darkening across the 3D canvas matches `brdf.rs` + `tonemap.rs` photometry, warm tungsten balance, and stronger specular peak on polished brass than matte oak.",
+      "file": "xtask/src/screenshot_tests.rs",
+      "format": "cargo",
+      "key": "screenshot_tests::tests::pbr_materials_inverse_square_pixel_comparison",
+      "line": 129,
+      "registeredAt": "2026-12-31T03:54:35.263927543+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies no duplicate hashes exist",
       "file": "xtask/src/screenshot_tests.rs",
       "format": "cargo",
       "key": "screenshot_tests::tests::test_assert_no_duplicates_ok",
-      "line": 51,
+      "line": 87,
       "registeredAt": "2026-12-01T01:25:54.065020519+00:00",
       "runner": "cargo"
     },
@@ -38667,7 +38766,7 @@
       "file": "xtask/src/screenshot_tests.rs",
       "format": "cargo",
       "key": "screenshot_tests::tests::test_assert_no_duplicates_panics",
-      "line": 59,
+      "line": 95,
       "registeredAt": "2026-12-01T01:25:54.065020519+00:00",
       "runner": "cargo"
     },
@@ -38676,7 +38775,7 @@
       "file": "xtask/src/screenshot_tests.rs",
       "format": "cargo",
       "key": "screenshot_tests::tests::test_collect_screenshot_hashes_empty_dir",
-      "line": 67,
+      "line": 103,
       "registeredAt": "2026-12-01T01:25:54.065020519+00:00",
       "runner": "cargo"
     },
@@ -38685,7 +38784,7 @@
       "file": "xtask/src/screenshot_tests.rs",
       "format": "cargo",
       "key": "screenshot_tests::tests::test_screenshot_uniqueness",
-      "line": 80,
+      "line": 116,
       "registeredAt": "2026-11-28T17:20:24.165395257+00:00",
       "runner": "cargo"
     },

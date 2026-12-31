@@ -535,9 +535,10 @@ fn wasm_size_growth_per_bridge() {
         ("simbiguity_rhythms_wasm.wasm", 79_000),
         ("simbiguity_weather_wasm.wasm", 169_500),
         // Includes the approved +40 KB milestone-1 walkable world allowance over 912,000 B,
-        // the +2,000 B `air-probe-cache.txt` allowance from 91cc6b2bc, and the +3,000 B
-        // `projected-image-light.txt` allowance from 5c74af6af.
-        ("simbiguity_render_wasm.wasm", 957_000),
+        // the +2,000 B `air-probe-cache.txt` allowance from 91cc6b2bc, the +3,000 B
+        // `projected-image-light.txt` allowance from 5c74af6af, and the +4,500 B
+        // `spectral-shading.txt` allowance for per-pixel 8-band spectral shading.
+        ("simbiguity_render_wasm.wasm", 961_500),
     ];
     let sim_pairs: Vec<(&str, u64, u64)> = sim_only_bridges
         .iter()

@@ -47,7 +47,9 @@ pub const DAYS_PER_CENTURY: f64 = 36_525.0;
 /// 4 minutes for every degree east ([`Place::mean_time_offset_hours`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct UtcDateTime {
-    /// Year, 1901..=2099, the span the NOAA formulas are rated for.
+    /// Year, 1800..=2200 (Julian day, Meeus lunar theory and star precession
+    /// hold across all four centuries; NOAA's solar formulas are rated to
+    /// ~0.01° over 1901–2099).
     pub year: i32,
     /// Month, 1 (January) ..= 12.
     pub month: u32,
@@ -72,8 +74,8 @@ impl UtcDateTime {
     }
 
     fn validate(&self) -> Result<(), SkyError> {
-        if !(1901..=2099).contains(&self.year) {
-            return Err(SkyError::InvalidDate("year must be 1901..=2099"));
+        if !(1800..=2200).contains(&self.year) {
+            return Err(SkyError::InvalidDate("year must be 1800..=2200"));
         }
         if !(1..=12).contains(&self.month) {
             return Err(SkyError::InvalidDate("month must be 1..=12"));
@@ -497,8 +499,9 @@ mod tests {
     }
 
     /// Dates that do not exist are refused: 29 February only exists in leap
-    /// years (2024 yes, 2023 no, 1900 no but 2000 yes by the 400-year
-    /// rule), and there is no month 13 or hour 24.
+    /// years (2024 yes, 2023 no, 1800/1900/2100/2200 no but 2000 yes by the
+    /// 400-year rule), years must be within 1800..=2200, and there is no
+    /// month 13 or hour 24.
     #[test]
     fn impossible_dates_are_refused() {
         assert!(UtcDateTime::new(2024, 2, 29, 0.0).is_ok());
@@ -507,12 +510,27 @@ mod tests {
             Err(SkyError::InvalidDate(_))
         ));
         assert!(is_leap_year(2000) && !is_leap_year(1900));
+        assert!(!is_leap_year(1800) && !is_leap_year(2100) && !is_leap_year(2200));
+        assert!(UtcDateTime::new(2000, 2, 29, 0.0).is_ok());
+        assert!(UtcDateTime::new(1800, 2, 29, 0.0).is_err());
+        assert!(UtcDateTime::new(2100, 2, 29, 0.0).is_err());
+        assert!(UtcDateTime::new(2200, 2, 29, 0.0).is_err());
         assert_eq!(days_in_month(2025, 4), 30);
         assert!(UtcDateTime::new(2025, 13, 1, 0.0).is_err());
         assert!(UtcDateTime::new(2025, 4, 31, 0.0).is_err());
         assert!(UtcDateTime::new(2025, 1, 1, 24.0).is_err());
         assert!(UtcDateTime::new(2025, 1, 1, f64::NAN).is_err());
-        assert!(UtcDateTime::new(2100, 1, 1, 0.0).is_err());
+        assert!(UtcDateTime::new(1800, 1, 1, 0.0).is_ok());
+        assert!(UtcDateTime::new(2100, 1, 1, 0.0).is_ok());
+        assert!(UtcDateTime::new(2200, 12, 31, 23.5).is_ok());
+        assert!(matches!(
+            UtcDateTime::new(1799, 12, 31, 0.0),
+            Err(SkyError::InvalidDate(_))
+        ));
+        assert!(matches!(
+            UtcDateTime::new(2201, 1, 1, 0.0),
+            Err(SkyError::InvalidDate(_))
+        ));
     }
 
     /// A latitude past a pole or a longitude past the date line is not a

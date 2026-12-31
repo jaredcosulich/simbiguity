@@ -330,13 +330,21 @@ mod tests {
             sky.moonlight.lux_horizontal + NIGHT_GLOW_LUX,
             1e-15,
         );
-        let bad = UtcDateTime {
-            year: 1800,
-            month: 1,
-            day: 1,
-            hours: 0.0,
-        };
-        assert!(night_sky(&bad, &london()).is_err());
+        for year in [1800, 2200] {
+            let edge = UtcDateTime::new(year, 6, 15, 22.0).unwrap();
+            let edge_sky = night_sky(&edge, &london()).unwrap();
+            assert!(edge_sky.horizontal_lux().is_finite());
+            assert!(edge_sky.horizontal_lux() >= NIGHT_GLOW_LUX);
+        }
+        for bad_year in [1799, 2201] {
+            let bad = UtcDateTime {
+                year: bad_year,
+                month: 1,
+                day: 1,
+                hours: 0.0,
+            };
+            assert!(night_sky(&bad, &london()).is_err());
+        }
     }
 
     /// The Julian-day form is the same sky as the calendar form, with the

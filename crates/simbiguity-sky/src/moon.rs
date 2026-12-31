@@ -899,7 +899,7 @@ mod tests {
     }
 
     /// The calendar-date form gives the same answer as the Julian-day form,
-    /// and refuses a date outside 1901–2099.
+    /// accepts the full 1800–2200 range, and refuses dates outside it.
     #[test]
     fn moon_position_from_a_calendar_date() {
         let when = UtcDateTime::new(2025, 12, 4, 22.0).unwrap();
@@ -907,13 +907,23 @@ mod tests {
             moon_position(&when, &london()).unwrap(),
             moon_position_jd(full_moon_evening(), &london())
         );
-        let bad = UtcDateTime {
-            year: 1800,
-            month: 1,
-            day: 1,
-            hours: 0.0,
-        };
-        assert!(moon_position(&bad, &london()).is_err());
+        for year in [1800, 2200] {
+            let edge = UtcDateTime::new(year, 6, 15, 22.0).unwrap();
+            let pos = moon_position(&edge, &london()).unwrap();
+            assert!(pos.altitude.is_finite() && pos.azimuth.is_finite());
+            assert!((0.0..=1.0).contains(&pos.phase.illuminated_fraction));
+            assert!(moon_times(year, 6, 15, &london()).is_ok());
+        }
+        for bad_year in [1799, 2201] {
+            let bad = UtcDateTime {
+                year: bad_year,
+                month: 1,
+                day: 1,
+                hours: 0.0,
+            };
+            assert!(moon_position(&bad, &london()).is_err());
+            assert!(moon_times(bad_year, 1, 1, &london()).is_err());
+        }
     }
 
     /// The USNO's rise-and-set table for London on 4 December 2025 has the

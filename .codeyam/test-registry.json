@@ -6678,6 +6678,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `compute_clearance_push` returns zero hits when no neighbour lies within `min_sep`.",
+      "file": "crates/simbiguity-flocks/src/clearance.rs",
+      "format": "cargo",
+      "key": "clearance::tests::compute_clearance_push_zero_when_clear",
+      "line": 239,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `project_clearance` separates overlapping agents symmetrically, respects `floor_y`, and leaves already-separated agents untouched.",
+      "file": "crates/simbiguity-flocks/src/clearance.rs",
+      "format": "cargo",
+      "key": "clearance::tests::project_clearance_separates_overlapping_and_clamps_floor",
+      "line": 214,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Each dial is checked by name, so a mistake says which number was wrong: a cloudiness of 2 is not a fraction of the sky, and a rain threshold of 1 would mean it could never rain.",
       "file": "crates/simbiguity-weather/src/climate.rs",
       "format": "cargo",
@@ -14732,6 +14750,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance (`flock_step_allocates_nothing == 0`): after warm-up, stepping a 5,000-bird starling murmuration with an active falcon and obstacle (and a smaller sardine school) performs zero heap allocations.",
+      "file": "crates/simbiguity-flocks/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "flock_step_allocates_nothing",
+      "line": 13,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies d8_distance_factor returns 1.0 for cardinal and sqrt(2) for diagonal D8 neighbours.",
       "file": "crates/simbiguity-terrain/src/flow.rs",
       "format": "cargo",
@@ -15798,7 +15825,7 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::encode_impostor_draw_emits_foliage_and_normal_depth_uniforms",
-      "line": 312,
+      "line": 256,
       "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
@@ -15807,7 +15834,7 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::fast_frustum_matches_aabb_culling_and_handles_multi_frustums",
-      "line": 419,
+      "line": 363,
       "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
@@ -15816,7 +15843,7 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::grass_pack_and_draw_thin_distant_tufts_and_emit_bounds",
-      "line": 355,
+      "line": 299,
       "registeredAt": "2026-12-18T08:19:23.442378237+00:00",
       "runner": "cargo"
     },
@@ -15825,7 +15852,7 @@
       "file": "crates/simbiguity-render/src/frame_outdoor.rs",
       "format": "cargo",
       "key": "frame_outdoor::tests::grass_thin_width_scale_covers_near_band_and_far_zones",
-      "line": 458,
+      "line": 408,
       "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
@@ -26966,6 +26993,87 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `axis_order` puts the nearer cell wall first and clamps negative slack to zero.",
+      "file": "crates/simbiguity-flocks/src/neighbours/query.rs",
+      "format": "cargo",
+      "key": "neighbours::query::tests::axis_order_orders_near_before_far_wall",
+      "line": 430,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `query_boid_neighbourhood` returns identical neighbours and bit-identical separation forces in dense mode and sparse hash fallback mode.",
+      "file": "crates/simbiguity-flocks/src/neighbours/query.rs",
+      "format": "cargo",
+      "key": "neighbours::query::tests::query_boid_neighbourhood_matches_between_dense_and_sparse_fallback",
+      "line": 461,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `separation_term` pushes away from a neighbour and strengthens sharply inside `sep_r`.",
+      "file": "crates/simbiguity-flocks/src/neighbours/query.rs",
+      "format": "cargo",
+      "key": "neighbours::query::tests::separation_term_increases_inside_personal_space",
+      "line": 449,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `collect_close_violators_dense` flags every unordered pair within `radius` across both same-cell and adjacent-cell boundaries without duplicates.",
+      "file": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+      "format": "cargo",
+      "key": "neighbours::scan::tests::collect_close_violators_dense_finds_same_and_cross_cell_pairs",
+      "line": 388,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `insert_sorted` caps at `cap`, orders by distance, and breaks exact ties by smaller agent index.",
+      "file": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+      "format": "cargo",
+      "key": "neighbours::scan::tests::insert_sorted_orders_by_distance_and_index_tiebreak",
+      "line": 375,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `is_visible_xyz` covers full-360°, forward-hemisphere, narrow cone, and wide (>180°) cone visibility without `sqrt`.",
+      "file": "crates/simbiguity-flocks/src/neighbours/scan.rs",
+      "format": "cargo",
+      "key": "neighbours::scan::tests::is_visible_xyz_respects_narrow_and_wide_cones",
+      "line": 316,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `compute_cell_bounds` and `cell_coords` handle negative and positive coordinates accurately.",
+      "file": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+      "format": "cargo",
+      "key": "neighbours::tests::cell_coords_and_bounds_handle_negative_positions",
+      "line": 509,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `sort_and_sum_keyed` handles empty, single, and unsorted multi-entry buffers identically regardless of input permutation.",
+      "file": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+      "format": "cargo",
+      "key": "neighbours::tests::sort_and_sum_keyed_is_order_independent",
+      "line": 462,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `SpatialHash::rebuild` uses the dense flat grid for compact clouds, falls back to the Teschner hash for huge spans, and handles empty inputs safely.",
+      "file": "crates/simbiguity-flocks/src/neighbours/mod.rs",
+      "format": "cargo",
+      "key": "neighbours::tests::spatial_hash_dense_and_sparse_fallback_switch_cleanly",
+      "line": 482,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Mean Neptune–Pluto period ratio over 50,000 yr (outer planets + Pluto, `dt = 30 d`) matches the 3:2 resonance (`1.500 ± 0.01`).",
       "file": "crates/simbiguity-orbits/tests/acceptance.rs",
       "format": "cargo",
@@ -37576,7 +37684,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 2775,
+      "line": 2781,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37593,7 +37701,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::area_light_shadow_size_and_scene_ies_profiles",
-      "line": 3303,
+      "line": 3309,
       "registeredAt": "2026-12-09T18:38:54.604198252+00:00",
       "runner": "cargo"
     },
@@ -37620,7 +37728,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 2812,
+      "line": 2818,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37647,7 +37755,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 2765,
+      "line": 2771,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37656,7 +37764,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 2785,
+      "line": 2791,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37665,7 +37773,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::impostor_atlas_bake_and_instance_set_lod_thresholds",
-      "line": 3198,
+      "line": 3204,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -37674,7 +37782,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::instance_transform_roundtrip",
-      "line": 3146,
+      "line": 3152,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -37683,7 +37791,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 2898,
+      "line": 2904,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -37692,7 +37800,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_subsurface_builders_and_burley_d",
-      "line": 3116,
+      "line": 3122,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -37701,7 +37809,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_texture_slot_accessors_and_builders_sync_with_maps",
-      "line": 3329,
+      "line": 3335,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37710,7 +37818,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_transmission_builders_and_sigma_a",
-      "line": 3093,
+      "line": 3099,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -37719,7 +37827,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 2795,
+      "line": 2801,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37728,7 +37836,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 2953,
+      "line": 2959,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -37737,7 +37845,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 2964,
+      "line": 2970,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -37754,7 +37862,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pack_unit_quat_f32_matches_general_normalize_bit_for_bit",
-      "line": 3466,
+      "line": 3472,
       "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
@@ -37772,7 +37880,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 2750,
+      "line": 2756,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -37815,7 +37923,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::scene_bone_palette_mut_updates_registered_and_rejects_missing",
-      "line": 3488,
+      "line": 3494,
       "registeredAt": "2026-12-30T22:47:52.862789781+00:00",
       "runner": "cargo"
     },
@@ -37824,7 +37932,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::scene_encode_texture_upload_and_uploads_emit_valid_entries_only",
-      "line": 3402,
+      "line": 3408,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37833,7 +37941,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 2983,
+      "line": 2989,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37842,7 +37950,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 3007,
+      "line": 3013,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37851,7 +37959,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 3026,
+      "line": 3032,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -37910,7 +38018,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::texture_has_valid_rgba8_pixels_checks_dimensions_and_byte_length",
-      "line": 3360,
+      "line": 3366,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -37919,7 +38027,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 2881,
+      "line": 2887,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -37955,7 +38063,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 2912,
+      "line": 2918,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -42628,6 +42736,24 @@
       "key": "steady_state_water_balance",
       "line": 179,
       "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `limit_velocity_and_bank` keeps speed within `[min_speed, max_speed]` and banks into lateral turns.",
+      "file": "crates/simbiguity-flocks/src/steering.rs",
+      "format": "cargo",
+      "key": "steering::tests::limit_velocity_and_bank_enforces_speed_and_banking",
+      "line": 306,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `StepParams::build` produces a conservative `cos_max_turn_safe >= cos(max_turn)` across small, medium, and >= pi turn limits.",
+      "file": "crates/simbiguity-flocks/src/steering.rs",
+      "format": "cargo",
+      "key": "steering::tests::step_params_cos_bound_is_never_below_true_cosine",
+      "line": 276,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
       "runner": "cargo"
     },
     {
@@ -81036,6 +81162,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `evasion_response` early-outs when inactive or outside `fear_radius`, and returns radial+lateral evasion inside the sphere.",
+      "file": "crates/simbiguity-flocks/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::evasion_response_handles_inactive_outside_and_inside_fear_radius",
+      "line": 551,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every piece of the level becomes a collider and a label, in the same order, so the crosshair can name whatever it hits.",
       "file": "crates/simbiguity-walk-wasm/src/tests.rs",
       "format": "cargo",
@@ -81346,7 +81481,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::flock_deterministic",
-      "line": 118,
+      "line": 120,
       "registeredAt": "2026-12-09T06:28:56.723681719+00:00",
       "runner": "cargo"
     },
@@ -81964,7 +82099,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::instance_transforms_and_inputs_work",
-      "line": 380,
+      "line": 475,
       "registeredAt": "2026-12-09T06:28:56.784945609+00:00",
       "runner": "cargo"
     },
@@ -82536,8 +82671,17 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::murmuration_5000_birds_step_cost",
-      "line": 159,
+      "line": 254,
       "registeredAt": "2026-12-09T06:28:56.729861095+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`murmuration_flight_hash_unchanged_from_golden`): 5,000 starlings with an active falcon over 60 fixed steps match the pre-optimisation 64-bit state golden hash with 0 differing bits.",
+      "file": "crates/simbiguity-flocks/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::murmuration_flight_hash_unchanged_from_golden",
+      "line": 180,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
       "runner": "cargo"
     },
     {
@@ -82662,7 +82806,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::obstacle_avoidance_pushes_outward",
-      "line": 349,
+      "line": 444,
       "registeredAt": "2026-12-09T06:28:56.778372509+00:00",
       "runner": "cargo"
     },
@@ -82858,7 +83002,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::periodic_grid_wraps_across_edges",
-      "line": 336,
+      "line": 431,
       "registeredAt": "2026-12-09T06:28:56.772152808+00:00",
       "runner": "cargo"
     },
@@ -83002,7 +83146,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::predator_triggers_evasion_and_agitation",
-      "line": 217,
+      "line": 312,
       "registeredAt": "2026-12-09T06:28:56.744209038+00:00",
       "runner": "cargo"
     },
@@ -83424,6 +83568,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `rotate_toward_cos` takes the fast Taylor exit within `max_angle`, clamps larger turns accurately on the slow `acos` path, and rotates antiparallel vectors deterministically.",
+      "file": "crates/simbiguity-flocks/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::rotate_toward_cos_matches_fast_slow_and_antiparallel_cases",
+      "line": 526,
+      "registeredAt": "2026-12-30T15:56:42.848382144+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`run_subcommand` maps `Ok(())` to `ExitCode::SUCCESS` and `Err(_)` to `ExitCode::FAILURE` so every CLI subcommand exits consistently.",
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
@@ -83608,7 +83761,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::separation_keeps_minimum_distance",
-      "line": 56,
+      "line": 58,
       "registeredAt": "2026-12-09T06:28:56.711648256+00:00",
       "runner": "cargo"
     },
@@ -83725,7 +83878,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::single_bird_flies_straight",
-      "line": 191,
+      "line": 286,
       "registeredAt": "2026-12-09T06:28:56.735983096+00:00",
       "runner": "cargo"
     },
@@ -83815,7 +83968,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::snapshot_restore_replays_identically",
-      "line": 249,
+      "line": 344,
       "registeredAt": "2026-12-09T06:28:56.750670367+00:00",
       "runner": "cargo"
     },
@@ -83896,7 +84049,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::spatial_hash_k_nearest_is_deterministic_and_respects_fov",
-      "line": 304,
+      "line": 399,
       "registeredAt": "2026-12-09T06:28:56.765141714+00:00",
       "runner": "cargo"
     },
@@ -83932,7 +84085,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::speeds_stay_within_species_limits",
-      "line": 73,
+      "line": 75,
       "registeredAt": "2026-12-09T06:28:56.717603827+00:00",
       "runner": "cargo"
     },
@@ -84488,7 +84641,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::validation_rejects_invalid_inputs",
-      "line": 273,
+      "line": 368,
       "registeredAt": "2026-12-09T06:28:56.757318575+00:00",
       "runner": "cargo"
     },
@@ -84515,7 +84668,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::vicsek_max_noise_disordered",
-      "line": 36,
+      "line": 38,
       "registeredAt": "2026-12-09T06:28:56.702632814+00:00",
       "runner": "cargo"
     },
@@ -84524,7 +84677,7 @@
       "file": "crates/simbiguity-flocks/src/tests.rs",
       "format": "cargo",
       "key": "tests::vicsek_zero_noise_orders",
-      "line": 22,
+      "line": 24,
       "registeredAt": "2026-12-09T06:28:56.695847249+00:00",
       "runner": "cargo"
     },

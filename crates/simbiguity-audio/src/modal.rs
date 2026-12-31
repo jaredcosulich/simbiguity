@@ -35,9 +35,14 @@
 //! bit-identical samples on every machine.
 
 use alloc::vec::Vec;
-use simbiguity_math::float::{cosh, exp, sin_cos, sinh, sqrt};
+use simbiguity_math::float::{cosh, sin_cos, sinh, sqrt};
 
 use crate::error::{positive, within, AudioError};
+#[cfg(test)]
+pub(crate) use crate::modal_synth::{aliases, audible_samples, to_f32, zero_padded};
+pub use crate::modal_synth::{drive, drive_moving, ring};
+#[cfg(test)]
+use simbiguity_math::float::exp;
 
 const PI: f64 = core::f64::consts::PI;
 const TAU: f64 = core::f64::consts::TAU;
@@ -335,156 +340,6 @@ fn ring_modes(radius: f64, thickness: f64, solid: &Solid) -> Result<Vec<Mode>, A
             }
         })
         .collect())
-}
-
-/// One resonator per mode, ringing from rest.
-struct Resonator {
-    a1: f64,
-    a2: f64,
-    y1: f64,
-    y2: f64,
-}
-
-impl Resonator {
-    /// A resonator for `mode` at `sample_rate`: `y[n] = a1·y[n−1] − a2·y[n−2]`
-    /// with `a1 = 2r·cos θ`, `a2 = r²`, `r = e^(−π·f·η/sr)`, `θ = 2π·f/sr`.
-    fn new(mode: &Mode, sample_rate: f64) -> (Resonator, f64, f64) {
-        let r = exp(-PI * mode.frequency * mode.loss_factor / sample_rate);
-        let (s, c) = sin_cos(TAU * mode.frequency / sample_rate);
-        (
-            Resonator {
-                a1: 2.0 * r * c,
-                a2: r * r,
-                y1: 0.0,
-                y2: 0.0,
-            },
-            r,
-            s,
-        )
-    }
-
-    fn step(&mut self, input: f64) -> f64 {
-        let y = self.a1 * self.y1 - self.a2 * self.y2 + input;
-        self.y2 = self.y1;
-        self.y1 = y;
-        y
-    }
-}
-
-/// `seconds` of `modes` ringing after an ideal tap that gives mode `k` the
-/// starting amplitude `amplitudes[k]`, at `sample_rate`.
-///
-/// Mode `k` contributes `amplitudes[k] · e^(−π·f·η·t) · sin(2π·f·t)`; modes
-/// at or above 45% of the sample rate are skipped because they cannot be
-/// represented (they would alias to a wrong, lower pitch).
-pub fn ring(
-    modes: &[Mode],
-    amplitudes: &[f64],
-    seconds: f64,
-    sample_rate: f64,
-) -> Result<Vec<f32>, AudioError> {
-    let sr = positive(sample_rate, "sample rate")?;
-    let secs = positive(seconds, "duration")?;
-    if amplitudes.len() != modes.len() {
-        return Err(AudioError::InvalidParameter("one amplitude per mode"));
-    }
-    let n = (secs * sr) as usize;
-    let mut acc = alloc::vec![0.0_f64; n];
-    for (mode, &amp) in modes.iter().zip(amplitudes) {
-        if aliases(mode, sr) || amp == 0.0 {
-            continue;
-        }
-        let (mut res, r, s) = Resonator::new(mode, sr);
-        // Sample 0 is sin(0) = 0; seeding y[1] = A·r·sin θ starts the
-        // decaying sine A·rⁿ·sin(nθ) exactly.
-        for (i, slot) in acc.iter_mut().enumerate().take(audible_samples(mode, sr)) {
-            let kick = if i == 1 { amp * r * s } else { 0.0 };
-            *slot += res.step(kick);
-        }
-    }
-    Ok(to_f32(acc))
-}
-
-/// Whether `mode` is too high to represent at `sample_rate`: at or above
-/// 45% of it, just under the Nyquist limit of half, it would alias to a
-/// wrong, lower pitch.
-fn aliases(mode: &Mode, sample_rate: f64) -> bool {
-    mode.frequency >= 0.45 * sample_rate
-}
-
-/// How many samples `mode` needs before it is inaudible: two T60s, 120 dB
-/// down, and never fewer than 2 (so the starting kick at sample 1 lands).
-/// A mode that never decays (zero loss) rings for the whole buffer.
-pub(crate) fn audible_samples(mode: &Mode, sample_rate: f64) -> usize {
-    match mode.t60() {
-        Ok(t) => ((2.0 * t * sample_rate) as usize).max(2),
-        Err(_) => usize::MAX,
-    }
-}
-
-/// The mixed `f64` accumulator as the `f32` samples the page plays.
-fn to_f32(acc: Vec<f64>) -> Vec<f32> {
-    acc.into_iter().map(|x| x as f32).collect()
-}
-
-/// `input` copied into a buffer of exactly `n` samples, zero-padded or cut.
-fn zero_padded(input: &[f64], n: usize) -> Vec<f64> {
-    let mut padded = alloc::vec![0.0; n];
-    for (slot, &x) in padded.iter_mut().zip(input) {
-        *slot = x;
-    }
-    padded
-}
-
-/// `seconds` of `modes` driven by an arbitrary `input` signal (one sample
-/// per output sample; it is treated as zero once it runs out) at
-/// `sample_rate`. Each mode is a resonator whose input is scaled by its
-/// gain times `2·(1 − r)·sin θ`, so every mode's peak response to a steady
-/// sine at its own frequency is roughly its gain, however high it is and
-/// however long it rings. Used for rolling and scraping, where the surface
-/// keeps pushing.
-pub fn drive(
-    modes: &[Mode],
-    input: &[f64],
-    seconds: f64,
-    sample_rate: f64,
-) -> Result<Vec<f32>, AudioError> {
-    let secs = positive(seconds, "duration")?;
-    let n = (secs * positive(sample_rate, "sample rate")?) as usize;
-    drive_moving(
-        modes,
-        &zero_padded(input, n),
-        |k, _| modes[k].gain,
-        sample_rate,
-    )
-}
-
-/// Like [`drive`], but the contact moves while it pushes, so each mode's
-/// gain changes over time: `gain_at(k, i)` is mode `k`'s shape at the
-/// contact point during sample `i`. The output is as long as `input`.
-///
-/// A ball rolling across a box floor drives the box's modes most strongly
-/// near their antinodes and not at all over their nodes, so the colour of
-/// the rumble follows the ball.
-pub fn drive_moving(
-    modes: &[Mode],
-    input: &[f64],
-    gain_at: impl Fn(usize, usize) -> f64,
-    sample_rate: f64,
-) -> Result<Vec<f32>, AudioError> {
-    let sr = positive(sample_rate, "sample rate")?;
-    let mut acc = alloc::vec![0.0_f64; input.len()];
-    for (k, mode) in modes.iter().enumerate() {
-        if aliases(mode, sr) {
-            continue;
-        }
-        let (mut res, r, s) = Resonator::new(mode, sr);
-        let scale = 2.0 * (1.0 - r) * s;
-        for (i, (slot, &x)) in acc.iter_mut().zip(input).enumerate() {
-            *slot += res.step(gain_at(k, i) * scale * x);
-        }
-    }
-    Ok(to_f32(acc))
 }
 
 #[cfg(test)]

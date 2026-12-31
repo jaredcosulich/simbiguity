@@ -91,6 +91,7 @@ pub mod impact;
 pub mod impulse;
 pub mod materials;
 pub mod modal;
+mod modal_synth;
 pub mod scene;
 pub mod soundscape;
 pub mod spatial;

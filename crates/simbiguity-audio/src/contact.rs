@@ -537,13 +537,11 @@ mod tests {
         assert_ne!(a, slide(&table, &scrape(4), 0.2, SR).unwrap());
     }
 
-    /// The cost of a strike is the resonator steps it runs. Each mode stops
-    /// at two T60s, so a struck oak table (whose modes die in tenths of a
-    /// second) computes under a third of the steps of running every mode for
-    /// the whole 1.5 s buffer. (Wall-clock time is reported by the bench,
-    /// not asserted here, so the test does not depend on the machine.)
+    /// Each mode stops at two T60s, so a struck oak table (whose modes die
+    /// in tenths of a second) computes under a third of the steps of running
+    /// every mode for the whole 1.5 s buffer.
     #[test]
-    fn contact_sound_synthesis_cost() {
+    fn audible_tail_cuts_resonator_steps() {
         let table = oak_table();
         let n = (1.5 * SR) as usize;
         let steps: usize = table.iter().map(|m| audible_samples(m, SR).min(n)).sum();
@@ -551,6 +549,40 @@ mod tests {
             steps * 3 < table.len() * n,
             "{steps} of {}",
             table.len() * n
+        );
+    }
+
+    /// Real-time budget check (`contact_sound_synthesis_cost`): synthesizing a
+    /// modal impact on the oak table stays at or below 0.2 ms per impact
+    /// natively (p99 across individual strikes, run serially under
+    /// `realtime_budget`).
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn contact_sound_synthesis_cost() {
+        let table = oak_table();
+        let tau = ball_on("oak", 1.0).contact_time().unwrap();
+        let hit = Hit {
+            impulse: 0.1,
+            contact_time: tau,
+        };
+        // Warm up instruction caches and allocator before timing.
+        for _ in 0..8 {
+            core::hint::black_box(strike(&table, &hit, 1.5, SR).unwrap().len());
+        }
+
+        let strikes = 300usize;
+        let mut strike_ms = Vec::with_capacity(strikes);
+        for _ in 0..strikes {
+            let t0 = std::time::Instant::now();
+            let samples = strike(&table, &hit, 1.5, SR).unwrap();
+            core::hint::black_box(samples.len());
+            strike_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+        }
+        strike_ms.sort_by(f64::total_cmp);
+        let p99_ms = strike_ms[(strike_ms.len() * 99) / 100];
+        assert!(
+            p99_ms <= 0.2,
+            "contact_sound_synthesis_cost p99 {p99_ms:.4} ms exceeded 0.2 ms budget"
         );
     }
 

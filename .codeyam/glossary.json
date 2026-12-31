@@ -4944,12 +4944,12 @@
   },
   {
     "description": "Whether a mode is too high to sample (at or above 45% of the sample rate) and would alias to a false pitch.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "aliases",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Rounds a byte row stride up to WebGPU 256-byte alignment for depth readback.",
@@ -8102,12 +8102,21 @@
   },
   {
     "description": "How many samples a mode is synthesized for: two T60s, 120 dB down, never fewer than two; lossless modes run the whole buffer.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "audible_samples",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
+    "description": "Computes how many samples a mode rings before falling 120 dB below the strike peak mode amplitude, keeping synthesis scale-invariant.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "audible_samples_scaled",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Builds the audio module's public object from checked Bridge helpers: the bridge itself plus the acoustics wrapper.",
@@ -26234,6 +26243,15 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Multiplies two complex f64 phasors (a + bi)(c + di) with IEEE-754 arithmetic for exact tile-boundary phase stepping.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "cmul",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
     "description": "Halves active grid dimensions (rounding up) for the next coarser 3D multigrid level.",
     "filePath": "site/js/gpu-smoke3d-pipelines.js",
     "name": "coarsenDims",
@@ -39344,12 +39362,12 @@
   },
   {
     "description": "Modes driven by an arbitrary input signal, padded to the requested length, each normalised so a steady push at resonance peaks near its gain.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "drive",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Drives a demo page's declared orbit, walk, slider, or click interaction over the requested duration.",
@@ -39363,12 +39381,12 @@
   },
   {
     "description": "Modes driven by an input while the contact moves, so each mode's gain changes sample by sample.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "drive_moving",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Computes basal driving shear stress rho*g*H*sin(alpha) in Pascals.",
@@ -67580,6 +67598,15 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Loads a 512-sample f32 destination slice into packed 4-sample F32x4 tile vectors so full-tile SIMD accumulation preserves exact per-mode addition order after mid-tile scalar endings.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "load_tile",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
     "description": "Loads a vertex position and normal from packed mesh floats and transforms the position into world space.",
     "filePath": "crates/simbiguity-render/src/trace/build.rs",
     "name": "load_vertex",
@@ -71444,6 +71471,15 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material.rs"
+  },
+  {
+    "description": "Computes the peak absolute amplitude among non-aliased modes for scale-invariant -120 dB audible tail trimming.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "max_audible_amplitude",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Helper max d8 edges supporting d8 row-pair maximum slope reductions and deterministic two-lane SIMD cosine.",
@@ -102556,12 +102592,12 @@
   },
   {
     "description": "Samples of modes ringing after an ideal tap with given starting amplitudes, using a two-pole resonator per mode.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "ring",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Colour of bulb i in the eight-light ring, a rainbow that wraps after eight.",
@@ -102572,6 +102608,15 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
+    "description": "Compact per-mode tiled phasor synthesis path used on wasm32, producing bit-identical f32 samples to ring_simd while keeping WASM binaries under budget.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "ring_compact",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "The in-plane bending modes n = 2..16 of a thin circular ring, the stand-in for a cup rim or bell lip.",
@@ -102587,6 +102632,15 @@
     "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
     "name": "ring_positions",
     "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
+  },
+  {
+    "description": "Native L1-tiled F32x4 modal phasor synthesis path pairing full-tile modes in input order for sub-0.2 ms synthesis bit-identical to ring_compact.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "ring_simd",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Computes annual tree growth ring widths in millimetres by multiplying biological age trend by the limiting climate factor min(f_T, f_W).",
@@ -115912,6 +115966,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship/governor.rs"
   },
   {
+    "description": "Steps two full-tile modal phasors simultaneously across an L1 F32x4 tile using time-vectorized 8-sample unrolling.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "step_pair_tile",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
     "description": "Shared CPU [`PhotoRenderer`] time-budget stepper across render bridges.",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "step_photo",
@@ -116013,6 +116076,15 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Steps one full-tile modal phasor across an L1 F32x4 tile using time-vectorized 8-sample unrolled rotations.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "step_single_tile",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Runs one mass-conserving Werner stochastic slab-hopping substep driven by local Bagnold volumetric flux.",
@@ -121322,12 +121394,12 @@
   },
   {
     "description": "Converts the f64 mixing accumulator into the f32 samples the page plays.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "to_f32",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Converts an f64 RGB grid into an f32 grid for calling simbiguity_render::taa::resolve_frame.",
@@ -133970,6 +134042,15 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Unpacks packed 4-sample F32x4 tile vectors directly into the destination f32 audio output slice.",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
+    "name": "write_tile",
+    "tags": [
+      "contact-sounds"
+    ],
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
+  },
+  {
     "description": "Writes one material table entry with citation, metrics and target stats into calibration.toml.",
     "filePath": "xtask/src/fit_material_format.rs",
     "name": "write_toml_material_entry",
@@ -134566,12 +134647,12 @@
   },
   {
     "description": "Copies an input into a buffer of exactly n samples, zero-padded or cut.",
-    "filePath": "crates/simbiguity-audio/src/modal.rs",
+    "filePath": "crates/simbiguity-audio/src/modal_synth.rs",
     "name": "zero_padded",
     "tags": [
       "contact-sounds"
     ],
-    "testFile": "crates/simbiguity-audio/src/modal.rs"
+    "testFile": "crates/simbiguity-audio/src/modal_synth.rs"
   },
   {
     "description": "Zips two slices a and b into dst two lanes at a time with F64x2.",

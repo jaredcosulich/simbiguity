@@ -16,6 +16,10 @@ mod drop_table;
 mod room_with_a_falling_book;
 
 #[allow(dead_code)]
+#[path = "../examples/shared_room_mesh.rs"]
+mod shared_room_mesh;
+
+#[allow(dead_code)]
 #[path = "../examples/valley_fire.rs"]
 mod valley_fire;
 

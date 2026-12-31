@@ -17517,6 +17517,17 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Builds a realistic-lit renderer Scene containing the shared room draw mesh tagged for picking.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "build_render_scene",
+    "tags": [
+      "examples",
+      "render",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Builds extended render-wasm 3D demos (air, imported-model, night, obscura, sun, weather) for realism scoring.",
     "filePath": "xtask/src/realism_builders_extended.rs",
     "name": "build_render_wasm_demo",
@@ -17567,6 +17578,17 @@
     "testFile": "crates/simbiguity/examples/coupling_recipes.rs"
   },
   {
+    "description": "Creates a physics World with ground disabled, mounts the shared room MeshCollider as the sole static body, and spawns a dropped box plus wall and doorway spheres.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "build_rigid_world",
+    "tags": [
+      "examples",
+      "physics",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Builds the shared coarse clipmap ring mesh together with its outer ring and four L-trim index slices.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "build_ring_mesh",
@@ -17613,6 +17635,17 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Builds the single shared 5x2.5x4 m TriMesh room shell with a 0.9x2.1 m doorway in the minus-Z wall.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "build_room_mesh",
+    "tags": [
+      "examples",
+      "geometry",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
   },
   {
     "description": "Constructs the floor, ceiling, walls, baseboards, and doorway geometry for one house room.",
@@ -52497,6 +52530,16 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Formats the shared room mesh Outcome into a six-line human-readable report covering geometry, renderer, collider, rigid bodies, walker, and ray probes.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "format_outcome",
+    "tags": [
+      "examples",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Formats a concise diagnostic table including the advisory `gpu_ocean_1024_step_cost` target.",
     "filePath": "xtask/src/gpu_sim_parity.rs",
     "name": "format_parity_report",
@@ -69974,6 +70017,19 @@
     "untestabilityReason": {
       "justification": "prints the Outcome run returns; run is tested",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Entry point for the shared_room_mesh worked example that runs the scenario and prints its summary or exits with an error.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "main",
+    "tags": [
+      "examples",
+      "shared-room-mesh"
+    ],
+    "untestabilityReason": {
+      "justification": "CLI example entry point that writes to stdout or stderr and exits the process on error; all logic lives in run and format_outcome.",
+      "kind": "platform-glue"
     }
   },
   {
@@ -88147,6 +88203,17 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
   },
   {
+    "description": "Casts rays from the room centre against the shared MeshCollider to verify distances to solid walls, floor, ceiling, and unobstructed doorway.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "probe_room_rays",
+    "tags": [
+      "examples",
+      "physics",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Samples a cam profile from a function of angle at equal steps round a turn.",
     "filePath": "crates/simbiguity-physics/src/locks.rs",
     "name": "profile",
@@ -100162,6 +100229,17 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Converts the shared room TriMesh into a GPU draw Mesh, encodes a 640x360 frame, and picks the room node.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "render_room",
+    "tags": [
+      "examples",
+      "render",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Renders calibrated parameter constants and ALL_CALIBRATED table into no_std Rust source.",
     "filePath": "xtask/src/fit_material_format.rs",
     "name": "render_rust",
@@ -104817,6 +104895,16 @@
       "public-api"
     ],
     "testFile": "crates/simbiguity/examples/room_with_a_falling_book.rs"
+  },
+  {
+    "description": "Runs the shared room mesh scenario end to end, sharing one TriMesh across geometry, renderer, and physics collider.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "run",
+    "tags": [
+      "examples",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
   },
   {
     "description": "CLI entrypoint for cargo run -p xtask -- assets [--check] [--cache-dir] to build or verify scanned CC0 material bundles.",
@@ -111399,6 +111487,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
+    "description": "Steps rigid-body dynamics inside the shared room MeshCollider with no ground plane and summarizes floor rest, wall bounce, and doorway exit.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "simulate_rigid_bodies_in_room",
+    "tags": [
+      "examples",
+      "physics",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
+  },
+  {
     "description": "Steps the ball in the tilted box once per sample: (5/7) g sin(theta) downhill, rolling resistance, and 40% rebounds that record knocks.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "simulate_roll",
@@ -111426,6 +111525,17 @@
       "surface-weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Runs CharacterController walks against the shared room MeshCollider to verify floor grounding, solid wall blocking, and doorway passage.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "simulate_walker_in_room",
+    "tags": [
+      "examples",
+      "physics",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
   },
   {
     "description": "Deterministic sine via sin_cos.",
@@ -127113,6 +127223,17 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Steps a first-person CharacterController from a starting position along a wish vector against slice colliders at 60 Hz.",
+    "filePath": "crates/simbiguity/examples/shared_room_mesh.rs",
+    "name": "walk_controller",
+    "tags": [
+      "examples",
+      "physics",
+      "shared-room-mesh"
+    ],
+    "testFile": "crates/simbiguity/examples/shared_room_mesh.rs"
   },
   {
     "description": "Runs a fixed seeded walk room simulation for `steps` fixed 60 Hz steps, encodes a `64 × 64` frame, and returns its canonical 64-bit FNV-1a fingerprint.",

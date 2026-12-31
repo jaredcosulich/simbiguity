@@ -1,0 +1,96 @@
+{
+  "timestamp": "2026-12-31T14:45:29Z",
+  "title": "Finish: Scenarios to Demonstrate — one room mesh drawn by the renderer and used as a physics collider",
+  "feature": "Finish: Scenarios to Demonstrate: one room mesh drawn by the renderer and used as a physics collider",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `shared-geometry-and-conventions-one-mesh-every-engine-and-the-renderer-accept` closed with this part unbuilt:\n\n> Scenarios to Demonstrate: one room mesh drawn by the renderer and used as a physics collider — no physics collider exists yet; the walkable-worlds plan (which now depends on this one) builds it.\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Scope verdict: delivered the deferred scenario from shared-geometry-and-conventions-one-mesh-every-engine-and-the-renderer-accept; this cycle owned no project deliverables and none were deferred.\n\nAdded crates/simbiguity/examples/shared_room_mesh.rs (registered in crates/simbiguity/Cargo.toml, wired into crates/simbiguity/tests/examples.rs, and referenced in CONVENTIONS.md). One 5 x 2.5 x 4 m TriMesh::room_shell with a 0.9 x 2.1 m doorway in the -Z wall is built once, narrowed to GPU draw buffers via Mesh::from_trimesh and rendered/picked under Look::realistic with catalog materials, and wrapped directly in a simbiguity-physics::MeshCollider with world.ground = None. Co-located unit tests (15 passing) verify matching vertex/triangle counts and bounds across geometry, renderer, and physics, rigid-body floor rest, +X wall bounce, -Z doorway exit (plus closed-room counterfactual), CharacterController grounding/wall-blocking/doorway-passage, exact MeshCollider::ray_cast distances, six-line summary formatting, and DemoError display variants.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-scenarios-to-demonstrate-one-room-mesh-drawn-by-the-renderer-and-used-as-a-physics-collider.md\t.codeyam/plans/completed/finish-scenarios-to-demonstrate-one-room-mesh-drawn-by-the-renderer-and-used-as-a-physics-collider.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CONVENTIONS.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/tests/examples.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/examples/shared_room_mesh.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 13,
+    "dependencyGraph": 11
+  },
+  "testResults": {
+    "total": 92,
+    "passed": 0,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 92,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -103,6 +103,7 @@ cargo xtask new-engine <name> [--title "<Title>"] [--blurb "<one line>"] [--dry-
 | Areas and volumes are in m² and m³        | `unit_cube_has_area_six`, `unit_cube_encloses_one_cubic_metre`, `room_shell_area_per_material` |
 | Distances along a ray are metres          | `ray_hits_unit_cube_four_and_a_half_metres_away` in `crates/simbiguity-geometry/src/bvh.rs` |
 | The renderer draws the shared shapes      | `render_meshes_unchanged_by_the_move` in `crates/simbiguity-render/src/mesh.rs` |
+| One room mesh drawn and collided with     | `crates/simbiguity/examples/shared_room_mesh.rs` (wired into `crates/simbiguity/tests/examples.rs`) |
 | Determinism                               | `every_bridge_has_a_determinism_contract`, per-bridge `determinism_golden_matches`, and `site/integration/determinism.test.js` |
 | New-engine scaffold obeys repo rules      | `new_engine_scaffold_passes_repo_rules_in_temp_tree` in `xtask/src/new_engine_tests.rs` |
 

@@ -1,7 +1,6 @@
 //! Acceptance tests pinning every quantitative value from the Hurricanes plan.
 
-use std::time::Instant;
-
+use simbiguity_core::timing::FramePacingStats;
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 use simbiguity_hurricanes::{
     atkinson_holliday_vmax_kt, coriolis_parameter, hydrostatic_warm_core_pressure_drop,
@@ -230,11 +229,73 @@ fn storm_snapshot_bit_exact() {
     assert_eq!(fp_first ^ fp_replay, 0, "snapshot replay must be bit-exact");
 }
 
-/// Plan acceptance value (target): one 256×256 step updating wind, pressure,
-/// rain-rate, and spiral cloud-coverage grids completes within <= 2.0 ms.
+/// Plan acceptance value (target): 600 fixed steps of a seeded storm produce
+/// zero differing field bits between the SIMD and scalar grid evaluators across
+/// all six 2D grids (`wind_u`, `wind_v`, `wind_speed`, `pressure_hpa`,
+/// `rain_rate_mm_h`, `cloud_coverage`) and reproduce identical digests on replay.
+#[test]
+fn storm_fields_bit_identical_after_600_steps() {
+    const STEPS: usize = 600;
+    let config = StormConfig {
+        grid_width: 64,
+        grid_height: 64,
+        ..StormConfig::default()
+    };
+    let env = StormEnvironment::default();
+    let mut simd = Storm::new(config, env, 2026).expect("simd storm");
+    let mut scalar = Storm::new(config, env, 2026).expect("scalar storm");
+    let dt = Seconds(600.0);
+
+    for _ in 0..STEPS {
+        simd.try_step(dt).expect("simd step");
+        scalar.try_step_scalar(dt).expect("scalar step");
+    }
+
+    let mut differing_bits = 0usize;
+    for (a, b) in [
+        (simd.wind_u(), scalar.wind_u()),
+        (simd.wind_v(), scalar.wind_v()),
+        (simd.wind_speed(), scalar.wind_speed()),
+        (simd.pressure_hpa(), scalar.pressure_hpa()),
+        (simd.rain_rate_mm_h(), scalar.rain_rate_mm_h()),
+        (simd.cloud_coverage(), scalar.cloud_coverage()),
+    ] {
+        assert_eq!(a.len(), b.len());
+        for (&x, &y) in a.iter().zip(b.iter()) {
+            differing_bits += (x.to_bits() ^ y.to_bits()).count_ones() as usize;
+        }
+    }
+    assert_eq!(
+        differing_bits, 0,
+        "expected 0 differing field bits after {STEPS} steps, got {differing_bits}"
+    );
+    assert_eq!(
+        simd, scalar,
+        "scalar state must match SIMD state bit-for-bit"
+    );
+    assert_eq!(simd.fingerprint(), scalar.fingerprint());
+
+    // Independent deterministic rerun produces the exact same 600-step fingerprint.
+    let mut replay = Storm::new(config, env, 2026).expect("replay storm");
+    for _ in 0..STEPS {
+        replay.try_step(dt).expect("replay step");
+    }
+    assert_eq!(
+        simd.fingerprint() ^ replay.fingerprint(),
+        0,
+        "600-step rerun must be bit-identical"
+    );
+}
+
+/// Plan acceptance value (target): 120 consecutive 256×256 steps updating wind,
+/// pressure, rain-rate, and spiral cloud-coverage grids hold <= 2.0 ms at p99
+/// (raw per-step timing via `FramePacingStats::record`, no averaging).
 #[test]
 #[ignore = "realtime_budget"]
 fn storm_256x256_step() {
+    const FRAMES: usize = 120;
+    const BUDGET_MS: f64 = 2.0;
+
     let config = StormConfig {
         grid_width: 256,
         grid_height: 256,
@@ -245,16 +306,12 @@ fn storm_256x256_step() {
     // Warm up caches.
     storm.step(Seconds(600.0));
 
-    let mut samples_ms = Vec::with_capacity(21);
-    for _ in 0..21 {
-        let t0 = Instant::now();
+    let stats = FramePacingStats::record(FRAMES, |_frame| {
         storm.step(Seconds(600.0));
-        samples_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
-    }
-    samples_ms.sort_by(|a, b| a.total_cmp(b));
-    let median_ms = samples_ms[samples_ms.len() / 2];
-    assert!(
-        median_ms <= 2.0,
-        "256x256 storm step median took {median_ms:.3} ms (budget <= 2.0 ms)"
-    );
+        std::hint::black_box(storm.cloud_coverage()[0]);
+    });
+    std::println!("{}", stats.summary("storm_256x256_step"));
+    stats
+        .check_budget(BUDGET_MS, true, "storm_256x256_step")
+        .unwrap_or_else(|e| panic!("{e}"));
 }

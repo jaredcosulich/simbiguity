@@ -14,8 +14,9 @@ use crate::vortex::HollandVortex;
 /// so `lut[idx & 127]` eliminates bounds checks in the inner `256 × 256` loop).
 pub(crate) const RADIAL_LUT_LEN: usize = 128;
 
-/// Pre-scaled 44-byte `f32` radial LUT entry so the 2D grid loop performs zero
-/// transcendentals and zero radial interpolation.
+/// Pre-scaled 44-byte `f32` radial LUT entry (64-byte cache-line aligned so
+/// no entry splits across cache lines and indexing compiles to a bit-shift).
+#[repr(C, align(64))]
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct RadialLutEntry {
     pub pressure_hpa: f32,

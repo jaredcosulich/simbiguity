@@ -62,6 +62,7 @@ pub mod balance;
 pub mod error;
 pub mod intensity;
 mod rainbands;
+mod rainbands_cell;
 mod rainbands_grid;
 pub mod storm;
 mod storm_queries;

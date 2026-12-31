@@ -6,7 +6,7 @@ use std::fmt::Write;
 use std::string::String;
 
 use simbiguity_core::Simulation;
-use simbiguity_hurricanes::{coriolis_parameter, Storm, M_S_TO_KNOTS};
+use simbiguity_hurricanes::{coriolis_parameter, HollandVortex, Storm, M_S_TO_KNOTS};
 use simbiguity_math::{float, Vec2};
 
 use crate::presets::{CameraMode, PresetKind, TOWN_POS_PHYS_M};
@@ -113,11 +113,15 @@ pub fn format_readouts(
         town_wind_ms,
     );
 
+    let dp_hpa = vortex.pressure_deficit_hpa();
+    let dp_pa = dp_hpa * 100.0;
+    let b_over_rho = vortex.b / vortex.air_density;
+    let f_abs = float::abs(vortex.coriolis_parameter());
+
     for i in 0..PROFILE_SAMPLES {
         let r_km = (i as f64) * 5.0; // 0 .. 240 km in 5 km steps
-        let r_m = r_km * 1000.0;
-        let v_ms = vortex.surface_reduction * vortex.gradient_wind_at(r_m);
-        let p_hpa = vortex.pressure_at(r_m);
+        let (v_ms, p_hpa) =
+            eval_radial_profile_sample(&vortex, dp_hpa, dp_pa, b_over_rho, f_abs, r_km * 1000.0);
         if i > 0 {
             out.push(',');
         }
@@ -128,4 +132,79 @@ pub fn format_readouts(
         );
     }
     out.push_str("]}");
+}
+
+/// Evaluates surface wind speed (`m/s`) and sea-level pressure (`hPa`) at radius
+/// `r_m` using a single shared `powf`/`exp` evaluation per radial sample.
+#[inline]
+pub(crate) fn eval_radial_profile_sample(
+    vortex: &HollandVortex,
+    dp_hpa: f64,
+    dp_pa: f64,
+    b_over_rho: f64,
+    f_abs: f64,
+    r_m: f64,
+) -> (f64, f64) {
+    if r_m <= 0.0 {
+        return (0.0, vortex.central_pressure_hpa);
+    }
+    let ratio_b = float::powf(vortex.rmax_m / r_m, vortex.b);
+    if ratio_b > 700.0 {
+        return (0.0, vortex.central_pressure_hpa);
+    }
+    let exp_neg = float::exp(-ratio_b);
+    let p = vortex.central_pressure_hpa + dp_hpa * exp_neg;
+    let vg = if dp_pa > 0.0 {
+        let half_rf = 0.5 * r_m * f_abs;
+        let p_term = b_over_rho * ratio_b * dp_pa * exp_neg;
+        (float::sqrt(p_term + half_rf * half_rf) - half_rf).max(0.0)
+    } else {
+        0.0
+    };
+    (vortex.surface_reduction * vg, p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `eval_radial_profile_sample` matches `HollandVortex::gradient_wind_at`
+    /// and `pressure_at` across center (`r = 0`), deep eye (`ratio_b > 700`), eyewall,
+    /// outer bands, and zero-deficit storms.
+    #[test]
+    fn eval_radial_profile_sample_matches_vortex_methods_across_regimes() {
+        let vortex = HollandVortex::new(945.0, 1012.0, 38_000.0, 1.55, 22.0).expect("vortex");
+        let dp_hpa = vortex.pressure_deficit_hpa();
+        let dp_pa = dp_hpa * 100.0;
+        let b_over_rho = vortex.b / vortex.air_density;
+        let f_abs = float::abs(vortex.coriolis_parameter());
+
+        for &r_m in &[0.0, 10.0, 5_000.0, 38_000.0, 120_000.0, 240_000.0] {
+            let (v_ms, p_hpa) =
+                eval_radial_profile_sample(&vortex, dp_hpa, dp_pa, b_over_rho, f_abs, r_m);
+            let ref_v = vortex.surface_reduction * vortex.gradient_wind_at(r_m);
+            let ref_p = vortex.pressure_at(r_m);
+            assert!(
+                (v_ms - ref_v).abs() <= 1e-12,
+                "r={r_m}: wind {v_ms} != {ref_v}"
+            );
+            assert!(
+                (p_hpa - ref_p).abs() <= 1e-12,
+                "r={r_m}: pressure {p_hpa} != {ref_p}"
+            );
+        }
+
+        // Zero pressure deficit produces zero wind and ambient pressure everywhere.
+        let flat = HollandVortex::new(1012.0, 1012.0, 38_000.0, 1.5, 20.0).expect("flat vortex");
+        let (v0, p0) = eval_radial_profile_sample(
+            &flat,
+            0.0,
+            0.0,
+            flat.b / flat.air_density,
+            float::abs(flat.coriolis_parameter()),
+            38_000.0,
+        );
+        assert_eq!(v0, 0.0);
+        assert_eq!(p0, 1012.0);
+    }
 }

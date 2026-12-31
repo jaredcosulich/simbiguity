@@ -9547,13 +9547,13 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
-    "description": "Bilinearly resamples Storm::cloud_coverage into the 128x128 linear 2D cloud coverage texture.",
-    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "description": "Resamples Storm::cloud_coverage() into the 2D linear RGBA8 cloud-coverage texture in place using precomputed bilinear taps.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs",
     "name": "bake_coverage_texture",
     "tags": [
       "hurricanes"
     ],
-    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs"
   },
   {
     "description": "Bakes a 6x24 octahedral normal-plus-depth billboard impostor atlas from a species leaf-card crown mesh and wood branch skeleton.",
@@ -9824,6 +9824,15 @@
       "terrain-atlas"
     ],
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
+  },
+  {
+    "description": "Bakes one harmonic cascade of the 3-cascade tropical ocean wave atlas and detail maps using precomputed 1D trigonometric tables.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "bake_ocean_cascade",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs"
   },
   {
     "description": "Bakes multi-harmonic tropical ocean waves, slope normals, whitecap foam, and wind-driven roughness into the ocean atlas.",
@@ -13126,6 +13135,15 @@
       "caves"
     ],
     "testFile": "crates/simbiguity-groundwater/tests/acceptance.rs"
+  },
+  {
+    "description": "Safely borrows three distinct Texture entries mutably in place from Scene::textures without heap allocation or unsafe code.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs",
+    "name": "borrow_three_textures_mut",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs"
   },
   {
     "description": "Returns bundled NOAA CO-OPS 8443970 Boston, MA semidiurnal PortTides fixture.",
@@ -41894,13 +41912,14 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
-    "description": "Helper eval coriolis cell supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "description": "Evaluates scalar wind, speed, pressure, rain rate, and spiral cloud coverage for one off-equator storm grid cell.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
     "name": "eval_coriolis_cell",
     "tags": [
+      "hurricanes",
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+    "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
   },
   {
     "description": "Dispatches cutout mask evaluation at normalized UV coordinates for either broadleaf or conifer foliage asset variants.",
@@ -41919,13 +41938,14 @@
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
-    "description": "Helper eval equator cell supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "description": "Evaluates scalar wind, speed, pressure, rain rate, and cloud coverage for one equatorial (zero-Coriolis) storm grid cell.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
     "name": "eval_equator_cell",
     "tags": [
+      "hurricanes",
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+    "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
   },
   {
     "description": "Helper eval face pair simd supporting 1D HLL numerical fluxes and steep deflection berm wall reflection in scalar and two-lane F64x2 SIMD forms.",
@@ -42158,6 +42178,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
+  },
+  {
+    "description": "Evaluates surface wind speed and sea-level pressure at a single radius from HollandVortex using one shared powf/exp computation.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/readouts.rs",
+    "name": "eval_radial_profile_sample",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/readouts.rs"
   },
   {
     "description": "Evaluates optimal RGB base colour and total log-space SSE for a candidate GGX roughness and metallic pair.",
@@ -45101,22 +45130,23 @@
     "testFile": "crates/simbiguity-wind/src/turbulence.rs"
   },
   {
-    "description": "Evaluates deterministic single-iteration Newton-Raphson inverse square root in f32 for sub-2ms 256x256 grid steps.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "description": "Computes a fast one-Newton-step f32 reciprocal square root used by the scalar storm grid cell evaluator.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
     "name": "fast_inv_sqrt_f32",
     "tags": [
       "hurricanes"
     ],
-    "testFile": "crates/simbiguity-hurricanes/src/tests.rs"
+    "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
   },
   {
-    "description": "Helper fast inv sqrt f32 x4 supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
+    "description": "Computes a four-lane F32x4 reciprocal square root matching fast_inv_sqrt_f32 bit-for-bit.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
     "name": "fast_inv_sqrt_f32_x4",
     "tags": [
+      "hurricanes",
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+    "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
   },
   {
     "description": "Computes the linear-theory dominant pattern wavelength 2*pi / k_peak for a Turing-unstable model.",
@@ -116282,13 +116312,13 @@
     }
   },
   {
-    "description": "Helper store f32x4 to f64 supporting four-lane F32x4 SIMD and bit-identical scalar row evaluators for crate::Storm 2D output grids.",
-    "filePath": "crates/simbiguity-hurricanes/src/rainbands_grid.rs",
-    "name": "store_f32x4_to_f64",
+    "description": "Widens a four-lane F32x4 SIMD vector into a four-element f64 grid slice chunk.",
+    "filePath": "crates/simbiguity-hurricanes/src/rainbands_cell.rs",
+    "name": "store_f32x4_to_chunk",
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-hurricanes/src/storm.rs"
+    "testFile": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
   },
   {
     "description": "Cold fallback storing grazing or total-internal-reflection vertex pairs from refract_row into the row scratch buffers.",
@@ -119369,6 +119399,15 @@
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
   },
   {
+    "description": "Scales volumetric cloud extinction and cloud-top altitude in Scene::clouds from current maximum storm wind speed.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+    "name": "sync_cloud_layer",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs"
+  },
+  {
     "description": "Deforms dynamic wood meshes, updates leaf instances with drought wilting, and packs grass texels",
     "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
     "name": "sync_deformed_geometry",
@@ -119432,6 +119471,15 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Updates OceanLayer wave amplitude, displacement, choppiness, foam strength, and water color from storm wind speed and SST.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+    "name": "sync_ocean_layer",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs"
+  },
+  {
     "description": "Packs OFC stress/flash grids, Gutenberg-Richter histogram, and Aki b-value readouts.",
     "filePath": "crates/simbiguity-quakes-wasm/src/sync.rs",
     "name": "sync_ofc",
@@ -119477,6 +119525,15 @@
       "interpolation"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth/dynamic.rs"
+  },
+  {
+    "description": "Positions the coastal storm-surge overlay scene node from Storm::surge_at(TOWN_POS_PHYS_M).",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs",
+    "name": "sync_surge_node",
+    "tags": [
+      "hurricanes"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/scene_sync.rs"
   },
   {
     "description": "Updates the 8 firefly brightness bins, up to 7 cluster firelights, torch flame light, and grass breeze texels each frame.",

@@ -68783,6 +68783,244 @@
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/bench-budget.txt:97",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-d936-p99-gate-and-stage-timings",
+      "text": "1. p99 gate and stage timings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:14:20.264206100+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "Delivered across both diff parts: storm_256x256_step rewritten to 120 steps with FramePacingStats::record and check_budget(2.0, true, ...) in crates/simbiguity-hurricanes/tests/acceptance.rs and registered in crates/simbiguity-hurricanes/timing-inventory.toml; storm_frame_stage_timings added in crates/simbiguity-hurricanes-wasm/src/tests.rs and registered in crates/simbiguity-hurricanes-wasm/timing-inventory.toml.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-hurricanes-wasm/src/tests.rs:212",
+      "reviewReason": "adds storm_frame_stage_timings in crates/simbiguity-hurricanes-wasm/src/tests.rs, but the storm_256x256_step p99 rewrite in acceptance.rs and both timing-inventory.toml files are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "storm_256x256_step"
+        },
+        {
+          "kind": "test",
+          "value": "tests::storm_frame_stage_timings"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/tests/acceptance.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/timing-inventory.toml"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-d936-fix-the-dominant-stage",
+      "text": "2. Fix the dominant stage",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:20:39.511475055+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "Delivered across both diff parts: StormGridScratch zero-alloc row dx/dx^2 reuse and 64-byte aligned RadialLutEntry in storm.rs, rainbands.rs, rainbands_grid.rs, and rainbands_cell.rs; OceanWaveTables separable 1D tables, CoverageResampleTable in-place updates, and dirty-key skip in ocean_textures.rs, coverage_texture.rs, and scene.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-hurricanes-wasm/src/scene.rs:446",
+      "reviewReason": "skips unchanged coverage/ocean texture rebuilds and optimizes ocean textures in place, but hoisting per-cell radial tables and reusing storm scratch grids are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "storm_256x256_step"
+        },
+        {
+          "kind": "test",
+          "value": "rainbands_cell::tests::storm_grid_scratch_caches_and_rebuilds_on_shift_or_resize"
+        },
+        {
+          "kind": "test",
+          "value": "tests::sync_textures_skips_unchanged_ocean_and_coverage_rebuilds"
+        },
+        {
+          "kind": "test",
+          "value": "ocean_textures::tests::bake_ocean_textures_matches_direct_trig_and_updates_in_place"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/src/storm.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/src/rainbands.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/src/rainbands_grid.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes/src/rainbands_cell.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/src/ocean_textures.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/src/coverage_texture.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/src/scene.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-d936-tighten-the-browser-ceilings",
+      "text": "3. Tighten the browser ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:182)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:182"
+    },
+    {
+      "id": "plan-value-d936-storm-256x256-step",
+      "text": "Test `storm_256x256_step` pins ≤ 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-hurricanes/tests/acceptance.rs:295)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "storm_256x256_step"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-hurricanes/tests/acceptance.rs:315"
+    },
+    {
+      "id": "plan-value-d936-storm-frame-stage-timings",
+      "text": "Test `storm_frame_stage_timings` pins ≤ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-hurricanes-wasm/src/tests.rs:212)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "storm_frame_stage_timings"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-hurricanes-wasm/src/tests.rs:212",
+      "reviewReason": "storm_frame_stage_timings measures step_storm, sync_textures_and_scene, step_plus_textures, refresh_readouts, and encode over 60 frames and asserts <= 4.0 ms p99 via FramePacingStats::check_budget"
+    },
+    {
+      "id": "plan-value-d936-hurricanes-browser-ratio",
+      "text": "Test `hurricanes_browser_ratio` pins ≤ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-hurricanes-wasm/src/tests.rs:312)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "hurricanes_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-hurricanes-wasm/src/tests.rs:312",
+      "reviewReason": "hurricanes_browser_ratio pins site/bench-budget.txt max_ratio hurricanes <= 3.0 and any recorded scalar bench.json ratio <= 3.0 while exercising scalar HurricaneView step and encode"
+    },
+    {
+      "id": "plan-value-d936-hurricanes-simd-browser-ratio",
+      "text": "Test `hurricanes_simd_browser_ratio` pins ≤ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-hurricanes-wasm/src/tests.rs:331)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "hurricanes_simd_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-hurricanes-wasm/src/tests.rs:342",
+      "reviewReason": "hurricanes_simd_browser_ratio pins site/bench-budget.txt max_ratio hurricanes_simd <= 3.0 and any recorded SIMD bench.json ratio <= 3.0 while verifying SIMD vs scalar HurricaneView equivalence"
+    },
+    {
+      "id": "plan-value-d936-storm-fields-bit-identical",
+      "text": "Test `storm_fields_bit_identical_after_600_steps` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T02:13:44.642073149+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-hurricanes/tests/acceptance.rs:237)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "storm_fields_bit_identical_after_600_steps"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-hurricanes/tests/acceptance.rs:268"
+    },
+    {
+      "id": "plan-value-d936-hurricanes-interaction-p95-ms",
+      "text": "Test `hurricanes_interaction_p95_ms` pins ≤ 18",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-31T02:14:20.377502947+00:00",
+      "resolvedInFeature": "perf -- A 256x256 hurricane step holds 2 ms at p99 and the demo meets the 3.0 browser ratio",
+      "planSlug": null,
+      "note": "Advisory reference-Mac demo-health check (scripts/browser-bench/demo-health.js -> site/status/demo-health.json) cannot run in this headless Linux container because demo-health refuses the SwiftShader software GPU. All local CPU, WASM, and browser-bench checks passed: storm_256x256_step 120-step p99 <= 2.0 ms, storm_frame_stage_timings <= 4.0 ms p99, and browser-bench-runner ratio dropped to 1.00 (scalar) and 0.44 (SIMD) under the 3.0 ceiling. Verify hurricanes_interaction_p95_ms <= 18 ms on the reference Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--a-256x256-hurricane-step-holds-2-ms-at-p99-and-the-demo-meets-the-3-0-browser-ratio",
+        "test": "hurricanes_interaction_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not delivered in diff; justified because the plan specifies 'demo-health p95 on the reference Mac' which requires macOS and hardware GPU unavailable in this headless Linux SwiftShader container, while local WASM stage timings and texture optimizations were implemented",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

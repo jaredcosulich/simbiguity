@@ -5,8 +5,8 @@ use std::string::String;
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_hurricanes::{HurricaneError, Storm, StormInput};
-use simbiguity_math::float::{clamp_f64, sqrt};
-use simbiguity_math::{Mat4, Vec2, Vec3};
+use simbiguity_math::float::sqrt;
+use simbiguity_math::{Vec2, Vec3};
 use simbiguity_render::camera::FirstPersonCamera;
 use simbiguity_render::clouds::{CloudNoiseVolume, CLOUD_VOLUME_SIZE};
 use simbiguity_render::{
@@ -16,15 +16,17 @@ use simbiguity_render::{
 
 use crate::coast_scene::{
     attach_coast_and_town, attach_lighting_and_clouds, make_eye_camera, make_orbit_camera,
-    phys_to_scene, phys_to_scene_vec3,
+    phys_to_scene_vec3,
 };
+use crate::coverage_texture::{bake_coverage_texture, CoverageResampleTable};
 use crate::earth_coast::{attach_coast_ground, EarthCoastHeightfield};
-use crate::ocean_textures::{attach_tropical_ocean, bake_coverage_texture, bake_ocean_textures};
+use crate::ocean_textures::{attach_tropical_ocean, bake_ocean_textures, OceanWaveTables};
 use crate::presets::{
     build_preset_params, enthalpy_disequilibrium, CameraMode, PresetKind, COAST_X_PHYS_M,
     TOWN_POS_PHYS_M,
 };
 use crate::readouts::format_readouts;
+use crate::scene_sync::{sync_cloud_layer, sync_ocean_layer, sync_surge_node};
 
 /// Deterministic seed for the 32³ Perlin–Worley volumetric cloud noise volume.
 const HURRICANE_CLOUD_SEED: u64 = 0x4855_5252_4943_414E;
@@ -67,6 +69,10 @@ pub struct HurricaneView {
     ocean_atlas_tex: TextureId,
     ocean_normal_tex: TextureId,
     ocean_mr_tex: TextureId,
+    ocean_tables: OceanWaveTables,
+    coverage_table: CoverageResampleTable,
+    last_ocean_key: Option<(u64, u64)>,
+    coverage_dirty: bool,
     surge_node: NodeId,
     orbit_atmosphere: Atmosphere,
     frame_index: u32,
@@ -106,6 +112,7 @@ impl HurricaneView {
         };
         let center_scene = phys_to_scene_vec3(storm.state().center_m, 0.0);
 
+        let (gw, gh) = storm.grid_dims();
         let mut view = Self {
             preset,
             camera_mode,
@@ -121,6 +128,10 @@ impl HurricaneView {
             ocean_atlas_tex,
             ocean_normal_tex,
             ocean_mr_tex,
+            ocean_tables: OceanWaveTables::new(),
+            coverage_table: CoverageResampleTable::new(gw, gh),
+            last_ocean_key: None,
+            coverage_dirty: true,
             surge_node,
             orbit_atmosphere,
             frame_index: 0,
@@ -129,7 +140,7 @@ impl HurricaneView {
             time_s: 0.0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
-            text: String::new(),
+            text: String::with_capacity(4096),
         };
         view.sync_visuals();
         Ok(view)
@@ -163,6 +174,8 @@ impl HurricaneView {
         self.orbit_camera = make_orbit_camera(preset, center_scene);
         self.eye_camera = make_eye_camera(center_scene);
         self.buf.taa.reset();
+        self.last_ocean_key = None;
+        self.coverage_dirty = true;
         self.sync_visuals();
         Ok(())
     }
@@ -170,6 +183,13 @@ impl HurricaneView {
     /// Advances the storm simulation by `hours` simulated hours (sub-stepped in
     /// `<= 1 h` increments for smooth landfall and PI relaxation).
     pub fn step_hours(&mut self, hours: f64) -> Result<(), HurricaneError> {
+        self.step_storm_only(hours)?;
+        self.sync_cameras_to_eye();
+        self.sync_visuals();
+        Ok(())
+    }
+
+    pub(crate) fn step_storm_only(&mut self, hours: f64) -> Result<(), HurricaneError> {
         if !hours.is_finite() || hours <= 0.0 {
             return Err(HurricaneError::InvalidParameter {
                 name: "hours",
@@ -195,8 +215,7 @@ impl HurricaneView {
             self.time_s += chunk * 12.0;
             remaining -= chunk;
         }
-        self.sync_cameras_to_eye();
-        self.sync_visuals();
+        self.coverage_dirty = true;
         Ok(())
     }
 
@@ -244,6 +263,7 @@ impl HurricaneView {
             t.clipmap.update_layered(cx, 0.0, &hf);
         }
         self.buf.terrain_sent = None;
+        self.coverage_dirty = true;
         self.sync_visuals();
         Ok(())
     }
@@ -258,6 +278,7 @@ impl HurricaneView {
         }
         self.storm
             .apply(StormInput::SetSteering(Vec2::new(steer_x_m_s, steer_y_m_s)));
+        self.coverage_dirty = true;
         self.sync_visuals();
         Ok(())
     }
@@ -292,6 +313,7 @@ impl HurricaneView {
             self.storm
                 .apply(StormInput::SetSteering(Vec2::new(4.5, 0.5)));
         }
+        self.coverage_dirty = true;
         self.sync_cameras_to_eye();
         self.sync_visuals();
     }
@@ -406,10 +428,11 @@ impl HurricaneView {
         env.outflow_k = self.outflow_c + 273.15;
         env.enthalpy_disequilibrium_j_kg = enthalpy_disequilibrium(self.sst_c, 1000.0);
         self.storm.apply(StormInput::SetEnvironment(env));
+        self.coverage_dirty = true;
         self.sync_visuals();
     }
 
-    fn sync_cameras_to_eye(&mut self) {
+    pub(crate) fn sync_cameras_to_eye(&mut self) {
         let c = phys_to_scene_vec3(self.storm.state().center_m, 0.0);
         self.eye_camera.position = Vec3::new(c.x + 260.0, self.eye_camera.position.y, c.z - 200.0);
         let target_x = if self.landfall_steered {
@@ -420,53 +443,49 @@ impl HurricaneView {
         self.orbit_camera.target = Vec3::new(target_x, 500.0, c.z);
     }
 
-    fn sync_visuals(&mut self) {
-        bake_coverage_texture(&mut self.scene, self.coverage_tex, &self.storm);
-        bake_ocean_textures(
-            &mut self.scene,
-            self.ocean_atlas_tex,
-            self.ocean_normal_tex,
-            self.ocean_mr_tex,
-            self.storm.state().vmax_m_s,
-            self.time_s,
-        );
-
-        let wind_norm = clamp_f64(self.storm.state().vmax_m_s / 65.0, 0.15, 1.35);
-        if let Some(ocean) = self.scene.ocean.as_mut() {
-            ocean.max_height = (1.6 + 5.8 * wind_norm) as f32;
-            ocean.max_disp_xz = (1.4 + 4.8 * wind_norm) as f32;
-            ocean.choppiness = (0.65 + 0.85 * wind_norm) as f32;
-            ocean.foam_strength = (0.35 + 1.55 * wind_norm) as f32;
-            let warm_t = clamp_f64((self.sst_c - 24.0) / 8.0, 0.0, 1.0) as f32;
-            ocean.water_color = [
-                0.012 + 0.012 * warm_t,
-                0.105 + 0.065 * warm_t,
-                0.245 + 0.065 * warm_t,
-            ];
+    pub(crate) fn sync_textures_and_scene(&mut self) {
+        let mut textures_changed = false;
+        if self.coverage_dirty {
+            bake_coverage_texture(
+                &mut self.scene,
+                self.coverage_tex,
+                &self.storm,
+                &mut self.coverage_table,
+            );
+            self.coverage_dirty = false;
+            textures_changed = true;
+        }
+        let ocean_key = (self.storm.state().vmax_m_s.to_bits(), self.time_s.to_bits());
+        if self.last_ocean_key != Some(ocean_key) {
+            bake_ocean_textures(
+                &mut self.scene,
+                self.ocean_atlas_tex,
+                self.ocean_normal_tex,
+                self.ocean_mr_tex,
+                self.storm.state().vmax_m_s,
+                self.time_s,
+                &self.ocean_tables,
+            );
+            self.last_ocean_key = Some(ocean_key);
+            textures_changed = true;
         }
 
-        let surge = self.storm.surge_at(TOWN_POS_PHYS_M);
-        let (town_x, town_z) = phys_to_scene(TOWN_POS_PHYS_M);
-        let surge_y = if surge.total_m > 0.25 {
-            -18.0 + (surge.total_m * 14.0).min(80.0)
-        } else {
-            -35.0
-        };
-        if let Some(node) = self.scene.nodes.get_mut(self.surge_node.0) {
-            node.transform = Mat4::translation(Vec3::new(town_x - 100.0, surge_y, town_z));
-        }
+        let vmax = self.storm.state().vmax_m_s;
+        sync_ocean_layer(&mut self.scene, vmax, self.sst_c);
+        sync_surge_node(&mut self.scene, &self.storm, self.surge_node);
+        sync_cloud_layer(&mut self.scene, vmax);
 
-        if let Some(clouds) = self.scene.clouds.as_mut() {
-            let strength = clamp_f64(self.storm.state().vmax_m_s / 55.0, 0.25, 1.15);
-            clouds.extinction = 0.0038 + 0.0032 * strength;
-            clouds.top_m = 1600.0 + 680.0 * strength;
+        if textures_changed {
+            self.texture_version = self.texture_version.wrapping_add(1).max(1);
         }
+    }
 
-        self.texture_version = self.texture_version.wrapping_add(1).max(1);
+    pub(crate) fn sync_visuals(&mut self) {
+        self.sync_textures_and_scene();
         self.refresh_readouts();
     }
 
-    fn refresh_readouts(&mut self) {
+    pub(crate) fn refresh_readouts(&mut self) {
         format_readouts(
             self.preset,
             self.camera_mode,

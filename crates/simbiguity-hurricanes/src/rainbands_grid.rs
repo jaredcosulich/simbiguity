@@ -7,133 +7,20 @@ use simbiguity_math::float;
 use simbiguity_math::simd::F32x4;
 
 use crate::rainbands::{RadialLutEntry, RainbandParams, StormGridBuffers, RADIAL_LUT_LEN};
+use crate::rainbands_cell::{
+    eval_coriolis_cell, eval_equator_cell, fast_inv_sqrt_f32_x4, store_f32x4_to_chunk, RowEvalCtx,
+    StormGridScratch, INV_SPIRAL_SPAN, MAX_LUT_IDX,
+};
 use crate::storm_types::{StormConfig, StormState};
 use crate::vortex::HollandVortex;
 
-const MAX_LUT_IDX: usize = RADIAL_LUT_LEN - 1;
-const INV_SPIRAL_SPAN: f32 = 1.0 / (0.76 - 0.14);
-
-struct RowEvalCtx {
-    x0: f32,
-    cell_dx: f32,
-    inv_dr: f32,
-    sin_in: f32,
-    cos_in: f32,
-    spin: f32,
-    band_coh: f32,
-    one_minus_coh_03: f32,
-    has_coriolis: bool,
-}
-
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn store_f32x4_to_f64(dst: &mut [f64], ix: usize, v: F32x4) {
-    let [a0, a1, a2, a3] = v.to_array();
-    dst[ix] = f64::from(a0);
-    dst[ix + 1] = f64::from(a1);
-    dst[ix + 2] = f64::from(a2);
-    dst[ix + 3] = f64::from(a3);
-}
-
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn eval_coriolis_cell(
-    ctx: &RowEvalCtx,
-    dx: f32,
-    dy: f32,
-    dy2: f32,
-    lut: &[RadialLutEntry; RADIAL_LUT_LEN],
-) -> (f64, f64, f64, f64, f64, f64) {
-    let r2 = dx * dx + dy2;
-    let inv_r = fast_inv_sqrt_f32(r2);
-    let r = r2 * inv_r;
-    let idx = ((r * ctx.inv_dr + 0.5) as usize).min(MAX_LUT_IDX) & MAX_LUT_IDX;
-    let e = &lut[idx];
-
-    let rx = dx * inv_r;
-    let ry = dy * inv_r;
-    let tx = -ctx.spin * ry;
-    let ty = ctx.spin * rx;
-    let ux = e.v_sfc * (ctx.cos_in * tx - ctx.sin_in * rx) + e.trans_x;
-    let vy = e.v_sfc * (ctx.cos_in * ty - ctx.sin_in * ry) + e.trans_y;
-    let s2 = ux * ux + vy * vy + 1e-12;
-    let spd = s2 * fast_inv_sqrt_f32(s2);
-
-    let cos2t = rx * rx - ry * ry;
-    let sin2t = 2.0 * ry * rx;
-    let cos3t = cos2t * rx - sin2t * ry;
-    let sin3t = sin2t * rx + cos2t * ry;
-
-    let band2 = 0.5 + 0.5 * (cos2t * e.cos2 - ctx.spin * sin2t * e.sin2);
-    let band3 = 0.5 + 0.5 * (cos3t * e.cos3 - ctx.spin * sin3t * e.sin3);
-    let principal = band2 * band2 * band2;
-    let secondary = band3 * band3;
-
-    let spiral_raw = 0.68 * principal + 0.32 * secondary;
-    let st = float::clamp_f32((spiral_raw - 0.14) * INV_SPIRAL_SPAN, 0.0, 1.0);
-    let spiral_signal =
-        st * st * (3.0 - 2.0 * st) * ctx.band_coh + spiral_raw * ctx.one_minus_coh_03;
-    let cov = float::clamp_f32(
-        e.eyewall_cov + e.outer_cov * (0.09 + 0.95 * spiral_signal),
-        0.0,
-        1.0,
-    );
-    let rain_mult = (0.35_f32 + 0.95 * (e.eyewall_cov + 0.65 * principal)).min(1.3);
-    let rain = (e.rain_env * rain_mult).max(0.0);
-
-    (
-        f64::from(ux),
-        f64::from(vy),
-        f64::from(spd),
-        f64::from(e.pressure_hpa),
-        f64::from(rain),
-        f64::from(cov),
-    )
-}
-
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn eval_equator_cell(
-    ctx: &RowEvalCtx,
-    dx: f32,
-    dy: f32,
-    dy2: f32,
-    lut: &[RadialLutEntry; RADIAL_LUT_LEN],
-) -> (f64, f64, f64, f64, f64, f64) {
-    let r2 = dx * dx + dy2;
-    let inv_r = fast_inv_sqrt_f32(r2);
-    let r = r2 * inv_r;
-    let idx = ((r * ctx.inv_dr + 0.5) as usize).min(MAX_LUT_IDX) & MAX_LUT_IDX;
-    let e = &lut[idx];
-
-    let rx = dx * inv_r;
-    let ry = dy * inv_r;
-    let ux = -e.v_sfc * ctx.sin_in * rx + e.trans_x;
-    let vy = -e.v_sfc * ctx.sin_in * ry + e.trans_y;
-    let s2 = ux * ux + vy * vy + 1e-12;
-    let spd = s2 * fast_inv_sqrt_f32(s2);
-
-    let cos2t = rx * rx - ry * ry;
-    let sin2t = 2.0 * ry * rx;
-    let cos3t = cos2t * rx - sin2t * ry;
-    let band3 = 0.5 + 0.5 * (cos3t * e.cos3);
-    let secondary = band3 * band3;
-
-    (
-        f64::from(ux),
-        f64::from(vy),
-        f64::from(spd),
-        f64::from(e.pressure_hpa),
-        f64::from((e.rain_env * 0.15 * secondary).max(0.0)),
-        f64::from(float::clamp_f32(
-            e.outer_cov * (0.08 + 0.36 * secondary),
-            0.0,
-            1.0,
-        )),
-    )
-}
-
+#[allow(clippy::too_many_arguments)]
 #[inline]
 fn fill_coriolis_row<const USE_SIMD: bool>(
     ctx: &RowEvalCtx,
     dy: f32,
+    row_dx: &[f32],
+    row_dx2: &[f32],
     lut: &[RadialLutEntry; RADIAL_LUT_LEN],
     row: usize,
     w: usize,
@@ -147,10 +34,7 @@ fn fill_coriolis_row<const USE_SIMD: bool>(
     let c_row = &mut grids.cloud_coverage[row..row + w];
 
     let dy2 = dy * dy + 1e-6;
-    let mut dx = ctx.x0;
-    let cell_dx = ctx.cell_dx;
     let simd_len = if USE_SIMD { w & !3 } else { 0 };
-    let mut ix = 0;
 
     if simd_len > 0 {
         let dy_v = F32x4::splat(dy);
@@ -178,15 +62,25 @@ fn fill_coriolis_row<const USE_SIMD: bool>(
         let k065 = F32x4::splat(0.65);
         let k13 = F32x4::splat(1.3);
 
-        while ix < simd_len {
-            let dx0 = dx;
-            let dx1 = dx0 + cell_dx;
-            let dx2 = dx1 + cell_dx;
-            let dx3 = dx2 + cell_dx;
-            dx = dx3 + cell_dx;
-            let dx_v = F32x4::new(dx0, dx1, dx2, dx3);
+        let dx_chunks = row_dx[..simd_len].chunks_exact(4);
+        let dx2_chunks = row_dx2[..simd_len].chunks_exact(4);
+        let u_chunks = u_row[..simd_len].chunks_exact_mut(4);
+        let v_chunks = v_row[..simd_len].chunks_exact_mut(4);
+        let s_chunks = s_row[..simd_len].chunks_exact_mut(4);
+        let p_chunks = p_row[..simd_len].chunks_exact_mut(4);
+        let r_chunks = r_row[..simd_len].chunks_exact_mut(4);
+        let c_chunks = c_row[..simd_len].chunks_exact_mut(4);
 
-            let r2 = dx_v * dx_v + dy2_v;
+        for ((((dx_c, dx2_c), (u_c, v_c)), (s_c, p_c)), (r_c, c_c)) in dx_chunks
+            .zip(dx2_chunks)
+            .zip(u_chunks.zip(v_chunks))
+            .zip(s_chunks.zip(p_chunks))
+            .zip(r_chunks.zip(c_chunks))
+        {
+            let dx_v = F32x4::load(dx_c);
+            let dx2_v = F32x4::load(dx2_c);
+
+            let r2 = dx2_v + dy2_v;
             let inv_r = fast_inv_sqrt_f32_x4(r2);
             let r = r2 * inv_r;
             let [ri0, ri1, ri2, ri3] = (r * inv_dr_v + half_v).to_array();
@@ -239,36 +133,36 @@ fn fill_coriolis_row<const USE_SIMD: bool>(
             let rain_mult = (k035 + k095 * (eyewall_cov + k065 * principal)).min(k13);
             let rain = (rain_env * rain_mult).max(zero_v);
 
-            store_f32x4_to_f64(u_row, ix, ux);
-            store_f32x4_to_f64(v_row, ix, vy);
-            store_f32x4_to_f64(s_row, ix, spd);
-            p_row[ix] = f64::from(e0.pressure_hpa);
-            p_row[ix + 1] = f64::from(e1.pressure_hpa);
-            p_row[ix + 2] = f64::from(e2.pressure_hpa);
-            p_row[ix + 3] = f64::from(e3.pressure_hpa);
-            store_f32x4_to_f64(r_row, ix, rain);
-            store_f32x4_to_f64(c_row, ix, cov);
-            ix += 4;
+            store_f32x4_to_chunk(u_c, ux);
+            store_f32x4_to_chunk(v_c, vy);
+            store_f32x4_to_chunk(s_c, spd);
+            p_c[0] = f64::from(e0.pressure_hpa);
+            p_c[1] = f64::from(e1.pressure_hpa);
+            p_c[2] = f64::from(e2.pressure_hpa);
+            p_c[3] = f64::from(e3.pressure_hpa);
+            store_f32x4_to_chunk(r_c, rain);
+            store_f32x4_to_chunk(c_c, cov);
         }
     }
 
-    while ix < w {
-        let (u, v, s, p, r, c) = eval_coriolis_cell(ctx, dx, dy, dy2, lut);
+    for ix in simd_len..w {
+        let (u, v, s, p, r, c) = eval_coriolis_cell(ctx, row_dx[ix], row_dx2[ix], dy, dy2, lut);
         u_row[ix] = u;
         v_row[ix] = v;
         s_row[ix] = s;
         p_row[ix] = p;
         r_row[ix] = r;
         c_row[ix] = c;
-        dx += cell_dx;
-        ix += 1;
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 #[inline]
 fn fill_equator_row<const USE_SIMD: bool>(
     ctx: &RowEvalCtx,
     dy: f32,
+    row_dx: &[f32],
+    row_dx2: &[f32],
     lut: &[RadialLutEntry; RADIAL_LUT_LEN],
     row: usize,
     w: usize,
@@ -282,10 +176,7 @@ fn fill_equator_row<const USE_SIMD: bool>(
     let c_row = &mut grids.cloud_coverage[row..row + w];
 
     let dy2 = dy * dy + 1e-6;
-    let mut dx = ctx.x0;
-    let cell_dx = ctx.cell_dx;
     let simd_len = if USE_SIMD { w & !3 } else { 0 };
-    let mut ix = 0;
 
     if simd_len > 0 {
         let dy_v = F32x4::splat(dy);
@@ -301,15 +192,25 @@ fn fill_equator_row<const USE_SIMD: bool>(
         let k008 = F32x4::splat(0.08);
         let k036 = F32x4::splat(0.36);
 
-        while ix < simd_len {
-            let dx0 = dx;
-            let dx1 = dx0 + cell_dx;
-            let dx2 = dx1 + cell_dx;
-            let dx3 = dx2 + cell_dx;
-            dx = dx3 + cell_dx;
-            let dx_v = F32x4::new(dx0, dx1, dx2, dx3);
+        let dx_chunks = row_dx[..simd_len].chunks_exact(4);
+        let dx2_chunks = row_dx2[..simd_len].chunks_exact(4);
+        let u_chunks = u_row[..simd_len].chunks_exact_mut(4);
+        let v_chunks = v_row[..simd_len].chunks_exact_mut(4);
+        let s_chunks = s_row[..simd_len].chunks_exact_mut(4);
+        let p_chunks = p_row[..simd_len].chunks_exact_mut(4);
+        let r_chunks = r_row[..simd_len].chunks_exact_mut(4);
+        let c_chunks = c_row[..simd_len].chunks_exact_mut(4);
 
-            let r2 = dx_v * dx_v + dy2_v;
+        for ((((dx_c, dx2_c), (u_c, v_c)), (s_c, p_c)), (r_c, c_c)) in dx_chunks
+            .zip(dx2_chunks)
+            .zip(u_chunks.zip(v_chunks))
+            .zip(s_chunks.zip(p_chunks))
+            .zip(r_chunks.zip(c_chunks))
+        {
+            let dx_v = F32x4::load(dx_c);
+            let dx2_v = F32x4::load(dx2_c);
+
+            let r2 = dx2_v + dy2_v;
             let inv_r = fast_inv_sqrt_f32_x4(r2);
             let r = r2 * inv_r;
             let [ri0, ri1, ri2, ri3] = (r * inv_dr_v + half_v).to_array();
@@ -341,29 +242,26 @@ fn fill_equator_row<const USE_SIMD: bool>(
             let rain = (rain_env * k015 * secondary).max(zero_v);
             let cov = (outer_cov * (k008 + k036 * secondary)).clamp(zero_v, one_v);
 
-            store_f32x4_to_f64(u_row, ix, ux);
-            store_f32x4_to_f64(v_row, ix, vy);
-            store_f32x4_to_f64(s_row, ix, spd);
-            p_row[ix] = f64::from(e0.pressure_hpa);
-            p_row[ix + 1] = f64::from(e1.pressure_hpa);
-            p_row[ix + 2] = f64::from(e2.pressure_hpa);
-            p_row[ix + 3] = f64::from(e3.pressure_hpa);
-            store_f32x4_to_f64(r_row, ix, rain);
-            store_f32x4_to_f64(c_row, ix, cov);
-            ix += 4;
+            store_f32x4_to_chunk(u_c, ux);
+            store_f32x4_to_chunk(v_c, vy);
+            store_f32x4_to_chunk(s_c, spd);
+            p_c[0] = f64::from(e0.pressure_hpa);
+            p_c[1] = f64::from(e1.pressure_hpa);
+            p_c[2] = f64::from(e2.pressure_hpa);
+            p_c[3] = f64::from(e3.pressure_hpa);
+            store_f32x4_to_chunk(r_c, rain);
+            store_f32x4_to_chunk(c_c, cov);
         }
     }
 
-    while ix < w {
-        let (u, v, s, p, r, c) = eval_equator_cell(ctx, dx, dy, dy2, lut);
+    for ix in simd_len..w {
+        let (u, v, s, p, r, c) = eval_equator_cell(ctx, row_dx[ix], row_dx2[ix], dy, dy2, lut);
         u_row[ix] = u;
         v_row[ix] = v;
         s_row[ix] = s;
         p_row[ix] = p;
         r_row[ix] = r;
         c_row[ix] = c;
-        dx += cell_dx;
-        ix += 1;
     }
 }
 
@@ -375,6 +273,7 @@ fn fill_storm_grids_impl<const USE_SIMD: bool>(
     params: &RainbandParams,
     lut: &[RadialLutEntry; RADIAL_LUT_LEN],
     inv_dr: f64,
+    scratch: &mut StormGridScratch,
     grids: &mut StormGridBuffers<'_>,
 ) {
     let w = config.grid_width;
@@ -388,9 +287,11 @@ fn fill_storm_grids_impl<const USE_SIMD: bool>(
     let (sin_in_d, cos_in_d) = float::sin_cos(inflow_rad);
     let band_coh = params.band_coherence as f32;
 
+    let x0 = -half + 0.5 * cell_dx - state.center_m.x as f32;
+    let y0 = -half + 0.5 * cell_dy - state.center_m.y as f32;
+    scratch.populate_row_dx(x0, cell_dx, w);
+
     let ctx = RowEvalCtx {
-        x0: -half + 0.5 * cell_dx - state.center_m.x as f32,
-        cell_dx,
         inv_dr: inv_dr as f32,
         sin_in: sin_in_d as f32,
         cos_in: cos_in_d as f32,
@@ -399,21 +300,23 @@ fn fill_storm_grids_impl<const USE_SIMD: bool>(
         one_minus_coh_03: 0.30 * (1.0 - band_coh),
         has_coriolis: params.has_coriolis,
     };
-    let y0 = -half + 0.5 * cell_dy - state.center_m.y as f32;
 
+    let row_dx = &scratch.row_dx;
+    let row_dx2 = &scratch.row_dx2;
     for iy in 0..h {
         let dy = y0 + iy as f32 * cell_dy;
         let row = iy * w;
         if ctx.has_coriolis {
-            fill_coriolis_row::<USE_SIMD>(&ctx, dy, lut, row, w, grids);
+            fill_coriolis_row::<USE_SIMD>(&ctx, dy, row_dx, row_dx2, lut, row, w, grids);
         } else {
-            fill_equator_row::<USE_SIMD>(&ctx, dy, lut, row, w, grids);
+            fill_equator_row::<USE_SIMD>(&ctx, dy, row_dx, row_dx2, lut, row, w, grids);
         }
     }
 }
 
 /// Evaluates all six 2D output grids using L1-resident LUT lookup and
 /// double/triple-angle trig identities (zero transcendentals per pixel).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn fill_storm_grids(
     config: &StormConfig,
     state: &StormState,
@@ -421,12 +324,14 @@ pub(crate) fn fill_storm_grids(
     params: &RainbandParams,
     lut: &[RadialLutEntry; RADIAL_LUT_LEN],
     inv_dr: f64,
+    scratch: &mut StormGridScratch,
     grids: &mut StormGridBuffers<'_>,
 ) {
-    fill_storm_grids_impl::<true>(config, state, vortex, params, lut, inv_dr, grids);
+    fill_storm_grids_impl::<true>(config, state, vortex, params, lut, inv_dr, scratch, grids);
 }
 
 /// Scalar reference twin of [`fill_storm_grids`].
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn fill_storm_grids_scalar(
     config: &StormConfig,
     state: &StormState,
@@ -434,27 +339,8 @@ pub(crate) fn fill_storm_grids_scalar(
     params: &RainbandParams,
     lut: &[RadialLutEntry; RADIAL_LUT_LEN],
     inv_dr: f64,
+    scratch: &mut StormGridScratch,
     grids: &mut StormGridBuffers<'_>,
 ) {
-    fill_storm_grids_impl::<false>(config, state, vortex, params, lut, inv_dr, grids);
-}
-
-#[inline(always)]
-fn fast_inv_sqrt_f32(x: f32) -> f32 {
-    let half = 0.5 * x;
-    let y = f32::from_bits(0x5f37_5a86 - (x.to_bits() >> 1));
-    y * (1.5 - half * y * y)
-}
-
-#[inline(always)]
-fn fast_inv_sqrt_f32_x4(x: F32x4) -> F32x4 {
-    let [x0, x1, x2, x3] = x.to_array();
-    let y = F32x4::new(
-        f32::from_bits(0x5f37_5a86 - (x0.to_bits() >> 1)),
-        f32::from_bits(0x5f37_5a86 - (x1.to_bits() >> 1)),
-        f32::from_bits(0x5f37_5a86 - (x2.to_bits() >> 1)),
-        f32::from_bits(0x5f37_5a86 - (x3.to_bits() >> 1)),
-    );
-    let half = F32x4::splat(0.5) * x;
-    y * (F32x4::splat(1.5) - half * y * y)
+    fill_storm_grids_impl::<false>(config, state, vortex, params, lut, inv_dr, scratch, grids);
 }

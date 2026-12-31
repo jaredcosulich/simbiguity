@@ -22,6 +22,7 @@ use crate::rainbands::{
     build_radial_lut, fill_storm_grids, fill_storm_grids_scalar, RainbandParams, StormGridBuffers,
     RADIAL_LUT_LEN,
 };
+use crate::rainbands_cell::StormGridScratch;
 use crate::storm_types::{
     center_cell_index, central_pressure_for_vmax, compute_pi, normalize_or_east,
     validate_environment, EQUATOR_CORIOLIS_FLOOR,
@@ -46,6 +47,7 @@ pub struct Storm {
     pub(crate) pressure_hpa: Vec<f64>,
     pub(crate) rain_rate_mm_h: Vec<f64>,
     pub(crate) cloud_coverage: Vec<f64>,
+    grid_scratch: StormGridScratch,
 }
 
 impl Storm {
@@ -98,6 +100,7 @@ impl Storm {
         };
 
         let n = config.grid_width * config.grid_height;
+        let grid_scratch = StormGridScratch::new(config.grid_width);
         let mut storm = Self {
             config,
             env,
@@ -110,6 +113,7 @@ impl Storm {
             pressure_hpa: vec![config.ambient_pressure_hpa; n],
             rain_rate_mm_h: vec![0.0; n],
             cloud_coverage: vec![0.0; n],
+            grid_scratch,
         };
         storm.refresh_grids();
         Ok(storm)
@@ -288,6 +292,7 @@ impl Storm {
                 &params,
                 &lut,
                 inv_dr,
+                &mut self.grid_scratch,
                 &mut grids,
             );
         } else {
@@ -298,6 +303,7 @@ impl Storm {
                 &params,
                 &lut,
                 inv_dr,
+                &mut self.grid_scratch,
                 &mut grids,
             );
         }
@@ -402,6 +408,7 @@ impl Snapshot for Storm {
         self.rng = snapshot.rng.clone();
         self.band_phases = snapshot.band_phases;
         let n = self.config.grid_width * self.config.grid_height;
+        self.grid_scratch.ensure_row_width(self.config.grid_width);
         if self.wind_u.len() != n {
             self.wind_u.resize(n, 0.0);
             self.wind_v.resize(n, 0.0);

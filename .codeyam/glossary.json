@@ -3084,6 +3084,15 @@
     "testFile": "crates/simbiguity-rhythms/src/fireflies/mod.rs"
   },
   {
+    "description": "Inline component-wise Vec3 addition reproducing simbiguity_math bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "add",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
+  },
+  {
     "description": "Adds two three-vectors.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "add3",
@@ -26785,6 +26794,15 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Runs 1D X-axis sweep-and-prune over body bounding boxes to collect overlapping pairs with at least one awake non-kinematic participant.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "collect_broadphase_pairs",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Populates a caller-supplied buffer with grid cells whose centres fall inside a spherical radius.",
     "filePath": "crates/simbiguity-fluids/src/stable/forces.rs",
     "name": "collect_cells_within",
@@ -27019,6 +27037,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Generates up to four ground-plane contact points for an arbitrarily oriented box directly into a stack buffer without allocating.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "collide_box_ground_into",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/pairs.rs"
   },
   {
     "description": "The manifold between the half-space below the plane `normal · x = offset` (solid on the side opposite `normal`) and `body`, with the normal pointing out of the solid. This is the infinite ground.",
@@ -32797,6 +32824,15 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Inline component-wise Vec3 cross product reproducing simbiguity_math bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "cross",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
+  },
+  {
     "description": "2D signed cross product for ear-clipping convexity and point-in-triangle tests.",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "cross2",
@@ -36834,6 +36870,15 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-math/src/cg.rs"
+  },
+  {
+    "description": "Inline component-wise Vec3 dot product reproducing simbiguity_math bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "dot",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
   },
   {
     "description": "The dot product of two 3-vectors, for the colour matrix rows.",
@@ -52785,6 +52830,24 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Borrows four distinct mutable elements from a slice by arbitrary distinct indices without unsafe code.",
+    "filePath": "crates/simbiguity-physics/src/solver_substeps.rs",
+    "name": "four_mut",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Borrows four distinct mutable elements from a slice at strictly ascending indices using split_at_mut.",
+    "filePath": "crates/simbiguity-physics/src/solver_substeps.rs",
+    "name": "four_mut_sorted",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "T^4 - T0^4: how far the filament's fourth-power temperature is above room temperature, the Stefan-Boltzmann driving term.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "fourth_power_excess",
@@ -53211,6 +53274,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Solves the 2x2 tangential friction impulse step for a contact patch and clamps the accumulated impulse inside the Coulomb friction cone.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "friction_delta",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Formats the static and kinetic friction between two catalog materials as a JSON object, noting whether the pair is a measured handbook entry.",
@@ -61305,6 +61377,15 @@
     "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
     "name": "integrate_orientation",
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
+  },
+  {
+    "description": "Advances two unit quaternions packed in F64x2 SIMD lanes by their world-space angular velocities.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "integrate_orientation_x2",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "Integrates Daisyworld species coverages forward in time with fixed-substep classic fourth-order Runge-Kutta.",
@@ -75324,12 +75405,21 @@
   },
   {
     "description": "Turns a contact manifold into a solver constraint: the normal, two friction directions, the pair friction and restitution, and empty impulses.",
-    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "filePath": "crates/simbiguity-physics/src/impulse_prepare.rs",
     "name": "new_constraint",
     "tags": [
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Builds a stack-backed contact constraint directly from a slice of manifold points without heap allocation.",
+    "filePath": "crates/simbiguity-physics/src/impulse_prepare.rs",
+    "name": "new_constraint_from_slice",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
     "description": "Native twin of mdl_new: builds a model view from .sbmesh bytes and returns its handle, or 0 with the reason as the last error.",
@@ -75689,6 +75779,15 @@
     "filePath": "crates/simbiguity-render/src/impostor_bake.rs",
     "name": "norm_to_u8",
     "testFile": "crates/simbiguity-render/src/impostor_bake.rs"
+  },
+  {
+    "description": "Computes the Baumgarte/speculative gap bias, mass scale, and impulse damping scale for a single contact point.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "normal_bias",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Evaluates the standard normal cumulative distribution function deterministically across the full real line.",
@@ -78344,6 +78443,15 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Packs two unit quaternions into four [w, x, y, z] F64x2 SIMD lanes.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "pack_quats",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "Packs a view readouts, camera angles in degrees and animation time into the flat buffer JS reads.",
@@ -87092,8 +87200,8 @@
     ]
   },
   {
-    "description": "Lever arms, effective masses and remembered impulses for each point.",
-    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "description": "Computes lever arms, precomputed angular Jacobians, effective masses, and warm-start impulses for each contact point.",
+    "filePath": "crates/simbiguity-physics/src/impulse_prepare.rs",
     "name": "prepare",
     "tags": [
       "rigid-body-contacts"
@@ -91319,6 +91427,24 @@
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
   },
   {
+    "description": "Rotates a world-space vector by a quaternion conjugate inline without out-of-line math calls.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
+    "name": "quat_conj_rotate",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
+    "description": "Rotates two 3D vectors by the conjugates of two quaternions packed in F64x2 SIMD lanes.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "quat_conj_rotate_x2",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
     "description": "Constructs a normalized unit quaternion from a right-handed orthonormal 3D basis.",
     "filePath": "crates/simbiguity-flocks/src/environment.rs",
     "name": "quat_from_basis",
@@ -91337,6 +91463,15 @@
       "phyllotaxis"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Inline quaternion-vector rotation reproducing Quat::rotate bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "quat_rotate",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
   },
   {
     "description": "Queries DOM references for all interactive tabs, buttons, selects, sliders, and preset readout containers.",
@@ -94727,6 +94862,15 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Recomputes contact point gaps for a ground or static constraint by rotating the contact normal once into body B local space.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
+    "name": "refresh_fixed_a_gaps",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "Re-bakes curtain meshes, spectral emission texture, water reflection, and nocturnal lighting from live simulation state.",
@@ -106222,6 +106366,15 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Executes the per-step substep integration and projected Gauss-Seidel constraint loop, dispatching isolated ground bodies to SIMD batching.",
+    "filePath": "crates/simbiguity-physics/src/solver_substeps.rs",
+    "name": "run_substeps",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
     "description": "Runs one crate's tests with stdout and stderr interleaved into one log file.",
     "filePath": "xtask/src/site_report_cmd.rs",
     "name": "run_tests",
@@ -107373,6 +107526,15 @@
       "ocean-fft"
     ],
     "testFile": "crates/simbiguity-waves/src/ocean_normals_f64.rs"
+  },
+  {
+    "description": "Inline scalar multiplication of a Vec3 reproducing simbiguity_math bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "scale",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
   },
   {
     "description": "Scales every component of a three-vector by one number.",
@@ -113433,6 +113595,15 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Runs one scalar projected Gauss-Seidel sweep for a ground or static contact using precomputed angular Jacobians.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
+    "name": "solve_fixed_a_sweep",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
     "description": "Computes world-space stance plant or smoothstep swing arc target for one foot",
     "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
     "name": "solve_foot_target",
@@ -113496,6 +113667,42 @@
       "stream-power"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Partitions isolated single-constraint ground bodies into 4-wide, 2-wide, and scalar fixed-A substep batches.",
+    "filePath": "crates/simbiguity-physics/src/solver_substeps.rs",
+    "name": "solve_isolated_bodies",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Steps an isolated body with a single ground or static contact constraint across all substeps in a register-resident scalar loop.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
+    "name": "solve_isolated_fixed_a",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
+    "description": "Steps two independent isolated 4-point ground or static bodies in lockstep across all substeps using 2-wide F64x2 SIMD.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+    "name": "solve_isolated_fixed_a_4pt_x2",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
+    "description": "Steps four independent isolated 4-point ground or static bodies in interleaved 2xF64x2 lockstep across all substeps.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+    "name": "solve_isolated_fixed_a_4pt_x4",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "One sequential-impulse sweep over a joint's rules: axial extras, then orientation, then position.",
@@ -113580,6 +113787,15 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
+  },
+  {
+    "description": "Runs one projected Gauss-Seidel contact normal, friction, and twist sweep for a two-body contact constraint.",
+    "filePath": "crates/simbiguity-physics/src/impulse.rs",
+    "name": "solve_pair",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
     "description": "Computes 2-lane F64x2 XPBD position deltas and multiplier updates for a precomputed constraint pair.",
@@ -116543,6 +116759,15 @@
     "testFile": "site/demos/gaits/paddock-worker.test.js"
   },
   {
+    "description": "Advances orientation with implicit gyroscopic integration for packed SIMD pairs containing at least one asymmetric-inertia body.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+    "name": "step_asymmetric_gyro",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
     "description": "Advances `bodies` by `dt` seconds against `statics`, the optional infinite `ground` and each other. Each body's `force` and `torque` must already hold this step's loads (gravity included).",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "step_bodies",
@@ -118005,6 +118230,15 @@
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
   },
   {
+    "description": "Inline component-wise Vec3 subtraction reproducing simbiguity_math bit-for-bit in hot solver loops.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "sub",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/vec_inline.rs"
+  },
+  {
     "description": "Subtracts one three-vector from another.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "sub3",
@@ -119239,6 +119473,15 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Interleaves contact normal and friction sweeps across two PackedPair lanes to hide floating-point dependency latency.",
+    "filePath": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+    "name": "sweep_interleaved",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
+  },
+  {
     "description": "The extra speculative contact margin a body earns this step: its travel if it needs continuous collision, else nothing.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "sweep_margin",
@@ -119318,6 +119561,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes directional swept broad-phase bounds along a body's linear displacement and acceleration plus isotropic margin and spin reach.",
+    "filePath": "crates/simbiguity-physics/src/pairs.rs",
+    "name": "swept_broadphase_bounds",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/pairs.rs"
   },
   {
     "description": "Returns the single-lane or two-lane comparison headers for the current swimming demo state and preset.",
@@ -123623,6 +123875,15 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Borrows two distinct mutable elements from a slice by arbitrary distinct indices without unsafe code.",
+    "filePath": "crates/simbiguity-physics/src/solver_substeps.rs",
+    "name": "two_mut",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
     "description": "Safely borrows two distinct texture pixel buffers mutably from a scene texture slice for in-place beach baking.",
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "two_tex_pixels_mut",
@@ -124043,6 +124304,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Unpacks four [w, x, y, z] F64x2 SIMD lanes back into two unit quaternions.",
+    "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+    "name": "unpack_quats",
+    "tags": [
+      "rigid-body-contacts"
+    ],
+    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "Reconstructs a rectangle light's unit up vector from its right axis and packed scalar angle.",

@@ -5,6 +5,8 @@
 //! example prints ([`crate::ccd_scenes`]), and each check is against the
 //! textbook answer.
 
+extern crate std;
+
 use simbiguity_core::Rng;
 use simbiguity_math::Vec3;
 
@@ -92,20 +94,67 @@ fn resting_coin_has_no_jitter() {
     assert!(drift_mm <= 0.01, "drifted {drift_mm} mm");
 }
 
+fn assert_room_invariants(w: &crate::world::World, most_swept: usize) {
+    assert_eq!(w.bodies.len(), 200, "room must have 200 bodies");
+    assert!(most_swept > 0 && most_swept <= 20, "swept {most_swept}");
+    assert!(
+        w.bodies.iter().all(|b| b.position.is_finite()),
+        "all 200 bodies must remain finite",
+    );
+}
+
 /// The cost of continuous collision in a room of 200 bodies is paid only
 /// by the bodies that need it: in a second of 20 keys falling among 180
-/// resting boxes, never more than the 20 keys (plus nothing else) are
-/// swept in any step. (Wall-clock cost is machine-dependent and is
-/// reported by the `drop_table` example instead.)
+/// resting boxes, never more than the 20 flagged keys are swept in any
+/// step and all 200 bodies stay finite.
 #[test]
-fn ccd_room_step_cost() {
+fn ccd_room_sweeps_only_flagged_keys() {
     let mut w = room_scene(true).unwrap();
     let mut most = 0;
     for _ in 0..60 {
         w.step(DT).unwrap();
         most = most.max(w.contacts.stats.swept);
     }
-    assert!(most > 0 && most <= 20, "swept {most}");
+    assert_room_invariants(&w, most);
+}
+
+/// Advisory real-time budget: stepping a room of 200 bodies (180 resting boxes
+/// and 20 small-and-fast keys flagged for continuous collision) stays within
+/// `<= 1.0 ms` per step on native (raw per-step p99 measured via
+/// `FramePacingStats::record`, isolated under `#[ignore = "realtime_budget"]`
+/// for serial execution), and never sweeps more than the 20 flagged keys in any
+/// step.
+#[test]
+#[ignore = "realtime_budget"]
+fn ccd_room_step_cost() {
+    const BUDGET_MS: f64 = 1.0;
+    const STEPS: usize = 120;
+
+    let mut w = room_scene(true).unwrap();
+    let mut most = 0;
+
+    // Warm up caches on the first step before sampling individual steps.
+    w.step(DT).unwrap();
+    most = most.max(w.contacts.stats.swept);
+
+    let stats = simbiguity_core::timing::FramePacingStats::record(STEPS, |_| {
+        w.step(DT).unwrap();
+        most = most.max(w.contacts.stats.swept);
+    });
+    std::eprintln!("{}", stats.summary("ccd_room_step_cost"));
+
+    assert_room_invariants(&w, most);
+
+    stats
+        .check_budget(BUDGET_MS, false, "ccd_room_step_cost")
+        .unwrap_or_else(|e| panic!("{e}"));
+    if cfg!(not(coverage)) {
+        assert!(
+            stats.p99_ms <= 1.0,
+            "{} exceeded {BUDGET_MS:.3} ms p99 budget",
+            stats.summary("ccd_room_step_cost"),
+        );
+    }
 }
 
 // ---- scene helpers ----------------------------------------------------------------

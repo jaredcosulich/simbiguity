@@ -76,6 +76,7 @@ pub struct RigidBody {
 
 impl RigidBody {
     /// A body of `mass` kg shaped `shape`, at rest at `position`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn new(mass: f64, shape: Shape, position: Vec3) -> Result<Self, PhysicsError> {
         if !(mass > 0.0 && mass.is_finite()) {
             return Err(PhysicsError::InvalidParameter);
@@ -151,6 +152,7 @@ impl RigidBody {
 
     /// A kinematic body: moved only by setting its position and velocity,
     /// infinitely heavy to whatever it pushes.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn new_kinematic(shape: Shape, position: Vec3) -> Result<Self, PhysicsError> {
         let mut b = Self::new(1.0, shape, position)?;
         b.kinematic = true;
@@ -162,6 +164,7 @@ impl RigidBody {
     /// The same body made of catalog material `id`: its mass becomes
     /// density × volume, and its friction the material's, with `finish`
     /// and `wetness` (0 dry … 1 soaked) applied.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn made_of(mut self, id: &str, finish: Finish, wetness: f64) -> Result<Self, PhysicsError> {
         let (m, dry, dry_kinetic, friction_scale) =
             crate::surface::material_surface(id, finish, wetness)?;
@@ -181,6 +184,7 @@ impl RigidBody {
 
     /// The same body with its mass set to `mass` kg, its inertia scaled to
     /// match (a hollow crate, a prop whose real mass is known).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn with_mass(mut self, mass: f64) -> Result<Self, PhysicsError> {
         if !(mass > 0.0 && mass.is_finite()) {
             return Err(PhysicsError::InvalidParameter);
@@ -212,16 +216,30 @@ impl RigidBody {
     }
 
     /// Moves `p` from the body's frame into the world.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn to_world(&self, p: Vec3) -> Vec3 {
-        self.position + self.orientation.rotate(p)
+        crate::vec_inline::add(
+            self.position,
+            crate::vec_inline::quat_rotate(self.orientation, p),
+        )
     }
 
     /// Moves `p` from the world into the body's frame.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn to_local(&self, p: Vec3) -> Vec3 {
-        self.orientation.conjugate().rotate(p - self.position)
+        let q = Quat::new(
+            self.orientation.w,
+            -self.orientation.x,
+            -self.orientation.y,
+            -self.orientation.z,
+        );
+        crate::vec_inline::quat_rotate(q, crate::vec_inline::sub(p, self.position))
     }
 
     /// The body's collision core in world space.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn core(&self) -> ConvexCore {
         let (pts, radius) = self.shape.local_core();
         ConvexCore {
@@ -231,9 +249,49 @@ impl RigidBody {
     }
 
     /// The world-space box around the body.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn bounds(&self) -> Aabb {
-        let core = self.core();
-        Aabb::around(core.points.iter().copied()).expanded(core.radius)
+        #[cfg(target_arch = "wasm32")]
+        {
+            let c = self.core();
+            Aabb::around(c.points).expanded(c.radius)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use crate::vec_inline::{add, quat_rotate, sub};
+            match &self.shape {
+                Shape::Sphere { r } => {
+                    let e = Vec3::new(*r, *r, *r);
+                    Aabb {
+                        min: sub(self.position, e),
+                        max: add(self.position, e),
+                    }
+                }
+                Shape::Box { half_extents: h } => {
+                    let c0 = quat_rotate(self.orientation, Vec3::X);
+                    let c1 = quat_rotate(self.orientation, Vec3::Y);
+                    let c2 = quat_rotate(self.orientation, Vec3::Z);
+                    let e = Vec3::new(
+                        c0.x.abs() * h.x + c1.x.abs() * h.y + c2.x.abs() * h.z,
+                        c0.y.abs() * h.x + c1.y.abs() * h.y + c2.y.abs() * h.z,
+                        c0.z.abs() * h.x + c1.z.abs() * h.y + c2.z.abs() * h.z,
+                    );
+                    Aabb {
+                        min: sub(self.position, e),
+                        max: add(self.position, e),
+                    }
+                }
+                Shape::Capsule { half_height, r } => {
+                    let axis = quat_rotate(self.orientation, Vec3::new(0.0, *half_height, 0.0));
+                    let e = Vec3::new(axis.x.abs() + *r, axis.y.abs() + *r, axis.z.abs() + *r);
+                    Aabb {
+                        min: sub(self.position, e),
+                        max: add(self.position, e),
+                    }
+                }
+                Shape::Hull { points } => Aabb::around(points.iter().map(|&p| self.to_world(p))),
+            }
+        }
     }
 
     /// Velocity of the body's material at world point `p`.
@@ -284,6 +342,7 @@ impl RigidBody {
     ///
     /// Returns [`PhysicsError::InvalidParameter`] if the mass or any
     /// half-extent is not positive.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn new_box(mass: f64, half_extents: Vec3, position: Vec3) -> Result<Self, PhysicsError> {
         Self::new(mass, Shape::Box { half_extents }, position)
     }
@@ -291,6 +350,7 @@ impl RigidBody {
     /// Multiplies a world-frame vector by the inverse inertia tensor, I⁻¹·v,
     /// by rotating into the body frame, scaling, and rotating back. Turns a
     /// torque or angular impulse into a change in angular velocity.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn apply_inv_inertia_world(&self, v: Vec3) -> Vec3 {
         let v_body = self.orientation.conjugate().rotate(v);
         let i_inv_v_body = Vec3::new(
@@ -303,6 +363,7 @@ impl RigidBody {
 
     /// Multiplies a world-frame vector by the inertia tensor, I·v. Applied to
     /// the angular velocity it gives the angular momentum, in kg·m²/s.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn apply_inertia_world(&self, v: Vec3) -> Vec3 {
         let v_body = self.orientation.conjugate().rotate(v);
         let i_v_body = Vec3::new(
@@ -311,5 +372,46 @@ impl RigidBody {
             v_body.z / self.inv_inertia_body.z,
         );
         self.orientation.rotate(i_v_body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that the zero-allocation analytical `RigidBody::bounds()`
+    /// matches `Aabb::around(core.points).expanded(core.radius)` across rotated
+    /// spheres, boxes, capsules, and hulls.
+    #[test]
+    fn analytical_bounds_match_world_core_aabb() {
+        let rot = Quat::from_axis_angle(Vec3::new(1.0, 2.0, -0.5).normalize().unwrap(), 0.73);
+        let pos = Vec3::new(1.5, -0.4, 2.25);
+        let shapes = [
+            Shape::Sphere { r: 0.3 },
+            Shape::Box {
+                half_extents: Vec3::new(0.2, 0.05, 0.4),
+            },
+            Shape::Capsule {
+                half_height: 0.35,
+                r: 0.07,
+            },
+            Shape::Hull {
+                points: alloc::vec![
+                    Vec3::new(0.2, 0.1, 0.0),
+                    Vec3::new(-0.2, 0.1, 0.1),
+                    Vec3::new(0.0, -0.3, 0.2),
+                    Vec3::new(0.0, 0.1, -0.25),
+                ],
+            },
+        ];
+        for shape in shapes {
+            let mut b = RigidBody::new(1.0, shape, pos).unwrap();
+            b.orientation = rot;
+            let got = b.bounds();
+            let core = b.core();
+            let want = Aabb::around(core.points).expanded(core.radius);
+            assert!((got.min - want.min).length() < 1e-12);
+            assert!((got.max - want.max).length() < 1e-12);
+        }
     }
 }

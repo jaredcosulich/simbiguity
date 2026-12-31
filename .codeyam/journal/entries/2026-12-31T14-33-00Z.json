@@ -1,0 +1,156 @@
+{
+  "timestamp": "2026-12-31T14:33:00Z",
+  "title": "Pin ccd_room_step_cost to <= 1.0 ms p99 and optimize rigid-body solver hot paths",
+  "feature": "Finish \"Test `ccd_room_step_cost` pins ≤ 1\" from Small, fast and thin: continuous collision so keys…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `small-fast-and-thin-continuous-collision-so-keys-coins-and-paper-never-pass-through-each-other` (\"Small, fast and thin: continuous collision so keys, coins and paper never pass through each other\"): \"Test `ccd_room_step_cost` pins ≤ 1\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nThe plan's `### Test `ccd_room_step_cost` pins ≤ 1` section could not be found in its Implementation section, so it is not quoted here. Read the plan at `.codeyam/plans/completed/small-fast-and-thin-continuous-collision-so-keys-coins-and-paper-never-pass-through-each-other.md`.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-physics/src/ccd_scene_tests.rs:108\n\n## Implementation\n\n### 1. Finish \"Test `ccd_room_step_cost` pins ≤ 1\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict: delivered `plan-1-d50d-finish-test-ccd-room-step-cost-pins` (1. Finish \"Test `ccd_room_step_cost` pins <= 1\" — decided by agent via independent plan review, not separately confirmed by user because the check-in was waived); none deferred. Pinned `ccd_room_step_cost` in `crates/simbiguity-physics/src/ccd_scene_tests.rs` to <= 1.0 ms raw per-step p99 on native under `#[ignore = \"realtime_budget\"]` using `FramePacingStats::record` and `check_budget(1.0, false, ...)`, registered it in `crates/simbiguity-physics/timing-inventory.toml` as `RealtimeBudget`, and kept the 200-body swept-count invariant in the default suite via `ccd_room_sweeps_only_flagged_keys`. Optimized the `simbiguity-physics` hot path by ~22.6x (17.441 ms p99 -> 0.770 ms p99, 0.222 ms median) through inline `Vec3`/`Quat` helpers (`vec_inline.rs`), stack-backed contact constraints and precomputed angular Jacobians (`impulse.rs`, `impulse_prepare.rs`), scalar and 2-wide/4-wide `F64x2` SIMD isolated ground solvers (`impulse_fixed.rs`, `impulse_fixed_x2.rs`, `solver_substeps.rs`), 1D sweep-and-prune with directional swept broad-phase bounds and stack-buffered box-ground narrow phase (`pairs.rs`), analytical `RigidBody::bounds()` and `Shape::max_spin_speed()` (`rigid.rs`, `rigid/shape.rs`, `ccd.rs`), symmetric-inertia/zero-spin gyro fast paths (`rigid/gyro.rs`), and an empty-impact fracture early-out (`world_integrate.rs`).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 133s, 114451 tokens\n  - `plan-1-d50d-finish-test-ccd-room-step-cost-pins`: delivered (crates/simbiguity-physics/src/ccd_scene_tests.rs:129)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys.md\t.codeyam/plans/completed/finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/pairs.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid/gyro.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid/shape.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_integrate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_fixed.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_fixed_x2.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_prepare.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver_substeps.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/vec_inline.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 36,
+    "dependencyGraph": 15
+  },
+  "testResults": {
+    "total": 3638,
+    "passed": 3539,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 99,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3507,
+        "passed": 3507
+      },
+      {
+        "name": "node-browser",
+        "total": 32,
+        "passed": 32
+      },
+      {
+        "name": "realtime-budget",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

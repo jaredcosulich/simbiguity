@@ -5,6 +5,7 @@ use simbiguity_math::Vec3;
 
 use crate::rigid::RigidBody;
 use crate::solver::RigidStats;
+use crate::vec_inline::{add, scale};
 
 /// Summary of a contact resolved during the last rigid-body step, used by
 /// brittle fracture checks and impact audio bridges.
@@ -62,7 +63,7 @@ pub(crate) const STATIC_FLAG: u32 = 1 << 31;
 
 /// Records resolved impacts, sorted warm-start cache entries, and step
 /// statistics into `cache` at the end of a rigid-body step.
-#[inline(never)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(never))]
 pub(crate) fn record_impacts_and_cache(
     bodies: &[RigidBody],
     constraints: &[crate::impulse::Constraint],
@@ -77,13 +78,13 @@ pub(crate) fn record_impacts_and_cache(
         let mut max_approach = 0.0_f64;
         let mut weighted_point = Vec3::ZERO;
         let mut weight_sum = 0.0;
-        for p in &c.points {
+        for p in c.points() {
             let imp = p.max_lambda_n.max(p.lambda_n);
             total_impulse += imp;
             max_approach = max_approach.max(-p.approach);
             let wp = bodies[c.b].to_world(p.local_b);
             let w = imp.max(1e-12);
-            weighted_point += wp * w;
+            weighted_point = add(weighted_point, scale(wp, w));
             weight_sum += w;
         }
         if total_impulse > 0.0 && weight_sum > 0.0 {
@@ -98,7 +99,7 @@ pub(crate) fn record_impacts_and_cache(
                 body_a,
                 body_b: c.b,
                 static_index,
-                point: weighted_point * (1.0 / weight_sum),
+                point: scale(weighted_point, 1.0 / weight_sum),
                 normal: c.normal,
                 impulse: total_impulse,
                 approach_speed: max_approach,
@@ -112,12 +113,17 @@ pub(crate) fn record_impacts_and_cache(
         .map(|c| CacheEntry {
             key: c.key,
             normal: c.normal,
-            points: c.points.iter().map(|p| (p.local_b, p.lambda_n)).collect(),
-            friction: c.t1 * c.patch.lambda.0 + c.t2 * c.patch.lambda.1,
+            points: c.points().iter().map(|p| (p.local_b, p.lambda_n)).collect(),
+            friction: add(scale(c.t1, c.patch.lambda.0), scale(c.t2, c.patch.lambda.1)),
             twist: c.patch.lambda_twist,
             stuck: c.stuck,
         })
         .collect();
+    #[cfg(not(target_arch = "wasm32"))]
+    if !entries.windows(2).all(|w| w[0].key <= w[1].key) {
+        simbiguity_core::sort::heapsort_by(&mut entries, |a, b| a.key.cmp(&b.key));
+    }
+    #[cfg(target_arch = "wasm32")]
     simbiguity_core::sort::heapsort_by(&mut entries, |a, b| a.key.cmp(&b.key));
     cache.entries = entries;
     cache.stats = RigidStats {
@@ -127,7 +133,7 @@ pub(crate) fn record_impacts_and_cache(
             .count(),
         sleeping: bodies.iter().filter(|b| b.sleeping).count(),
         manifolds: constraints.len(),
-        points: constraints.iter().map(|c| c.points.len()).sum(),
+        points: constraints.iter().map(|c| c.points().len()).sum(),
         swept,
         caught,
     };

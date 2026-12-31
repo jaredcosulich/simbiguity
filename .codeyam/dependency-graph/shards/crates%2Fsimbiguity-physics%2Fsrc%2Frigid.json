@@ -19,13 +19,37 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::angular_velocity_body",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::integrate_angular_velocity",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::integrate_orientation",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_gyroscopic",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_rotation",
-        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic"
+        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "name": "RigidBody"
+    },
+    "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::angular_velocity_body": {
+      "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
+      ],
+      "inherentMethod": true,
+      "name": "RigidBody::angular_velocity_body",
+      "namedMethods": [
+        "new"
+      ]
     },
     "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::integrate_angular_velocity": {
       "filePath": "crates/simbiguity-physics/src/rigid/gyro.rs",
@@ -56,6 +80,7 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_rotation"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/quat.rs::Quat",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -66,8 +91,9 @@
       "inherentMethod": true,
       "name": "RigidBody::integrate_orientation",
       "namedMethods": [
+        "is_finite",
         "new",
-        "normalize"
+        "sqrt"
       ]
     },
     "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_gyroscopic": {
@@ -77,15 +103,18 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_rotation"
       ],
       "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::integrate_orientation",
-        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic"
+        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "inherentMethod": true,
       "name": "RigidBody::step_gyroscopic",
       "namedMethods": [
-        "conjugate",
         "integrate_orientation",
-        "rotate"
+        "new"
       ]
     },
     "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_rotation": {
@@ -127,19 +156,24 @@
         "crates/simbiguity-physics/src/rigid_tests.rs::implicit_gyroscopic_skips_locked_axes"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/joint_rows.rs::solve3",
-        "crates/simbiguity-physics/src/rigid/gyro.rs::GYRO_NEWTON_STEPS"
+        "crates/simbiguity-physics/src/rigid/gyro.rs::GYRO_NEWTON_STEPS",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::sub"
       ],
       "name": "implicit_gyroscopic",
       "namedMethods": [
-        "cross",
-        "length",
-        "new"
+        "new",
+        "sqrt"
       ]
     },
     "crates/simbiguity-physics/src/rigid/ray_cast.rs::RigidBody": {
@@ -246,7 +280,9 @@
         "crates/simbiguity-physics/src/ground_field.rs::GroundField::press",
         "crates/simbiguity-physics/src/ground_field.rs::shape_lower_y",
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
+        "crates/simbiguity-physics/src/pairs.rs::collide_box_ground_into",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::bounds",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::breakable",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new_box",
@@ -258,6 +294,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume",
         "crates/simbiguity-physics/src/rigid_body_tests.rs::capsule_volume_and_inertia",
         "crates/simbiguity-physics/src/rigid_body_tests.rs::impossible_bodies_are_refused",
@@ -281,6 +318,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::thinnest",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume",
         "crates/simbiguity-physics/src/rigid/shape.rs::half_extents_of"
@@ -294,6 +332,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume"
       ],
       "imports": [
@@ -313,6 +352,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume"
       ],
       "imports": [],
@@ -325,6 +365,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume"
       ],
       "imports": [
@@ -343,6 +384,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume"
       ],
       "imports": [],
@@ -355,6 +397,7 @@
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Box",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::inertia",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::local_core",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::thinnest",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::volume"
       ],
@@ -430,6 +473,38 @@
         "with_capacity"
       ]
     },
+    "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed": {
+      "filePath": "crates/simbiguity-physics/src/rigid/shape.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Box",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Capsule",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Hull",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::Sphere",
+        "crates/simbiguity-physics/src/rigid/shape.rs::Shape::half_extents",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot"
+      ],
+      "inherentMethod": true,
+      "name": "Shape::max_spin_speed",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "map",
+        "max",
+        "new",
+        "sqrt"
+      ]
+    },
     "crates/simbiguity-physics/src/rigid/shape.rs::Shape::thinnest": {
       "filePath": "crates/simbiguity-physics/src/rigid/shape.rs",
       "importedBy": [
@@ -498,10 +573,19 @@
         "crates/simbiguity-physics/src/rigid_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/joint_rows.rs",
-        "crates/simbiguity-physics/src/rigid/shape.rs"
+        "crates/simbiguity-physics/src/rigid/shape.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs"
       ]
     },
     "crates/simbiguity-physics/src/rigid/ray_cast.rs": {
@@ -550,6 +634,7 @@
         "crates/simbiguity-physics/src/hands/grip.rs",
         "crates/simbiguity-physics/src/hands/pick.rs",
         "crates/simbiguity-physics/src/lib.rs",
+        "crates/simbiguity-physics/src/pairs.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid/gyro.rs",
@@ -563,7 +648,10 @@
         "xtask/src/realism_builders_extended.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs"
       ]
     }
   }

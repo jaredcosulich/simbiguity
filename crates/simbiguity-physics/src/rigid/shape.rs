@@ -40,6 +40,7 @@ pub enum Shape {
 impl Shape {
     /// The shape's core corners in its own frame and the radius around
     /// them (see [`crate::contacts::ConvexCore`]).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn local_core(&self) -> (Vec<Vec3>, f64) {
         match self {
             Shape::Sphere { r } => (alloc::vec![Vec3::ZERO], *r),
@@ -65,8 +66,50 @@ impl Shape {
         }
     }
 
+    /// Maximum linear speed `|ω × p|` (m/s) across the shape's local core
+    /// corners for body-frame angular velocity `w`, computed without allocating.
+    pub(crate) fn max_spin_speed(&self, w: Vec3) -> f64 {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.local_core()
+                .0
+                .into_iter()
+                .map(|p| w.cross(p).length())
+                .fold(0.0_f64, f64::max)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if w.x == 0.0 && w.y == 0.0 && w.z == 0.0 {
+                return 0.0;
+            }
+            use crate::vec_inline::{cross, dot};
+            let speed2 = |p: Vec3| {
+                let v = cross(w, p);
+                dot(v, v)
+            };
+            let max2 = match self {
+                Shape::Sphere { .. } => 0.0,
+                Shape::Box { half_extents: h } => {
+                    let mut m = 0.0_f64;
+                    for sx in [-1.0, 1.0] {
+                        for sy in [-1.0, 1.0] {
+                            for sz in [-1.0, 1.0] {
+                                m = m.max(speed2(Vec3::new(h.x * sx, h.y * sy, h.z * sz)));
+                            }
+                        }
+                    }
+                    m
+                }
+                Shape::Capsule { half_height, .. } => speed2(Vec3::new(0.0, *half_height, 0.0)),
+                Shape::Hull { points } => points.iter().map(|&p| speed2(p)).fold(0.0_f64, f64::max),
+            };
+            simbiguity_math::float::sqrt(max2)
+        }
+    }
+
     /// Volume, m³. A hull uses its bounding box (an overestimate; see the
     /// rigid-body contacts model card).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn volume(&self) -> f64 {
         match self {
             Shape::Sphere { r } => 4.0 / 3.0 * PI * r * r * r,
@@ -82,6 +125,7 @@ impl Shape {
     }
 
     /// The half-size of the smallest box (in the body frame) around it.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn half_extents(&self) -> Vec3 {
         match self {
             Shape::Sphere { r } => Vec3::new(*r, *r, *r),
@@ -101,6 +145,7 @@ impl Shape {
     }
 
     /// The diagonal of the moment of inertia for a body of `mass`, kg·m².
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(super) fn inertia(&self, mass: f64) -> Vec3 {
         match self {
             Shape::Sphere { r } => {
@@ -142,4 +187,44 @@ fn half_extents_of(points: &[Vec3]) -> Vec3 {
         h.z = h.z.max(p.z.abs());
     }
     h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that the zero-allocation `Shape::max_spin_speed` matches the
+    /// exact maximum `|w × p|` over `local_core()` for every shape variant and
+    /// for zero angular velocity.
+    #[test]
+    fn max_spin_speed_matches_local_core_corners() {
+        let shapes = [
+            Shape::Sphere { r: 0.25 },
+            Shape::Box {
+                half_extents: Vec3::new(0.03, 0.0015, 0.01),
+            },
+            Shape::Capsule {
+                half_height: 0.4,
+                r: 0.08,
+            },
+            Shape::Hull {
+                points: alloc::vec![
+                    Vec3::new(0.2, 0.1, -0.3),
+                    Vec3::new(-0.4, 0.0, 0.1),
+                    Vec3::new(0.0, 0.5, 0.2),
+                    Vec3::new(0.1, -0.2, -0.1),
+                ],
+            },
+        ];
+        let w = Vec3::new(3.0, -5.0, 2.0);
+        for s in &shapes {
+            assert_eq!(s.max_spin_speed(Vec3::ZERO), 0.0);
+            let (pts, _) = s.local_core();
+            let expected = pts
+                .iter()
+                .map(|&p| w.cross(p).length())
+                .fold(0.0_f64, f64::max);
+            assert!((s.max_spin_speed(w) - expected).abs() < 1e-12);
+        }
+    }
 }

@@ -45,21 +45,29 @@ use simbiguity_math::Vec3;
 
 use crate::ccd::{catch_tunnelling, StepStart};
 use crate::constraints::Ground;
-use crate::hands::grip::{grip_rows, record_strain, solve_grips, GripImpulse};
+#[cfg(target_arch = "wasm32")]
+use crate::hands::grip::solve_grips;
+use crate::hands::grip::{grip_rows, record_strain, GripImpulse};
 use crate::hands::Hand;
-use crate::impulse::{
-    apply_restitution, prepare, solve, update_stick_slip, warm_start, Softness, SolverBody,
-};
-use crate::joints::{
-    solve_joint, spring_pulling, warm_start_joint, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ,
-};
-use crate::mechanism_rows::{coupling_links, solve_couplings, warm_start_couplings};
+use crate::impulse::{apply_restitution, prepare, Softness, SolverBody};
+#[cfg(target_arch = "wasm32")]
+use crate::impulse::{solve, update_stick_slip, warm_start};
+#[cfg(target_arch = "wasm32")]
+use crate::joints::{solve_joint, warm_start_joint};
+use crate::joints::{spring_pulling, Joint, JOINT_DAMPING_RATIO, JOINT_HERTZ};
+use crate::mechanism_rows::coupling_links;
+#[cfg(target_arch = "wasm32")]
+use crate::mechanism_rows::{solve_couplings, warm_start_couplings};
 use crate::mechanisms::Coupling;
 use crate::pairs::find_contacts;
 use crate::rigid::RigidBody;
-use crate::rope::{check_breaking_ropes, solve_ropes, warm_start_ropes, Rope};
+use crate::rope::Rope;
+#[cfg(target_arch = "wasm32")]
+use crate::rope::{check_breaking_ropes, solve_ropes, warm_start_ropes};
 use crate::sleep::{is_awake, update_sleep};
 use crate::solver_cache::record_impacts_and_cache;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::solver_substeps::run_substeps;
 use crate::world_joints::rope_links;
 
 pub use crate::impulse::SLIP_SPEED_THRESHOLD;
@@ -259,11 +267,21 @@ fn solver_bodies(bodies: &[RigidBody]) -> Vec<SolverBody> {
     for b in bodies {
         let moving = b.kinematic || !b.sleeping;
         let speed = |v: Vec3| if moving { v } else { Vec3::ZERO };
+        let axes = if b.sleeping {
+            [Vec3::X, Vec3::Y, Vec3::Z]
+        } else {
+            let q = b.orientation;
+            [
+                crate::vec_inline::quat_rotate(q, Vec3::X),
+                crate::vec_inline::quat_rotate(q, Vec3::Y),
+                crate::vec_inline::quat_rotate(q, Vec3::Z),
+            ]
+        };
         solver.push(SolverBody {
             v: speed(b.linear_velocity),
             w: speed(b.angular_velocity),
             inv_mass: if b.sleeping { 0.0 } else { b.inv_mass },
-            axes: crate::joint_rows::body_axes(b.orientation),
+            axes,
             inv_i: if b.sleeping {
                 Vec3::ZERO
             } else {
@@ -347,7 +365,6 @@ pub(crate) fn step_with_ropes(
         continuous.then_some(dt),
         &cache.entries,
     );
-
     let mut solver = solver_bodies(bodies);
     for c in &mut constraints {
         prepare(c, bodies, &solver, cache);
@@ -356,86 +373,95 @@ pub(crate) fn step_with_ropes(
     let mut grip_impulses = alloc::vec![GripImpulse::default(); grips.len()];
     let soft = Softness::new(CONTACT_HERTZ.min(0.25 / h), CONTACT_DAMPING_RATIO, h);
     let joint_soft = Softness::new(JOINT_HERTZ.min(0.25 / h), JOINT_DAMPING_RATIO, h);
-    for _ in 0..substeps {
-        // Forces and external torques change velocities.
-        for (b, s) in bodies.iter_mut().zip(solver.iter_mut()) {
-            if b.kinematic || b.sleeping {
-                continue;
+    let iters = settings.iterations.max(1);
+    #[cfg(not(target_arch = "wasm32"))]
+    run_substeps(
+        bodies,
+        &mut solver,
+        &mut constraints,
+        joints,
+        &grips,
+        &mut grip_impulses,
+        couplings,
+        ropes,
+        substeps,
+        iters,
+        h,
+        &soft,
+        &joint_soft,
+        valid,
+    );
+    #[cfg(target_arch = "wasm32")]
+    {
+        let inv_h = 1.0 / h;
+        for _ in 0..substeps {
+            for (b, s) in bodies.iter().zip(&mut solver) {
+                if !b.kinematic && !b.sleeping {
+                    s.v += b.force * (b.inv_mass * h);
+                    s.w += s.inv_inertia(b.torque) * h;
+                }
             }
-            s.v += b.force * (b.inv_mass * h);
-            s.w += s.inv_inertia(b.torque) * h;
-        }
-        for j in joints.iter_mut().filter(|j| valid(j)) {
-            warm_start_joint(j, bodies, &mut solver);
-        }
-        warm_start_couplings(couplings, joints, bodies, &mut solver);
-        warm_start_ropes(ropes, bodies, joints, &mut solver);
-        for c in &constraints {
-            warm_start(c, &mut solver);
-        }
-        grip_impulses.fill(GripImpulse::default());
-        for _ in 0..settings.iterations.max(1) {
-            // Hands first, joints second, contacts last: a door pushed
-            // into a crate is held by its hinges before the crate pushes
-            // back, and both win over the hand.
-            solve_grips(&grips, bodies, &mut solver, &mut grip_impulses, h);
             for j in joints.iter_mut().filter(|j| valid(j)) {
-                solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
+                warm_start_joint(j, bodies, &mut solver);
             }
-            solve_couplings(couplings, joints, bodies, &mut solver, h, Some(&joint_soft));
-            solve_ropes(ropes, bodies, joints, &mut solver, h, Some(&joint_soft));
+            warm_start_couplings(couplings, joints, bodies, &mut solver);
+            warm_start_ropes(ropes, bodies, joints, &mut solver);
+            for c in &constraints {
+                warm_start(c, &mut solver);
+            }
+            grip_impulses.fill(GripImpulse::default());
+            for iter in 0..iters {
+                solve_grips(&grips, bodies, &mut solver, &mut grip_impulses, h);
+                for j in joints.iter_mut().filter(|j| valid(j)) {
+                    solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
+                }
+                solve_couplings(couplings, joints, bodies, &mut solver, h, Some(&joint_soft));
+                solve_ropes(ropes, bodies, joints, &mut solver, h, Some(&joint_soft));
+                for c in &mut constraints {
+                    solve(c, bodies, &mut solver, inv_h, Some(&soft), iter == 0);
+                }
+            }
+            check_breaking_ropes(ropes, bodies, joints, &mut solver);
+            for (b, s) in bodies.iter_mut().zip(&mut solver) {
+                if !b.sleeping || b.kinematic {
+                    b.position += s.v * h;
+                    b.angular_velocity = s.w;
+                    b.step_gyroscopic(h);
+                    s.w = b.angular_velocity;
+                }
+            }
+            for iter in 0..iters {
+                for j in joints.iter_mut().filter(|j| valid(j)) {
+                    solve_joint(j, bodies, &mut solver, h, None);
+                }
+                solve_couplings(couplings, joints, bodies, &mut solver, h, None);
+                solve_ropes(ropes, bodies, joints, &mut solver, h, None);
+                for c in &mut constraints {
+                    solve(c, bodies, &mut solver, inv_h, None, iter == 0);
+                }
+            }
             for c in &mut constraints {
-                solve(c, bodies, &mut solver, h, Some(&soft));
+                update_stick_slip(c, &solver);
             }
-        }
-        check_breaking_ropes(ropes, bodies, joints, &mut solver);
-        // Move (position + momentum-conserving Cayley-midpoint gyroscopic rotation).
-        for (b, s) in bodies.iter_mut().zip(solver.iter_mut()) {
-            if b.sleeping && !b.kinematic {
-                continue;
-            }
-            b.position += s.v * h;
-            b.angular_velocity = s.w;
-            b.step_gyroscopic(h);
-            s.w = b.angular_velocity;
-        }
-        for _ in 0..settings.iterations.max(1) {
-            for j in joints.iter_mut().filter(|j| valid(j)) {
-                solve_joint(j, bodies, &mut solver, h, None);
-            }
-            solve_couplings(couplings, joints, bodies, &mut solver, h, None);
-            solve_ropes(ropes, bodies, joints, &mut solver, h, None);
-            for c in &mut constraints {
-                solve(c, bodies, &mut solver, h, None);
-            }
-        }
-        for c in &mut constraints {
-            update_stick_slip(c, &solver);
         }
     }
     record_strain(hands, &grips, &grip_impulses, h);
     for c in &mut constraints {
         apply_restitution(c, &mut solver);
     }
-
     for (b, s) in bodies.iter_mut().zip(&solver) {
-        if b.sleeping && !b.kinematic {
-            continue;
+        if !b.sleeping || b.kinematic {
+            (b.linear_velocity, b.angular_velocity) = (s.v, s.w);
         }
-        b.linear_velocity = s.v;
-        b.angular_velocity = s.w;
     }
-
     let caught = start
         .as_ref()
         .map_or(0, |s| catch_tunnelling(bodies, statics, ground, s));
-
     if settings.sleep {
         let mut links = joint_sleep_links(bodies, joints);
         links.extend(coupled.iter().filter(|&&(a, b)| a < n && b < n));
         update_sleep(bodies, &constraints, &links, dt);
     }
-
     record_impacts_and_cache(
         bodies,
         &constraints,

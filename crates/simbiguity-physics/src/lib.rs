@@ -72,6 +72,11 @@ pub mod hands;
 pub mod id;
 pub mod impact;
 mod impulse;
+#[cfg(not(target_arch = "wasm32"))]
+mod impulse_fixed;
+#[cfg(not(target_arch = "wasm32"))]
+mod impulse_fixed_x2;
+mod impulse_prepare;
 pub mod integrate;
 mod joint_rows;
 pub mod joints;
@@ -90,7 +95,10 @@ mod sleep;
 pub mod softbody;
 pub mod solver;
 mod solver_cache;
+#[cfg(not(target_arch = "wasm32"))]
+mod solver_substeps;
 pub mod surface;
+mod vec_inline;
 pub mod world;
 mod world_builders;
 mod world_energy;

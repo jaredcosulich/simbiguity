@@ -160,6 +160,11 @@ impl World {
     /// and recording [`crate::Fractured`] events in [`World::fracture_events`].
     #[cfg(feature = "fracture")]
     pub(crate) fn process_fractures(&mut self) {
+        if self.contacts.last_impacts.is_empty()
+            || self.bodies.iter().all(|b| b.breakable.is_none())
+        {
+            return;
+        }
         let mut best: alloc::vec::Vec<crate::fracture::FractureAssessment> = alloc::vec::Vec::new();
         for contact in &self.contacts.last_impacts {
             for assessment in crate::fracture::fracture_check(

@@ -3,6 +3,9 @@
 use simbiguity_math::{Quat, Vec3};
 
 use crate::joint_rows::solve3;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::vec_inline::quat_rotate;
+use crate::vec_inline::{add, cross, dot, scale, sub};
 
 use super::RigidBody;
 
@@ -31,8 +34,18 @@ pub const GYRO_NEWTON_STEPS: usize = 16;
 ///
 /// A body with an axis that cannot turn (zero inverse inertia) has no
 /// finite I to work with and keeps its ω.
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
+    #[cfg(not(target_arch = "wasm32"))]
+    if inv.x <= 0.0
+        || inv.y <= 0.0
+        || inv.z <= 0.0
+        || (w.x == 0.0 && w.y == 0.0 && w.z == 0.0)
+        || (inv.x == inv.y && inv.y == inv.z)
+    {
+        return w;
+    }
+    #[cfg(target_arch = "wasm32")]
     if inv.x <= 0.0 || inv.y <= 0.0 || inv.z <= 0.0 {
         return w;
     }
@@ -42,9 +55,9 @@ pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
     let mut w2 = w;
     let hh = 0.5 * h;
     for _ in 0..GYRO_NEWTON_STEPS {
-        let wm = (w1 + w2) * 0.5;
+        let wm = scale(add(w1, w2), 0.5);
         let iw = inertia(wm);
-        let f = inertia(w2 - w1) + wm.cross(iw) * h;
+        let f = add(inertia(sub(w2, w1)), scale(cross(wm, iw), h));
         // J = I + (h/2)·(skew(ωₘ)·I − skew(Iωₘ)), written column by column.
         let j = [
             Vec3::new(i[0], hh * (wm.z * i[0] - iw.z), hh * (-wm.y * i[0] + iw.y)),
@@ -54,8 +67,10 @@ pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
         let Some(dw) = solve3(j, f) else {
             break;
         };
-        w2 -= dw;
-        if dw.length() <= 1e-14 * (1.0 + w2.length()) {
+        w2 = sub(w2, dw);
+        let dw_len = simbiguity_math::float::sqrt(dot(dw, dw));
+        let w2_len = simbiguity_math::float::sqrt(dot(w2, w2));
+        if dw_len <= 1e-14 * (1.0 + w2_len) {
             break;
         }
     }
@@ -63,6 +78,29 @@ pub fn implicit_gyroscopic(w: Vec3, inv: Vec3, h: f64) -> Vec3 {
 }
 
 impl RigidBody {
+    /// Body-frame angular velocity without calling out-of-line quaternion ops.
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    pub(crate) fn angular_velocity_body(&self) -> Vec3 {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.orientation.conjugate().rotate(self.angular_velocity)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let w = self.angular_velocity;
+            if w.x == 0.0 && w.y == 0.0 && w.z == 0.0 {
+                return Vec3::ZERO;
+            }
+            let q = Quat::new(
+                self.orientation.w,
+                -self.orientation.x,
+                -self.orientation.y,
+                -self.orientation.z,
+            );
+            quat_rotate(q, w)
+        }
+    }
+
     /// Advances the angular velocity by `dt` seconds using Euler's rotation
     /// equations in the body frame, I·dω/dt = τ − ω × (I·ω). The gyroscopic
     /// ω × (I·ω) term is what makes a spinning racket flip; it is stepped
@@ -94,7 +132,8 @@ impl RigidBody {
     /// the body frame. Mixing them up turns the body about the wrong axis
     /// whenever it is already rotated, and that hides effects like the
     /// tennis-racket flip.
-    #[inline(never)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub fn integrate_orientation(&mut self, dt: f64, w: Vec3) {
         let q = self.orientation;
         let dq_w = -w.x * q.x - w.y * q.y - w.z * q.z;
@@ -102,13 +141,25 @@ impl RigidBody {
         let dq_y = w.y * q.w + w.z * q.x - w.x * q.z;
         let dq_z = w.z * q.w + w.x * q.y - w.y * q.x;
 
-        let new_q = Quat::new(
-            self.orientation.w + dq_w * dt * 0.5,
-            self.orientation.x + dq_x * dt * 0.5,
-            self.orientation.y + dq_y * dt * 0.5,
-            self.orientation.z + dq_z * dt * 0.5,
-        );
-        self.orientation = new_q.normalize();
+        let half_dt = dt * 0.5;
+        let nw = q.w + dq_w * half_dt;
+        let nx = q.x + dq_x * half_dt;
+        let ny = q.y + dq_y * half_dt;
+        let nz = q.z + dq_z * half_dt;
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.orientation = Quat::new(nw, nx, ny, nz).normalize();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let len = simbiguity_math::float::sqrt(nw * nw + nx * nx + ny * ny + nz * nz);
+            self.orientation = if len > 0.0 && len.is_finite() {
+                let inv = 1.0 / len;
+                Quat::new(nw * inv, nx * inv, ny * inv, nz * inv)
+            } else {
+                Quat::IDENTITY
+            };
+        }
     }
 
     /// Advances orientation and torque-free angular velocity together by `dt`
@@ -117,13 +168,40 @@ impl RigidBody {
     /// `ωₘ = ½(ω₁ + ω₂)`, and rotates `ω₂` into the new world orientation.
     /// Conserves rotational kinetic energy and all three components of
     /// world-frame angular momentum `L` to machine precision.
-    #[inline(never)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     pub(crate) fn step_gyroscopic(&mut self, dt: f64) {
-        let w_body_1 = self.orientation.conjugate().rotate(self.angular_velocity);
-        let w_body_2 = implicit_gyroscopic(w_body_1, self.inv_inertia_body, dt);
-        let w_world_mid = self.orientation.rotate((w_body_1 + w_body_2) * 0.5);
-        self.integrate_orientation(dt, w_world_mid);
-        self.angular_velocity = self.orientation.rotate(w_body_2);
+        #[cfg(target_arch = "wasm32")]
+        {
+            let w_body_1 = self.orientation.conjugate().rotate(self.angular_velocity);
+            let w_body_2 = implicit_gyroscopic(w_body_1, self.inv_inertia_body, dt);
+            let w_world_mid = self.orientation.rotate((w_body_1 + w_body_2) * 0.5);
+            self.integrate_orientation(dt, w_world_mid);
+            self.angular_velocity = self.orientation.rotate(w_body_2);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let w = self.angular_velocity;
+            if w.x == 0.0 && w.y == 0.0 && w.z == 0.0 {
+                return;
+            }
+            let inv = self.inv_inertia_body;
+            if inv.x == inv.y && inv.y == inv.z {
+                self.integrate_orientation(dt, w);
+                return;
+            }
+            let q_conj = Quat::new(
+                self.orientation.w,
+                -self.orientation.x,
+                -self.orientation.y,
+                -self.orientation.z,
+            );
+            let w_body_1 = quat_rotate(q_conj, w);
+            let w_body_2 = implicit_gyroscopic(w_body_1, inv, dt);
+            let w_world_mid = quat_rotate(self.orientation, scale(add(w_body_1, w_body_2), 0.5));
+            self.integrate_orientation(dt, w_world_mid);
+            self.angular_velocity = quat_rotate(self.orientation, w_body_2);
+        }
     }
 
     /// Advances angular velocity and orientation together by `dt` seconds

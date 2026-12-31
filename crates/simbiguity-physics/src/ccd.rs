@@ -71,13 +71,9 @@ pub const MAX_ITERATIONS: usize = 256;
 /// is a ball that looks the same however it turns, so a pin spinning
 /// about its own length adds nothing.
 pub fn travel(b: &RigidBody, dt: f64) -> f64 {
-    let w = b.orientation.conjugate().rotate(b.angular_velocity);
-    let (local, _) = b.shape.local_core();
-    let spin = local
-        .iter()
-        .map(|p| w.cross(*p).length())
-        .fold(0.0, f64::max);
-    (b.linear_velocity.length() + spin) * dt
+    let spin = b.shape.max_spin_speed(b.angular_velocity_body());
+    let v = b.linear_velocity;
+    (simbiguity_math::float::sqrt(crate::vec_inline::dot(v, v)) + spin) * dt
 }
 
 /// Whether `b` needs continuous collision this step: it is flagged

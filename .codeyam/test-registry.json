@@ -7542,6 +7542,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `CloudPassExpectation::for_frame` alternates ping-pong history targets (`32 <-> 42`) and cycles 2×2 Bayer checkerboard phases (`0, 2, 3, 4, 1, 2`) from frame 0 through steady-state frames.",
+      "file": "crates/simbiguity-render/tests/clouds_budget.rs",
+      "format": "cargo",
+      "key": "cloud_pass_expectation_cycles_ping_pong_and_bayer_phases",
+      "line": 55,
+      "registeredAt": "2026-12-31T13:46:30.894219820+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies build_valley_mesh produces the full heightfield grid with upward unit normals and valid triangle indices.",
       "file": "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
       "format": "cargo",
@@ -7620,6 +7629,15 @@
       "key": "cloud_scene::tests::valley_heightfield_has_low_floor_and_high_ridges",
       "line": 840,
       "registeredAt": "2026-12-15T14:49:16.920530497+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `CloudSkyScene` starts at cumulus LCL (`1250 m`), preserves elapsed drift across the storm transition (`500 m` cumulonimbus), zeroes cover on clear sky, and restores cumulus LCL and drift state cleanly.",
+      "file": "crates/simbiguity-render/tests/clouds_budget.rs",
+      "format": "cargo",
+      "key": "cloud_sky_scene_transitions_preserve_drift_and_clear_sky",
+      "line": 80,
+      "registeredAt": "2026-12-31T13:46:30.894219820+00:00",
       "runner": "cargo"
     },
     {
@@ -7792,6 +7810,24 @@
       "line": 971,
       "registeredAt": "2026-12-17T23:13:38.308228047+00:00",
       "runner": "cargo"
+    },
+    {
+      "description": "Encoding the 1080p volumetric clouds sky scene uploads the `32³` detail volume once on frame 0, emits `CloudShadow` → `Pbr` → half-res `Clouds` (`960 × 540`) → full-res `CloudApply` → `Taa` → `Tonemap` with ping-pong 2×2 Bayer checkerboard phases (`0, 2, 3, 4, 1`), updates uniforms on a cumulus-to-cumulonimbus storm transition, skips all cloud passes completely on clear sky (`cover = 0`), resets history cleanly on clear sky, and stays free of render-target feedback loops on every regular test run.",
+      "file": "crates/simbiguity-render/tests/clouds_budget.rs",
+      "format": "cargo",
+      "key": "clouds_1080p_encodes_shadow_temporal_march_and_clear_sky_skip",
+      "line": 119,
+      "registeredAt": "2026-12-31T13:46:30.894219820+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Encodes 1920x1080 outdoor volumetric clouds with CloudShadow, half-res 2x2 Bayer temporal Clouds, CloudApply, SkyIbl, and typed weather map across 120 frames with cumulus-to-storm transition, asserting raw CPU p99 and max <= 3.0 ms.",
+      "file": "crates/simbiguity-render/tests/clouds_budget.rs",
+      "format": "cargo",
+      "key": "clouds_pass_cost_1080p",
+      "line": 174,
+      "registeredAt": "2026-12-31T13:46:58.286187560+00:00",
+      "runner": "realtime-budget"
     },
     {
       "description": "Clustering and RVQ validate empty inputs, invalid k/levels, and dimension mismatches.",

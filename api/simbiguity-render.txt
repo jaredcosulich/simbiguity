@@ -757,9 +757,7 @@ device_tier.rs: struct TierSettings :: pub dpr_cap: Option<f64>
 device_tier.rs: struct TierSettings :: pub ladder_ceiling_code: u8
 device_tier.rs: pub fn classify(p: &TierProbe) -> DeviceTier
 device_tier.rs: pub const fn settings(tier: DeviceTier) -> TierSettings
-eye.rs: pub const HISTOGRAM_BINS: usize = 256
-eye.rs: pub const HISTOGRAM_MIN_LOG2: f64 = -10.0
-eye.rs: pub const HISTOGRAM_MAX_LOG2: f64 = 16.0
+eye.rs: pub use crate::eye_histogram::{LuminanceHistogram, HISTOGRAM_BINS, HISTOGRAM_MAX_LOG2, HISTOGRAM_MIN_LOG2}
 eye.rs: pub const MIDDLE_GREY: f64 = 0.18
 eye.rs: pub const LIGHT_TAU_S: f64 = 0.4
 eye.rs: pub const CONE_DARK_TAU_S: f64 = 84.0
@@ -775,22 +773,6 @@ eye.rs: impl Eye :: pub fn step(&mut self, scene: f64, dt: f64)
 eye.rs: impl Eye :: pub fn key(&self) -> f64
 eye.rs: impl Eye :: pub fn exposure(&self) -> f64
 eye.rs: impl Eye :: pub fn ev100(&self) -> f64
-eye.rs: pub struct LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub const fn new() -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn clear(&mut self)
-eye.rs: impl LuminanceHistogram :: pub fn bin_for_luminance(luminance: f64) -> usize
-eye.rs: impl LuminanceHistogram :: pub fn log2_for_bin(bin: usize) -> f64
-eye.rs: impl LuminanceHistogram :: pub fn add_luminance(&mut self, luminance: f64)
-eye.rs: impl LuminanceHistogram :: pub fn add_rgb(&mut self, rgb: [f32; 3])
-eye.rs: impl LuminanceHistogram :: pub fn from_luminances(samples: &[f64]) -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn from_rgb(pixels: &[[f32; 3]]) -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb(pixels: &[[f32; 3]], ev100: f64) -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb_flat(rgb: &[f32], ev100: f64) -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn from_scene(scene: &Scene, eye: Vec3) -> LuminanceHistogram
-eye.rs: impl LuminanceHistogram :: pub fn total(&self) -> u32
-eye.rs: impl LuminanceHistogram :: pub fn bin_count(&self, bin: usize) -> u32
-eye.rs: impl LuminanceHistogram :: pub fn bins(&self) -> &[u32; HISTOGRAM_BINS]
-eye.rs: impl LuminanceHistogram :: pub fn mean_luminance(&self, low_percentile: f64, high_percentile: f64) -> f64
 eye.rs: pub struct AutoExposure
 eye.rs: struct AutoExposure :: pub target_grey: f64
 eye.rs: struct AutoExposure :: pub low_percentile: f64
@@ -807,6 +789,25 @@ eye.rs: impl AutoExposure :: pub fn step_luminance(&mut self, scene_luminance: f
 eye.rs: impl AutoExposure :: pub fn step_histogram(&mut self, histogram: &LuminanceHistogram, dt: f64) -> f64
 eye.rs: impl AutoExposure :: pub fn step_scene(&mut self, scene: &Scene, eye_pos: Vec3, dt: f64) -> f64
 eye.rs: impl AutoExposure :: pub fn step_exposed_rgb(&mut self, exposed_rgb: &[f32], ev100: f64, dt: f64) -> f64
+eye_histogram.rs: pub const HISTOGRAM_BINS: usize = 256
+eye_histogram.rs: pub const HISTOGRAM_MIN_LOG2: f64 = -10.0
+eye_histogram.rs: pub const HISTOGRAM_MAX_LOG2: f64 = 16.0
+eye_histogram.rs: pub struct LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub const fn new() -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn clear(&mut self)
+eye_histogram.rs: impl LuminanceHistogram :: pub fn bin_for_luminance(luminance: f64) -> usize
+eye_histogram.rs: impl LuminanceHistogram :: pub fn log2_for_bin(bin: usize) -> f64
+eye_histogram.rs: impl LuminanceHistogram :: pub fn add_luminance(&mut self, luminance: f64)
+eye_histogram.rs: impl LuminanceHistogram :: pub fn add_rgb(&mut self, rgb: [f32; 3])
+eye_histogram.rs: impl LuminanceHistogram :: pub fn from_luminances(samples: &[f64]) -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn from_rgb(pixels: &[[f32; 3]]) -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb(pixels: &[[f32; 3]], ev100: f64) -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn from_exposed_rgb_flat(rgb: &[f32], ev100: f64) -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn from_scene(scene: &Scene, eye: Vec3) -> LuminanceHistogram
+eye_histogram.rs: impl LuminanceHistogram :: pub fn total(&self) -> u32
+eye_histogram.rs: impl LuminanceHistogram :: pub fn bin_count(&self, bin: usize) -> u32
+eye_histogram.rs: impl LuminanceHistogram :: pub fn bins(&self) -> &[u32; HISTOGRAM_BINS]
+eye_histogram.rs: impl LuminanceHistogram :: pub fn mean_luminance(&self, low_percentile: f64, high_percentile: f64) -> f64
 frame/gi.rs: pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame/gi.rs: pub fn ensure_auto_reflection_probes(scene: &mut Scene, level: Option<&Level>) -> bool
 frame.rs: pub struct InstanceStats
@@ -1123,46 +1124,8 @@ lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig, CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
 lib.rs: pub use wear::{apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor, min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs, WearStats}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
+look.rs: pub use crate::look_flags::LookFlags
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
-look.rs: pub struct LookFlags
-look.rs: struct LookFlags :: pub shadows: bool
-look.rs: struct LookFlags :: pub probes: bool
-look.rs: struct LookFlags :: pub ao: bool
-look.rs: struct LookFlags :: pub reflections: bool
-look.rs: struct LookFlags :: pub contact_shadows: bool
-look.rs: struct LookFlags :: pub taa: bool
-look.rs: struct LookFlags :: pub bloom: bool
-look.rs: struct LookFlags :: pub filmic: bool
-look.rs: struct LookFlags :: pub auto_exposure: bool
-look.rs: struct LookFlags :: pub dynamic_resolution: bool
-look.rs: struct LookFlags :: pub camera_effects: bool
-look.rs: struct LookFlags :: pub air: bool
-look.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
-look.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
-look.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_shadows(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_probes(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_probes(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_ao(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_ao(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_reflections(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_reflections(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_contact_shadows(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_contact_shadows(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_taa(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_taa(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_bloom(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_bloom(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_filmic(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_filmic(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_auto_exposure(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_auto_exposure(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_camera_effects(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_camera_effects(self) -> LookFlags
-look.rs: impl LookFlags :: pub const fn with_air(mut self, on: bool) -> LookFlags
-look.rs: impl LookFlags :: pub const fn without_air(self) -> LookFlags
 look.rs: pub struct Look
 look.rs: struct Look :: pub flags: LookFlags
 look.rs: struct Look :: pub post: Post
@@ -1188,6 +1151,45 @@ look.rs: impl Look :: pub fn render_scale(&self) -> f64
 look.rs: impl Look :: pub fn set_resolution_bounds(&mut self, scene: &mut Scene, min_scale: f64, max_scale: f64) -> f64
 look.rs: impl Look :: pub fn set_render_scale(&mut self, scene: &mut Scene, scale: f64) -> f64
 look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
+look_flags.rs: pub struct LookFlags
+look_flags.rs: struct LookFlags :: pub shadows: bool
+look_flags.rs: struct LookFlags :: pub probes: bool
+look_flags.rs: struct LookFlags :: pub ao: bool
+look_flags.rs: struct LookFlags :: pub reflections: bool
+look_flags.rs: struct LookFlags :: pub contact_shadows: bool
+look_flags.rs: struct LookFlags :: pub taa: bool
+look_flags.rs: struct LookFlags :: pub bloom: bool
+look_flags.rs: struct LookFlags :: pub filmic: bool
+look_flags.rs: struct LookFlags :: pub auto_exposure: bool
+look_flags.rs: struct LookFlags :: pub dynamic_resolution: bool
+look_flags.rs: struct LookFlags :: pub camera_effects: bool
+look_flags.rs: struct LookFlags :: pub air: bool
+look_flags.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
+look_flags.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_shadows(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_probes(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_probes(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_ao(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_ao(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_reflections(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_reflections(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_contact_shadows(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_contact_shadows(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_taa(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_taa(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_bloom(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_bloom(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_filmic(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_filmic(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_auto_exposure(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_auto_exposure(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_camera_effects(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_camera_effects(self) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn with_air(mut self, on: bool) -> LookFlags
+look_flags.rs: impl LookFlags :: pub const fn without_air(self) -> LookFlags
 ltc.rs: pub const LTC_TABLE_SIZE: usize = 16
 ltc.rs: pub const LIGHT_LUT_WIDTH: u32 = (LTC_TABLE_SIZE * 2) as u32
 ltc.rs: pub struct LtcTables
@@ -1652,10 +1654,7 @@ pipeline.rs: pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_
 pipeline.rs: pub const AIR_INTEGRATED_TARGET: u32 = 46
 pipeline.rs: pub const CAUSTIC_MAP_TARGET: u32 = 44
 pipeline.rs: pub const CAUSTIC_MAP_SIZE: u32 = 512
-pipeline.rs: pub const LUM_MID_TARGET: u32 = 47
-pipeline.rs: pub const LUM_REDUCE_TARGET: u32 = 48
-pipeline.rs: pub const LUM_MID_SIZE: u32 = 64
-pipeline.rs: pub const LUM_REDUCE_SIZE: u32 = 16
+pipeline.rs: pub use crate::pipeline_luminance::{LUM_MID_SIZE, LUM_MID_TARGET, LUM_REDUCE_SIZE, LUM_REDUCE_TARGET}
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -1736,7 +1735,11 @@ pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Opt
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera_with_weather(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], lens_rain: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn glare_active(post: &Post) -> bool
-pipeline.rs: impl HdrPipeline :: pub fn luminance_reduction_pass(&self, light: u32, out: &mut CommandBuffer)
+pipeline_luminance.rs: pub const LUM_MID_TARGET: u32 = 47
+pipeline_luminance.rs: pub const LUM_REDUCE_TARGET: u32 = 48
+pipeline_luminance.rs: pub const LUM_MID_SIZE: u32 = 64
+pipeline_luminance.rs: pub const LUM_REDUCE_SIZE: u32 = 16
+pipeline_luminance.rs: impl HdrPipeline :: pub fn luminance_reduction_pass(&self, light: u32, out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const OUTSIDE_CELL: CellId = CellId(usize::MAX)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32

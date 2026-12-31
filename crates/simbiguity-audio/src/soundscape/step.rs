@@ -345,7 +345,7 @@ fn push_heard_event(
         gain: gain_from_db(heard.broadband_db),
         dry: sqrt(heard.direct_fraction.clamp(0.0, 1.0)),
         wet: sqrt((1.0 - heard.direct_fraction).clamp(0.0, 1.0)),
-        room: listener.room.index(),
+        room: listener.room,
         cutoff_hz: heard.cutoff_hz,
         ears: Ears::for_direction(yaw, dir),
     });

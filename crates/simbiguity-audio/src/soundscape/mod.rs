@@ -21,7 +21,7 @@ use crate::binaural::Ears;
 use crate::error::AudioError;
 use crate::impulse::impulse_response;
 use crate::scene::Scene;
-use crate::spatial::PortalId;
+use crate::spatial::{PortalId, RoomId};
 use crate::SAMPLE_RATE;
 
 use scene_build::build_scene;
@@ -74,8 +74,8 @@ pub struct SoundEvent {
     pub dry: f64,
     /// Reverb-send linear gain (`√(1 − direct_fraction)`).
     pub wet: f64,
-    /// Listener's room index selecting the room impulse response convolver.
-    pub room: usize,
+    /// Listener's room identifier selecting the room impulse response convolver.
+    pub room: RoomId,
     /// Low-pass occlusion cutoff in Hz (`20_000.0` when unmuffled).
     pub cutoff_hz: f64,
     /// Per-ear binaural delay and head-shadow IIR filters.
@@ -274,6 +274,11 @@ impl Soundscape {
     /// Pre-synthesized per-room impulse responses (`f32` at [`SAMPLE_RATE`]).
     pub fn impulse_responses(&self) -> &[Vec<f32>] {
         &self.irs
+    }
+
+    /// Pre-synthesized impulse response for `room`, if it exists.
+    pub fn impulse_response(&self, room: RoomId) -> Option<&[f32]> {
+        self.irs.get(room.index()).map(Vec::as_slice)
     }
 
     /// First sample bank index for footsteps on catalog material `mat_idx`

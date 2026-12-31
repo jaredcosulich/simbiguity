@@ -10,6 +10,7 @@
 
 use crate::constraints::Ground;
 use crate::error::PhysicsError;
+use crate::id::BodyId;
 use crate::rigid::{RigidBody, Shape};
 use crate::world::{PhysicsInput, World};
 use alloc::vec::Vec;
@@ -109,14 +110,14 @@ fn falling_world() -> World {
 /// [`SHEET_Y`], and `item` released `height` m above it with a seeded
 /// random tilt, spin and sideways offset drawn from `rng`. Continuous
 /// collision is on if `continuous`. Returns the world and the item's
-/// index.
+/// [`BodyId`].
 pub fn drop_scene(
     item: &Item,
     thickness: f64,
     height: f64,
     rng: &mut Rng,
     continuous: bool,
-) -> Result<(World, usize), PhysicsError> {
+) -> Result<(World, BodyId), PhysicsError> {
     let mut w = falling_world();
     w.rigid.continuous = continuous;
     w.ground = Some(Ground {
@@ -130,7 +131,7 @@ pub fn drop_scene(
         },
         Vec3::new(0.0, SHEET_Y - thickness * 0.5, 0.0),
     )?;
-    w.bodies.push(sheet);
+    w.add_body(sheet);
     let mut b = RigidBody::new(item.mass, (item.shape)(), Vec3::ZERO)?;
     let axis = Vec3::new(
         rng.range(-1.0, 1.0),
@@ -150,8 +151,8 @@ pub fn drop_scene(
     );
     b.restitution = 0.2;
     b.ccd = true;
-    w.bodies.push(b);
-    Ok((w, 1))
+    let id = w.add_body(b);
+    Ok((w, id))
 }
 
 /// How far (m) inside the sheet's edge an item must be to count as under
@@ -199,7 +200,7 @@ pub fn tunnelled(
         for _ in 0..steps {
             w.step(DT)?;
         }
-        if under_sheet(w.bodies[k].position, thickness) {
+        if under_sheet(w.bodies[k.index()].position, thickness) {
             through += 1;
         }
     }

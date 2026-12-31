@@ -486,7 +486,7 @@ mod tests {
     fn substep_contact_accum_merges_impacts_max_swept_and_summed_caught() {
         let make_impact = |impulse: f64| ImpactContact {
             body_a: None,
-            body_b: 0,
+            body_b: crate::id::BodyId(0),
             static_index: None,
             point: Vec3::ZERO,
             normal: Vec3::Y,

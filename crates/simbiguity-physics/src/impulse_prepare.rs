@@ -10,6 +10,7 @@ use crate::rigid::RigidBody;
 use crate::solver::ContactCache;
 use crate::vec_inline::{add, cross, dot, scale, sub};
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn new_constraint(
     a: usize,
     b: usize,

@@ -142,7 +142,7 @@ pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
 pub use id::{
     BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId,
-    SoftBodyId,
+    SoftBodyId, StaticBodyId,
 };
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};

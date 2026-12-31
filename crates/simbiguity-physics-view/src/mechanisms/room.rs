@@ -403,7 +403,9 @@ fn build_room(scene: &mut Scene, meshes: &Meshes) {
         0.0,
         false,
     );
-    let trim = catalog_material("porcelain", Finish::Raw, 0.0, 11).with_roughness(0.6);
+    let trim = catalog_material("porcelain", Finish::Raw, 0.0, 11)
+        .with_roughness(0.6)
+        .with_subsurface([0.0; 3], 0.0);
     let walnut = resolve_kit_material(
         &mut cache,
         scene,

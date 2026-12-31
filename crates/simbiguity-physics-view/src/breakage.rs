@@ -315,8 +315,8 @@ impl Breakage {
                 }
                 self.impact_energy_j += ev.energy;
                 // Invalidate cached hull triangles for replaced body index.
-                if ev.body < self.hull_cache.len() {
-                    self.hull_cache[ev.body] = None;
+                if ev.body.index() < self.hull_cache.len() {
+                    self.hull_cache[ev.body.index()] = None;
                 }
             }
         }

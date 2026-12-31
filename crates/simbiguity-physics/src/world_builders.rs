@@ -10,7 +10,7 @@ use crate::forces::{Attractor, Spring};
 use crate::id::ClothId;
 #[cfg(feature = "softbody")]
 use crate::id::SoftBodyId;
-use crate::id::{BodyId, ParticleId};
+use crate::id::{BodyId, ParticleId, StaticBodyId};
 #[cfg(feature = "granular")]
 use crate::id::{GrainSetId, GroundFieldId};
 use crate::rigid::RigidBody;
@@ -32,6 +32,23 @@ impl World {
     /// Returns mutable access to the rigid body with identifier `id`, if it exists.
     pub fn body_mut(&mut self, id: BodyId) -> Option<&mut RigidBody> {
         self.bodies.get_mut(id.index())
+    }
+
+    /// Adds a static triangle-mesh body and returns its [`StaticBodyId`].
+    pub fn add_static(&mut self, body: crate::solver::StaticBody) -> StaticBodyId {
+        let id = StaticBodyId(self.statics.len());
+        self.statics.push(body);
+        id
+    }
+
+    /// Returns the static body with identifier `id`, if it exists.
+    pub fn static_body(&self, id: StaticBodyId) -> Option<&crate::solver::StaticBody> {
+        self.statics.get(id.index())
+    }
+
+    /// Returns mutable access to the static body with identifier `id`, if it exists.
+    pub fn static_body_mut(&mut self, id: StaticBodyId) -> Option<&mut crate::solver::StaticBody> {
+        self.statics.get_mut(id.index())
     }
 
     /// Returns the particle with identifier `id`, if it exists.
@@ -362,6 +379,32 @@ mod tests {
         assert_eq!(w.body(bid).unwrap().position, Vec3::Z);
         assert!(w.body(BodyId(99)).is_none());
         assert!(w.body_mut(BodyId(99)).is_none());
+    }
+
+    /// Typed `add_static`, `static_body`, and `static_body_mut` return sequential
+    /// `StaticBodyId` handles, allow mutating live static surfaces, and return
+    /// `None` for out-of-bounds handles.
+    #[test]
+    fn typed_static_body_getters_round_trip_and_check_bounds() {
+        use crate::id::StaticBodyId;
+        use crate::mesh_collider::MeshCollider;
+        use crate::solver::StaticBody;
+        use simbiguity_geometry::TriMesh;
+
+        let mut w = World::new();
+        let mesh_a = MeshCollider::new(TriMesh::plane(2.0, 2.0)).unwrap();
+        let mesh_b = MeshCollider::new(TriMesh::plane(4.0, 4.0)).unwrap();
+        let s0 = w.add_static(StaticBody::new(mesh_a));
+        let s1 = w.add_static(StaticBody::new(mesh_b));
+
+        assert_eq!(s0, StaticBodyId(0));
+        assert_eq!(s1, StaticBodyId(1));
+        assert_eq!(w.static_body(s0).unwrap().material, None);
+        w.static_body_mut(s0).unwrap().material = Some("granite");
+        assert_eq!(w.static_body(s0).unwrap().material, Some("granite"));
+        assert_eq!(w.static_body(s1).unwrap().material, None);
+        assert!(w.static_body(StaticBodyId(99)).is_none());
+        assert!(w.static_body_mut(StaticBodyId(99)).is_none());
     }
 
     /// Typed `cloth` and `cloth_mut` getters look up live cloths and return

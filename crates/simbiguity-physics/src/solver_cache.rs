@@ -3,6 +3,7 @@
 use alloc::vec::Vec;
 use simbiguity_math::Vec3;
 
+use crate::id::{BodyId, StaticBodyId};
 use crate::rigid::RigidBody;
 use crate::solver::RigidStats;
 use crate::vec_inline::{add, scale};
@@ -11,13 +12,13 @@ use crate::vec_inline::{add, scale};
 /// brittle fracture checks and impact audio bridges.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ImpactContact {
-    /// First rigid body index, or `None` when colliding with the ground or a
+    /// First rigid body handle, or `None` when colliding with the ground or a
     /// static triangle mesh.
-    pub body_a: Option<usize>,
-    /// Second rigid body index.
-    pub body_b: usize,
-    /// Index into `World::statics` when `body_a` is a static mesh.
-    pub static_index: Option<usize>,
+    pub body_a: Option<BodyId>,
+    /// Second rigid body handle.
+    pub body_b: BodyId,
+    /// Handle into `World::statics` when `body_a` is a static mesh.
+    pub static_index: Option<StaticBodyId>,
     /// World-space contact point (m).
     pub point: Vec3,
     /// Contact normal pointing from A toward B (unit vector).
@@ -91,13 +92,13 @@ pub(crate) fn record_impacts_and_cache(
             let (body_a, static_index) = if c.key.0 == GROUND_KEY {
                 (None, None)
             } else if c.key.0 & STATIC_FLAG != 0 {
-                (None, Some((c.key.0 & !STATIC_FLAG) as usize))
+                (None, Some(StaticBodyId((c.key.0 & !STATIC_FLAG) as usize)))
             } else {
-                (Some(c.a), None)
+                (Some(BodyId(c.a)), None)
             };
             cache.last_impacts.push(ImpactContact {
                 body_a,
-                body_b: c.b,
+                body_b: BodyId(c.b),
                 static_index,
                 point: scale(weighted_point, 1.0 / weight_sum),
                 normal: c.normal,
@@ -137,4 +138,69 @@ pub(crate) fn record_impacts_and_cache(
         swept,
         caught,
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::contacts::ManifoldPoint;
+    use crate::impulse::{new_constraint_from_slice, Constraint};
+
+    fn make_constraint(a: usize, b: usize, key: (u32, u32, u32), impulse: f64) -> Constraint {
+        let mp = [ManifoldPoint {
+            point: Vec3::ZERO,
+            separation: 0.0,
+        }];
+        let mut c = new_constraint_from_slice(a, b, key, Vec3::Y, &mp, (0.5, 0.4), 0.2);
+        c.points[0].local_a = Vec3::ZERO;
+        c.points[0].local_b = Vec3::ZERO;
+        c.points[0].normal_mass = 1.0;
+        c.points[0].lambda_n = impulse;
+        c.points[0].max_lambda_n = impulse;
+        c.points[0].approach = -2.5;
+        c
+    }
+
+    /// `record_impacts_and_cache` populates typed `BodyId` and `StaticBodyId`
+    /// handles for ground, static-mesh, and body-body impacts, and ignores
+    /// zero-impulse constraints.
+    #[test]
+    fn record_impacts_assigns_typed_body_and_static_handles() {
+        let b0 = RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::Y).unwrap();
+        let b1 =
+            RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(0.0, 2.0, 0.0)).unwrap();
+        let bodies = [b0, b1];
+
+        let ground_c = make_constraint(2, 0, (GROUND_KEY, 0, 0), 1.5);
+        let static_c = make_constraint(2, 1, (STATIC_FLAG | 3, 1, 0), 2.0);
+        let pair_c = make_constraint(0, 1, (0, 1, 0), 0.75);
+        let zero_c = make_constraint(0, 1, (0, 1, 1), 0.0);
+
+        let mut cache = ContactCache::default();
+        record_impacts_and_cache(
+            &bodies,
+            &[ground_c, static_c, pair_c, zero_c],
+            2,
+            1,
+            1.0 / 60.0,
+            &mut cache,
+        );
+
+        assert_eq!(cache.last_impacts.len(), 3);
+
+        assert_eq!(cache.last_impacts[0].body_a, None);
+        assert_eq!(cache.last_impacts[0].body_b, BodyId(0));
+        assert_eq!(cache.last_impacts[0].static_index, None);
+
+        assert_eq!(cache.last_impacts[1].body_a, None);
+        assert_eq!(cache.last_impacts[1].body_b, BodyId(1));
+        assert_eq!(cache.last_impacts[1].static_index, Some(StaticBodyId(3)));
+
+        assert_eq!(cache.last_impacts[2].body_a, Some(BodyId(0)));
+        assert_eq!(cache.last_impacts[2].body_b, BodyId(1));
+        assert_eq!(cache.last_impacts[2].static_index, None);
+
+        assert_eq!(cache.stats.swept, 2);
+        assert_eq!(cache.stats.caught, 1);
+    }
 }

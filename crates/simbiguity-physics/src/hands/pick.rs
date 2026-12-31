@@ -4,7 +4,7 @@
 use simbiguity_geometry::Ray;
 use simbiguity_math::Vec3;
 
-use crate::id::BodyId;
+use crate::id::{BodyId, StaticBodyId};
 use crate::rigid::RigidBody;
 use crate::solver::StaticBody;
 
@@ -20,10 +20,10 @@ pub enum Pick {
         /// How far along the ray, metres.
         distance: f64,
     },
-    /// Room geometry: its index in [`crate::World::statics`].
+    /// Room geometry: its identifier in [`crate::World::statics`].
     Static {
-        /// The collider hit.
-        index: usize,
+        /// The static body hit.
+        index: StaticBodyId,
         /// Where, world metres.
         point: Vec3,
         /// How far along the ray, metres.
@@ -127,7 +127,7 @@ fn static_hits<'a>(statics: &'a [StaticBody], ray: &'a Ray) -> impl Iterator<Ite
     statics.iter().enumerate().filter_map(move |(index, s)| {
         let hit = s.collider.ray_cast(ray)?;
         Some(Pick::Static {
-            index,
+            index: StaticBodyId(index),
             point: hit.point,
             distance: hit.distance,
         })
@@ -214,7 +214,7 @@ mod tests {
             Some(Pick::Static {
                 index, distance, ..
             }) => {
-                assert_eq!(index, 0);
+                assert_eq!(index, StaticBodyId(0));
                 assert!((distance - 1.0).abs() < 1e-9);
             }
             other => panic!("expected the wall, got {other:?}"),
@@ -252,7 +252,7 @@ mod tests {
         assert_eq!(nearest(hits.into_iter(), 0.8), Some(body_at(0.5)));
         assert_eq!(nearest(hits.into_iter(), 0.4), None);
         let tie = Pick::Static {
-            index: 9,
+            index: StaticBodyId(9),
             point: Vec3::ZERO,
             distance: 1.0,
         };
@@ -268,7 +268,7 @@ mod tests {
     fn pick_distance_reads_either_variant() {
         assert_eq!(body_at(1.5).distance(), 1.5);
         let s = Pick::Static {
-            index: 0,
+            index: StaticBodyId(0),
             point: Vec3::ZERO,
             distance: 2.5,
         };
@@ -324,7 +324,13 @@ mod tests {
         let movable = RigidBody::new_sphere(0.1, 0.01, Vec3::new(0.0, 0.0, 2.0)).expect("ball");
         let dir = Vec3::new(0.02, 0.0, 2.0);
         let occluded = pick_with_tolerance(&[movable], &[wall_at(1.0)], Vec3::ZERO, dir, 5.0, 0.02);
-        assert!(matches!(occluded, Some(Pick::Static { index: 0, .. })));
+        assert!(matches!(
+            occluded,
+            Some(Pick::Static {
+                index: StaticBodyId(0),
+                ..
+            })
+        ));
 
         let table = RigidBody::new_kinematic(
             crate::rigid::Shape::Box {

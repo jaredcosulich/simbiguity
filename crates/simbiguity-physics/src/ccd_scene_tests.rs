@@ -234,9 +234,16 @@ fn seeded_drops_are_bit_identical() {
         for _ in 0..60 {
             w.step(DT).unwrap();
         }
-        (w.bodies[k].position, w.bodies[k].orientation)
+        (
+            w.bodies[k.index()].position,
+            w.bodies[k.index()].orientation,
+        )
     };
-    assert_eq!(run(), run());
+    let (pos_a, ori_a) = run();
+    let (pos_b, ori_b) = run();
+    assert!(!under_sheet(pos_a, PAPER), "key tunnelled: {pos_a:?}");
+    assert_eq!(pos_a, pos_b);
+    assert_eq!(ori_a, ori_b);
 }
 
 /// Dropping a spinning 45 g key (flagged via `RigidBody::with_ccd(true)`)
@@ -257,13 +264,16 @@ fn fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps() {
         let run = || {
             let mut rng = Rng::new(19);
             let (mut w, k) = drop_scene(&ITEMS[0], PAPER, 1.0, &mut rng, false).unwrap();
-            let key = w.bodies[k].clone().with_ccd(true);
-            w.bodies[k] = key;
+            let key = w.bodies[k.index()].clone().with_ccd(true);
+            w.bodies[k.index()] = key;
             w.set_substeps(substeps);
             for _ in 0..steps {
                 w.step(DT).unwrap();
             }
-            (w.bodies[k].position, w.bodies[k].orientation)
+            (
+                w.bodies[k.index()].position,
+                w.bodies[k.index()].orientation,
+            )
         };
         let (pos1, ori1) = run();
         let (pos2, ori2) = run();
@@ -279,4 +289,22 @@ fn fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps() {
         assert_eq!(ori1.y.to_bits(), ori2.y.to_bits());
         assert_eq!(ori1.z.to_bits(), ori2.z.to_bits());
     }
+}
+
+/// `ccd_scenes::drop_scene` returns a typed `BodyId` pointing at the dropped
+/// item inside `World`, distinct from the kinematic sheet at `BodyId(0)`.
+#[test]
+fn drop_scene_returns_typed_body_id_matching_world_body() {
+    use crate::id::BodyId;
+
+    let mut rng = Rng::new(7);
+    let (w, item_id) = drop_scene(&ITEMS[0], PAPER, 1.0, &mut rng, true).unwrap();
+    assert_eq!(item_id, BodyId(1));
+    let item_body = w
+        .body(item_id)
+        .expect("returned BodyId must exist in world");
+    assert!((item_body.mass - ITEMS[0].mass).abs() < 1e-12);
+    assert!(item_body.ccd);
+    assert!(w.body(BodyId(0)).expect("sheet body").kinematic);
+    assert!(w.body(BodyId(99)).is_none());
 }

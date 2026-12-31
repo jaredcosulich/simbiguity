@@ -97,7 +97,7 @@ fn hash_soundscape_step(fp: &mut Fingerprint, sc: &mut Soundscape, step: u32) {
             .f64(ev.gain)
             .f64(ev.dry)
             .f64(ev.wet)
-            .usize(ev.room)
+            .usize(ev.room.index())
             .f64(ev.cutoff_hz)
             .f64s(&ev.ears.delay_s)
             .f64s(&ev.ears.iir[0].0)

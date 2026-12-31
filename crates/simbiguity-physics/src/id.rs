@@ -125,6 +125,18 @@ impl CouplingId {
     }
 }
 
+/// Identifier of a [`crate::StaticBody`] in [`crate::World::statics`],
+/// returned by [`crate::World::add_static`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StaticBodyId(pub usize);
+
+impl StaticBodyId {
+    /// The zero-based index into [`crate::World::statics`].
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,10 +155,14 @@ mod tests {
         assert_eq!(HandId(9).index(), 9);
         assert_eq!(JointId(10).index(), 10);
         assert_eq!(CouplingId(11).index(), 11);
+        assert_eq!(StaticBodyId(12).index(), 12);
 
         assert!(ParticleId(0) < ParticleId(1));
         assert!(BodyId(1) < BodyId(2));
+        assert!(StaticBodyId(0) < StaticBodyId(3));
         assert_ne!(JointId(0), JointId(1));
+        assert_ne!(StaticBodyId(0), StaticBodyId(1));
         assert_eq!(CouplingId(3), CouplingId(3));
+        assert_eq!(StaticBodyId(4), StaticBodyId(4));
     }
 }

@@ -533,6 +533,32 @@ mod tests {
         assert_ne!(h1, h2);
     }
 
+    /// `scene_cache_hash` invalidates cached reference renders when any node's
+    /// subsurface scattering parameters (`mfp`, `single_scatter_albedo`, `g`,
+    /// or `scale`) change.
+    #[test]
+    fn scene_cache_hash_invalidates_on_subsurface_changes() {
+        let (mut scene, cam) = test_scene();
+        let h_opaque = scene_cache_hash(&scene, &cam, 16, 12, 4);
+
+        scene.nodes[0].material = scene.nodes[0].material.with_subsurface_params(
+            [0.005, 0.004, 0.002],
+            [0.97, 0.96, 0.93],
+            0.967,
+            1.0,
+        );
+        let h_sss = scene_cache_hash(&scene, &cam, 16, 12, 4);
+        assert_ne!(h_opaque, h_sss);
+
+        scene.nodes[0].material.subsurface.g = 0.0;
+        let h_iso = scene_cache_hash(&scene, &cam, 16, 12, 4);
+        assert_ne!(h_sss, h_iso);
+
+        scene.nodes[0].material.subsurface.single_scatter_albedo[0] = 0.99;
+        let h_albedo = scene_cache_hash(&scene, &cam, 16, 12, 4);
+        assert_ne!(h_iso, h_albedo);
+    }
+
     /// `build_shadowed_light_mask` marks configured shadow lights and ignores
     /// out-of-range indices, while `CameraRayGen` emits unit-length rays.
     #[test]

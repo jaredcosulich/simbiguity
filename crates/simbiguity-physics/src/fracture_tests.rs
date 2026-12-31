@@ -8,6 +8,7 @@ use crate::fracture::{
     sample_weibull_strength, total_momentum, voronoi_cells, voronoi_fragments, Breakable,
     ConvexPolyhedron, FractureAssessment,
 };
+use crate::id::BodyId;
 use crate::rigid::{RigidBody, Shape};
 use crate::solver::ImpactContact;
 use crate::world::World;
@@ -62,7 +63,7 @@ fn fragments_conserve_momentum() {
     let (p_before, l_before) = total_momentum(core::slice::from_ref(&body), origin);
 
     let assessment = FractureAssessment {
-        body: 0,
+        body: BodyId(0),
         point: body.position + Vec3::new(0.01, -0.07, 0.02),
         normal: Vec3::Y,
         peak_stress: 180.0e6,
@@ -365,7 +366,7 @@ fn fracture_check_opt_in_and_generation_guard() {
     let bodies = vec![plain, exhausted.clone(), armed.clone()];
     let hit = |idx: usize, approach_speed: f64| ImpactContact {
         body_a: None,
-        body_b: idx,
+        body_b: BodyId(idx),
         static_index: None,
         point: Vec3::ZERO,
         normal: Vec3::Y,
@@ -391,4 +392,51 @@ fn fracture_check_opt_in_and_generation_guard() {
     // Keep unused mutable local clean.
     exhausted.breakable = None;
     armed.breakable = None;
+}
+
+/// `World::fracture_events` emits `Fractured` with typed `BodyId` handles for
+/// the shattered body and every spawned fragment, and each fragment ID resolves
+/// cleanly through `World::body`.
+#[test]
+fn fractured_event_records_typed_body_and_fragment_ids() {
+    let mut world = World::new();
+    world.ground = Some(Ground {
+        y: 0.0,
+        restitution: 0.22,
+        friction: 0.65,
+    });
+    world.ground_material = Some("granite");
+
+    // Add a bystander body first so the breaking body gets BodyId(1).
+    let bystander = world.add_body(
+        RigidBody::new_box(1.0, Vec3::new(0.1, 0.1, 0.1), Vec3::new(5.0, 0.1, 0.0)).unwrap(),
+    );
+    let mut glass = RigidBody::new_box(
+        0.16,
+        Vec3::new(0.045, 0.075, 0.045),
+        Vec3::new(0.0, 0.85, 0.0),
+    )
+    .unwrap()
+    .breakable(Breakable::new(42).with_contact_radius(0.032));
+    glass.material = Some("glass");
+    let glass_id = world.add_body(glass);
+    assert_eq!(bystander, BodyId(0));
+    assert_eq!(glass_id, BodyId(1));
+
+    let mut captured = None;
+    for _ in 0..60 {
+        world.step(1.0 / 60.0).unwrap();
+        if let Some(ev) = world.fracture_events.first() {
+            captured = Some(ev.clone());
+            break;
+        }
+    }
+    let ev = captured.expect("glass should fracture on granite");
+    assert_eq!(ev.body, glass_id);
+    assert!(ev.fragments.len() >= 2);
+    assert_eq!(ev.fragments[0], glass_id);
+    for &frag_id in &ev.fragments {
+        assert!(world.body(frag_id).is_some());
+    }
+    assert_eq!(world.bodies.len(), 1 + ev.fragments.len());
 }

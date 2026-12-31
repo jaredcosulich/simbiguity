@@ -50,7 +50,7 @@ ccd_scenes.rs: pub fn pin_shape() -> Shape
 ccd_scenes.rs: pub const ITEMS: [Item; 3] = [
 ccd_scenes.rs: pub const SURFACES: [(&str, f64); 3] = [("paper", 0.0004), ("felt", 0.003), ("oak", 0.018)]
 ccd_scenes.rs: pub const HEIGHTS: [f64; 3] = [0.25, 1.0, 2.0]
-ccd_scenes.rs: pub fn drop_scene(item: &Item, thickness: f64, height: f64, rng: &mut Rng, continuous: bool) -> Result<(World, usize), PhysicsError>
+ccd_scenes.rs: pub fn drop_scene(item: &Item, thickness: f64, height: f64, rng: &mut Rng, continuous: bool) -> Result<(World, BodyId), PhysicsError>
 ccd_scenes.rs: pub const EDGE_INSET: f64 = 0.04
 ccd_scenes.rs: pub fn under_sheet(p: Vec3, thickness: f64) -> bool
 ccd_scenes.rs: pub fn settle_steps(height: f64) -> usize
@@ -291,7 +291,7 @@ fracture.rs: impl Breakable :: pub fn with_min_fragment_fraction(mut self, fract
 fracture.rs: impl Breakable :: pub fn with_generation(mut self, generation: u8) -> Self
 fracture.rs: impl Breakable :: pub fn with_strength_override(mut self, strength_pa: f64) -> Self
 fracture.rs: pub struct FractureAssessment
-fracture.rs: struct FractureAssessment :: pub body: usize
+fracture.rs: struct FractureAssessment :: pub body: BodyId
 fracture.rs: struct FractureAssessment :: pub point: Vec3
 fracture.rs: struct FractureAssessment :: pub normal: Vec3
 fracture.rs: struct FractureAssessment :: pub peak_stress: f64
@@ -300,8 +300,8 @@ fracture.rs: struct FractureAssessment :: pub impact_energy: f64
 fracture.rs: struct FractureAssessment :: pub energy_ratio: f64
 fracture.rs: struct FractureAssessment :: pub fragment_count: usize
 fracture.rs: pub struct Fractured
-fracture.rs: struct Fractured :: pub body: usize
-fracture.rs: struct Fractured :: pub fragments: Vec<usize>
+fracture.rs: struct Fractured :: pub body: BodyId
+fracture.rs: struct Fractured :: pub fragments: Vec<BodyId>
 fracture.rs: struct Fractured :: pub point: Vec3
 fracture.rs: struct Fractured :: pub energy: f64
 fracture.rs: struct Fractured :: pub peak_stress: f64
@@ -470,6 +470,8 @@ id.rs: pub struct JointId(pub usize)
 id.rs: impl JointId :: pub const fn index(self) -> usize
 id.rs: pub struct CouplingId(pub usize)
 id.rs: impl CouplingId :: pub const fn index(self) -> usize
+id.rs: pub struct StaticBodyId(pub usize)
+id.rs: impl StaticBodyId :: pub const fn index(self) -> usize
 impact.rs: pub const MAX_IMPACTS: usize = 32
 impact.rs: pub const IMPACT_THRESHOLD: f64 = 1e-4
 impact.rs: pub enum ImpactKind
@@ -581,7 +583,7 @@ lib.rs: pub use fracture::{fracture_body, fracture_check, sample_voronoi_seeds, 
 lib.rs: pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter}
 lib.rs: pub use ground_field::{GroundField, Pose}
 lib.rs: pub use hands::{Hand, HandSettings, Pick}
-lib.rs: pub use id::{BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId, SoftBodyId}
+lib.rs: pub use id::{BodyId, ClothId, CouplingId, GrainId, GrainSetId, GroundFieldId, HandId, JointId, ParticleId, SoftBodyId, StaticBodyId}
 lib.rs: pub use integrate::Integrator
 lib.rs: pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring}
 lib.rs: pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedLock}
@@ -908,9 +910,9 @@ solver.rs: pub fn step_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], 
 solver.rs: pub fn step_held_bodies(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand])
 solver.rs: pub fn step_mechanisms(bodies: &mut [RigidBody], statics: &[StaticBody], ground: Option<&Ground>, dt: f64, settings: &RigidSettings, cache: &mut ContactCache, joints: &mut [Joint], hands: &mut [Hand], couplings: &mut [Coupling])
 solver_cache.rs: pub struct ImpactContact
-solver_cache.rs: struct ImpactContact :: pub body_a: Option<usize>
-solver_cache.rs: struct ImpactContact :: pub body_b: usize
-solver_cache.rs: struct ImpactContact :: pub static_index: Option<usize>
+solver_cache.rs: struct ImpactContact :: pub body_a: Option<BodyId>
+solver_cache.rs: struct ImpactContact :: pub body_b: BodyId
+solver_cache.rs: struct ImpactContact :: pub static_index: Option<StaticBodyId>
 solver_cache.rs: struct ImpactContact :: pub point: Vec3
 solver_cache.rs: struct ImpactContact :: pub normal: Vec3
 solver_cache.rs: struct ImpactContact :: pub impulse: f64
@@ -988,6 +990,9 @@ world.rs: impl World :: pub fn restore(&mut self, snapshot: &Self)
 world_builders.rs: impl World :: pub fn add_body(&mut self, body: RigidBody) -> BodyId
 world_builders.rs: impl World :: pub fn body(&self, id: BodyId) -> Option<&RigidBody>
 world_builders.rs: impl World :: pub fn body_mut(&mut self, id: BodyId) -> Option<&mut RigidBody>
+world_builders.rs: impl World :: pub fn add_static(&mut self, body: crate::solver::StaticBody) -> StaticBodyId
+world_builders.rs: impl World :: pub fn static_body(&self, id: StaticBodyId) -> Option<&crate::solver::StaticBody>
+world_builders.rs: impl World :: pub fn static_body_mut(&mut self, id: StaticBodyId) -> Option<&mut crate::solver::StaticBody>
 world_builders.rs: impl World :: pub fn particle(&self, id: ParticleId) -> Option<&Particle>
 world_builders.rs: impl World :: pub fn particle_mut(&mut self, id: ParticleId) -> Option<&mut Particle>
 world_builders.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> ClothId

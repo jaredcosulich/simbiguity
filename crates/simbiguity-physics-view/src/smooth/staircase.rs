@@ -64,7 +64,7 @@ pub(super) fn build_staircase(scene: &mut Scene, m: &Meshes) {
     use simbiguity_render::{catalog_material, Finish};
     let box_at = |centre: Vec3, size: Vec3| Mat4::translation(centre) * Mat4::scale(size);
     let oak = catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.6);
-    let paint = catalog_material("porcelain", Finish::Raw, 0.0, 4).with_roughness(0.45);
+    let paint = catalog_material("lime-plaster", Finish::Raw, 0.0, 4).with_roughness(0.45);
     for i in 0..STEPS {
         let top = RISE * (i + 1) as f64;
         let x = RUN * i as f64;

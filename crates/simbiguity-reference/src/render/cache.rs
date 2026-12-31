@@ -220,7 +220,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v11");
+    mix(b"realism-ref-v12");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -252,6 +252,14 @@ pub fn scene_cache_hash(
         mix(&node.material.metallic.to_bits().to_le_bytes());
         mix(&node.material.ior.to_bits().to_le_bytes());
         mix(&node.material.emissive.to_bits().to_le_bytes());
+        for c in node.material.subsurface.mfp {
+            mix(&c.to_bits().to_le_bytes());
+        }
+        for c in node.material.subsurface.single_scatter_albedo {
+            mix(&c.to_bits().to_le_bytes());
+        }
+        mix(&node.material.subsurface.g.to_bits().to_le_bytes());
+        mix(&node.material.subsurface.scale.to_bits().to_le_bytes());
         mix(&node
             .material
             .maps

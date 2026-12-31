@@ -188,7 +188,8 @@ impl World {
         simbiguity_core::sort::insertion_sort_by(&mut best, |a, b| a.body.cmp(&b.body));
 
         for assessment in best {
-            let body_idx = assessment.body;
+            let body_id = assessment.body;
+            let body_idx = body_id.index();
             let (mut frags, _polys) =
                 crate::fracture::fracture_body(&self.bodies[body_idx], &assessment);
             if frags.len() < 2 {
@@ -197,11 +198,11 @@ impl World {
             let first = frags.remove(0);
             self.bodies[body_idx] = first;
             let mut frag_indices = alloc::vec::Vec::with_capacity(frags.len() + 1);
-            frag_indices.push(body_idx);
+            frag_indices.push(body_id);
             for f in frags {
-                let idx = self.bodies.len();
+                let id = crate::id::BodyId(self.bodies.len());
                 self.bodies.push(f);
-                frag_indices.push(idx);
+                frag_indices.push(id);
             }
             // Clear warm-start entries referencing the replaced body index so
             // the old intact body's impulse is not applied to fragment 0.
@@ -210,7 +211,7 @@ impl World {
                 .entries
                 .retain(|e| e.key.0 != b_u32 && e.key.1 != b_u32);
             self.fracture_events.push(crate::fracture::Fractured {
-                body: body_idx,
+                body: body_id,
                 fragments: frag_indices,
                 point: assessment.point,
                 energy: assessment.impact_energy,

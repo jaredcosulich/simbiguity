@@ -22,6 +22,19 @@ use crate::trace::scene::{TraceHit, TraceMaterial, TraceScene};
 /// terminating a trapped ray.
 const MAX_WALK_STEPS: usize = 1024;
 
+/// Phase-asymmetry threshold above which multiple scattering transitions to
+/// the similarity-equivalent isotropic medium (`σ_s' = (1 - g) σ_s`, `g' = 0`)
+/// after [`SIMILARITY_SWITCH_STEP`] exact anisotropic events. Moderate-`g`
+/// media (`g <= 0.85`, e.g. skin, milk, wax) keep exact Henyey–Greenstein
+/// tracking, while strongly forward-peaked measured media (e.g. glazed
+/// porcelain at `g = 0.967`, `1 / (1 - g) ≈ 30`) avoid 30× step inflation
+/// and Russian-roulette collapse.
+const SIMILARITY_G_THRESHOLD: f64 = 0.85;
+
+/// Number of exact anisotropic scattering events before transitioning to the
+/// similarity-equivalent isotropic medium when `g > SIMILARITY_G_THRESHOLD`.
+const SIMILARITY_SWITCH_STEP: usize = 4;
+
 /// Tight interior ray offset (`1e-7 m`) for subsurface walk intersections so
 /// dense media (`σ_t ~ 100–5000 m⁻¹`) never skip an exit boundary just because
 /// a scattering event landed within `EPSILON` (`1e-4 m`) of the surface.
@@ -123,12 +136,24 @@ pub(crate) fn trace_subsurface_walk(
     };
 
     let mut p = hit.point - hit.geo_normal * WALK_EPS;
-    let sigma_s = medium.sigma_s;
+    let sigma_s_raw = medium.sigma_s;
     let sigma_a = medium.sigma_a;
-    let sigma_t = [
-        sigma_s[0] + sigma_a[0],
-        sigma_s[1] + sigma_a[1],
-        sigma_s[2] + sigma_a[2],
+    let sigma_t_raw = [
+        sigma_s_raw[0] + sigma_a[0],
+        sigma_s_raw[1] + sigma_a[1],
+        sigma_s_raw[2] + sigma_a[2],
+    ];
+    let use_similarity = medium.g > SIMILARITY_G_THRESHOLD;
+    let one_minus_g = (1.0 - medium.g).max(1e-6);
+    let sigma_s_iso = [
+        sigma_s_raw[0] * one_minus_g,
+        sigma_s_raw[1] * one_minus_g,
+        sigma_s_raw[2] * one_minus_g,
+    ];
+    let sigma_t_iso = [
+        sigma_s_iso[0] + sigma_a[0],
+        sigma_s_iso[1] + sigma_a[1],
+        sigma_s_iso[2] + sigma_a[2],
     ];
     let has_absorption = sigma_a[0] > 0.0 || sigma_a[1] > 0.0 || sigma_a[2] > 0.0;
 
@@ -139,6 +164,11 @@ pub(crate) fn trace_subsurface_walk(
     // Keeps every RGB channel alive together with strictly bounded variance
     // and exact energy conservation when σ_a = 0.
     for step in 0..MAX_WALK_STEPS {
+        let (sigma_s, sigma_t, walk_g) = if use_similarity && step >= SIMILARITY_SWITCH_STEP {
+            (sigma_s_iso, sigma_t_iso, 0.0)
+        } else {
+            (sigma_s_raw, sigma_t_raw, medium.g)
+        };
         let walk_ray = Ray::new(p, d);
         let Some(exit_hit) = scene.intersect_from(&walk_ray, WALK_EPS, MAX_DISTANCE) else {
             return SubsurfaceWalkOutcome::Absorbed;
@@ -190,14 +220,14 @@ pub(crate) fn trace_subsurface_walk(
             for c in 0..3 {
                 weight[c] *= sigma_s[c] * tr[c] / pdf;
             }
-            d = hg_sample(medium.g, d, rng);
+            d = hg_sample(walk_g, d, rng);
             let max_w = weight[0].max(weight[1]).max(weight[2]);
             if max_w <= 1e-12 {
                 *weight = [0.0; 3];
                 return SubsurfaceWalkOutcome::Absorbed;
             }
             // Unbiased Russian roulette only when the medium absorbs.
-            if has_absorption && step >= 12 {
+            if has_absorption && step >= 12 && (max_w < 0.95 || step >= 64) {
                 let keep = max_w.min(0.95);
                 if keep <= 0.0 || rng.next_f64() >= keep {
                     *weight = [0.0; 3];
@@ -403,5 +433,52 @@ mod tests {
             "semi-infinite albedo at α={alpha}: measured={measured:.5}, fit={expected:.5}, rel_err={:.3}%",
             rel_err * 100.0
         );
+    }
+
+    /// A highly forward-peaked measured porcelain slab (`g = 0.967`,
+    /// Fernández-Oliveras et al. 2013 Table 4) must converge cleanly to the
+    /// Christensen–Burley / van de Hulst diffuse albedo without collapsing to
+    /// black or exploding under Russian roulette.
+    #[test]
+    fn high_anisotropy_porcelain_walk_converges_without_rr_collapse() {
+        let mfp = [0.00508, 0.00386, 0.00210];
+        let alpha_p = [0.97748, 0.96475, 0.93417];
+        let g = 0.967;
+        let (sigma_s, sigma_a) = crate::subsurface::coefficients_from_mfp_albedo(mfp, alpha_p, g);
+        // Thick slab (2 m) under unit furnace sky with index-matched boundary so
+        // the exact analytical reflectance is `albedo_from_single_scatter(alpha_p)`.
+        let ts = slab_scene(2.0, sigma_s, sigma_a, g, 1.0, [1.0; 3]);
+        let mut rng = Rng::new(0xF02C_E1A1_0967);
+        let samples = 4000;
+        let mut sum = [0.0; 3];
+        let mut non_zero = 0usize;
+        for _ in 0..samples {
+            let incident = cosine_direction(Vec3::Y, &mut rng);
+            let origin = Vec3::new(0.37, 1.0, 0.19) + incident * 0.5;
+            let ray = Ray::new(origin, -incident);
+            let rad = trace_radiance(&ts, ray, 4, &mut rng);
+            if rad[0] > 0.0 {
+                non_zero += 1;
+            }
+            for c in 0..3 {
+                sum[c] += rad[c];
+            }
+        }
+        // Without the similarity transition and RR guard, >99% of rays die black.
+        let survival_frac = non_zero as f64 / samples as f64;
+        assert!(
+            survival_frac > 0.45,
+            "porcelain walk collapsed under RR: survival_frac={survival_frac:.3}"
+        );
+        for c in 0..3 {
+            let measured = sum[c] / samples as f64;
+            let expected = albedo_from_single_scatter(alpha_p[c]);
+            let rel_err = (measured - expected).abs() / expected;
+            assert!(
+                rel_err <= 0.05,
+                "porcelain ch={c}: measured={measured:.4}, expected={expected:.4}, rel_err={:.2}%",
+                rel_err * 100.0
+            );
+        }
     }
 }

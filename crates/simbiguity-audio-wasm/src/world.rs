@@ -172,7 +172,7 @@ pub extern "C" fn audio_world_step(
                 ev.gain,
                 ev.dry,
                 ev.wet,
-                ev.room as f64,
+                ev.room.index() as f64,
                 ev.cutoff_hz,
                 ev.ears.delay_s[0],
                 ev.ears.delay_s[1],

@@ -428,6 +428,50 @@ fn soundscape_replay_is_bit_identical() {
     }
 }
 
+/// `Soundscape::impulse_response` looks up room impulse responses by typed
+/// `RoomId` (returning `None` out of bounds), and emitted `SoundEvent::room`
+/// reports the listener's typed `RoomId`.
+#[test]
+fn sound_event_room_and_impulse_response_use_typed_room_id() {
+    let layout = two_room_door_layout(1.0);
+    let mut sc = Soundscape::from_layout(&layout, 11).expect("build two-room soundscape");
+
+    let ir0 = sc.impulse_response(RoomId(0)).expect("room 0 IR");
+    let ir1 = sc.impulse_response(RoomId(1)).expect("room 1 IR");
+    assert_eq!(ir0, sc.impulse_responses()[0].as_slice());
+    assert_eq!(ir1, sc.impulse_responses()[1].as_slice());
+    assert!(!ir0.is_empty());
+    assert!(sc.impulse_response(RoomId(99)).is_none());
+
+    // Step in room 0 until a clock tick fires and check its typed room ID.
+    let mut seen_room_0 = false;
+    for _ in 0..40 {
+        let evs = sc.step(&WorldInput {
+            eye: [2.0, 1.6, 2.0],
+            ..WorldInput::default()
+        });
+        for ev in evs {
+            assert_eq!(ev.room, RoomId(0));
+            seen_room_0 = true;
+        }
+    }
+    assert!(seen_room_0);
+
+    // Move listener into room 1 and confirm emitted events tag RoomId(1).
+    let mut seen_room_1 = false;
+    for _ in 0..40 {
+        let evs = sc.step(&WorldInput {
+            eye: [6.0, 1.6, 2.0],
+            ..WorldInput::default()
+        });
+        for ev in evs {
+            assert_eq!(ev.room, RoomId(1));
+            seen_room_1 = true;
+        }
+    }
+    assert!(seen_room_1);
+}
+
 /// Real-time budget check: per-step p99 for one 1/60 s flagship
 /// `Soundscape::step` stays at or below 0.1 ms on the reference core.
 #[test]

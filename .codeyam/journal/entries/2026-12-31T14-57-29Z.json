@@ -1,0 +1,212 @@
+{
+  "timestamp": "2026-12-31T14:57:29Z",
+  "title": "Verify and complete newtype IDs across physics, audio, and engine crates",
+  "feature": "Verify and complete newtype IDs across physics, audio, and engine crates",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-versioning` closed with this follow-up open on a file it changed:\n\n> The 'ids are newtypes' habit is documented in ARCHITECTURE.md but not applied: physics and audio still hand out bare usize indices (World::add_particle returns usize). Changing them breaks every caller, so it belongs in its own…\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Completed the newtype ID migration across simbiguity-physics and simbiguity-audio after verifying all 46 engine crates (commit 5f9c98845 already migrated add_* handles and World::add_particle). Added StaticBodyId(pub usize) with World::add_static, World::static_body, and World::static_body_mut (re-exported in simbiguity::prelude), upgraded Pick::Static::index, ImpactContact::{body_a, body_b, static_index}, FractureAssessment::body, Fractured::{body, fragments}, and ccd_scenes::drop_scene to typed BodyId/StaticBodyId handles, upgraded SoundEvent::room to RoomId and added Soundscape::impulse_response(&self, room: RoomId), updated simbiguity-physics-view and simbiguity-audio-wasm bridges plus API snapshots and changelog, and split oversized fracture.rs into fracture/assess.rs + fracture/shatter.rs and crates/simbiguity/src/lib.rs into prelude.rs. Also fixed the real causes of three visual realism regressions exposed by measured glazed-porcelain subsurface scattering (1f0e3a7d4) without loosening any site/realism-floor.txt limit or re-baselining a reference: added a similarity-theory multiple-scattering transition (g > 0.85 after 4 anisotropic steps) and Russian-roulette throughput guard in CPU and WGSL volumetric subsurface walks (subsurface.rs, pathtrace.wgsl), hashed node.material.subsurface in scene_cache_hash and bumped cache version to realism-ref-v12 (cache.rs), stopped painted architectural woodwork from using translucent porcelain SSS in mechanisms/room.rs and smooth/staircase.rs (Air 0.4705 -> 0.4637 <= 0.47, Mechanisms 0.0825 -> 0.0680 <= 0.07, Smoothness 0.0832 -> 0.0796 <= 0.08), and added #[cfg_attr(target_arch = \"wasm32\", inline(never))] to new_constraint in impulse_prepare.rs so simbiguity_walk_wasm.wasm stays under its 528,000 B budget (527,558 B). Scope verdict: all plan items delivered plus authorized realism-regression fixes; none deferred (this cycle owns no deliverables and none are open). Disclosure: non-entity buffer/mesh/layout indices (Cloth::pin, SoftBody::pin, xpbd::Pin::particle, MeshCollider::Contact, collide::find_pairs_*, SoundEvent::bank, and Soundscape::set_portal spanning exterior portals without a PortalId) remain usize by design.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/follow-up-the-ids-are-newtypes-habit-is-documented-in-architecture-md-but-not-applied-physics.md\t.codeyam/plans/completed/follow-up-the-ids-are-newtypes-habit-is-documented-in-architecture-md-but-not-applied-physics.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-audio.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "changelog.d/api-habits-newtype-ids.md",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/determinism.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio/src/soundscape/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/breakage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/smooth/staircase.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/subsurface.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pathtrace.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/fracture.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/fracture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/hands/pick.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/id.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse_prepare.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_builders.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_integrate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_step.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/fracture/assess.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/fracture/shatter.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/src/prelude.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 39,
+    "dependencyGraph": 78
+  },
+  "testResults": {
+    "total": 134,
+    "passed": 0,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 134,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

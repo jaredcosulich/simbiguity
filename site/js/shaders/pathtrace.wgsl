@@ -1708,13 +1708,20 @@ fn trace_subsurface_walk(
   }
 
   var p = hit.point - hit.geo_normal * 1e-5;
-  let sigma_s = max(lift_refl(mat.v5.xyz, hero), vec3<f32>(0.0));
+  let sigma_s_raw = max(lift_refl(mat.v5.xyz, hero), vec3<f32>(0.0));
   let sigma_a = max(lift_refl(mat.v4.xyz, hero), vec3<f32>(0.0));
-  let sigma_t = sigma_s + sigma_a;
+  let sigma_t_raw = sigma_s_raw + sigma_a;
   let sss_g = mat.v5.w;
+  let use_similarity = sss_g > 0.85;
+  let sigma_s_iso = sigma_s_raw * max(1.0 - sss_g, 1e-6);
+  let sigma_t_iso = sigma_s_iso + sigma_a;
   let has_abs = sigma_a.x > 0.0 || sigma_a.y > 0.0 || sigma_a.z > 0.0;
 
   for (var step = 0u; step < MAX_WALK_STEPS; step += 1u) {
+    let iso_step = use_similarity && step >= 4u;
+    let sigma_s = select(sigma_s_raw, sigma_s_iso, iso_step);
+    let sigma_t = select(sigma_t_raw, sigma_t_iso, iso_step);
+    let walk_g = select(sss_g, 0.0, iso_step);
     let exit_hit = intersect_scene(p, d, WALK_EPS, MAX_DISTANCE);
     if (!exit_hit.hit) {
       return out;
@@ -1753,13 +1760,13 @@ fn trace_subsurface_walk(
         return out;
       }
       *weight = (*weight) * (sigma_s * tr / pdf);
-      d = hg_sample(sss_g, d, rng);
+      d = hg_sample(walk_g, d, rng);
       let max_w = max((*weight).x, max((*weight).y, (*weight).z));
       if (max_w <= 1e-12) {
         *weight = vec3<f32>(0.0);
         return out;
       }
-      if (has_abs && step >= 12u) {
+      if (has_abs && step >= 12u && (max_w < 0.95 || step >= 64u)) {
         let keep = min(max_w, 0.95);
         if (keep <= 0.0 || rand_f32(rng) >= keep) {
           *weight = vec3<f32>(0.0);

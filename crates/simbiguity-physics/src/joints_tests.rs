@@ -56,37 +56,9 @@ fn push_at_handle(newtons: f64) -> PhysicsInput {
 /// time within 0.5% over 20 s: a clock built from these joints keeps time.
 #[test]
 fn hinged_rod_pendulum_period() {
-    let mut w = World::new();
-    w.rigid.sleep = false;
-    let (l, th): (f64, f64) = (1.0, 5f64.to_radians());
-    let mut rod = RigidBody::new_box(
-        1.0,
-        Vec3::new(0.005, l / 2.0, 0.005),
-        Vec3::new(th.sin() * l / 2.0, -th.cos() * l / 2.0, 0.0),
-    )
-    .expect("a valid rod");
-    rod.orientation = Quat::from_axis_angle(Vec3::Z, th);
-    let rod_id = w.add_body(rod);
-    let hinge = Joint::hinge(&w.bodies, None, rod_id, Vec3::ZERO, Vec3::Z).expect("a valid hinge");
-    w.add_joint(hinge).expect("bodies exist");
-
-    // Time the downward crossings of the vertical, interpolating between
-    // steps.
-    let mut prev = th;
-    let mut crossings = alloc::vec::Vec::new();
-    for i in 0..20 * SECOND {
-        w.step(DT).expect("a valid step");
-        let a = w.joints[0].coordinate(&w.bodies) + th;
-        if prev > 0.0 && a <= 0.0 {
-            crossings.push((i as f64 + prev / (prev - a)) * DT);
-        }
-        prev = a;
-    }
-    let n = crossings.len();
+    let (period, _, n) = crate::pendulum_tests::rod_swing(5.0);
     assert!(n >= 10, "the rod kept swinging ({n} crossings)");
-    let period = (crossings[n - 1] - crossings[0]) / (n - 1) as f64;
-    let g = w.gravity.acceleration.length();
-    let expected = 2.0 * core::f64::consts::PI * (2.0 * l / (3.0 * g)).sqrt();
+    let expected = crate::pendulum_tests::rod_small_angle_period();
     assert!((expected - 1.638).abs() < 0.001, "hand value {expected}");
     let err = (period / expected - 1.0).abs();
     assert!(err < 0.005, "period {period:.5} s vs {expected:.5} s");

@@ -31,7 +31,7 @@
 
 use core::f64::consts::{PI, TAU};
 
-use simbiguity_math::float::sqrt;
+use simbiguity_math::float::{abs, cos, sqrt};
 use simbiguity_math::Vec3;
 
 use crate::error::PhysicsError;
@@ -159,6 +159,42 @@ impl Escapement {
 /// `g` m/s²: `T = 2π·√(L/g)`.
 pub fn pendulum_period(length: f64, g: f64) -> f64 {
     TAU * sqrt(length / g)
+}
+
+/// Arithmetic–geometric mean of two positive numbers `a` and `b`.
+fn agm(mut a: f64, mut b: f64) -> f64 {
+    for _ in 0..16 {
+        let next_a = 0.5 * (a + b);
+        let next_b = sqrt(a * b);
+        if abs(next_a - next_b) <= 1e-15 * next_a {
+            return next_a;
+        }
+        a = next_a;
+        b = next_b;
+    }
+    0.5 * (a + b)
+}
+
+/// The exact period of a simple pendulum `length` m long under gravity
+/// `g` m/s² released from rest at `amplitude_rad` radians:
+/// `T = T₀ · (2/π) · K(sin(θ₀/2)) = T₀ / AGM(1, cos(θ₀/2))`.
+///
+/// Reduces to [`pendulum_period`] as `amplitude_rad → 0`, and diverges to
+/// `f64::INFINITY` at `|amplitude_rad| ≥ π` (an inverted pendulum).
+pub fn pendulum_period_at_amplitude(length: f64, g: f64, amplitude_rad: f64) -> f64 {
+    let t0 = pendulum_period(length, g);
+    let theta = abs(amplitude_rad);
+    if !theta.is_finite() {
+        return f64::NAN;
+    }
+    if theta >= PI {
+        return f64::INFINITY;
+    }
+    let c = cos(0.5 * theta);
+    if c <= 0.0 {
+        return f64::INFINITY;
+    }
+    t0 / agm(1.0, c)
 }
 
 /// The length of a pendulum that ticks once a second (a full swing,
@@ -302,6 +338,54 @@ mod tests {
         let l = seconds_pendulum_length(9.81);
         assert!((l - 0.993_96).abs() < 1e-5, "{l}");
         assert!((pendulum_period(l, 9.81) - 2.0).abs() < 1e-12);
+    }
+
+    /// The exact finite-amplitude period reduces to the small-angle formula
+    /// as the swing goes to zero and is symmetric in release sign.
+    #[test]
+    fn pendulum_period_at_amplitude_reduces_to_small_angle_limit() {
+        let l = seconds_pendulum_length(9.81);
+        let t0 = pendulum_period(l, 9.81);
+        assert_eq!(pendulum_period_at_amplitude(l, 9.81, 0.0), t0);
+        let tiny = pendulum_period_at_amplitude(l, 9.81, 1e-6);
+        assert!((tiny - t0).abs() < 1e-12, "tiny={tiny} vs t0={t0}");
+        let small = pendulum_period_at_amplitude(l, 9.81, 5f64.to_radians());
+        assert!(small > t0 && (small / t0 - 1.000476).abs() < 1e-5);
+        assert_eq!(
+            pendulum_period_at_amplitude(l, 9.81, -30f64.to_radians()),
+            pendulum_period_at_amplitude(l, 9.81, 30f64.to_radians())
+        );
+    }
+
+    /// Finite-amplitude period ratios match the elliptic-integral values
+    /// `(2/π)·K(sin(θ₀/2))` at 30°, 90° and 150° and grow monotonically.
+    #[test]
+    fn pendulum_period_at_amplitude_matches_elliptic_integral_ratios() {
+        let l = seconds_pendulum_length(9.81);
+        let t0 = pendulum_period(l, 9.81);
+        let mut prev_ratio = 1.0;
+        for (deg, expected_ratio) in [(30.0_f64, 1.01741), (90.0, 1.18034), (150.0, 1.76220)] {
+            let ratio = pendulum_period_at_amplitude(l, 9.81, deg.to_radians()) / t0;
+            assert!(ratio > prev_ratio, "{deg}° should exceed previous ratio");
+            assert!(
+                (ratio - expected_ratio).abs() < 1e-5,
+                "{deg}°: ratio {ratio:.6} vs {expected_ratio:.5}"
+            );
+            prev_ratio = ratio;
+        }
+    }
+
+    /// An inverted release (`|θ₀| ≥ π`) diverges to infinity, while non-finite
+    /// amplitudes return `NaN` rather than silently producing a finite period.
+    #[test]
+    fn pendulum_period_at_amplitude_handles_boundary_and_non_finite_angles() {
+        let l = seconds_pendulum_length(9.81);
+        assert!(pendulum_period_at_amplitude(l, 9.81, PI).is_infinite());
+        assert!(pendulum_period_at_amplitude(l, 9.81, -PI).is_infinite());
+        assert!(pendulum_period_at_amplitude(l, 9.81, PI + 0.5).is_infinite());
+        assert!(pendulum_period_at_amplitude(l, 9.81, f64::NAN).is_nan());
+        assert!(pendulum_period_at_amplitude(l, 9.81, f64::INFINITY).is_nan());
+        assert!(pendulum_period_at_amplitude(l, 9.81, f64::NEG_INFINITY).is_nan());
     }
 
     /// A 30-tooth wheel turns half a tooth (6°) per tick, so 60 ticks

@@ -185,6 +185,8 @@ mod mesh_collider_tests;
 #[cfg(test)]
 mod oscillator_tests;
 #[cfg(test)]
+mod pendulum_tests;
+#[cfg(test)]
 mod phase_fit;
 #[cfg(test)]
 mod rigid_body_tests;

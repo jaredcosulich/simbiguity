@@ -194,6 +194,14 @@ impl RigidBody {
         Ok(self)
     }
 
+    /// Marks whether this body is "small and fast" and should always use
+    /// continuous collision detection (see [`RigidBody::ccd`] and
+    /// [`crate::ccd`]).
+    pub fn with_ccd(mut self, ccd: bool) -> Self {
+        self.ccd = ccd;
+        self
+    }
+
     /// Attaches opt-in brittle fracture configuration to this body so impacts
     /// exceeding its Griffith–Irwin / Weibull strength shatter it into convex
     /// Voronoi fragments.

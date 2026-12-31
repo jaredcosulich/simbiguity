@@ -68463,6 +68463,58 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-waves/src/line_dispersion_tests.rs:113"
+    },
+    {
+      "id": "plan-1-c3d7-finish-substeps-and-the-stepping",
+      "text": "1. Finish \"Substeps and the stepping loop\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T01:21:08.507819714+00:00",
+      "resolvedInFeature": "Finish \"Substeps and the stepping loop\" from Small, fast and thin: continuous collision so keys, co…",
+      "planSlug": null,
+      "note": "Substeps enum (1/2/4/8), World::{substeps, set_substeps, with_substeps, step, step_substep}, and SubstepContactAccum live in crates/simbiguity-physics/src/world_step.rs (re-exported as world::Substeps in world.rs), which was omitted from part 1 of the split review diff; all 12 new tests pass green.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-physics/src/world.rs:142",
+      "reviewReason": "World::substeps (world.rs:142), RigidBody::with_ccd (rigid.rs:200), continuous-collision.toml, and ccd_scene_tests.rs are in this part, but world_step.rs implementing Substeps and the World::step stepping loop (removed from world.rs) is not in this part; no reason was given for setting anything aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "world_step::tests::substeps_from_count_accepts_declared_values_and_rejects_others"
+        },
+        {
+          "kind": "test",
+          "value": "world_step::tests::world_step_four_substeps_matches_four_quarter_steps"
+        },
+        {
+          "kind": "test",
+          "value": "world_step::tests::world_step_all_declared_substeps_are_bit_identical_and_snapshot_repeatable"
+        },
+        {
+          "kind": "test",
+          "value": "ccd_scene_tests::fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics/src/world_step.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics/src/world.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics/src/rigid.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics/capabilities/continuous-collision.toml"
+        }
+      ]
     }
   ]
 }

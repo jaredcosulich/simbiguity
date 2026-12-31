@@ -99,6 +99,7 @@ mod world_hands;
 mod world_integrate;
 mod world_joints;
 mod world_scenes;
+mod world_step;
 #[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod xpbd;
 #[cfg(feature = "cloth")]
@@ -145,7 +146,7 @@ pub use rope::{capstan_ratio, Pulley, Rope, RopeId};
 #[cfg(feature = "softbody")]
 pub use softbody::{SoftBody, SoftBodyMaterial};
 pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
-pub use world::{Particle, PhysicsInput, World};
+pub use world::{Particle, PhysicsInput, Substeps, World};
 
 #[cfg(test)]
 mod ccd_scene_tests;

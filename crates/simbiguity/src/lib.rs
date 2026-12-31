@@ -630,7 +630,7 @@ pub mod prelude {
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{
         rigid::RigidBody, ClothId, CouplingId, GrainId, GrainSetId, Ground, GroundFieldId, HandId,
-        JointId, ParticleId, PhysicsError, PhysicsInput, RopeId, SoftBodyId, World,
+        JointId, ParticleId, PhysicsError, PhysicsInput, RopeId, SoftBodyId, Substeps, World,
     };
     #[cfg(feature = "plants")]
     pub use simbiguity_plants::{

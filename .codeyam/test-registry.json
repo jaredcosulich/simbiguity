@@ -5294,6 +5294,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Dropping a spinning 45 g key (flagged via `RigidBody::with_ccd(true)`) 1 m onto 0.4 mm paper never tunnels underneath for any declared fixed substep choice (`1`, `2`, `4`, or `8`), and repeated runs for each choice are bit-identical.",
+      "file": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
+      "format": "cargo",
+      "key": "ccd_scene_tests::fast_key_with_ccd_builder_never_passes_paper_across_declared_substeps",
+      "line": 198,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A key that falls 1 m hits at √(2gh) = √(2 × 9.81 × 1) ≈ 4.43 m/s, to within half a percent: continuous collision must not slow a free fall.",
       "file": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
       "format": "cargo",
@@ -89983,6 +89992,105 @@
       "key": "world_joints::tests::typed_joint_and_coupling_getters_check_bounds",
       "line": 530,
       "registeredAt": "2026-12-30T17:38:00.067483367+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `RigidBody::with_ccd` enables and disables the small-and-fast continuous collision flag on a body.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::rigid_body_with_ccd_sets_and_clears_flag",
+      "line": 262,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `SubstepContactAccum` concatenates impacts, keeps the max swept count, sums caught counts, and writes the aggregated summary back to `ContactCache`.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::substep_contact_accum_merges_impacts_max_swept_and_summed_caught",
+      "line": 486,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `Substeps::default()` is `One` and each variant reports its exact declared count (`1`, `2`, `4`, `8`).",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::substeps_count_and_default",
+      "line": 215,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `Substeps::from_count` accepts only the declared fixed choices (`1`, `2`, `4`, `8`) and rejects every other count with `PhysicsError::InvalidParameter`.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::substeps_from_count_accepts_declared_values_and_rejects_others",
+      "line": 227,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that a time-varying sinusoidal drive advances its evaluation time on every substep rather than holding `t = start_time` across the whole frame.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_advances_time_varying_drive_across_substeps",
+      "line": 440,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that every declared substep choice (`1`, `2`, `4`, `8`) is bit-identical across repeated runs and across `snapshot`/`restore`.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_all_declared_substeps_are_bit_identical_and_snapshot_repeatable",
+      "line": 340,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a queued `PhysicsInput::PushBody` imparts the same total impulse `F * dt` across `1`, `2`, `4`, and `8` declared substeps and is drained after the frame so the next step receives no extra push.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_conserves_queued_push_body_impulse_across_substeps",
+      "line": 396,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies that one frame of `dt` with `Substeps::Four` produces the exact same motion as four consecutive frames of `dt / 4` with `Substeps::One` on a coupled particle-spring and falling rigid-body scene.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_four_substeps_matches_four_quarter_steps",
+      "line": 291,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a multi-substep frame where a falling rigid body hits the ground retains the recorded impact in `World::contacts.last_impacts` even if the hit happens on an earlier substep than the last.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_preserves_rigid_impacts_across_substeps",
+      "line": 530,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `World::step` rejects zero, negative, and NaN timesteps without mutating `World::time`, even when configured with multiple substeps.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_step_rejects_invalid_dt_without_advancing_time",
+      "line": 277,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `World::substeps`, `World::with_substeps`, and `World::set_substeps` default to `One` and update the declared count.",
+      "file": "crates/simbiguity-physics/src/world_step.rs",
+      "format": "cargo",
+      "key": "world_step::tests::world_substeps_accessors_and_builder",
+      "line": 245,
+      "registeredAt": "2026-12-31T01:13:51.490661094+00:00",
       "runner": "cargo"
     },
     {

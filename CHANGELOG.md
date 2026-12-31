@@ -57,6 +57,10 @@ update.
 ## [Unreleased]
 
 ### Added
+- **Declared fixed world substeps (`simbiguity-physics`).** Added `Substeps`
+  (`One`, `Two`, `Four`, `Eight`), `World::substeps` / `set_substeps` /
+  `with_substeps`, and `RigidBody::with_ccd` so a physics world can declare 1,
+  2, 4, or 8 deterministic substeps per frame without adaptive stepping.
 - **Analytic Halfar (1983) time-dependent ice-dome similarity solution (`simbiguity-glaciers`, `simbiguity`).** Added `halfar_t0` and `halfar_thickness` to `simbiguity_glaciers::sia` (re-exported at the crate root and in `simbiguity::prelude`), backed by 2D spreading and grid-refinement acceptance benchmarks (Bueler et al. 2005, Test B).
 - **Battery cell at arbitrary starting charge (`simbiguity-circuits-wasm`, `site/js/simbiguity.js`, `site/demos/rc-charging`).** Added `circuits_add_cell_at` and `Circuit.cellAt` to place a battery cell at any state of charge in `0..=1`, plus a **Recharging from a bench supply** preset (`#recharge`) comparing a flat NiMH AA that recharges against a flat alkaline AA that refuses charge with the engine's `charge-refused` warning.
 - **Opt-in MacCormack advection and Taylor–Green viscous decay verification (`simbiguity-fluids`).** Added `Advection::{SemiLagrangian, MacCormack}` (defaulting to `SemiLagrangian`), `FluidParams::advection`, `advect_maccormack` / `advect_maccormack_into`, `advect_faces_maccormack` / `advect_faces_maccormack_into`, `Grid::sample_cell_bounds` / `sample_face_bounds`, and `Fluid::set_velocity_field`, with 2D periodic Taylor–Green vortex tests confirming physical viscous decay within 1% at `64²` under MacCormack advection.

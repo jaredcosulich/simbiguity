@@ -12,26 +12,38 @@
   <div id="codeyam-capture"></div>
   <script type="module">
     // Renders one model card on its own, with the status page's own styles.
-    //   ?s=full        springs and rods, details opened
-    //   ?s=model-only  a card with a model and nothing to expand
-    //   ?s=singular    one assumption, one reference, no valid range
+    //   ?s=full            springs and rods, details opened
+    //   ?s=model-only      a card with a model and nothing to expand
+    //   ?s=singular        one assumption, one reference, no valid range
+    //   ?s=weather-rain    simbiguity-weather derived relations with verified DOIs
+    //   ?s=weather-parcel  simbiguity-weather rising parcels with Stull & Rogers–Yau
     import { renderModelCard } from "../../status/model-card.js";
 
     const statusPage = await (await fetch("../../status/index.html")).text();
     const style = new DOMParser().parseFromString(statusPage, "text/html").querySelector("style");
     if (style) document.head.append(style);
 
-    const report = await (await fetch("../../status/fixtures/model-cards.json")).json();
-    const springs = report.capabilities.find((c) => c.name === "springs and rods");
     const s = new URLSearchParams(window.location.search).get("s");
+    const isWeather = s === "weather-rain" || s === "weather-parcel";
+    const fixture = isWeather
+      ? "../../status/fixtures/weather-model-cards.json"
+      : "../../status/fixtures/model-cards.json";
+    const report = await (await fetch(fixture)).json();
+    const springs = report.capabilities.find((c) => c.name === "springs and rods");
+    const weatherRain = report.capabilities.find((c) => c.name === "Cloud, damp, chill and falling rain");
+    const weatherParcel = report.capabilities.find(
+      (c) => c.name === "Rising air parcels, lifting condensation level and cumulus cloud tops",
+    );
     const states = {
       "model-only": { ...springs, assumptions: [], validRange: null, references: [] },
       singular: {
         ...springs,
-        assumptions: springs.assumptions.slice(0, 1),
+        assumptions: springs?.assumptions.slice(0, 1) ?? [],
         validRange: null,
-        references: springs.references.slice(0, 1),
+        references: springs?.references.slice(0, 1) ?? [],
       },
+      "weather-rain": weatherRain,
+      "weather-parcel": weatherParcel,
     };
     const capability = states[s] ?? springs;
 

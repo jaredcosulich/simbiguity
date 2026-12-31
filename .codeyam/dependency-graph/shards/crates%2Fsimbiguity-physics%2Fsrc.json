@@ -5420,6 +5420,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::batch_ranges",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::chain",
@@ -5454,6 +5455,7 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rebuild_batches",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::recover_velocities_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rope",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::rows",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::soa",
@@ -5485,13 +5487,15 @@
         "crates/simbiguity-physics/src/xpbd_grid.rs::build_grid_batches",
         "crates/simbiguity-physics/src/xpbd_packed.rs::PackedStepScratch"
       ],
-      "name": "Cloth"
+      "name": "Cloth",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar"
       ],
       "imports": [
@@ -5519,11 +5523,54 @@
         "length_squared"
       ]
     },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::drag_coefficient",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::triangles",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::wind",
+        "crates/simbiguity-physics/src/xpbd.rs::cloth_sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::accumulate_drag_soa",
+      "namedMethods": [
+        "abs",
+        "any",
+        "cross",
+        "dot",
+        "fill",
+        "gt",
+        "len",
+        "length_squared",
+        "new",
+        "splat",
+        "split_at",
+        "sqrt",
+        "to_array"
+      ]
+    },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::air_density": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
       ],
@@ -5562,7 +5609,6 @@
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar"
       ],
       "imports": [
@@ -5589,22 +5635,29 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::prev",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::soa"
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
       ],
       "inherentMethod": true,
       "name": "Cloth::collide_soa",
       "namedMethods": [
-        "collide",
+        "any",
+        "clamp",
+        "gt",
         "len",
-        "new"
+        "load",
+        "lt",
+        "resolve_soa_particle",
+        "splat",
+        "split_at",
+        "split_at_mut"
       ]
     },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders": {
@@ -5612,6 +5665,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
       ],
@@ -5679,6 +5733,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_simd_soa"
       ],
@@ -5773,6 +5828,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
@@ -5792,7 +5848,9 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle"
       ],
       "imports": [],
       "name": "Cloth::friction"
@@ -5853,6 +5911,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pin_to",
@@ -6030,6 +6089,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
@@ -6071,18 +6131,17 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::forces",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::inv_mass",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::pins",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::positions",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::soa",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::velocities"
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::soa"
       ],
       "inherentMethod": true,
       "name": "Cloth::predict_soa",
       "namedMethods": [
-        "accumulate_drag",
+        "accumulate_drag_soa",
         "any",
         "copy_from_slice",
         "gt",
@@ -6100,7 +6159,6 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
@@ -6188,6 +6246,30 @@
         "store"
       ]
     },
+    "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle": {
+      "filePath": "crates/simbiguity-physics/src/cloth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::friction",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::thickness",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider"
+      ],
+      "inherentMethod": true,
+      "name": "Cloth::resolve_soa_particle",
+      "namedMethods": [
+        "distance",
+        "dot",
+        "new"
+      ]
+    },
     "crates/simbiguity-physics/src/cloth.rs::Cloth::rope": {
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
@@ -6241,6 +6323,7 @@
       "filePath": "crates/simbiguity-physics/src/cloth.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
@@ -6466,7 +6549,9 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::collide",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle"
       ],
       "imports": [],
       "name": "Cloth::thickness"
@@ -6476,6 +6561,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::grid",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::write_vertices"
@@ -6511,7 +6597,6 @@
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::energy",
-        "crates/simbiguity-physics/src/cloth.rs::Cloth::predict_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::push_particle",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::step_substeps_scalar",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::sync_aos_to_soa",
@@ -6531,6 +6616,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::empty"
       ],
       "imports": [
@@ -6674,7 +6760,9 @@
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView",
         "crates/simbiguity-physics-view/src/cloth.rs::PhysicsView::draw_cloths",
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::collide_soa",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::colliders",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::resolve_soa_particle",
         "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance",
         "crates/simbiguity-physics/src/cloth_scenes.rs::curtain",
         "crates/simbiguity-physics/src/cloth_scenes.rs::flag",
@@ -41520,6 +41608,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/cloth.rs::Cloth",
         "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag",
+        "crates/simbiguity-physics/src/cloth.rs::Cloth::accumulate_drag_soa",
         "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
         "crates/simbiguity-physics/src/cloth_collider.rs::Collider::distance",
         "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
@@ -43401,11 +43490,11 @@
         "all",
         "any",
         "gt",
-        "new",
+        "load",
         "splat",
         "split_at_mut",
         "sqrt",
-        "to_array"
+        "store"
       ]
     },
     "crates/simbiguity-physics/src/xpbd_packed.rs::project_scatter": {
@@ -45766,15 +45855,11 @@
     },
     "crates/simbiguity-physics/src/pendulum_tests.rs": {
       "declaredBy": [
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-physics/src/joints_tests.rs",
         "crates/simbiguity-physics/src/joints_tests.rs",
-        "crates/simbiguity-physics/src/joints_tests.rs",
-        "crates/simbiguity-physics/src/joints_tests.rs",
-        "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "imports": [

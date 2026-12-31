@@ -84,7 +84,11 @@ extern crate std;
 
 pub mod axon;
 pub mod cable;
+mod cable_theory;
+#[cfg(test)]
+mod cable_theory_tests;
 mod compartment;
+mod erf;
 pub mod error;
 pub mod hh;
 mod kinetics;
@@ -98,8 +102,9 @@ pub use axon::{
     HelmholtzResult, MyelinatedAxonParams, Stimulus,
 };
 pub use cable::{
-    length_constant_mm, solve_tridiagonal, CompartmentKind, CompartmentSpec, Compartmental,
-    CompartmentalInput, CompartmentalState,
+    finite_sealed_input_resistance_mohm, length_constant_mm, semi_infinite_charging_fraction,
+    semi_infinite_input_resistance_mohm, solve_tridiagonal, CompartmentKind, CompartmentSpec,
+    Compartmental, CompartmentalInput, CompartmentalState,
 };
 pub use error::NeuronError;
 pub use hh::{

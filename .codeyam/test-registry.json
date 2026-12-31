@@ -3779,7 +3779,7 @@
       "file": "crates/simbiguity-neurons/src/cable.rs",
       "format": "cargo",
       "key": "cable::tests::active_uniform_cable_exposes_specs_length_and_dt_limit",
-      "line": 593,
+      "line": 597,
       "registeredAt": "2026-12-10T23:56:26.171521038+00:00",
       "runner": "cargo"
     },
@@ -3788,7 +3788,7 @@
       "file": "crates/simbiguity-neurons/src/cable.rs",
       "format": "cargo",
       "key": "cable::tests::cable_conserves_current_and_reports_dipoles",
-      "line": 567,
+      "line": 571,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
       "runner": "cargo"
     },
@@ -3797,7 +3797,7 @@
       "file": "crates/simbiguity-neurons/src/cable.rs",
       "format": "cargo",
       "key": "cable::tests::passive_cable_length_constant",
-      "line": 490,
+      "line": 494,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
       "runner": "cargo"
     },
@@ -3806,8 +3806,98 @@
       "file": "crates/simbiguity-neurons/src/cable.rs",
       "format": "cargo",
       "key": "cable::tests::thomas_solver_matches_hand_computed_system",
-      "line": 546,
+      "line": 550,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Because axial current escapes down the cylinder, a semi-infinite cable's injection site charges much faster than an isopotential RC cell: at `t = τ_m`, its charging fraction exceeds `1 − e⁻¹ = 0.63212` by more than `0.2`.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::cable_charges_faster_than_an_isopotential_cell",
+      "line": 204,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At half a membrane time constant `t = τ_m / 2 = 10 ms`, the sealed end of a semi-infinite passive cable reaches `erf(√(1/2)) = 0.68269` (±0.5%) of its steady-state voltage (`dx = 10 µm`, `dt = 0.01 ms`).",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::cable_end_charges_as_erf_root_t_at_half_tau",
+      "line": 177,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "At one membrane time constant `t = τ_m = 20 ms`, the sealed end of a semi-infinite passive cable reaches `erf(1) = 0.84270` (±0.5%) of its steady-state voltage (`dx = 10 µm`, `dt = 0.01 ms`).",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::cable_end_charges_as_erf_root_t_at_one_tau",
+      "line": 149,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Halving the compartment spacing from `dx = 10 µm` to `dx = 5 µm` cuts the compartment-0 input-resistance error relative to `R_∞` by ~2× (`≥ 1.6`), confirming first-order spatial convergence as `x₀ = dx/2 -> 0`.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::cable_theory_error_shrinks_with_refinement",
+      "line": 297,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A finite sealed cable of length `L = λ = 0.7071 mm` attenuates steady-state voltage from `x = 0` to `x = L` by `1 / cosh(1) = 0.64805` (±0.5%).",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+      "line": 228,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A finite sealed cable of length `L = λ` has sealed-end input resistance `R_in = R_∞ · coth(1) = 1182.15 MΩ` (±0.5%), elevated above `R_∞` by sealed-end reflection.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+      "line": 260,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Analytic cable-theory reference helpers reproduce Rall's scaling laws, short-cable isopotential limit, long-cable convergence, and charging boundary values.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::reference_formulas_match_textbook_values_and_limits",
+      "line": 321,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Analytic input-resistance formulas reject zero, negative, and non-finite physical parameters with `NeuronError::NonPositiveParameter`.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::reference_formulas_reject_invalid_parameters",
+      "line": 359,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Injecting a 0.05 nA (50 pA) current step into the sealed end of an 8.5 λ passive cable settles to 45.016 mV (±0.5%) extrapolated to `x = 0`.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+      "line": 125,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Semi-infinite passive cable (8.5 λ) matches Rall's sealed-end input resistance `R_∞ = 900.32 MΩ` (±0.5%) both at compartment 0's centre and extrapolated to `x = 0`.",
+      "file": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "format": "cargo",
+      "key": "cable_theory_tests::semi_infinite_cable_input_resistance_matches_rall",
+      "line": 91,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
       "runner": "cargo"
     },
     {
@@ -11718,6 +11808,33 @@
       "key": "equal_trails_give_even_choice",
       "line": 28,
       "registeredAt": "2026-12-14T23:02:37.181265799+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The series and continued-fraction branches agree seamlessly across the `|x| = 3` handoff so there is no step discontinuity at the crossover.",
+      "file": "crates/simbiguity-neurons/src/erf.rs",
+      "format": "cargo",
+      "key": "erf::tests::erf_branches_agree_across_crossover",
+      "line": 109,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`erf` preserves signed zero, saturates to `±1.0` for `|x| >= 6` and infinities, and propagates `NaN`.",
+      "file": "crates/simbiguity-neurons/src/erf.rs",
+      "format": "cargo",
+      "key": "erf::tests::erf_handles_special_and_extreme_inputs",
+      "line": 124,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`erf` matches high-precision tabulated reference values across both the power-series regime (`|x| <= 3`) and the continued-fraction regime (`3 < |x| < 6`) to well within `1e-12`, and is strictly odd.",
+      "file": "crates/simbiguity-neurons/src/erf.rs",
+      "format": "cargo",
+      "key": "erf::tests::erf_matches_tabulated_values_within_1e_12",
+      "line": 80,
+      "registeredAt": "2026-12-31T22:14:26.739454180+00:00",
       "runner": "cargo"
     },
     {

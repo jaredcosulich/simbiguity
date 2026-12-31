@@ -1,0 +1,112 @@
+{
+  "timestamp": "2026-12-31T22:25:36Z",
+  "title": "Passive cable erf(sqrt(t/tau)) charging and Rall input resistance",
+  "feature": "The passive cable charges as erf(sqrt(t/tau)) and has Rall's input resistance: 84.3% at one tau, 900.3 MOhm semi-infinite, 1/cosh(1) over one lambda",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe passive cable (`crates/simbiguity-neurons/src/cable.rs`) is checked against one closed form: the steady-state length constant `λ = sqrt(d·R_m/(4·R_i))`, in `cable::tests::passive_cable_length_constant` (±1%). Linear cable theory has three more exact results that every neuroscience text derives, and none is tested:\n\n1. **Input resistance of a semi-infinite cable**, injected at its sealed end: `R_∞ = (2/π)·sqrt(R_m·R_i)·d^(−3/2)` (Rall 1959; Jack, Noble & Tsien, *Electric Current Flow in Excitable Cells*, 1975, ch. 3; Koch, *Biophysics of Computation*, 1999, eq. 2.20). For the existing test's cable (`d = 1 µm`, `R_m = 20 000 Ω·cm²`, `R_i = 100 Ω·cm`) that is **900.32 MΩ**. A 0.05 nA step therefore settles to **45.016 mV** at the end.\n2. **Cable charging is not RC charging.** After a current step at `x = 0` of a semi-infinite cable, `V(0,t)/V(0,∞) = erf(sqrt(t/τ_m))` (Rall 1969; Jack, Noble & Tsien eq. 3.28). At `t = τ_m` the end has reached **erf(1) = 0.84270**, not the isopotential cell's `1 − e⁻¹ = 0.63212`. At `t = τ_m/2` it is **erf(√½) = 0.68269**.\n3. **Finite sealed cable.** One length constant long (`L = λ`), sealed at both ends: `V(L)/V(0) = 1/cosh(1) = 0.64805`, and `R_in = R_∞·coth(1) = 1182.15 MΩ`.\n\n## Investigation\n\n- `Compartmental::try_passive_uniform(count, compartment_length_um, diameter_um, r_m, r_i, c_m, e_rest)` builds a uniform passive cable. `CompartmentalInput::SetCurrentNa { compartment, current_na }` injects current, and `state()` exposes `voltages_mv` and `positions_mm` (compartment centres). See `crates/simbiguity-neurons/src/cable.rs`.\n- The voltage step is backward Euler through the Thomas algorithm (module docs, lines 16–21), so it is first order in `dt`. Transient checks need `dt ≪ τ_m`: `τ_m = R_m·C_m = 20 ms`, so `dt = 0.01 ms`.\n- Discretisation: compartment 0's voltage sits at its centre, `x₀ = dx/2`, not at the sealed end. A check computation of this exact compartment chain for this plan gives these results:\n  - semi-infinite, `dx = 20 µm`: `V₀/I` = 887.67 MΩ, which equals `R_∞·exp(−x₀/λ)` = 887.67 to 5 digits.\n  - `dx = 10 µm`: 893.97 MΩ vs 893.97 continuum-at-centre.\n  - finite `L = λ` with 100 compartments: `V₀/I` = 1177.66 MΩ vs `R_∞·cosh((L − x₀)/λ)/sinh(1)` = 1177.66 MΩ. The end-to-start ratio is 0.650534 vs continuum-at-centres `cosh(x₀/λ)/cosh((L − x₀)/λ)` = 0.650531.\n  - charging, `dx = 20 µm` with a Crank–Nicolson reference: `V₀(τ)/V₀(∞)` = 0.84047 vs erf(1) = 0.84270 (−0.27%).\n\n  So the tests must compare at the compartment centres, or extrapolate to `x = 0` with the analytic profile. Comparing compartment 0 directly with the `x = 0` formula would build in a −1.4% bias at 20 µm.\n- `crates/simbiguity-neurons/capabilities/passive-cable-equation-and-compartmental-axial-currents.toml` lists the existing length-constant test only.\n\n## Key Decisions\n\n- **All three are `required`.** They are exact solutions of the linear cable equation that the compartment chain discretises. Tolerances (±0.5%) cover the measured `O(dx/λ)` and `O(dt/τ)` discretisation error at `dx ≤ 10 µm`, `dt = 0.01 ms`, with 2× margin.\n- **Compare like with like.** Each test evaluates the continuum solution at `positions_mm[j]`, using the cable's own `x₀`, and reports the implied `x = 0` value in its message. A grid-refinement assertion (error at 5 µm < error at 10 µm) proves convergence, so a constant offset cannot pass by accident.\n- **Add `pub fn semi_infinite_input_resistance_mohm(d_um, r_m, r_i)` and `pub fn finite_sealed_input_resistance_mohm(.., length_mm)`** beside `length_constant_mm`, as the reusable references (the neurons demo can print them).\n- `passive_cable_length_constant` keeps its ±1%.\n\n## Implementation\n\n### 1. Reference formulas\n\n**File**: `crates/simbiguity-neurons/src/cable.rs`, or a new `crates/simbiguity-neurons/src/cable_theory.rs` if cable.rs passes its ~600-line seam. Add the two input-resistance functions and `pub fn semi_infinite_charging_fraction(t_over_tau) -> f64` (= erf(√T)), using an `erf` from `simbiguity_math`. If none exists, add one with a ≤ 1e-12 error test against tabulated values.\n\n### 2. Tests (`crates/simbiguity-neurons/src/cable_theory_tests.rs`, new)\n\n- `semi_infinite_cable_input_resistance_matches_rall`\n- `semi_infinite_cable_end_settles_to_45_mv_for_50_pa`\n- `cable_end_charges_as_erf_root_t_at_one_tau`\n- `cable_end_charges_as_erf_root_t_at_half_tau`\n- `cable_charges_faster_than_an_isopotential_cell`: the fraction at τ exceeds 0.632 by more than 0.2.\n- `one_lambda_sealed_cable_attenuates_to_one_over_cosh_one`\n- `one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one`\n- `cable_theory_error_shrinks_with_refinement`\n\n### 3. Capability\n\nAdd Rall 1959/1969 and Jack, Noble & Tsien 1975 references, and the new tests to `proves`.\n\n## Reused existing code\n\n- `Compartmental::{try_passive_uniform, apply, try_step_ms, state}`, `length_constant_mm` (`crates/simbiguity-neurons/src/cable.rs`)\n- `solve_tridiagonal` (`crates/simbiguity-neurons/src/tridiagonal.rs`)\n- The interpolation pattern of `passive_cable_length_constant`\n- `simbiguity_math::float` (exp, cosh, sqrt)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `semi_infinite_cable_input_resistance_matches_rall` | 900.32 | ±0.5% | required | MΩ; `(2/π)·sqrt(R_m R_i)·d^-1.5`, d=1 µm, R_m=20 000 Ω·cm², R_i=100 Ω·cm, 8.5 λ cable, extrapolated to x=0 |\n| `semi_infinite_cable_end_settles_to_45_mv_for_50_pa` | 45.016 | ±0.5% | required | mV at x=0 for a 0.05 nA step |\n| `cable_end_charges_as_erf_root_t_at_one_tau` | 0.84270 | ±0.5% | required | `V(0,τ)/V(0,∞) = erf(1)`, dx ≤ 10 µm, dt = 0.01 ms |\n| `cable_end_charges_as_erf_root_t_at_half_tau` | 0.68269 | ±0.5% | required | `erf(sqrt(1/2))` |\n| `one_lambda_sealed_cable_attenuates_to_one_over_cosh_one` | 0.64805 | ±0.5% | required | `V(L)/V(0)`, L = λ = 0.7071 mm, sealed ends |\n| `one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one` | 1182.15 | ±0.5% | required | MΩ |\n| `cable_charges_faster_than_an_isopotential_cell` | 0.63212 | > +0.2 | target | the isopotential value the cable must beat at t = τ |\n| `cable_theory_error_shrinks_with_refinement` | 2.0 | ≥ 1.6 | target | error ratio, dx = 10 µm vs 5 µm (first order) |\n\n`passive_cable_length_constant` (±1%) keeps its tolerance.\n\n## Scenarios to Demonstrate\n\n- The neurons demo's passive-dendrite panel: a current-step button plots the end voltage charging, overlaid with `erf(sqrt(t/τ))` and the slower RC curve `1 − e^(−t/τ)`. A readout shows the 84% vs 63% reached at one τ.\n- A short sealed dendrite one λ long, showing the voltage profile `cosh((L−x)/λ)/cosh(L/λ)` and an input-resistance readout of about 1.18 GΩ, beside the 0.90 GΩ of an effectively infinite cable.",
+  "description": "Scope verdict: delivered all 11 cycle deliverables (decided by agent; none deferred): plan-1-06fd-reference-formulas, plan-2-06fd-tests-crates-simbiguity-neurons-src, plan-3-06fd-capability, plan-value-06fd-semi-infinite-cable-input, plan-value-06fd-semi-infinite-cable-end-settles, plan-value-06fd-cable-end-charges-as-erf-root-t, plan-value-06fd-cable-end-charges-as-erf-root-t-2, plan-value-06fd-one-lambda-sealed-cable, plan-value-06fd-one-lambda-sealed-cable-input, plan-value-06fd-cable-charges-faster-than-an, and plan-value-06fd-cable-theory-error-shrinks-with. Added Rall's closed-form linear passive cable reference formulas (`semi_infinite_input_resistance_mohm`, `finite_sealed_input_resistance_mohm`, `semi_infinite_charging_fraction`) in `crates/simbiguity-neurons/src/cable_theory.rs` (re-exported from `cable.rs` and `lib.rs`), a deterministic `#![no_std]` Gauss error function `erf(x)` in `crates/simbiguity-neurons/src/erf.rs` with <= 1e-12 tabulated accuracy tests, 8 passive-cable physics acceptance tests plus 2 formula unit tests in `crates/simbiguity-neurons/src/cable_theory_tests.rs` (900.32 MOhm semi-infinite, 45.016 mV at 0.05 nA, 0.84270 at 1 tau, 0.68269 at 0.5 tau, beating 0.63212 by > 0.2, 0.64805 attenuation and 1182.15 MOhm for L = lambda sealed, and ~2x first-order convergence), and Rall (1959, 1969) / Jack, Noble & Tsien (1975) references plus `proves` entries in `crates/simbiguity-neurons/capabilities/passive-cable-equation-and-compartmental-axial-currents.toml`. Disclosure: per user decision at Step 9, deterministic `erf(x)` was kept local to `crates/simbiguity-neurons/src/erf.rs` rather than added to `simbiguity_math` so this change stays scoped to `simbiguity-neurons` without triggering 7 pre-existing failures in unrelated crates on `fast-sim-12`.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 11 delivered, 0 partly, 0 missing — 70s, 44956 tokens\n  - `plan-1-06fd-reference-formulas`: delivered (crates/simbiguity-neurons/src/cable_theory.rs:33)\n  - `plan-2-06fd-tests-crates-simbiguity-neurons-src`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:90)\n  - `plan-3-06fd-capability`: delivered (crates/simbiguity-neurons/capabilities/passive-cable-equation-and-compartmental-axial-currents.toml:13)\n  - `plan-value-06fd-semi-infinite-cable-input`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:114)\n  - `plan-value-06fd-semi-infinite-cable-end-settles`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:137)\n  - `plan-value-06fd-cable-end-charges-as-erf-root-t`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:165)\n  - `plan-value-06fd-cable-end-charges-as-erf-root-t-2`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:192)\n  - `plan-value-06fd-one-lambda-sealed-cable`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:248)\n  - `plan-value-06fd-one-lambda-sealed-cable-input`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:285)\n  - `plan-value-06fd-cable-charges-faster-than-an`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:219)\n  - `plan-value-06fd-cable-theory-error-shrinks-with`: delivered (crates/simbiguity-neurons/src/cable_theory_tests.rs:311)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-passive-cable-charges-as-erf-sqrt-t-tau-and-has-rall-s-input-resistance-84-3-at-one-tau-900-3-mohm-semi-infinite-1.md\t.codeyam/plans/completed/the-passive-cable-charges-as-erf-sqrt-t-tau-and-has-rall-s-input-resistance-84-3-at-one-tau-900-3-mohm-semi-infinite-1.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/capabilities/passive-cable-equation-and-compartmental-axial-currents.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/cable.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/cable_theory.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-neurons/src/erf.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 114,
+    "dependencyGraph": 6
+  },
+  "testResults": {
+    "total": 137,
+    "passed": 22,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 452,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 22,
+        "passed": 22
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 6,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

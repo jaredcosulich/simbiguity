@@ -20,6 +20,10 @@
 //! stable even across sharp transitions between tiny active nodes of Ranvier
 //! and long passive myelinated internodes.
 
+pub use crate::cable_theory::{
+    finite_sealed_input_resistance_mohm, semi_infinite_charging_fraction,
+    semi_infinite_input_resistance_mohm,
+};
 pub use crate::compartment::{CompartmentKind, CompartmentSpec};
 use crate::error::NeuronError;
 use crate::hh::{

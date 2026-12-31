@@ -4,7 +4,6 @@
       "filePath": "crates/simbiguity-neurons/src/axon.rs",
       "importedBy": [
         "crates/simbiguity-neurons-wasm/src/axon_network.rs::build_demo_axon",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -213,7 +212,6 @@
       "filePath": "crates/simbiguity-neurons/src/axon.rs",
       "importedBy": [
         "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -291,7 +289,6 @@
       "filePath": "crates/simbiguity-neurons/src/axon.rs",
       "importedBy": [
         "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -359,7 +356,6 @@
       "importedBy": [
         "crates/simbiguity-neurons-wasm/src/axon_network.rs::build_demo_axon",
         "crates/simbiguity-neurons-wasm/src/axon_network.rs::run_axon_helmholtz",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -599,7 +595,6 @@
       "importedBy": [
         "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment",
         "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
@@ -710,9 +705,7 @@
     },
     "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment": {
       "filePath": "crates/simbiguity-neurons/src/axon.rs",
-      "importedBy": [
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-neurons/src/axon.rs::ConductionMeasurement::arrival_b_ms",
@@ -743,8 +736,7 @@
     "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity": {
       "filePath": "crates/simbiguity-neurons/src/axon.rs",
       "importedBy": [
-        "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment",
-        "crates/simbiguity-neurons/src/lib.rs::__file_root__"
+        "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
@@ -795,6 +787,9 @@
         "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment",
         "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity",
         "crates/simbiguity-neurons/src/cable.rs::Compartmental::specs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::finite_sealed_end_metrics",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_end_depolarization_mv",
         "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
@@ -1422,6 +1417,7 @@
         "crates/simbiguity-neurons/src/cable.rs::Compartmental",
         "crates/simbiguity-neurons/src/cable.rs::Compartmental::apply",
         "crates/simbiguity-neurons/src/cable.rs::Input",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
         "crates/simbiguity-neurons/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
@@ -1644,6 +1640,9 @@
       "filePath": "crates/simbiguity-neurons/src/cable.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
         "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm",
         "crates/simbiguity-neurons/src/tridiagonal.rs::solve_tridiagonal"
       ],
@@ -1681,6 +1680,435 @@
         "crates/simbiguity-neurons/src/cable.rs::State"
       ],
       "name": "state"
+    },
+    "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable.rs::__file_root__",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
+        "crates/simbiguity-neurons/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::tanh",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/error.rs::NeuronError",
+        "crates/simbiguity-neurons/src/error.rs::check_positive",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "finite_sealed_input_resistance_mohm",
+      "namedMethods": [
+        "tanh"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable.rs::__file_root__",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_half_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_one_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-neurons/src/erf.rs::erf"
+      ],
+      "name": "semi_infinite_charging_fraction",
+      "namedMethods": [
+        "erf",
+        "is_nan",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable.rs::__file_root__",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall",
+        "crates/simbiguity-neurons/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-neurons/src/error.rs::NeuronError",
+        "crates/simbiguity-neurons/src/error.rs::check_positive"
+      ],
+      "name": "semi_infinite_input_resistance_mohm",
+      "namedMethods": [
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::C_M": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable"
+      ],
+      "imports": [],
+      "name": "C_M"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [],
+      "name": "D_UM"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_charges_faster_than_an_isopotential_cell",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_half_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_one_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::finite_sealed_end_metrics",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_end_depolarization_mv"
+      ],
+      "imports": [],
+      "name": "E_REST_MV"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_charges_faster_than_an_isopotential_cell",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_half_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_one_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [],
+      "name": "INJECT_NA"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [],
+      "name": "R_I"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [],
+      "name": "R_M"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::TAU_MS": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement"
+      ],
+      "imports": [],
+      "name": "TAU_MS"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::__file_root__": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_charges_faster_than_an_isopotential_cell": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable"
+      ],
+      "name": "cable_charges_faster_than_an_isopotential_cell",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "expect",
+        "state",
+        "try_step_ms"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_half_tau": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable"
+      ],
+      "name": "cable_end_charges_as_erf_root_t_at_half_tau",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "state",
+        "try_step_ms"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_one_tau": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable"
+      ],
+      "name": "cable_end_charges_as_erf_root_t_at_one_tau",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "state",
+        "try_step_ms"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::TAU_MS",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable"
+      ],
+      "name": "cable_theory_error_shrinks_with_refinement",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::finite_sealed_end_metrics": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cosh",
+        "crates/simbiguity-neurons/src/cable.rs::Compartmental",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV"
+      ],
+      "name": "finite_sealed_end_metrics",
+      "namedMethods": [
+        "cosh",
+        "len",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::cosh",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::finite_sealed_end_metrics",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+      "namedMethods": [
+        "abs",
+        "cosh",
+        "expect",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::cosh",
+        "crates/simbiguity-math/src/float.rs::sinh",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::finite_sealed_end_metrics",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+      "namedMethods": [
+        "abs",
+        "cosh",
+        "expect",
+        "sinh",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "reference_formulas_match_textbook_values_and_limits",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "is_nan",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/error.rs::NeuronError"
+      ],
+      "name": "reference_formulas_reject_invalid_parameters"
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_charges_faster_than_an_isopotential_cell",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_half_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_end_charges_as_erf_root_t_at_one_tau",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::cable_theory_error_shrinks_with_refinement",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [
+        "crates/simbiguity-neurons/src/cable.rs::Compartmental",
+        "crates/simbiguity-neurons/src/cable.rs::CompartmentalInput",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::C_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M"
+      ],
+      "name": "run_passive_cable",
+      "namedMethods": [
+        "apply",
+        "expect",
+        "try_passive_uniform",
+        "try_step_ms"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_end_depolarization_mv",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "expect",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::D_UM",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::INJECT_NA",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_I",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::R_M",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::run_passive_cable",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_end_depolarization_mv",
+        "crates/simbiguity-neurons/src/tridiagonal.rs::length_constant_mm"
+      ],
+      "name": "semi_infinite_cable_input_resistance_matches_rall",
+      "namedMethods": [
+        "abs",
+        "exp",
+        "expect",
+        "state"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_end_depolarization_mv": {
+      "filePath": "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-neurons/src/cable.rs::Compartmental",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::E_REST_MV"
+      ],
+      "name": "semi_infinite_end_depolarization_mv",
+      "namedMethods": [
+        "exp",
+        "state"
+      ]
     },
     "crates/simbiguity-neurons/src/compartment.rs::CompartmentKind": {
       "filePath": "crates/simbiguity-neurons/src/compartment.rs",
@@ -1931,6 +2359,42 @@
         "validate"
       ]
     },
+    "crates/simbiguity-neurons/src/erf.rs::erf": {
+      "filePath": "crates/simbiguity-neurons/src/erf.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::copysign",
+        "crates/simbiguity-neurons/src/erf.rs::erf_series",
+        "crates/simbiguity-neurons/src/erf.rs::erfc_continued_fraction"
+      ],
+      "name": "erf",
+      "namedMethods": [
+        "is_nan"
+      ]
+    },
+    "crates/simbiguity-neurons/src/erf.rs::erf_series": {
+      "filePath": "crates/simbiguity-neurons/src/erf.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/erf.rs::erf"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "erf_series"
+    },
+    "crates/simbiguity-neurons/src/erf.rs::erfc_continued_fraction": {
+      "filePath": "crates/simbiguity-neurons/src/erf.rs",
+      "importedBy": [
+        "crates/simbiguity-neurons/src/erf.rs::erf"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "erfc_continued_fraction"
+    },
     "crates/simbiguity-neurons/src/error.rs::NeuronError": {
       "filePath": "crates/simbiguity-neurons/src/error.rs",
       "importedBy": [
@@ -1961,6 +2425,9 @@
         "crates/simbiguity-neurons/src/cable.rs::Compartmental::try_new",
         "crates/simbiguity-neurons/src/cable.rs::Compartmental::try_passive_uniform",
         "crates/simbiguity-neurons/src/cable.rs::Compartmental::try_step_ms",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_reject_invalid_parameters",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentSpec",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentSpec::validate",
         "crates/simbiguity-neurons/src/error.rs::check_finite",
@@ -2205,6 +2672,8 @@
         "crates/simbiguity-neurons/src/axon.rs::Stimulus",
         "crates/simbiguity-neurons/src/axon.rs::Stimulus::validate",
         "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentSpec",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentSpec::validate",
         "crates/simbiguity-neurons/src/hh.rs::HhParams",
@@ -3654,16 +4123,12 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-neurons/src/axon.rs::AxonParams",
-        "crates/simbiguity-neurons/src/axon.rs::ConductionMeasurement",
-        "crates/simbiguity-neurons/src/axon.rs::HelmholtzResult",
-        "crates/simbiguity-neurons/src/axon.rs::MyelinatedAxonParams",
-        "crates/simbiguity-neurons/src/axon.rs::Stimulus",
-        "crates/simbiguity-neurons/src/axon.rs::helmholtz_experiment",
-        "crates/simbiguity-neurons/src/axon.rs::measure_conduction_velocity",
         "crates/simbiguity-neurons/src/cable.rs::Compartmental",
         "crates/simbiguity-neurons/src/cable.rs::CompartmentalInput",
         "crates/simbiguity-neurons/src/cable.rs::CompartmentalState",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_charging_fraction",
+        "crates/simbiguity-neurons/src/cable_theory.rs::semi_infinite_input_resistance_mohm",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentKind",
         "crates/simbiguity-neurons/src/compartment.rs::CompartmentSpec",
         "crates/simbiguity-neurons/src/error.rs::NeuronError",
@@ -6324,6 +6789,12 @@
         "crates/simbiguity-neurons/src/axon.rs::AxonParams",
         "crates/simbiguity-neurons/src/axon.rs::AxonParams::unmyelinated",
         "crates/simbiguity-neurons/src/cable.rs::__file_root__",
+        "crates/simbiguity-neurons/src/cable_theory.rs::finite_sealed_input_resistance_mohm",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_attenuates_to_one_over_cosh_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::one_lambda_sealed_cable_input_resistance_is_r_inf_coth_one",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::reference_formulas_match_textbook_values_and_limits",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_end_settles_to_45_mv_for_50_pa",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs::semi_infinite_cable_input_resistance_matches_rall",
         "crates/simbiguity-neurons/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -6419,6 +6890,8 @@
         "crates/simbiguity-neurons-wasm/src/axon_network.rs",
         "crates/simbiguity-neurons/src/axon.rs",
         "crates/simbiguity-neurons/src/axon.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
         "crates/simbiguity-neurons/src/lib.rs",
         "crates/simbiguity-neurons/src/lib.rs",
         "crates/simbiguity-neurons/src/lib.rs",
@@ -6432,6 +6905,9 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/error.rs",
@@ -6447,6 +6923,49 @@
         "crates/simbiguity-neurons/src/kinetics.rs",
         "crates/simbiguity-neurons/src/tridiagonal.rs",
         "crates/simbiguity-neurons/src/tridiagonal.rs",
+        "crates/simbiguity-neurons/src/tridiagonal.rs"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory.rs": {
+      "declaredBy": [
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
+        "crates/simbiguity-neurons/src/lib.rs",
+        "crates/simbiguity-neurons/src/lib.rs",
+        "crates/simbiguity-neurons/src/lib.rs",
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-neurons/src/erf.rs",
+        "crates/simbiguity-neurons/src/error.rs",
+        "crates/simbiguity-neurons/src/error.rs",
+        "crates/simbiguity-neurons/src/tridiagonal.rs"
+      ]
+    },
+    "crates/simbiguity-neurons/src/cable_theory_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/error.rs",
         "crates/simbiguity-neurons/src/tridiagonal.rs"
       ]
     },
@@ -6471,6 +6990,20 @@
         "crates/simbiguity-neurons/src/hh.rs"
       ]
     },
+    "crates/simbiguity-neurons/src/erf.rs": {
+      "declaredBy": [
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
     "crates/simbiguity-neurons/src/error.rs": {
       "declaredBy": [
         "crates/simbiguity-neurons/src/lib.rs"
@@ -6485,6 +7018,9 @@
         "crates/simbiguity-neurons/src/axon.rs",
         "crates/simbiguity-neurons/src/axon.rs",
         "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
@@ -6610,7 +7146,10 @@
       "declaresModules": [
         "crates/simbiguity-neurons/src/axon.rs",
         "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
+        "crates/simbiguity-neurons/src/erf.rs",
         "crates/simbiguity-neurons/src/error.rs",
         "crates/simbiguity-neurons/src/hh.rs",
         "crates/simbiguity-neurons/src/kinetics.rs",
@@ -6635,9 +7174,15 @@
         "crates/simbiguity-neurons/src/cable.rs",
         "crates/simbiguity-neurons/src/cable.rs",
         "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
         "crates/simbiguity-neurons/src/compartment.rs",
+        "crates/simbiguity-neurons/src/erf.rs",
         "crates/simbiguity-neurons/src/error.rs",
         "crates/simbiguity-neurons/src/error.rs",
         "crates/simbiguity-neurons/src/hh.rs",
@@ -6683,6 +7228,9 @@
         "panic",
         "unreachable",
         "unwrap_used"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs"
       ]
     },
     "crates/simbiguity-neurons/src/lif.rs": {
@@ -6797,6 +7345,8 @@
         "crates/simbiguity-neurons/src/cable.rs",
         "crates/simbiguity-neurons/src/cable.rs",
         "crates/simbiguity-neurons/src/cable.rs",
+        "crates/simbiguity-neurons/src/cable_theory.rs",
+        "crates/simbiguity-neurons/src/cable_theory_tests.rs",
         "crates/simbiguity-neurons/src/lib.rs",
         "crates/simbiguity-neurons/src/lib.rs",
         "crates/simbiguity-neurons/src/lib.rs"

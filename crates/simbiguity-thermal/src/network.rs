@@ -373,6 +373,89 @@ mod tests {
         room + (t0 - room) * exp_series(-t / tau)
     }
 
+    /// Reference radiating block: 1000 J/K black body (`ε = 1`, `A = 0.01 m²`)
+    /// starting at 1000 K (`k = ε·σ·A/C`).
+    const RADIATING_BLOCK_CAPACITY: f64 = 1000.0;
+    const RADIATING_BLOCK_T0: f64 = 1000.0;
+    const RADIATING_BLOCK_AREA: f64 = 0.01;
+    const RADIATING_BLOCK_K: f64 =
+        STEFAN_BOLTZMANN * RADIATING_BLOCK_AREA / RADIATING_BLOCK_CAPACITY;
+
+    /// Antiderivative `F(T) = [ln((T − T_e)/(T + T_e)) − 2·atan(T/T_e)] / (4·T_e³)`
+    /// for the lumped Stefan–Boltzmann cooling ODE `dT/dt = −k·(T⁴ − T_e⁴)`
+    /// (Incropera et al., 6th ed., §5.3, Eq. 5.18).
+    fn radiative_cooling_antiderivative(t: f64, te: f64) -> f64 {
+        (((t - te) / (t + te)).ln() - 2.0 * (t / te).atan()) / (4.0 * te * te * te)
+    }
+
+    /// Vacuum limit (`T_e → 0`) of lumped Stefan–Boltzmann cooling:
+    /// `T(t) = T₀·(1 + 3·k·T₀³·t)^(−1/3)`.
+    fn vacuum_radiative_cooling(t0: f64, k: f64, t: f64) -> f64 {
+        t0 / (1.0 + 3.0 * k * t0 * t0 * t0 * t).cbrt()
+    }
+
+    /// Closed-form elapsed time for lumped Stefan–Boltzmann cooling from `t0`
+    /// down to `target` against environment `te`: `t = (F(T₀) − F(target)) / k`.
+    fn exact_radiative_cooling_time(t0: f64, te: f64, k: f64, target: f64) -> f64 {
+        (radiative_cooling_antiderivative(t0, te) - radiative_cooling_antiderivative(target, te))
+            / k
+    }
+
+    /// Closed-form lumped Stefan–Boltzmann cooling temperature `T(t)` for
+    /// `dT/dt = −k·(T⁴ − T_e⁴)` with `k = ε·σ·A/C` (Incropera et al., 6th ed.,
+    /// §5.3, Eq. 5.18), inverting `k·t = F(T₀) − F(T)` by 200 deterministic
+    /// bisection iterations on `[T_e, T₀]`.
+    fn exact_radiative_cooling(t0: f64, te: f64, k: f64, t: f64) -> f64 {
+        if t == 0.0 {
+            return t0;
+        }
+        if te <= 0.0 {
+            return vacuum_radiative_cooling(t0, k, t);
+        }
+        let target = radiative_cooling_antiderivative(t0, te) - k * t;
+        let mut lo = te;
+        let mut hi = t0;
+        for _ in 0..200 {
+            let mid = 0.5 * (lo + hi);
+            if mid <= te || radiative_cooling_antiderivative(mid, te) < target {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        0.5 * (lo + hi)
+    }
+
+    /// A 1000 J/K black body (`ε = 1`, `A = 0.01 m²`) starting at 1000 K and
+    /// radiating to a fixed boundary at `te` kelvin.
+    fn radiating_block_network(te: f64) -> (ThermalNetwork, NodeId) {
+        let mut net = ThermalNetwork::new();
+        let block = net
+            .add_mass(RADIATING_BLOCK_CAPACITY, RADIATING_BLOCK_T0)
+            .unwrap();
+        let env = net.add_boundary(te).unwrap();
+        net.link(
+            block,
+            env,
+            LinkKind::Radiation {
+                emissivity: 1.0,
+                area: RADIATING_BLOCK_AREA,
+            },
+        )
+        .unwrap();
+        (net, block)
+    }
+
+    /// The radiating block's temperature in kelvin after `seconds` stepped at `dt`.
+    fn radiating_block_after(te: f64, seconds: f64, dt: f64) -> f64 {
+        let (mut net, block) = radiating_block_network(te);
+        let steps = (seconds / dt).round() as usize;
+        for _ in 0..steps {
+            net.try_step(Seconds(dt)).unwrap();
+        }
+        net.temperature(block).unwrap()
+    }
+
     /// `e^x` from its Taylor series (the engine has no `libm`); accurate to
     /// the last bit for the small `|x|` these tests use.
     fn exp_series(x: f64) -> f64 {
@@ -428,6 +511,161 @@ mod tests {
         let fine = (tea_after(600.0, 1.0) - exact).abs();
         let ratio = coarse / fine;
         assert!((ratio - 2.0).abs() < 0.1, "error ratio {ratio}");
+    }
+
+    /// Lumped Stefan–Boltzmann radiative cooling (Incropera et al., 6th ed.,
+    /// §5.3, Eq. 5.18): a 1000 J/K black body (ε = 1, A = 0.01 m²) cooling
+    /// from 1000 K in a 300 K room follows `k·t = F(T₀) − F(T)` within 0.05 K
+    /// at 600 s, 1800 s and 3600 s when stepped at dt = 1 s.
+    #[test]
+    fn radiating_block_cools_as_the_lumped_stefan_boltzmann_solution() {
+        let (mut net, block) = radiating_block_network(300.0);
+        let checkpoints = [
+            (600usize, 792.869_f64),
+            (1800usize, 631.245_f64),
+            (3600usize, 527.799_f64),
+        ];
+        assert_eq!(
+            exact_radiative_cooling(RADIATING_BLOCK_T0, 300.0, RADIATING_BLOCK_K, 0.0),
+            RADIATING_BLOCK_T0
+        );
+        let mut elapsed = 0usize;
+        for (target_s, expected_k) in checkpoints {
+            for _ in elapsed..target_s {
+                net.try_step(Seconds(1.0)).unwrap();
+            }
+            elapsed = target_s;
+            let simulated = net.temperature(block).unwrap();
+            let exact = exact_radiative_cooling(
+                RADIATING_BLOCK_T0,
+                300.0,
+                RADIATING_BLOCK_K,
+                target_s as f64,
+            );
+            std::println!(
+                "t={target_s} s: sim={simulated:.3} K, exact={exact:.3} K, err={:+.4} K",
+                simulated - exact
+            );
+            assert!(
+                (exact - expected_k).abs() < 1e-3,
+                "closed form at {target_s} s: {exact:.4} K vs {expected_k} K"
+            );
+            assert!(
+                (simulated - exact).abs() < 0.05,
+                "at {target_s} s: sim {simulated:.4} K vs exact {exact:.4} K"
+            );
+            assert!(
+                (simulated - expected_k).abs() < 0.05,
+                "at {target_s} s: sim {simulated:.4} K vs expected {expected_k} K"
+            );
+        }
+    }
+
+    /// The secant-linearised backward-Euler step (`Slope::Conductance`) on a
+    /// nonlinear `T⁴` radiation link is first-order in `dt`: halving `dt`
+    /// halves the error against the exact Eq. 5.18 curve at t = 1800 s, so
+    /// `error(dt = 2 s) / error(dt = 1 s)` lands within `2.0 ± 0.15`.
+    #[test]
+    fn radiative_cooling_converges_at_first_order() {
+        let exact = exact_radiative_cooling(RADIATING_BLOCK_T0, 300.0, RADIATING_BLOCK_K, 1800.0);
+        let err_for = |dt: f64| {
+            let sim = radiating_block_after(300.0, 1800.0, dt);
+            let err = (sim - exact).abs();
+            std::println!("dt={dt:>4.1} s: sim={sim:.4} K, exact={exact:.4} K, |err|={err:.5} K");
+            err
+        };
+        let err_10 = err_for(10.0);
+        let err_5 = err_for(5.0);
+        let err_2 = err_for(2.0);
+        let err_1 = err_for(1.0);
+        assert!(err_10 > err_5 && err_5 > err_2 && err_2 > err_1);
+        let ratio_10_5 = err_10 / err_5;
+        let ratio_2_1 = err_2 / err_1;
+        assert!(
+            (ratio_10_5 - 2.0).abs() < 0.15,
+            "error(10 s) / error(5 s) = {ratio_10_5:.4}"
+        );
+        assert!(
+            (ratio_2_1 - 2.0).abs() < 0.15,
+            "error(2 s) / error(1 s) = {ratio_2_1:.4}"
+        );
+    }
+
+    /// In near-vacuum (`T_e = 3 K`, where `T_e⁴` is ~1e-10 of `T⁴`), lumped
+    /// radiative cooling reduces to the cube-root law
+    /// `T(t) = T₀·(1 + 3·k·T₀³·t)^(−1/3)`, reaching 626.739 K at t = 1800 s.
+    #[test]
+    fn radiating_block_in_near_vacuum_follows_the_cube_root_law() {
+        let cube_root = vacuum_radiative_cooling(RADIATING_BLOCK_T0, RADIATING_BLOCK_K, 1800.0);
+        assert_eq!(
+            exact_radiative_cooling(RADIATING_BLOCK_T0, 0.0, RADIATING_BLOCK_K, 1800.0),
+            cube_root
+        );
+        let exact_3k = exact_radiative_cooling(RADIATING_BLOCK_T0, 3.0, RADIATING_BLOCK_K, 1800.0);
+        let simulated = radiating_block_after(3.0, 1800.0, 1.0);
+        std::println!(
+            "near-vacuum (3 K) at 1800 s: sim={simulated:.3} K, cube_root={cube_root:.3} K, err={:+.4} K",
+            simulated - cube_root
+        );
+        assert!(
+            (cube_root - 626.739).abs() < 1e-3,
+            "cube-root closed form: {cube_root:.4} K"
+        );
+        assert!(
+            (exact_3k - cube_root).abs() < 1e-6,
+            "Eq. 5.18 at 3 K ({exact_3k:.6} K) vs vacuum limit ({cube_root:.6} K)"
+        );
+        assert!(
+            (simulated - cube_root).abs() < 0.05,
+            "near-vacuum sim {simulated:.4} K vs cube-root {cube_root:.4} K"
+        );
+        assert!(
+            (simulated - 626.739).abs() < 0.05,
+            "near-vacuum sim {simulated:.4} K vs 626.739 K"
+        );
+    }
+
+    /// Stepping at dt = 1 s until the 1000 K radiating block crosses 500 K
+    /// and linearly interpolating between the straddling steps matches the
+    /// closed-form Eq. 5.18 crossing time of 4397.9 s within 2 s.
+    #[test]
+    fn time_to_cool_to_500_k_matches_the_closed_form() {
+        let te = 300.0_f64;
+        let target = 500.0_f64;
+        let exact_time =
+            exact_radiative_cooling_time(RADIATING_BLOCK_T0, te, RADIATING_BLOCK_K, target);
+
+        let (mut net, block) = radiating_block_network(te);
+        let dt = 1.0_f64;
+        let mut prev_t = net.temperature(block).unwrap();
+        let mut prev_time = 0.0_f64;
+        let mut steps = 0usize;
+        while net.temperature(block).unwrap() > target {
+            prev_t = net.temperature(block).unwrap();
+            prev_time = net.time();
+            net.try_step(Seconds(dt)).unwrap();
+            steps += 1;
+            assert!(steps < 20_000, "block failed to cool to {target} K");
+        }
+        let cur_t = net.temperature(block).unwrap();
+        let frac = (prev_t - target) / (prev_t - cur_t);
+        let crossing_time = prev_time + frac * dt;
+        std::println!(
+            "500 K crossing: sim={crossing_time:.2} s, exact={exact_time:.2} s, err={:+.3} s",
+            crossing_time - exact_time
+        );
+        assert!(
+            (exact_time - 4397.9).abs() < 0.1,
+            "closed-form 500 K crossing: {exact_time:.3} s"
+        );
+        assert!(
+            (crossing_time - exact_time).abs() < 2.0,
+            "500 K crossing {crossing_time:.3} s vs exact {exact_time:.3} s"
+        );
+        assert!(
+            (crossing_time - 4397.9).abs() < 2.0,
+            "500 K crossing {crossing_time:.3} s vs 4397.9 s"
+        );
     }
 
     /// Heating with no losses is pure storage: 1 kW for 60 s pours 60 kJ

@@ -1,6 +1,6 @@
 [[capability]]
 name = "Radiation and convection"
-description = "Newton's law of cooling, q = h·A·ΔT, and Stefan–Boltzmann radiation, q = ε·σ·A·(T₁⁴ − T₂⁴): one square metre of black body at 1000 K radiates 56 704 W."
+description = "Newton's law of cooling, q = h·A·ΔT, and Stefan–Boltzmann radiation, q = ε·σ·A·(T₁⁴ − T₂⁴): one square metre of black body at 1000 K radiates 56 704 W, and a radiating lumped block cools along the exact Incropera Eq. 5.18 trajectory and vacuum cube-root limit at first-order accuracy in dt."
 demo = "demos/thermal/#scene=lamp"
 model = "Radiation as a temperature-dependent conductance ε·σ·A·(T₁² + T₂²)(T₁ + T₂), the exact factorisation of T₁⁴ − T₂⁴, evaluated at the start of each step; steady states re-evaluate it a fixed number of rounds."
 assumptions = [
@@ -11,5 +11,13 @@ valid_range = "Emissivity 0–1; temperatures in kelvin above zero."
 references = [
     { title = "CODATA 2018: Stefan–Boltzmann constant", url = "https://physics.nist.gov/cgi-bin/cuu/Value?sigma" },
     { title = "ISO 6946:2017, Building components and building elements — Thermal resistance and thermal transmittance (surface resistances)", url = "https://www.iso.org/standard/65708.html" },
+    { title = "Incropera, DeWitt, Bergman & Lavine, Fundamentals of Heat and Mass Transfer, 6th ed. (Wiley 2007), §5.3, Eq. 5.18 — lumped radiative cooling", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+6th+Edition-p-9780471457282" },
 ]
-proves = ["network::tests", "scenes::tests"]
+proves = [
+    "network::tests",
+    "network::tests::radiating_block_cools_as_the_lumped_stefan_boltzmann_solution",
+    "network::tests::radiative_cooling_converges_at_first_order",
+    "network::tests::radiating_block_in_near_vacuum_follows_the_cube_root_law",
+    "network::tests::time_to_cool_to_500_k_matches_the_closed_form",
+    "scenes::tests",
+]

@@ -1,12 +1,9 @@
-// Tests for handing a physics frame to the GPU, with a fake world and GPU
-// plus a real box_drop WASM reproduction test.
+// Tests for handing a physics frame to the GPU, with a fake world and GPU.
+// The real box_drop WASM integration test lives in site/integration/physics.test.js.
 
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { decodeCommands, NO_TEXTURE } from "../../js/command-decode.js";
-import { loadPhysics } from "../../js/engines/physics.js";
 import { drawFrame, drawFramePaced } from "./draw-frame.js";
 
 function fakes(meshCount, { withSurface = false, textureCount = 0, useMapFallback = false, withPaced = false } = {}) {
@@ -156,57 +153,4 @@ test("draw_frame_paced_falls_back_to_sync_execute_when_execute_paced_is_absent",
   const { world, gpu, log } = fakes(1, { withPaced: false });
   await drawFramePaced(world, gpu, { width: 8, height: 6 });
   assert.deepEqual(log, ["encode 8x6", "upload 0", "execute 8,6"]);
-});
-
-// draw_frame_uploads_textures_referenced_by_box_drop_wasm: loads the real
-// physics WASM bridge, encodes a box_drop frame, and verifies every texture id
-// bound in the decoded command buffer was uploaded before execute.
-test("draw_frame_uploads_textures_referenced_by_box_drop_wasm", async () => {
-  const wasmBytes = await readFile(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url));
-  const physics = await loadPhysics(wasmBytes);
-  const world = physics.World.create("box_drop");
-  try {
-    world.step(1 / 60);
-    const uploadedMeshes = new Map();
-    const uploadedTextures = new Set();
-    let executed = false;
-    let boundIds = [];
-    const gpu = {
-      hasMesh: (id) => uploadedMeshes.has(id),
-      uploadMesh: (id, verts, idx, surface) => {
-        assert.equal(executed, false, `mesh ${id} must be uploaded before execute`);
-        uploadedMeshes.set(id, { verts, idx, surface });
-      },
-      hasTexture: (id) => uploadedTextures.has(id),
-      uploadTexture: (id, w, h, pixels) => {
-        assert.equal(executed, false, `texture ${id} must be uploaded before execute`);
-        assert.ok(w > 0 && h > 0 && pixels.length === w * h * 4, `texture ${id} must carry valid RGBA8 pixels`);
-        uploadedTextures.add(id);
-      },
-      execute: (words) => {
-        executed = true;
-        const cmds = decodeCommands(words);
-        for (const cmd of cmds) {
-          if (cmd.op === "textures") {
-            for (const id of cmd.ids) {
-              if (id !== NO_TEXTURE) {
-                boundIds.push(id);
-                assert.ok(
-                  uploadedTextures.has(id),
-                  `CommandBufferError: texture ${id} was never uploaded`,
-                );
-              }
-            }
-          }
-        }
-      },
-    };
-
-    drawFrame(world, gpu, { width: 960, height: 540 });
-    assert.equal(executed, true);
-    assert.ok(boundIds.length > 0, "box_drop frame must bind at least one procedural texture");
-    assert.ok(uploadedMeshes.size > 0, "box_drop frame must upload meshes");
-  } finally {
-    world.free();
-  }
 });

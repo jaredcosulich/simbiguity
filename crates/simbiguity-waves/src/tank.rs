@@ -50,6 +50,7 @@ use simbiguity_core::{FixedClock, Seconds};
 use simbiguity_math::float;
 
 use crate::error::{non_negative, positive, WaveError};
+use crate::tank_step::advance_field_rows;
 
 pub use crate::double_slit::{fringe_spacing, DoubleSlit};
 pub use crate::tank_params::{Source, TankInput, TankParams, TANK_CFL_LIMIT};
@@ -62,7 +63,9 @@ pub struct Tank {
     ny: usize,
     courant: f64,
     wall: Vec<bool>,
+    has_walls: bool,
     sigma_dt: Vec<f64>,
+    sponge_margin: usize,
     prev: Vec<f64>,
     cur: Vec<f64>,
     next: Vec<f64>,
@@ -112,7 +115,9 @@ impl Tank {
             ny,
             courant,
             wall: vec![false; cells],
+            has_walls: false,
             sigma_dt: vec![0.0; cells],
+            sponge_margin: 0,
             prev: vec![0.0; cells],
             cur: vec![0.0; cells],
             next: vec![0.0; cells],
@@ -132,8 +137,15 @@ impl Tank {
     fn build_sponge(&mut self) {
         let w_cells = self.params.absorbing_width / self.params.spacing;
         if w_cells < 1.0 {
+            self.sponge_margin = 0;
             return;
         }
+        let w_floor = float::floor(w_cells) as usize;
+        self.sponge_margin = if w_cells > w_floor as f64 {
+            w_floor + 1
+        } else {
+            w_floor
+        };
         let sigma_max = 10.0 * self.params.wave_speed / self.params.absorbing_width;
         for j in 0..self.ny {
             for i in 0..self.nx {
@@ -211,6 +223,7 @@ impl Tank {
     pub fn add_wall(&mut self, x0: f64, y0: f64, x1: f64, y1: f64) -> Result<(), WaveError> {
         let (i0, j0) = self.cell_at(x0.min(x1), y0.min(y1))?;
         let (i1, j1) = self.cell_at(x0.max(x1), y0.max(y1))?;
+        self.has_walls = true;
         for j in j0..=j1 {
             for i in i0..=i1 {
                 let k = j * self.nx + i;
@@ -237,6 +250,7 @@ impl Tank {
         positive(slit_width, "slit width")?;
         let (i, _) = self.cell_at(x, 0.0)?;
         let h = self.params.spacing;
+        self.has_walls = true;
         for j in 0..self.ny {
             let y = j as f64 * h;
             let open = slit_centres
@@ -352,23 +366,18 @@ impl Tank {
     pub fn advance(&mut self) {
         let nx = self.nx;
         let c2 = self.courant * self.courant;
-        for j in 1..self.ny - 1 {
-            let row = j * nx;
-            for i in 1..nx - 1 {
-                let k = row + i;
-                if self.wall[k] {
-                    self.next[k] = 0.0;
-                    continue;
-                }
-                let u = self.cur[k];
-                let c = &self.cur;
-                let edges = c[k + 1] + c[k - 1] + c[k + nx] + c[k - nx];
-                let corners = c[k + nx + 1] + c[k + nx - 1] + c[k - nx + 1] + c[k - nx - 1];
-                let lap = (2.0 / 3.0) * edges + (1.0 / 6.0) * corners - (10.0 / 3.0) * u;
-                let loss = self.sigma_dt[k];
-                self.next[k] = (2.0 * u - (1.0 - loss) * self.prev[k] + c2 * lap) / (1.0 + loss);
-            }
-        }
+        advance_field_rows(
+            nx,
+            self.ny,
+            c2,
+            self.sponge_margin,
+            self.has_walls,
+            &self.wall,
+            &self.cur,
+            &self.prev,
+            &self.sigma_dt,
+            &mut self.next,
+        );
         self.steps += 1;
         let t = self.time();
         for s in &self.sources {

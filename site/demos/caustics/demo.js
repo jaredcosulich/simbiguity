@@ -74,6 +74,7 @@ const pacer = new FramePacer();
 let cachedProfile = [];
 let meshesUploaded = false;
 let texturesUploaded = false;
+let texturesDirty = true;
 let drawing = false;
 let redrawQueued = false;
 let firstFrameDrawn = false;
@@ -132,6 +133,7 @@ async function applyPreset(preset, fixedSteps = null, explicitPlay = null) {
   } else {
     gpuBridge.sync(state, 0);
   }
+  texturesDirty = true;
   syncControls();
   await yieldTask();
   refreshDepthProfile();
@@ -168,8 +170,11 @@ async function draw3dOnly(intervalMs = null) {
       meshesUploaded = true;
       await yieldTask();
     }
-    pool.uploadTextures(exec, texturesUploaded);
-    texturesUploaded = true;
+    if (!texturesUploaded || texturesDirty) {
+      pool.uploadTextures(exec, texturesUploaded);
+      texturesUploaded = true;
+      texturesDirty = false;
+    }
     const words = pool.renderFrame(w, h);
     await drawOrExplainPaced(exec, words, unsupported);
     if (!firstFrameDrawn) {
@@ -223,6 +228,7 @@ function pokeAtEvent(ev) {
   const [px, py] = canvasPixel(rect, viewCanvas.width, viewCanvas.height, ev.clientX, ev.clientY);
   const hit = pool.pokeAt(px, py, viewCanvas.width, viewCanvas.height, 0.13, 0.022);
   if (hit) {
+    texturesDirty = true;
     const next = resolvePokeTransition(state);
     if (next !== state) {
       state = next;
@@ -283,6 +289,7 @@ function bindEvents() {
     onBasin(basin) {
       state = { ...state, basin };
       if (pool) pool.setBasin(state.basin);
+      texturesDirty = true;
       syncControls();
       void renderOnce();
     },
@@ -296,11 +303,13 @@ function bindEvents() {
     },
     onDepth(depth) {
       state = { ...state, depth };
+      texturesDirty = true;
       syncControls();
       void renderOnce();
     },
     onSun(sunAltDeg) {
       state = { ...state, sunAltDeg };
+      texturesDirty = true;
       syncControls();
       refreshDepthProfile();
       void renderOnce();
@@ -308,6 +317,7 @@ function bindEvents() {
     onDispersion(dispersion) {
       state = { ...state, dispersion };
       if (pool) pool.setDispersion(state.dispersion);
+      texturesDirty = true;
       syncControls();
       void renderOnce();
     },
@@ -315,6 +325,7 @@ function bindEvents() {
       state = { ...state, lensRadius };
       if (state.preset === "lens") {
         pool.setLens(state.lensRadius, lensApertureForRadius(state.lensRadius, POOL_SPAN));
+        texturesDirty = true;
         refreshDepthProfile();
       }
       syncControls();
@@ -327,6 +338,7 @@ function bindEvents() {
         syncControls();
       }
       pool.drop(POOL_SPAN * 0.5, POOL_SPAN * 0.5, 0.14, 0.024);
+      texturesDirty = true;
       refreshDepthProfile();
       void renderOnce();
     },
@@ -362,6 +374,9 @@ function tick(now) {
     lastFrameMs = now;
     const t0 = performance.now();
     pool.step(1);
+    if (state.preset !== "lens" && state.preset !== "still") {
+      texturesDirty = true;
+    }
     if (gpuBridge.isActive()) {
       gpuBridge.sync(state, 1);
     } else {

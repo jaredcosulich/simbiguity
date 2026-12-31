@@ -6,12 +6,13 @@ use simbiguity_optics::SpectralCausticMap;
 use simbiguity_render::{Daylight, Scene, SkyIbl, Texture};
 
 use crate::caustics_geometry::{CreekStoneRecord, COPING_HEIGHT};
-use crate::caustics_textures::{hash_2d, linear_to_srgb_u8, sun_rgb_for_altitude};
+use crate::caustics_textures::{hash_2d, sun_rgb_for_altitude, SrgbLut};
 
 /// Pope & Fry (1997) pure-water absorption coefficients `σ_a` (m⁻¹) for RGB.
 pub(crate) const WATER_SIGMA_A: [f64; 3] = [0.430_783, 0.072_571, 0.040_822];
 
 /// Computes Beer–Lambert RGB transmittance `exp(-σ_a * depth * path_scale)`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn beer_lambert_rgb(depth: f64, path_scale: f64) -> [f64; 3] {
     [
         float::exp(-WATER_SIGMA_A[0] * depth * path_scale),
@@ -20,8 +21,18 @@ pub(crate) fn beer_lambert_rgb(depth: f64, path_scale: f64) -> [f64; 3] {
     ]
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn write_srgb_pixel(dst: &mut [u8], p: usize, rgb: [f64; 3], srgb_lut: &SrgbLut) {
+    dst[p] = srgb_lut.lookup(rgb[0]);
+    dst[p + 1] = srgb_lut.lookup(rgb[1]);
+    dst[p + 2] = srgb_lut.lookup(rgb[2]);
+    dst[p + 3] = 255;
+}
+
 /// Bakes the live dispersive RGB floor caustic texture with Beer–Lambert
 /// absorption and solar altitude tint onto `tex`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn bake_floor_caustics_texture(
     tex: &mut Texture,
     base_albedo: &[[f64; 3]],
@@ -30,17 +41,25 @@ pub(crate) fn bake_floor_caustics_texture(
     sun_tint: [f64; 3],
     tex_w: usize,
     tex_h: usize,
+    srgb_lut: &SrgbLut,
 ) {
     let count = (tex_w * tex_h)
         .min(base_albedo.len())
-        .min(spectral.channels[0].len());
+        .min(spectral.channels[0].len())
+        .min(spectral.channels[1].len())
+        .min(spectral.channels[2].len())
+        .min(tex.pixels.len() / 4);
     let fr = spectral.flat_irradiance[0].max(1e-6);
     let fg = spectral.flat_irradiance[1].max(1e-6);
     let fb = spectral.flat_irradiance[2].max(1e-6);
+    let ch0 = &spectral.channels[0][..count];
+    let ch1 = &spectral.channels[1][..count];
+    let ch2 = &spectral.channels[2][..count];
+    let pixels = &mut tex.pixels[..count * 4];
     for (idx, &alb) in base_albedo.iter().enumerate().take(count) {
-        let r_ratio = spectral.channels[0][idx] / fr;
-        let g_ratio = spectral.channels[1][idx] / fg;
-        let b_ratio = spectral.channels[2][idx] / fb;
+        let r_ratio = ch0[idx] / fr;
+        let g_ratio = ch1[idx] / fg;
+        let b_ratio = ch2[idx] / fb;
         let mean_r = (r_ratio + g_ratio + b_ratio) * (1.0 / 3.0);
         let ratios = [r_ratio, g_ratio, b_ratio];
         let mut out_rgb = [0.0_f64; 3];
@@ -55,11 +74,7 @@ pub(crate) fn bake_floor_caustics_texture(
                 * sun_tint[c];
             out_rgb[c] = lin / (0.64 + 0.48 * lin.max(0.0));
         }
-        let p = idx * 4;
-        tex.pixels[p] = linear_to_srgb_u8(out_rgb[0]);
-        tex.pixels[p + 1] = linear_to_srgb_u8(out_rgb[1]);
-        tex.pixels[p + 2] = linear_to_srgb_u8(out_rgb[2]);
-        tex.pixels[p + 3] = 255;
+        write_srgb_pixel(pixels, idx * 4, out_rgb, srgb_lut);
     }
 }
 
@@ -121,6 +136,7 @@ pub(crate) fn bake_wall_caustics_texture(
     depth: f64,
     spectral: &SpectralCausticMap,
     sun_tint: [f64; 3],
+    srgb_lut: &SrgbLut,
 ) {
     let w = wtex.width as usize;
     let h = wtex.height as usize;
@@ -129,11 +145,19 @@ pub(crate) fn bake_wall_caustics_texture(
     let fr = spectral.flat_irradiance[0].max(1e-6);
     let fg = spectral.flat_irradiance[1].max(1e-6);
     let fb = spectral.flat_irradiance[2].max(1e-6);
+    let ch0 = &spectral.channels[0];
+    let ch1 = &spectral.channels[1];
+    let ch2 = &spectral.channels[2];
     for j in 0..h {
         let v = (j as f64 + 0.5) / h as f64;
         let sub_depth = ((waterline_frac - v) * total_wall_h).max(0.0);
         let is_submerged = v < waterline_frac;
         let beer = beer_lambert_rgb(sub_depth, 1.35);
+        let wall_caustic_weight = if is_submerged {
+            0.68 * float::exp(-sub_depth * 0.38)
+        } else {
+            0.0
+        };
         let tile_row = ((v * total_wall_h * 4.5) as usize) % 2;
         let grout_y = float::abs((v * total_wall_h * 4.5) % 1.0 - 0.5) > 0.45;
         let edge_band = (ny / 4).max(4);
@@ -173,12 +197,7 @@ pub(crate) fn bake_wall_caustics_texture(
             let mut rgb = [0.0_f64; 3];
             if is_submerged {
                 let idx = src_row + i.min(nx - 1);
-                let ratios = [
-                    spectral.channels[0][idx] / fr,
-                    spectral.channels[1][idx] / fg,
-                    spectral.channels[2][idx] / fb,
-                ];
-                let wall_caustic_weight = 0.68 * float::exp(-sub_depth * 0.38);
+                let ratios = [ch0[idx] / fr, ch1[idx] / fg, ch2[idx] / fb];
                 for c in 0..3 {
                     let direct =
                         0.34 + 0.64 * (1.0 - wall_caustic_weight + wall_caustic_weight * ratios[c]);
@@ -192,11 +211,7 @@ pub(crate) fn bake_wall_caustics_texture(
                     rgb[c] = (base[c] * 0.92 * sun_tint[c]).clamp(0.0, 1.0);
                 }
             }
-            let p = (j * w + i) * 4;
-            wtex.pixels[p] = linear_to_srgb_u8(rgb[0]);
-            wtex.pixels[p + 1] = linear_to_srgb_u8(rgb[1]);
-            wtex.pixels[p + 2] = linear_to_srgb_u8(rgb[2]);
-            wtex.pixels[p + 3] = 255;
+            write_srgb_pixel(&mut wtex.pixels, (j * w + i) * 4, rgb, srgb_lut);
         }
     }
 }

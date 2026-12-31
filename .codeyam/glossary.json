@@ -3495,6 +3495,12 @@
     "testFile": "crates/simbiguity-render/src/trace/caustic_map_tests.rs"
   },
   {
+    "description": "Outlined node-at-position helper so repeated `Mat4::translation` + `Scene::add_node` setup calls do not bloat WASM code size.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "add_node_at",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Helper for add_opamp",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "add_opamp",
@@ -4071,6 +4077,12 @@
       "shell-script"
     ],
     "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
+    "description": "Advances all interior rows `1..ny - 1` of the ripple tank field into `next`.",
+    "filePath": "crates/simbiguity-waves/src/tank_step.rs",
+    "name": "advance_field_rows",
+    "testFile": "crates/simbiguity-waves/src/tank_step.rs"
   },
   {
     "description": "Exact first-order progress update for one step at a constant rate, clamped to 0..1.",
@@ -20497,14 +20509,10 @@
     "testFile": "crates/simbiguity-quakes/tests/acceptance.rs"
   },
   {
-    "description": "Computes one wavelength channel's pool-floor caustic irradiance map using a caller-owned row scratch buffer shared across spectral channels.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
-    "name": "caustic_channel_with_scratch",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "description": "Unified single-pass caustic kernel for `1..=3` spectral channels. Scratch layout per channel `c` (`stride = width * 8`): `[row0_dx, row0_dz, a_dx, a_dz, a_e, b_dx, b_dz, b_e]`.",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "caustic_channels_multi_into",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
     "description": "Computes an energy-conserving pool-floor caustic irradiance map for a square N by N water height field.",
@@ -20530,6 +20538,12 @@
     "description": "Computes a dispersive RGB pool-floor caustic map for a rectangular `width × height` water height field (row-major, `j * width + i`). See [`caustic_irradiance_rgb`] for conventions and invariants. # Errors [`OpticsError::InvalidParameter`] for invalid dimensions, non-finite heights, non-positive spacing/depth, any `n_rgb[c] < 1`, or invalid sun direction.",
     "filePath": "crates/simbiguity-optics/src/spectral.rs",
     "name": "caustic_irradiance_grid_rgb",
+    "testFile": "crates/simbiguity-optics/src/spectral.rs"
+  },
+  {
+    "description": "Computes a dispersive RGB pool-floor caustic map into caller-owned `out` and `scratch` buffers with zero heap allocations once sized. Traces each surface cell's finite-difference normal and sunlight geometry once for all three spectral channels while preserving exact per-channel accumulation order. # Errors [`OpticsError::InvalidParameter`] for invalid dimensions, non-finite heights, non-positive spacing/depth, any `n_rgb[c] < 1`, or invalid sun direction.",
+    "filePath": "crates/simbiguity-optics/src/spectral.rs",
+    "name": "caustic_irradiance_grid_rgb_into",
     "testFile": "crates/simbiguity-optics/src/spectral.rs"
   },
   {
@@ -28768,6 +28782,12 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the 20-element `OUT_F64` readout row summarizing a freshly evaluated [`SpectralCausticMap`] and surface heightfield.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "compute_spectral_readouts",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
     "description": "Computes before_ms / after_ms speedup ratio while rejecting non-finite or non-positive timings.",
@@ -41199,6 +41219,12 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Resizes a reusable f64 buffer only when its current length differs from the requested length",
+    "filePath": "crates/simbiguity-optics/src/spectral.rs",
+    "name": "ensure_f64_len",
+    "testFile": "crates/simbiguity-optics/src/spectral.rs"
+  },
+  {
     "description": "Lazily initialises and syncs QuakesView3d for the active scene before 3D FFI calls",
     "filePath": "crates/simbiguity-quakes-wasm/src/ffi_3d.rs",
     "name": "ensure_view3d_synced",
@@ -47819,16 +47845,6 @@
     "testFile": "crates/simbiguity-render/src/luminaire/tests.rs"
   },
   {
-    "description": "Computes Fresnel-transmitted cell power and refracted floor displacement for a single scalar tail surface vertex.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
-    "name": "finish_vertex",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
-  },
-  {
     "description": "Checks a parameter is a finite number of any sign, naming it on failure.",
     "filePath": "crates/simbiguity-fluids/src/error.rs",
     "name": "finite",
@@ -49289,13 +49305,13 @@
   },
   {
     "description": "Fast exact integer floor for finite grid coordinates during bilinear caustic splatting.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
     "name": "floor_isize",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
     "description": "How stiffly a floor covering pushes back on a dropped object, N/m: soft for carpet, hard for wood and stone.",
@@ -49809,6 +49825,12 @@
     "filePath": "site/js/texture-residency-upload.js",
     "name": "flushResidencyUploads",
     "testFile": "site/js/texture-residency.test.js"
+  },
+  {
+    "description": "Flushes deferred adjacent-pair bilinear carry energy into the power-of-two floor irradiance grid",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+    "name": "flush_carry",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
     "description": "Evaluates a FlyerState snapshot at a given throttle and wind speed and packs it into the WASM output buffer.",
@@ -70692,6 +70714,12 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Outlined textured-material builder shared by basin, deck, creek, and ladder setup so `Material::textured` struct initialization is not repeated inline.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "make_mat",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Builds the orbital OrbitCamera framing the hurricane spiral rainbands, eye, and coastline for a preset.",
     "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
     "name": "make_orbit_camera",
@@ -70699,6 +70727,12 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs a unit-UV quad Mesh from vertex position/normal arrays and triangle indices",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "make_quad",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
   },
   {
     "description": "Constructs one slope-seated rock instance transform and tint on a landscape heightfield.",
@@ -76141,6 +76175,12 @@
     "description": "Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀` on the 3D caustics scene, disabling auto-exposure.",
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
     "name": "optics_caustics_set_lens",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Number of floor/wall caustic texture bakes performed for `handle` so far.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_texture_bake_count",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
@@ -85773,6 +85813,12 @@
     "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
+    "description": "Resolves a pool handle into a mutable PoolSession reference or records an invalid-handle error",
+    "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
+    "name": "pool_mut",
+    "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
     "description": "Populates a `<select>` element with one `<option>` per slug in `slugs`, formatted with `labelFn`. @param {Document} doc @param {HTMLSelectElement} selectEl @param {readonly string[]} slugs @param {(slug: string) => string} labelFn",
     "filePath": "site/demos/material-library/panel.js",
     "name": "populateSelect",
@@ -94027,20 +94073,22 @@
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
-    "description": "Computes 2-wide SIMD unnormalised-normal Snell refraction and Fresnel transmission for a pair of surface height vertices.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
-    "name": "refract_pair_unnorm",
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "description": "Refracts a 2-wide F64x2 surface cell pair for one spectral channel and returns floor offset and transmitted energy",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "refract_pair_channel",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
-    "description": "Refracts one row of surface vertices two-wide with F64x2 SIMD to compute floor displacements and transmitted energy.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
-    "name": "refract_row",
-    "tags": [
-      "caustics",
-      "optics"
-    ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "description": "Computes surface geometry once per row pair and refracts 1..=3 spectral channels into the row scratch buffer",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "refract_row_multi",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
+  },
+  {
+    "description": "Handles the odd-width trailing column in multi-channel row refraction",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
+    "name": "refract_tail_cell",
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
     "description": "Saemundsson's atmospheric refraction: how many degrees the air lifts the sun, about 0.48 at the horizon.",
@@ -107270,6 +107318,12 @@
     "testFile": "crates/simbiguity-glaciers-wasm/src/preset_cache_tests.rs"
   },
   {
+    "description": "Returns mesh i from a pool handle's 3D CausticsScene for C-ABI vertex/index accessors",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "scene_mesh",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
     "description": "Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "scene_mesh_ptr",
@@ -107306,6 +107360,12 @@
     "testFile": "crates/simbiguity-render/src/reflection_probes/tests.rs"
   },
   {
+    "description": "Looks up an immutable reference to the 3D CausticsScene owned by a pool handle",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "scene_ref",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
     "description": "Dereferences an opaque WASM handle into a shared CloudSceneView reference, recording an error on null.",
     "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
     "name": "scene_ref",
@@ -107318,6 +107378,12 @@
       "justification": "Thin WASM C-ABI FFI shim (handle/error/buffer accessor) delegating to tested Rust engine/view logic and exercised across the WASM boundary by site JS bridge tests and browser scenarios (WASM execution is invisible to native Rust llvm-cov).",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Returns texture i from a pool handle's 3D CausticsScene for C-ABI texel accessors",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "scene_tex",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
     "description": "Shared texture pixel pointer lookup across render bridges.",
@@ -109027,6 +109093,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-orbits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Toggles scene node visibility across a slice of NodeIds when switching pool/creek basins",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_scene_setup.rs",
+    "name": "set_nodes_visible",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_scene.rs"
   },
   {
     "description": "Helper for set_out",
@@ -113649,13 +113721,13 @@
   },
   {
     "description": "Energy-conserving bilinear splat onto a periodic floor grid of arbitrary dimensions.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
     "name": "splat_bilinear",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Performs energy-conserving fixed-point bilinear splatting of photon energy into one RGB channel accumulator.",
@@ -113669,53 +113741,83 @@
   },
   {
     "description": "Bitmask-wrapped energy-conserving bilinear splat for power-of-two caustic floor grids.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
     "name": "splat_bilinear_pow2",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
+  },
+  {
+    "description": "Accumulates two non-adjacent bilinear floor splats into the power-of-two irradiance grid",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+    "name": "splat_pair_non_adjacent",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
+  },
+  {
+    "description": "Falls back to per-quad splatting for a 2-cell pair whose footprint exceeds the fast bilinear threshold",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+    "name": "splat_pair_slow_pow2",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
+  },
+  {
+    "description": "Dispatches a single bilinear point splat to power-of-two bitmask or general Euclidean wrapping",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+    "name": "splat_point",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Scatters one caustic quad on a power-of-two grid with a fast branchless single-splat path.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
     "name": "splat_quad_pow2",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Handles adaptive bilinear subdivision for strongly stretched or folded caustic quads.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
     "name": "splat_quad_slow",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
+  },
+  {
+    "description": "Routes a refracted row to either the power-of-two SIMD splatter or the general-size splatter",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+    "name": "splat_row_dispatch",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Scatters one row of caustic quads on non-power-of-two grids.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
     "name": "splat_row_general",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Scatters one row of caustic quads on power-of-two grids without inner-loop wrap branches.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
     "name": "splat_row_pow2",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
+  },
+  {
+    "description": "Splats the wrap-around final columns of a power-of-two row",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat.rs",
+    "name": "splat_row_pow2_tail",
+    "testFile": "crates/simbiguity-optics/src/caustics_splat.rs"
   },
   {
     "description": "Buckets frame-tagged rAF interval samples into travel and stop segments and computes summary quantiles per segment.",
@@ -116092,6 +116194,18 @@
     "testFile": "crates/simbiguity-orbits/tests/acceptance.rs"
   },
   {
+    "description": "Applies the nine-point damped leapfrog stencil over a row slice supporting walls and sponge damping",
+    "filePath": "crates/simbiguity-waves/src/tank_step.rs",
+    "name": "step_row_scalar",
+    "testFile": "crates/simbiguity-waves/src/tank_step.rs"
+  },
+  {
+    "description": "Bit-identical 2-wide `F64x2` nine-point leapfrog update for undamped interior cells (`sigma_dt == 0`, no walls), returning the first unprocessed column index (`end` or `end - 1`).",
+    "filePath": "crates/simbiguity-waves/src/tank_step.rs",
+    "name": "step_row_undamped",
+    "testFile": "crates/simbiguity-waves/src/tank_step.rs"
+  },
+  {
     "description": "Steps the active quakes WASM scene forward and updates rolling histories/flashes.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
     "name": "step_scene",
@@ -116645,9 +116759,9 @@
   },
   {
     "description": "Cold fallback storing grazing or total-internal-reflection vertex pairs from refract_row into the row scratch buffers.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_refract.rs",
     "name": "store_pair_slow",
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_refract.rs"
   },
   {
     "description": "Writes an evaluation Result into the signals WASM bridge output buffer or records its SignalError.",
@@ -122380,6 +122494,12 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Outlined TRS matrix builder (`T * R_y(yaw) * S`) shared by basin walls, river cobbles, and shoreline boulders so `Mat4::mul` is not duplicated at every call site in WASM builds.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
+    "name": "trs_yaw",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
     "description": "Mirrors TraceScene::from_scene material-to-node ordering to detect G-buffer material-index drift and label hit geometry.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "true_trace_mat_to_node",
@@ -125080,6 +125200,12 @@
       "roots"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Validates common pool-floor caustic grid arguments and returns normalized `(cell_size, depth, unit_sun_dir)`.",
+    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "name": "validate_grid_inputs",
+    "testFile": "crates/simbiguity-optics/src/caustics.rs"
   },
   {
     "description": "Validates that a demo [interaction] kind is orbit, walk, slider:<id>, or click:<selector>.",
@@ -130721,17 +130847,6 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
-    "description": "Looks up a pool handle's initialized 3D CausticsScene by immutable reference and runs a closure or returns a default fallback.",
-    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
-    "name": "with_scene_ref",
-    "tags": [
-      "caustics",
-      "optics",
-      "wasm"
-    ],
-    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
-  },
-  {
     "description": "Looks up a live EpidemicScene handle, executes a fallible operation, and translates EpidemicsError into ERR_PARAM status codes.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "with_scene_res",
@@ -131954,13 +132069,13 @@
   },
   {
     "description": "Wraps a signed grid coordinate periodically into 0..len.",
-    "filePath": "crates/simbiguity-optics/src/caustics.rs",
+    "filePath": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
     "name": "wrap_index",
     "tags": [
       "caustics",
       "optics"
     ],
-    "testFile": "crates/simbiguity-optics/src/caustics.rs"
+    "testFile": "crates/simbiguity-optics/src/caustics_splat_fallback.rs"
   },
   {
     "description": "Wraps jittered child clump coordinates modulo the meadow rectangle span so edge density matches interior density.",
@@ -133399,6 +133514,12 @@
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
   },
   {
+    "description": "Encodes a tangent-space normal vector into one RGBA8 normal-map texel",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "write_normal_rgba",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
     "description": "Appends the ocean JSON reference section covering near, morphed-border, mid, and far swell ocean vertices.",
     "filePath": "xtask/src/shader_parity_p2_vert.rs",
     "name": "write_ocean_section",
@@ -133863,10 +133984,22 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Writes one opaque RGBA8 sRGB texel using the exact-threshold SrgbLut accelerator",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
+    "name": "write_srgb_pixel",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs"
+  },
+  {
     "description": "Converts linear RGB components to sRGB u8 channels and writes an opaque RGBA pixel into a texture buffer.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/terrain.rs",
     "name": "write_srgb_rgba",
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts linear RGB floats to one opaque sRGB RGBA8 texel via linear_to_srgb_u8",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+    "name": "write_srgb_rgba",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
     "description": "Serializes the contact shadow, Lagarde specular occlusion, and SSR ray-march hit reference JSON.",

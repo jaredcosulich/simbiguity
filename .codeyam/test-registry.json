@@ -5149,15 +5149,6 @@
       "runner": "cargo"
     },
     {
-      "description": "Verifies finish_vertex returns zero on grazing projection and accurate Fresnel transmittance at normal incidence.",
-      "file": "crates/simbiguity-optics/src/caustics.rs",
-      "format": "cargo",
-      "key": "caustics::tests::finish_vertex_handles_normal_incidence_and_grazing",
-      "line": 1632,
-      "registeredAt": "2026-12-16T06:13:32.568935912+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "A completely flat water surface bends every sunlight ray by the same angle, so floor irradiance ratio must equal `1.0 ± 1e-12` at every cell for both overhead and oblique sunlight.",
       "format": "cargo",
       "key": "caustics::tests::flat_surface_gives_uniform_light",
@@ -5186,12 +5177,39 @@
       "runner": "realtime-budget"
     },
     {
+      "description": "`compute_spectral_readouts` summarizes flat still pools, lens focal depth, energy conservation error, and zero-flat edge cases accurately.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+      "format": "cargo",
+      "key": "caustics_abi::tests::compute_spectral_readouts_matches_map_invariants",
+      "line": 542,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Exercises all 3D caustics C-ABI exports: basin, dispersion, camera, ray-pick poke, spectral evaluation, mesh/texture accessors, and frame encoding.",
       "file": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
       "format": "cargo",
       "key": "caustics_abi::tests::optics_caustics_abi_round_trips_3d_scene_and_spectral_metrics",
-      "line": 393,
+      "line": 473,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`caustics_browser_ratio <= 12.0`): `site/bench-budget.txt` pins the scalar caustics browser benchmark ceiling to at most 12.0x.",
+      "file": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+      "format": "cargo",
+      "key": "caustics_browser_ratio",
+      "line": 695,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`caustics_frames_bit_identical_after_300_frames == 0`): stepping the drop preset for 300 frames produces 0 differing bits between the optimised path (SIMD undamped tank + single-pass RGB map + SrgbLut texture bake) and an independent scalar reference across heightfield, RGB caustic maps, all 20 `OUT_F64` readouts, and floor/wall RGBA textures.",
+      "file": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+      "format": "cargo",
+      "key": "caustics_frames_bit_identical_after_300_frames",
+      "line": 473,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {
@@ -5199,7 +5217,7 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
       "format": "cargo",
       "key": "caustics_geometry::tests::water_volume_mesh_is_valid_and_updates_heights",
-      "line": 453,
+      "line": 471,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -5217,8 +5235,35 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_lighting.rs",
       "format": "cargo",
       "key": "caustics_lighting::tests::beer_lambert_attenuates_red_stronger_than_blue",
-      "line": 293,
+      "line": 308,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`caustics_map_steady_state_allocations == 0`): after warm-up, neither `caustic_irradiance_grid_rgb_into` nor the full bridge `optics_caustics_eval_spectral` + `optics_pool_step` performs any heap allocations across animated or still frames.",
+      "file": "crates/simbiguity-optics-wasm/tests/alloc_free.rs",
+      "format": "cargo",
+      "key": "caustics_map_steady_state_allocations",
+      "line": 22,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Odd-width grids exercise `refract_tail_cell` and match per-channel single-wavelength `caustic_irradiance_grid` bit-for-bit.",
+      "file": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "format": "cargo",
+      "key": "caustics_refract::tests::multi_channel_odd_width_matches_single_channel_bit_for_bit",
+      "line": 533,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exercises `refract_pair_channel` + `store_pair_slow` for both grazing-zero and normal-incidence cases.",
+      "file": "crates/simbiguity-optics/src/caustics_refract.rs",
+      "format": "cargo",
+      "key": "caustics_refract::tests::refract_pair_channel_handles_normal_incidence_and_grazing",
+      "line": 483,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {
@@ -5226,8 +5271,62 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_scene.rs",
       "format": "cargo",
       "key": "caustics_scene::tests::caustics_scene_toggles_basins_picks_water_and_encodes",
-      "line": 509,
+      "line": 454,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`caustics_simd_browser_ratio <= 10.0`): `site/bench-budget.txt` pins the SIMD caustics browser benchmark ceiling to at most 10.0x.",
+      "file": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+      "format": "cargo",
+      "key": "caustics_simd_browser_ratio",
+      "line": 706,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`floor_isize` handles negative fractions, exact integers, and positive values.",
+      "file": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "format": "cargo",
+      "key": "caustics_splat::tests::floor_isize_matches_mathematical_floor",
+      "line": 363,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`splat_row_pow2` conserves total energy across smooth, non-adjacent, and steep-displacement quads on a 4×4 power-of-two grid.",
+      "file": "crates/simbiguity-optics/src/caustics_splat.rs",
+      "format": "cargo",
+      "key": "caustics_splat::tests::splat_row_pow2_conserves_energy_for_adjacent_and_non_adjacent_pairs",
+      "line": 374,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`splat_row_general` and `splat_quad_slow` conserve energy under wide multi-cell subdivision and non-power-of-two periodic wrapping.",
+      "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+      "format": "cargo",
+      "key": "caustics_splat_fallback::tests::splat_row_general_and_subdivision_conserve_energy",
+      "line": 270,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`wrap_index` wraps negative and above-length coordinates periodically.",
+      "file": "crates/simbiguity-optics/src/caustics_splat_fallback.rs",
+      "format": "cargo",
+      "key": "caustics_splat_fallback::tests::wrap_index_wraps_negative_and_overflow_indices",
+      "line": 287,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance (`caustics_still_frame_skips_rebake == 0`): when the pool surface and optical inputs are unchanged (still pool or static water lens), subsequent `optics_caustics_eval_spectral` calls perform zero texture re-bakes; mutating inputs or dropping a ripple triggers exactly one re-bake.",
+      "file": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs",
+      "format": "cargo",
+      "key": "caustics_still_frame_skips_rebake",
+      "line": 410,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {
@@ -5262,8 +5361,17 @@
       "file": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
       "format": "cargo",
       "key": "caustics_textures::tests::procedural_textures_and_color_helpers_stay_in_bounds",
-      "line": 286,
+      "line": 361,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`SrgbLut::lookup` returns the exact same `u8` as `linear_to_srgb_u8` across edge values, every IEEE-754 step transition threshold and its adjacent ULPs, and a dense linear sweep over `[0, 1]`.",
+      "file": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
+      "format": "cargo",
+      "key": "caustics_textures::tests::srgb_lut_matches_linear_to_srgb_u8_bit_identically",
+      "line": 393,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {
@@ -31437,7 +31545,7 @@
       "file": "crates/simbiguity-optics-wasm/src/pool_render.rs",
       "format": "cargo",
       "key": "pool_render::tests::render_pool_frames_writes_surface_and_caustic_floor_rgba",
-      "line": 161,
+      "line": 162,
       "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
       "runner": "cargo"
     },
@@ -31446,7 +31554,7 @@
       "file": "crates/simbiguity-optics-wasm/src/pool_render.rs",
       "format": "cargo",
       "key": "pool_render::tests::to_u8_clamps_and_rounds_normalized_channels",
-      "line": 150,
+      "line": 151,
       "registeredAt": "2026-12-27T23:19:20.120915880+00:00",
       "runner": "cargo"
     },
@@ -41816,7 +41924,7 @@
       "file": "crates/simbiguity-optics/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::achromatic_spectral_matches_scalar_caustics",
-      "line": 373,
+      "line": 397,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -41834,8 +41942,17 @@
       "file": "crates/simbiguity-optics/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::blue_focuses_shallower_than_red_in_water",
-      "line": 321,
+      "line": 345,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`caustic_irradiance_grid_rgb_into` reuses caller-owned buffers across dispersive, achromatic, and resized grids and matches the allocating `caustic_irradiance_grid_rgb` API bit-for-bit.",
+      "file": "crates/simbiguity-optics/src/spectral.rs",
+      "format": "cargo",
+      "key": "spectral::tests::caustic_irradiance_grid_rgb_into_reuses_buffers_and_matches_allocating_api",
+      "line": 496,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {
@@ -41897,7 +42014,7 @@
       "file": "crates/simbiguity-optics/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::spectral_caustic_map_accessors_and_error_validation",
-      "line": 422,
+      "line": 446,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -41906,7 +42023,7 @@
       "file": "crates/simbiguity-optics/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::spectral_caustics_conserves_power_per_channel",
-      "line": 283,
+      "line": 307,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -41924,7 +42041,7 @@
       "file": "crates/simbiguity-optics/src/spectral.rs",
       "format": "cargo",
       "key": "spectral::tests::water_dispersion_indices_scales_and_rejects_invalid",
-      "line": 395,
+      "line": 419,
       "registeredAt": "2026-12-15T15:55:59.408681268+00:00",
       "runner": "cargo"
     },
@@ -41933,7 +42050,7 @@
       "file": "crates/simbiguity-optics/tests/caustics_budget.rs",
       "format": "cargo",
       "key": "spectral_caustics_128x128_step",
-      "line": 59,
+      "line": 62,
       "registeredAt": "2026-12-16T04:24:59.770341342+00:00",
       "runner": "realtime-budget"
     },
@@ -45193,6 +45310,24 @@
       "key": "tank_sponge_tests::thin_sponge_reflects_more_than_thick",
       "line": 352,
       "registeredAt": "2026-12-30T08:43:26.921587690+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Guard paths for degenerate or out-of-bounds ranges return cleanly without panicking.",
+      "file": "crates/simbiguity-waves/src/tank_step.rs",
+      "format": "cargo",
+      "key": "tank_step::tests::step_row_helpers_ignore_degenerate_bounds",
+      "line": 258,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`step_row_undamped` produces bit-identical `f64` outputs to `step_row_scalar` when `sigma_dt == 0` and no walls are present, including odd-length ranges where the trailing column falls back.",
+      "file": "crates/simbiguity-waves/src/tank_step.rs",
+      "format": "cargo",
+      "key": "tank_step::tests::step_row_undamped_is_bit_identical_to_scalar",
+      "line": 209,
+      "registeredAt": "2026-12-31T10:09:21.961038699+00:00",
       "runner": "cargo"
     },
     {

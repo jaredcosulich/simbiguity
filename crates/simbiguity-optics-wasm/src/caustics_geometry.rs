@@ -43,18 +43,52 @@ fn next_rng(state: &mut u64) -> f64 {
     ((*state >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
 }
 
-/// Builds a horizontal XZ quad centred on the origin facing +Y with UVs `[0, 1]²`.
-pub(crate) fn build_xz_quad(w: f64, d: f64) -> Mesh {
-    let hw = (w * 0.5) as f32;
-    let hd = (d * 0.5) as f32;
+/// Outlined TRS matrix builder (`T * R_y(yaw) * S`) shared by basin walls,
+/// river cobbles, and shoreline boulders so `Mat4::mul` is not duplicated at
+/// every call site in WASM builds.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn trs_yaw(pos: Vec3, yaw: f64, scale: Vec3) -> Mat4 {
+    Mat4::translation(pos)
+        * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, yaw))
+        * Mat4::scale(scale)
+}
+
+/// Outlined node-at-position helper so repeated `Mat4::translation` +
+/// `Scene::add_node` setup calls do not bloat WASM code size.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn add_node_at(scene: &mut Scene, mesh: MeshId, pos: Vec3, mat: Material) -> NodeId {
+    scene.add_node(mesh, Mat4::translation(pos), mat)
+}
+
+/// Outlined textured-material builder shared by basin, deck, creek, and ladder
+/// setup so `Material::textured` struct initialization is not repeated inline.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn make_mat(
+    albedo: Option<TextureId>,
+    normal: Option<TextureId>,
+    normal_strength: f32,
+    uv_scale: [f32; 2],
+    roughness: f32,
+    metallic: f32,
+) -> Material {
+    Material::textured(
+        Maps {
+            albedo,
+            normal,
+            normal_strength,
+            uv_scale,
+            ..Maps::NONE
+        },
+        roughness,
+        metallic,
+    )
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn make_quad(vertices: [f32; 24], indices: [u32; 6]) -> Mesh {
     Mesh {
-        vertices: vec![
-            -hw, 0.0, -hd, 0.0, 1.0, 0.0, //
-            hw, 0.0, -hd, 0.0, 1.0, 0.0, //
-            hw, 0.0, hd, 0.0, 1.0, 0.0, //
-            -hw, 0.0, hd, 0.0, 1.0, 0.0,
-        ],
-        indices: vec![0, 3, 2, 0, 2, 1],
+        vertices: vertices.to_vec(),
+        indices: indices.to_vec(),
         surface: vec![
             0.0, 0.0, 1.0, 0.0, 0.0, 1.0, //
             1.0, 0.0, 1.0, 0.0, 0.0, 1.0, //
@@ -64,25 +98,34 @@ pub(crate) fn build_xz_quad(w: f64, d: f64) -> Mesh {
     }
 }
 
+/// Builds a horizontal XZ quad centred on the origin facing +Y with UVs `[0, 1]²`.
+pub(crate) fn build_xz_quad(w: f64, d: f64) -> Mesh {
+    let hw = (w * 0.5) as f32;
+    let hd = (d * 0.5) as f32;
+    make_quad(
+        [
+            -hw, 0.0, -hd, 0.0, 1.0, 0.0, //
+            hw, 0.0, -hd, 0.0, 1.0, 0.0, //
+            hw, 0.0, hd, 0.0, 1.0, 0.0, //
+            -hw, 0.0, hd, 0.0, 1.0, 0.0,
+        ],
+        [0, 3, 2, 0, 2, 1],
+    )
+}
+
 /// Builds a vertical XY quad centred on the origin facing +Z with UVs `[0, 1]²`.
 pub(crate) fn build_xy_quad(w: f64, h: f64) -> Mesh {
     let hw = (w * 0.5) as f32;
     let hh = (h * 0.5) as f32;
-    Mesh {
-        vertices: vec![
+    make_quad(
+        [
             -hw, -hh, 0.0, 0.0, 0.0, 1.0, //
             hw, -hh, 0.0, 0.0, 0.0, 1.0, //
             hw, hh, 0.0, 0.0, 0.0, 1.0, //
             -hw, hh, 0.0, 0.0, 0.0, 1.0,
         ],
-        indices: vec![0, 1, 2, 0, 2, 3],
-        surface: vec![
-            0.0, 0.0, 1.0, 0.0, 0.0, 1.0, //
-            1.0, 0.0, 1.0, 0.0, 0.0, 1.0, //
-            1.0, 1.0, 1.0, 0.0, 0.0, 1.0, //
-            0.0, 1.0, 1.0, 0.0, 0.0, 1.0,
-        ],
-    }
+        [0, 1, 2, 0, 2, 3],
+    )
 }
 
 /// Builds travertine coping slabs, sunlit courtyard patio strips, and the
@@ -94,15 +137,7 @@ pub(crate) fn build_pool_architecture(
 ) -> (Vec<NodeId>, Vec<NodeId>, MeshId, MeshId) {
     let half = span * 0.5;
     let mut coping_nodes = Vec::new();
-    let coping_mat = Material::textured(
-        Maps {
-            albedo: Some(coping_tex_id),
-            uv_scale: [2.5, 1.0],
-            ..Maps::NONE
-        },
-        0.64,
-        0.0,
-    );
+    let coping_mat = make_mat(Some(coping_tex_id), None, 1.0, [2.5, 1.0], 0.64, 0.0);
     let long_len = span + 2.0 * COPING_WIDTH;
     let slab_long = scene.add_mesh(Mesh::rounded_cuboid(
         Vec3::new(long_len, 0.07, COPING_WIDTH),
@@ -122,7 +157,7 @@ pub(crate) fn build_pool_architecture(
         (slab_side, Vec3::new(-rim_off, coping_y, 0.0)),
         (slab_side, Vec3::new(rim_off, coping_y, 0.0)),
     ] {
-        coping_nodes.push(scene.add_node(mesh, Mat4::translation(pos), coping_mat));
+        coping_nodes.push(add_node_at(scene, mesh, pos, coping_mat));
     }
 
     let outer_span = long_len + 2.0 * APRON_WIDTH;
@@ -130,27 +165,20 @@ pub(crate) fn build_pool_architecture(
     let apron_side = scene.add_mesh(Mesh::cuboid(Vec3::new(APRON_WIDTH, 0.08, long_len)));
     let apron_y = COPING_HEIGHT - 0.02;
     let apron_off = half + COPING_WIDTH + APRON_WIDTH * 0.5 - 0.015;
-    let deck_mat = Material::textured(
-        Maps {
-            albedo: Some(coping_tex_id),
-            uv_scale: [14.0, 14.0],
-            ..Maps::NONE
-        },
-        0.76,
-        0.0,
-    )
-    .with_tint([0.92, 0.89, 0.84]);
+    let deck_mat = make_mat(Some(coping_tex_id), None, 1.0, [14.0, 14.0], 0.76, 0.0)
+        .with_tint([0.92, 0.89, 0.84]);
     for &(mesh, pos) in &[
         (apron_long, Vec3::new(0.0, apron_y, -apron_off)),
         (apron_long, Vec3::new(0.0, apron_y, apron_off)),
         (apron_side, Vec3::new(-apron_off, apron_y, 0.0)),
         (apron_side, Vec3::new(apron_off, apron_y, 0.0)),
     ] {
-        coping_nodes.push(scene.add_node(mesh, Mat4::translation(pos), deck_mat));
+        coping_nodes.push(add_node_at(scene, mesh, pos, deck_mat));
     }
 
     let mut ladder_nodes = Vec::new();
-    let chrome_mat = Material::textured(Maps::NONE, 0.14, 0.94).with_tint([0.88, 0.90, 0.93]);
+    let chrome_mat =
+        make_mat(None, None, 1.0, [1.0, 1.0], 0.14, 0.94).with_tint([0.88, 0.90, 0.93]);
     let rail_path = [
         Vec3::new(0.0, -0.68, 0.08),
         Vec3::new(0.0, 0.34, 0.08),
@@ -167,20 +195,23 @@ pub(crate) fn build_pool_architecture(
     ));
     let ladder_x = half - 0.36;
     let ladder_z = -half + 0.02;
-    ladder_nodes.push(scene.add_node(
+    ladder_nodes.push(add_node_at(
+        scene,
         rail_mesh,
-        Mat4::translation(Vec3::new(ladder_x - 0.18, 0.0, ladder_z)),
+        Vec3::new(ladder_x - 0.18, 0.0, ladder_z),
         chrome_mat,
     ));
-    ladder_nodes.push(scene.add_node(
+    ladder_nodes.push(add_node_at(
+        scene,
         rail_mesh,
-        Mat4::translation(Vec3::new(ladder_x + 0.18, 0.0, ladder_z)),
+        Vec3::new(ladder_x + 0.18, 0.0, ladder_z),
         chrome_mat,
     ));
     for ry in [-0.24, -0.50] {
-        ladder_nodes.push(scene.add_node(
+        ladder_nodes.push(add_node_at(
+            scene,
             rung_mesh,
-            Mat4::translation(Vec3::new(ladder_x, ry, ladder_z + 0.08)),
+            Vec3::new(ladder_x, ry, ladder_z + 0.08),
             chrome_mat,
         ));
     }
@@ -211,14 +242,11 @@ pub(crate) fn build_creek_environment(
         let sy = 0.024 + next_rng(&mut rng_state) * 0.032;
         let yaw = next_rng(&mut rng_state) * core::f64::consts::TAU;
         let col = STONE_PALETTES[idx % STONE_PALETTES.len()];
-        let mat = Material::textured(
-            Maps {
-                albedo: Some(coping_tex_id),
-                normal: Some(pebble_normal_id),
-                normal_strength: 0.4,
-                uv_scale: [1.5, 1.5],
-                ..Maps::NONE
-            },
+        let mat = make_mat(
+            Some(coping_tex_id),
+            Some(pebble_normal_id),
+            0.4,
+            [1.5, 1.5],
             0.34,
             0.0,
         )
@@ -230,14 +258,11 @@ pub(crate) fn build_creek_environment(
     }
 
     let mut bank_nodes = Vec::new();
-    let bank_mat = Material::textured(
-        Maps {
-            albedo: Some(bank_tex_id),
-            normal: Some(pebble_normal_id),
-            normal_strength: 0.65,
-            uv_scale: [10.0, 10.0],
-            ..Maps::NONE
-        },
+    let bank_mat = make_mat(
+        Some(bank_tex_id),
+        Some(pebble_normal_id),
+        0.65,
+        [10.0, 10.0],
         0.85,
         0.0,
     );
@@ -253,7 +278,7 @@ pub(crate) fn build_creek_environment(
         ),
         (apron_side, Vec3::new(half + APRON_WIDTH * 0.5, 0.03, 0.0)),
     ] {
-        let n = scene.add_node(mesh_id, Mat4::translation(pos), bank_mat);
+        let n = add_node_at(scene, mesh_id, pos, bank_mat);
         scene.nodes[n.0].visible = false;
         bank_nodes.push(n);
     }
@@ -281,21 +306,20 @@ pub(crate) fn build_creek_environment(
                 (pal[1] * (1.0 - moss) + 0.34 * moss) * 0.90,
                 (pal[2] * (1.0 - moss) + 0.18 * moss) * 0.85,
             ];
-            let mat = Material::textured(
-                Maps {
-                    albedo: Some(coping_tex_id),
-                    normal: Some(pebble_normal_id),
-                    normal_strength: 0.55,
-                    uv_scale: [1.8, 1.8],
-                    ..Maps::NONE
-                },
+            let mat = make_mat(
+                Some(coping_tex_id),
+                Some(pebble_normal_id),
+                0.55,
+                [1.8, 1.8],
                 0.74,
                 0.0,
             )
             .with_tint(col);
-            let xform = Mat4::translation(Vec3::new(bx, 0.015 + bsy * 0.22, bz))
-                * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, byaw))
-                * Mat4::scale(Vec3::new(bsx, bsy, bsz));
+            let xform = trs_yaw(
+                Vec3::new(bx, 0.015 + bsy * 0.22, bz),
+                byaw,
+                Vec3::new(bsx, bsy, bsz),
+            );
             let n = scene.add_node(boulder_mesh, xform, mat);
             scene.nodes[n.0].visible = false;
             bank_nodes.push(n);
@@ -373,26 +397,20 @@ pub(crate) fn build_water_volume_mesh(res: usize, span: f64) -> Mesh {
     let b3 = b0 + 3;
     indices.extend_from_slice(&[b0, b1, b2, b0, b2, b3]);
 
-    for i in 0..(res - 1) {
-        let t0 = i as u32;
-        let t1 = (i + 1) as u32;
-        indices.extend_from_slice(&[t0, t1, b1, t0, b1, b0]);
-    }
     let last_row = (res - 1) * res;
-    for i in 0..(res - 1) {
-        let t0 = (last_row + i) as u32;
-        let t1 = (last_row + i + 1) as u32;
-        indices.extend_from_slice(&[t1, t0, b3, t1, b3, b2]);
-    }
-    for j in 0..(res - 1) {
-        let t0 = (j * res) as u32;
-        let t1 = ((j + 1) * res) as u32;
-        indices.extend_from_slice(&[t1, t0, b0, t1, b0, b3]);
-    }
-    for j in 0..(res - 1) {
-        let t0 = (j * res + res - 1) as u32;
-        let t1 = ((j + 1) * res + res - 1) as u32;
-        indices.extend_from_slice(&[t0, t1, b2, t0, b2, b1]);
+    let edges = [
+        (0usize, 1usize, b0, b1, false),
+        (last_row, 1usize, b2, b3, true),
+        (0usize, res, b3, b0, true),
+        (res - 1, res, b1, b2, false),
+    ];
+    for (start, stride, ba, bb, rev) in edges {
+        for k in 0..(res - 1) {
+            let t0 = (start + k * stride) as u32;
+            let t1 = (start + (k + 1) * stride) as u32;
+            let (u0, u1) = if rev { (t1, t0) } else { (t0, t1) };
+            indices.extend_from_slice(&[u0, u1, bb, u0, bb, ba]);
+        }
     }
 
     Mesh {

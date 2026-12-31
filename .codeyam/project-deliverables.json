@@ -69763,6 +69763,259 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-math/src/stencil/heat_kernel_tests.rs:258"
+    },
+    {
+      "id": "plan-1-918e-stage-timings-and-p99-gate",
+      "text": "1. Stage timings and p99 gate",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:22.211443151+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/src/caustics_scene.rs:288",
+      "reviewReason": "Exposes update_water_mesh_stage and bake_caustics_textures_stage and sets dev opt-level=3 in Cargo.toml, but the p99 gate tests and timing-inventory.toml files are not in this part (no reason given for setting aside).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics/tests/caustics_budget.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics-wasm/timing-inventory.toml"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-918e-single-pass-allocation-free-rgb-map",
+      "text": "2. Single-pass, allocation-free RGB map",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:30.657573033+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-optics/src/caustics.rs:36",
+      "reviewReason": "Re-exports caustic_irradiance_grid_rgb_into and delegates caustic_irradiance_grid to caustic_channels_multi_into, but spectral.rs and caustics_refract.rs implementations are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "spectral::tests::caustic_irradiance_grid_rgb_into_reuses_buffers_and_matches_allocating_api"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics/src/spectral.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics/src/caustics_refract.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-918e-skip-unchanged-frames-in-the-bridge",
+      "text": "3. Skip unchanged frames in the bridge",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics-wasm/src/caustics_abi.rs:258)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/src/caustics_abi.rs:258"
+    },
+    {
+      "id": "plan-4-918e-tighten-the-ceilings",
+      "text": "4. Tighten the ceilings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:138)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:138"
+    },
+    {
+      "id": "plan-value-918e-spectral-caustics-128x128-step",
+      "text": "Test `spectral_caustics_128x128_step` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics/tests/caustics_budget.rs:63)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "spectral_caustics_128x128_step"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics/tests/caustics_budget.rs:64"
+    },
+    {
+      "id": "plan-value-918e-caustics-demo-frame-stage",
+      "text": "Test `caustics_demo_frame_stage_timings` pins ≤ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:26:01.383209929+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_demo_frame_stage_timings"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs:300",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "caustics_demo_frame_stage_timings"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-918e-caustics-still-frame-skips",
+      "text": "Test `caustics_still_frame_skips_rebake` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs:410)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_still_frame_skips_rebake"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs:410"
+    },
+    {
+      "id": "plan-value-918e-caustics-map-steady-state",
+      "text": "Test `caustics_map_steady_state_allocations` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics-wasm/tests/alloc_free.rs:22)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_map_steady_state_allocations"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/tests/alloc_free.rs:22"
+    },
+    {
+      "id": "plan-value-918e-caustics-browser-ratio",
+      "text": "Test `caustics_browser_ratio` pins ≤ 12",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:138)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:138"
+    },
+    {
+      "id": "plan-value-918e-caustics-simd-browser-ratio",
+      "text": "Test `caustics_simd_browser_ratio` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (site/bench-budget.txt:139)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_simd_browser_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/bench-budget.txt:139"
+    },
+    {
+      "id": "plan-value-918e-caustics-frames-bit-identical",
+      "text": "Test `caustics_frames_bit_identical_after_300_frames` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T10:21:08.592163433+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs:473)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_frames_bit_identical_after_300_frames"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/tests/caustics_frame_budget.rs:478"
+    },
+    {
+      "id": "plan-value-918e-caustics-interaction-p99-ms",
+      "text": "Test `caustics_interaction_p99_ms` pins ≤ 17.5",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-31T10:21:30.720456570+00:00",
+      "resolvedInFeature": "perf -- The caustics demo frame traces each pool cell once for all three colours, allocates nothing, and drops its browser ratio from 55 to 12",
+      "planSlug": null,
+      "note": "Advisory demo-health.json p99 <= 17.5 ms requires the reference Mac hardware (absent on this Linux SwiftShader container); browser bench ratios here improved from 13.60 -> 9.38 scalar (<= 12.0) and 18.82 -> 7.91 SIMD (<= 10.0), and native 2560x1440 frame stage timings are gated <= 4.0 ms p99.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf-the-caustics-demo-frame-traces-each-pool-cell-once-for-all-three-colours-allocates-nothing-and-drops-its-browser",
+        "test": "caustics_interaction_p99_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "Plan targets advisory 'demo-health p99 on the reference Mac', which requires macOS reference Mac hardware absent in this Linux SwiftShader container, while the bridge caching work doable here is delivered.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

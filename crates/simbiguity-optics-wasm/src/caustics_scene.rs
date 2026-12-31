@@ -5,30 +5,25 @@
 //! animated water meshes ([`crate::caustics_geometry`]), and live dispersive RGB
 //! caustic lightmap + outdoor `SkyIbl` updates ([`crate::caustics_lighting`]).
 
-use alloc::vec;
 use alloc::vec::Vec;
-use simbiguity_math::{float, Mat4, Quat, Vec3};
+use simbiguity_math::float;
 use simbiguity_optics::SpectralCausticMap;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Maps, Material, Mesh, MeshId, NodeId,
-    OrbitCamera, Scene, Texture, TextureId,
+    encode_frame, CommandBuffer, FrameBuf, Mesh, MeshId, NodeId, OrbitCamera, Scene, Texture,
+    TextureId,
 };
 
+use crate::caustics_geometry::{update_water_volume_mesh, CreekStoneRecord, WATER_RES};
 use crate::caustics_lens::CausticsLens;
-
-use crate::caustics_geometry::{
-    build_creek_environment, build_pool_architecture, build_water_volume_mesh, build_xy_quad,
-    build_xz_quad, update_water_volume_mesh, CreekStoneRecord, COPING_HEIGHT, WATER_RES,
-};
 use crate::caustics_lighting::{
     apply_sunlit_lighting, bake_floor_caustics_texture, bake_wall_caustics_texture,
     beer_lambert_rgb, update_creek_cobble_caustics,
 };
-use crate::caustics_textures::{
-    build_creek_floor_albedo, build_pebble_normal_texture, build_pool_floor_albedo,
-    build_riverbank_texture, build_tile_normal_texture, build_travertine_texture,
-    sun_rgb_for_altitude,
-};
+use crate::caustics_textures::{sun_rgb_for_altitude, SrgbLut};
+
+#[path = "caustics_scene_setup.rs"]
+mod setup;
+use setup::set_nodes_visible;
 
 /// Basin environment preset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +43,16 @@ impl BasinKind {
             _ => None,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct BakeCacheKey {
+    surface_generation: u64,
+    basin: BasinKind,
+    sun_alt_bits: u64,
+    sun_az_bits: u64,
+    depth_bits: u64,
+    dispersion_bits: u64,
 }
 
 /// Complete 3D caustic pool / creek scene state owned by a pool handle.
@@ -78,153 +83,12 @@ pub struct CausticsScene {
     creek_floor_base: Vec<[f64; 3]>,
     tex_w: usize,
     tex_h: usize,
+    srgb_lut: alloc::boxed::Box<SrgbLut>,
+    last_baked_key: Option<BakeCacheKey>,
+    texture_bake_count: u64,
 }
 
 impl CausticsScene {
-    /// Constructs a new 3D sunlit pool & creek scene matching a `nx × ny` pool
-    /// of physical width `span` metres.
-    pub fn new(nx: usize, ny: usize, span: f64) -> Self {
-        let mut scene = Scene::new();
-        let depth = 1.0;
-        let sun_alt_deg = 75.0;
-        let sun_az_deg = 28.0;
-
-        let floor_tex_id = scene.add_texture(Texture {
-            width: nx as u32,
-            height: ny as u32,
-            pixels: vec![128; nx * ny * 4],
-            srgb: true,
-        });
-        let wall_tex_id = scene.add_texture(Texture {
-            width: nx as u32,
-            height: 64,
-            pixels: vec![128; nx * 64 * 4],
-            srgb: true,
-        });
-        let coping_tex_id = scene.add_texture(build_travertine_texture(128));
-        let bank_tex_id = scene.add_texture(build_riverbank_texture(128));
-        let tile_normal_id = scene.add_texture(build_tile_normal_texture(128));
-        let pebble_normal_id = scene.add_texture(build_pebble_normal_texture(128));
-
-        let pool_floor_base = build_pool_floor_albedo(nx, ny);
-        let creek_floor_base = build_creek_floor_albedo(nx, ny);
-
-        let floor_mesh = scene.add_mesh(build_xz_quad(span, span));
-        let floor_mat = Material::textured(
-            Maps {
-                albedo: Some(floor_tex_id),
-                normal: Some(tile_normal_id),
-                normal_strength: 0.45,
-                ..Maps::NONE
-            },
-            0.24,
-            0.0,
-        )
-        .with_emissive(0.72);
-        let floor_node = scene.add_node(
-            floor_mesh,
-            Mat4::translation(Vec3::new(0.0, -depth, 0.0)),
-            floor_mat,
-        );
-
-        let wall_mesh = scene.add_mesh(build_xy_quad(1.0, 1.0));
-        let wall_mat = Material::textured(
-            Maps {
-                albedo: Some(wall_tex_id),
-                normal: Some(tile_normal_id),
-                normal_strength: 0.35,
-                ..Maps::NONE
-            },
-            0.26,
-            0.0,
-        )
-        .with_emissive(0.42);
-        let pool_wall_nodes = [
-            scene.add_node(wall_mesh, Mat4::IDENTITY, wall_mat),
-            scene.add_node(wall_mesh, Mat4::IDENTITY, wall_mat),
-            scene.add_node(wall_mesh, Mat4::IDENTITY, wall_mat),
-            scene.add_node(wall_mesh, Mat4::IDENTITY, wall_mat),
-        ];
-
-        let (pool_coping_nodes, pool_ladder_nodes, apron_long, apron_side) =
-            build_pool_architecture(&mut scene, span, coping_tex_id);
-        let (creek_stone_nodes, creek_bank_nodes) = build_creek_environment(
-            &mut scene,
-            span,
-            coping_tex_id,
-            bank_tex_id,
-            pebble_normal_id,
-            apron_long,
-            apron_side,
-        );
-
-        let water_mesh_id = scene.add_mesh(build_water_volume_mesh(WATER_RES, span));
-        scene.dynamic_meshes.push(water_mesh_id);
-        let water_mat = Material::textured(Maps::NONE, 0.028, 0.0)
-            .with_tint([0.97, 0.995, 1.0])
-            .with_transmission(0.96)
-            .with_ior(1.333)
-            .with_attenuation([0.86, 0.97, 0.99], 1.6)
-            .with_dispersion(0.0031);
-        let water_node = scene.add_node(water_mesh_id, Mat4::IDENTITY, water_mat);
-
-        let camera = OrbitCamera {
-            target: Vec3::new(0.0, -0.26, 0.0),
-            yaw: 0.58,
-            pitch: 0.72,
-            distance: 2.68,
-            fov_y: 44f64.to_radians(),
-            near: 0.08,
-            far: 60.0,
-            min_pitch: 0.14,
-            max_pitch: 1.48,
-            min_distance: 1.35,
-            max_distance: 7.5,
-        };
-
-        let mut this = CausticsScene {
-            span,
-            depth,
-            sun_alt_deg,
-            sun_az_deg,
-            dispersion_scale: 1.0,
-            basin: BasinKind::Pool,
-            sky_version: 0,
-            camera,
-            lens: CausticsLens::default(),
-            scene,
-            buf: FrameBuf::new(),
-            cmds: CommandBuffer::new(),
-            floor_tex_id,
-            wall_tex_id,
-            water_mesh_id,
-            water_node,
-            floor_node,
-            pool_wall_nodes,
-            pool_coping_nodes,
-            pool_ladder_nodes,
-            creek_stone_nodes,
-            creek_bank_nodes,
-            pool_floor_base,
-            creek_floor_base,
-            tex_w: nx,
-            tex_h: ny,
-        };
-        this.sync_basin_geometry(depth);
-        this.update_lighting(sun_alt_deg, sun_az_deg);
-        let mut look = Look::teaching(
-            LookFlags::ALL
-                .without_taa()
-                .without_auto_exposure()
-                .without_dynamic_resolution()
-                .without_probes(),
-        );
-        look.post.bloom = 0.14;
-        look.post.glow = 1.0;
-        look.apply_to_scene(&mut this.scene);
-        this
-    }
-
     /// Switches between the tiled ceramic swimming pool and pebble creek bed.
     pub fn set_basin(&mut self, basin: BasinKind) {
         if self.basin == basin {
@@ -232,18 +96,12 @@ impl CausticsScene {
         }
         self.basin = basin;
         let is_pool = basin == BasinKind::Pool;
-        for &n in &self.pool_coping_nodes {
-            self.scene.nodes[n.0].visible = is_pool;
-        }
-        for &n in &self.pool_ladder_nodes {
-            self.scene.nodes[n.0].visible = is_pool;
-        }
+        set_nodes_visible(&mut self.scene, &self.pool_coping_nodes, is_pool);
+        set_nodes_visible(&mut self.scene, &self.pool_ladder_nodes, is_pool);
         for &(n, ..) in &self.creek_stone_nodes {
             self.scene.nodes[n.0].visible = !is_pool;
         }
-        for &n in &self.creek_bank_nodes {
-            self.scene.nodes[n.0].visible = !is_pool;
-        }
+        set_nodes_visible(&mut self.scene, &self.creek_bank_nodes, !is_pool);
         let floor_mat = &mut self.scene.nodes[self.floor_node.0].material;
         floor_mat.maps.normal = Some(TextureId(if is_pool { 4 } else { 5 }));
         floor_mat.roughness = if is_pool { 0.24 } else { 0.62 };
@@ -329,6 +187,84 @@ impl CausticsScene {
         depth: f64,
         dispersion_scale: f64,
     ) {
+        self.update_from_caustics_inner(
+            heights,
+            nx,
+            ny,
+            cell_size,
+            spectral,
+            sun_alt_deg,
+            sun_az_deg,
+            depth,
+            dispersion_scale,
+            None,
+        );
+    }
+
+    /// Updates the scene like [`Self::update_from_caustics`], but skips the
+    /// water-mesh rebuild and floor/wall caustic texture bakes when
+    /// `surface_generation`, basin, sun angles, depth, and dispersion all match
+    /// the last baked state. Returns `true` if textures were re-baked.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn update_from_caustics_cached(
+        &mut self,
+        heights: &[f64],
+        nx: usize,
+        ny: usize,
+        cell_size: f64,
+        spectral: &SpectralCausticMap,
+        sun_alt_deg: f64,
+        sun_az_deg: f64,
+        depth: f64,
+        dispersion_scale: f64,
+        surface_generation: u64,
+    ) -> bool {
+        self.update_from_caustics_inner(
+            heights,
+            nx,
+            ny,
+            cell_size,
+            spectral,
+            sun_alt_deg,
+            sun_az_deg,
+            depth,
+            dispersion_scale,
+            Some(surface_generation),
+        )
+    }
+
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn update_from_caustics_inner(
+        &mut self,
+        heights: &[f64],
+        nx: usize,
+        ny: usize,
+        cell_size: f64,
+        spectral: &SpectralCausticMap,
+        sun_alt_deg: f64,
+        sun_az_deg: f64,
+        depth: f64,
+        dispersion_scale: f64,
+        surface_generation: Option<u64>,
+    ) -> bool {
+        if let Some(gen) = surface_generation {
+            let key = BakeCacheKey {
+                surface_generation: gen,
+                basin: self.basin,
+                sun_alt_bits: sun_alt_deg.to_bits(),
+                sun_az_bits: sun_az_deg.to_bits(),
+                depth_bits: depth.to_bits(),
+                dispersion_bits: dispersion_scale.to_bits(),
+            };
+            if self.last_baked_key == Some(key) {
+                return false;
+            }
+            self.last_baked_key = Some(key);
+        } else {
+            self.last_baked_key = None;
+        }
+
         if float::abs(depth - self.depth) > 1e-4 {
             self.depth = depth;
             self.sync_basin_geometry(depth);
@@ -342,10 +278,37 @@ impl CausticsScene {
             self.update_lighting(sun_alt_deg, sun_az_deg);
         }
 
+        self.update_water_mesh_stage(heights, nx, ny, cell_size);
+        self.bake_caustics_textures_stage(nx, ny, spectral, sun_alt_deg, depth);
+        true
+    }
+
+    /// Rebuilds the 3D water surface mesh vertices and normals from `heights`.
+    #[cfg_attr(target_arch = "wasm32", inline(always))]
+    pub fn update_water_mesh_stage(
+        &mut self,
+        heights: &[f64],
+        nx: usize,
+        ny: usize,
+        cell_size: f64,
+    ) {
         if let Some(mesh) = self.scene.meshes.get_mut(self.water_mesh_id.0 as usize) {
             update_water_volume_mesh(mesh, WATER_RES, heights, nx, ny, cell_size);
         }
+    }
 
+    /// Bakes floor and wall caustic textures (plus creek cobbles when active)
+    /// from `spectral` and increments the texture-bake counter.
+    #[cfg_attr(target_arch = "wasm32", inline(always))]
+    #[allow(clippy::too_many_arguments)]
+    pub fn bake_caustics_textures_stage(
+        &mut self,
+        nx: usize,
+        ny: usize,
+        spectral: &SpectralCausticMap,
+        sun_alt_deg: f64,
+        depth: f64,
+    ) {
         let sun_alt_rad = float::clamp_f64(sun_alt_deg, 5.0, 90.0).to_radians();
         let sun_sin = float::sin(sun_alt_rad);
         let sun_tint = sun_rgb_for_altitude(sun_alt_deg);
@@ -372,6 +335,7 @@ impl CausticsScene {
                 sun_tint,
                 self.tex_w,
                 self.tex_h,
+                &self.srgb_lut,
             );
         }
 
@@ -389,44 +353,23 @@ impl CausticsScene {
         }
 
         if let Some(wtex) = self.scene.textures.get_mut(self.wall_tex_id.0 as usize) {
-            bake_wall_caustics_texture(wtex, is_pool, nx, ny, depth, spectral, sun_tint);
+            bake_wall_caustics_texture(
+                wtex,
+                is_pool,
+                nx,
+                ny,
+                depth,
+                spectral,
+                sun_tint,
+                &self.srgb_lut,
+            );
         }
+        self.texture_bake_count = self.texture_bake_count.wrapping_add(1);
     }
 
-    /// Updates floor, wall, and creek-cobble node transforms for the current depth.
-    fn sync_basin_geometry(&mut self, depth: f64) {
-        let half = self.span * 0.5;
-        let wall_h = depth + COPING_HEIGHT;
-        let wall_cy = COPING_HEIGHT - wall_h * 0.5;
-
-        self.scene.nodes[self.floor_node.0].transform =
-            Mat4::translation(Vec3::new(0.0, -depth, 0.0));
-        self.scene.nodes[self.pool_wall_nodes[0].0].transform =
-            Mat4::translation(Vec3::new(0.0, wall_cy, -half))
-                * Mat4::scale(Vec3::new(self.span, wall_h, 1.0));
-        self.scene.nodes[self.pool_wall_nodes[1].0].transform =
-            Mat4::translation(Vec3::new(0.0, wall_cy, half))
-                * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI))
-                * Mat4::scale(Vec3::new(self.span, wall_h, 1.0));
-        self.scene.nodes[self.pool_wall_nodes[2].0].transform =
-            Mat4::translation(Vec3::new(-half, wall_cy, 0.0))
-                * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, core::f64::consts::FRAC_PI_2))
-                * Mat4::scale(Vec3::new(self.span, wall_h, 1.0));
-        self.scene.nodes[self.pool_wall_nodes[3].0].transform =
-            Mat4::translation(Vec3::new(half, wall_cy, 0.0))
-                * Mat4::rotation(Quat::from_axis_angle(
-                    Vec3::Y,
-                    -core::f64::consts::FRAC_PI_2,
-                ))
-                * Mat4::scale(Vec3::new(self.span, wall_h, 1.0));
-
-        for &(node, rx, rz, sx, sy, sz, yaw, _) in &self.creek_stone_nodes {
-            self.scene.nodes[node.0].transform =
-                Mat4::translation(Vec3::new(rx, -depth + sy * 0.42, rz))
-                    * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, yaw))
-                    * Mat4::scale(Vec3::new(sx, sy, sz));
-        }
-        self.camera.target = Vec3::new(0.0, -(depth * 0.28).min(0.42), 0.0);
+    /// Number of floor/wall caustic texture bakes performed so far.
+    pub fn texture_bake_count(&self) -> u64 {
+        self.texture_bake_count
     }
 
     /// Rebuilds sunlit outdoor daylight, `SkyIbl`, clear sky, and exposure.
@@ -502,6 +445,8 @@ impl CausticsScene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec;
+    use simbiguity_math::Vec3;
     use simbiguity_optics::{caustic_irradiance_rgb, WATER_DISPERSION_RGB};
 
     /// CausticsScene constructs both basins, picks center water rays, and encodes 3D frames.
@@ -529,7 +474,15 @@ mod tests {
         scene.set_camera(0.58, 0.72, 2.68);
         scene.orbit_deg(5.0, -3.0);
         scene.zoom(1.05);
+        assert_eq!(scene.texture_bake_count(), 0);
         scene.update_from_caustics(&heights, 16, 16, 0.12, &spec, 28.0, 40.0, 0.75, 2.0);
+        assert_eq!(scene.texture_bake_count(), 1);
+        assert!(scene
+            .update_from_caustics_cached(&heights, 16, 16, 0.12, &spec, 28.0, 40.0, 0.75, 2.0, 1));
+        assert_eq!(scene.texture_bake_count(), 2);
+        assert!(!scene
+            .update_from_caustics_cached(&heights, 16, 16, 0.12, &spec, 28.0, 40.0, 0.75, 2.0, 1));
+        assert_eq!(scene.texture_bake_count(), 2);
         let words = scene.encode(320, 200);
         assert!(words > 0);
         assert_eq!(scene.cmd_words().len(), words);

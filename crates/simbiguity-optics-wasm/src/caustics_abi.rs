@@ -1,17 +1,18 @@
 //! C-ABI exports for the 3D sunlit pool & pebble creek scene in
 //! `simbiguity-optics-wasm`.
 
+use alloc::boxed::Box;
 use simbiguity_math::float;
 use simbiguity_optics::{
-    caustic_irradiance_grid_rgb, fresnel_transmittance, water_dispersion_indices,
-    water_lens_focal_depth,
+    caustic_irradiance_grid_rgb_into, fresnel_transmittance, water_dispersion_indices,
+    water_lens_focal_depth, SpectralCausticMap,
 };
 
 use crate::caustics_scene::{BasinKind, CausticsScene};
 pub use crate::caustics_scene::{BasinKind as CausticsBasinKind, CausticsScene as CausticsView};
 use crate::{
-    clear_err, fail_i32, optics_err_msg, sun_vector, wave_err_msg, with_pool, PoolSession, OUT_F64,
-    POOLS,
+    clear_err, fail_i32, optics_err_msg, sun_vector, wave_err_msg, with_pool, PoolSession,
+    SpectralCacheKey, OUT_F64, POOLS,
 };
 
 /// Switches the 3D basin preset (`0 = sunlit ceramic pool`, `1 = pebble creek`).
@@ -128,10 +129,103 @@ pub unsafe extern "C" fn optics_caustics_poke_at(
         };
         pool.lens_heights = None;
         match pool.tank.drop_impulse(x, y, radius, amplitude) {
-            Ok(()) => 1,
+            Ok(()) => {
+                pool.still_calm = false;
+                pool.surface_generation = pool.surface_generation.wrapping_add(1);
+                1
+            }
             Err(e) => fail_i32(-2, wave_err_msg(e)),
         }
     })
+}
+
+/// Builds the 20-element `OUT_F64` readout row summarizing a freshly evaluated
+/// [`SpectralCausticMap`] and surface heightfield.
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn compute_spectral_readouts(
+    heights: &[f64],
+    nx: usize,
+    ny: usize,
+    cell_size: f64,
+    lens_radius: f64,
+    is_lens: bool,
+    tank_time: f64,
+    sun_y: f64,
+    n_rgb: [f64; 3],
+    spectral: &SpectralCausticMap,
+) -> [f64; 20] {
+    let mut max_h = 0.0_f64;
+    for &h in heights {
+        let a = float::abs(h);
+        if a > max_h {
+            max_h = a;
+        }
+    }
+
+    let t_flat_g = fresnel_transmittance(sun_y, 1.0, n_rgb[1]);
+    let cell_area = cell_size * cell_size;
+    let mut mean_g = 0.0_f64;
+    let mut floor_g = 0.0_f64;
+    let mut peaks = [0.0_f64; 3];
+    let mut max_rel_err = 0.0_f64;
+    for (c, peak_slot) in peaks.iter_mut().enumerate() {
+        let ch = &spectral.channels[c];
+        let mut sum = 0.0_f64;
+        let mut peak = 0.0_f64;
+        for &v in ch {
+            sum += v;
+            if v > peak {
+                peak = v;
+            }
+        }
+        let flat = spectral.flat_irradiance[c];
+        if flat > 0.0 {
+            *peak_slot = peak / flat;
+            if c == 1 && !ch.is_empty() {
+                mean_g = (sum / ch.len() as f64) / flat;
+            }
+        }
+        let floor_power = sum * cell_area;
+        if c == 1 {
+            floor_g = floor_power;
+        }
+        let tr = spectral.transmitted_power[c];
+        if tr > 0.0 {
+            let err = float::abs(floor_power - tr) / tr;
+            if err > max_rel_err {
+                max_rel_err = err;
+            }
+        }
+    }
+    let f_r = water_lens_focal_depth(lens_radius, n_rgb[0]).unwrap_or(0.0);
+    let f_g = water_lens_focal_depth(lens_radius, n_rgb[1]).unwrap_or(0.0);
+    let f_b = water_lens_focal_depth(lens_radius, n_rgb[2]).unwrap_or(0.0);
+    let lens_focus = if is_lens { f_g } else { 0.0 };
+    let focal_sep = (f_r - f_b).max(0.0);
+
+    [
+        nx as f64,
+        ny as f64,
+        spectral.flat_irradiance[1],
+        t_flat_g,
+        mean_g,
+        peaks[1],
+        spectral.incident_power[1],
+        spectral.transmitted_power[1],
+        floor_g,
+        tank_time,
+        lens_focus,
+        max_h,
+        n_rgb[0],
+        n_rgb[1],
+        n_rgb[2],
+        peaks[0],
+        peaks[1],
+        peaks[2],
+        max_rel_err,
+        focal_sep,
+    ]
 }
 
 /// Evaluates dispersive RGB spectral caustics, updates the 3D pool/creek
@@ -160,87 +254,86 @@ pub unsafe extern "C" fn optics_caustics_eval_spectral(
         let lens_radius = pool.lens_radius;
         let is_lens = pool.lens_heights.is_some();
         let tank_time = pool.tank.time();
-        let spectral = {
-            let heights = pool.heights();
-            match caustic_irradiance_grid_rgb(heights, nx, ny, cell_size, sun, depth, n_rgb) {
-                Ok(m) => m,
-                Err(e) => return fail_i32(-2, optics_err_msg(e)),
-            }
+        let surface_generation = pool.surface_generation;
+        let cache_key = SpectralCacheKey {
+            surface_generation,
+            sun_alt_bits: sun_alt_deg.to_bits(),
+            sun_az_bits: sun_az_deg.to_bits(),
+            depth_bits: depth.to_bits(),
+            dispersion_bits: dispersion.to_bits(),
+            is_lens,
+            lens_radius_bits: lens_radius.to_bits(),
         };
 
-        let mut max_h = 0.0_f64;
-        for &h in pool.heights() {
-            let a = float::abs(h);
-            if a > max_h {
-                max_h = a;
+        if pool.last_spectral_key != Some(cache_key) {
+            let PoolSession {
+                tank,
+                lens_heights,
+                spectral_cache,
+                spectral_scratch,
+                ..
+            } = pool;
+            let heights: &[f64] = match lens_heights {
+                Some(h) => h.as_slice(),
+                None => tank.field(),
+            };
+            if let Err(e) = caustic_irradiance_grid_rgb_into(
+                heights,
+                nx,
+                ny,
+                cell_size,
+                sun,
+                depth,
+                n_rgb,
+                spectral_cache,
+                spectral_scratch,
+            ) {
+                return fail_i32(-2, optics_err_msg(e));
             }
+            pool.last_spectral_out = compute_spectral_readouts(
+                heights,
+                nx,
+                ny,
+                cell_size,
+                lens_radius,
+                is_lens,
+                tank_time,
+                sun.y,
+                n_rgb,
+                spectral_cache,
+            );
+            pool.last_spectral_key = Some(cache_key);
+        } else {
+            pool.last_spectral_out[9] = tank_time;
         }
-
-        let t_flat_g = fresnel_transmittance(sun.y, 1.0, n_rgb[1]);
-        let means = spectral.mean_ratio_rgb();
-        let peaks = spectral.peak_ratio_rgb();
-        let floors = spectral.total_floor_power_rgb();
-        let mut max_rel_err = 0.0_f64;
-        for (c, &floor_power) in floors.iter().enumerate() {
-            let tr = spectral.transmitted_power[c];
-            if tr > 0.0 {
-                let err = float::abs(floor_power - tr) / tr;
-                if err > max_rel_err {
-                    max_rel_err = err;
-                }
-            }
-        }
-        let f_r = water_lens_focal_depth(lens_radius, n_rgb[0]).unwrap_or(0.0);
-        let f_g = water_lens_focal_depth(lens_radius, n_rgb[1]).unwrap_or(0.0);
-        let f_b = water_lens_focal_depth(lens_radius, n_rgb[2]).unwrap_or(0.0);
-        let lens_focus = if is_lens { f_g } else { 0.0 };
-        let focal_sep = (f_r - f_b).max(0.0);
 
         OUT_F64.clear();
-        OUT_F64.reserve(20);
-        OUT_F64.push(nx as f64);
-        OUT_F64.push(ny as f64);
-        OUT_F64.push(spectral.flat_irradiance[1]);
-        OUT_F64.push(t_flat_g);
-        OUT_F64.push(means[1]);
-        OUT_F64.push(peaks[1]);
-        OUT_F64.push(spectral.incident_power[1]);
-        OUT_F64.push(spectral.transmitted_power[1]);
-        OUT_F64.push(floors[1]);
-        OUT_F64.push(tank_time);
-        OUT_F64.push(lens_focus);
-        OUT_F64.push(max_h);
-        OUT_F64.push(n_rgb[0]);
-        OUT_F64.push(n_rgb[1]);
-        OUT_F64.push(n_rgb[2]);
-        OUT_F64.push(peaks[0]);
-        OUT_F64.push(peaks[1]);
-        OUT_F64.push(peaks[2]);
-        OUT_F64.push(max_rel_err);
-        OUT_F64.push(focal_sep);
+        OUT_F64.extend_from_slice(&pool.last_spectral_out);
 
         let PoolSession {
             tank,
             lens_heights,
+            spectral_cache,
             scene_3d,
             ..
         } = pool;
         let span = (nx - 1) as f64 * cell_size;
-        let scene = scene_3d.get_or_insert_with(|| CausticsScene::new(nx, ny, span));
+        let scene = scene_3d.get_or_insert_with(|| Box::new(CausticsScene::new(nx, ny, span)));
         let heights: &[f64] = match lens_heights {
             Some(h) => h.as_slice(),
             None => tank.field(),
         };
-        scene.update_from_caustics(
+        scene.update_from_caustics_cached(
             heights,
             nx,
             ny,
             cell_size,
-            &spectral,
+            spectral_cache,
             sun_alt_deg,
             sun_az_deg,
             depth,
             dispersion,
+            surface_generation,
         );
         0
     })
@@ -254,132 +347,119 @@ pub unsafe extern "C" fn optics_caustics_render_frame(handle: u32, width: u32, h
     with_pool(handle, |pool| pool.scene_mut().encode(width, height) as i32)
 }
 
-unsafe fn with_scene_ref<R>(handle: u32, default: R, f: impl FnOnce(&CausticsScene) -> R) -> R {
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+unsafe fn scene_ref(handle: u32) -> Option<&'static CausticsScene> {
     let idx = (handle as usize).wrapping_sub(1);
-    match POOLS.get(idx) {
-        Some(Some(pool)) => pool.scene_ref().map_or(default, f),
-        _ => default,
-    }
+    POOLS
+        .get(idx)
+        .and_then(|s| s.as_deref())
+        .and_then(|p| p.scene_ref())
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+unsafe fn scene_mesh(handle: u32, i: u32) -> Option<&'static simbiguity_render::Mesh> {
+    scene_ref(handle).and_then(|s| s.mesh(i as usize))
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+unsafe fn scene_tex(handle: u32, i: u32) -> Option<&'static simbiguity_render::Texture> {
+    scene_ref(handle).and_then(|s| s.texture(i as usize))
 }
 
 /// Pointer to the latest encoded 3D draw-command buffer words.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_cmd_ptr(handle: u32) -> *const u32 {
-    with_scene_ref(handle, core::ptr::null(), |s| s.cmd_words().as_ptr())
+    scene_ref(handle).map_or(core::ptr::null(), |s| s.cmd_words().as_ptr())
 }
 
 /// Word length of the latest encoded 3D draw-command buffer.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_cmd_len(handle: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| s.cmd_words().len() as u32)
+    scene_ref(handle).map_or(0, |s| s.cmd_words().len() as u32)
 }
 
 /// Number of 3D meshes in the caustics scene.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_count(handle: u32) -> u32 {
-    let idx = (handle as usize).wrapping_sub(1);
-    match POOLS.get_mut(idx) {
-        Some(Some(pool)) => pool.scene_mut().mesh_count() as u32,
-        _ => 0,
-    }
+    crate::pool_mut(handle).map_or(0, |p| p.scene_mut().mesh_count() as u32)
 }
 
 /// Pointer to interleaved position + normal `f32` vertices of mesh `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_vertices_ptr(handle: u32, i: u32) -> *const f32 {
-    with_scene_ref(handle, core::ptr::null(), |s| {
-        s.mesh(i as usize)
-            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
-    })
+    scene_mesh(handle, i).map_or(core::ptr::null(), |m| m.vertices.as_ptr())
 }
 
 /// Number of `f32` floats in mesh `i`'s vertex buffer.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_vertices_len(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| {
-        s.mesh(i as usize).map_or(0, |m| m.vertices.len() as u32)
-    })
+    scene_mesh(handle, i).map_or(0, |m| m.vertices.len() as u32)
 }
 
 /// Pointer to `u32` triangle indices of mesh `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_indices_ptr(handle: u32, i: u32) -> *const u32 {
-    with_scene_ref(handle, core::ptr::null(), |s| {
-        s.mesh(i as usize)
-            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
-    })
+    scene_mesh(handle, i).map_or(core::ptr::null(), |m| m.indices.as_ptr())
 }
 
 /// Number of `u32` indices in mesh `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_indices_len(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| {
-        s.mesh(i as usize).map_or(0, |m| m.indices.len() as u32)
-    })
+    scene_mesh(handle, i).map_or(0, |m| m.indices.len() as u32)
 }
 
 /// Pointer to UV + tangent `f32` surface stream of mesh `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_surface_ptr(handle: u32, i: u32) -> *const f32 {
-    with_scene_ref(handle, core::ptr::null(), |s| {
-        s.mesh(i as usize)
-            .map_or(core::ptr::null(), |m| m.surface.as_ptr())
-    })
+    scene_mesh(handle, i).map_or(core::ptr::null(), |m| m.surface.as_ptr())
 }
 
 /// Number of `f32` floats in mesh `i`'s surface stream.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_mesh_surface_len(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| {
-        s.mesh(i as usize).map_or(0, |m| m.surface.len() as u32)
-    })
+    scene_mesh(handle, i).map_or(0, |m| m.surface.len() as u32)
 }
 
 /// Number of 2D RGBA8 textures in the 3D caustics scene.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_count(handle: u32) -> u32 {
-    let idx = (handle as usize).wrapping_sub(1);
-    match POOLS.get_mut(idx) {
-        Some(Some(pool)) => pool.scene_mut().texture_count() as u32,
-        _ => 0,
-    }
+    crate::pool_mut(handle).map_or(0, |p| p.scene_mut().texture_count() as u32)
 }
 
 /// Width in texels of texture `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_width(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| s.texture(i as usize).map_or(0, |t| t.width))
+    scene_tex(handle, i).map_or(0, |t| t.width)
 }
 
 /// Height in texels of texture `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_height(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| s.texture(i as usize).map_or(0, |t| t.height))
+    scene_tex(handle, i).map_or(0, |t| t.height)
 }
 
 /// Returns `1` if texture `i` is sRGB-encoded colour, `0` if linear data.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_srgb(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| {
-        s.texture(i as usize).map_or(0, |t| u32::from(t.srgb))
-    })
+    scene_tex(handle, i).map_or(0, |t| u32::from(t.srgb))
 }
 
 /// Pointer to RGBA8 texel bytes of texture `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_ptr(handle: u32, i: u32) -> *const u8 {
-    with_scene_ref(handle, core::ptr::null(), |s| {
-        s.texture(i as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
-    })
+    scene_tex(handle, i).map_or(core::ptr::null(), |t| t.pixels.as_ptr())
 }
 
 /// Byte length of RGBA8 texels of texture `i`.
 #[no_mangle]
 pub unsafe extern "C" fn optics_caustics_texture_len(handle: u32, i: u32) -> u32 {
-    with_scene_ref(handle, 0, |s| {
-        s.texture(i as usize).map_or(0, |t| t.pixels.len() as u32)
-    })
+    scene_tex(handle, i).map_or(0, |t| t.pixels.len() as u32)
+}
+
+/// Number of floor/wall caustic texture bakes performed for `handle` so far.
+#[cfg(not(target_arch = "wasm32"))]
+pub unsafe fn optics_caustics_texture_bake_count(handle: u32) -> u64 {
+    scene_ref(handle).map_or(0, CausticsScene::texture_bake_count)
 }
 
 #[cfg(test)]
@@ -454,5 +534,75 @@ mod tests {
 
             assert_eq!(optics_pool_free(h), 0);
         }
+    }
+
+    /// `compute_spectral_readouts` summarizes flat still pools, lens focal
+    /// depth, energy conservation error, and zero-flat edge cases accurately.
+    #[test]
+    fn compute_spectral_readouts_matches_map_invariants() {
+        use alloc::vec;
+        use simbiguity_math::Vec3;
+        use simbiguity_optics::{caustic_irradiance_grid_rgb, WATER_DISPERSION_RGB};
+
+        let (nx, ny) = (16, 16);
+        let cell = 0.02;
+        let flat = vec![0.0_f64; nx * ny];
+        let map =
+            caustic_irradiance_grid_rgb(&flat, nx, ny, cell, Vec3::Y, 1.0, WATER_DISPERSION_RGB)
+                .unwrap_or_else(|e| panic!("{e}"));
+
+        let r_still = compute_spectral_readouts(
+            &flat,
+            nx,
+            ny,
+            cell,
+            0.25,
+            false,
+            1.25,
+            1.0,
+            WATER_DISPERSION_RGB,
+            &map,
+        );
+        assert_eq!(r_still[0], 16.0);
+        assert_eq!(r_still[1], 16.0);
+        assert!((r_still[4] - 1.0).abs() < 1e-12);
+        assert!((r_still[5] - 1.0).abs() < 1e-12);
+        assert_eq!(r_still[9], 1.25);
+        assert_eq!(r_still[10], 0.0);
+        assert_eq!(r_still[11], 0.0);
+        assert!(r_still[18] < 1e-12);
+        assert!(r_still[19] > 0.015);
+
+        let r_lens = compute_spectral_readouts(
+            &[0.015; 256],
+            nx,
+            ny,
+            cell,
+            0.25,
+            true,
+            0.0,
+            1.0,
+            WATER_DISPERSION_RGB,
+            &map,
+        );
+        assert!(r_lens[10] > 0.9);
+        assert_eq!(r_lens[11], 0.015);
+
+        let empty = SpectralCausticMap::default();
+        let r_empty = compute_spectral_readouts(
+            &[],
+            0,
+            0,
+            cell,
+            0.25,
+            false,
+            0.0,
+            1.0,
+            WATER_DISPERSION_RGB,
+            &empty,
+        );
+        assert_eq!(r_empty[4], 0.0);
+        assert_eq!(r_empty[5], 0.0);
+        assert_eq!(r_empty[18], 0.0);
     }
 }

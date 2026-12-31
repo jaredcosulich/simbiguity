@@ -7,12 +7,14 @@ use simbiguity_math::{float, Vec3};
 use simbiguity_render::Texture;
 
 /// Warm-to-neutral solar RGB tint factor for solar altitude `alt_deg` (degrees).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn sun_rgb_for_altitude(alt_deg: f64) -> [f64; 3] {
     let golden = 1.0 - float::clamp_f64((alt_deg - 18.0) / 34.0, 0.0, 1.0);
     [1.0, 1.0 - 0.18 * golden, 0.96 - 0.42 * golden]
 }
 
 /// Converts a linear light component `[0, 1]` to an 8-bit sRGB channel byte.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn linear_to_srgb_u8(lin: f64) -> u8 {
     let c = float::clamp_f64(lin, 0.0, 1.0);
     let s = if c <= 0.003_130_8 {
@@ -23,7 +25,70 @@ pub(crate) fn linear_to_srgb_u8(lin: f64) -> u8 {
     float::clamp_f64(s * 255.0 + 0.5, 0.0, 255.0) as u8
 }
 
+/// Bit-identical lookup accelerator for [`linear_to_srgb_u8`].
+///
+/// Precomputes the exact IEEE-754 `f64` threshold for each of the 255 sRGB
+/// step transitions `k -> k + 1` plus a 1024-bucket power-of-two hint table so
+/// every texture bake avoids `f64::powf` while returning the exact same byte.
+pub(crate) struct SrgbLut {
+    thresh: [f64; 255],
+    hint: [u8; 1025],
+}
+
+impl SrgbLut {
+    #[inline(never)]
+    pub(crate) fn new() -> alloc::boxed::Box<Self> {
+        let mut lut = alloc::boxed::Box::new(Self {
+            thresh: [0.0_f64; 255],
+            hint: [0_u8; 1025],
+        });
+        let one_bits = 1.0_f64.to_bits();
+        for (k, slot) in lut.thresh.iter_mut().enumerate() {
+            let target = (k + 1) as u8;
+            let s_mid = (k as f64 + 0.5) / 255.0;
+            let approx = if s_mid <= 12.92 * 0.003_130_8 {
+                s_mid / 12.92
+            } else {
+                float::powf((s_mid + 0.055) / 1.055, 2.4)
+            };
+            let mut bits = approx.to_bits();
+            while bits > 0 && linear_to_srgb_u8(f64::from_bits(bits - 1)) >= target {
+                bits -= 1;
+            }
+            while bits < one_bits && linear_to_srgb_u8(f64::from_bits(bits)) < target {
+                bits += 1;
+            }
+            *slot = f64::from_bits(bits);
+        }
+
+        for (b, slot) in lut.hint.iter_mut().enumerate() {
+            *slot = linear_to_srgb_u8(b as f64 * (1.0 / 1024.0));
+        }
+
+        lut
+    }
+
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    pub(crate) fn lookup(&self, lin: f64) -> u8 {
+        if lin <= 0.0 || lin.is_nan() {
+            return 0;
+        }
+        if lin >= 1.0 {
+            return 255;
+        }
+        let idx = ((lin * 1024.0) as usize).min(1023);
+        let mut lo = self.hint[idx];
+        let hi = self.hint[idx + 1];
+        while lo < hi && lin >= self.thresh[lo as usize] {
+            lo += 1;
+        }
+        lo
+    }
+}
+
 /// Deterministic 2D integer hash mapped to `[0, 1]`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn hash_2d(x: u32, y: u32) -> f64 {
     let mut h = x
         .wrapping_mul(374_761_393)
@@ -34,6 +99,7 @@ pub(crate) fn hash_2d(x: u32, y: u32) -> f64 {
 }
 
 /// Smooth bilinear value noise over `(x, y)`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn smooth_noise(x: f64, y: f64) -> f64 {
     let ix = float::floor(x) as i32;
     let iy = float::floor(y) as i32;
@@ -152,6 +218,23 @@ pub(crate) fn build_creek_floor_albedo(nx: usize, ny: usize) -> Vec<[f64; 3]> {
     out
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn write_srgb_rgba(pixels: &mut [u8], p: usize, r: f64, g: f64, b: f64) {
+    pixels[p] = linear_to_srgb_u8(r);
+    pixels[p + 1] = linear_to_srgb_u8(g);
+    pixels[p + 2] = linear_to_srgb_u8(b);
+    pixels[p + 3] = 255;
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn write_normal_rgba(pixels: &mut [u8], p: usize, nx: f64, ny: f64) {
+    let n = Vec3::new(nx, ny, 1.0).normalize().unwrap_or(Vec3::Z);
+    pixels[p] = (n.x * 127.0 + 128.0) as u8;
+    pixels[p + 1] = (n.y * 127.0 + 128.0) as u8;
+    pixels[p + 2] = (n.z * 127.0 + 128.0) as u8;
+    pixels[p + 3] = 255;
+}
+
 /// Builds a warm travertine / limestone coping texture.
 pub(crate) fn build_travertine_texture(size: usize) -> Texture {
     let mut pixels = vec![255u8; size * size * 4];
@@ -167,11 +250,13 @@ pub(crate) fn build_travertine_texture(size: usize) -> Texture {
                 1.0
             };
             let tone = (0.74 + 0.14 * (vein - 0.5)) * pore;
-            let p = (j * size + i) * 4;
-            pixels[p] = linear_to_srgb_u8(tone * 1.02);
-            pixels[p + 1] = linear_to_srgb_u8(tone * 0.94);
-            pixels[p + 2] = linear_to_srgb_u8(tone * 0.80);
-            pixels[p + 3] = 255;
+            write_srgb_rgba(
+                &mut pixels,
+                (j * size + i) * 4,
+                tone * 1.02,
+                tone * 0.94,
+                tone * 0.80,
+            );
         }
     }
     Texture {
@@ -194,11 +279,13 @@ pub(crate) fn build_riverbank_texture(size: usize) -> Texture {
             let moss = float::clamp_f64((n1 - 0.45) * 2.2, 0.0, 1.0);
             let earth = [0.22 + 0.08 * n2, 0.19 + 0.06 * n2, 0.13 + 0.04 * n2];
             let green = [0.16 + 0.05 * n2, 0.28 + 0.09 * n2, 0.12 + 0.04 * n2];
-            let p = (j * size + i) * 4;
-            pixels[p] = linear_to_srgb_u8(earth[0] * (1.0 - moss) + green[0] * moss);
-            pixels[p + 1] = linear_to_srgb_u8(earth[1] * (1.0 - moss) + green[1] * moss);
-            pixels[p + 2] = linear_to_srgb_u8(earth[2] * (1.0 - moss) + green[2] * moss);
-            pixels[p + 3] = 255;
+            write_srgb_rgba(
+                &mut pixels,
+                (j * size + i) * 4,
+                earth[0] * (1.0 - moss) + green[0] * moss,
+                earth[1] * (1.0 - moss) + green[1] * moss,
+                earth[2] * (1.0 - moss) + green[2] * moss,
+            );
         }
     }
     Texture {
@@ -231,12 +318,7 @@ pub(crate) fn build_tile_normal_texture(size: usize) -> Texture {
             } else {
                 0.0
             };
-            let n = Vec3::new(nx, ny, 1.0).normalize().unwrap_or(Vec3::Z);
-            let p = (j * size + i) * 4;
-            pixels[p] = (n.x * 127.0 + 128.0) as u8;
-            pixels[p + 1] = (n.y * 127.0 + 128.0) as u8;
-            pixels[p + 2] = (n.z * 127.0 + 128.0) as u8;
-            pixels[p + 3] = 255;
+            write_normal_rgba(&mut pixels, (j * size + i) * 4, nx, ny);
         }
     }
     Texture {
@@ -259,14 +341,7 @@ pub(crate) fn build_pebble_normal_texture(size: usize) -> Texture {
                 smooth_noise((u + eps) * 14.0, v * 14.0) - smooth_noise((u - eps) * 14.0, v * 14.0);
             let hy =
                 smooth_noise(u * 14.0, (v + eps) * 14.0) - smooth_noise(u * 14.0, (v - eps) * 14.0);
-            let n = Vec3::new(-hx * 2.2, -hy * 2.2, 1.0)
-                .normalize()
-                .unwrap_or(Vec3::Z);
-            let p = (j * size + i) * 4;
-            pixels[p] = (n.x * 127.0 + 128.0) as u8;
-            pixels[p + 1] = (n.y * 127.0 + 128.0) as u8;
-            pixels[p + 2] = (n.z * 127.0 + 128.0) as u8;
-            pixels[p + 3] = 255;
+            write_normal_rgba(&mut pixels, (j * size + i) * 4, -hx * 2.2, -hy * 2.2);
         }
     }
     Texture {
@@ -309,5 +384,50 @@ mod tests {
         assert_eq!(trav.pixels.len(), 16 * 16 * 4);
         assert_eq!(tile_n.pixels.len(), 16 * 16 * 4);
         assert_eq!(peb_n.pixels.len(), 16 * 16 * 4);
+    }
+
+    /// `SrgbLut::lookup` returns the exact same `u8` as `linear_to_srgb_u8`
+    /// across edge values, every IEEE-754 step transition threshold and its
+    /// adjacent ULPs, and a dense linear sweep over `[0, 1]`.
+    #[test]
+    fn srgb_lut_matches_linear_to_srgb_u8_bit_identically() {
+        let lut = SrgbLut::new();
+        for edge in [
+            f64::NAN,
+            f64::NEG_INFINITY,
+            -1.0,
+            -0.0,
+            0.0,
+            f64::MIN_POSITIVE,
+            0.003_130_8,
+            1.0,
+            1.5,
+            f64::INFINITY,
+        ] {
+            assert_eq!(
+                lut.lookup(edge),
+                linear_to_srgb_u8(edge),
+                "mismatch at edge value {edge:?}"
+            );
+        }
+        for (k, &t) in lut.thresh.iter().enumerate() {
+            let bits = t.to_bits();
+            for probe_bits in [bits.saturating_sub(1), bits, bits + 1] {
+                let x = f64::from_bits(probe_bits);
+                assert_eq!(
+                    lut.lookup(x),
+                    linear_to_srgb_u8(x),
+                    "mismatch near threshold {k} ({x:e})"
+                );
+            }
+        }
+        for i in 0..=4096 {
+            let x = i as f64 / 4096.0;
+            assert_eq!(
+                lut.lookup(x),
+                linear_to_srgb_u8(x),
+                "mismatch at dense sample {i} ({x})"
+            );
+        }
     }
 }

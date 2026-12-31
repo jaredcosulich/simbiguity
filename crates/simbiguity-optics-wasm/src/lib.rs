@@ -35,6 +35,7 @@ pub use determinism::{optics_det_probe, optics_det_replay, optics_fingerprint};
 pub use caustics_abi::*;
 pub use lenses::*;
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use caustics_scene::CausticsScene;
@@ -43,7 +44,7 @@ use simbiguity_core::Simulation;
 use simbiguity_math::{float, Vec3};
 use simbiguity_optics::{
     caustic_irradiance_grid, fresnel_transmittance, water_lens_focal_depth, water_lens_heights,
-    OpticsError,
+    OpticsError, SpectralCausticMap,
 };
 use simbiguity_waves::{Tank, TankInput, TankParams, WaveError};
 
@@ -53,6 +54,17 @@ const POOL_WAVE_SPEED: f64 = 0.35;
 /// Courant number below the 9-point stencil CFL limit (√3/2 ≈ 0.866).
 const POOL_COURANT: f64 = 0.60;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SpectralCacheKey {
+    pub(crate) surface_generation: u64,
+    pub(crate) sun_alt_bits: u64,
+    pub(crate) sun_az_bits: u64,
+    pub(crate) depth_bits: u64,
+    pub(crate) dispersion_bits: u64,
+    pub(crate) is_lens: bool,
+    pub(crate) lens_radius_bits: u64,
+}
+
 pub(crate) struct PoolSession {
     pub(crate) tank: Tank,
     pub(crate) cell_size: f64,
@@ -60,8 +72,20 @@ pub(crate) struct PoolSession {
     /// spherical cap of curvature radius `lens_radius`.
     pub(crate) lens_heights: Option<Vec<f64>>,
     pub(crate) lens_radius: f64,
+    /// Monotonically incremented whenever the active heightfield changes.
+    pub(crate) surface_generation: u64,
+    /// `true` while the tank is completely flat with zero sources and no drops.
+    pub(crate) still_calm: bool,
+    /// Reusable spectral caustic map buffer (zero steady-state allocations).
+    pub(crate) spectral_cache: SpectralCausticMap,
+    /// Reusable scratch workspace for `caustic_irradiance_grid_rgb_into`.
+    pub(crate) spectral_scratch: Vec<f64>,
+    /// Cache key for the most recent spectral evaluation.
+    pub(crate) last_spectral_key: Option<SpectralCacheKey>,
+    /// Cached 20-element `OUT_F64` readout row for `last_spectral_key`.
+    pub(crate) last_spectral_out: [f64; 20],
     /// Lazily initialized 3D `simbiguity-render` pool & creek scene.
-    pub(crate) scene_3d: Option<CausticsScene>,
+    pub(crate) scene_3d: Option<Box<CausticsScene>>,
 }
 
 impl PoolSession {
@@ -72,20 +96,21 @@ impl PoolSession {
         }
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn scene_mut(&mut self) -> &mut CausticsScene {
         let nx = self.tank.nx();
         let ny = self.tank.ny();
         let span = (nx - 1) as f64 * self.cell_size;
         self.scene_3d
-            .get_or_insert_with(|| CausticsScene::new(nx, ny, span))
+            .get_or_insert_with(|| Box::new(CausticsScene::new(nx, ny, span)))
     }
 
     pub(crate) fn scene_ref(&self) -> Option<&CausticsScene> {
-        self.scene_3d.as_ref()
+        self.scene_3d.as_deref()
     }
 }
 
-pub(crate) static mut POOLS: Vec<Option<PoolSession>> = Vec::new();
+pub(crate) static mut POOLS: Vec<Option<Box<PoolSession>>> = Vec::new();
 pub(crate) static mut OUT_F64: Vec<f64> = Vec::new();
 pub(crate) static mut OUT_RGBA: Vec<u8> = Vec::new();
 static mut LAST_ERR: String = String::new();
@@ -216,9 +241,15 @@ pub unsafe extern "C" fn optics_pool_new(nx: u32, ny: u32, cell_size: f64) -> u3
         cell_size,
         lens_heights: None,
         lens_radius: 0.25,
+        surface_generation: 0,
+        still_calm: true,
+        spectral_cache: SpectralCausticMap::default(),
+        spectral_scratch: Vec::new(),
+        last_spectral_key: None,
+        last_spectral_out: [0.0; 20],
         scene_3d: None,
     };
-    POOLS.push(Some(session));
+    POOLS.push(Some(Box::new(session)));
     POOLS.len() as u32
 }
 
@@ -236,11 +267,20 @@ pub unsafe extern "C" fn optics_pool_free(handle: u32) -> i32 {
     }
 }
 
-pub(crate) unsafe fn with_pool(handle: u32, f: impl FnOnce(&mut PoolSession) -> i32) -> i32 {
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) unsafe fn pool_mut(handle: u32) -> Result<&'static mut PoolSession, i32> {
     let idx = (handle as usize).wrapping_sub(1);
     match POOLS.get_mut(idx) {
-        Some(Some(pool)) => f(pool),
-        _ => fail_i32(-1, "no such pool handle"),
+        Some(Some(pool)) => Ok(pool.as_mut()),
+        _ => Err(fail_i32(-1, "no such pool handle")),
+    }
+}
+
+#[inline]
+pub(crate) unsafe fn with_pool(handle: u32, f: impl FnOnce(&mut PoolSession) -> i32) -> i32 {
+    match pool_mut(handle) {
+        Ok(pool) => f(pool),
+        Err(code) => code,
     }
 }
 
@@ -249,7 +289,11 @@ pub(crate) unsafe fn with_pool(handle: u32, f: impl FnOnce(&mut PoolSession) -> 
 pub unsafe extern "C" fn optics_pool_calm(handle: u32) -> i32 {
     clear_err();
     with_pool(handle, |pool| {
+        if pool.lens_heights.is_some() || !pool.still_calm {
+            pool.surface_generation = pool.surface_generation.wrapping_add(1);
+        }
         pool.lens_heights = None;
+        pool.still_calm = true;
         pool.tank.apply(TankInput::Calm);
         0
     })
@@ -268,7 +312,11 @@ pub unsafe extern "C" fn optics_pool_add_source(
     with_pool(handle, |pool| {
         pool.lens_heights = None;
         match pool.tank.add_point_source(x, y, frequency, amplitude) {
-            Ok(()) => 0,
+            Ok(()) => {
+                pool.still_calm = false;
+                pool.surface_generation = pool.surface_generation.wrapping_add(1);
+                0
+            }
             Err(e) => fail_i32(-2, wave_err_msg(e)),
         }
     })
@@ -287,7 +335,11 @@ pub unsafe extern "C" fn optics_pool_drop(
     with_pool(handle, |pool| {
         pool.lens_heights = None;
         match pool.tank.drop_impulse(x, y, radius, amplitude) {
-            Ok(()) => 0,
+            Ok(()) => {
+                pool.still_calm = false;
+                pool.surface_generation = pool.surface_generation.wrapping_add(1);
+                0
+            }
             Err(e) => fail_i32(-2, wave_err_msg(e)),
         }
     })
@@ -300,8 +352,13 @@ pub unsafe extern "C" fn optics_pool_step(handle: u32, steps: u32) -> i32 {
     with_pool(handle, |pool| {
         if pool.lens_heights.is_none() {
             let count = steps.min(2000);
-            for _ in 0..count {
-                pool.tank.advance();
+            if count > 0 {
+                for _ in 0..count {
+                    pool.tank.advance();
+                }
+                if !pool.still_calm {
+                    pool.surface_generation = pool.surface_generation.wrapping_add(1);
+                }
             }
         }
         0
@@ -320,6 +377,8 @@ pub unsafe extern "C" fn optics_pool_set_lens(handle: u32, radius: f64, aperture
             Ok(h) => {
                 pool.lens_heights = Some(h);
                 pool.lens_radius = radius;
+                pool.still_calm = false;
+                pool.surface_generation = pool.surface_generation.wrapping_add(1);
                 0
             }
             Err(e) => fail_i32(-2, optics_err_msg(e)),
@@ -366,19 +425,20 @@ pub unsafe extern "C" fn optics_pool_eval(
         }
 
         OUT_F64.clear();
-        OUT_F64.reserve(12);
-        OUT_F64.push(nx as f64);
-        OUT_F64.push(ny as f64);
-        OUT_F64.push(map.flat_irradiance);
-        OUT_F64.push(t_flat);
-        OUT_F64.push(map.mean_ratio());
-        OUT_F64.push(map.peak_ratio());
-        OUT_F64.push(map.incident_power);
-        OUT_F64.push(map.transmitted_power);
-        OUT_F64.push(map.total_floor_power());
-        OUT_F64.push(pool.tank.time());
-        OUT_F64.push(lens_focus);
-        OUT_F64.push(max_h);
+        OUT_F64.extend_from_slice(&[
+            nx as f64,
+            ny as f64,
+            map.flat_irradiance,
+            t_flat,
+            map.mean_ratio(),
+            map.peak_ratio(),
+            map.incident_power,
+            map.transmitted_power,
+            map.total_floor_power(),
+            pool.tank.time(),
+            lens_focus,
+            max_h,
+        ]);
 
         render_pool_frames(heights, &map, sun, pool.cell_size, &mut OUT_RGBA);
         0

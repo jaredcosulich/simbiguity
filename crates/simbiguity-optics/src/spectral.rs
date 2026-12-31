@@ -7,12 +7,12 @@
 //! sharing one scratch buffer, conserving per-channel transmitted power to
 //! machine precision.
 
-use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::{float, Vec3};
 
-use crate::caustics::caustic_channel_with_scratch;
-use crate::error::{positive, OpticsError};
+use crate::caustics::validate_grid_inputs;
+use crate::caustics_refract::caustic_channels_multi_into;
+use crate::error::OpticsError;
 
 /// Cauchy dispersion refractive indices `[n_R, n_G, n_B]` of fresh water at
 /// 20 °C for red (656 nm), green (546 nm), and blue (450 nm) primaries.
@@ -50,7 +50,7 @@ pub fn water_dispersion_indices(exaggeration: f64) -> Result<[f64; 3], OpticsErr
 /// Each channel (`0 = R`, `1 = G`, `2 = B`) is computed independently with its
 /// own refractive index `refractive_indices[c]` and conserves its own
 /// Fresnel-transmitted power to machine precision.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SpectralCausticMap {
     /// Columns along +x.
     pub width: usize,
@@ -105,6 +105,7 @@ impl SpectralCausticMap {
     }
 
     /// Mean irradiance ratio across the floor for each channel `[R, G, B]`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn mean_ratio_rgb(&self) -> [f64; 3] {
         let mut out = [0.0; 3];
         for (c, slot) in out.iter_mut().enumerate() {
@@ -118,6 +119,7 @@ impl SpectralCausticMap {
     }
 
     /// Maximum irradiance ratio anywhere on the floor for each channel `[R, G, B]`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn peak_ratio_rgb(&self) -> [f64; 3] {
         let mut out = [0.0; 3];
         for (c, slot) in out.iter_mut().enumerate() {
@@ -133,6 +135,7 @@ impl SpectralCausticMap {
     /// Total light power landing on the floor (`Σ irradiance · cell_size²`) for
     /// each channel `[R, G, B]`. By energy conservation this equals
     /// [`Self::transmitted_power`] per channel.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn total_floor_power_rgb(&self) -> [f64; 3] {
         let cell_area = self.cell_size * self.cell_size;
         let mut out = [0.0; 3];
@@ -189,87 +192,108 @@ pub fn caustic_irradiance_grid_rgb(
     depth: f64,
     n_rgb: [f64; 3],
 ) -> Result<SpectralCausticMap, OpticsError> {
-    if width < 2 || height < 2 || width.checked_mul(height) != Some(heights.len()) {
-        return Err(OpticsError::InvalidParameter("grid dimensions"));
+    let mut out = SpectralCausticMap::default();
+    let mut scratch = Vec::new();
+    caustic_irradiance_grid_rgb_into(
+        heights,
+        width,
+        height,
+        cell_size,
+        sun_dir,
+        depth,
+        n_rgb,
+        &mut out,
+        &mut scratch,
+    )?;
+    Ok(out)
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn ensure_f64_len(buf: &mut Vec<f64>, len: usize) {
+    if buf.len() != len {
+        buf.resize(len, 0.0);
     }
-    let cell = positive(cell_size, "cell size")?;
-    let depth = positive(depth, "depth")?;
-    for &n_c in &n_rgb {
-        if !n_c.is_finite() || n_c < 1.0 {
-            return Err(OpticsError::InvalidParameter("water refractive index"));
-        }
+}
+
+/// Computes a dispersive RGB pool-floor caustic map into caller-owned `out` and
+/// `scratch` buffers with zero heap allocations once sized.
+///
+/// Traces each surface cell's finite-difference normal and sunlight geometry
+/// once for all three spectral channels while preserving exact per-channel
+/// accumulation order.
+///
+/// # Errors
+/// [`OpticsError::InvalidParameter`] for invalid dimensions, non-finite
+/// heights, non-positive spacing/depth, any `n_rgb[c] < 1`, or invalid sun
+/// direction.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[allow(clippy::too_many_arguments)]
+pub fn caustic_irradiance_grid_rgb_into(
+    heights: &[f64],
+    width: usize,
+    height: usize,
+    cell_size: f64,
+    sun_dir: Vec3,
+    depth: f64,
+    n_rgb: [f64; 3],
+    out: &mut SpectralCausticMap,
+    scratch: &mut Vec<f64>,
+) -> Result<(), OpticsError> {
+    let (cell, depth, sun) = validate_grid_inputs(
+        heights.len(),
+        width,
+        height,
+        cell_size,
+        sun_dir,
+        depth,
+        &n_rgb,
+    )?;
+
+    let count = heights.len();
+    for ch in &mut out.channels {
+        ensure_f64_len(ch, count);
     }
-    let sun = sun_dir
-        .normalize()
-        .ok_or(OpticsError::InvalidParameter("sun direction"))?;
-    if !sun.is_finite() || sun.y <= 0.0 {
-        return Err(OpticsError::InvalidParameter("sun direction"));
+    let achromatic = n_rgb[0] == n_rgb[1] && n_rgb[1] == n_rgb[2];
+    let needed = if achromatic { width * 8 } else { width * 24 };
+    if scratch.len() < needed {
+        ensure_f64_len(scratch, needed);
     }
 
-    let mut scratch = vec![0.0_f64; width * 8];
-    let ch0 = caustic_channel_with_scratch(
+    let [c0, c1, c2] = &mut out.channels;
+    let mut chans: [&mut [f64]; 3] = [c0.as_mut_slice(), c1.as_mut_slice(), c2.as_mut_slice()];
+    let n_ch = if achromatic { 1 } else { 3 };
+    let mut summary = caustic_channels_multi_into(
         heights,
         width,
         height,
         cell,
         sun,
         depth,
-        n_rgb[0],
-        &mut scratch,
+        &n_rgb[..n_ch],
+        &mut chans[..n_ch],
+        &mut scratch[..needed],
     )?;
-    let ch1 = if n_rgb[1] == n_rgb[0] {
-        ch0.clone()
-    } else {
-        caustic_channel_with_scratch(
-            heights,
-            width,
-            height,
-            cell,
-            sun,
-            depth,
-            n_rgb[1],
-            &mut scratch,
-        )?
-    };
-    let ch2 = if n_rgb[2] == n_rgb[1] {
-        ch1.clone()
-    } else if n_rgb[2] == n_rgb[0] {
-        ch0.clone()
-    } else {
-        caustic_channel_with_scratch(
-            heights,
-            width,
-            height,
-            cell,
-            sun,
-            depth,
-            n_rgb[2],
-            &mut scratch,
-        )?
-    };
+    if achromatic {
+        c1[..count].copy_from_slice(&c0[..count]);
+        c2[..count].copy_from_slice(&c0[..count]);
+        summary.flat_irradiance = [summary.flat_irradiance[0]; 3];
+        summary.incident_power = [summary.incident_power[0]; 3];
+        summary.transmitted_power = [summary.transmitted_power[0]; 3];
+    }
 
-    Ok(SpectralCausticMap {
-        width,
-        height,
-        cell_size: cell,
-        refractive_indices: n_rgb,
-        channels: [ch0.irradiance, ch1.irradiance, ch2.irradiance],
-        flat_irradiance: [
-            ch0.flat_irradiance,
-            ch1.flat_irradiance,
-            ch2.flat_irradiance,
-        ],
-        incident_power: [ch0.incident_power, ch1.incident_power, ch2.incident_power],
-        transmitted_power: [
-            ch0.transmitted_power,
-            ch1.transmitted_power,
-            ch2.transmitted_power,
-        ],
-    })
+    out.width = width;
+    out.height = height;
+    out.cell_size = cell;
+    out.refractive_indices = n_rgb;
+    out.flat_irradiance = summary.flat_irradiance;
+    out.incident_power = summary.incident_power;
+    out.transmitted_power = summary.transmitted_power;
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
     use core::f64::consts::TAU;
 
     use super::*;
@@ -463,5 +487,89 @@ mod tests {
         assert_eq!(empty.ratio_rgb(0, 0), [0.0; 3]);
         assert_eq!(empty.mean_ratio_rgb(), [0.0; 3]);
         assert_eq!(empty.peak_ratio_rgb(), [0.0; 3]);
+    }
+
+    /// `caustic_irradiance_grid_rgb_into` reuses caller-owned buffers across
+    /// dispersive, achromatic, and resized grids and matches the allocating
+    /// `caustic_irradiance_grid_rgb` API bit-for-bit.
+    #[test]
+    fn caustic_irradiance_grid_rgb_into_reuses_buffers_and_matches_allocating_api() {
+        let mut out = SpectralCausticMap::default();
+        let mut scratch = Vec::new();
+        let sun = Vec3::new(0.22, 0.94, -0.18);
+
+        // 1. Dispersive 32x32 wavy grid matches allocating API bit-for-bit.
+        let n = 32;
+        let cell = 0.015;
+        let heights = water_lens_heights(n, n, cell, 0.25, 0.07).unwrap_or_else(|e| panic!("{e}"));
+        caustic_irradiance_grid_rgb_into(
+            &heights,
+            n,
+            n,
+            cell,
+            sun,
+            1.0,
+            WATER_DISPERSION_RGB,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let expected =
+            caustic_irradiance_grid_rgb(&heights, n, n, cell, sun, 1.0, WATER_DISPERSION_RGB)
+                .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(out, expected);
+
+        let cap_r = out.channels[0].capacity();
+        let cap_scratch = scratch.capacity();
+
+        // 2. Repeated dispersive call reuses existing capacities without reallocating.
+        caustic_irradiance_grid_rgb_into(
+            &heights,
+            n,
+            n,
+            cell,
+            sun,
+            1.1,
+            WATER_DISPERSION_RGB,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(out.channels[0].capacity(), cap_r);
+        assert_eq!(scratch.capacity(), cap_scratch);
+
+        // 3. Achromatic indices reuse buffers and copy channel 0 identically.
+        let mono = [WATER_REFRACTIVE_INDEX; 3];
+        caustic_irradiance_grid_rgb_into(
+            &heights,
+            n,
+            n,
+            cell,
+            sun,
+            1.0,
+            mono,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let expected_mono = caustic_irradiance_grid_rgb(&heights, n, n, cell, sun, 1.0, mono)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(out, expected_mono);
+
+        // 4. Invalid arguments return InvalidParameter.
+        assert!(matches!(
+            caustic_irradiance_grid_rgb_into(
+                &heights,
+                n,
+                n,
+                cell,
+                Vec3::X,
+                1.0,
+                WATER_DISPERSION_RGB,
+                &mut out,
+                &mut scratch,
+            ),
+            Err(OpticsError::InvalidParameter(_))
+        ));
     }
 }

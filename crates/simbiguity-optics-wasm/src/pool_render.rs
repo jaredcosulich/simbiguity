@@ -6,6 +6,7 @@ use simbiguity_math::{float, Vec3};
 use simbiguity_optics::CausticMap;
 
 /// Converts a normalized `[0, 1]` channel value into a clamped 8-bit sample.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn to_u8(v: f64) -> u8 {
     let clamped = float::clamp_f64(v * 255.0 + 0.5, 0.0, 255.0);
     clamped as u8

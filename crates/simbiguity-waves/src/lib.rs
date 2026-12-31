@@ -76,6 +76,7 @@ pub mod tank;
 mod tank_params;
 #[cfg(test)]
 mod tank_sponge_tests;
+mod tank_step;
 
 pub use cascades::{
     OceanCascades, OceanCascades4F32, OceanCascadesF32, DEFAULT_CASCADE_SIZES,

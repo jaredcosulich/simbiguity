@@ -1105,7 +1105,8 @@ fn intersect_area_lights(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> AreaLightH
 }
 
 fn subsurface_diffuse_albedo(mat: Material) -> vec3<f32> {
-  let sigma_s = mat.v5.xyz;
+  let g = clamp(mat.v5.w, -0.99, 0.99);
+  let sigma_s = mat.v5.xyz * (1.0 - g);
   let sigma_a = mat.v4.xyz;
   let sigma_t = max(sigma_s + sigma_a, vec3<f32>(1e-6));
   let ssa = clamp(sigma_s / sigma_t, vec3<f32>(0.0), vec3<f32>(1.0));

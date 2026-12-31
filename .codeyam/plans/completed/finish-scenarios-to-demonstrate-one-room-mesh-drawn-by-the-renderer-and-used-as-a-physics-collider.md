@@ -1,7 +1,7 @@
 ---
 title: "Finish: Scenarios to Demonstrate: one room mesh drawn by the renderer and used as a physics collider"
 mode: backend
-createdAt: "2026-12-31T13:17:47Z"
+createdAt: "2026-12-31T13:08:16Z"
 source: proposed-plan
 ---
 

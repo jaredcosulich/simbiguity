@@ -80,6 +80,7 @@ function materialsApi(bridge) {
 
   let indexCache = null;
   let idMap = null;
+  let sourcesCache = null;
 
   const ensureIndex = () => {
     if (indexCache !== null) return indexCache;
@@ -87,6 +88,13 @@ function materialsApi(bridge) {
     indexCache = Array.isArray(raw) ? raw : [];
     idMap = new Map(indexCache.map((item) => [item.id, item.index]));
     return indexCache;
+  };
+
+  const ensureSources = () => {
+    if (sourcesCache !== null) return sourcesCache;
+    const raw = readCatalogJson(bridge, w.materials_sources());
+    sourcesCache = Array.isArray(raw) ? raw : [];
+    return sourcesCache;
   };
 
   const indexOf = (idOrIndex) => {
@@ -108,9 +116,19 @@ function materialsApi(bridge) {
       return ensureIndex().slice();
     },
 
+    /** Full citation bibliography (`{ key, title, locator }`) referenced by the catalog. */
+    sources() {
+      return ensureSources().slice();
+    },
+
     /** Full catalog properties (look, mechanics, heat, sound) for a material id or index. */
     get(idOrIndex) {
       return readCatalogJson(bridge, w.materials_entry(indexOf(idOrIndex)));
+    },
+
+    /** Per-property citation source keys for a material id or index. */
+    entrySources(idOrIndex) {
+      return readCatalogJson(bridge, w.materials_entry_sources(indexOf(idOrIndex)));
     },
 
     /** Dry static and kinetic friction between two catalog materials (ids or indices). */

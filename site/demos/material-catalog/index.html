@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared material catalog · simbiguity</title>
+  <link rel="stylesheet" href="catalog.css">
+  <!-- simbiguity:preload:begin -->
+  <script type=application/json id=simbiguity-early>{"wasm":["../../pkg/simbiguity_materials_wasm.wasm"]}</script>
+  <script type=module async fetchpriority=high src=../../js/early-start.js></script><link rel=modulepreload href=../../js/engines/wasm-url.js fetchpriority=high>
+  <link rel=modulepreload href=demo.js><link rel=modulepreload href=../../js/boot.js><link rel=modulepreload href=../../js/engines/materials.js><link rel=modulepreload href=components/controls.js><link rel=modulepreload href=components/stage.js><link rel=modulepreload href=state.js><link rel=modulepreload href=../../js/engines/bridge.js><link rel=modulepreload href=../../js/engines/materials.exports.js><link rel=modulepreload href=components/catalog-view.js><link rel=modulepreload href=components/compare-view.js><link rel=modulepreload href=components/dom.js><link rel=modulepreload href=components/floor-view.js><link rel=modulepreload href=../../js/engines/wasm-threads.js><link rel=modulepreload href=../../js/engines/worker-client.js><link rel=modulepreload href=../../js/engines/worker-protocol.js><link rel=modulepreload href=../../js/renderer-select.js><link rel=modulepreload href=components/bibliography.js><link rel=modulepreload href=components/floor-canvas.js><link rel=modulepreload href=components/floor-deltas.js><link rel=modulepreload href=components/material-card.js><link rel=modulepreload href=components/octave-chart.js><link rel=modulepreload href=components/source-chip.js><link rel=modulepreload href=format.js><link rel=modulepreload href=../../js/command-decode.js><link rel=modulepreload href=../../js/engines/wasm-threads-env.js><link rel=modulepreload href=../../js/engines/worker-gpu-queue.js><link rel=modulepreload href=../../js/executor-recorder.js><link rel=modulepreload href=../../js/gl-pace.js><link rel=modulepreload href=components/sound-sparkline.js>
+  <!-- simbiguity:preload:end -->
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Shared material catalog</h1>
+  <p class="lede">A real material is more than its colour. Oak has a warm grain and moderate roughness,
+    but also a density, a grip against leather or concrete, a low heat conductivity that feels warm
+    underfoot, and a way of absorbing sound. Every number and citation on this page is read live from
+    <code>simbiguity-materials</code> so every engine shares the same oak.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Material catalog views">
+    <button type="button" role="tab" data-scene="catalog" aria-selected="true">All materials</button>
+    <button type="button" role="tab" data-scene="compare" aria-selected="false">Oak, marble &amp; wool</button>
+    <button type="button" role="tab" data-scene="floor" aria-selected="false">Dry vs. wet floor</button>
+  </nav>
+
+  <section class="workspace">
+    <p data-about="catalog">Every entry in the catalog rendered as a physically shaded swatch from its
+      linear albedo, roughness, metalness and index of refraction, alongside its mechanics, heat,
+      six-band sound absorption and handbook sources. Numbers judged rather than measured are marked
+      <code>estimate</code>.</p>
+    <p data-about="compare" hidden>Oak, marble and wool carpet side by side across all four domains:
+      look, contact friction, heat flow (why marble feels cold and wool feels warm) and octave-band
+      sound absorption (why wool softens a room while marble echoes).</p>
+    <p data-about="floor" hidden>Finishes and rain are modifiers on the same material entry, not
+      duplicate records. Wetting a non-metal floor darkens its albedo (<code>1 − 0.4w</code>),
+      tightens specular roughness (<code>1 − 0.6w</code>) and lowers grip (<code>1 − 0.4w</code>)
+      from a single wetness value.</p>
+
+    <div class="toolbar" id="catalog-controls">
+      <div class="pill-group" id="filter-pills" role="group" aria-label="Filter materials">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="wood" aria-pressed="false">Wood &amp; organic</button>
+        <button type="button" data-filter="stone" aria-pressed="false">Stone &amp; masonry</button>
+        <button type="button" data-filter="metal" aria-pressed="false">Metals</button>
+        <button type="button" data-filter="cloth" aria-pressed="false">Cloth &amp; soft</button>
+        <button type="button" data-filter="fluid" aria-pressed="false">Glass &amp; fluids</button>
+      </div>
+      <span class="count-pill" id="catalog-count">–</span>
+    </div>
+
+    <div class="toolbar" id="compare-controls" hidden>
+      <label class="picker"><span>Material A</span><select id="compare-0" aria-label="First compared material"></select></label>
+      <label class="picker"><span>Material B</span><select id="compare-1" aria-label="Second compared material"></select></label>
+      <label class="picker"><span>Material C</span><select id="compare-2" aria-label="Third compared material"></select></label>
+      <button type="button" id="compare-reset">Oak · Marble · Wool</button>
+    </div>
+
+    <div class="toolbar" id="floor-controls" hidden>
+      <label class="picker"><span>Floor material</span><select id="floor-material" aria-label="Floor material"></select></label>
+      <div class="pill-group" id="finish-pills" role="group" aria-label="Surface finish">
+        <button type="button" data-finish="raw" aria-pressed="true">Raw</button>
+        <button type="button" data-finish="polished" aria-pressed="false">Polished</button>
+        <button type="button" data-finish="worn" aria-pressed="false">Worn</button>
+        <button type="button" data-finish="varnished" aria-pressed="false">Varnished</button>
+      </div>
+      <label class="slider-control" for="wetness">
+        <span>Wetness</span>
+        <input id="wetness" type="range" min="0" max="100" step="5" value="100">
+        <b id="wetness-value">100%</b>
+      </label>
+    </div>
+
+    <div class="stage" id="stage"></div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+  <script type="module" src="../../js/sw-register.js"></script>
+</body>
+</html>

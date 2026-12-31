@@ -169,6 +169,10 @@ double as the reference for how your own project can embed the engines.
   damask wallpaper, plaster, oak, walnut and brass, every texel computed from a seed by
   [`crates/simbiguity-texture`](crates/simbiguity-texture): tileable noise, normal maps
   from height maps, and the same pixels on every machine.
+- [Shared material catalog](site/demos/material-catalog/) — one cited source for how every material looks, moves, heats and sounds
+  ([`crates/simbiguity-materials`](crates/simbiguity-materials)): every catalog entry as a
+  swatch with its properties and handbook citations, oak, marble and wool carpet side by
+  side, and one floor compared dry and wet.
 - [Models from Blender](site/demos/imported-model/) — a dining chair exported as `.glb`,
   converted offline by `cargo run -p xtask -- import-mesh in.glb out.sbmesh` into a small
   `.sbmesh` file, and lit with PBR materials; a rigged cube shows the importer's warnings,

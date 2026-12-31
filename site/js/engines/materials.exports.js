@@ -8,11 +8,13 @@ export const EXPORTS = Object.freeze([
   "materials_det_probe",
   "materials_det_replay",
   "materials_entry",
+  "materials_entry_sources",
   "materials_fingerprint",
   "materials_friction",
   "materials_last_error_len",
   "materials_last_error_ptr",
   "materials_list",
+  "materials_sources",
   "materials_surface",
   "materials_text_ptr",
 ]);

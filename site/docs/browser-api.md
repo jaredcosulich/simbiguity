@@ -761,4 +761,4 @@ length in bytes (negative on error).
 |---|---|
 | status | `materials_abi_version`, `materials_last_error_len`, `materials_last_error_ptr` |
 | determinism | `materials_det_probe`, `materials_det_replay`, `materials_fingerprint` |
-| catalog | `materials_count`, `materials_entry`, `materials_friction`, `materials_list`, `materials_surface`, `materials_text_ptr` |
+| catalog | `materials_count`, `materials_entry`, `materials_entry_sources`, `materials_friction`, `materials_list`, `materials_sources`, `materials_surface`, `materials_text_ptr` |

@@ -108,6 +108,7 @@ lib.rs: pub const SPEED_OF_SOUND: f64 = 343.0
 lib.rs: pub const SAMPLE_RATE: f64 = 44_100.0
 materials.rs: pub fn absorption(id: &str) -> Result<[f64; 6], AudioError>
 materials.rs: pub fn transmission_loss(id: &str) -> Result<[f64; 6], AudioError>
+modal.rs: pub use crate::modal_synth::{drive, drive_moving, ring}
 modal.rs: pub const MAX_AUDIBLE_HZ: f64 = 20_000.0
 modal.rs: pub struct Solid
 modal.rs: struct Solid :: pub density: f64
@@ -131,9 +132,9 @@ modal.rs: Shape :: Bar
 modal.rs: Shape :: Plate
 modal.rs: Shape :: Ring
 modal.rs: pub fn modes(shape: &Shape, solid: &Solid, strike: [f64; 2], max_modes: usize) -> Result<Vec<Mode>, AudioError>
-modal.rs: pub fn ring(modes: &[Mode], amplitudes: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
-modal.rs: pub fn drive(modes: &[Mode], input: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
-modal.rs: pub fn drive_moving(modes: &[Mode], input: &[f64], gain_at: impl Fn(usize, usize) -> f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+modal_synth.rs: pub fn ring(modes: &[Mode], amplitudes: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+modal_synth.rs: pub fn drive(modes: &[Mode], input: &[f64], seconds: f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
+modal_synth.rs: pub fn drive_moving(modes: &[Mode], input: &[f64], gain_at: impl Fn(usize, usize) -> f64, sample_rate: f64) -> Result<Vec<f32>, AudioError>
 scene.rs: pub struct Scene
 scene.rs: impl Scene :: pub fn new() -> Scene
 scene.rs: impl Scene :: pub fn add_room(&mut self, room: Room, min: [f64; 2], max: [f64; 2]) -> RoomId

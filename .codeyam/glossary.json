@@ -1327,6 +1327,21 @@
     "testFile": "site/integration/lightning-wasm.test.js"
   },
   {
+    "description": "Shared Material Catalog demo page: every cited material as a physically shaded swatch with four physical domains and bibliography, oak/marble/wool side by side, and one floor compared dry and wet.",
+    "filePath": "site/demos/material-catalog/index.html",
+    "name": "MaterialCatalogPage",
+    "scenarios": [
+      "material-catalog-all-cited-swatches",
+      "material-catalog-oak-marble-and-wool-side-by-side",
+      "material-catalog-oak-floor-dry-and-wet-side-by-side"
+    ],
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
+  },
+  {
     "description": "The procedural material library demo page: WebGL2 canvas, 14 procedural materials with height/AO/parallax occlusion mapping, physically motivated weathering (age 0-100 yr slider, environment and hero subject pickers), colour hashes and readouts.",
     "filePath": "site/demos/material-library/index.html",
     "name": "MaterialLibraryPage",
@@ -11236,6 +11251,16 @@
     "testFile": "xtask/src/shader_parity_p1_p2_tests.rs"
   },
   {
+    "description": "Renders the cited handbook bibliography section filtered to sources referenced by visible catalog materials.",
+    "filePath": "site/demos/material-catalog/components/bibliography.js",
+    "name": "bibliography",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Bilinearly interpolates a row-major simulation grid slice using precomputed axis lookup indices and weights.",
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "bilerp",
@@ -11669,6 +11694,16 @@
     "filePath": "site/demos/life/controls.js",
     "name": "bindControls",
     "testFile": "site/demos/life/controls.test.js"
+  },
+  {
+    "description": "Attaches click, change, and input event listeners across tabs and toolbars, invoking update patches.",
+    "filePath": "site/demos/material-catalog/components/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
   },
   {
     "description": "Binds the Mechanisms panel: action buttons report their name, the pause switch reports itself.",
@@ -20370,6 +20405,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
+    "description": "Renders the full cited swatch catalog tab composing summary KPIs, filtered material cards, and bibliography.",
+    "filePath": "site/demos/material-catalog/components/catalog-view.js",
+    "name": "catalogView",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Looks up a catalog Material by numeric index or records ERR_INDEX in LAST_ERROR.",
     "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
     "name": "catalog_entry",
@@ -24851,6 +24896,16 @@
     "testFile": "site/demos/world/state.test.js"
   },
   {
+    "description": "Parses a string to a finite rounded integer clamped to [lo, hi], returning fallback when non-finite.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "clampInt",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "Parses and clamps a numeric parameter string within inclusive bounds with a fallback default.",
     "filePath": "site/demos/caves/state.js",
     "name": "clampNum",
@@ -27438,6 +27493,16 @@
       "pr-gallery"
     ],
     "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
+    "description": "Renders the three-material side-by-side comparison across Look, Friction & Mechanics, Heat, and Sound.",
+    "filePath": "site/demos/material-catalog/components/compare-view.js",
+    "name": "compareView",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
   },
   {
     "description": "Bilinear-weighted shadow comparison at normalized `uv` in a `size × size` distance map: compares each of the four surrounding texels against `receiver_distance` individually and blends the four 0/1 results by the sub-texel position. Never averages raw distances.",
@@ -37479,6 +37544,16 @@
     "testFile": "site/demos/wildfire/render.test.js"
   },
   {
+    "description": "Paints a sunlit perspective floor canvas driven by live surface() albedo, roughness, and clearcoat.",
+    "filePath": "site/demos/material-catalog/components/floor-canvas.js",
+    "name": "drawFloorCanvas",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Renders the 2D canvas Bagnold flux-vs-wind plot showing threshold u*t, cube-law curves, and current operating point.",
     "filePath": "site/demos/dunes/flux-chart.js",
     "name": "drawFluxChart",
@@ -39941,6 +40016,16 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
+    "description": "Creates an HTML element with string attributes, optional style object, and appended children.",
+    "filePath": "site/demos/material-catalog/components/dom.js",
+    "name": "el",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Creates a DOM element with attributes and text-safe children.",
     "filePath": "site/status/dom.js",
     "name": "el",
@@ -41270,6 +41355,12 @@
     "filePath": "crates/simbiguity-materials-wasm/src/json.rs",
     "name": "entry_json",
     "testFile": "crates/simbiguity-materials-wasm/src/json.rs"
+  },
+  {
+    "description": "Formats one catalog material's per-property citation source keys as a JSON object, emitting `null` for properties absent on that material.",
+    "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+    "name": "entry_sources_json",
+    "testFile": "crates/simbiguity-materials-wasm/src/sources_json.rs"
   },
   {
     "description": "Karis's analytic split-sum specular reflectance under even light, used to weight screen-space reflections.",
@@ -49247,6 +49338,36 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Renders four comparison cards quantifying dry-to-wet shifts in albedo, roughness, slip stopping distance, and clearcoat.",
+    "filePath": "site/demos/material-catalog/components/floor-deltas.js",
+    "name": "floorDeltas",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Builds a figure containing a painted floor canvas and its roughness/friction caption.",
+    "filePath": "site/demos/material-catalog/components/floor-canvas.js",
+    "name": "floorPanel",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Renders the dry-vs-wet floor tab composing dry and wet floor panels, delta cards, and wet-modifier formula note.",
+    "filePath": "site/demos/material-catalog/components/floor-view.js",
+    "name": "floorView",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Computes exact F64x2 floor for finite |x| < 2^50 using the 1.5*2^52 SSE2 bias trick when SSE4.1 is unavailable and hardware floor otherwise.",
     "filePath": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs",
     "name": "floor_bounded_x2",
@@ -49863,6 +49984,12 @@
     "testFile": "site/demos/camera/readouts.test.js"
   },
   {
+    "description": "Formats a finite number with `digits` decimal places, or `\"–\"` when absent.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "fmt",
+    "testFile": "site/demos/material-catalog/format.test.js"
+  },
+  {
     "description": "Formats a number with fixed decimals and thousands separators for the materials readouts.",
     "filePath": "site/demos/materials/readouts.js",
     "name": "fmt",
@@ -49932,6 +50059,12 @@
     "testFile": "site/status/scorecard-section.test.js"
   },
   {
+    "description": "Formats density in `kg/m³`, grouping hundreds and above as integers.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "fmtDensity",
+    "testFile": "site/demos/material-catalog/format.test.js"
+  },
+  {
     "description": "Formats a normalized pixel diff fraction as a percentage string or em-dash.",
     "filePath": "scripts/browser-bench/pr-gallery-template.js",
     "name": "fmtDiffPct",
@@ -49979,6 +50112,12 @@
       "flagship-scorecard"
     ],
     "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Formats thermal conductivity `k` in `W/(m·K)` with adaptive precision.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "fmtK",
+    "testFile": "site/demos/material-catalog/format.test.js"
   },
   {
     "description": "Formats optical distances in mm, cm, m, or infinity",
@@ -50564,6 +50703,12 @@
       "circuits"
     ],
     "testFile": "site/demos/rc-charging/recharge-preset.test.js"
+  },
+  {
+    "description": "Explains how finish and wetness affect a floor's clearcoat layer.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "formatClearcoatNote",
+    "testFile": "site/demos/material-catalog/format.test.js"
   },
   {
     "description": "Formats simulated seconds as h:mm.",
@@ -52792,6 +52937,12 @@
     "filePath": "crates/simbiguity-ice/src/water.rs",
     "name": "fresh_water_density",
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
+  },
+  {
+    "description": "Normal-incidence Fresnel reflectance `F0 = ((n - 1)/(n + 1))^2`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "fresnelF0",
+    "testFile": "site/demos/material-catalog/state.test.js"
   },
   {
     "description": "Computes exact unpolarised dielectric Fresnel reflectance including total internal reflection beyond the critical angle.",
@@ -56383,6 +56534,12 @@
       "ui"
     ],
     "testFile": "site/demos/lightning/state.test.js"
+  },
+  {
+    "description": "Encodes `state` back to a minimal URL hash, omitting defaults.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "hashFromState",
+    "testFile": "site/demos/material-catalog/state.test.js"
   },
   {
     "description": "Writes a material library page state as a URL hash, leaving defaults out.",
@@ -66171,6 +66328,24 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Converts one linear RGB channel in `[0, 1]` to sRGB `0..255`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "linearChannelToSrgbByte",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
+    "description": "Relative Rec.709 linear luminance of `[r, g, b]`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "linearLuminance",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
+    "description": "Converts linear RGB `[r, g, b]` to `#rrggbb` sRGB hex.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "linearRgbToHex",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "Converts linear sRGB values to CIE XYZ tristimulus coordinates.",
     "filePath": "scripts/shader-parity/flip-metric.js",
     "name": "linearRgbToXyz",
@@ -70183,6 +70358,16 @@
     "testFile": "site/integration/lightning-wasm.test.js"
   },
   {
+    "description": "Entry point for the Shared Material Catalog page: loads simbiguity-materials-wasm, wires tabs and controls, and renders catalog, compare, and dry-vs-wet floor views.",
+    "filePath": "site/demos/material-catalog/demo.js",
+    "name": "main",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
+  },
+  {
     "description": "Boots the material library demo: loads the bridge and WebGL executor, uploads meshes and textures, and wires the view buttons, picker, bulb clock and camera input.",
     "filePath": "site/demos/material-library/demo.js",
     "name": "main",
@@ -71239,6 +71424,22 @@
     "testFile": "crates/simbiguity-audio/src/materials.rs"
   },
   {
+    "description": "Renders a catalog material swatch card with Look, Mechanics, Heat, and Sound readouts and collapsible citations.",
+    "filePath": "site/demos/material-catalog/components/material-card.js",
+    "name": "materialCard",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
+    "description": "Classifies a catalog entry into one of the UI filter categories.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "materialCategory",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "A catalog material id as a readable picker label.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "materialLabel",
@@ -71401,6 +71602,12 @@
     "testFile": "crates/simbiguity-materials-wasm/src/lib.rs"
   },
   {
+    "description": "Writes material `index`'s per-property citation source keys as JSON into the text buffer and returns its byte length, or [`ERR_INDEX`].",
+    "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
+    "name": "materials_entry_sources",
+    "testFile": "crates/simbiguity-materials-wasm/src/lib.rs"
+  },
+  {
     "description": "Bit-exact 64-bit FNV-1a fingerprint of the last encoded JSON output buffer, or of the default determinism probe when the buffer is empty.",
     "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
     "name": "materials_fingerprint",
@@ -71439,6 +71646,12 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
+    "description": "Writes the catalog bibliography ([`simbiguity_materials::SOURCES`], each with `key`, `title`, and `locator`) as JSON into the text buffer and returns its byte length.",
+    "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
+    "name": "materials_sources",
+    "testFile": "crates/simbiguity-materials-wasm/src/lib.rs"
   },
   {
     "description": "Evaluates material `index`'s surface under `finish` (`0` raw, `1` polished, `2` worn, `3` varnished) and `wetness` (`0..=1`), writing the JSON answer into the text buffer and returning its byte length, or [`ERR_INDEX`] / [`ERR_PARAM`].",
@@ -71748,6 +71961,12 @@
       "plateau"
     ],
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Mean sound absorption across the 6 octave bands, or `null` if absent.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "meanAbsorption",
+    "testFile": "site/demos/material-catalog/state.test.js"
   },
   {
     "description": "Computes mean luminance across a decoded scanned RGBA texture buffer for albedo normalization.",
@@ -75830,6 +76049,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/ibl_pyramid_sample.rs"
+  },
+  {
+    "description": "Renders a multi-series SVG line chart comparing 6-band octave sound absorption across selected materials.",
+    "filePath": "site/demos/material-catalog/components/octave-chart.js",
+    "name": "octaveChart",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
   },
   {
     "description": "Horner sum over odd reciprocal denominators, alternating for atan or all-positive for the atanh series in ln.",
@@ -85825,6 +86054,16 @@
     "testFile": "site/demos/material-library/panel.test.js"
   },
   {
+    "description": "Populates the compare material pickers and floor material picker from catalog entries.",
+    "filePath": "site/demos/material-catalog/components/controls.js",
+    "name": "populateSelects",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Populates a cascaded directional [`ShadowMap`] for sun direction `d`, angular radius `size`, caster `bounds`, atlas side `res`, and `view`.",
     "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
     "name": "populate_cascaded_sun_map",
@@ -89383,6 +89622,16 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Appends a JSON-escaped string or literal null for an optional citation source key.",
+    "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+    "name": "push_opt_quote",
+    "tags": [
+      "materials",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-materials-wasm/src/sources_json.rs"
   },
   {
     "description": "Serializes a sample OrbitCamera payload into the determinism probe wire packet.",
@@ -108241,6 +108490,12 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Summarizes a material's tactile warmth, grip, and acoustics in one line.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "sensoryTagline",
+    "testFile": "site/demos/material-catalog/format.test.js"
+  },
+  {
     "description": "Computes the short-range separation repulsion force vector from one nearby neighbour within sep_reach.",
     "filePath": "crates/simbiguity-flocks/src/neighbours/query.rs",
     "name": "separation_term",
@@ -111591,6 +111846,12 @@
     "testFile": "crates/simbiguity-glaciers/src/glacier.rs"
   },
   {
+    "description": "Stopping distance `v^2 / (2 * mu * g)` in metres for speed `v` (default 1.4 m/s).",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "slipStoppingDistanceM",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "tan of a surface's tilt from the light, capped at MAX_SLOPE for grazing surfaces.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "slope",
@@ -113203,6 +113464,16 @@
     "testFile": "site/demos/physics/components/sound-control.test.js"
   },
   {
+    "description": "Builds a 6-bar SVG mini chart showing octave sound absorption from 125 Hz to 4 kHz.",
+    "filePath": "site/demos/material-catalog/components/sound-sparkline.js",
+    "name": "soundSparkline",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "source",
@@ -113210,6 +113481,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
+  },
+  {
+    "description": "Renders a clickable citation badge linking to a bibliography entry, highlighting author estimates.",
+    "filePath": "site/demos/material-catalog/components/source-chip.js",
+    "name": "sourceChip",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
   },
   {
     "description": "Rows for the sources table: name, half-life now, measured or fitted, and source.",
@@ -113278,6 +113559,12 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Formats the catalog's [`Source`] bibliography as a JSON array of `{ key, title, locator }` objects.",
+    "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+    "name": "sources_json",
+    "testFile": "crates/simbiguity-materials-wasm/src/sources_json.rs"
   },
   {
     "description": "Formats a span of time as a learner would say it, from seconds to millennia, or never for an infinite span.",
@@ -114370,6 +114657,16 @@
     "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
+    "description": "Dispatches the active material-catalog scene tab to catalogView, compareView, or floorView.",
+    "filePath": "site/demos/material-catalog/components/stage.js",
+    "name": "stageView",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Builds a straight flight of building-regulation stairs with oak treads, risers and per-step colliders.",
     "filePath": "crates/simbiguity-props/src/room/shell.rs",
     "name": "stairs",
@@ -115227,6 +115524,12 @@
       "ui"
     ],
     "testFile": "site/demos/lightning/state.test.js"
+  },
+  {
+    "description": "Parses `#scene=compare&compare=oak,marble,wool-carpet&floor=oak&finish=raw&wetness=100`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/material-catalog/state.test.js"
   },
   {
     "description": "Reads a material library page state from a URL hash, falling back field by field on bad values.",
@@ -118389,6 +118692,16 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
+    "description": "Creates an SVG element in the W3C SVG namespace with string attributes.",
+    "filePath": "site/demos/material-catalog/components/dom.js",
+    "name": "svgEl",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
+  },
+  {
     "description": "Creates an SVG-namespaced element with attributes and optional text content for sparklines.",
     "filePath": "site/status/sparkline.js",
     "name": "svgEl",
@@ -118456,6 +118769,12 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/readouts.test.js"
+  },
+  {
+    "description": "Builds a CSS layered gradient evoking albedo, roughness and metalness.",
+    "filePath": "site/demos/material-catalog/format.js",
+    "name": "swatchBackground",
+    "testFile": "site/demos/material-catalog/format.test.js"
   },
   {
     "description": "Converts snowpack depth and density into snow water equivalent in mm of liquid water (kg/m^2).",
@@ -118920,6 +119239,16 @@
     "filePath": "site/demos/life/controls.js",
     "name": "syncControls",
     "testFile": "site/demos/life/controls.test.js"
+  },
+  {
+    "description": "Syncs tab aria-selected attributes, view blurbs, filter/finish pills, pickers, and wetness readout to state.",
+    "filePath": "site/demos/material-catalog/components/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "materials",
+      "demo"
+    ],
+    "testFile": "site/demos/material-catalog/components/components.test.js"
   },
   {
     "description": "Synchronizes aria attributes, headings, plaster labels, speed and pause text in the DOM.",
@@ -120923,6 +121252,12 @@
     "testFile": "site/js/engines/thermal.test.js"
   },
   {
+    "description": "Thermal diffusivity `k / (rho * c)` in `mm^2/s`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "thermalDiffusivityMm2PerS",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "The same thermal API as loadThermal, over exports the caller instantiated themselves, after the same version check.",
     "filePath": "site/js/engines/thermal.js",
     "name": "thermalFromExports",
@@ -122351,6 +122686,12 @@
     "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
+    "description": "Mass-law transmission loss `20 * log10(rho * t * f) - 47` in dB, or `null`.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "transmissionLossDb",
+    "testFile": "site/demos/material-catalog/state.test.js"
+  },
+  {
     "description": "A catalog material's transmission loss in dB at each octave band, from the mass law, never below 0.",
     "filePath": "crates/simbiguity-audio/src/materials.rs",
     "name": "transmission_loss",
@@ -123030,6 +123371,12 @@
       "wire"
     ],
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
+  },
+  {
+    "description": "Collects the unique sorted source keys cited by one `entrySources` record.",
+    "filePath": "site/demos/material-catalog/state.js",
+    "name": "uniqueSourceKeys",
+    "testFile": "site/demos/material-catalog/state.test.js"
   },
   {
     "description": "Normalises a ray direction for the mirror tracers, refusing a zero vector with OpticsError::InvalidParameter.",

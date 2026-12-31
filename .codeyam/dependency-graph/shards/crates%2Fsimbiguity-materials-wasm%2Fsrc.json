@@ -249,7 +249,10 @@
         "crates/simbiguity-materials-wasm/src/json.rs::friction_json",
         "crates/simbiguity-materials-wasm/src/json.rs::list_json",
         "crates/simbiguity-materials-wasm/src/json.rs::push_look_json",
-        "crates/simbiguity-materials-wasm/src/json.rs::surface_json"
+        "crates/simbiguity-materials-wasm/src/json.rs::surface_json",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::entry_sources_json",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::push_opt_quote",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::sources_json"
       ],
       "imports": [],
       "name": "push_quote",
@@ -357,6 +360,7 @@
       "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry",
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry_sources",
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_friction",
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_surface"
       ],
@@ -445,6 +449,20 @@
         "entry_json"
       ]
     },
+    "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry_sources": {
+      "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/lib.rs::catalog_entry",
+        "crates/simbiguity-materials-wasm/src/lib.rs::write_text",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::entry_sources_json",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::sources_json"
+      ],
+      "name": "materials_entry_sources",
+      "namedMethods": [
+        "entry_sources_json"
+      ]
+    },
     "crates/simbiguity-materials-wasm/src/lib.rs::materials_fingerprint": {
       "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
       "importedBy": [],
@@ -493,6 +511,19 @@
       "namedMethods": [
         "all",
         "list_json"
+      ]
+    },
+    "crates/simbiguity-materials-wasm/src/lib.rs::materials_sources": {
+      "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/lib.rs::write_text",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::sources_json",
+        "crates/simbiguity-materials/src/catalog.rs::SOURCES"
+      ],
+      "name": "materials_sources",
+      "namedMethods": [
+        "sources_json"
       ]
     },
     "crates/simbiguity-materials-wasm/src/lib.rs::materials_surface": {
@@ -547,8 +578,10 @@
       "filePath": "crates/simbiguity-materials-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry",
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry_sources",
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_friction",
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_list",
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_sources",
         "crates/simbiguity-materials-wasm/src/lib.rs::materials_surface"
       ],
       "imports": [
@@ -559,6 +592,59 @@
         "borrow_mut",
         "len",
         "with"
+      ]
+    },
+    "crates/simbiguity-materials-wasm/src/sources_json.rs::entry_sources_json": {
+      "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+      "importedBy": [
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry_sources"
+      ],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/json.rs::push_quote",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::push_opt_quote",
+        "crates/simbiguity-materials/src/lib.rs::Material"
+      ],
+      "name": "entry_sources_json",
+      "namedMethods": [
+        "and_then",
+        "as_ref",
+        "map",
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-materials-wasm/src/sources_json.rs::push_opt_quote": {
+      "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+      "importedBy": [
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::entry_sources_json"
+      ],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/json.rs::push_quote"
+      ],
+      "name": "push_opt_quote",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "crates/simbiguity-materials-wasm/src/sources_json.rs::sources_json": {
+      "filePath": "crates/simbiguity-materials-wasm/src/sources_json.rs",
+      "importedBy": [
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_entry_sources",
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_sources"
+      ],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/json.rs::push_quote",
+        "crates/simbiguity-materials/src/lib.rs::Source"
+      ],
+      "name": "sources_json",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "len",
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     }
   },
@@ -600,7 +686,8 @@
         "crates/simbiguity-materials-wasm/src/lib.rs",
         "crates/simbiguity-materials-wasm/src/lib.rs",
         "crates/simbiguity-materials-wasm/src/lib.rs",
-        "crates/simbiguity-materials-wasm/src/lib.rs"
+        "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs"
       ],
       "imports": [
         "crates/simbiguity-materials/src/catalog.rs",
@@ -628,7 +715,8 @@
     "crates/simbiguity-materials-wasm/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-materials-wasm/src/determinism.rs",
-        "crates/simbiguity-materials-wasm/src/json.rs"
+        "crates/simbiguity-materials-wasm/src/json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs"
       ],
       "importedBy": [],
       "imports": [
@@ -643,6 +731,10 @@
         "crates/simbiguity-materials-wasm/src/json.rs",
         "crates/simbiguity-materials-wasm/src/json.rs",
         "crates/simbiguity-materials-wasm/src/json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
@@ -662,6 +754,24 @@
         "unreachable",
         "unwrap_used",
         "with"
+      ]
+    },
+    "crates/simbiguity-materials-wasm/src/sources_json.rs": {
+      "declaredBy": [
+        "crates/simbiguity-materials-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-materials-wasm/src/json.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
+        "crates/simbiguity-materials/src/lib.rs",
+        "crates/simbiguity-materials/src/lib.rs"
       ]
     }
   }

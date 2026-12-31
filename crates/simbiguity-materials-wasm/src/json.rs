@@ -71,7 +71,7 @@ fn push_opt_fixed(out: &mut String, value: Option<f64>, decimals: u32) {
     }
 }
 
-fn push_quote(out: &mut String, text: &str) {
+pub(crate) fn push_quote(out: &mut String, text: &str) {
     out.push('"');
     for c in text.chars() {
         match c {

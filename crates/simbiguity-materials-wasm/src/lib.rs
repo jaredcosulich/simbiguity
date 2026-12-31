@@ -23,6 +23,7 @@
 
 mod determinism;
 pub(crate) mod json;
+pub(crate) mod sources_json;
 
 use std::cell::RefCell;
 use std::string::String;
@@ -120,12 +121,30 @@ pub extern "C" fn materials_list() -> i32 {
     write_text(json::list_json(simbiguity_materials::all()))
 }
 
+/// Writes the catalog bibliography ([`simbiguity_materials::SOURCES`], each
+/// with `key`, `title`, and `locator`) as JSON into the text buffer and
+/// returns its byte length.
+#[no_mangle]
+pub extern "C" fn materials_sources() -> i32 {
+    write_text(sources_json::sources_json(simbiguity_materials::SOURCES))
+}
+
 /// Writes material `index`'s look, mechanics, heat, and sound properties as
 /// JSON into the text buffer and returns its byte length, or [`ERR_INDEX`].
 #[no_mangle]
 pub extern "C" fn materials_entry(index: u32) -> i32 {
     match catalog_entry(index) {
         Ok(m) => write_text(json::entry_json(m)),
+        Err(code) => code,
+    }
+}
+
+/// Writes material `index`'s per-property citation source keys as JSON into
+/// the text buffer and returns its byte length, or [`ERR_INDEX`].
+#[no_mangle]
+pub extern "C" fn materials_entry_sources(index: u32) -> i32 {
+    match catalog_entry(index) {
+        Ok(m) => write_text(sources_json::entry_sources_json(m)),
         Err(code) => code,
     }
 }
@@ -261,6 +280,29 @@ mod tests {
         assert!(surf_len > 0);
         assert!(text().contains("\"finish\":\"polished\""));
         assert!(text().contains("\"wetness\":0.500"));
+    }
+
+    /// `materials_sources` writes the bibliography array and
+    /// `materials_entry_sources` writes per-property citation keys or returns
+    /// `ERR_INDEX` for out-of-range indices.
+    #[test]
+    fn sources_and_entry_sources_write_citations_and_reject_oob() {
+        let bib_len = materials_sources();
+        assert!(bib_len > 0);
+        assert_eq!(text().len(), bib_len as usize);
+        assert!(text().starts_with('['));
+        assert!(text().contains("\"key\":\"estimate\""));
+
+        let oak = index_of("oak");
+        let oak_len = materials_entry_sources(oak);
+        assert!(oak_len > 0);
+        assert_eq!(text().len(), oak_len as usize);
+        assert!(text().contains("\"id\":\"oak\""));
+        assert!(text().contains("\"density\":\""));
+
+        let oob = materials_count();
+        assert_eq!(materials_entry_sources(oob), ERR_INDEX);
+        assert!(last_error().contains("out of range"), "{}", last_error());
     }
 
     /// Out-of-range catalog indices return `ERR_INDEX` and leave a UTF-8 error

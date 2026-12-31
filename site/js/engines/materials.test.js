@@ -45,6 +45,11 @@ function makeFakeMaterialsExports(overrides = {}) {
     { index: 1, id: "concrete", name: "Concrete", phase: "solid", metal: false },
   ];
 
+  const bibliography = [
+    { key: "et-density", title: "Engineering ToolBox — Densities", locator: "https://example.test/density" },
+    { key: "estimate", title: "Author estimate", locator: "internal" },
+  ];
+
   const w = { memory: { buffer: mem } };
   for (const name of EXPORTS) w[name] = () => 0;
   w.materials_abi_version = () => ABI_VERSION;
@@ -53,9 +58,15 @@ function makeFakeMaterialsExports(overrides = {}) {
   w.materials_last_error_len = () => errLen;
   w.materials_count = () => catalog.length;
   w.materials_list = () => writeText(catalog);
+  w.materials_sources = () => writeText(bibliography);
   w.materials_entry = (idx) => {
     if (idx === 0) return writeText({ id: "oak", name: "Oak", mechanics: { density: 700 } });
     if (idx === 1) return writeText({ id: "concrete", name: "Concrete", mechanics: { density: 2300 } });
+    return writeError("material index out of range", -2);
+  };
+  w.materials_entry_sources = (idx) => {
+    if (idx === 0) return writeText({ id: "oak", density: "et-density", albedo: "estimate" });
+    if (idx === 1) return writeText({ id: "concrete", density: "et-density", albedo: null });
     return writeError("material index out of range", -2);
   };
   w.materials_friction = (a, b) => {
@@ -150,6 +161,29 @@ describe("materialsFromExports and loadMaterials", () => {
       wetness: 0.5,
       roughness: 0.35,
     });
+  });
+
+  // Caches bibliography sources with defensive copies and resolves entrySources by id or index.
+  it("caches sources and resolves entrySources by id or index", () => {
+    let sourceCalls = 0;
+    const { exports } = makeFakeMaterialsExports();
+    const origSources = exports.materials_sources;
+    exports.materials_sources = () => {
+      sourceCalls += 1;
+      return origSources();
+    };
+
+    const api = materialsFromExports(exports);
+    const first = api.sources();
+    first.push({ key: "mutated" });
+    const second = api.sources();
+    assert.equal(second.length, 2);
+    assert.equal(sourceCalls, 1);
+
+    assert.deepEqual(api.entrySources("oak"), { id: "oak", density: "et-density", albedo: "estimate" });
+    assert.deepEqual(api.entrySources(1), { id: "concrete", density: "et-density", albedo: null });
+    assert.throws(() => api.entrySources("missing"), /unknown material "missing"/);
+    assert.throws(() => api.entrySources(99), BridgeError);
   });
 
   // Surfaces unknown material ids, invalid finish names, out-of-range indices, and bad wetness cleanly.

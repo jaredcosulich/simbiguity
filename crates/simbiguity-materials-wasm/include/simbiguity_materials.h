@@ -45,6 +45,12 @@ uint64_t materials_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, 
 int32_t materials_entry(uint32_t index);
 
 /*
+ * Writes material `index`'s per-property citation source keys as JSON into
+ * the text buffer and returns its byte length, or [`ERR_INDEX`].
+ */
+int32_t materials_entry_sources(uint32_t index);
+
+/*
  * Bit-exact 64-bit FNV-1a fingerprint of the last encoded JSON output buffer,
  * or of the default determinism probe when the buffer is empty.
  */
@@ -68,6 +74,13 @@ const uint8_t* materials_last_error_ptr(void);
  * and `metal`) as JSON into the text buffer and returns its byte length.
  */
 int32_t materials_list(void);
+
+/*
+ * Writes the catalog bibliography ([`simbiguity_materials::SOURCES`], each
+ * with `key`, `title`, and `locator`) as JSON into the text buffer and
+ * returns its byte length.
+ */
+int32_t materials_sources(void);
 
 /*
  * Evaluates material `index`'s surface under `finish` (`0` raw, `1` polished,

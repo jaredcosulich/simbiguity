@@ -513,10 +513,11 @@ impl Probes {
     /// Works out again where probe `p`'s rotation-`r` hits read their
     /// bounce light. The weights depend on the probes' distance maps,
     /// which settle over a probe's first updates and then only drift, so
-    /// this runs on those first updates and then every 32nd.
+    /// this runs on those first updates and then every 32nd (staggered
+    /// across probes by [`lookup::should_refresh_bounce`]).
     fn refresh_bounce(&mut self, p: usize, r: usize) {
         let u = self.updates.get(p).copied().unwrap_or(0) as usize;
-        if u >= 2 * ROTATIONS && u % 32 >= ROTATIONS {
+        if !lookup::should_refresh_bounce(p, u) {
             return;
         }
         let rays = self.cache.rays;

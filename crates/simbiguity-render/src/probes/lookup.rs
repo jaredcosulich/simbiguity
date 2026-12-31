@@ -4,7 +4,29 @@
 use simbiguity_math::{float, Vec3};
 
 use super::octahedral::{bilinear, bilinear_taps, oct_encode, INNER};
-use super::Probes;
+use super::{Probes, ROTATIONS};
+
+/// Number of [`ROTATIONS`]-frame stagger buckets across the 32-update bounce
+/// lookup refresh cycle (`8 × 4 = 32`).
+pub(super) const BOUNCE_REFRESH_BUCKETS: usize = 32 / ROTATIONS;
+
+/// Decides whether probe `probe` refreshes its cached bounce-lookup weights on
+/// its `updates`-th update. Every probe refreshes throughout its first
+/// `2 * ROTATIONS` updates while distance maps settle, stays quiet through the
+/// rest of the first 32-update window (preserving warm-up determinism for
+/// short-warm-up scenes), and from update 32 onward refreshes all `ROTATIONS`
+/// rotations once every 32 updates on a probe-staggered bucket so an all-probe
+/// grid never refreshes every probe in lockstep on the same frame.
+pub(super) fn should_refresh_bounce(probe: usize, updates: usize) -> bool {
+    if updates < 2 * ROTATIONS {
+        return true;
+    }
+    const CYCLE: usize = BOUNCE_REFRESH_BUCKETS * ROTATIONS;
+    if updates < CYCLE {
+        return false;
+    }
+    ((updates - CYCLE) / ROTATIONS) % BOUNCE_REFRESH_BUCKETS == probe % BOUNCE_REFRESH_BUCKETS
+}
 
 /// Where to read the probes' light for one point and normal
 /// ([`Probes::lookup`]): eight probes with weights summing to 1, and the
@@ -258,5 +280,56 @@ mod tests {
             assert!((0.0..=(INNER - 1) as f64).contains(&e));
         }
         assert_eq!(p.sample_distance(1, Vec3::Z), [10.0, 100.0]);
+    }
+
+    /// Every probe refreshes bounce lookups throughout its first
+    /// `2 * ROTATIONS` updates while probe distance maps are still settling.
+    #[test]
+    fn should_refresh_bounce_always_true_during_initial_warmup() {
+        for p in 0..16 {
+            for u in 0..(2 * ROTATIONS) {
+                assert!(
+                    should_refresh_bounce(p, u),
+                    "probe {p} update {u} must refresh during warm-up"
+                );
+            }
+        }
+    }
+
+    /// After the initial `2 * ROTATIONS` warm-up, no probe refreshes during
+    /// the remainder of the first 32-update cycle (`8..32`), and from update
+    /// 32 onward every probe refreshes each of its `ROTATIONS` ray rotations
+    /// exactly once per 32-update cycle with at most `ceil(N / 8)` probes
+    /// refreshing on any single frame (never all probes in lockstep).
+    #[test]
+    fn should_refresh_bounce_staggers_probes_and_covers_all_rotations() {
+        let n = 108;
+        let cycle = BOUNCE_REFRESH_BUCKETS * ROTATIONS;
+        for p in 0..n {
+            for u in (2 * ROTATIONS)..cycle {
+                assert!(
+                    !should_refresh_bounce(p, u),
+                    "probe {p} update {u} must stay quiet until the first full cycle"
+                );
+            }
+            let mut seen_rotations = [0usize; ROTATIONS];
+            for u in cycle..(2 * cycle) {
+                if should_refresh_bounce(p, u) {
+                    seen_rotations[u % ROTATIONS] += 1;
+                }
+            }
+            assert_eq!(
+                seen_rotations, [1; ROTATIONS],
+                "probe {p} must refresh every rotation once per {cycle}-update cycle"
+            );
+        }
+        let max_per_frame = n.div_ceil(BOUNCE_REFRESH_BUCKETS);
+        for u in cycle..(2 * cycle) {
+            let active = (0..n).filter(|&p| should_refresh_bounce(p, u)).count();
+            assert!(
+                active <= max_per_frame,
+                "frame update {u} refreshed {active} probes, exceeding staggered cap {max_per_frame}"
+            );
+        }
     }
 }

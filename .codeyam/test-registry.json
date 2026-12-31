@@ -16407,6 +16407,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Encoding the 1440p Foyer GI scene across a live chandelier light switch shades all 5,184 probe rays per frame, tints the white ceiling from the red wallpaper, dims bounce light once the chandelier switches off, emits `Command::UploadProbes`, `Program::Gtao`, `Program::Ssr`, and `Program::Tonemap` in order at `2560 × 1440`, and stays free of render-target feedback loops on every regular test run.",
+      "file": "crates/simbiguity-render/tests/gi_budget.rs",
+      "format": "cargo",
+      "key": "gi_1440p_encodes_probes_gtao_and_ssr_across_light_switch",
+      "line": 49,
+      "registeredAt": "2026-12-31T09:17:54.785312217+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Steps 108 irradiance probes and encodes 2560x1440 HDR filmic frames with GTAO and SSR across 120 frames with chandelier switch-off, asserting raw CPU p99 and max <= 3.0 ms.",
+      "file": "crates/simbiguity-render/tests/gi_budget.rs",
+      "format": "cargo",
+      "key": "gi_frame_cost",
+      "line": 79,
+      "registeredAt": "2026-12-31T09:26:09.362354378+00:00",
+      "runner": "realtime-budget"
+    },
+    {
       "description": "`GillespieSir` handles inputs, extinction, conservation, and bit-exact snapshots.",
       "file": "crates/simbiguity-epidemics/src/gillespie.rs",
       "format": "cargo",
@@ -32217,7 +32235,7 @@
       "file": "crates/simbiguity-render/src/probes/lookup.rs",
       "format": "cargo",
       "key": "probes::lookup::tests::irradiance_or_falls_back_outside_coverage",
-      "line": 237,
+      "line": 259,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32226,7 +32244,7 @@
       "file": "crates/simbiguity-render/src/probes/lookup.rs",
       "format": "cargo",
       "key": "probes::lookup::tests::nearest_probe_counts_most",
-      "line": 198,
+      "line": 220,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32235,8 +32253,26 @@
       "file": "crates/simbiguity-render/src/probes/lookup.rs",
       "format": "cargo",
       "key": "probes::lookup::tests::sample_irradiance_stays_within_the_texels",
-      "line": 251,
+      "line": 273,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every probe refreshes bounce lookups throughout its first `2 * ROTATIONS` updates while probe distance maps are still settling.",
+      "file": "crates/simbiguity-render/src/probes/lookup.rs",
+      "format": "cargo",
+      "key": "probes::lookup::tests::should_refresh_bounce_always_true_during_initial_warmup",
+      "line": 288,
+      "registeredAt": "2026-12-31T09:17:54.785312217+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "After the initial `2 * ROTATIONS` warm-up, no probe refreshes during the remainder of the first 32-update cycle (`8..32`), and from update 32 onward every probe refreshes each of its `ROTATIONS` ray rotations exactly once per 32-update cycle with at most `ceil(N / 8)` probes refreshing on any single frame (never all probes in lockstep).",
+      "file": "crates/simbiguity-render/src/probes/lookup.rs",
+      "format": "cargo",
+      "key": "probes::lookup::tests::should_refresh_bounce_staggers_probes_and_covers_all_rotations",
+      "line": 305,
+      "registeredAt": "2026-12-31T09:17:54.785312217+00:00",
       "runner": "cargo"
     },
     {
@@ -32244,7 +32280,7 @@
       "file": "crates/simbiguity-render/src/probes/lookup.rs",
       "format": "cargo",
       "key": "probes::lookup::tests::walled_in_probes_lose_weight",
-      "line": 213,
+      "line": 235,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32253,7 +32289,7 @@
       "file": "crates/simbiguity-render/src/probes/lookup.rs",
       "format": "cargo",
       "key": "probes::lookup::tests::weights_sum_to_one_and_agreeing_probes_read_back",
-      "line": 182,
+      "line": 204,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32388,7 +32424,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_multi_room_clears_interior_dividing_walls",
-      "line": 1470,
+      "line": 1471,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
       "runner": "cargo"
     },
@@ -32397,7 +32433,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_uses_portal_cell_bounds",
-      "line": 1443,
+      "line": 1444,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -32406,7 +32442,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_places_and_warms_probes_from_scene_bounds",
-      "line": 1418,
+      "line": 1419,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -32415,7 +32451,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_returns_none_for_empty_or_degenerate_scenes",
-      "line": 1509,
+      "line": 1510,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -32424,7 +32460,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::clear_rotation_slots_resets_seen_mask_and_slot_buffers",
-      "line": 1314,
+      "line": 1315,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32433,7 +32469,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::cornell_box_probe_irradiance_matches_path_tracer",
-      "line": 893,
+      "line": 894,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32442,7 +32478,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dark_room_gives_dark_probes",
-      "line": 968,
+      "line": 969,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32451,7 +32487,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_a_lamp_scales_the_bounce_light",
-      "line": 1024,
+      "line": 1025,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32460,7 +32496,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response",
-      "line": 1379,
+      "line": 1380,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32469,7 +32505,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::forget_rays_retraces_the_same_answer",
-      "line": 1044,
+      "line": 1045,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32478,7 +32514,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::lamp_switch_still_fades_in",
-      "line": 1157,
+      "line": 1158,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32496,7 +32532,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::probe_update_cost",
-      "line": 1268,
+      "line": 1269,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32505,7 +32541,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::record_rotation_uses_zero_hysteresis_on_first_update_and_averages_seen_slots",
-      "line": 1348,
+      "line": 1349,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32514,7 +32550,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::red_wall_bleeds_red_onto_the_ceiling",
-      "line": 958,
+      "line": 959,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32532,7 +32568,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::settled_value_is_the_mean_of_the_rotations",
-      "line": 1124,
+      "line": 1125,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32541,7 +32577,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::spanning_probes_beat_cell_centred_probes_on_the_walls",
-      "line": 920,
+      "line": 921,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32550,7 +32586,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::still_scene_bounce_light_settles",
-      "line": 1099,
+      "line": 1100,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32559,7 +32595,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
-      "line": 1402,
+      "line": 1403,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -32568,7 +32604,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_bumps_version_and_repacks_atlas",
-      "line": 1010,
+      "line": 1011,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32577,7 +32613,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_follows_the_ray_budget",
-      "line": 981,
+      "line": 982,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32586,7 +32622,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::updates_are_deterministic",
-      "line": 1000,
+      "line": 1001,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -32595,7 +32631,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::white_furnace_probe_returns_one",
-      "line": 872,
+      "line": 873,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },

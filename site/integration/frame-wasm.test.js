@@ -8,8 +8,7 @@ import { loadGlaciers } from "../js/engines/glaciers.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 // Native golden 6-frame `grow` command-buffer FNV-1a fingerprint verified by
-// `crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_grow_six_frame_command_fingerprint_matches_repeat`
-// (including the 54-word `Look::realistic()` GPU luminance-reduction pass).
+// `crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_grow_six_frame_command_fingerprint_matches_repeat`.
 const GOLDEN_GROW_6FRAME_CMD_FP = 16282786431343426992n;
 
 // Golden stateless determinism probe digest from `crates/simbiguity-frame-wasm/determinism.toml`.

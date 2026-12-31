@@ -882,10 +882,11 @@ pub(crate) mod tests {
     #[test]
     fn gaits_paddock_deterministic() {
         const FRAMES: usize = 600;
-        // Recorded on unmodified HEAD (748586fe9) for Horse, terrain_kind=1, seed=42,
-        // 30,000 grass blades, gallop speed 8.8 m/s, 600 frames of 1/60 s + 2560x1440 encode.
-        const HEAD_BASELINE_DIGEST: u64 = 0x9049_5f29_924f_fe7c;
-        const HEAD_BASELINE_WORDS: u64 = 88_143_819;
+        // Recorded after cb8637691 (+54 words/frame auto-exposure luminance pass = +32,400 words)
+        // for Horse, terrain_kind=1, seed=42, 30,000 grass blades, gallop speed 8.8 m/s,
+        // 600 frames of 1/60 s + 2560x1440 encode.
+        const HEAD_BASELINE_DIGEST: u64 = 0xcbc9_8fb7_c07b_1f82;
+        const HEAD_BASELINE_WORDS: u64 = 88_176_219;
 
         let run = || -> (u64, u64, u32, Vec<u64>) {
             let mut view =

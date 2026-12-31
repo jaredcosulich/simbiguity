@@ -73,6 +73,8 @@ pub mod pipe;
 pub mod spectrum;
 pub mod string;
 pub mod tank;
+#[cfg(test)]
+mod tank_modes_tests;
 mod tank_params;
 #[cfg(test)]
 mod tank_sponge_tests;

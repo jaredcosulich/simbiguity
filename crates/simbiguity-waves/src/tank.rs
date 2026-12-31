@@ -420,6 +420,26 @@ impl Tank {
         let (i, _) = self.cell_at(x, 0.0)?;
         Ok((0..self.ny).map(|j| self.intensity(i, j)).collect())
     }
+
+    /// Overwrites the interior `cur` and `prev` fields for standing-wave mode
+    /// tests, keeping border and wall cells at zero.
+    #[cfg(test)]
+    pub(crate) fn set_field_for_test(&mut self, cur: &[f64], prev: &[f64]) {
+        assert_eq!(cur.len(), self.cur.len(), "cur field length mismatch");
+        assert_eq!(prev.len(), self.prev.len(), "prev field length mismatch");
+        self.cur.fill(0.0);
+        self.prev.fill(0.0);
+        for j in 1..self.ny - 1 {
+            let row = j * self.nx;
+            for i in 1..self.nx - 1 {
+                let k = row + i;
+                if !self.wall[k] {
+                    self.cur[k] = cur[k];
+                    self.prev[k] = prev[k];
+                }
+            }
+        }
+    }
 }
 
 impl simbiguity_core::Simulation for Tank {

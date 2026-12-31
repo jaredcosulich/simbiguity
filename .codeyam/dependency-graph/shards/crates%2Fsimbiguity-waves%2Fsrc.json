@@ -8422,6 +8422,10 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::restore",
         "crates/simbiguity-waves/src/tank.rs::Tank::snapshot",
         "crates/simbiguity-waves/src/tank.rs::Tank::state",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::effective_extents",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs::build_tank",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs::launch_straight_pulse",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs::measure_reflected_fraction",
@@ -8464,6 +8468,7 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::reset_intensity",
         "crates/simbiguity-waves/src/tank.rs::Tank::restore",
         "crates/simbiguity-waves/src/tank.rs::Tank::screen",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test",
         "crates/simbiguity-waves/src/tank.rs::Tank::sigma_dt",
         "crates/simbiguity-waves/src/tank.rs::Tank::snapshot",
         "crates/simbiguity-waves/src/tank.rs::Tank::sponge_margin",
@@ -8708,7 +8713,8 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::drop_impulse",
         "crates/simbiguity-waves/src/tank.rs::Tank::field",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params"
+        "crates/simbiguity-waves/src/tank.rs::Tank::params",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test"
       ],
       "imports": [],
       "name": "Tank::cur"
@@ -8748,7 +8754,8 @@
     "crates/simbiguity-waves/src/tank.rs::Tank::field": {
       "filePath": "crates/simbiguity-waves/src/tank.rs",
       "importedBy": [
-        "crates/simbiguity-waves/src/tank.rs::Tank"
+        "crates/simbiguity-waves/src/tank.rs::Tank",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test"
       ],
       "imports": [
         "crates/simbiguity-waves/src/tank.rs::Tank::cur"
@@ -8925,7 +8932,8 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::apply",
         "crates/simbiguity-waves/src/tank.rs::Tank::drop_impulse",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params"
+        "crates/simbiguity-waves/src/tank.rs::Tank::params",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test"
       ],
       "imports": [],
       "name": "Tank::prev"
@@ -8979,6 +8987,28 @@
         "collect",
         "intensity",
         "map"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test": {
+      "filePath": "crates/simbiguity-waves/src/tank.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank.rs::Tank"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs::Tank::cur",
+        "crates/simbiguity-waves/src/tank.rs::Tank::field",
+        "crates/simbiguity-waves/src/tank.rs::Tank::prev",
+        "crates/simbiguity-waves/src/tank.rs::Tank::wall",
+        "crates/simbiguity-waves/src/tank.rs::nx",
+        "crates/simbiguity-waves/src/tank.rs::ny"
+      ],
+      "inherentMethod": true,
+      "name": "Tank::set_field_for_test",
+      "namedMethods": [
+        "cur",
+        "fill",
+        "len",
+        "prev"
       ]
     },
     "crates/simbiguity-waves/src/tank.rs::Tank::sigma_dt": {
@@ -9074,6 +9104,7 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::drop_impulse",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
         "crates/simbiguity-waves/src/tank.rs::Tank::params",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test",
         "crates/simbiguity-waves/src/tank.rs::Tank::walls"
       ],
       "imports": [],
@@ -9125,7 +9156,8 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::drop_impulse",
         "crates/simbiguity-waves/src/tank.rs::Tank::intensity",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
-        "crates/simbiguity-waves/src/tank.rs::Tank::params"
+        "crates/simbiguity-waves/src/tank.rs::Tank::params",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test"
       ],
       "imports": [],
       "name": "nx"
@@ -9143,7 +9175,8 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::intensity",
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
         "crates/simbiguity-waves/src/tank.rs::Tank::params",
-        "crates/simbiguity-waves/src/tank.rs::Tank::screen"
+        "crates/simbiguity-waves/src/tank.rs::Tank::screen",
+        "crates/simbiguity-waves/src/tank.rs::Tank::set_field_for_test"
       ],
       "imports": [],
       "name": "ny"
@@ -9194,6 +9227,340 @@
       ],
       "imports": [],
       "name": "steps"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::COURANT": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::DT"
+      ],
+      "imports": [],
+      "name": "COURANT"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::DT": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::COURANT",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::SPACING",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::WAVE_SPEED"
+      ],
+      "name": "DT"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::SPACING": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::DT",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank"
+      ],
+      "imports": [],
+      "name": "SPACING"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::WAVE_SPEED": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::DT",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank"
+      ],
+      "imports": [],
+      "name": "WAVE_SPEED"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs::Tank",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::DT",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::SPACING",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::WAVE_SPEED",
+        "crates/simbiguity-waves/src/tank_params.rs::TankParams"
+      ],
+      "name": "closed_tank",
+      "namedMethods": [
+        "new",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::coarse_peak_frequency": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::spectral_peak_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::windowed_dft_magnitude"
+      ],
+      "name": "coarse_peak_frequency"
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::effective_extents": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs::Tank"
+      ],
+      "name": "effective_extents",
+      "namedMethods": [
+        "nx",
+        "ny",
+        "params"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::golden_section_peak": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::spectral_peak_hz"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::windowed_dft_magnitude"
+      ],
+      "name": "golden_section_peak",
+      "namedMethods": [
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::spectral_peak_hz": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::coarse_peak_frequency",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::golden_section_peak"
+      ],
+      "name": "spectral_peak_hz",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs::windowed_dft_magnitude": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::coarse_peak_frequency",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::golden_section_peak"
+      ],
+      "imports": [],
+      "name": "windowed_dft_magnitude",
+      "namedMethods": [
+        "cos",
+        "enumerate",
+        "iter",
+        "len",
+        "max",
+        "sin",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_keeps_its_discrete_energy": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_leapfrog_energy"
+      ],
+      "name": "closed_tank_keeps_its_discrete_energy",
+      "namedMethods": [
+        "abs",
+        "advance",
+        "copy_from_slice",
+        "courant",
+        "drop_impulse",
+        "field",
+        "nx",
+        "ny",
+        "to_vec",
+        "unwrap_or_else"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_11_matches_membrane_frequency": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode"
+      ],
+      "name": "closed_tank_mode_11_matches_membrane_frequency",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_21_matches_membrane_frequency": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode"
+      ],
+      "name": "closed_tank_mode_21_matches_membrane_frequency",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_discrete_dispersion": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_mode_hz",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz"
+      ],
+      "name": "closed_tank_mode_32_matches_discrete_dispersion",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_membrane_frequency": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode"
+      ],
+      "name": "closed_tank_mode_32_matches_membrane_frequency",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::continuum_mode_hz": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::dropped_ripple_excites_the_lowest_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent"
+      ],
+      "imports": [],
+      "name": "continuum_mode_hz",
+      "namedMethods": [
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_leapfrog_energy": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_keeps_its_discrete_energy",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::mode_analysis_helpers_recover_synthetic_frequency_and_orthogonality"
+      ],
+      "imports": [],
+      "name": "discrete_leapfrog_energy"
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_mode_hz": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_discrete_dispersion",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent"
+      ],
+      "imports": [],
+      "name": "discrete_mode_hz",
+      "namedMethods": [
+        "asin",
+        "clamp",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::dropped_ripple_excites_the_lowest_mode": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::continuum_mode_hz"
+      ],
+      "name": "dropped_ripple_excites_the_lowest_mode",
+      "namedMethods": [
+        "abs",
+        "advance",
+        "drop_impulse",
+        "field",
+        "nx",
+        "ny",
+        "push",
+        "unwrap_or_else",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_discrete_dispersion",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs::Tank"
+      ],
+      "name": "excite_mode",
+      "namedMethods": [
+        "collect",
+        "courant",
+        "iter",
+        "map",
+        "nx",
+        "ny",
+        "params",
+        "set_field_for_test"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_discrete_dispersion",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs::Tank",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_mode_hz"
+      ],
+      "name": "measure_mode_hz",
+      "namedMethods": [
+        "advance",
+        "ceil",
+        "field",
+        "len",
+        "nx",
+        "ny",
+        "params",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_rectangular_mode": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_11_matches_membrane_frequency",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_21_matches_membrane_frequency",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::closed_tank_mode_32_matches_membrane_frequency"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::continuum_mode_hz",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz"
+      ],
+      "name": "measure_rectangular_mode",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::mode_analysis_helpers_recover_synthetic_frequency_and_orthogonality": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_leapfrog_energy"
+      ],
+      "name": "mode_analysis_helpers_recover_synthetic_frequency_and_orthogonality",
+      "namedMethods": [
+        "abs",
+        "collect",
+        "cos",
+        "map"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs::nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent": {
+      "filePath": "crates/simbiguity-waves/src/tank_modes_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::continuum_mode_hz",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::discrete_mode_hz",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::excite_mode",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs::measure_mode_hz"
+      ],
+      "name": "nine_point_stencil_splits_degenerate_modes_by_under_0_05_percent",
+      "namedMethods": [
+        "abs"
+      ]
     },
     "crates/simbiguity-waves/src/tank_params.rs::Source": {
       "filePath": "crates/simbiguity-waves/src/tank_params.rs",
@@ -9309,6 +9676,7 @@
         "crates/simbiguity-waves/src/tank.rs::Tank::new",
         "crates/simbiguity-waves/src/tank.rs::Tank::params",
         "crates/simbiguity-waves/src/tank.rs::params",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs::closed_tank",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs::build_tank"
       ],
       "imports": [
@@ -10095,6 +10463,7 @@
         "crates/simbiguity-waves/src/spectrum.rs",
         "crates/simbiguity-waves/src/string.rs",
         "crates/simbiguity-waves/src/tank.rs",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs",
         "crates/simbiguity-waves/src/tank_params.rs",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs",
         "crates/simbiguity-waves/src/tank_step.rs"
@@ -10154,6 +10523,7 @@
         "crates/simbiguity-waves/src/string.rs",
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank.rs",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs",
         "crates/simbiguity-waves/src/tank_params.rs",
         "crates/simbiguity-waves/src/tank_params.rs",
         "crates/simbiguity-waves/src/tank_params.rs",
@@ -10169,6 +10539,7 @@
         "unwrap_used"
       ],
       "testGatedModules": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs"
       ]
     },
@@ -10575,6 +10946,8 @@
         "crates/simbiguity-waves/src/double_slit.rs",
         "crates/simbiguity-waves/src/lib.rs",
         "crates/simbiguity-waves/src/lib.rs",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs",
+        "crates/simbiguity-waves/src/tank_modes_tests.rs",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs",
         "crates/simbiguity-waves/src/tank_tests.rs",
         "crates/simbiguity/src/prelude.rs"
@@ -10599,6 +10972,50 @@
         "crates/simbiguity-waves/src/tank_tests.rs"
       ]
     },
+    "crates/simbiguity-waves/src/tank_modes_helpers.rs": {
+      "declaredBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-waves/src/tank_modes_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs",
+        "crates/simbiguity-waves/src/tank_params.rs"
+      ],
+      "namedMethods": [
+        "cos",
+        "iter",
+        "map",
+        "sin",
+        "sum",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-waves/src/tank_modes_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-waves/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-waves/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-waves/src/tank.rs",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs"
+      ],
+      "namedMethods": [
+        "add_wall",
+        "cell_at",
+        "field",
+        "nx",
+        "ny",
+        "set_field_for_test",
+        "unwrap_or_else"
+      ]
+    },
     "crates/simbiguity-waves/src/tank_params.rs": {
       "declaredBy": [
         "crates/simbiguity-waves/src/lib.rs"
@@ -10618,6 +11035,7 @@
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank.rs",
         "crates/simbiguity-waves/src/tank.rs",
+        "crates/simbiguity-waves/src/tank_modes_helpers.rs",
         "crates/simbiguity-waves/src/tank_sponge_tests.rs"
       ],
       "imports": []

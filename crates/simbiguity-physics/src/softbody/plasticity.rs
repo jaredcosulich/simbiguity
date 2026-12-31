@@ -15,7 +15,8 @@ const SQRT_6: f64 = 2.449_489_742_783_178;
 const SQRT_2_3: f64 = 0.816_496_580_927_726;
 
 /// Evaluates von Mises stress per tetrahedron and flows excess deviatoric
-/// strain permanently into `tet.q` (`Q ← Q · ΔF_p⁻¹`).
+/// strain permanently into `tet.q` (`Q ← Q · ΔF_p⁻¹`). Returns `true` if any
+/// tetrahedron's rest-shape matrix `Q` changed.
 pub(crate) fn apply_plasticity(
     tet_cache: &mut [TetSolveData],
     positions: &[Vec3],
@@ -23,7 +24,8 @@ pub(crate) fn apply_plasticity(
     max_p: f64,
     mu: f64,
     sigma_y: f64,
-) {
+) -> bool {
+    let mut yielded = false;
     let yield_dev_strain = sigma_y / (SQRT_6 * mu);
     // Conservative rotation-invariant pre-check on ||dev(C_e)||² before running 3×3 Jacobi.
     // For C_e = F_eᵀ F_e, ||dev(C_e)|| ≈ 2 ||e_dev|| near identity; a 0.25 factor keeps
@@ -85,7 +87,9 @@ pub(crate) fn apply_plasticity(
             exp(-actual * ed[2]),
         ];
         tet.q = q.mul(plastic_flow_inv(v, inv_d));
+        yielded = true;
     }
+    yielded
 }
 
 /// Computes the volume-preserving inverse plastic increment `ΔF_p⁻¹ = V · diag(inv_d) · Vᵀ`.

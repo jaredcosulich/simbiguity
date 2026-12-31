@@ -207,6 +207,8 @@ mod softbody_cantilever_tests;
 #[cfg(all(test, feature = "softbody"))]
 mod softbody_plasticity_tests;
 #[cfg(all(test, feature = "softbody"))]
+mod softbody_simd_tests;
+#[cfg(all(test, feature = "softbody"))]
 mod softbody_tests;
 #[cfg(test)]
 mod world_tests;

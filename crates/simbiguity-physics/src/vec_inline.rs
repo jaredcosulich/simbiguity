@@ -39,12 +39,38 @@ impl Vec3x2 {
         (Vec3::new(x0, y0, z0), Vec3::new(x1, y1, z1))
     }
 
+    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn lane(self, idx: usize) -> Vec3 {
+        Vec3::new(self.x.lane(idx), self.y.lane(idx), self.z.lane(idx))
+    }
+
     #[inline(always)]
     pub(crate) fn add(self, o: Self) -> Self {
         Self {
             x: self.x + o.x,
             y: self.y + o.y,
             z: self.z + o.z,
+        }
+    }
+
+    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn sub(self, o: Self) -> Self {
+        Self {
+            x: self.x - o.x,
+            y: self.y - o.y,
+            z: self.z - o.z,
+        }
+    }
+
+    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn neg(self) -> Self {
+        Self {
+            x: -self.x,
+            y: -self.y,
+            z: -self.z,
         }
     }
 
@@ -57,9 +83,24 @@ impl Vec3x2 {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[inline(always)]
     pub(crate) fn dot(self, o: Self) -> F64x2 {
         self.x * o.x + self.y * o.y + self.z * o.z
+    }
+
+    /// Exact `Vec3::dot` order: `((0.0 + a.x*b.x) + a.y*b.y) + a.z*b.z`.
+    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn dot_zero(self, o: Self, zero: F64x2) -> F64x2 {
+        ((zero + self.x * o.x) + self.y * o.y) + self.z * o.z
+    }
+
+    /// Exact `Vec3::length_squared` order (`x*x >= +0.0`, so `+0.0 + x*x == x*x`).
+    #[cfg(feature = "softbody")]
+    #[inline(always)]
+    pub(crate) fn len_sq(self) -> F64x2 {
+        (self.x * self.x + self.y * self.y) + self.z * self.z
     }
 
     #[inline(always)]
@@ -280,5 +321,53 @@ mod tests {
                 assert_vec_bits_eq(quat_rotate(q, v), q.rotate(v));
             }
         }
+    }
+
+    /// Verifies `Vec3x2` lane arithmetic matches scalar `Vec3` bit-for-bit
+    /// across positive, negative, and signed-zero inputs.
+    #[cfg(feature = "softbody")]
+    #[test]
+    fn vec3x2_ops_are_bit_identical_to_scalar_vec3() {
+        let a0 = Vec3::new(1.5, -2.25, 3.75);
+        let a1 = Vec3::new(-0.0, 0.0, -0.0);
+        let b0 = Vec3::new(-0.125, 4.1, -9.81);
+        let b1 = Vec3::new(0.0, -0.0, 0.0);
+        let va = Vec3x2::new(a0, a1);
+        let vb = Vec3x2::new(b0, b1);
+        let zero = F64x2::splat(0.0);
+
+        assert_vec_bits_eq(va.lane(0), a0);
+        assert_vec_bits_eq(va.lane(1), a1);
+        let (u0, u1) = va.unpack();
+        assert_vec_bits_eq(u0, a0);
+        assert_vec_bits_eq(u1, a1);
+
+        let (add0, add1) = va.add(vb).unpack();
+        assert_vec_bits_eq(add0, a0 + b0);
+        assert_vec_bits_eq(add1, a1 + b1);
+
+        let (sub0, sub1) = va.sub(vb).unpack();
+        assert_vec_bits_eq(sub0, a0 - b0);
+        assert_vec_bits_eq(sub1, a1 - b1);
+
+        let (neg0, neg1) = va.neg().unpack();
+        assert_vec_bits_eq(neg0, Vec3::new(-a0.x, -a0.y, -a0.z));
+        assert_vec_bits_eq(neg1, Vec3::new(-a1.x, -a1.y, -a1.z));
+
+        let (sc0, sc1) = va.scale(F64x2::new(-1.5, 2.25)).unpack();
+        assert_vec_bits_eq(sc0, a0 * -1.5);
+        assert_vec_bits_eq(sc1, a1 * 2.25);
+
+        let [dz0, dz1] = va.dot_zero(vb, zero).to_array();
+        assert_eq!(dz0.to_bits(), a0.dot(b0).to_bits());
+        assert_eq!(dz1.to_bits(), a1.dot(b1).to_bits());
+
+        let [ls0, ls1] = va.len_sq().to_array();
+        assert_eq!(ls0.to_bits(), a0.dot(a0).to_bits());
+        assert_eq!(ls1.to_bits(), a1.dot(a1).to_bits());
+
+        let (cr0, cr1) = va.cross(vb).unpack();
+        assert_vec_bits_eq(cr0, a0.cross(b0));
+        assert_vec_bits_eq(cr1, a1.cross(b1));
     }
 }

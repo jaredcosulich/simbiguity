@@ -3,6 +3,8 @@
 use simbiguity_math::float::abs;
 use simbiguity_math::vec::Vec3;
 
+use crate::vec_inline::{add, cross, dot, scale};
+
 /// A 3×3 matrix stored by its three column vectors `[c0, c1, c2]`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Mat3 {
@@ -17,17 +19,17 @@ impl Mat3 {
         Self { c0, c1, c2 }
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn det(self) -> f64 {
-        self.c0.dot(self.c1.cross(self.c2))
+        dot(self.c0, cross(self.c1, self.c2))
     }
 
     #[inline]
     pub(crate) fn inverse(self) -> Option<Self> {
-        let r0 = self.c1.cross(self.c2);
-        let r1 = self.c2.cross(self.c0);
-        let r2 = self.c0.cross(self.c1);
-        let d = self.c0.dot(r0);
+        let r0 = cross(self.c1, self.c2);
+        let r1 = cross(self.c2, self.c0);
+        let r2 = cross(self.c0, self.c1);
+        let d = dot(self.c0, r0);
         if !d.is_finite() || abs(d) <= 1e-24 {
             return None;
         }
@@ -39,12 +41,15 @@ impl Mat3 {
         })
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn mul_vec(self, v: Vec3) -> Vec3 {
-        self.c0 * v.x + self.c1 * v.y + self.c2 * v.z
+        add(
+            add(scale(self.c0, v.x), scale(self.c1, v.y)),
+            scale(self.c2, v.z),
+        )
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn mul(self, rhs: Self) -> Self {
         Self {
             c0: self.mul_vec(rhs.c0),
@@ -53,21 +58,21 @@ impl Mat3 {
         }
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn frobenius_sq(self) -> f64 {
-        self.c0.length_squared() + self.c1.length_squared() + self.c2.length_squared()
+        dot(self.c0, self.c0) + dot(self.c1, self.c1) + dot(self.c2, self.c2)
     }
 
     /// Computes symmetric `selfᵀ · self` as `[s00, s11, s22, s01, s02, s12]`.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn transpose_self_mul(self) -> [f64; 6] {
         [
-            self.c0.dot(self.c0),
-            self.c1.dot(self.c1),
-            self.c2.dot(self.c2),
-            self.c0.dot(self.c1),
-            self.c0.dot(self.c2),
-            self.c1.dot(self.c2),
+            dot(self.c0, self.c0),
+            dot(self.c1, self.c1),
+            dot(self.c2, self.c2),
+            dot(self.c0, self.c1),
+            dot(self.c0, self.c2),
+            dot(self.c1, self.c2),
         ]
     }
 }

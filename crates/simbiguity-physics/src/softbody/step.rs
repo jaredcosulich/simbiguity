@@ -3,6 +3,7 @@
 use simbiguity_math::vec::Vec3;
 
 use super::contacts::resolve_softbody_contacts;
+#[cfg(target_arch = "wasm32")]
 use super::kernel::project_neo_hookean_tet;
 use super::plasticity::apply_plasticity;
 use super::SoftBody;
@@ -10,6 +11,7 @@ use crate::constraints::Ground;
 use crate::error::PhysicsError;
 use crate::rigid::RigidBody;
 use crate::solver::StaticBody;
+use crate::vec_inline::{add, scale, sub};
 
 /// Per-stage wall durations (nanoseconds) accumulated over a single [`SoftBody::step`].
 #[cfg(test)]
@@ -60,14 +62,17 @@ impl SoftBody {
             self.resolve_contacts(ground, statics, bodies, h);
             self.enforce_pins();
             if let Some(sigma_y) = self.material.yield_strength {
-                apply_plasticity(
+                if apply_plasticity(
                     &mut self.tet_cache,
                     &self.positions,
                     &mut self.plastic_strains,
                     self.material.max_plastic_strain,
                     mu,
                     sigma_y,
-                );
+                ) {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    self.color_batches.sync_q(&self.tet_cache);
+                }
             }
             self.recover_velocities(inv_h);
         }
@@ -88,6 +93,8 @@ impl SoftBody {
                     0.0
                 };
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            self.color_batches.sync_compliances(&self.tet_cache);
             self.cached_compliance_key = compliance_key;
         }
     }
@@ -96,13 +103,14 @@ impl SoftBody {
     #[inline]
     fn predict_positions(&mut self, gravity: Vec3, h: f64, keep: f64) {
         for i in 0..self.positions.len() {
-            self.prev[i] = self.positions[i];
+            let p = self.positions[i];
+            self.prev[i] = p;
             let w = self.inv_mass[i];
             if w > 0.0 {
-                let accel = gravity + self.external_forces[i] * w;
-                let v = self.velocities[i] * keep + accel * h;
+                let accel = add(gravity, scale(self.external_forces[i], w));
+                let v = add(scale(self.velocities[i], keep), scale(accel, h));
                 self.velocities[i] = v;
-                self.positions[i] += v * h;
+                self.positions[i] = add(p, scale(v, h));
             }
         }
         self.enforce_pins();
@@ -120,25 +128,51 @@ impl SoftBody {
     /// deterministic graph-coloured order for `iters` iterations.
     #[inline]
     fn solve_neo_hookean_constraints(&mut self, has_hyd: bool, iters: u32) {
-        for tet in &mut self.tet_cache {
-            tet.lambda_d = 0.0;
-            tet.lambda_h = 0.0;
-        }
-        for _ in 0..iters {
+        #[cfg(target_arch = "wasm32")]
+        {
             for tet in &mut self.tet_cache {
-                project_neo_hookean_tet(
-                    tet.t,
-                    &tet.q,
-                    tet.alpha_d,
-                    tet.alpha_h,
+                tet.lambda_d = 0.0;
+                tet.lambda_h = 0.0;
+            }
+            for _ in 0..iters {
+                for tet in &mut self.tet_cache {
+                    project_neo_hookean_tet(
+                        tet.t,
+                        &tet.q,
+                        tet.alpha_d,
+                        tet.alpha_h,
+                        has_hyd,
+                        &mut self.positions,
+                        &self.inv_mass,
+                        &mut tet.lambda_d,
+                        &mut tet.lambda_h,
+                    );
+                }
+                self.enforce_pins();
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if iters == 1 {
+                self.color_batches.solve_pass::<false>(
+                    &mut self.tet_cache,
                     has_hyd,
                     &mut self.positions,
                     &self.inv_mass,
-                    &mut tet.lambda_d,
-                    &mut tet.lambda_h,
                 );
+                self.enforce_pins();
+                return;
             }
-            self.enforce_pins();
+            self.color_batches.reset_lambdas(&mut self.tet_cache);
+            for _ in 0..iters {
+                self.color_batches.solve_pass::<true>(
+                    &mut self.tet_cache,
+                    has_hyd,
+                    &mut self.positions,
+                    &self.inv_mass,
+                );
+                self.enforce_pins();
+            }
         }
     }
 
@@ -147,7 +181,7 @@ impl SoftBody {
     fn recover_velocities(&mut self, inv_h: f64) {
         for i in 0..self.positions.len() {
             if self.inv_mass[i] > 0.0 {
-                self.velocities[i] = (self.positions[i] - self.prev[i]) * inv_h;
+                self.velocities[i] = scale(sub(self.positions[i], self.prev[i]), inv_h);
             } else {
                 self.velocities[i] = Vec3::ZERO;
             }
@@ -209,14 +243,17 @@ impl SoftBody {
             self.enforce_pins();
             let t4 = std::time::Instant::now();
             if let Some(sigma_y) = self.material.yield_strength {
-                apply_plasticity(
+                if apply_plasticity(
                     &mut self.tet_cache,
                     &self.positions,
                     &mut self.plastic_strains,
                     self.material.max_plastic_strain,
                     mu,
                     sigma_y,
-                );
+                ) {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    self.color_batches.sync_q(&self.tet_cache);
+                }
             }
             self.recover_velocities(inv_h);
             let t5 = std::time::Instant::now();

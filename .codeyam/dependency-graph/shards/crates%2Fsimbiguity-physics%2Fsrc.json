@@ -6779,8 +6779,13 @@
         "crates/simbiguity-physics/src/lib.rs::__file_root__",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_analytical_colliders",
         "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
         "crates/simbiguity-physics/src/softbody/contacts.rs::rigid_body_distance",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::contacts_visit_only_surface_vertices",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::kernel_pair_matches_scalar_bit_for_bit",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_hash_unchanged_from_golden",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_bit_identical_after_300_frames",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_stage_timings",
@@ -21585,7 +21590,7 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "apply",
       "namedMethods": [
@@ -21614,7 +21619,7 @@
         "crates/simbiguity-physics/src/impulse.rs::SolverBody::is_movable",
         "crates/simbiguity-physics/src/impulse.rs::SolverBody::w",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "apply_angular",
       "namedMethods": [
@@ -21670,12 +21675,6 @@
       ],
       "name": "friction_delta"
     },
-    "crates/simbiguity-physics/src/impulse.rs::new_constraint": {
-      "filePath": "crates/simbiguity-physics/src/impulse.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "new_constraint"
-    },
     "crates/simbiguity-physics/src/impulse.rs::normal_bias": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
@@ -21712,12 +21711,6 @@
       ],
       "name": "points"
     },
-    "crates/simbiguity-physics/src/impulse.rs::prepare": {
-      "filePath": "crates/simbiguity-physics/src/impulse.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "prepare"
-    },
     "crates/simbiguity-physics/src/impulse.rs::relative_velocity": {
       "filePath": "crates/simbiguity-physics/src/impulse.rs",
       "importedBy": [
@@ -21742,7 +21735,7 @@
         "crates/simbiguity-physics/src/impulse.rs::SolverBody::w",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "relative_velocity"
     },
@@ -21777,9 +21770,6 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-math/src/quat.rs::IDENTITY",
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/quat.rs::Quat::new",
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::a",
         "crates/simbiguity-physics/src/impulse.rs::Constraint::b",
@@ -21825,8 +21815,7 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "solve_pair",
       "namedMethods": [
@@ -21834,7 +21823,6 @@
         "is_some",
         "len",
         "max",
-        "new",
         "points",
         "points_mut",
         "to_world"
@@ -21868,7 +21856,7 @@
         "crates/simbiguity-physics/src/impulse.rs::points",
         "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "update_stick_slip",
       "namedMethods": [
@@ -21910,25 +21898,6 @@
         "points"
       ]
     },
-    "crates/simbiguity-physics/src/impulse_fixed.rs::quat_conj_rotate": {
-      "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/impulse_fixed.rs::refresh_fixed_a_gaps"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/quat.rs::Quat",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
-      ],
-      "name": "quat_conj_rotate",
-      "namedMethods": [
-        "new"
-      ]
-    },
     "crates/simbiguity-physics/src/impulse_fixed.rs::refresh_fixed_a_gaps": {
       "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
       "importedBy": [
@@ -21943,8 +21912,10 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-physics/src/impulse.rs::Constraint",
-        "crates/simbiguity-physics/src/impulse_fixed.rs::quat_conj_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "name": "refresh_fixed_a_gaps"
     },
@@ -21962,12 +21933,14 @@
         "crates/simbiguity-physics/src/impulse.rs::friction_delta",
         "crates/simbiguity-physics/src/impulse.rs::normal_bias",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale"
       ],
       "name": "solve_fixed_a_sweep",
       "namedMethods": [
         "clamp_f64",
+        "inv_inertia",
         "is_some",
         "max"
       ]
@@ -21992,6 +21965,7 @@
         "crates/simbiguity-physics/src/impulse_fixed.rs::solve_fixed_a_sweep",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale"
       ],
@@ -23267,7 +23241,7 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub"
       ],
       "name": "prepare",
       "namedMethods": [
@@ -33066,8 +33040,8 @@
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::to_world",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "inherentMethod": true,
       "name": "RigidBody::bounds",
@@ -33656,8 +33630,8 @@
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::new",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::orientation",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::position",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "inherentMethod": true,
       "name": "RigidBody::to_local",
@@ -36345,6 +36319,9 @@
         "crates/simbiguity-physics/src/softbody_cantilever_tests.rs::mean_tip_y",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs::below_yield_returns_to_rest",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs::copper_permanent_strain_after_yield",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::contacts_visit_only_surface_vertices",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_hash_unchanged_from_golden",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_bit_identical_after_300_frames",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_stage_timings",
@@ -36368,6 +36345,7 @@
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::clear_external_forces",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batch_count",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batches",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::damping",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::external_forces",
@@ -36403,7 +36381,8 @@
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::q",
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::t",
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::vol",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::TetColorBatches",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::build_tet_cache",
         "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
         "crates/simbiguity-physics/src/softbody/material.rs::SoftBodyMaterial",
         "crates/simbiguity-physics/src/softbody/material.rs::positive",
@@ -36477,13 +36456,24 @@
         "saturating_sub"
       ]
     },
+    "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batches": {
+      "filePath": "crates/simbiguity-physics/src/softbody.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::TetColorBatches"
+      ],
+      "name": "SoftBody::color_batches"
+    },
     "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets": {
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batch_count",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new"
       ],
       "imports": [],
       "name": "SoftBody::color_offsets"
@@ -36583,6 +36573,7 @@
         "crates/simbiguity-physics/src/error.rs::PhysicsError",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::cached_compliance_key",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::colliders",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batches",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::damping",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::external_forces",
@@ -36608,7 +36599,8 @@
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::q",
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::t",
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::vol",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::TetColorBatches",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::build_tet_cache",
         "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
         "crates/simbiguity-physics/src/softbody/material.rs::SoftBodyMaterial",
         "crates/simbiguity-physics/src/softbody/material.rs::positive"
@@ -36618,6 +36610,7 @@
       "namedMethods": [
         "clone",
         "from_cols",
+        "from_tet_cache",
         "inverse",
         "is_empty",
         "iter",
@@ -36741,6 +36734,7 @@
         "crates/simbiguity-physics/src/softbody.rs::SoftBody"
       ],
       "imports": [
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_batches",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::initial_inv_rest",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::plastic_strains",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::tet_cache",
@@ -36750,7 +36744,8 @@
       "inherentMethod": true,
       "name": "SoftBody::reset_plasticity",
       "namedMethods": [
-        "fill"
+        "fill",
+        "sync_q"
       ]
     },
     "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_positions": {
@@ -36773,8 +36768,7 @@
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new"
       ],
       "imports": [],
       "name": "SoftBody::rest_volumes"
@@ -36865,8 +36859,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity"
       ],
       "imports": [
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
@@ -36877,8 +36870,7 @@
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new"
       ],
       "imports": [],
       "name": "SoftBody::tets"
@@ -36952,7 +36944,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::tet_cache",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::kernel_pair_matches_scalar_bit_for_bit"
       ],
       "imports": [
         "crates/simbiguity-physics/src/softbody.rs::TetSolveData::alpha_d",
@@ -36970,8 +36962,7 @@
     "crates/simbiguity-physics/src/softbody.rs::TetSolveData::alpha_d": {
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::alpha_d"
@@ -36979,8 +36970,7 @@
     "crates/simbiguity-physics/src/softbody.rs::TetSolveData::alpha_h": {
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::alpha_h"
@@ -36988,8 +36978,7 @@
     "crates/simbiguity-physics/src/softbody.rs::TetSolveData::lambda_d": {
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::lambda_d"
@@ -36997,8 +36986,7 @@
     "crates/simbiguity-physics/src/softbody.rs::TetSolveData::lambda_h": {
       "filePath": "crates/simbiguity-physics/src/softbody.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::lambda_h"
@@ -37008,8 +36996,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::orig_idx"
@@ -37020,8 +37007,7 @@
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::reset_plasticity",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [
         "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3"
@@ -37033,8 +37019,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::t"
@@ -37044,8 +37029,7 @@
       "importedBy": [
         "crates/simbiguity-physics/src/softbody.rs::SoftBody",
         "crates/simbiguity-physics/src/softbody.rs::SoftBody::new",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::build_tet_cache"
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData"
       ],
       "imports": [],
       "name": "TetSolveData::vol"
@@ -37059,39 +37043,14 @@
         "crates/simbiguity-physics/src/world_builders.rs::World::soft_body_mut"
       ],
       "imports": [
-        "crates/simbiguity-physics/src/softbody/kernel.rs::symmetric_eigen_3x3"
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::TetPair",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::graph_color_tets",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::symmetric_eigen_3x3",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::project_neo_hookean_pair"
       ],
       "name": "__file_root__"
-    },
-    "crates/simbiguity-physics/src/softbody.rs::build_tet_cache": {
-      "filePath": "crates/simbiguity-physics/src/softbody.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::new"
-      ],
-      "imports": [
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::color_offsets",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::rest_volumes",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::tet_cache",
-        "crates/simbiguity-physics/src/softbody.rs::SoftBody::tets",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::alpha_d",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::alpha_h",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::lambda_d",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::lambda_h",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::orig_idx",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::q",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::t",
-        "crates/simbiguity-physics/src/softbody.rs::TetSolveData::vol",
-        "crates/simbiguity-physics/src/softbody/kernel.rs::graph_color_tets",
-        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3"
-      ],
-      "name": "build_tet_cache",
-      "namedMethods": [
-        "len",
-        "push",
-        "with_capacity"
-      ]
     },
     "crates/simbiguity-physics/src/softbody_cantilever_tests.rs::CANTILEVER_DENSITY": {
       "filePath": "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
@@ -37514,6 +37473,188 @@
         "new",
         "step",
         "sum",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::DT": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::contacts_visit_only_surface_vertices",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::kernel_pair_matches_scalar_bit_for_bit",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_hash_unchanged_from_golden"
+      ],
+      "imports": [],
+      "name": "DT"
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::GOLDEN_300_FRAME_HASH": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_hash_unchanged_from_golden"
+      ],
+      "imports": [],
+      "name": "GOLDEN_300_FRAME_HASH"
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::MAX_RATIO": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved"
+      ],
+      "imports": [],
+      "name": "MAX_RATIO"
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::REF_ITERS": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved"
+      ],
+      "imports": [],
+      "name": "REF_ITERS"
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::contacts_visit_only_surface_vertices": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/tetmesh.rs::TetMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/material.rs::SoftBodyMaterial",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::DT"
+      ],
+      "name": "contacts_visit_only_surface_vertices",
+      "namedMethods": [
+        "clone",
+        "expect",
+        "is_empty",
+        "iter",
+        "len",
+        "new",
+        "position",
+        "positions",
+        "sphere",
+        "surface_vertices",
+        "thickness",
+        "to_bits",
+        "unwrap",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::kernel_pair_matches_scalar_bit_for_bit": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/softbody.rs::TetSolveData",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs::TetPair",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::project_neo_hookean_pair",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::DT"
+      ],
+      "name": "kernel_pair_matches_scalar_bit_for_bit",
+      "namedMethods": [
+        "enumerate",
+        "fill",
+        "from_cols",
+        "from_tets",
+        "inverse",
+        "iter",
+        "lane",
+        "new",
+        "splat",
+        "to_array",
+        "to_bits",
+        "unwrap",
+        "wrapping_add",
+        "wrapping_mul",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_frame_cost_halved": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-core/src/timing.rs::reference_work_loop",
+        "crates/simbiguity-geometry/src/tetmesh.rs::TetMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/material.rs::SoftBodyMaterial",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::DT",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::MAX_RATIO",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::REF_ITERS"
+      ],
+      "name": "rubber_ball_frame_cost_halved",
+      "namedMethods": [
+        "centroid",
+        "check_ratio_budget",
+        "current_volume",
+        "is_finite",
+        "len",
+        "measure_interleaved_ratio",
+        "median_ratio",
+        "median_reference_ms",
+        "median_subject_ms",
+        "new",
+        "println",
+        "push",
+        "ratios",
+        "reference_work_loop",
+        "sphere",
+        "step",
+        "tets",
+        "translate",
+        "unwrap",
+        "y"
+      ]
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs::rubber_ball_hash_unchanged_from_golden": {
+      "filePath": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/tetmesh.rs::TetMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/cloth_collider.rs::Collider",
+        "crates/simbiguity-physics/src/softbody.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/material.rs::SoftBodyMaterial",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::DT",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs::GOLDEN_300_FRAME_HASH"
+      ],
+      "name": "rubber_ball_hash_unchanged_from_golden",
+      "namedMethods": [
+        "new",
+        "push",
+        "sphere",
+        "state_hash",
+        "step",
+        "translate",
         "unwrap"
       ]
     },
@@ -39110,6 +39251,11 @@
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::v",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::PackedPair::w",
         "crates/simbiguity-physics/src/impulse_fixed_x2.rs::step_asymmetric_gyro",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::apply_coupled_constraint_x2",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::apply_single_constraint_x2",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::project_neo_hookean_pair",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::scatter_tet_pair",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs::tet_gradients_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::integrate_orientation_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_conj_rotate_x2"
       ],
@@ -39123,8 +39269,13 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot_zero",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::len_sq",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::neg",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
@@ -39142,6 +39293,7 @@
         "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
         "crates/simbiguity-physics/src/impulse.rs::solve_pair",
         "crates/simbiguity-physics/src/impulse.rs::warm_start",
+        "crates/simbiguity-physics/src/impulse_fixed.rs::refresh_fixed_a_gaps",
         "crates/simbiguity-physics/src/impulse_fixed.rs::solve_fixed_a_sweep",
         "crates/simbiguity-physics/src/impulse_fixed.rs::solve_isolated_fixed_a",
         "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
@@ -39152,6 +39304,15 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_gyroscopic",
         "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_analytical_colliders",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::apply_single_constraint",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::tet_gradients",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::mul_vec",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody::predict_positions",
         "crates/simbiguity-physics/src/solver_cache.rs::record_impacts_and_cache",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2",
@@ -39171,9 +39332,15 @@
       "importedBy": [
         "crates/simbiguity-physics/src/impulse.rs::apply",
         "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
+        "crates/simbiguity-physics/src/impulse_fixed.rs::solve_fixed_a_sweep",
+        "crates/simbiguity-physics/src/impulse_fixed.rs::solve_isolated_fixed_a",
         "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
         "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::det",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::inverse",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_conj_rotate_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
@@ -39207,6 +39374,17 @@
         "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
         "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
         "crates/simbiguity-physics/src/rigid/shape.rs::Shape::max_spin_speed",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::apply_static_friction",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_analytical_colliders",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_rigid_body_contact",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::apply_single_constraint",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::det",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::frobenius_sq",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::inverse",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::transpose_self_mul",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
       ],
       "imports": [
@@ -39218,10 +39396,75 @@
       "inherentMethod": true,
       "name": "Vec3x2::dot"
     },
+    "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot_zero": {
+      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
+      ],
+      "inherentMethod": true,
+      "name": "Vec3x2::dot_zero"
+    },
+    "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane": {
+      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
+      ],
+      "inherentMethod": true,
+      "name": "Vec3x2::lane",
+      "namedMethods": [
+        "lane",
+        "new"
+      ]
+    },
+    "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::len_sq": {
+      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
+      ],
+      "inherentMethod": true,
+      "name": "Vec3x2::len_sq"
+    },
+    "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::neg": {
+      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
+      ],
+      "inherentMethod": true,
+      "name": "Vec3x2::neg"
+    },
     "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new": {
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
       "importedBy": [
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack",
         "crates/simbiguity-physics/src/vec_inline.rs::pack_quats",
         "crates/simbiguity-physics/src/vec_inline.rs::unpack_quats"
@@ -39266,6 +39509,17 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody",
         "crates/simbiguity-physics/src/rigid/gyro.rs::RigidBody::step_gyroscopic",
         "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::apply_static_friction",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_analytical_colliders",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::resolve_softbody_contacts",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::apply_single_constraint",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::tet_gradients",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3",
+        "crates/simbiguity-physics/src/softbody/mat3.rs::Mat3::mul_vec",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody::predict_positions",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody::recover_velocities",
         "crates/simbiguity-physics/src/solver_cache.rs::record_impacts_and_cache",
         "crates/simbiguity-physics/src/solver_substeps.rs::run_substeps",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2",
@@ -39280,6 +39534,33 @@
       ],
       "inherentMethod": true,
       "name": "Vec3x2::scale"
+    },
+    "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub": {
+      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/impulse.rs::apply",
+        "crates/simbiguity-physics/src/impulse.rs::apply_angular",
+        "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
+        "crates/simbiguity-physics/src/impulse.rs::solve_pair",
+        "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
+        "crates/simbiguity-physics/src/impulse_fixed.rs::refresh_fixed_a_gaps",
+        "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::bounds",
+        "crates/simbiguity-physics/src/rigid.rs::RigidBody::to_local",
+        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic",
+        "crates/simbiguity-physics/src/softbody/contacts.rs::apply_static_friction",
+        "crates/simbiguity-physics/src/softbody/kernel.rs::project_neo_hookean_tet",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody",
+        "crates/simbiguity-physics/src/softbody/step.rs::SoftBody::recover_velocities",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
+      ],
+      "inherentMethod": true,
+      "name": "Vec3x2::sub"
     },
     "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack": {
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
@@ -39311,14 +39592,18 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot_zero",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::len_sq",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::neg",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack",
         "crates/simbiguity-physics/src/vec_inline.rs::integrate_orientation_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::pack_quats",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_conj_rotate_x2",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
@@ -39332,14 +39617,18 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot_zero",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::len_sq",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::neg",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack",
         "crates/simbiguity-physics/src/vec_inline.rs::integrate_orientation_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::pack_quats",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_conj_rotate_x2",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
@@ -39353,14 +39642,18 @@
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::add",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::cross",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::dot_zero",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::lane",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::len_sq",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::neg",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::new",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::scale",
+        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::sub",
         "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::unpack",
         "crates/simbiguity-physics/src/vec_inline.rs::integrate_orientation_x2",
         "crates/simbiguity-physics/src/vec_inline.rs::pack_quats",
         "crates/simbiguity-physics/src/vec_inline.rs::quat_conj_rotate_x2",
-        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate",
-        "crates/simbiguity-physics/src/vec_inline.rs::sub"
+        "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs::F64x2"
@@ -39435,8 +39728,7 @@
     "crates/simbiguity-physics/src/vec_inline.rs::quat_rotate": {
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
       "importedBy": [
-        "crates/simbiguity-physics/src/impulse.rs::solve_pair",
-        "crates/simbiguity-physics/src/impulse_fixed.rs::quat_conj_rotate",
+        "crates/simbiguity-physics/src/impulse_fixed.rs::refresh_fixed_a_gaps",
         "crates/simbiguity-physics/src/pairs.rs::collide_box_ground_into",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::bounds",
         "crates/simbiguity-physics/src/rigid.rs::RigidBody::to_local",
@@ -39464,31 +39756,6 @@
       "namedMethods": [
         "rotate"
       ]
-    },
-    "crates/simbiguity-physics/src/vec_inline.rs::sub": {
-      "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
-      "importedBy": [
-        "crates/simbiguity-physics/src/impulse.rs::apply",
-        "crates/simbiguity-physics/src/impulse.rs::apply_angular",
-        "crates/simbiguity-physics/src/impulse.rs::relative_velocity",
-        "crates/simbiguity-physics/src/impulse.rs::solve_pair",
-        "crates/simbiguity-physics/src/impulse.rs::update_stick_slip",
-        "crates/simbiguity-physics/src/impulse_prepare.rs::prepare",
-        "crates/simbiguity-physics/src/rigid.rs::RigidBody::bounds",
-        "crates/simbiguity-physics/src/rigid.rs::RigidBody::to_local",
-        "crates/simbiguity-physics/src/rigid/gyro.rs::implicit_gyroscopic"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::x",
-        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::y",
-        "crates/simbiguity-physics/src/vec_inline.rs::Vec3x2::z"
-      ],
-      "name": "sub"
     },
     "crates/simbiguity-physics/src/vec_inline.rs::unpack_quats": {
       "filePath": "crates/simbiguity-physics/src/vec_inline.rs",
@@ -46450,6 +46717,7 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/softbody.rs",
         "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs"
@@ -47501,10 +47769,6 @@
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/quat.rs",
-        "crates/simbiguity-math/src/quat.rs",
-        "crates/simbiguity-math/src/quat.rs",
-        "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/contacts.rs",
         "crates/simbiguity-physics/src/impulse_fixed.rs",
@@ -47518,7 +47782,6 @@
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
-        "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
@@ -47549,6 +47812,8 @@
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/rigid.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
+        "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
         "crates/simbiguity-physics/src/vec_inline.rs",
@@ -47855,6 +48120,7 @@
         "crates/simbiguity-physics/src/softbody.rs",
         "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver_cache.rs",
@@ -48058,6 +48324,7 @@
         "crates/simbiguity-physics/src/softbody/material.rs",
         "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
@@ -48119,6 +48386,7 @@
         "crates/simbiguity-physics/src/rope_tests.rs",
         "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/world_tests.rs",
         "crates/simbiguity-physics/src/world_unit_tests.rs"
@@ -48784,8 +49052,10 @@
         "crates/simbiguity-physics/src/lib.rs"
       ],
       "declaresModules": [
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
         "crates/simbiguity-physics/src/softbody/contacts.rs",
         "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
         "crates/simbiguity-physics/src/softbody/mat3.rs",
         "crates/simbiguity-physics/src/softbody/material.rs",
         "crates/simbiguity-physics/src/softbody/plasticity.rs",
@@ -48800,6 +49070,8 @@
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/softbody_cantilever_tests.rs",
         "crates/simbiguity-physics/src/softbody_plasticity_tests.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+        "crates/simbiguity-physics/src/softbody_simd_tests.rs",
         "crates/simbiguity-physics/src/softbody_tests.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-physics/src/world_builders.rs",
@@ -48813,11 +49085,18 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth_collider.rs",
         "crates/simbiguity-physics/src/error.rs",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
         "crates/simbiguity-physics/src/softbody/contacts.rs",
         "crates/simbiguity-physics/src/softbody/kernel.rs",
         "crates/simbiguity-physics/src/softbody/kernel.rs",
         "crates/simbiguity-physics/src/softbody/kernel.rs",
         "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
         "crates/simbiguity-physics/src/softbody/mat3.rs",
         "crates/simbiguity-physics/src/softbody/mat3.rs",
         "crates/simbiguity-physics/src/softbody/mat3.rs",
@@ -48855,6 +49134,31 @@
         "crates/simbiguity-geometry/src/tetmesh.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody/material.rs"
+      ]
+    },
+    "crates/simbiguity-physics/src/softbody_simd_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-physics/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-geometry/src/tetmesh.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-physics/src/cloth_collider.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody.rs",
+        "crates/simbiguity-physics/src/softbody/color_batches.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+        "crates/simbiguity-physics/src/softbody/mat3.rs",
         "crates/simbiguity-physics/src/softbody/material.rs"
       ]
     },
@@ -49123,7 +49427,8 @@
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
         "crates/simbiguity-physics/src/impulse.rs",
-        "crates/simbiguity-physics/src/impulse.rs",
+        "crates/simbiguity-physics/src/impulse_fixed.rs",
+        "crates/simbiguity-physics/src/impulse_fixed.rs",
         "crates/simbiguity-physics/src/impulse_fixed.rs",
         "crates/simbiguity-physics/src/impulse_fixed.rs",
         "crates/simbiguity-physics/src/impulse_fixed.rs",
@@ -49173,6 +49478,23 @@
         "crates/simbiguity-physics/src/rigid/gyro.rs",
         "crates/simbiguity-physics/src/rigid/shape.rs",
         "crates/simbiguity-physics/src/rigid/shape.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody/contacts.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel.rs",
+        "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+        "crates/simbiguity-physics/src/softbody/mat3.rs",
+        "crates/simbiguity-physics/src/softbody/mat3.rs",
+        "crates/simbiguity-physics/src/softbody/mat3.rs",
+        "crates/simbiguity-physics/src/softbody/mat3.rs",
+        "crates/simbiguity-physics/src/softbody/step.rs",
+        "crates/simbiguity-physics/src/softbody/step.rs",
+        "crates/simbiguity-physics/src/softbody/step.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/solver.rs",

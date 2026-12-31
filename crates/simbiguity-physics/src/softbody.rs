@@ -42,21 +42,31 @@ use crate::cloth_collider::Collider;
 use crate::error::PhysicsError;
 use crate::xpbd::Pin;
 
+mod color_batches;
 mod contacts;
 mod kernel;
+#[cfg(not(target_arch = "wasm32"))]
+mod kernel_x2;
 mod mat3;
 mod material;
 mod plasticity;
 mod queries;
 mod step;
 
+use color_batches::build_tet_cache;
+#[cfg(not(target_arch = "wasm32"))]
+use color_batches::TetColorBatches;
 use material::positive;
 pub use material::SoftBodyMaterial;
 
-#[cfg(not(test))]
-use kernel::graph_color_tets;
 #[cfg(test)]
-pub(crate) use kernel::{graph_color_tets, symmetric_eigen_3x3};
+pub(crate) use color_batches::TetPair;
+#[cfg(test)]
+pub(crate) use contacts::resolve_softbody_contacts;
+#[cfg(test)]
+pub(crate) use kernel::{graph_color_tets, project_neo_hookean_tet, symmetric_eigen_3x3};
+#[cfg(test)]
+pub(crate) use kernel_x2::project_neo_hookean_pair;
 #[cfg(test)]
 pub(crate) use mat3::Mat3;
 #[cfg(not(test))]
@@ -122,6 +132,9 @@ pub struct SoftBody {
     color_offsets: Vec<usize>,
     /// Graph-coloured per-tet solver data (connectivity, `Q`, volume, cached compliances, lambdas).
     tet_cache: Vec<TetSolveData>,
+    /// Pre-packed 2-wide SoA colour batches matching `tet_cache` and `color_offsets`.
+    #[cfg(not(target_arch = "wasm32"))]
+    color_batches: TetColorBatches,
     /// Cache key `(inv_h2_bits, mu_bits, lam_bits)` for `tet_cache[..].alpha_*`.
     cached_compliance_key: (u64, u64, u64),
     /// Reusable substep buffer.
@@ -168,6 +181,8 @@ impl SoftBody {
 
         let (tet_cache, color_offsets) =
             build_tet_cache(n_verts, &tet_mesh.tets, &tet_mesh.rest_volumes, &inv_rest);
+        #[cfg(not(target_arch = "wasm32"))]
+        let color_batches = TetColorBatches::from_tet_cache(&tet_cache, &color_offsets);
         let surface_vertices = tet_mesh.surface_vertices();
 
         Ok(Self {
@@ -193,6 +208,8 @@ impl SoftBody {
             initial_inv_rest: inv_rest,
             color_offsets,
             tet_cache,
+            #[cfg(not(target_arch = "wasm32"))]
+            color_batches,
             cached_compliance_key: (0, 0, 0),
             prev: vec![Vec3::ZERO; n_verts],
         })
@@ -290,31 +307,8 @@ impl SoftBody {
         for tet in &mut self.tet_cache {
             tet.q = self.initial_inv_rest[tet.orig_idx as usize];
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.color_batches.sync_q(&self.tet_cache);
         self.plastic_strains.fill(0.0);
     }
-}
-
-/// Graph-colours `tets` and packs per-tetrahedron solver invariants into one
-/// contiguous slice ordered by colour batch.
-fn build_tet_cache(
-    n_verts: usize,
-    tets: &[[u32; 4]],
-    rest_volumes: &[f64],
-    inv_rest: &[Mat3],
-) -> (Vec<TetSolveData>, Vec<usize>) {
-    let (color_order, color_offsets) = graph_color_tets(n_verts, tets);
-    let mut tet_cache = Vec::with_capacity(tets.len());
-    for &ti in &color_order {
-        tet_cache.push(TetSolveData {
-            t: tets[ti],
-            orig_idx: ti as u32,
-            q: inv_rest[ti],
-            vol: rest_volumes[ti],
-            alpha_d: 0.0,
-            alpha_h: 0.0,
-            lambda_d: 0.0,
-            lambda_h: 0.0,
-        });
-    }
-    (tet_cache, color_offsets)
 }

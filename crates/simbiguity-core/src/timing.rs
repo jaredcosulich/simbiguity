@@ -29,7 +29,8 @@
 //! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~0.24× (~6.8 ms / 28 ms; down from ~1.60×) | 0.60× |
 //! | `erode_512_by_1000_steps_time` | `throughput_reference_work_loop(5_000_000)` | 5 | ~0.44× (~33 ms / 79 ms; down from ~1.52×) | 4.0× |
 //! | `erode_512_step_cost_halved` | `throughput_reference_work_loop(5_000_000)` | 5 | ~0.44× (~33 ms / 79 ms; down from ~1.52×) | 0.76× |
-//! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(3_000_000)` | 5 | ~1.67× (14 ms / 8.4 ms) | 5.0× |
+//! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(3_000_000)` | 5 | ~0.34× (~2.9 ms / 8.5 ms; down from ~1.67×) | 3.0× |
+//! | `rubber_ball_frame_cost_halved` | `reference_work_loop(3_000_000)` | 5 | ~0.34× (~2.9 ms / 8.5 ms; down from ~1.67×) | 0.85× |
 //! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_200_000)` | 5 | ~1.47× (5.0 ms / 3.4 ms) | 4.0× |
 //! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(600_000)` | 7 | ~1.46× (2.45 ms / 1.71 ms) | 3.5× |
 //! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~1.24× (1.74 ms / 1.41 ms) | 3.5× |

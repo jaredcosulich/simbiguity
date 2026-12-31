@@ -3008,7 +3008,7 @@
       "file": "crates/simbiguity/tests/reference_facade.rs",
       "format": "cargo",
       "key": "breaking_changes",
-      "line": 78,
+      "line": 82,
       "registeredAt": "2026-12-12T02:19:01.749620683+00:00",
       "runner": "cargo"
     },
@@ -22593,10 +22593,10 @@
     },
     {
       "description": "Ordinary least-squares slope helper recovers exact linear speed across uniform and non-uniform time samples.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/stoker_support/harness.rs",
       "format": "cargo",
       "key": "least_squares_slope_recovers_exact_linear_speed",
-      "line": 108,
+      "line": 124,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
@@ -37303,7 +37303,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::implicit_gyroscopic_conserves_energy_and_angular_momentum_magnitude",
-      "line": 238,
+      "line": 237,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -37312,7 +37312,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_gyroscopic_kinematic_and_torqued_step_rotation",
-      "line": 276,
+      "line": 275,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -37321,7 +37321,7 @@
       "file": "crates/simbiguity-physics/src/rigid/gyro.rs",
       "format": "cargo",
       "key": "rigid::gyro::tests::step_rotation_conserves_world_angular_momentum_vector",
-      "line": 256,
+      "line": 255,
       "registeredAt": "2026-12-30T21:25:36.641380962+00:00",
       "runner": "cargo"
     },
@@ -42271,11 +42271,29 @@
       "runner": "realtime-budget"
     },
     {
+      "description": "Verifies `TetColorBatches` covers every tetrahedron exactly once, keeps pairs vertex-disjoint, syncs compliances and `Q`, and resets lambdas.",
+      "file": "crates/simbiguity-physics/src/softbody/color_batches.rs",
+      "format": "cargo",
+      "key": "softbody::color_batches::tests::color_batches_pack_sync_and_reset_invariants",
+      "line": 299,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `pack_mat3` and `unpack_mat3` round-trip two arbitrary matrices bit-for-bit across both SIMD lanes.",
+      "file": "crates/simbiguity-physics/src/softbody/color_batches.rs",
+      "format": "cargo",
+      "key": "softbody::color_batches::tests::pack_unpack_mat3_roundtrips_both_lanes",
+      "line": 280,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `Mat3::det`, `inverse`, `mul`, `frobenius_sq`, and singular rejection.",
       "file": "crates/simbiguity-physics/src/softbody/mat3.rs",
       "format": "cargo",
       "key": "softbody::mat3::tests::mat3_inverse_and_invariants",
-      "line": 82,
+      "line": 87,
       "registeredAt": "2026-12-30T23:46:53.445349476+00:00",
       "runner": "cargo"
     },
@@ -42284,7 +42302,7 @@
       "file": "crates/simbiguity-physics/src/softbody/plasticity.rs",
       "format": "cargo",
       "key": "softbody::plasticity::tests::plastic_flow_inv_is_volume_preserving",
-      "line": 110,
+      "line": 114,
       "registeredAt": "2026-12-30T23:46:53.445349476+00:00",
       "runner": "cargo"
     },
@@ -42367,6 +42385,33 @@
       "key": "softbody_plasticity_tests::copper_permanent_strain_after_yield",
       "line": 19,
       "registeredAt": "2026-12-08T15:27:14.963432539+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `resolve_softbody_contacts` visits only boundary `surface_vertices` and never alters interior vertices, even if placed below a collider plane.",
+      "file": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "format": "cargo",
+      "key": "softbody_simd_tests::contacts_visit_only_surface_vertices",
+      "line": 304,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `project_neo_hookean_pair` matches two sequential scalar `project_neo_hookean_tet` calls bit-for-bit across deformed, near-rest (`C_D ≈ 0`), inverted (`J < 0`), pinned/mixed-pinned, deviatoric-only (`has_hyd = false`), and multi-iteration (`USE_LAMBDA = true`) tetrahedra.",
+      "file": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "format": "cargo",
+      "key": "softbody_simd_tests::kernel_pair_matches_scalar_bit_for_bit",
+      "line": 103,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Pins the 300-frame 1,080-tet rubber ball golden 64-bit `state_hash()` so any arithmetic drift in the SIMD projection or contact fast-path fails with 0 differing bits tolerance.",
+      "file": "crates/simbiguity-physics/src/softbody_simd_tests.rs",
+      "format": "cargo",
+      "key": "softbody_simd_tests::rubber_ball_hash_unchanged_from_golden",
+      "line": 75,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
       "runner": "cargo"
     },
     {
@@ -44589,28 +44634,28 @@
     },
     {
       "description": "Analytic Stoker bisection helper reproduces the exact bore speed (3.10513 m/s for h_l/h_r = 1.0/0.1 and 2.95792 m/s for 1.0/0.5) and satisfies Rankine-Hugoniot momentum.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "stoker_exact_bore_speed",
-      "line": 53,
+      "line": 322,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Analytic Stoker bisection helper reproduces the exact middle-state depth (0.39617 m for h_l/h_r = 1.0/0.1 and 0.72692 m for 1.0/0.5) and velocity to 1e-5.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "stoker_exact_middle_depth",
-      "line": 24,
+      "line": 294,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Analytic Stoker profile helper returns exact values in all four wave regions (reservoir, rarefaction fan, plateau, tailwater) as well as the t = 0 step.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/stoker_support/analytic.rs",
       "format": "cargo",
       "key": "stoker_profile_covers_all_four_regions_and_initial_step",
-      "line": 79,
+      "line": 51,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
@@ -51995,7 +52040,7 @@
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
       "key": "test › decodes flat readout buffers with safe fallbacks",
-      "line": 160,
+      "line": 175,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -53989,6 +54034,15 @@
       "runner": "node"
     },
     {
+      "description": "draw_frame_uploads_textures_referenced_by_box_drop_wasm: loads the real physics WASM bridge, encodes a box_drop frame, and verifies every texture id bound in the decoded command buffer was uploaded before execute.",
+      "file": "site/integration/physics.test.js",
+      "format": "junit-xml",
+      "key": "test › draw_frame_uploads_textures_referenced_by_box_drop_wasm",
+      "line": 225,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Draws 180-degree dashed libration centerline and plots the sampled phi trajectory.",
       "file": "site/demos/orbits/charts.test.js",
       "format": "junit-xml",
@@ -55541,7 +55595,7 @@
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
       "key": "test › exposes expected metadata and ABI exports",
-      "line": 137,
+      "line": 149,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -58880,7 +58934,7 @@
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
       "key": "test › forwards controls and reads 3D meshes textures and frame commands",
-      "line": 179,
+      "line": 194,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -71813,7 +71867,7 @@
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
       "key": "test › resolves scene names and rejects unknown scenes",
-      "line": 149,
+      "line": 164,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -78005,7 +78059,7 @@
       "file": "site/js/engines/rivers.test.js",
       "format": "junit-xml",
       "key": "test › throws bridge error message when WASM returns zero",
-      "line": 237,
+      "line": 264,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -88263,7 +88317,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::flaky_timing_failures_in_10_loaded_runs",
-      "line": 669,
+      "line": 670,
       "registeredAt": "2026-12-11T18:22:16.771396129+00:00",
       "runner": "cargo"
     },
@@ -88272,7 +88326,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::format_ratio_survey_line_emits_tagged_tab_delimited_fields",
-      "line": 858,
+      "line": 859,
       "registeredAt": "2026-12-15T14:45:53.403581249+00:00",
       "runner": "cargo"
     },
@@ -88281,7 +88335,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_check_budget_enforces_raw_max_and_p99_and_rejects_malformed",
-      "line": 789,
+      "line": 790,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88290,7 +88344,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_record_times_each_frame_and_clamps_zero",
-      "line": 831,
+      "line": 832,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88299,7 +88353,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::frame_pacing_stats_from_samples_catches_single_hitch_and_handles_empty",
-      "line": 760,
+      "line": 761,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -88329,7 +88383,7 @@
       "file": "crates/simbiguity-core/src/timing.rs",
       "format": "cargo",
       "key": "timing::tests::quantile_computes_nearest_rank_and_handles_edge_cases",
-      "line": 730,
+      "line": 731,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -90257,7 +90311,7 @@
       "file": "crates/simbiguity-physics/src/vec_inline.rs",
       "format": "cargo",
       "key": "vec_inline::tests::inline_quat_rotate_is_bit_identical_to_simbiguity_math",
-      "line": 267,
+      "line": 299,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
       "runner": "cargo"
     },
@@ -90266,8 +90320,17 @@
       "file": "crates/simbiguity-physics/src/vec_inline.rs",
       "format": "cargo",
       "key": "vec_inline::tests::inline_vec3_ops_are_bit_identical_to_simbiguity_math",
-      "line": 244,
+      "line": 276,
       "registeredAt": "2026-12-31T14:23:01.283976242+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `Vec3x2` lane arithmetic matches scalar `Vec3` bit-for-bit across positive, negative, and signed-zero inputs.",
+      "file": "crates/simbiguity-physics/src/vec_inline.rs",
+      "format": "cargo",
+      "key": "vec_inline::tests::vec3x2_ops_are_bit_identical_to_scalar_vec3",
+      "line": 321,
+      "registeredAt": "2026-12-31T23:05:26.261443370+00:00",
       "runner": "cargo"
     },
     {
@@ -91604,19 +91667,19 @@
     },
     {
       "description": "Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) develops a plateau whose mean depth matches Stoker's 0.72692 m within +/-1%.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "weak_bore_middle_depth_matches_stoker",
-      "line": 169,
+      "line": 398,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Weak wet-bed bore (h_l = 1.0 m, h_r = 0.5 m) propagates at Stoker's shock speed 2.95792 m/s and achieves plateau velocity 0.92336 m/s, both within +/-2%.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "weak_bore_speed_matches_stoker",
-      "line": 184,
+      "line": 412,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
@@ -92154,46 +92217,46 @@
     },
     {
       "description": "Strong wet-bed dam break bore propagates at Stoker's shock speed 3.10513 m/s within +/-2% as measured by least-squares fit over t = 0.75..=1.5 s.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "wet_bed_dam_break_bore_speed_matches_stoker",
-      "line": 148,
+      "line": 375,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Wet-bed dam break conserves total water volume to <= 1e-12 relative error before either wave reaches the domain boundaries.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "wet_bed_dam_break_conserves_water",
-      "line": 253,
+      "line": 468,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Global L1 depth error against Stoker's exact profile drops by at least 1.5x on each grid halving across dx = 0.02, 0.01, and 0.005 m.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "wet_bed_dam_break_converges_under_refinement",
-      "line": 215,
+      "line": 442,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose mean depth matches Stoker's 0.39617 m within +/-1%.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "wet_bed_dam_break_middle_depth_matches_stoker",
-      "line": 118,
+      "line": 347,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },
     {
       "description": "Strong wet-bed dam break (h_l = 1.0 m, h_r = 0.1 m) develops a plateau whose mean velocity matches Stoker's 2.32135 m/s within +/-2%.",
-      "file": "crates/simbiguity-rivers/tests/stoker.rs",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
       "format": "cargo",
       "key": "wet_bed_dam_break_middle_velocity_matches_stoker",
-      "line": 133,
+      "line": 361,
       "registeredAt": "2026-12-31T07:57:55.290395828+00:00",
       "runner": "cargo"
     },

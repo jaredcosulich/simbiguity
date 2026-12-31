@@ -7,6 +7,7 @@ use crate::cloth_collider::Collider;
 use crate::constraints::Ground;
 use crate::rigid::{RigidBody, Shape};
 use crate::solver::StaticBody;
+use crate::vec_inline::{add, dot, scale, sub};
 
 /// Resolves contacts of `surface_vertices` against analytical `colliders`,
 /// `ground`, static triangle meshes `statics`, and dynamic/kinematic `bodies`.
@@ -28,6 +29,18 @@ pub(crate) fn resolve_softbody_contacts(
         return;
     }
     let mu_f = friction.clamp(0.0, 1.0);
+
+    // Fast path when only analytical colliders (e.g. floor planes) are present.
+    if ground.is_none() && statics.is_empty() && bodies.is_empty() {
+        for &i in surface_vertices {
+            if inv_mass[i] <= 0.0 {
+                continue;
+            }
+            resolve_analytical_colliders(&mut positions[i], prev[i], colliders, mu_f, thickness);
+        }
+        return;
+    }
+
     let inv_h = 1.0 / h;
     let ground_plane = ground.map(|g| (g.y, (mu_f * g.friction.clamp(0.0, 1.0)).clamp(0.0, 1.0)));
 
@@ -38,19 +51,13 @@ pub(crate) fn resolve_softbody_contacts(
         }
 
         // Analytical colliders attached directly to this soft body.
-        for col in colliders {
-            let (d, n) = col.distance(positions[i]);
-            if d < thickness {
-                positions[i] += n * (thickness - d);
-                apply_static_friction(&mut positions[i], prev[i], n, mu_f);
-            }
-        }
+        resolve_analytical_colliders(&mut positions[i], prev[i], colliders, mu_f, thickness);
 
         // World ground plane.
         if let Some((gy, f)) = ground_plane {
             let d = positions[i].y - gy;
             if d < thickness {
-                positions[i] += Vec3::Y * (thickness - d);
+                positions[i] = add(positions[i], scale(Vec3::Y, thickness - d));
                 apply_static_friction(&mut positions[i], prev[i], Vec3::Y, f);
             }
         }
@@ -175,9 +182,32 @@ pub(crate) fn rigid_body_distance(body: &RigidBody, p: Vec3) -> Option<(f64, Vec
     Some((d, body.orientation.rotate(local_n)))
 }
 
-#[inline]
+/// Projects one surface vertex out of all analytical `colliders`, using an
+/// inline dot-product fast path for `Collider::Plane`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn resolve_analytical_colliders(
+    pos: &mut Vec3,
+    prev: Vec3,
+    colliders: &[Collider],
+    mu_f: f64,
+    thickness: f64,
+) {
+    for col in colliders {
+        let (d, n) = match *col {
+            Collider::Plane { normal, offset } => (dot(normal, *pos) - offset, normal),
+            _ => col.distance(*pos),
+        };
+        if d < thickness {
+            *pos = add(*pos, scale(n, thickness - d));
+            apply_static_friction(pos, prev, n, mu_f);
+        }
+    }
+}
+
+#[inline(always)]
 pub(crate) fn apply_static_friction(pos: &mut Vec3, prev: Vec3, normal: Vec3, friction: f64) {
-    let moved = *pos - prev;
-    let slide = moved - normal * moved.dot(normal);
-    *pos -= slide * friction;
+    let moved = sub(*pos, prev);
+    let slide = sub(moved, scale(normal, dot(moved, normal)));
+    *pos = sub(*pos, scale(slide, friction));
 }

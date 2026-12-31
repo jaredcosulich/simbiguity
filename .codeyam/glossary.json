@@ -6581,6 +6581,16 @@
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
+    "description": "Solves the coupled 2x2 deviatoric and hydrostatic neo-Hookean XPBD system in F64x2 lanes for deformed tetrahedron pairs.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "apply_coupled_constraint_x2",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
+  },
+  {
     "description": "Adds a computed delta update slice element-by-element into a species field buffer.",
     "filePath": "crates/simbiguity-morphogenesis/src/stepper.rs",
     "name": "apply_delta_into",
@@ -7248,6 +7258,16 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Applies a single-constraint 2-lane XPBD position and optional Lagrange multiplier update for hydrostatic-only or deviatoric-only tetrahedron pairs.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "apply_single_constraint_x2",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
   },
   {
     "description": "Configures desert sun or alpine snow sky clearing, exposure, and directional lights on a Scene.",
@@ -18963,7 +18983,7 @@
   },
   {
     "description": "Graph-colours tetrahedra and packs per-tet solver invariants into one contiguous colour-ordered slice.",
-    "filePath": "crates/simbiguity-physics/src/softbody.rs",
+    "filePath": "crates/simbiguity-physics/src/softbody/color_batches.rs",
     "name": "build_tet_cache",
     "tags": [
       "soft-bodies"
@@ -78761,6 +78781,16 @@
     "testFile": "crates/simbiguity-render/src/clipmap_layered.rs"
   },
   {
+    "description": "Packs two column-major 3x3 Mat3 matrices into nine F64x2 SIMD lanes for paired tetrahedral projection.",
+    "filePath": "crates/simbiguity-physics/src/softbody/color_batches.rs",
+    "name": "pack_mat3",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody/color_batches.rs"
+  },
+  {
     "description": "Packs a procedural texture triple into contiguous RGBA8 albedo+height, Nxy+roughness+AO surface, and neutral detail buffers.",
     "filePath": "crates/simbiguity-render/src/scanned_material.rs",
     "name": "pack_material_maps",
@@ -88909,6 +88939,16 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Projects two vertex-disjoint tetrahedra simultaneously in F64x2 lanes bit-identically to two sequential scalar project_neo_hookean_tet calls.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "project_neo_hookean_pair",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
+  },
+  {
     "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
     "filePath": "crates/simbiguity-physics/src/softbody/kernel.rs",
     "name": "project_neo_hookean_tet",
@@ -88962,6 +89002,16 @@
       "inverse"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Cold lane-by-lane scalar fallback invoking project_neo_hookean_tet for rare mixed-branch tetrahedron pairs.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "project_pair_scalar_fallback",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
   },
   {
     "description": "Projects run-length packed uniform contiguous XPBD cloth constraint spans over disjoint split position slices with F64x2 SIMD.",
@@ -91854,15 +91904,6 @@
       "terrain-atlas"
     ],
     "testFile": "crates/simbiguity-render/src/terrain_atlas.rs"
-  },
-  {
-    "description": "Rotates a world-space vector by a quaternion conjugate inline without out-of-line math calls.",
-    "filePath": "crates/simbiguity-physics/src/impulse_fixed.rs",
-    "name": "quat_conj_rotate",
-    "tags": [
-      "rigid-body-contacts"
-    ],
-    "testFile": "crates/simbiguity-physics/src/impulse_fixed_x2.rs"
   },
   {
     "description": "Rotates two 3D vectors by the conjugates of two quaternions packed in F64x2 SIMD lanes.",
@@ -103101,6 +103142,15 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Projects one soft-body surface vertex out of analytical colliders using an inline dot-product fast path for Collider::Plane and applying static friction.",
+    "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
+    "name": "resolve_analytical_colliders",
+    "tags": [
+      "soft-bodies"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
+  },
+  {
     "description": "Resolves physical camera dials by merging EXIF metadata with sidecar overrides and computing EV100.",
     "filePath": "xtask/src/photo_pairs_sidecar.rs",
     "name": "resolve_camera",
@@ -108507,6 +108557,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Scatters updated 2-lane vertex positions for a vertex-disjoint tetrahedron pair back into positions while honouring an active-lane mask.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "scatter_tet_pair",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
   },
   {
     "description": "The scene number the chemistry bridge expects.",
@@ -115630,6 +115690,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "IEEE-754 correctly rounded 2-lane f64 square root matching cloth_sqrt across native SIMD and scalar wasm32 targets.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "sqrt_x2",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
+  },
+  {
     "description": "Computes squared Euclidean distance between two equal-length slices.",
     "filePath": "crates/simbiguity-learn/src/cluster.rs",
     "name": "squared_distance",
@@ -122440,6 +122510,16 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Converts 2-lane stress columns into the four vertex gradients via P * Q^T in exact scalar IEEE-754 evaluation order.",
+    "filePath": "crates/simbiguity-physics/src/softbody/kernel_x2.rs",
+    "name": "tet_gradients_x2",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody_simd_tests.rs"
+  },
+  {
     "description": "Signed volume a.(b x c)/6 of the tetrahedron joining the origin to a triangle; the divergence-theorem term behind volume and centroid.",
     "filePath": "crates/simbiguity-geometry/src/measure.rs",
     "name": "tetrahedron_signed_volume",
@@ -124954,6 +125034,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/compact.rs"
+  },
+  {
+    "description": "Unpacks lane 0 or lane 1 from a packed 9-lane F64x2 3x3 matrix back into a scalar Mat3.",
+    "filePath": "crates/simbiguity-physics/src/softbody/color_batches.rs",
+    "name": "unpack_mat3",
+    "tags": [
+      "soft-bodies",
+      "simd"
+    ],
+    "testFile": "crates/simbiguity-physics/src/softbody/color_batches.rs"
   },
   {
     "description": "Unpacks four [w, x, y, z] F64x2 SIMD lanes back into two unit quaternions.",

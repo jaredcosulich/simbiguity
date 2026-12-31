@@ -8,16 +8,18 @@ use simbiguity_math::float::abs;
 use simbiguity_math::vec::Vec3;
 
 use super::mat3::Mat3;
+use crate::vec_inline::{add, cross, dot, scale, sub};
 use crate::xpbd::cloth_sqrt;
 
 /// Converts stress columns `(p0, p1, p2) = ∂C/∂F` into the four vertex
 /// gradients `∇_{x₀..x₃} C` via `P · Qᵀ`.
 #[inline(always)]
 fn tet_gradients(p0: Vec3, p1: Vec3, p2: Vec3, q: &Mat3) -> (Vec3, Vec3, Vec3, Vec3) {
-    let g1 = p0 * q.c0.x + p1 * q.c1.x + p2 * q.c2.x;
-    let g2 = p0 * q.c0.y + p1 * q.c1.y + p2 * q.c2.y;
-    let g3 = p0 * q.c0.z + p1 * q.c1.z + p2 * q.c2.z;
-    (-(g1 + g2 + g3), g1, g2, g3)
+    let g1 = add(add(scale(p0, q.c0.x), scale(p1, q.c1.x)), scale(p2, q.c2.x));
+    let g2 = add(add(scale(p0, q.c0.y), scale(p1, q.c1.y)), scale(p2, q.c2.y));
+    let g3 = add(add(scale(p0, q.c0.z), scale(p1, q.c1.z)), scale(p2, q.c2.z));
+    let sum = add(add(g1, g2), g3);
+    (Vec3::new(-sum.x, -sum.y, -sum.z), g1, g2, g3)
 }
 
 /// Applies a single-constraint XPBD position update for one tetrahedron.
@@ -33,20 +35,20 @@ fn apply_single_constraint(
     positions: &mut [Vec3],
     lambda: &mut f64,
 ) {
-    let denom = w[0] * g.0.length_squared()
-        + w[1] * g.1.length_squared()
-        + w[2] * g.2.length_squared()
-        + w[3] * g.3.length_squared()
+    let denom = w[0] * dot(g.0, g.0)
+        + w[1] * dot(g.1, g.1)
+        + w[2] * dot(g.2, g.2)
+        + w[3] * dot(g.3, g.3)
         + alpha;
     if denom <= 1e-30 {
         return;
     }
     let dl = (-c - alpha * *lambda) / denom;
     *lambda += dl;
-    positions[idx[0]] = p[0] + g.0 * (dl * w[0]);
-    positions[idx[1]] = p[1] + g.1 * (dl * w[1]);
-    positions[idx[2]] = p[2] + g.2 * (dl * w[2]);
-    positions[idx[3]] = p[3] + g.3 * (dl * w[3]);
+    positions[idx[0]] = add(p[0], scale(g.0, dl * w[0]));
+    positions[idx[1]] = add(p[1], scale(g.1, dl * w[1]));
+    positions[idx[2]] = add(p[2], scale(g.2, dl * w[2]));
+    positions[idx[3]] = add(p[3], scale(g.3, dl * w[3]));
 }
 
 /// Zero-at-rest coupled XPBD projection of the stable neo-Hookean deviatoric
@@ -85,14 +87,14 @@ pub(crate) fn project_neo_hookean_tet(
     let p1 = positions[i1];
     let p2 = positions[i2];
     let p3 = positions[i3];
-    let ds = Mat3::from_cols(p1 - p0, p2 - p0, p3 - p0);
+    let ds = Mat3::from_cols(sub(p1, p0), sub(p2, p0), sub(p3, p0));
     let f = ds.mul(*q);
 
     // Cofactor matrix P_H = ∂J/∂F = [f1×f2, f2×f0, f0×f1] and J = det(F).
-    let ph0 = f.c1.cross(f.c2);
-    let ph1 = f.c2.cross(f.c0);
-    let ph2 = f.c0.cross(f.c1);
-    let j = f.c0.dot(ph0);
+    let ph0 = cross(f.c1, f.c2);
+    let ph1 = cross(f.c2, f.c0);
+    let ph2 = cross(f.c0, f.c1);
+    let j = dot(f.c0, ph0);
 
     // Zero-at-rest deviatoric constraint C_D = √(‖F‖_F² + J² − 4J).
     let phi_d = (f.frobenius_sq() + j * j - 4.0 * j).max(0.0);
@@ -101,9 +103,9 @@ pub(crate) fn project_neo_hookean_tet(
     let gd = if has_dev {
         let inv_cd = 1.0 / c_d;
         let jm2 = j - 2.0;
-        let pd0 = (f.c0 + ph0 * jm2) * inv_cd;
-        let pd1 = (f.c1 + ph1 * jm2) * inv_cd;
-        let pd2 = (f.c2 + ph2 * jm2) * inv_cd;
+        let pd0 = scale(add(f.c0, scale(ph0, jm2)), inv_cd);
+        let pd1 = scale(add(f.c1, scale(ph1, jm2)), inv_cd);
+        let pd2 = scale(add(f.c2, scale(ph2, jm2)), inv_cd);
         tet_gradients(pd0, pd1, pd2, q)
     } else {
         (Vec3::ZERO, Vec3::ZERO, Vec3::ZERO, Vec3::ZERO)
@@ -120,17 +122,18 @@ pub(crate) fn project_neo_hookean_tet(
     if has_dev && has_hyd {
         let (gd0, gd1, gd2, gd3) = gd;
         let (gh0, gh1, gh2, gh3) = gh;
-        let a_dd = w0 * gd0.length_squared()
-            + w1 * gd1.length_squared()
-            + w2 * gd2.length_squared()
-            + w3 * gd3.length_squared()
+        let a_dd = w0 * dot(gd0, gd0)
+            + w1 * dot(gd1, gd1)
+            + w2 * dot(gd2, gd2)
+            + w3 * dot(gd3, gd3)
             + alpha_d;
-        let a_hh = w0 * gh0.length_squared()
-            + w1 * gh1.length_squared()
-            + w2 * gh2.length_squared()
-            + w3 * gh3.length_squared()
+        let a_hh = w0 * dot(gh0, gh0)
+            + w1 * dot(gh1, gh1)
+            + w2 * dot(gh2, gh2)
+            + w3 * dot(gh3, gh3)
             + alpha_h;
-        let a_dh = w0 * gd0.dot(gh0) + w1 * gd1.dot(gh1) + w2 * gd2.dot(gh2) + w3 * gd3.dot(gh3);
+        let a_dh =
+            w0 * dot(gd0, gh0) + w1 * dot(gd1, gh1) + w2 * dot(gd2, gh2) + w3 * dot(gd3, gh3);
         let r_d = -c_d - alpha_d * *lambda_dev;
         let r_h = -c_h - alpha_h * *lambda_hyd;
         let det = a_dd * a_hh - a_dh * a_dh;
@@ -142,10 +145,10 @@ pub(crate) fn project_neo_hookean_tet(
         let dl_h = (a_dd * r_h - a_dh * r_d) * inv_det;
         *lambda_dev += dl_d;
         *lambda_hyd += dl_h;
-        positions[i0] = p0 + (gd0 * dl_d + gh0 * dl_h) * w0;
-        positions[i1] = p1 + (gd1 * dl_d + gh1 * dl_h) * w1;
-        positions[i2] = p2 + (gd2 * dl_d + gh2 * dl_h) * w2;
-        positions[i3] = p3 + (gd3 * dl_d + gh3 * dl_h) * w3;
+        positions[i0] = add(p0, scale(add(scale(gd0, dl_d), scale(gh0, dl_h)), w0));
+        positions[i1] = add(p1, scale(add(scale(gd1, dl_d), scale(gh1, dl_h)), w1));
+        positions[i2] = add(p2, scale(add(scale(gd2, dl_d), scale(gh2, dl_h)), w2));
+        positions[i3] = add(p3, scale(add(scale(gd3, dl_d), scale(gh3, dl_h)), w3));
     } else if has_dev {
         apply_single_constraint(
             c_d,

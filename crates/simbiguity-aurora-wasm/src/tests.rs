@@ -405,7 +405,7 @@ fn aurora_live_step_cost() {
     ) {
         panic!("{msg}");
     }
-    if cfg!(not(coverage)) {
+    if cfg!(all(not(coverage), not(debug_assertions))) {
         assert!(
             per_step_ms <= TARGET_STEP_MS,
             "expected <= {TARGET_STEP_MS} ms per live step, got {per_step_ms:.4} ms"

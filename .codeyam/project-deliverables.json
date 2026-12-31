@@ -68184,12 +68184,12 @@
     {
       "id": "plan-value-7639-softbodies-browser-ratio",
       "text": "Test `softbodies_browser_ratio` pins ≤ 3",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "dropped",
+      "resolvedAt": "2026-12-31T00:54:21.382518012+00:00",
+      "resolvedInFeature": "perf -- The plain-wasm soft-bodies demo runs within the SIMD build's 3.0 ratio, deforming bit-identically",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "The plan Acceptance Values table used softbodies_browser_ratio as a label for the site/bench-budget.txt max_ratio softbodies 3.0 gate measured via headless Chromium (measured ratio 0.02, scalar encodeP50 4.74ms); no standalone unit test of that name was requested in the Implementation section.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-plain-wasm-soft-bodies-demo-runs-within-the-simd-build-s-3-0-ratio-deforming-bit-identically",
@@ -68197,17 +68197,18 @@
       },
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "site/bench-budget.txt:72"
+      "reviewEvidence": "site/bench-budget.txt:72",
+      "unkeptReason": "not-a-requirement"
     },
     {
       "id": "plan-value-7639-softbodies-simd-browser-ratio",
       "text": "Test `softbodies_simd_browser_ratio` pins ≤ 3",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "dropped",
+      "resolvedAt": "2026-12-31T00:54:21.441418938+00:00",
+      "resolvedInFeature": "perf -- The plain-wasm soft-bodies demo runs within the SIMD build's 3.0 ratio, deforming bit-identically",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "The plan Acceptance Values table used softbodies_simd_browser_ratio as a label for the site/bench-budget.txt max_ratio softbodies_simd 3.0 gate measured via headless Chromium (measured ratio 0.01, SIMD encodeP50 4.47ms); no standalone unit test of that name was requested in the Implementation section.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-plain-wasm-soft-bodies-demo-runs-within-the-simd-build-s-3-0-ratio-deforming-bit-identically",
@@ -68215,7 +68216,8 @@
       },
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
-      "reviewEvidence": "site/bench-budget.txt:73"
+      "reviewEvidence": "site/bench-budget.txt:73",
+      "unkeptReason": "not-a-requirement"
     },
     {
       "id": "plan-value-7639-rubber-ball-bit-identical-after",
@@ -68238,12 +68240,12 @@
     {
       "id": "plan-value-7639-rubber-ball-stage-timings",
       "text": "Test `rubber_ball_stage_timings` pins ≤ 1.5",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-31T00:53:54.471517550+00:00",
+      "resolvedInFeature": "perf -- The plain-wasm soft-bodies demo runs within the SIMD build's 3.0 ratio, deforming bit-identically",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "rubber_ball_stage_timings was implemented as a native PrintOnly per-stage p50 timing diagnostic registered in timing-inventory.toml (integration, constraints, contacts), without pinning a cross-build <= 1.5 plain-to-SIMD assertion because a single native Rust test cannot run both scalar and SIMD WASM builds side-by-side. Cross-build parity was measured externally (V8 microbench: 0.99x BallBounce, 0.86x WireBent; Chromium scalar 4.74ms vs SIMD 4.47ms).",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--the-plain-wasm-soft-bodies-demo-runs-within-the-simd-build-s-3-0-ratio-deforming-bit-identically",
@@ -68253,7 +68255,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "crates/simbiguity-physics/src/softbody_tests.rs:271",
       "reviewReason": "rubber_ball_stage_timings only prints single-build p50 timings and asserts centroid finiteness without comparing plain vs SIMD per stage or pinning <= 1.5, and no reason was given",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "not-needed"
     }
   ]
 }

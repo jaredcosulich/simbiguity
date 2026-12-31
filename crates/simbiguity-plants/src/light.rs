@@ -150,36 +150,20 @@ impl ShadowGrid {
                 let z = self.origin.z + (iz as f64 + 0.5) * self.voxel_size;
                 for ix in 0..self.nx {
                     let x = self.origin.x + (ix as f64 + 0.5) * self.voxel_size;
-                    // Check ellipsoid overlap and cast shadow along -light_dir.
-                    let dx = x - neighbour.position.x;
-                    let dz = z - neighbour.position.z;
-                    let horiz_r = float::sqrt(dx * dx + dz * dz);
-                    // Lateral crown shading zone (extends slightly past radius
-                    // to model hemisphere sky occlusion by the neighbour wall).
-                    let eff_r = r * 1.25;
-                    let dy_norm = (y - crown_mid) / crown_half_h;
-                    if horiz_r < eff_r && y <= crown_top {
-                        let radial_t = (1.0 - horiz_r / eff_r).clamp(0.0, 1.0);
-                        let height_t = if y < crown_bot {
-                            // Under the neighbour's canopy: deep shade.
-                            0.9
-                        } else {
-                            (1.0 - dy_norm * dy_norm * 0.6).clamp(0.2, 1.0)
-                        };
+                    let delta = neighbour_voxel_shadow(
+                        Vec3::new(x, y, z),
+                        neighbour.position,
+                        r,
+                        density,
+                        crown_bot,
+                        crown_top,
+                        crown_mid,
+                        crown_half_h,
+                        ld,
+                    );
+                    if delta > 0.0 {
                         let slot = self.idx(ix, iy, iz);
-                        self.shadow[slot] += 2.6 * density * radial_t * height_t;
-                    } else if y < crown_top && ld.y > 0.1 {
-                        // Ray cast toward light_dir to check directional shadow.
-                        let t_mid = (crown_mid - y) / ld.y;
-                        if t_mid > 0.0 {
-                            let hit_x = x + ld.x * t_mid - neighbour.position.x;
-                            let hit_z = z + ld.z * t_mid - neighbour.position.z;
-                            let d_hit = float::sqrt(hit_x * hit_x + hit_z * hit_z);
-                            if d_hit < r {
-                                let slot = self.idx(ix, iy, iz);
-                                self.shadow[slot] += 1.4 * density * (1.0 - d_hit / r);
-                            }
-                        }
+                        self.shadow[slot] += delta;
                     }
                 }
             }
@@ -213,5 +197,96 @@ impl ShadowGrid {
         let gz = self.exposure_at(pos + Vec3::new(0.0, 0.0, d))
             - self.exposure_at(pos - Vec3::new(0.0, 0.0, d));
         Vec3::new(gx, gy, gz)
+    }
+}
+
+/// Evaluates the shadow contribution of one neighbour canopy at voxel centre `pos`
+/// using quadratic ellipsoidal crown falloff plus directional ray-cast occlusion.
+#[allow(clippy::too_many_arguments)]
+fn neighbour_voxel_shadow(
+    pos: Vec3,
+    nb_pos: Vec3,
+    r: f64,
+    density: f64,
+    crown_bot: f64,
+    crown_top: f64,
+    crown_mid: f64,
+    crown_half_h: f64,
+    ld: Vec3,
+) -> f64 {
+    let dx = pos.x - nb_pos.x;
+    let dz = pos.z - nb_pos.z;
+    let horiz_r = float::sqrt(dx * dx + dz * dz);
+    // Ellipsoidal crown shading zone: quadratic radial falloff keeps the core
+    // dense while leaving a sunlit sky chimney between surrounding crowns.
+    let eff_r = r * 1.15;
+    let dy_norm = (pos.y - crown_mid) / crown_half_h;
+    let mut total = 0.0;
+    let mut cast_directional = true;
+    if horiz_r < eff_r && pos.y <= crown_top {
+        let radial_t = (1.0 - horiz_r / eff_r).clamp(0.0, 1.0);
+        let radial_q = radial_t * radial_t;
+        let height_t = if pos.y < crown_bot {
+            // Under the neighbour's canopy: deep shade.
+            0.95
+        } else {
+            (1.0 - dy_norm * dy_norm * 0.55).clamp(0.22, 1.0)
+        };
+        total += 3.2 * density * radial_q * height_t;
+        cast_directional = radial_t < 0.35;
+    }
+    if cast_directional && pos.y < crown_top && ld.y > 0.1 {
+        let t_mid = (crown_mid - pos.y) / ld.y;
+        if t_mid > 0.0 {
+            let hit_x = pos.x + ld.x * t_mid - nb_pos.x;
+            let hit_z = pos.z + ld.z * t_mid - nb_pos.z;
+            let d_hit = float::sqrt(hit_x * hit_x + hit_z * hit_z);
+            if d_hit < r {
+                let t = 1.0 - d_hit / r;
+                total += 1.4 * density * t * t;
+            }
+        }
+    }
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that four surrounding neighbour crowns cast deep shade inside
+    /// their own volumes while preserving a brighter central sky chimney and
+    /// unobstructed light above the canopy top.
+    #[test]
+    fn deposit_neighbour_preserves_central_sky_chimney() {
+        let mut grid = ShadowGrid::new(Vec3::new(-8.0, 0.0, -8.0), 1.0, 16, 16, 16);
+        let light = Vec3::new(0.25, 0.94, 0.22).normalize().expect("unit");
+        for (x, z) in [(3.5, 0.3), (-3.5, -0.4), (0.3, 3.5), (-0.3, -3.5)] {
+            grid.deposit_neighbour(
+                &NeighbourCanopy::new(Vec3::new(x, 0.0, z), 12.0, 4.0),
+                light,
+            );
+        }
+        let center_mid = grid.exposure_at(Vec3::new(0.0, 6.0, 0.0));
+        let core_mid = grid.exposure_at(Vec3::new(3.5, 6.0, 0.3));
+        let above_top = grid.exposure_at(Vec3::new(0.0, 14.0, 0.0));
+        assert!(
+            center_mid > core_mid * 3.0,
+            "central chimney exposure {center_mid} should exceed neighbour core {core_mid}"
+        );
+        assert!(
+            (above_top - 1.0).abs() <= 1e-12,
+            "sky above canopy top should be unobstructed (got {above_top})"
+        );
+    }
+
+    /// Verifies zero-density neighbours leave the shadow grid completely unchanged.
+    #[test]
+    fn zero_density_neighbour_casts_no_shadow() {
+        let mut grid = ShadowGrid::new(Vec3::new(-6.0, 0.0, -6.0), 1.0, 12, 12, 12);
+        let mut ghost = NeighbourCanopy::new(Vec3::ZERO, 10.0, 3.5);
+        ghost.density = 0.0;
+        grid.deposit_neighbour(&ghost, Vec3::Y);
+        assert_eq!(grid.exposure_at(Vec3::new(0.0, 3.0, 0.0)), 1.0);
     }
 }

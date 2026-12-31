@@ -9,10 +9,10 @@ use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
 use simbiguity_math::{float, Vec3};
 
 use crate::canopy::{
-    build_branches, build_leaves, build_shadow_grid, colonisation_step, crowding_factor,
-    crown_targets, evaluate_node_exposure, sample_attractors, self_prune_shaded, StepParams,
-    MAX_NODES,
+    build_shadow_grid, colonisation_step, crown_targets, evaluate_node_exposure, sample_attractors,
+    self_prune_shaded, StepParams, MAX_NODES,
 };
+use crate::canopy_outputs::{build_branches, build_leaves};
 use crate::error::PlantError;
 use crate::leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, SeasonState};
 use crate::light::NeighbourCanopy;
@@ -245,21 +245,15 @@ impl Plant {
         self.neighbours = neighbours.to_vec();
         self.age_years = self.age_years.saturating_add(1);
 
-        // Compute how strongly neighbours crowd this tree horizontally and derive crown envelope.
-        let crowd = crowding_factor(&self.species, neighbours);
-        let targets = crown_targets(&self.species, self.age_years, crowd);
+        // Derive species crown envelope and populate the 3D shadow-voxel grid;
+        // neighbours influence growth exclusively through ShadowGrid shading.
+        let targets = crown_targets(&self.species, self.age_years);
         let mut shadow = build_shadow_grid(&self.nodes, neighbours, &targets, ld);
         evaluate_node_exposure(&mut self.nodes, &shadow, &self.species, targets.target_h);
 
         let horiz_light = Vec3::new(ld.x, 0.0, ld.z);
-        let mut active_attractors = sample_attractors(
-            &mut self.rng,
-            &self.species,
-            &targets,
-            horiz_light,
-            &shadow,
-            crowd,
-        );
+        let mut active_attractors =
+            sample_attractors(&mut self.rng, &self.species, &targets, horiz_light, &shadow);
 
         // Run space colonisation iterations for this year's flush.
         let age_f = f64::from(self.age_years);
@@ -270,10 +264,10 @@ impl Plant {
             species: &self.species,
             age_years: self.age_years,
             light_dir: ld,
-            crowd,
-            seg_len: self.species.segment_length_m * step_scale * (1.0 + 0.14 * crowd),
+            seg_len: self.species.segment_length_m * step_scale,
             infl_r2: infl_r * infl_r,
             kill_r2: kill_r * kill_r,
+            probe_dist: self.species.influence_radius_m,
         };
         let sub_steps = if self.age_years <= 6 { 3 } else { 2 };
         for _ in 0..sub_steps {
@@ -290,7 +284,7 @@ impl Plant {
 
         // Self-prune lower branches that have been deeply shaded for several years.
         if self.age_years >= 6 && self.nodes.len() > 16 {
-            self_prune_shaded(&mut self.nodes, crowd);
+            self_prune_shaded(&mut self.nodes);
         }
 
         self.rebuild_outputs();

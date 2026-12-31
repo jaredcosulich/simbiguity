@@ -60,6 +60,7 @@ extern crate alloc;
 extern crate std;
 
 mod canopy;
+mod canopy_outputs;
 pub mod colonisation;
 pub mod error;
 pub mod fall;
@@ -233,7 +234,45 @@ mod tests {
             crowded.aspect_ratio(),
             open.aspect_ratio()
         );
-        assert!(crowded.height() > open.height());
+        assert!(
+            crowded.height() > open.height(),
+            "crowded height {} must exceed open height {}",
+            crowded.height(),
+            open.height()
+        );
+        assert!(
+            crowded.crown_width() < open.crown_width(),
+            "crowded crown width {} must be narrower than open crown width {}",
+            crowded.crown_width(),
+            open.crown_width()
+        );
+    }
+
+    /// Verifies that neighbours affect growth exclusively through `ShadowGrid`
+    /// light occlusion: nearby neighbours with `density == 0.0` produce
+    /// bit-identical branches and leaves to growing in an empty open field.
+    #[test]
+    fn transparent_neighbours_have_zero_effect() {
+        let light = Vec3::new(0.25, 0.94, 0.22).normalize().expect("unit");
+        let mut open = Plant::new(Species::oak(), 42).expect("valid oak");
+        open.grow_years(25, light, &[]).expect("grow open");
+
+        let mut ghosts = [
+            NeighbourCanopy::new(Vec3::new(3.5, 0.0, 0.3), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(-3.5, 0.0, -0.4), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(0.3, 0.0, 3.5), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(-0.3, 0.0, -3.5), 12.0, 4.0),
+        ];
+        for nb in &mut ghosts {
+            nb.density = 0.0;
+        }
+        let mut with_ghosts = Plant::new(Species::oak(), 42).expect("valid oak");
+        with_ghosts
+            .grow_years(25, light, &ghosts)
+            .expect("grow with transparent neighbours");
+
+        assert_eq!(with_ghosts.branches(), open.branches());
+        assert_eq!(with_ghosts.leaves(), open.leaves());
     }
 
     /// Acceptance test (`summer_leaf_reflectance_peaks_in_green`):

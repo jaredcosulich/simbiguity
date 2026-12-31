@@ -2786,6 +2786,16 @@
     "testFile": "site/js/webgpu-photo-reference.test.js"
   },
   {
+    "description": "Assigns each active space-colonisation attractor to its nearest non-root skeleton node and sums unit pull directions.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "accumulate_attractor_pulls",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/canopy.rs"
+  },
+  {
     "description": "Accumulates normalized tent-weighted FLIP particle crowding per cell into a reusable buffer.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "accumulate_crowding_into",
@@ -15139,13 +15149,13 @@
   },
   {
     "description": "Converts skeleton growth nodes into topologically ordered tapered BranchSegments sized by Leonardo's pipe model.",
-    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "filePath": "crates/simbiguity-plants/src/canopy_outputs.rs",
     "name": "build_branches",
     "tags": [
       "plants",
       "colonisation"
     ],
-    "testFile": "crates/simbiguity-plants/src/lib.rs"
+    "testFile": "crates/simbiguity-plants/src/canopy_outputs.rs"
   },
   {
     "description": "Builds a sheared rectangular building tower mesh anchored at ground level",
@@ -16628,13 +16638,13 @@
   },
   {
     "description": "Places golden-angle spiral leaves on outer twigs tinted by current PROSPECT leaf reflectance/transmittance and seasonal leaf fraction.",
-    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "filePath": "crates/simbiguity-plants/src/canopy_outputs.rs",
     "name": "build_leaves",
     "tags": [
       "plants",
       "colonisation"
     ],
-    "testFile": "crates/simbiguity-plants/src/lib.rs"
+    "testFile": "crates/simbiguity-plants/src/canopy_outputs.rs"
   },
   {
     "description": "Builds 3D glowing wood-burn discharge tubes lying across the oak timber plank from a radial 2D discharge.",
@@ -28448,6 +28458,16 @@
     "testFile": "repo-rules/src/wasm_profile_tests.rs"
   },
   {
+    "description": "Computes a single bud's growth direction and next position from phototropism, light gradient, and ShadowGrid shade avoidance, rejecting shaded lateral shoots.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "compute_bud_step",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Computes camera eye position, inverse view-projection matrix, and normalized fallback ray direction for a target viewport.",
     "filePath": "xtask/src/webgpu_prototype.rs",
     "name": "compute_camera_frame",
@@ -32919,16 +32939,6 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
-  },
-  {
-    "description": "Computes a normalized [0, 1] horizontal crowding factor from nearby neighbouring canopies driving shade-avoidance etiolation.",
-    "filePath": "crates/simbiguity-plants/src/canopy.rs",
-    "name": "crowding_factor",
-    "tags": [
-      "plants",
-      "colonisation"
-    ],
-    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "The divergence each water cell asks the pressure solve for, to undo part of its crowding beyond a 5 percent slack after averaging with its water neighbours; empty when the correction is off.",
@@ -75291,6 +75301,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Evaluates a neighbouring canopy's ellipsoidal and directional ray-cast shadow contribution at a single shadow-grid voxel.",
+    "filePath": "crates/simbiguity-plants/src/light.rs",
+    "name": "neighbour_voxel_shadow",
+    "tags": [
+      "plants",
+      "light"
+    ],
+    "testFile": "crates/simbiguity-plants/src/light.rs"
+  },
+  {
     "description": "Evaluates the smooth Neubelt-Pettineo visibility term for cloth sheen.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "neubelt_v",
@@ -110479,6 +110499,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Estimates local shade-avoidance cue from lateral-versus-overhead ShadowGrid light exposure contrast.",
+    "filePath": "crates/simbiguity-plants/src/canopy.rs",
+    "name": "shade_avoidance_cue",
+    "tags": [
+      "plants",
+      "colonisation"
+    ],
+    "testFile": "crates/simbiguity-plants/src/canopy.rs"
   },
   {
     "description": "Shades one sandy beach texel from cached dry sand color, bed depth, and swash wetness into sRGB albedo and roughness bytes.",

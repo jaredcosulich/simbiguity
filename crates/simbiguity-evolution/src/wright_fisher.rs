@@ -294,6 +294,26 @@ impl Population {
         self.state_cache.mean_frequency
     }
 
+    /// Mean expected heterozygosity `2p(1 - p)` across all replicate lines,
+    /// including absorbed (fixed or lost) lines which contribute `0.0`.
+    pub fn mean_heterozygosity(&self) -> f64 {
+        if self.lines.is_empty() {
+            return 0.0;
+        }
+        let two_n_u32 = self.n.saturating_mul(2);
+        if two_n_u32 == 0 {
+            return 0.0;
+        }
+        let two_n = f64::from(two_n_u32);
+        let mut sum = 0.0;
+        for &c in &self.lines {
+            let copies = f64::from(c);
+            let alt = f64::from(two_n_u32.saturating_sub(c));
+            sum += copies * alt;
+        }
+        (2.0 * sum) / (two_n * two_n * self.lines.len() as f64)
+    }
+
     /// Current generation number.
     pub fn generation(&self) -> u64 {
         self.generation

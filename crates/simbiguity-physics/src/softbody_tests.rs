@@ -179,8 +179,8 @@ fn softbody_deterministic() {
 
 /// Advisory frame-cost regression check: stepping a 1,080-tet rubber ball
 /// verifies finite physical motion and stays within a machine-independent
-/// same-run ratio against the reference work loop (replacing the previous
-/// fixed 4.0 ms release budget).
+/// same-run ratio of 3.0 against the reference work loop (matching the SIMD
+/// build ceiling).
 #[test]
 #[ignore = "same_run_ratio"]
 fn rubber_ball_1000_tets_frame_cost() {
@@ -199,7 +199,7 @@ fn rubber_ball_1000_tets_frame_cost() {
     // Warm up one frame, then compare 5 frames against a same-run reference loop.
     ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
     const REF_ITERS: u32 = 3_000_000;
-    const MAX_RATIO: f64 = 5.0;
+    const MAX_RATIO: f64 = 3.0;
     let measurement = simbiguity_core::timing::measure_interleaved_ratio(
         5,
         || {
@@ -221,6 +221,87 @@ fn rubber_ball_1000_tets_frame_cost() {
     ) {
         panic!("{msg}");
     }
+}
+
+/// Drops a 1,080-tet rubber ball onto a hard floor for 300 frames and verifies
+/// 0 differing vertex bits, bit-identical centroid and volume, and deterministic
+/// 64-bit state hash across independent runs.
+#[test]
+fn rubber_ball_bit_identical_after_300_frames() {
+    let simulate = || -> SoftBody {
+        let mesh = TetMesh::sphere(0.18, 3).unwrap();
+        let mat = SoftBodyMaterial::new(1100.0, 140_000.0, 0.49, 0.04, None).unwrap();
+        let mut ball = SoftBody::new(mesh, mat).unwrap();
+        ball.translate(Vec3::new(0.0, 0.45, 0.0));
+        ball.substeps = 8;
+        ball.iterations = 1;
+        ball.colliders.push(Collider::Plane {
+            normal: Vec3::Y,
+            offset: 0.0,
+        });
+        for _ in 0..300 {
+            ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
+        }
+        ball
+    };
+    let a = simulate();
+    let b = simulate();
+    let diff_bits: usize = a
+        .positions
+        .iter()
+        .zip(&b.positions)
+        .map(|(p, q)| {
+            usize::from(p.x.to_bits() != q.x.to_bits())
+                + usize::from(p.y.to_bits() != q.y.to_bits())
+                + usize::from(p.z.to_bits() != q.z.to_bits())
+        })
+        .sum();
+    assert_eq!(diff_bits, 0, "vertex bits diverged after 300 frames");
+    assert_eq!(a.centroid().y.to_bits(), b.centroid().y.to_bits());
+    assert_eq!(a.current_volume().to_bits(), b.current_volume().to_bits());
+    assert_eq!(a.state_hash() ^ b.state_hash(), 0);
+    assert!(a.centroid().y > 0.0 && a.centroid().y < 0.45);
+    assert!(a.current_volume() > 0.0);
+}
+
+/// Diagnostic per-stage p50 timing breakdown (integration vs tet constraints vs
+/// contacts) across 30 warm frames of the 1,080-tet rubber ball.
+#[test]
+#[ignore = "diagnostic"]
+fn rubber_ball_stage_timings() {
+    let mesh = TetMesh::sphere(0.18, 3).unwrap();
+    let mat = SoftBodyMaterial::new(1100.0, 140_000.0, 0.49, 0.04, None).unwrap();
+    let mut ball = SoftBody::new(mesh, mat).unwrap();
+    ball.translate(Vec3::new(0.0, 0.45, 0.0));
+    ball.substeps = 8;
+    ball.iterations = 1;
+    ball.colliders.push(Collider::Plane {
+        normal: Vec3::Y,
+        offset: 0.0,
+    });
+    for _ in 0..10 {
+        ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
+    }
+    let mut integ = Vec::with_capacity(30);
+    let mut constr = Vec::with_capacity(30);
+    let mut cont = Vec::with_capacity(30);
+    for _ in 0..30 {
+        let s = ball.step_timed(DT, Vec3::new(0.0, -9.81, 0.0));
+        integ.push(s.integration_ns);
+        constr.push(s.constraints_ns);
+        cont.push(s.contacts_ns);
+    }
+    integ.sort_unstable();
+    constr.sort_unstable();
+    cont.sort_unstable();
+    let mid = integ.len() / 2;
+    std::println!(
+        "rubber_ball_stage_timings p50_us: integration={:.1} constraints={:.1} contacts={:.1}",
+        integ[mid] as f64 / 1_000.0,
+        constr[mid] as f64 / 1_000.0,
+        cont[mid] as f64 / 1_000.0,
+    );
+    assert!(ball.centroid().y.is_finite());
 }
 
 /// `SoftBodyMaterial` checks all physical bounds and loads catalog entries

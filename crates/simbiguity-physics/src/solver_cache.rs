@@ -62,6 +62,7 @@ pub(crate) const STATIC_FLAG: u32 = 1 << 31;
 
 /// Records resolved impacts, sorted warm-start cache entries, and step
 /// statistics into `cache` at the end of a rigid-body step.
+#[inline(never)]
 pub(crate) fn record_impacts_and_cache(
     bodies: &[RigidBody],
     constraints: &[crate::impulse::Constraint],

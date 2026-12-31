@@ -69,6 +69,7 @@ impl RigidBody {
     /// with implicit midpoint ([`implicit_gyroscopic`]) so energy and `|L|`
     /// are conserved without numerical drift. Stores and returns the new
     /// world-frame ω.
+    #[inline(never)]
     pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3 {
         let w_body = self.orientation.conjugate().rotate(self.angular_velocity);
         let torque_body = self.orientation.conjugate().rotate(self.torque);

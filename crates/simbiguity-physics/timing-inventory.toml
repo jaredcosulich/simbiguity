@@ -8,7 +8,13 @@ guards = "100 sleeping rigid bodies fast-path ratio vs reference work loop"
 file = "src/softbody_tests.rs"
 test = "rubber_ball_1000_tets_frame_cost"
 kind = "SameRunRatio"
-guards = "1080-tet XPBD softbody frame ratio vs reference work loop"
+guards = "1080-tet XPBD softbody frame ratio <= 3.0 vs reference work loop"
+
+[[entry]]
+file = "src/softbody_tests.rs"
+test = "rubber_ball_stage_timings"
+kind = "PrintOnly"
+guards = "Diagnostic p50 per-stage timing breakdown (integration vs tet constraints vs contacts) for the 1080-tet rubber ball"
 
 [[entry]]
 file = "src/character_tests.rs"

@@ -295,7 +295,7 @@ impl GiScene {
         if lux <= 0.0 {
             return 0.0;
         }
-        let (dir, distance) = match *light {
+        let (dir, distance) = match light.without_spectrum() {
             LightSource::Sun { direction, .. } => (direction.normalize(), 1.0e4),
             LightSource::Point { position, .. }
             | LightSource::Spot { position, .. }
@@ -305,6 +305,8 @@ impl GiScene {
                 let d = to.length();
                 (to.normalize(), d - EPSILON)
             }
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { .. } => (None, 0.0),
         };
         match dir {
             Some(dir) if self.clear(from, dir, distance) => lux,
@@ -322,7 +324,7 @@ impl GiScene {
 /// times its tint: the bounce light of a picture is a soft average of its
 /// colours, and a probe cannot afford to look the picture up per ray.
 pub fn unit_light(light: &LightSource) -> (LightSource, f64, [f32; 3]) {
-    let mut unit = *light;
+    let mut unit = light.without_spectrum();
     let (strength, color) = match &mut unit {
         LightSource::Sun { lux, color, .. } | LightSource::Projector { lux, color, .. } => {
             (core::mem::replace(lux, 1.0), *color)
@@ -330,6 +332,13 @@ pub fn unit_light(light: &LightSource) -> (LightSource, f64, [f32; 3]) {
         LightSource::Point { lumens, color, .. }
         | LightSource::Spot { lumens, color, .. }
         | LightSource::Area { lumens, color, .. } => (core::mem::replace(lumens, 1.0), *color),
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => (0.0, [0.0; 3]),
+    };
+    #[cfg(feature = "spectral-shading")]
+    let unit = match light.spectrum() {
+        Some(bands) => unit.with_bands(bands),
+        None => unit,
     };
     (unit, strength, color)
 }
@@ -344,7 +353,7 @@ pub(super) type LightKey = [f64; 13];
 pub(super) fn light_key(light: &LightSource) -> LightKey {
     let mut key = [0.0; 13];
     let mut put = |values: &[f64]| key[..values.len()].copy_from_slice(values);
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { direction, .. } => put(&[0.0, direction.x, direction.y, direction.z]),
         LightSource::Point {
             position, range, ..
@@ -439,6 +448,8 @@ pub(super) fn light_key(light: &LightSource) -> LightKey {
                 ]),
             }
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => {}
     }
     key
 }

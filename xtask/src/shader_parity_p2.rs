@@ -435,13 +435,7 @@ pub(crate) fn write_motes_section(out: &mut String) {
         let to_eye = (eye - pos).normalize().expect("unit");
         let view_dir = -to_eye;
         let edge = normal.dot(to_eye).clamp(0.0, 1.0);
-        let col = match *light {
-            LightSource::Sun { color, .. }
-            | LightSource::Spot { color, .. }
-            | LightSource::Projector { color, .. }
-            | LightSource::Point { color, .. }
-            | LightSource::Area { color, .. } => color.map(f64::from),
-        };
+        let col = light.color().map(f64::from);
         let term = light_source_term(light, pos, view_dir, g, 1.0);
         let _ = henyey_greenstein(g, 1.0);
         let expected = core::array::from_fn(|k| {

@@ -590,12 +590,18 @@ fn house_side_by_side_and_broken_room_fail_floor() {
     // Deliberately break the room: turn off all lights and drop ambient to 0.
     let mut broken_scene = demo.scene;
     for light in &mut broken_scene.lights {
-        match light {
+        let mut base = light.without_spectrum();
+        match &mut base {
             LightSource::Sun { lux, .. } | LightSource::Projector { lux, .. } => *lux = 0.0,
             LightSource::Point { lumens, .. }
             | LightSource::Spot { lumens, .. }
             | LightSource::Area { lumens, .. } => *lumens = 0.0,
+            LightSource::Spectral { .. } => {}
         }
+        *light = match light.spectrum() {
+            Some(bands) => base.with_bands(bands),
+            None => base,
+        };
     }
     broken_scene.ambient_lux = 0.0;
     broken_scene.probes = None;

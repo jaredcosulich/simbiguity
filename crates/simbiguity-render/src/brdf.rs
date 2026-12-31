@@ -50,6 +50,10 @@ pub use crate::brdf_layers::{
     multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx,
     smith_v_aniso, MULTISCATTER_LUT_SIZE,
 };
+pub use crate::brdf_spectral::{
+    bands_to_linear_srgb, brdf_bands, brdf_bands_in_frame, normalise_light_bands, shade_bands,
+    shade_lights_spectral,
+};
 pub use crate::ltc::{ltc_ggx, ltc_rect_irradiance, LtcTables};
 use crate::photometry::IesProfile;
 use crate::scene::{LightShape, LightSource, Material, Texture};
@@ -135,7 +139,7 @@ pub fn specular_aa_roughness(
 /// Normal-incidence Fresnel reflectance `F₀ = ((n − 1) / (n + 1))²` for a
 /// dielectric of refractive index `ior`, matching `pbr.frag::dielectric_f0`
 /// (falls back to `ior = 1.5`, i.e. [`DIELECTRIC_F0`] = `0.04`, when `ior ≤ 1`).
-fn dielectric_f0(ior: f64) -> f64 {
+pub(crate) fn dielectric_f0(ior: f64) -> f64 {
     let n = if ior.is_finite() && ior > 1.0 {
         ior
     } else {
@@ -611,7 +615,7 @@ pub(crate) fn illuminance_with_ies_cached(
     ies_profiles: &[IesProfile],
     ies_avg_cd: &[f64],
 ) -> f64 {
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { direction, lux, .. } => lux * normal.dot(direction).max(0.0),
         LightSource::Point {
             position,
@@ -740,6 +744,8 @@ pub(crate) fn illuminance_with_ies_cached(
             };
             base * ies_multiplier(prof, ies_avg_cd.get(idx).copied(), point, position, d, axis)
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => 0.0,
     }
 }
 

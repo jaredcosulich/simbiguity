@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 
 use crate::commands::{
     Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
-    LIGHT_STRIDE, MAGIC, SCREEN, VERSION,
+    LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAGIC, SCREEN, VERSION,
 };
 use crate::scene::MAX_LIGHTS;
 
@@ -518,8 +518,30 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             }
         }
         50 => decode_replace_mesh(p, at)?,
+        51 => decode_light_spectra(p, at)?,
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
+}
+
+fn decode_light_spectra(p: &[u32], at: usize) -> Result<Command, DecodeError> {
+    if p.len() % LIGHT_SPECTRAL_STRIDE != 0 {
+        return Err(DecodeError::BadLength { op: 51, at });
+    }
+    let count = p.len() / LIGHT_SPECTRAL_STRIDE;
+    if count > MAX_LIGHTS {
+        return Err(DecodeError::TooManyLights { count, at });
+    }
+    let spectra = p
+        .chunks(LIGHT_SPECTRAL_STRIDE)
+        .map(|c| {
+            let mut s = [0.0f32; LIGHT_SPECTRAL_STRIDE];
+            for (o, w) in s.iter_mut().zip(c) {
+                *o = f32::from_bits(*w);
+            }
+            s
+        })
+        .collect();
+    Ok(Command::SetLightSpectra(spectra))
 }
 
 fn decode_replace_mesh(p: &[u32], at: usize) -> Result<Command, DecodeError> {
@@ -759,6 +781,8 @@ fn uniform(v: u32) -> Option<Uniform> {
         CausticMap,
         WearBare,
         WearTint,
+        SpectralLo,
+        SpectralHi,
     ]
     .get(v as usize)
     .copied()
@@ -1075,8 +1099,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 51]),
-            Err(DecodeError::UnknownOp { op: 51, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 52]),
+            Err(DecodeError::UnknownOp { op: 52, at: 2 })
         );
     }
 
@@ -1430,8 +1454,59 @@ mod tests {
         assert_eq!(uniform(125), Some(Uniform::CausticMap));
         assert_eq!(uniform(126), Some(Uniform::WearBare));
         assert_eq!(uniform(127), Some(Uniform::WearTint));
-        assert_eq!(uniform(128), None);
-        assert_eq!(Uniform::COUNT, 128);
+        assert_eq!(uniform(128), Some(Uniform::SpectralLo));
+        assert_eq!(uniform(129), Some(Uniform::SpectralHi));
+        assert_eq!(uniform(130), None);
+        assert_eq!(Uniform::COUNT, 130);
+    }
+
+    /// SetLightSpectra (opcode 51) roundtrips for 0..=MAX_LIGHTS entries and
+    /// rejects partial band payloads or more than MAX_LIGHTS entries.
+    #[test]
+    fn set_light_spectra_roundtrips_and_rejects_invalid_payloads() {
+        let mut buf = CommandBuffer::new();
+        let s0 = [0.1f32, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+        let s1 = [0.8f32, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
+        buf.push(&Command::SetLightSpectra(vec![s0, s1]));
+        buf.push(&Command::SetLightSpectra(vec![]));
+        buf.push(&Command::SetUniformVec4(
+            Uniform::SpectralLo,
+            [0.1, 0.2, 0.3, 0.4],
+        ));
+        buf.push(&Command::SetUniformVec4(
+            Uniform::SpectralHi,
+            [0.5, 0.6, 0.7, 0.8],
+        ));
+        let decoded = CommandBuffer::decode(buf.words()).expect("decode light spectra");
+        assert_eq!(
+            decoded,
+            vec![
+                Command::SetLightSpectra(vec![s0, s1]),
+                Command::SetLightSpectra(vec![]),
+                Command::SetUniformVec4(Uniform::SpectralLo, [0.1, 0.2, 0.3, 0.4]),
+                Command::SetUniformVec4(Uniform::SpectralHi, [0.5, 0.6, 0.7, 0.8]),
+            ]
+        );
+
+        let partial = [MAGIC, VERSION, 51 | (5 << 8), 0, 0, 0, 0, 0];
+        assert_eq!(
+            CommandBuffer::decode(&partial),
+            Err(DecodeError::BadLength { op: 51, at: 2 })
+        );
+
+        let mut too_many = vec![
+            MAGIC,
+            VERSION,
+            51 | (((MAX_LIGHTS + 1) * LIGHT_SPECTRAL_STRIDE) as u32) << 8,
+        ];
+        too_many.resize(too_many.len() + (MAX_LIGHTS + 1) * LIGHT_SPECTRAL_STRIDE, 0);
+        assert_eq!(
+            CommandBuffer::decode(&too_many),
+            Err(DecodeError::TooManyLights {
+                count: MAX_LIGHTS + 1,
+                at: 2,
+            })
+        );
     }
 
     /// BuildCausticMap (opcode 48) and BindCausticMap (opcode 49) roundtrip cleanly

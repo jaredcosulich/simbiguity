@@ -114,8 +114,14 @@ impl Level {
     /// beyond an open portal no further away than the light's range.
     /// A sun shines in everywhere (through windows and doors alike).
     pub fn light_reach(&self, light: &LightSource) -> Vec<bool> {
-        let (pos, range) = match *light {
-            LightSource::Sun { .. } => return vec![true; self.cells.len()],
+        let (pos, range) = match light.without_spectrum() {
+            LightSource::Sun { .. } => {
+                return vec![true; self.cells.len()];
+            }
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { .. } => {
+                return vec![true; self.cells.len()];
+            }
             LightSource::Point {
                 position, range, ..
             }

@@ -209,7 +209,7 @@ pub(super) fn append_lights(
     }
     for &light in lights {
         let mut w = [0.0f32; 20];
-        let (p0, col, intensity, range) = match light {
+        let (p0, col, intensity, range) = match light.without_spectrum() {
             LightSource::Sun {
                 direction,
                 lux,
@@ -310,6 +310,8 @@ pub(super) fn append_lights(
                 );
                 (position, color, lux * throw * throw, range)
             }
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { .. } => (Vec3::ZERO, [0.0; 3], 0.0, 0.0),
         };
         set_vec3(&mut w, 0, p0);
         w[4] = col[0];

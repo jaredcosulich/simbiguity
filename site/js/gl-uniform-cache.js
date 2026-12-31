@@ -2,7 +2,7 @@
 // redundant `gl.uniform*` driver calls across draws with zero per-draw
 // allocations.
 
-import { LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./command-decode.js";
+import { LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./command-decode.js";
 
 const GL_MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82]);
 const GL_F32_SLOTS = new Set([6, 7, 9, 10, 13, 41, 58, 80]);
@@ -18,13 +18,15 @@ for (let s = 0; s < UNIFORMS.length; s++) {
 }
 const GL_LIGHTS_OFFSET = glCacheCursor;
 const GL_LIGHT_COUNT_OFFSET = GL_LIGHTS_OFFSET + MAX_LIGHTS * LIGHT_STRIDE;
-const GL_UNIFORM_CACHE_FLOATS = GL_LIGHT_COUNT_OFFSET + 1;
+const GL_LIGHT_BANDS_OFFSET = GL_LIGHT_COUNT_OFFSET + 1;
+const GL_UNIFORM_CACHE_FLOATS = GL_LIGHT_BANDS_OFFSET + MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE;
 const GL_LIGHTS_VALID_IDX = UNIFORMS.length;
+const GL_LIGHT_BANDS_VALID_IDX = UNIFORMS.length + 1;
 
 /** Allocates per-program cached uniform storage and pre-sliced typed views (zero per-draw allocations). */
 export function createProgramUniformCache(loc) {
   const uVals = new Float32Array(GL_UNIFORM_CACHE_FLOATS);
-  const uValid = new Uint8Array(UNIFORMS.length + 1);
+  const uValid = new Uint8Array(UNIFORMS.length + 2);
   const uViews = new Array(UNIFORMS.length);
   for (let s = 0; s < UNIFORMS.length; s++) {
     const w = GL_SLOT_WIDTH[s];
@@ -35,7 +37,11 @@ export function createProgramUniformCache(loc) {
   for (let c = 1; c <= MAX_LIGHTS; c++) {
     lightsViews[c] = uVals.subarray(GL_LIGHTS_OFFSET, GL_LIGHTS_OFFSET + c * LIGHT_STRIDE);
   }
-  return { uVals, uValid, uViews, lightsViews };
+  const lightBandsView = uVals.subarray(
+    GL_LIGHT_BANDS_OFFSET,
+    GL_LIGHT_BANDS_OFFSET + MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE,
+  );
+  return { uVals, uValid, uViews, lightsViews, lightBandsView };
 }
 
 function ensureProgramUniformCache(entry) {
@@ -145,5 +151,32 @@ export function setCachedUniformLightsAt(gl, entry, count, f32, offset) {
   valid[GL_LIGHTS_VALID_IDX] = 1;
   if (count > 0 && entry.lights) gl.uniform4fv(entry.lights, entry.lightsViews[count]);
   if (entry.lightCount) gl.uniform1i(entry.lightCount, count);
+  return true;
+}
+
+/** Uploads the packed per-light 8-band spectral array (`u_lightBands[16]`), zero-padding unused lights. */
+export function setCachedUniformLightSpectraAt(gl, entry, count, f32, offset) {
+  if (!entry.lightBands) return false;
+  ensureProgramUniformCache(entry);
+  const vals = entry.uVals;
+  const valid = entry.uValid;
+  const total = MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE;
+  const n = Math.min(count, MAX_LIGHTS) * LIGHT_SPECTRAL_STRIDE;
+  if (valid[GL_LIGHT_BANDS_VALID_IDX]) {
+    let same = true;
+    for (let k = 0; k < total; k++) {
+      const next = k < n ? f32[offset + k] : 0;
+      if (vals[GL_LIGHT_BANDS_OFFSET + k] !== next) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return false;
+  }
+  for (let k = 0; k < total; k++) {
+    vals[GL_LIGHT_BANDS_OFFSET + k] = k < n ? f32[offset + k] : 0;
+  }
+  valid[GL_LIGHT_BANDS_VALID_IDX] = 1;
+  gl.uniform4fv(entry.lightBands, entry.lightBandsView);
   return true;
 }

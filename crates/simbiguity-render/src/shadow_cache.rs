@@ -184,13 +184,19 @@ pub(crate) fn planes_intersect_aabb(planes: &[[f64; 4]; 6], b: &Aabb) -> bool {
 }
 
 fn light_intensity(scene: &Scene, light_idx: usize) -> f64 {
-    match scene.lights.get(light_idx) {
-        Some(LightSource::Sun { lux, .. } | LightSource::Projector { lux, .. }) => *lux,
+    match scene
+        .lights
+        .get(light_idx)
+        .map(LightSource::without_spectrum)
+    {
+        Some(LightSource::Sun { lux, .. } | LightSource::Projector { lux, .. }) => lux,
         Some(
             LightSource::Point { lumens, .. }
             | LightSource::Spot { lumens, .. }
             | LightSource::Area { lumens, .. },
-        ) => *lumens,
+        ) => lumens,
+        #[cfg(feature = "spectral-shading")]
+        Some(LightSource::Spectral { .. }) => 0.0,
         None => 0.0,
     }
 }

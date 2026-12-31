@@ -199,23 +199,19 @@ pub(super) struct ChannelSpec {
 }
 
 fn light_color_and_intensity(light: &LightSource) -> ([f32; 3], f64) {
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { lux, color, .. } => (color, lux),
         LightSource::Point { lumens, color, .. }
         | LightSource::Spot { lumens, color, .. }
         | LightSource::Area { lumens, color, .. } => (color, lumens),
         LightSource::Projector { lux, color, .. } => (color, lux),
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => ([0.0; 3], 0.0),
     }
 }
 
 fn with_white_color(mut light: LightSource) -> LightSource {
-    match &mut light {
-        LightSource::Sun { color, .. }
-        | LightSource::Point { color, .. }
-        | LightSource::Spot { color, .. }
-        | LightSource::Area { color, .. }
-        | LightSource::Projector { color, .. } => *color = [1.0, 1.0, 1.0],
-    }
+    *light.color_mut() = [1.0, 1.0, 1.0];
     light
 }
 

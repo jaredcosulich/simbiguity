@@ -49,6 +49,8 @@ use crate::tonemap::{
 
 pub(crate) mod gi;
 mod mesh_bounds;
+#[cfg(feature = "spectral-shading")]
+mod spectral;
 #[cfg(feature = "texture-uploads")]
 mod textures;
 mod velocity;
@@ -162,6 +164,11 @@ pub struct FrameBuf {
     /// scenes without caustics emit zero extra words.
     #[cfg(feature = "caustics")]
     pub(crate) caustics_active: bool,
+    /// Whether the previous frame emitted 8-band spectral shading uniforms on
+    /// this buffer, so clearing spectral lights/surfaces resets them once while
+    /// plain-RGB scenes emit zero extra words.
+    #[cfg(feature = "spectral-shading")]
+    pub(crate) spectral_active: bool,
 }
 
 impl FrameBuf {
@@ -463,6 +470,8 @@ fn encode_inner(
         }
         emit
     };
+    #[cfg(feature = "spectral-shading")]
+    let emit_spectral = spectral::update_spectral_active(scene, &mut buf.spectral_active);
     #[cfg(feature = "reflection-probes")]
     gi::upload_reflection_probes(scene, &mut buf.refl_probes_sent, out);
     let has_light_lut = gi::upload_light_lut(scene, buf, out);
@@ -511,6 +520,8 @@ fn encode_inner(
         emit_refl_probes,
         #[cfg(feature = "caustics")]
         emit_caustics,
+        #[cfg(feature = "spectral-shading")]
+        emit_spectral,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -1110,6 +1121,10 @@ struct Encoder<'a> {
     /// clearing the uniform once after `scene.caustics` was removed).
     #[cfg(feature = "caustics")]
     emit_caustics: bool,
+    /// Whether 8-band spectral shading uniforms must be emitted this frame
+    /// (active now, or clearing them once after spectral lights/surfaces were removed).
+    #[cfg(feature = "spectral-shading")]
+    emit_spectral: bool,
 }
 
 impl Encoder<'_> {
@@ -1326,6 +1341,10 @@ impl Encoder<'_> {
             }
         }
         self.out.push_lights_slice(&packed[..count]);
+        #[cfg(feature = "spectral-shading")]
+        if self.emit_spectral {
+            spectral::emit_light_spectra(s, pick, self.out);
+        }
         if let Some(image) = projector {
             self.out.push_op1(23, image.0);
         }
@@ -1880,6 +1899,10 @@ impl Encoder<'_> {
                 #[cfg(feature = "wear")]
                 self.has_wear,
             );
+            #[cfg(feature = "spectral-shading")]
+            if self.emit_spectral {
+                spectral::emit_surface_spectrum(self.scene.surface_spectrum(id), o);
+            }
             #[cfg(feature = "sss")]
             if self.sss {
                 if m.has_subsurface() {
@@ -2089,6 +2112,10 @@ impl Encoder<'_> {
             #[cfg(feature = "wear")]
             self.has_wear,
         );
+        #[cfg(feature = "spectral-shading")]
+        if self.emit_spectral {
+            spectral::emit_surface_spectrum(m.spectrum, o);
+        }
         #[cfg(feature = "sss")]
         if self.sss {
             o.push_vec4_zero(Uniform::Subsurface);

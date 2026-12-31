@@ -10,7 +10,7 @@ import {
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudDetailAtlas, bindCloudShadowTarget,
   bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindReflProbesAtlas, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
-  replaceUploadedMesh, resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
+  replaceUploadedMesh, resetFrameTextures, setLightSpectraUniform, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
   uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
@@ -315,6 +315,25 @@ describe("setLightsUniform", () => {
     setLightsUniform(gl, prog, 1, new Float32Array(16));
     assert.deepEqual(calls, [["1i", "C", 0], ["4fv", "L", 16], ["1i", "C", 1]]);
     assert.throws(() => setLightsUniform(gl, null, 1, new Float32Array(16)), /lights set before any program/);
+  });
+});
+
+describe("setLightSpectraUniform", () => {
+  // Uploads zero-padded 64-float spectral light bands when active, skips inactive uniforms, and rejects missing program.
+  it("uploads padded light spectra and rejects unbound program", () => {
+    function captureLightSpectra(prog, count, data) {
+      let lastCall = null;
+      const gl = {
+        uniform4fv: (loc, val) => { lastCall = [loc, val.length, val[0], val[7], val[8]]; },
+      };
+      setLightSpectraUniform(gl, prog, count, data);
+      return lastCall;
+    }
+    const uploaded = captureLightSpectra({ lightBands: "B" }, 1, new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]));
+    assert.deepEqual(uploaded, ["B", 64, 1, 8, 0]);
+    const skipped = captureLightSpectra({ lightBands: null }, 1, new Float32Array(8));
+    assert.equal(skipped, null);
+    assert.throws(() => captureLightSpectra(null, 1, new Float32Array(8)), /light spectra set before any program/);
   });
 });
 

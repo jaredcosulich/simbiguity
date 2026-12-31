@@ -46,6 +46,11 @@ uniform float u_linearOut;  // 1: write linear light for the tone-map pass; 0: e
 //       projector: tan(half-width), tan(half-height), shadow slot + 1, blur
 uniform vec4 u_lights[32];
 uniform int u_lightCount;
+// Per-light normalised 8-band emission spectra (2 vec4s per light, Command::SetLightSpectra)
+// and current surface 8-band reflectance (Uniform::SpectralLo / SpectralHi).
+uniform vec4 u_lightBands[16];
+uniform vec4 u_spectralLo;
+uniform vec4 u_spectralHi;
 // The picture a projector light throws (Command::BindProjector; white when
 // none), or the 2D volumetric cloud shadow map (Command::BindCloudShadow)
 // sharing unit 12. crates/simbiguity-render/src/projector.rs is the CPU reference.
@@ -1040,6 +1045,90 @@ vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, 
   vec3 spec;
   brdf_split(n, t, b, v, l, color, r, a, u_coat.x, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, diff, spec);
   return diff + spec;
+}
+
+// brdf.rs `bands_to_linear_srgb`: converts 8-band radiance to white-balanced linear sRGB.
+vec3 bands_to_linear_srgb(vec4 lo, vec4 hi) {
+  vec3 rgb =
+      lo.x * vec3( 0.043955452, -0.038094801,  0.276105809)
+    + lo.y * vec3( 1.036225114, -1.493192752, 19.492449557)
+    + lo.z * vec3(-5.619482351,  6.059009443,  2.669898249)
+    + lo.w * vec3(-2.186944664, 12.618012292, -1.385445899)
+    + hi.x * vec3(10.341054050,  3.975157850, -0.721054116)
+    + hi.y * vec3(16.965592889, -0.386682348, -0.303692183)
+    + hi.z * vec3( 4.939125633, -0.484207291, -0.041092614)
+    + hi.w * vec3( 0.104114169, -0.011340277, -0.000720414);
+  return max(rgb, vec3(0.0));
+}
+
+// brdf.rs `brdf_bands_in_frame`, split into diffuse and specular+coat+sheen lobes
+// across 8 spectral bands (two vec4s: bands 0..3 and 4..7).
+void brdf_bands_split(
+  vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec4 surfLo, vec4 surfHi, float r, float a,
+  float coatStr, float coatRough, float sheenRough,
+  float metallic, float ior, float transmission,
+  out vec4 diffLo, out vec4 diffHi, out vec4 specLo, out vec4 specHi
+) {
+  diffLo = vec4(0.0);
+  diffHi = vec4(0.0);
+  specLo = vec4(0.0);
+  specHi = vec4(0.0);
+  float nv = dot(n, v);
+  float nl = dot(n, l);
+  if (nv <= 0.0 || nl <= 0.0) return;
+  vec3 vl = v + l;
+  float vl2 = dot(vl, vl);
+  if (vl2 < 1e-10) return;
+  vec3 h = vl * inversesqrt(vl2);
+  float nh = clamp(dot(n, h), 0.0, 1.0);
+  float vh = clamp(dot(v, h), 0.0, 1.0);
+  float df0 = dielectric_f0(ior);
+  vec4 sLo = clamp(surfLo, 0.0, 1.0);
+  vec4 sHi = clamp(surfHi, 0.0, 1.0);
+  vec4 f0Lo = vec4(df0 * (1.0 - metallic)) + sLo * metallic;
+  vec4 f0Hi = vec4(df0 * (1.0 - metallic)) + sHi * metallic;
+  float x = clamp(1.0 - vh, 0.0, 1.0);
+  float x5 = x * x * x * x * x;
+  vec4 fLo = f0Lo + (1.0 - f0Lo) * x5;
+  vec4 fHi = f0Hi + (1.0 - f0Hi) * x5;
+  float dv;
+  if (u_coat.z != 0.0) {
+    vec2 ab = aniso_alphas(a, u_coat.z);
+    dv = ggx_d_aniso(nh, dot(t, h), dot(b, h), ab.x, ab.y)
+      * smith_v_aniso(nv, nl, dot(t, v), dot(b, v), dot(t, l), dot(b, l), ab.x, ab.y);
+  } else {
+    dv = ggx_d(nh, a) * visibility(nv, nl, a);
+  }
+  float msFactor = u_uvScale.w > 0.5 ? (1.0 / clamp(sample_ess_lut(nv, r), 0.05, 1.0) - 1.0) : 0.0;
+  vec4 msLo = vec4(1.0) + f0Lo * msFactor;
+  vec4 msHi = vec4(1.0) + f0Hi * msFactor;
+  float diffScale = (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
+  diffLo = (1.0 - fLo) * sLo * diffScale;
+  diffHi = (1.0 - fHi) * sHi * diffScale;
+  specLo = dv * fLo * msLo;
+  specHi = dv * fHi * msHi;
+
+  vec3 sheen = clamp(u_sheen.rgb, 0.0, 1.0);
+  float sheenMax = max(sheen.r, max(sheen.g, sheen.b));
+  if (sheenMax > 0.0) {
+    float sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+    float sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
+    float eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
+    float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
+    float sheenLum = 0.2126 * sheen.r + 0.7152 * sheen.g + 0.0722 * sheen.b;
+    diffLo *= atten;
+    diffHi *= atten;
+    specLo = specLo * atten + vec4(sheenLum * sv);
+    specHi = specHi * atten + vec4(sheenLum * sv);
+  }
+
+  if (coatStr > 0.0) {
+    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, coatStr, coatRough);
+    diffLo *= (1.0 - cc.y);
+    diffHi *= (1.0 - cc.y);
+    specLo = specLo * (1.0 - cc.y) + vec4(cc.x);
+    specHi = specHi * (1.0 - cc.y) + vec4(cc.x);
+  }
 }
 
 vec3 srgb(vec3 c) {
@@ -2497,6 +2586,13 @@ void main() {
     thinT = 0.25 * exp(-thick / sssD) + 0.75 * exp(-thick / (3.0 * sssD));
   }
 
+  bool isSpectralSurface = (u_spectralLo.x + u_spectralLo.y + u_spectralLo.z + u_spectralLo.w
+                          + u_spectralHi.x + u_spectralHi.y + u_spectralHi.z + u_spectralHi.w) > 0.0;
+  vec4 bandDiffLo = vec4(0.0);
+  vec4 bandDiffHi = vec4(0.0);
+  vec4 bandSpecLo = vec4(0.0);
+  vec4 bandSpecHi = vec4(0.0);
+
   for (int i = 0; i < MAX_LIGHTS; i++) {
     if (i >= u_lightCount) break;
     vec4 p = u_lights[i * 4];
@@ -2506,6 +2602,11 @@ void main() {
     int lightKind = int(p.w + 0.5);
     int slot = int(k.z + 0.5) - 1;
     vec3 tint = c.rgb;
+    vec4 lBandLo = isSpectralSurface ? u_lightBands[i * 2] : vec4(0.0);
+    vec4 lBandHi = isSpectralSurface ? u_lightBands[i * 2 + 1] : vec4(0.0);
+    bool useSpectralLight = isSpectralSurface
+      && ((lBandLo.x + lBandLo.y + lBandLo.z + lBandLo.w + lBandHi.x + lBandHi.y + lBandHi.z + lBandHi.w) > 0.0);
+    float specScale = 1.0;
 
     vec3 toLight = p.xyz - v_world;
     float d2 = max(dot(toLight, toLight), 1e-8);
@@ -2547,14 +2648,28 @@ void main() {
         vec3 iesAxis = lightKind == 6 ? normalize(cross(halfR, halfU)) : normalize(s.xyz);
         atten *= sample_ies_profile(k.w, -lCenter, iesAxis);
       }
-      vec3 dLobe;
-      vec3 sLobe;
-      eval_ltc_quad(v_world, n, v, p.xyz, halfR, halfU, c.w * atten, color, f0, r, metallic, transmission, twoSided, dLobe, sLobe);
-      if (isSss) {
-        sssDiffNits += dLobe * tint;
-        nits += sLobe * tint;
+      if (useSpectralLight) {
+        vec3 dUnit;
+        vec3 sBasis;
+        eval_ltc_quad(v_world, n, v, p.xyz, halfR, halfU, c.w * atten, vec3(1.0), vec3(0.0, 1.0, 0.0), r, metallic, transmission, twoSided, dUnit, sBasis);
+        vec4 sLo = clamp(u_spectralLo, 0.0, 1.0);
+        vec4 sHi = clamp(u_spectralHi, 0.0, 1.0);
+        vec4 f0Lo = vec4(df0 * (1.0 - metallic)) + sLo * metallic;
+        vec4 f0Hi = vec4(df0 * (1.0 - metallic)) + sHi * metallic;
+        bandDiffLo += (dUnit.x * sLo) * lBandLo;
+        bandDiffHi += (dUnit.x * sHi) * lBandHi;
+        bandSpecLo += (f0Lo * sBasis.y + (1.0 - f0Lo) * sBasis.x) * lBandLo;
+        bandSpecHi += (f0Hi * sBasis.y + (1.0 - f0Hi) * sBasis.x) * lBandHi;
       } else {
-        nits += (dLobe + sLobe) * tint;
+        vec3 dLobe;
+        vec3 sLobe;
+        eval_ltc_quad(v_world, n, v, p.xyz, halfR, halfU, c.w * atten, color, f0, r, metallic, transmission, twoSided, dLobe, sLobe);
+        if (isSss) {
+          sssDiffNits += dLobe * tint;
+          nits += sLobe * tint;
+        } else {
+          nits += (dLobe + sLobe) * tint;
+        }
       }
       continue;
     }
@@ -2598,12 +2713,18 @@ void main() {
               ? textureLod(u_reflProbes, vec2(cu, cv), 0.0).rgb
               : textureLod(u_projMap, vec2(cu, cv), 0.0).rgb;
             tint *= cRatio;
+            specScale *= max(dot(cRatio, vec3(0.2126, 0.7152, 0.0722)), 0.0);
           }
         }
       } else {
         eBack = c.w / d2 * range_window(d, s.w);
-        if (lightKind == 3) tint *= projected(p.xyz, s.xyz, k.x, k.y, k.w, v_world);
-        else if (lightKind == 2) eBack *= spot_cone(dot(-l, s.xyz), k.x, k.y);
+        if (lightKind == 3) {
+          vec3 projCol = projected(p.xyz, s.xyz, k.x, k.y, k.w, v_world);
+          tint *= projCol;
+          specScale *= max(dot(projCol, vec3(0.2126, 0.7152, 0.0722)), 0.0);
+        } else if (lightKind == 2) {
+          eBack *= spot_cone(dot(-l, s.xyz), k.x, k.y);
+        }
         if (lightKind <= 2 && k.w > 0.5) {
           vec3 iesAxis = length(s.xyz) > 0.5 ? s.xyz : vec3(0.0, -1.0, 0.0);
           eBack *= sample_ies_profile(k.w, -l, iesAxis);
@@ -2613,35 +2734,58 @@ void main() {
       eSpec = eDiff;
     }
 
-    vec3 dLobe;
-    vec3 sLobe;
-    brdf_split(n, t, b, v, l, color, r, aEff, coatStr, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
-    if (lightKind == 4) {
-      dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
-    }
-    if (isSss) {
-      sssDiffNits += dLobe * eDiff * tint;
-      nits += sLobe * eSpec * tint;
-      // Thin-object back-lit transmission (Barre-Brisebois & Bouchard 2011).
-      vec3 backH = normalize(l + n * 0.35);
-      float viewBack = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
-      float wrapBack = clamp(dot(-n, l) * 0.5 + 0.5, 0.0, 1.0);
-      float transTerm = 0.55 * viewBack + 0.35 * wrapBack;
-      sssDiffNits += color * (1.0 - metallic) * thinT * transTerm * eBack * tint / PI;
+    if (useSpectralLight) {
+      vec4 bdLo;
+      vec4 bdHi;
+      vec4 bsLo;
+      vec4 bsHi;
+      brdf_bands_split(n, t, b, v, l, u_spectralLo, u_spectralHi, r, aEff, coatStr, coatRough, sheenRough, metallic, ior, transmission, bdLo, bdHi, bsLo, bsHi);
+      if (lightKind == 4) {
+        vec4 sLo = clamp(u_spectralLo, 0.0, 1.0);
+        vec4 sHi = clamp(u_spectralHi, 0.0, 1.0);
+        vec4 f0Lo = vec4(df0 * (1.0 - metallic)) + sLo * metallic;
+        vec4 f0Hi = vec4(df0 * (1.0 - metallic)) + sHi * metallic;
+        float x = clamp(1.0 - nv, 0.0, 1.0);
+        float x5 = x * x * x * x * x;
+        float dScale = (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
+        bdLo = (1.0 - (f0Lo + (1.0 - f0Lo) * x5)) * sLo * dScale;
+        bdHi = (1.0 - (f0Hi + (1.0 - f0Hi) * x5)) * sHi * dScale;
+      }
+      bandDiffLo += bdLo * (eDiff * specScale) * lBandLo;
+      bandDiffHi += bdHi * (eDiff * specScale) * lBandHi;
+      bandSpecLo += bsLo * (eSpec * specScale) * lBandLo;
+      bandSpecHi += bsHi * (eSpec * specScale) * lBandHi;
     } else {
-      nits += (dLobe * eDiff + sLobe * eSpec) * tint;
-      if (u_transmissionDiffuse > 0.0) {
-        float td = clamp(u_transmissionDiffuse, 0.0, 1.0);
-        vec3 transTint = u_foliage.y > 0.0 ? vec3(1.22, 1.08, 0.42) : vec3(1.0);
-        vec3 albedoT = clamp(color * transTint, vec3(0.0), vec3(1.0)) * (1.0 - metallic) * td;
-        vec3 backDiff = diffuse_transmission(albedoT, dot(n, l));
-        if (u_foliage.y > 0.0) {
-          vec3 backH = normalize(l + n * 0.28);
-          float fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
-          float backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
-          backDiff += albedoT * (u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+      vec3 dLobe;
+      vec3 sLobe;
+      brdf_split(n, t, b, v, l, color, r, aEff, coatStr, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
+      if (lightKind == 4) {
+        dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
+      }
+      if (isSss) {
+        sssDiffNits += dLobe * eDiff * tint;
+        nits += sLobe * eSpec * tint;
+        // Thin-object back-lit transmission (Barre-Brisebois & Bouchard 2011).
+        vec3 backH = normalize(l + n * 0.35);
+        float viewBack = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+        float wrapBack = clamp(dot(-n, l) * 0.5 + 0.5, 0.0, 1.0);
+        float transTerm = 0.55 * viewBack + 0.35 * wrapBack;
+        sssDiffNits += color * (1.0 - metallic) * thinT * transTerm * eBack * tint / PI;
+      } else {
+        nits += (dLobe * eDiff + sLobe * eSpec) * tint;
+        if (u_transmissionDiffuse > 0.0) {
+          float td = clamp(u_transmissionDiffuse, 0.0, 1.0);
+          vec3 transTint = u_foliage.y > 0.0 ? vec3(1.22, 1.08, 0.42) : vec3(1.0);
+          vec3 albedoT = clamp(color * transTint, vec3(0.0), vec3(1.0)) * (1.0 - metallic) * td;
+          vec3 backDiff = diffuse_transmission(albedoT, dot(n, l));
+          if (u_foliage.y > 0.0) {
+            vec3 backH = normalize(l + n * 0.28);
+            float fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
+            float backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
+            backDiff += albedoT * (u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+          }
+          nits += backDiff * eBack * shadowVis * tint;
         }
-        nits += backDiff * eBack * shadowVis * tint;
       }
     }
     if (snowCov > 0.0) {
@@ -2652,6 +2796,15 @@ void main() {
       if (glint > 0.0) {
         nits += vec3(1.0, 1.02, 1.08) * glint * 18.0 * eSpec * tint;
       }
+    }
+  }
+
+  if (isSpectralSurface) {
+    if (isSss) {
+      sssDiffNits += bands_to_linear_srgb(bandDiffLo, bandDiffHi);
+      nits += bands_to_linear_srgb(bandSpecLo, bandSpecHi);
+    } else {
+      nits += bands_to_linear_srgb(bandDiffLo + bandSpecLo, bandDiffHi + bandSpecHi);
     }
   }
 

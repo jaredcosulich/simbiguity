@@ -23,6 +23,7 @@ import {
   clearBoundTarget,
   drawFullscreenPass,
   replaceUploadedMesh,
+  setLightSpectraUniform,
   setLightsUniform,
   updateUploadedMesh,
   uploadBakedArrayAtlas,
@@ -76,6 +77,7 @@ export function dispatchCommand(exec, passPrograms, c) {
       setCachedUniformF32(gl, exec.current, c.slot, c.value);
       break;
     case "lights": setLightsUniform(gl, exec.current, c.count, c.value); break;
+    case "lightSpectra": setLightSpectraUniform(gl, exec.current, c.count, c.value); break;
     case "mesh": bindUploadedMesh(gl, exec.meshes, c.id); break;
     case "updateMesh": updateUploadedMesh(gl, exec.meshes, c.id, c.vertices); break;
     case "replaceMesh": replaceUploadedMesh(gl, exec.meshes, c.id, c.vertices, c.indices); break;

@@ -1,7 +1,9 @@
 // webgl2-word-dispatch.js — allocation-free word-stream command dispatch,
 // redundant GL state elision, and paced word-stream execution for `WebGL2Executor`.
 
-import { CommandBufferError, LIGHT_STRIDE, NO_TEXTURE, SCREEN } from "./command-decode.js";
+import {
+  CommandBufferError, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, NO_TEXTURE, SCREEN,
+} from "./command-decode.js";
 import {
   BAKED_ATLAS_UNIT,
   FRESNEL_LUT_UNIT,
@@ -42,6 +44,7 @@ import { drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth } f
 import { applyPaceAction, paceWordAction } from "./gl-pace.js";
 import {
   setCachedUniformF32,
+  setCachedUniformLightSpectraAt,
   setCachedUniformLightsAt,
   setCachedUniformMat4At,
   setCachedUniformVec4At,
@@ -63,6 +66,8 @@ export function bindProgramOp(exec, gl, id) {
   for (let ws = 116; ws <= 119; ws++) {
     setCachedUniformVec4At(gl, exec.current, ws, ZERO_VEC4, 0);
   }
+  setCachedUniformVec4At(gl, exec.current, 128, ZERO_VEC4, 0);
+  setCachedUniformVec4At(gl, exec.current, 129, ZERO_VEC4, 0);
   if (id === 7 && exec.gradingLut) bindGradingLutAtlas(gl, exec.gradingLut);
   if (id === 21 && exec.terrain) bindTerrainAtlas(gl, exec.terrain);
   if (id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);
@@ -282,6 +287,10 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
     case 13: // lights
       if (!exec.current) throw new CommandBufferError("lights set before any program");
       setCachedUniformLightsAt(gl, exec.current, len / LIGHT_STRIDE, f32, p);
+      break;
+    case 51: // lightSpectra
+      if (!exec.current) throw new CommandBufferError("light spectra set before any program");
+      setCachedUniformLightSpectraAt(gl, exec.current, len / LIGHT_SPECTRAL_STRIDE, f32, p);
       break;
     case 42: // bonePalette
       if (!exec.current) throw new CommandBufferError("bone palette set before any program");

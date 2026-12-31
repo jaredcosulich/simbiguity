@@ -162,7 +162,7 @@ pub(crate) fn projected_color_with_tex(
 /// when `point` falls outside its frustum or behind the light.
 #[inline(never)]
 pub fn projected_color(light: &LightSource, textures: &[Texture], point: Vec3) -> [f64; 3] {
-    match *light {
+    match light.without_spectrum() {
         LightSource::Projector {
             position,
             direction,

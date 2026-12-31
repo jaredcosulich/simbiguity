@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE,
   decodeCommands, forEachCommand, forEachValidatedCommand, validateCommandStream,
 } from "./command-decode.js";
 
@@ -49,6 +49,40 @@ describe("decodeCommands lights", () => {
   // A payload that is not a whole number of lights is refused as a bad length.
   it("rejects a partial light", () => {
     assert.throws(() => decodeCommands(words([head(13, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 13/);
+  });
+});
+
+describe("decodeCommands lightSpectra", () => {
+  const spectra = (n) => {
+    const payload = [];
+    for (let i = 0; i < n; i++) payload.push(f(i + 0.5), ...Array(LIGHT_SPECTRAL_STRIDE - 1).fill(0));
+    return [head(51, n * LIGHT_SPECTRAL_STRIDE), ...payload];
+  };
+
+  // Opcode 51 decodes zero, one, and up to MAX_LIGHTS 8-band light spectra.
+  it("decodes zero one and eight light spectra", () => {
+    assert.deepEqual(decodeCommands(words(spectra(0))).map((c) => c.count), [0]);
+    const [one] = decodeCommands(words(spectra(1)));
+    assert.equal(one.op, "lightSpectra");
+    assert.equal(one.count, 1);
+    assert.equal(one.value.length, LIGHT_SPECTRAL_STRIDE);
+    assert.equal(one.value[0], 0.5);
+
+    const [eight] = decodeCommands(words(spectra(MAX_LIGHTS)));
+    assert.equal(eight.count, 8);
+    assert.equal(eight.value[7 * LIGHT_SPECTRAL_STRIDE], 7.5);
+  });
+
+  // More than MAX_LIGHTS spectra or a non-multiple-of-8 payload is rejected.
+  it("rejects nine light spectra and partial band payloads", () => {
+    assert.throws(
+      () => decodeCommands(words(spectra(9))),
+      (e) => e instanceof CommandBufferError && /9 light spectra at word 2; at most 8/.test(e.message),
+    );
+    assert.throws(
+      () => decodeCommands(words([head(51, 5), 0, 0, 0, 0, 0])),
+      /bad length 5 for opcode 51/,
+    );
   });
 });
 
@@ -103,10 +137,11 @@ describe("decodeCommands projector", () => {
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
-  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage, lod-fade
-  // and camera-glare slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel caustic map and wear slots at 32 to 127", () => {
-    assert.equal(UNIFORMS.length, 128);
+  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage, lod-fade,
+  // camera-glare, air-froxel, caustic-map, wear, and spectral slots follow in the exact
+  // order Rust numbers them in commands.rs.
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel caustic map wear and spectral slots at 32 to 129", () => {
+    assert.equal(UNIFORMS.length, 130);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -133,6 +168,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
       "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade", "u_cameraGlare", "u_airFroxel", "u_airTemporal", "u_causticMap",
       "u_wearBare", "u_wearTint",
+      "u_spectralLo", "u_spectralHi",
     ]);
   });
 

@@ -94,6 +94,8 @@ export const UNIFORMS = Object.freeze([
   "u_causticMap",
   "u_wearBare",
   "u_wearTint",
+  "u_spectralLo",
+  "u_spectralHi",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -119,6 +121,8 @@ export const MAX_SHADOWS = 4;
 
 /** Floats per light in a SetLights command, and the most one frame may carry. */
 export const LIGHT_STRIDE = 16;
+/** Floats per light in a SetLightSpectra command (8 spectral bands). */
+export const LIGHT_SPECTRAL_STRIDE = 8;
 export const MAX_LIGHTS = 8;
 
 /** Floats per vertex in an UpdateMesh payload: position + normal. */
@@ -145,6 +149,7 @@ function variableLengthOk(op, len) {
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
   if (op === 30) return len >= 1 && (len - 1) % INSTANCE_TRANSFORM_STRIDE === 0;
   if (op === 42) return len >= 16 && len % 16 === 0;
+  if (op === 51) return len % LIGHT_SPECTRAL_STRIDE === 0;
   return false;
 }
 
@@ -186,7 +191,7 @@ function decodeUploadTexture(words, p, len, at) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 50]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 50, 51]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -227,6 +232,9 @@ function validateCommandAt(words, i, op, p, len) {
   }
   if (op === 13 && len / LIGHT_STRIDE > MAX_LIGHTS) {
     throw new CommandBufferError(`${len / LIGHT_STRIDE} lights at word ${i}; at most ${MAX_LIGHTS}`);
+  }
+  if (op === 51 && len / LIGHT_SPECTRAL_STRIDE > MAX_LIGHTS) {
+    throw new CommandBufferError(`${len / LIGHT_SPECTRAL_STRIDE} light spectra at word ${i}; at most ${MAX_LIGHTS}`);
   }
   if (op === 15 && words[p + 3] > TARGET_GI_SCENE) {
     throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
@@ -432,6 +440,9 @@ export function decodeCommands(words) {
         break;
       case 50:
         out.push(decodeReplaceMesh(words, f32, p, len));
+        break;
+      case 51:
+        out.push({ op: "lightSpectra", count: len / LIGHT_SPECTRAL_STRIDE, value: f32.slice(p, p + len) });
         break;
     }
     i = p + len;

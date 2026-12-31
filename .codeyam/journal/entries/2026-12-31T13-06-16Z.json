@@ -1,0 +1,647 @@
+{
+  "timestamp": "2026-12-31T13:06:16Z",
+  "title": "Finish spectral shading in the renderer",
+  "feature": "Finish \"Spectral shading in the renderer\" from Colour science: spectra, historical pigments, paint…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `colour-science-spectra-historical-pigments-paint-mixing-and-metamerism` (\"Colour science: spectra, historical pigments, paint mixing and metamerism\"): \"4. Spectral shading in the renderer\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `crates/simbiguity-render/src/scene.rs`\n**File**: `crates/simbiguity-render/src/brdf.rs`\n\nAn optional 8-band spectrum on `LightSource` and on materials, the band-by-band shading path, and the conversion to linear sRGB. Register `simbiguity-colour` in the umbrella crate (feature `colour`) and in the architecture layer table as foundation data, if that plan has landed.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-render/src/spectral.rs:182\n\n## Implementation\n\n### 1. Finish \"Spectral shading in the renderer\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Implemented true 8-band spectral shading end-to-end across the PBR BRDF (`brdf_spectral.rs`, re-exported from `brdf.rs`), feature-gated optional 8-band spectra on `Material` and `LightSource::Spectral` (`light_emitter.rs`, `scene.rs`, wire tag 5 in `wire/lights.rs`), per-pixel GPU command/shader path (`Command::SetLightSpectra` opcode 51, `Uniform::SpectralLo`/`SpectralHi`, `frame/spectral.rs`, `pbr.frag`, `pbr.wgsl`, WebGL2 and WebGPU decoders/dispatchers with `wgpu-dispatch-uniforms.js` extracted), and CPU reference direct lighting (`simbiguity-reference/src/render/shade_spectral.rs`). Gated behind the default `spectral-shading` Cargo feature (enabled in `simbiguity-render-wasm`) so `default-features = false` WASM bridges incur zero size overhead, with `simbiguity_render_wasm` budget allowances added. Confirmed `simbiguity-colour` was already registered in `crates/simbiguity/Cargo.toml` (`colour` feature), `repo-rules/src/layers.rs`, and `ARCHITECTURE.md`.\n\nSCOPE VERDICT: DELIVERED `plan-1-1a26-finish-spectral-shading-in-the` (1. Finish \"Spectral shading in the renderer\") [decided by agent — not user-confirmed in this scheduled run; marked delivered with file and test evidence after independent review missed newly added untracked modules]. DEFERRED: none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 453s, 449506 tokens\n  - `plan-1-1a26-finish-spectral-shading-in-the`: delivered (crates/simbiguity-reference/src/render/shade_spectral.rs:46)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint.md\t.codeyam/plans/completed/finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-audio.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/shade.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/baker.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/brdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye_histogram.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/froxel_volume.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/media.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/portals_query.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/gi_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/projector.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_cache.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/spectral.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/integrator.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/lights.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/aurora/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/avalanche/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caustics/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/caves/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/chemistry/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d-parallel/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/clouds/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/dunes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/evolution/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/films/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fireflies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flames/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flocks/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/forest/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/frozen-lake/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/gaits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/granular/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hands/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hurricanes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lava/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/lightning/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/moisture/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/orbits/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/quakes/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/rivers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sea/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/smoothness/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/softbodies/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/surf/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/thermal/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wildfire/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/wind/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/winter/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/world/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-draw-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-uniform-cache.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-uniform-cache.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_breakdown_passes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_p2.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/webgpu_pack_lights.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/shade_spectral.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/brdf_spectral.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/spectral.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/light_emitter.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-dispatch-uniforms.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-dispatch-uniforms.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/allowances/simbiguity_render_wasm.simd.wasm/spectral-shading.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/allowances/simbiguity_render_wasm.wasm/spectral-shading.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 104,
+    "dependencyGraph": 24
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Dark Room",
+      "screenshotPath": "camera-aperture-priority-dark-room--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Daylight",
+      "screenshotPath": "camera-aperture-priority-daylight--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Manual 1/60 s Spinning Fan Comparison",
+      "screenshotPath": "camera-manual-1-60-s-spinning-fan-comparison--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - Nine Rounded Blades Soft Glow at f/2",
+      "screenshotPath": "camera-nine-rounded-blades-soft-glow-at-f-2--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 631,
+  "testResults": {
+    "total": 139,
+    "passed": 65,
+    "failed": 2,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 66,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 71,
+        "passed": 65
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 3,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

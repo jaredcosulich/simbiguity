@@ -109,13 +109,19 @@ impl FlagshipRoom {
     }
 }
 
-fn scale_light_intensity(mut light: LightSource, scale: f64) -> LightSource {
+fn scale_light_intensity(light: LightSource, scale: f64) -> LightSource {
     let s = scale.max(0.0);
-    match &mut light {
+    let spectrum = light.spectrum();
+    let mut base = light.without_spectrum();
+    match &mut base {
         LightSource::Sun { lux, .. } | LightSource::Projector { lux, .. } => *lux *= s,
         LightSource::Point { lumens, .. }
         | LightSource::Spot { lumens, .. }
         | LightSource::Area { lumens, .. } => *lumens *= s,
+        LightSource::Spectral { .. } => {}
     }
-    light
+    match spectrum {
+        Some(bands) => base.with_bands(bands),
+        None => base,
+    }
 }

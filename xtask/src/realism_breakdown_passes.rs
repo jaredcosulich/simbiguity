@@ -165,7 +165,7 @@ fn shade_direct(
     let n = hit.normal;
     let shadow_origin = hit.point + hit.geo_normal * EPSILON;
     for (idx, light) in scene.lights.iter().enumerate() {
-        let (l_dir, max_dist, color) = match *light {
+        let (l_dir, max_dist, color) = match light.without_spectrum() {
             LightSource::Sun {
                 direction, color, ..
             } => (direction.normalize().unwrap_or(Vec3::Y), 1.0e4, color),
@@ -188,6 +188,7 @@ fn shade_direct(
                 }
                 (to_l * (1.0 / dist), (dist - EPSILON).max(0.0), color)
             }
+            LightSource::Spectral { .. } => continue,
         };
         if n.dot(l_dir) <= 0.0 {
             continue;

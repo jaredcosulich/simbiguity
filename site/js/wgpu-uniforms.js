@@ -3,7 +3,9 @@
 // preamble matching every slot in `command-decode.js::UNIFORMS` plus `u_lights[32]`
 // and target metadata.
 
-import { CommandBufferError, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./command-decode.js";
+import {
+  CommandBufferError, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS,
+} from "./command-decode.js";
 
 /** Minimum WebGPU dynamic uniform buffer offset alignment (bytes). */
 export const UNIFORM_ALIGN_BYTES = 256;
@@ -105,6 +107,13 @@ function buildLayout() {
   // 4. PBR lights array (MAX_LIGHTS * 4 vec4s = 32 vec4s = 128 floats).
   const lightsOffset = pushPassField("u_lights", "array<vec4<f32>, 32>", MAX_LIGHTS * LIGHT_STRIDE);
 
+  // 4b. PBR per-light 8-band spectra (MAX_LIGHTS * 2 vec4s = 16 vec4s = 64 floats).
+  const lightBandsOffset = pushPassField(
+    "u_lightBands",
+    "array<vec4<f32>, 16>",
+    MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE,
+  );
+
   // 5. Skinned mesh bone palette (up to 32 column-major mat4x4 = 512 floats).
   const bonesOffset = pushPassField("u_bones", "array<mat4x4<f32>, 32>", 32 * 16);
 
@@ -164,6 +173,7 @@ function buildLayout() {
     drawFields: Object.freeze(drawFields),
     slotInfo: Object.freeze(slotInfo),
     lightsOffset,
+    lightBandsOffset,
     bonesOffset,
     meta0Offset,
     meta1Offset,
@@ -189,6 +199,7 @@ export const PASS_UNIFORM_FIELDS = LAYOUT.passFields;
 export const DRAW_UNIFORM_FIELDS = LAYOUT.drawFields;
 export const SLOT_LAYOUT = LAYOUT.slotInfo;
 export const LIGHTS_FLOAT_OFFSET = LAYOUT.lightsOffset;
+export const LIGHT_BANDS_FLOAT_OFFSET = LAYOUT.lightBandsOffset;
 export const BONES_FLOAT_OFFSET = LAYOUT.bonesOffset;
 export const MAX_BONES = 32;
 export const META0_FLOAT_OFFSET = LAYOUT.meta0Offset;
@@ -357,6 +368,29 @@ export function writeUniformLightsAt(state, count, f32, offset) {
 /** Writes packed lights (`count * 16` floats) and `lightCount` into `state`; returns whether anything changed. */
 export function writeUniformLights(state, count, value) {
   return writeUniformLightsAt(state, count, value, 0);
+}
+
+/** Writes packed per-light 8-band spectra from `f32[offset..offset+count*8]`, zeroing unused slots; returns whether anything changed. */
+export function writeUniformLightSpectraAt(state, count, f32, offset) {
+  if (count < 0 || count > MAX_LIGHTS) {
+    throw new CommandBufferError(`light spectra count ${count} exceeds max ${MAX_LIGHTS}`);
+  }
+  const total = MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE;
+  const n = count * LIGHT_SPECTRAL_STRIDE;
+  let changed = false;
+  for (let k = 0; k < total; k++) {
+    const v = k < n ? f32[offset + k] : 0;
+    if (state[LIGHT_BANDS_FLOAT_OFFSET + k] !== v) {
+      state[LIGHT_BANDS_FLOAT_OFFSET + k] = v;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Writes packed per-light 8-band spectra (`count * 8` floats) into `state`; returns whether anything changed. */
+export function writeUniformLightSpectra(state, count, value) {
+  return writeUniformLightSpectraAt(state, count, value, 0);
 }
 
 /** Writes up to `MAX_BONES` column-major bone matrices from `f32[offset..offset+count*16]`, padding the rest with identity. */

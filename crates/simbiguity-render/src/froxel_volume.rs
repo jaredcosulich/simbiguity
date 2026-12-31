@@ -114,13 +114,7 @@ pub fn froxel_inject_cell(
                 let vis = shadow_visible(idx, x);
                 let term = light_source_term(light, x, dir, medium.g, vis);
                 if term > 0.0 {
-                    let col = match *light {
-                        LightSource::Sun { color, .. }
-                        | LightSource::Point { color, .. }
-                        | LightSource::Spot { color, .. }
-                        | LightSource::Projector { color, .. }
-                        | LightSource::Area { color, .. } => color,
-                    };
+                    let col = light.color();
                     for c in 0..3 {
                         src[c] += f64::from(col[c]) * term;
                     }

@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { CommandBufferError, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
+import { CommandBufferError, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
 import {
   BONES_FLOAT_OFFSET,
   DRAW_UNIFORM_BANK_OFFSET,
   DRAW_UNIFORM_RAW_BYTES,
   DRAW_UNIFORM_STRIDE_BYTES,
   DRAW_UNIFORM_STRIDE_FLOATS,
+  LIGHT_BANDS_FLOAT_OFFSET,
   LIGHTS_FLOAT_OFFSET,
   MAX_BONES,
   META0_FLOAT_OFFSET,
@@ -31,6 +32,8 @@ import {
   writeUniformBones,
   writeUniformBonesAt,
   writeUniformF32,
+  writeUniformLightSpectra,
+  writeUniformLightSpectraAt,
   writeUniformLights,
   writeUniformLightsAt,
   writeUniformMat4,
@@ -222,5 +225,32 @@ describe("wgpu-uniforms split pass and draw blocks", () => {
     assert.equal(state[BONES_FLOAT_OFFSET + 16], 1);
     assert.equal(writeUniformBones(state, null), true);
     assert.equal(state[BONES_FLOAT_OFFSET + 0], 1);
+  });
+
+  // Verifies per-light 8-band spectra writer populates u_lightBands, zeroes unused slots,
+  // reports dirty state accurately, and keeps DrawUniforms strictly 256 bytes.
+  it("writes light spectra with zero padding and keeps draw uniform stride at 256 bytes", () => {
+    assert.equal(DRAW_UNIFORM_STRIDE_BYTES, 256);
+    assert.equal(isDrawUniformSlot(128), false);
+    assert.equal(isDrawUniformSlot(129), false);
+    assert.match(WGSL_UNIFORMS_PREAMBLE, /u_lightBands: array<vec4<f32>, 16>,/);
+    assert.match(WGSL_UNIFORMS_PREAMBLE, /u_spectralLo: vec4<f32>,/);
+    assert.match(WGSL_UNIFORMS_PREAMBLE, /u_spectralHi: vec4<f32>,/);
+
+    const state = createProgramUniformState();
+    const spec = Float32Array.from({ length: LIGHT_SPECTRAL_STRIDE * 2 }, (_, i) => (i + 1) * 0.25);
+    assert.equal(writeUniformLightSpectra(state, 2, spec), true);
+    assert.equal(writeUniformLightSpectra(state, 2, spec), false);
+    assert.equal(state[LIGHT_BANDS_FLOAT_OFFSET + 0], 0.25);
+    assert.equal(state[LIGHT_BANDS_FLOAT_OFFSET + 15], 4.0);
+    assert.equal(state[LIGHT_BANDS_FLOAT_OFFSET + 16], 0);
+
+    // Shrinking count zeroes the vacated second light slot.
+    assert.equal(writeUniformLightSpectraAt(state, 1, spec, 0), true);
+    assert.equal(state[LIGHT_BANDS_FLOAT_OFFSET + 8], 0);
+    assert.equal(writeUniformLightSpectraAt(state, 1, spec, 0), false);
+
+    assert.throws(() => writeUniformLightSpectra(state, 9, spec), CommandBufferError);
+    assert.throws(() => writeUniformLightSpectraAt(state, -1, spec, 0), CommandBufferError);
   });
 });

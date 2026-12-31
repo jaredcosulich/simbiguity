@@ -333,7 +333,7 @@ fn far_from(p: Vec3, bounds: &Aabb) -> f64 {
 /// The shadow map for `light` of size `size` (see [`Shadow::size`]),
 /// covering the shadow casters inside `bounds`.
 pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
-    let resolution = match *light {
+    let resolution = match light.without_spectrum() {
         LightSource::Point { .. } => CUBE_SIZE,
         LightSource::Area { shape, .. } if !matches!(shape, LightShape::Rect { .. }) => CUBE_SIZE,
         _ => MAP_SIZE,
@@ -363,7 +363,7 @@ pub fn plan_sized_with_camera(
     let mut map = ShadowMap::NONE;
     map.view_proj = [Mat4::IDENTITY; 6];
     map.size = res;
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { direction, .. } => {
             let d = direction.normalize().unwrap_or(Vec3::Y);
             map.kind = MapKind::Sun;
@@ -478,6 +478,8 @@ pub fn plan_sized_with_camera(
                 plan_sized_with_camera(&pt, size, bounds, res, view)
             }
         },
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => map,
     }
 }
 
@@ -593,7 +595,7 @@ pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64 
 /// toward the light; it is shadowed if any box is hit before the light is
 /// reached (the sun is never reached, so any hit counts).
 pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool {
-    let (dir, reach) = match *light {
+    let (dir, reach) = match light.without_spectrum() {
         LightSource::Sun { direction, .. } => (direction, f64::INFINITY),
         LightSource::Point { position, .. }
         | LightSource::Spot { position, .. }
@@ -602,6 +604,8 @@ pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool {
             let to = position - point;
             (to, to.length())
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => return false,
     };
     let Some(dir) = dir.normalize() else {
         return false;

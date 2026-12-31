@@ -1,7 +1,9 @@
 // wgpu-dispatch.js — allocation-free word-stream scanning and command dispatch
 // for `WebGPUExecutor`. Frame slab/pass lifecycle lives in `wgpu-frame.js`.
 
-import { CommandBufferError, LIGHT_STRIDE, NO_TEXTURE, validateCommandStream } from "./command-decode.js";
+import {
+  CommandBufferError, NO_TEXTURE, validateCommandStream,
+} from "./command-decode.js";
 import { computeWgpuViewport } from "./wgpu-bindgroups.js";
 import {
   beginSegmentCapture,
@@ -18,6 +20,10 @@ import {
   requireUploadedTexture,
 } from "./wgpu-dispatch-resources.js";
 import {
+  dispatchWgpuUniformCommand,
+  dispatchWgpuUniformWord,
+} from "./wgpu-dispatch-uniforms.js";
+import {
   closePass,
   countFrameRequirements,
   ensureFrameSlabs,
@@ -30,18 +36,7 @@ import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
 import { syncExecutorCausticSceneBuffers } from "./wgpu-caustic-map.js";
 import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-dispatch.js";
 import { replaceWgpuMesh, updateWgpuMesh } from "./wgpu-resources.js";
-import {
-  isDrawUniformSlot,
-  writeUniformBones,
-  writeUniformBonesAt,
-  writeUniformF32,
-  writeUniformLights,
-  writeUniformLightsAt,
-  writeUniformMat4,
-  writeUniformMat4At,
-  writeUniformVec4,
-  writeUniformVec4At,
-} from "./wgpu-uniforms.js";
+import { isDrawUniformSlot } from "./wgpu-uniforms.js";
 
 export {
   computeWgpuViewport,
@@ -94,6 +89,7 @@ export function scanWgpuFrameStream(exec, words) {
       case 19:
       case 36:
       case 37:
+      case 51:
         passNeedSlot = true;
         break;
       case 4:
@@ -277,7 +273,8 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
   }
   if (
     dispatchResourceWord(exec, frame, op, words, p, closePass) ||
-    dispatchAtlasWord(exec, frame, op, words, f32, p, len, flushBeforeMidFrameUpload)
+    dispatchAtlasWord(exec, frame, op, words, f32, p, len, flushBeforeMidFrameUpload) ||
+    dispatchWgpuUniformWord(exec, frame, op, words, f32, p, len, markUniformDirty)
   ) {
     return;
   }
@@ -306,31 +303,6 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
       break;
     case 3: // program
       selectWgpuProgram(exec, words[p]);
-      break;
-    case 4: // mat4
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, words[p], writeUniformMat4At(exec.uniformBank[s.currentId], words[p], f32, p + 1));
-      break;
-    case 5: // vec4
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, words[p], writeUniformVec4At(exec.uniformBank[s.currentId], words[p], f32, p + 1));
-      break;
-    case 6: // f32
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, words[p], writeUniformF32(exec.uniformBank[s.currentId], words[p], f32[p + 1]));
-      break;
-    case 13: // lights
-      if (s.currentId < 0) throw new CommandBufferError("lights set before any program");
-      if (writeUniformLightsAt(exec.uniformBank[s.currentId], len / LIGHT_STRIDE, f32, p)) {
-        frame.passDirty = true;
-      }
-      break;
-    case 42: // bonePalette
-      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
-      exec.state.bonePalette = f32.subarray(p, p + len);
-      if (writeUniformBonesAt(exec.uniformBank[s.currentId], len / 16, f32, p)) {
-        frame.passDirty = true;
-      }
       break;
     case 7: { // mesh
       const m = exec.meshes.get(words[p]);
@@ -398,7 +370,8 @@ export function dispatchWgpuCommand(exec, frame, c) {
   }
   if (
     dispatchResourceCommand(exec, frame, c, closePass) ||
-    dispatchAtlasUpload(exec, frame, c, flushBeforeMidFrameUpload)
+    dispatchAtlasUpload(exec, frame, c, flushBeforeMidFrameUpload) ||
+    dispatchWgpuUniformCommand(exec, frame, c, markUniformDirty)
   ) {
     return;
   }
@@ -423,31 +396,6 @@ export function dispatchWgpuCommand(exec, frame, c) {
       break;
     case "program":
       selectWgpuProgram(exec, c.id);
-      break;
-    case "mat4":
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, c.slot, writeUniformMat4(exec.uniformBank[s.currentId], c.slot, c.value));
-      break;
-    case "vec4":
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, c.slot, writeUniformVec4(exec.uniformBank[s.currentId], c.slot, c.value));
-      break;
-    case "f32":
-      if (s.currentId < 0) throw new CommandBufferError("uniform set before any program");
-      markUniformDirty(frame, c.slot, writeUniformF32(exec.uniformBank[s.currentId], c.slot, c.value));
-      break;
-    case "lights":
-      if (s.currentId < 0) throw new CommandBufferError("lights set before any program");
-      if (writeUniformLights(exec.uniformBank[s.currentId], c.count, c.value)) {
-        frame.passDirty = true;
-      }
-      break;
-    case "bonePalette":
-      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
-      exec.state.bonePalette = c.matrices;
-      if (writeUniformBones(exec.uniformBank[s.currentId], c.matrices)) {
-        frame.passDirty = true;
-      }
       break;
     case "mesh": {
       const m = exec.meshes.get(c.id);

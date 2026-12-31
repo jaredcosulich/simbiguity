@@ -64,6 +64,7 @@
 //! | 48 | `BuildCausticMap`| target, resolution, photons, seed, rev_lo, rev_hi (`6 × u32`), frame mat4 (`16 × f32`) |
 //! | 49 | `BindCausticMap` | target (`u32`), slot (`0` shared `t_projMap`, `1` dedicated) |
 //! | 50 | `ReplaceMesh`    | mesh id (`u32`), vertex_floats (`u32`), `vertex_floats` × `f32`, then index `u32`s |
+//! | 51 | `SetLightSpectra`| `n × 8` `f32`, `n ≤ 8`: normalised 8-band spectrum per light (`0` = RGB light) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -582,11 +583,18 @@ pub enum Uniform {
     /// brass oxide tarnish, warm wood patina) in `xyz`, and metallic-tarnish
     /// flag (`1` for metal oxide dulling, `0` otherwise) in `w`.
     WearTint = 127,
+    /// `vec4 u_spectralLo`: bands 0–3 of the current material's 8-band
+    /// reflectance spectrum (`[0; 4]` with `SpectralHi = [0; 4]` disables
+    /// band-by-band shading).
+    SpectralLo = 128,
+    /// `vec4 u_spectralHi`: bands 4–7 of the current material's 8-band
+    /// reflectance spectrum.
+    SpectralHi = 129,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 128;
+    pub const COUNT: u32 = 130;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -731,6 +739,9 @@ pub const SCREEN: u32 = u32::MAX;
 
 /// `f32`s per light in [`Command::SetLights`].
 pub const LIGHT_STRIDE: usize = 16;
+
+/// `f32`s per light in [`Command::SetLightSpectra`] (8 spectral bands).
+pub const LIGHT_SPECTRAL_STRIDE: usize = 8;
 
 /// `f32`s per instance in [`Command::DrawInstancedTransforms`]: three 4-float
 /// rows — `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
@@ -1128,6 +1139,11 @@ pub enum Command {
         /// New triangle indices (three per triangle).
         indices: Vec<u32>,
     },
+    /// Sets the per-light normalised 8-band emission spectra for [`Program::Pbr`]
+    /// (`vec4 u_lightBands[16]`, two `vec4`s per light, aligned 1:1 with
+    /// [`Command::SetLights`]). A light with all-zero bands is shaded as plain
+    /// RGB. At most [`crate::MAX_LIGHTS`] entries.
+    SetLightSpectra(Vec<[f32; LIGHT_SPECTRAL_STRIDE]>),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1440,6 +1456,10 @@ impl CommandBuffer {
                 push_f32_bits(w, vertices);
                 w.extend_from_slice(indices);
                 50
+            }
+            Command::SetLightSpectra(spectra) => {
+                push_f32_bits(w, spectra.as_flattened());
+                51
             }
         };
         let payload = (w.len() - header - 1) as u32;
@@ -1768,6 +1788,13 @@ impl CommandBuffer {
         self.push_cmd_f32(13, &[], lights.as_flattened());
     }
 
+    /// Appends a [`Command::SetLightSpectra`] command directly from a packed
+    /// 8-band-per-light slice.
+    #[cfg(feature = "spectral-shading")]
+    pub(crate) fn push_light_spectra_slice(&mut self, spectra: &[[f32; LIGHT_SPECTRAL_STRIDE]]) {
+        self.push_cmd_f32(51, &[], spectra.as_flattened());
+    }
+
     /// Appends an UpdateMesh command straight from a vertex slice, without
     /// copying it into a `Vec` first.
     pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
@@ -1883,7 +1910,9 @@ mod tests {
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::WearTint as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::SpectralHi as u32 + 1);
+        assert_eq!(Uniform::SpectralHi as u32, Uniform::SpectralLo as u32 + 1);
+        assert_eq!(Uniform::SpectralLo as u32, Uniform::WearTint as u32 + 1);
         assert_eq!(Uniform::WearTint as u32, Uniform::WearBare as u32 + 1);
         assert_eq!(Uniform::WearBare as u32, Uniform::CausticMap as u32 + 1);
         assert_eq!(Uniform::CausticMap as u32, Uniform::AirTemporal as u32 + 1);

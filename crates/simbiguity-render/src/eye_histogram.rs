@@ -175,13 +175,7 @@ impl LuminanceHistogram {
             for light in &scene.lights {
                 let e = illuminance(light, centre, normal);
                 if e > 0.0 {
-                    let c = match *light {
-                        crate::scene::LightSource::Sun { color, .. }
-                        | crate::scene::LightSource::Point { color, .. }
-                        | crate::scene::LightSource::Spot { color, .. }
-                        | crate::scene::LightSource::Projector { color, .. }
-                        | crate::scene::LightSource::Area { color, .. } => color,
-                    };
+                    let c = light.color();
                     irr[0] += e * f64::from(c[0]);
                     irr[1] += e * f64::from(c[1]);
                     irr[2] += e * f64::from(c[2]);

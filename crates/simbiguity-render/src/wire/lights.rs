@@ -156,6 +156,14 @@ fn write_light_source(enc: &mut BufWriter<'_>, light: &LightSource) {
             enc.vec3(axis);
             enc.u32(ies.map_or(u32::MAX, |id| id.0));
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { emitter, spectrum } => {
+            enc.u8(5);
+            write_light_source(enc, &emitter.into_light());
+            for b in spectrum.0 {
+                enc.f64(b);
+            }
+        }
     }
 }
 
@@ -213,6 +221,15 @@ fn read_light_source(dec: &mut BufReader<'_>) -> Result<LightSource, WireError> 
                 ies,
             })
         }
+        #[cfg(feature = "spectral-shading")]
+        5 => {
+            let base = read_light_source(dec)?;
+            let mut vals = [0.0; simbiguity_colour::BANDS];
+            for v in &mut vals {
+                *v = dec.f64()?;
+            }
+            Ok(base.with_bands(simbiguity_colour::Bands(vals)))
+        }
         _ => Err(WireError::BadTag {
             tag,
             at: dec.pos.saturating_sub(1),
@@ -251,4 +268,54 @@ pub(crate) fn read_lights(dec: &mut BufReader<'_>, scene: &mut Scene) -> Result<
         });
     }
     Ok(())
+}
+
+#[cfg(all(test, feature = "spectral-shading"))]
+mod tests {
+    use super::*;
+    use simbiguity_colour::Bands;
+    use simbiguity_math::Vec3;
+
+    /// Verifies LightSource::Spectral (wire tag 5) round-trips bit-for-bit across
+    /// sun, point, and area emitters alongside plain non-spectral lights.
+    #[test]
+    fn spectral_light_source_roundtrips_through_wire_format() {
+        let bands = Bands([0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.9, 0.6]);
+        let sun = LightSource::Sun {
+            direction: Vec3::Y,
+            lux: 500.0,
+            color: [1.0, 1.0, 1.0],
+        }
+        .with_bands(bands);
+        let plain = LightSource::Point {
+            position: Vec3::new(1.0, 2.0, 3.0),
+            lumens: 800.0,
+            range: 10.0,
+            color: [0.9, 0.8, 0.7],
+        };
+
+        let mut bytes = alloc::vec::Vec::new();
+        let mut enc = BufWriter { buf: &mut bytes };
+        write_lights(
+            &mut enc,
+            &[sun, plain],
+            &[Shadow {
+                light: 0,
+                size: 0.02,
+            }],
+        );
+
+        let mut dec = BufReader {
+            bytes: &bytes,
+            pos: 0,
+        };
+        let mut scene = Scene::new();
+        read_lights(&mut dec, &mut scene).expect("wire lights decode");
+        assert_eq!(scene.lights.len(), 2);
+        assert_eq!(scene.lights[0], sun);
+        assert_eq!(scene.lights[0].spectrum(), Some(bands));
+        assert_eq!(scene.lights[1], plain);
+        assert_eq!(scene.lights[1].spectrum(), None);
+        assert_eq!(scene.shadows.len(), 1);
+    }
 }

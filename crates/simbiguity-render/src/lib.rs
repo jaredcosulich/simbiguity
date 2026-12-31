@@ -95,6 +95,7 @@ pub mod bloom;
 pub mod brdf;
 mod brdf_fresnel;
 mod brdf_layers;
+mod brdf_spectral;
 pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
@@ -124,6 +125,8 @@ mod ibl_pyramid_sample;
 mod impostor_bake;
 pub mod interp;
 pub mod lens_glare;
+#[cfg(feature = "spectral-shading")]
+mod light_emitter;
 pub mod look;
 mod look_flags;
 pub mod ltc;
@@ -266,6 +269,8 @@ pub use reflection_probes::{
     REFL_PROBE_TOP_INNER,
 };
 pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError};
+#[cfg(feature = "spectral-shading")]
+pub use scene::LightEmitter;
 pub use scene::{
     Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,
     LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface,

@@ -2874,6 +2874,12 @@
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
   },
   {
+    "description": "Accumulates one spectral light's band-by-band contribution into `band_acc`.",
+    "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
+    "name": "accumulate_spectral_light",
+    "testFile": "crates/simbiguity-reference/src/render/shade_spectral.rs"
+  },
+  {
     "description": "Runs a bottom-up pass over branch segments and leaves to compute per-node cantilever reach and carried rod and foliage drag areas.",
     "filePath": "crates/simbiguity-plants/src/sway.rs",
     "name": "accumulate_subtrees",
@@ -6511,6 +6517,18 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Applies the dielectric clearcoat layer across all 8 spectral bands.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "apply_band_clearcoat",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
+  },
+  {
+    "description": "Applies the Charlie sheen layer across all 8 spectral bands.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "apply_band_sheen",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Helper apply basal entrainment cell supporting savage-Hutter shallow granular flow structures, conservative flux-divergence update, basal snowpack entrainment, and substep entry points.",
@@ -10534,6 +10552,12 @@
     "testFile": "site/demos/acoustics/format.test.js"
   },
   {
+    "description": "Isotropic or anisotropic microfacet `D · V` product for a single lobe evaluation.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "band_aniso_dv",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
+  },
+  {
     "description": "Computes the closed-form fraction of an ideal black body's total emitted radiant power lying in the wavelength band [lo_nm, hi_nm].",
     "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "band_fraction",
@@ -10542,6 +10566,12 @@
       "blackbody"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Kulla–Conty multiple-scattering compensation factor `(1 / E_ss − 1)` when enabled.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "band_multiscatter_factor",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Which band sample `i` (wavelength [`Spectrum::wavelength`]`(i)`) falls in.",
@@ -10624,6 +10654,12 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "bands_of",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Converts 8-band spectral radiance (`bands`) to daylight-white-balanced linear sRGB, clamping out-of-gamut negative channels at `0.0`. Uses [`crate::spectral::BAND_TO_LINEAR_SRGB`] so a white surface under banded D65 daylight maps cleanly to `[1, 1, 1]` and matches the per-pixel GPU shaders (`pbr.frag` and `pbr.wgsl`).",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "bands_to_linear_srgb",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Euler-Bernoulli mode shape of a free or clamped bar at a fraction of its length, from cosh, sinh, cos and sin.",
@@ -13745,6 +13781,18 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Band-by-band physically based BRDF `f_b(l, v)` over 8 spectral bands ([`Bands`]) for unit normal `n`, view direction `v`, light direction `l`, `material`, and 8-band surface reflectance `surface`. Mirrors [`crate::brdf::brdf`] band by band: Lambert diffuse `(1 − F_b) · R_b / π`, Cook-Torrance GGX specular `D · V · F_b · ms_b` (with per-band Fresnel and optional Kulla–Conty energy compensation), optional sheen, and dielectric clearcoat.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "brdf_bands",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
+  },
+  {
+    "description": "Like [`brdf_bands`], with an explicit tangent frame `(t, b)` for anisotropy and an optional precomputed directional-albedo `lut`.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "brdf_bands_in_frame",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Evaluates the layered PBR BRDF in an explicit tangent frame with optional precomputed energy LUT.",
@@ -34792,6 +34840,12 @@
     "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
+    "description": "Decodes opcode 51 SetLightSpectra payloads into per-light 8-band spectral arrays while validating length and MAX_LIGHTS bounds.",
+    "filePath": "crates/simbiguity-render/src/decode.rs",
+    "name": "decode_light_spectra",
+    "testFile": "crates/simbiguity-render/src/decode.rs"
+  },
+  {
     "description": "Validates a `SetLights`-only command buffer wire encoding without pulling the full multi-opcode command decoder into `simbiguity-render-wasm`.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "decode_lights_buffer",
@@ -36472,6 +36526,12 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Resolves the unit direction toward `base`, its shadow-ray `max_dist`, and its linear RGB tint at `point`. Returns `None` when the hit coincides with the emitter or for an unwrapped `Spectral` sentinel.",
+    "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
+    "name": "direct_light_geometry",
+    "testFile": "crates/simbiguity-reference/src/render/shade_spectral.rs"
+  },
+  {
     "description": "Unit direction for an elevation and compass bearing in the x-east, y-up, z-south frame.",
     "filePath": "crates/simbiguity-sky/src/preetham.rs",
     "name": "direction",
@@ -36888,6 +36948,18 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches decoded-command uniform, light, light-spectra, and bone-palette opcodes; returns true when handled.",
+    "filePath": "site/js/wgpu-dispatch-uniforms.js",
+    "name": "dispatchWgpuUniformCommand",
+    "testFile": "site/js/wgpu-dispatch-uniforms.test.js"
+  },
+  {
+    "description": "Dispatches word-stream uniform, light, light-spectra, and bone-palette opcodes; returns true when handled.",
+    "filePath": "site/js/wgpu-dispatch-uniforms.js",
+    "name": "dispatchWgpuUniformWord",
+    "testFile": "site/js/wgpu-dispatch-uniforms.test.js"
   },
   {
     "description": "Dispatches one validated command word directly from the typed word/float buffers onto WebGPUExecutor with zero per-command allocations.",
@@ -40950,6 +41022,12 @@
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
   },
   {
+    "description": "Emits [`crate::commands::Command::SetLightSpectra`] (opcode 51) for the lights selected in the current pass (`pick`), aligned 1:1 with `SetLights`.",
+    "filePath": "crates/simbiguity-render/src/frame/spectral.rs",
+    "name": "emit_light_spectra",
+    "testFile": "crates/simbiguity-render/src/frame/spectral.rs"
+  },
+  {
     "description": "Emits one BloomDown luminance-reduction stage target creation, viewport bind, texture bind, and draw.",
     "filePath": "crates/simbiguity-render/src/pipeline_luminance.rs",
     "name": "emit_lum_stage",
@@ -40990,6 +41068,12 @@
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs"
+  },
+  {
+    "description": "Emits [`Uniform::SpectralLo`] and [`Uniform::SpectralHi`] for one draw or instance set, or zeroes both slots when the surface carries no spectrum.",
+    "filePath": "crates/simbiguity-render/src/frame/spectral.rs",
+    "name": "emit_surface_spectrum",
+    "testFile": "crates/simbiguity-render/src/frame/spectral.rs"
   },
   {
     "description": "Emits ear-clipped start and end caps for open sweep paths.",
@@ -47491,6 +47575,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Converts accumulated 8-band radiance into linear sRGB and adds it to `total`.",
+    "filePath": "crates/simbiguity-reference/src/render/shade_spectral.rs",
+    "name": "finalize_spectral_radiance",
+    "testFile": "crates/simbiguity-reference/src/render/shade_spectral.rs"
   },
   {
     "description": "Converts parsed raw [[stop]] tables into validated TourStop entries with default hold lengths.",
@@ -66563,6 +66653,12 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Unit direction from `point` toward a non-spectral base `LightSource`.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "light_direction_at",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
+  },
+  {
     "description": "The light dose in lux-hours received under an illuminance for a time.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "light_dose",
@@ -76869,6 +76965,12 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "normalise_bands_to_peak",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Scales an 8-band light emission spectrum so its CIE 1931 luminance (`Y`) is `1.0` (brightness stays with the light's lux or lumens). Returns all zeroes when the spectrum has no visible light.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "normalise_light_bands",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Scales a colour so its brightest channel is 1, giving black for zero or non-finite input.",
@@ -110627,6 +110729,12 @@
     "testFile": "site/js/gl-uniform-cache.test.js"
   },
   {
+    "description": "Uploads the packed per-light 8-band spectral array (`u_lightBands[16]`), zero-padding unused lights.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "setCachedUniformLightSpectraAt",
+    "testFile": "site/js/gl-uniform-cache.test.js"
+  },
+  {
     "description": "Uploads the PBR lights array and light-count uniform to WebGL2 only when light count or light float data changed.",
     "filePath": "site/js/gl-uniform-cache.js",
     "name": "setCachedUniformLightsAt",
@@ -110749,6 +110857,12 @@
     "filePath": "site/js/house-bridge-io.js",
     "name": "setHouseTextureBudget",
     "testFile": "site/js/house-bridge.test.js"
+  },
+  {
+    "description": "Uploads the zero-padded 64-float per-light 8-band emission spectra array uniform onto the bound WebGL2 PBR program.",
+    "filePath": "site/js/gl-draw-bindings.js",
+    "name": "setLightSpectraUniform",
+    "testFile": "site/js/gl-bindings.test.js"
   },
   {
     "description": "Uploads the PBR light uniform array and light count onto the currently bound shader program.",
@@ -111772,6 +111886,12 @@
     "testFile": "crates/simbiguity-plants/src/canopy.rs"
   },
   {
+    "description": "Shades a spectral [`Material`] under a single spectral light (`light_bands`, `illuminance_lux`) band by band and converts the result to linear sRGB. Returns `None` when `material.spectrum` is `None` (caller uses plain RGB [`brdf_in_frame`]).",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "shade_bands",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
+  },
+  {
     "description": "Shades one sandy beach texel from cached dry sand color, bed depth, and swash wetness into sRGB albedo and roughness bytes.",
     "filePath": "crates/simbiguity-surf-wasm/src/textures.rs",
     "name": "shade_beach_texel",
@@ -111883,6 +112003,12 @@
       "texture"
     ],
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
+  },
+  {
+    "description": "Direct lighting at `point` from `lights` combining exact band-by-band 8-band spectral accumulation (when `material.spectrum` is `Some` and a light carries a spectrum on [`LightSource::Spectral`] or `light_spectra`) with plain RGB [`brdf_in_frame`] for non-spectral lights or surfaces. All spectral lights are summed in 8-band space before one conversion to linear sRGB ([`bands_to_linear_srgb`]), so differently coloured lamps meeting on the same metameric surface produce the exact spectral answer.",
+    "filePath": "crates/simbiguity-render/src/brdf_spectral.rs",
+    "name": "shade_lights_spectral",
+    "testFile": "crates/simbiguity-render/src/brdf_spectral.rs"
   },
   {
     "description": "Shades a primary ray hit using the CPU live PBR model including direct lights, indirect IBL, and atmospheric fog.",
@@ -126779,6 +126905,12 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Updates the frame-buffer spectral latch and returns whether spectral uniforms must be emitted this frame (either active now, or emitting one clearing frame right after spectral lights/surfaces were removed).",
+    "filePath": "crates/simbiguity-render/src/frame/spectral.rs",
+    "name": "update_spectral_active",
+    "testFile": "crates/simbiguity-render/src/frame/spectral.rs"
+  },
+  {
     "description": "Updates static vs kinetic friction stick-slip regime for a contact constraint",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "update_stick_slip",
@@ -135575,6 +135707,18 @@
     "tags": [
       "webgpu-renderer"
     ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes packed per-light 8-band spectra (`count * 8` floats) into `state`; returns whether anything changed.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformLightSpectra",
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes packed per-light 8-band spectra from `f32[offset..offset+count*8]`, zeroing unused slots; returns whether anything changed.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformLightSpectraAt",
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {

@@ -2,7 +2,9 @@
 // light-uniform binding helpers used by WebGL2Executor and re-exported from
 // `gl-bindings.js`.
 
-import { CommandBufferError, TARGET_GI_SCENE, TARGET_SCENE } from "./command-decode.js";
+import {
+  CommandBufferError, LIGHT_SPECTRAL_STRIDE, MAX_LIGHTS, TARGET_GI_SCENE, TARGET_SCENE,
+} from "./command-decode.js";
 import { replaceMeshGeometry, updateMeshVertices } from "./gl-ops.js";
 import { colorImages } from "./gl-setup.js";
 
@@ -75,4 +77,15 @@ export function setLightsUniform(gl, current, count, value) {
   if (!current) throw new CommandBufferError("lights set before any program");
   if (count > 0) gl.uniform4fv(current.lights, value);
   gl.uniform1i(current.lightCount, count);
+}
+
+/** Uploads the PBR per-light 8-band spectral array uniform (`u_lightBands[16]`). */
+export function setLightSpectraUniform(gl, current, count, value) {
+  if (!current) throw new CommandBufferError("light spectra set before any program");
+  if (!current.lightBands) return;
+  const total = MAX_LIGHTS * LIGHT_SPECTRAL_STRIDE;
+  const padded = new Float32Array(total);
+  const n = Math.min(count * LIGHT_SPECTRAL_STRIDE, total, value.length);
+  for (let k = 0; k < n; k++) padded[k] = value[k];
+  gl.uniform4fv(current.lightBands, padded);
 }

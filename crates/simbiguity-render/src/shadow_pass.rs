@@ -103,7 +103,7 @@ pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64 
     let color_lum = |c: [f32; 3]| {
         (0.2126 * f64::from(c[0]) + 0.7152 * f64::from(c[1]) + 0.0722 * f64::from(c[2])).max(0.0)
     };
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { lux, color, .. } => lux.max(0.0) * color_lum(color),
         LightSource::Point {
             position,
@@ -162,6 +162,8 @@ pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64 
             }
             point_candela(lumens.max(0.0)) * fade * color_lum(color) / (d * d + 0.25)
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => 0.0,
     }
 }
 

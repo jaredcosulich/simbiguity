@@ -133,12 +133,13 @@ pub fn untextured_area_fraction(scene: &Scene, gbuffer: &GBuffer) -> f64 {
 }
 
 fn light_is_active(light: &LightSource) -> bool {
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun { lux, .. } => lux > 0.0,
         LightSource::Point { lumens, .. }
         | LightSource::Spot { lumens, .. }
         | LightSource::Area { lumens, .. } => lumens > 0.0,
         LightSource::Projector { lux, .. } => lux > 0.0,
+        LightSource::Spectral { .. } => false,
     }
 }
 

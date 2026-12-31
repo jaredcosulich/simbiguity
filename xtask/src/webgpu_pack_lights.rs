@@ -86,7 +86,7 @@ fn encode_area_light(
 
 fn encode_analytic_light(light: LightSource) -> PackedLightFields {
     let finite_range = |r: f64| if r.is_finite() { r as f32 } else { 0.0 };
-    match light {
+    match light.without_spectrum() {
         LightSource::Sun {
             direction,
             lux,
@@ -163,6 +163,7 @@ fn encode_analytic_light(light: LightSource) -> PackedLightFields {
             range: finite_range(range),
             ..PackedLightFields::default()
         },
+        LightSource::Spectral { .. } => PackedLightFields::default(),
     }
 }
 

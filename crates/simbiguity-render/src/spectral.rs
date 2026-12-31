@@ -70,6 +70,55 @@ const DAYLIGHT_RGB: [f64; 3] = [
     0.971_676_443_375_681_6,
 ];
 
+/// Pre-multiplied 8 × 3 matrix converting 8-band radiance directly to
+/// daylight-white-balanced linear sRGB (`BAND_XYZ × XYZ_TO_LINEAR_SRGB / DAYLIGHT_RGB`).
+///
+/// Mirrors the shader constants in `site/js/shaders/pbr.frag` and
+/// `site/js/shaders/wgsl/pbr.wgsl` so CPU band-by-band shading
+/// ([`crate::brdf::bands_to_linear_srgb`]) and per-pixel GPU shading agree.
+pub const BAND_TO_LINEAR_SRGB: [[f64; 3]; simbiguity_colour::BANDS] = [
+    [
+        0.043_955_452_464_096_3,
+        -0.038_094_800_650_686_3,
+        0.276_105_809_043_754,
+    ],
+    [
+        1.036_225_113_859_019,
+        -1.493_192_751_528_037_2,
+        19.492_449_557_488_186,
+    ],
+    [
+        -5.619_482_350_747_851,
+        6.059_009_443_155_127,
+        2.669_898_248_921_496_6,
+    ],
+    [
+        -2.186_944_663_814_963,
+        12.618_012_292_404_986,
+        -1.385_445_899_351_203_3,
+    ],
+    [
+        10.341_054_049_916_65,
+        3.975_157_849_762_546_4,
+        -0.721_054_116_027_502_8,
+    ],
+    [
+        16.965_592_888_762_38,
+        -0.386_682_347_672_944_7,
+        -0.303_692_183_320_645_1,
+    ],
+    [
+        4.939_125_633_368_117,
+        -0.484_207_291_087_464_5,
+        -0.041_092_613_978_871_8,
+    ],
+    [
+        0.104_114_168_837_822_5,
+        -0.011_340_277_228_242_2,
+        -0.000_720_414_228_905_4,
+    ],
+];
+
 /// Linear sRGB of CIE daylight (D65) cut to 8 bands, at luminance 1:
 /// close to `[1, 1, 1]`, and the white every spectral colour here is
 /// balanced to.
@@ -149,6 +198,10 @@ impl Scene {
         let bands = Bands::from_spectrum(light);
         let tint = light_tint(&bands);
         *source.color_mut() = tint.map(|c| c as f32);
+        #[cfg(feature = "spectral-shading")]
+        if let LightSource::Spectral { spectrum, .. } = source {
+            *spectrum = bands;
+        }
         self.spectral.lights.retain(|(i, _)| *i != index);
         self.spectral.lights.push((index, bands));
     }
@@ -165,8 +218,52 @@ impl Scene {
         let daylight = Bands::from_spectrum(&Spectrum::d65());
         let colour = lit_surface_rgb(&bands, &daylight);
         self.nodes[node.0].material.color = colour.map(|c| c.min(1.0) as f32);
+        #[cfg(feature = "spectral-shading")]
+        {
+            self.nodes[node.0].material.spectrum = Some(bands);
+        }
         self.spectral.surfaces.retain(|(n, _)| *n != node);
         self.spectral.surfaces.push((node, bands));
+    }
+
+    /// Returns the 8-band emission spectrum of light `index`, checking an
+    /// explicit [`LightSource::Spectral`] first and falling back to
+    /// [`Scene::spectral`].
+    pub fn light_spectrum(&self, index: usize) -> Option<Bands> {
+        if let Some(bands) = self.lights.get(index).and_then(LightSource::spectrum) {
+            return Some(bands);
+        }
+        self.spectral
+            .lights
+            .iter()
+            .find(|(i, _)| *i == index)
+            .map(|(_, b)| *b)
+    }
+
+    /// Returns the 8-band reflectance spectrum of `node`, checking
+    /// [`crate::Material::spectrum`] first and falling back to
+    /// [`Scene::spectral`].
+    pub fn surface_spectrum(&self, node: NodeId) -> Option<Bands> {
+        if let Some(bands) = self.nodes.get(node.0).and_then(|n| n.material.spectrum()) {
+            return Some(bands);
+        }
+        self.spectral
+            .surfaces
+            .iter()
+            .find(|(n, _)| *n == node)
+            .map(|(_, b)| *b)
+    }
+
+    /// `true` when this scene has at least one spectral surface and at least
+    /// one spectral light (via either [`crate::Material::spectrum`] /
+    /// [`LightSource::Spectral`] or [`Scene::spectral`]).
+    pub fn has_spectral_shading(&self) -> bool {
+        let has_surface = !self.spectral.surfaces.is_empty()
+            || self.nodes.iter().any(|n| n.material.spectrum().is_some());
+        if !has_surface {
+            return false;
+        }
+        !self.spectral.lights.is_empty() || self.lights.iter().any(|l| l.spectrum().is_some())
     }
 
     /// The albedo node `node` is drawn with under this scene's spectral
@@ -174,16 +271,16 @@ impl Scene {
     /// puts on the node's centre. `None` if the node has no spectrum or no
     /// spectral light reaches it, and it keeps its RGB colour.
     pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]> {
-        let (_, surface) = self.spectral.surfaces.iter().find(|(n, _)| *n == node)?;
+        let surface = self.surface_spectrum(node)?;
         let centre = self.world_bounds(node).centre();
         let mut lights = alloc::vec::Vec::new();
-        for (index, bands) in &self.spectral.lights {
-            let Some(source) = self.lights.get(*index) else {
+        for (index, source) in self.lights.iter().enumerate() {
+            let Some(bands) = self.light_spectrum(index) else {
                 continue;
             };
-            lights.push((*bands, strength_at(source, centre, &self.textures)));
+            lights.push((bands, strength_at(source, centre, &self.textures)));
         }
-        effective_albedo(surface, &lights)
+        effective_albedo(&surface, &lights)
     }
 
     /// Shades every spectral surface band by band under the current
@@ -192,17 +289,12 @@ impl Scene {
     /// its colour). Call after changing a spectral light or moving a
     /// spectral object; returns how many nodes were shaded.
     pub fn shade_spectral(&mut self) -> usize {
-        if self.spectral.surfaces.is_empty() || self.spectral.lights.is_empty() {
+        if !self.has_spectral_shading() {
             return 0;
         }
-        let prepared: alloc::vec::Vec<PreparedLight> = self
-            .spectral
-            .lights
-            .iter()
-            .filter_map(|&(index, bands)| {
-                if index >= self.lights.len() {
-                    return None;
-                }
+        let prepared: alloc::vec::Vec<PreparedLight> = (0..self.lights.len())
+            .filter_map(|index| {
+                let bands = self.light_spectrum(index)?;
                 let xyz = bands.xyz();
                 Some(PreparedLight {
                     index,
@@ -216,12 +308,33 @@ impl Scene {
             return 0;
         }
         let mut shaded = 0;
+        let mut seen = alloc::vec![false; self.nodes.len()];
         for &(node, ref surface) in &self.spectral.surfaces {
+            if node.0 >= self.nodes.len() || seen[node.0] {
+                continue;
+            }
+            seen[node.0] = true;
             let centre = self.world_bounds(node).centre();
             if let Some(albedo) =
                 effective_albedo_prepared(surface, centre, &prepared, &self.lights, &self.textures)
             {
                 self.nodes[node.0].material.color = albedo;
+                shaded += 1;
+            }
+        }
+        #[cfg(feature = "spectral-shading")]
+        for (idx, was_seen) in seen.iter().enumerate() {
+            if *was_seen {
+                continue;
+            }
+            let Some(surface) = self.nodes[idx].material.spectrum() else {
+                continue;
+            };
+            let centre = self.world_bounds(NodeId(idx)).centre();
+            if let Some(albedo) =
+                effective_albedo_prepared(&surface, centre, &prepared, &self.lights, &self.textures)
+            {
+                self.nodes[idx].material.color = albedo;
                 shaded += 1;
             }
         }
@@ -278,19 +391,20 @@ fn effective_albedo_prepared(
 /// luminance of the projected picture texel at `point` (including its blur
 /// radius) so dark regions of the slide do not overpower other spectral lights.
 fn strength_at(light: &LightSource, point: simbiguity_math::Vec3, textures: &[Texture]) -> f64 {
-    let normal = match *light {
+    let base = light.without_spectrum();
+    let normal = match base {
         LightSource::Sun { direction, .. } => direction,
-        _ => match light.position() {
+        _ => match base.position() {
             Some(p) => (p - point).normalize().unwrap_or(simbiguity_math::Vec3::Y),
             None => simbiguity_math::Vec3::Y,
         },
     };
-    let e = illuminance(light, point, normal);
+    let e = illuminance(&base, point, normal);
     if e <= 0.0 {
         return 0.0;
     }
-    if matches!(light, LightSource::Projector { .. }) {
-        let proj = projected_color(light, textures, point);
+    if matches!(base, LightSource::Projector { .. }) {
+        let proj = projected_color(&base, textures, point);
         let lum = 0.2126 * proj[0] + 0.7152 * proj[1] + 0.0722 * proj[2];
         e * lum.max(0.0)
     } else {
@@ -606,5 +720,36 @@ mod tests {
         assert_eq!(scene.shade_spectral(), 2);
         assert_eq!(scene.node(n0).material.color, expected_0);
         assert_eq!(scene.node(n1).material.color, expected_1);
+    }
+
+    /// Verifies Scene::light_spectrum, Scene::surface_spectrum, and
+    /// Scene::has_spectral_shading read both inline Material/LightSource
+    /// spectra and Scene::spectral tables, returning false until both exist.
+    #[test]
+    fn scene_spectral_accessors_report_surfaces_lights_and_active_flag() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let node = scene.add_node(mesh, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::Y,
+            lux: 500.0,
+            color: [1.0; 3],
+        });
+
+        assert_eq!(scene.surface_spectrum(node), None);
+        assert_eq!(scene.light_spectrum(0), None);
+        assert!(!scene.has_spectral_shading());
+
+        let day = Spectrum::d65();
+        let vermilion = simbiguity_colour::pigment_by_id("vermilion")
+            .unwrap()
+            .reflectance;
+        scene.set_surface_reflectance(node, &vermilion);
+        assert_eq!(scene.surface_spectrum(node), Some(bands(&vermilion)));
+        assert!(!scene.has_spectral_shading());
+
+        scene.set_light_spectrum(0, &day);
+        assert_eq!(scene.light_spectrum(0), Some(bands(&day)));
+        assert!(scene.has_spectral_shading());
     }
 }

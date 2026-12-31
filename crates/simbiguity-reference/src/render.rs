@@ -7,6 +7,7 @@ mod cache;
 mod ibl_tests;
 mod indirect;
 mod shade;
+mod shade_spectral;
 #[cfg(test)]
 mod surface_weather_tests;
 

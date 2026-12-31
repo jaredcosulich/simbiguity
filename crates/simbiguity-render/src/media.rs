@@ -446,7 +446,7 @@ pub fn light_source_term(
     if visible <= 0.0 {
         return 0.0;
     }
-    let (l, e) = match *light {
+    let (l, e) = match light.without_spectrum() {
         LightSource::Sun { direction, lux, .. } => (direction, lux),
         LightSource::Point {
             position,
@@ -518,6 +518,8 @@ pub fn light_source_term(
                 point_candela(lumens) / d2 * range_window(d, range),
             )
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => return 0.0,
     };
     henyey_greenstein(g, l.dot(view_dir)) * e * visible
 }

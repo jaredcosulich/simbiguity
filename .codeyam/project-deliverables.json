@@ -73452,6 +73452,80 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-orbits/tests/kozai_lidov.rs:246"
+    },
+    {
+      "id": "plan-1-1a26-finish-spectral-shading-in-the",
+      "text": "1. Finish \"Spectral shading in the renderer\"",
+      "status": "delivered",
+      "resolvedAt": "2026-12-31T12:54:55.061818206+00:00",
+      "resolvedInFeature": "Finish \"Spectral shading in the renderer\" from Colour science: spectra, historical pigments, paint…",
+      "planSlug": null,
+      "note": "Complete 8-band spectral shading path implemented across newly added modules (untracked before commit, so unseen by git diff): brdf_spectral.rs (band-by-band BRDF, multi-light 8-band accumulation, linear sRGB conversion), light_emitter.rs & scene.rs (optional 8-band spectrum on LightSource and Material, gated behind default feature spectral-shading), frame/spectral.rs & pbr.frag/pbr.wgsl (per-pixel GPU path), and shade_spectral.rs (CPU reference path). simbiguity-colour was already registered in crates/simbiguity/Cargo.toml (feature colour), repo-rules/src/layers.rs, and ARCHITECTURE.md.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/render/shade_spectral.rs:46",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "brdf_spectral::tests::shade_lights_spectral_multi_light_metamerism_beats_single_albedo_blend"
+        },
+        {
+          "kind": "test",
+          "value": "brdf_spectral::tests::bands_to_linear_srgb_matches_daylight_white_balance"
+        },
+        {
+          "kind": "test",
+          "value": "light_emitter::tests::light_source_with_spectrum_roundtrips_all_five_emitter_kinds"
+        },
+        {
+          "kind": "test",
+          "value": "frame::spectral::tests::spectral_scene_emits_light_spectra_and_surface_uniforms_and_clears_when_removed"
+        },
+        {
+          "kind": "test",
+          "value": "render::shade_spectral::tests::shade_direct_lights_accumulates_multi_light_spectra_band_by_band"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/brdf_spectral.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/light_emitter.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame/spectral.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/render/shade_spectral.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/brdf.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/spectral.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/pbr.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/pbr.wgsl"
+        }
+      ]
     }
   ]
 }

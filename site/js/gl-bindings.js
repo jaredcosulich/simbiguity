@@ -16,6 +16,7 @@ export {
   clearBoundTarget,
   drawFullscreenPass,
   replaceUploadedMesh,
+  setLightSpectraUniform,
   setLightsUniform,
   updateUploadedMesh,
 } from "./gl-draw-bindings.js";

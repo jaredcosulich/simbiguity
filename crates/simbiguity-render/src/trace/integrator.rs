@@ -950,7 +950,7 @@ fn lift_refl_nonneg_opt(rgb: [f64; 3], hero: Option<&HeroContext>) -> [f64; 3] {
 
 /// Direction, distance, linear colour tint, and cutoff range from `point` toward `light`.
 fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3], f64)> {
-    match *light {
+    match light.without_spectrum() {
         LightSource::Sun {
             direction, color, ..
         } => Some((direction.normalize()?, MAX_DISTANCE, color, f64::INFINITY)),
@@ -986,5 +986,7 @@ fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3], f
             let d = float::sqrt(d2);
             Some((to * (1.0 / d), d, color, range))
         }
+        #[cfg(feature = "spectral-shading")]
+        LightSource::Spectral { .. } => None,
     }
 }

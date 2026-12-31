@@ -68,7 +68,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(51, 0)])), /unknown opcode 51 at word 2/);
+    assert.throws(() => decodeCommands(words([head(52, 0)])), /unknown opcode 52 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -100,8 +100,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and twenty eight slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 128);
+  it("lists the one hundred and thirty slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 130);
     assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[116], "u_weatherSurface");
     assert.equal(UNIFORMS[117], "u_weatherSnow");
@@ -115,6 +115,8 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[125], "u_causticMap");
     assert.equal(UNIFORMS[126], "u_wearBare");
     assert.equal(UNIFORMS[127], "u_wearTint");
+    assert.equal(UNIFORMS[128], "u_spectralLo");
+    assert.equal(UNIFORMS[129], "u_spectralHi");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");

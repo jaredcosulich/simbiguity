@@ -122,6 +122,13 @@ pub(super) fn hash_light(mix: &mut impl FnMut(&[u8]), light: &LightSource) {
                 mix(&c.to_bits().to_le_bytes());
             }
         }
+        LightSource::Spectral { emitter, spectrum } => {
+            mix(&[6]);
+            hash_light(mix, &emitter.into_light());
+            for b in spectrum.0 {
+                mix(&b.to_bits().to_le_bytes());
+            }
+        }
     }
 }
 

@@ -12,6 +12,8 @@ use crate::commands::{
 };
 use crate::ibl::SkyIbl;
 pub use crate::interp::StepTransforms;
+#[cfg(feature = "spectral-shading")]
+pub use crate::light_emitter::LightEmitter;
 use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
@@ -179,6 +181,12 @@ pub struct Material {
     /// lived-in wear masks and shader targets (`None` infers from material fields).
     #[cfg(feature = "wear")]
     pub wear_family: Option<simbiguity_texture::WearFamily>,
+    /// Optional 8-band reflectance spectrum ([`simbiguity_colour::Bands`]) for
+    /// band-by-band spectral shading ([`crate::brdf::brdf_bands`],
+    /// [`crate::brdf::shade_bands`], [`Scene::shade_spectral`]). `None` by
+    /// default (plain RGB shading).
+    #[cfg(feature = "spectral-shading")]
+    pub spectrum: Option<simbiguity_colour::Bands>,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -478,6 +486,8 @@ impl Material {
             wear_tint: [0.0; 3],
             #[cfg(feature = "wear")]
             wear_family: None,
+            #[cfg(feature = "spectral-shading")]
+            spectrum: None,
         }
     }
 
@@ -992,6 +1002,40 @@ impl Material {
         self.wear_bare = bare;
         self.wear_tint = tint;
         self
+    }
+
+    /// Attaches an 8-band reflectance spectrum (`bands`) to this material for
+    /// band-by-band spectral shading.
+    #[cfg(feature = "spectral-shading")]
+    pub const fn with_bands(mut self, bands: simbiguity_colour::Bands) -> Material {
+        self.spectrum = Some(bands);
+        self
+    }
+
+    /// Attaches an 8-band reflectance spectrum derived from `reflectance` and
+    /// sets [`Self::color`] to its daylight (D65) linear sRGB appearance for
+    /// plain-RGB fallbacks.
+    #[cfg(feature = "spectral-shading")]
+    #[inline(never)]
+    pub fn with_spectrum(mut self, reflectance: &simbiguity_colour::Spectrum) -> Material {
+        let bands = simbiguity_colour::Bands::from_spectrum(reflectance);
+        let daylight = simbiguity_colour::Bands::from_spectrum(&simbiguity_colour::Spectrum::d65());
+        let colour = crate::spectral::lit_surface_rgb(&bands, &daylight);
+        self.color = colour.map(|c| c.min(1.0) as f32);
+        self.spectrum = Some(bands);
+        self
+    }
+
+    /// Optional 8-band reflectance spectrum attached to this material.
+    pub const fn spectrum(&self) -> Option<simbiguity_colour::Bands> {
+        #[cfg(feature = "spectral-shading")]
+        {
+            self.spectrum
+        }
+        #[cfg(not(feature = "spectral-shading"))]
+        {
+            None
+        }
     }
 
     /// `true` when this material uses subsurface scattering (screen-space
@@ -1746,6 +1790,43 @@ pub enum LightSource {
         /// Optional photometric distribution registered in [`Scene::ies_profiles`].
         ies: Option<IesId>,
     },
+    /// A light source carrying an explicit 8-band emission spectrum
+    /// ([`simbiguity_colour::Bands`]) alongside its underlying geometric
+    /// emitter. Built with [`LightSource::with_bands`] or
+    /// [`LightSource::with_spectrum`].
+    #[cfg(feature = "spectral-shading")]
+    Spectral {
+        /// Geometric emitter (sun, point, spot, projector or area light).
+        emitter: LightEmitter,
+        /// 8-band emission spectrum used for band-by-band spectral shading.
+        spectrum: simbiguity_colour::Bands,
+    },
+}
+
+#[cfg(not(feature = "spectral-shading"))]
+impl LightSource {
+    /// Optional 8-band emission spectrum carried by this light source.
+    #[inline(always)]
+    pub const fn spectrum(&self) -> Option<simbiguity_colour::Bands> {
+        None
+    }
+
+    /// Returns the underlying geometric [`LightSource`].
+    #[inline(always)]
+    pub const fn without_spectrum(&self) -> LightSource {
+        *self
+    }
+
+    /// The light's linear RGB tint.
+    pub const fn color(&self) -> [f32; 3] {
+        match *self {
+            LightSource::Sun { color, .. }
+            | LightSource::Point { color, .. }
+            | LightSource::Spot { color, .. }
+            | LightSource::Projector { color, .. }
+            | LightSource::Area { color, .. } => color,
+        }
+    }
 }
 
 impl LightSource {
@@ -1837,11 +1918,16 @@ impl LightSource {
     }
 
     /// Attaches a photometric [`IesId`] profile aimed along `axis` (`θ = 0°`)
-    /// to an area or point light.
+    /// to an area or point light. Preserves any attached 8-band spectrum.
     #[inline(never)]
     pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource {
         let aim = axis.normalize().unwrap_or(-Vec3::Y);
         match self {
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { emitter, spectrum } => emitter
+                .into_light()
+                .with_ies(ies, axis)
+                .with_bands(spectrum),
             LightSource::Area {
                 position,
                 shape,
@@ -1878,7 +1964,7 @@ impl LightSource {
 
     /// Emitter geometry shape of this light.
     pub fn shape(&self) -> LightShape {
-        match *self {
+        match self.without_spectrum() {
             LightSource::Area { shape, .. } => shape,
             _ => LightShape::Point,
         }
@@ -1886,7 +1972,7 @@ impl LightSource {
 
     /// Optional IES photometric profile attached to this light.
     pub fn ies(&self) -> Option<IesId> {
-        match *self {
+        match self.without_spectrum() {
             LightSource::Area { ies, .. } => ies,
             _ => None,
         }
@@ -1896,7 +1982,7 @@ impl LightSource {
     /// emitter's shape (`SUN_ANGULAR_RADIUS` for suns, emitter radius /
     /// half-span for area lights, `default_size` for points and spots).
     pub fn shadow_size(&self, default_size: f64) -> f64 {
-        match *self {
+        match self.without_spectrum() {
             LightSource::Sun { .. } => crate::shadow::SUN_ANGULAR_RADIUS,
             LightSource::Area { shape, .. } => match shape {
                 LightShape::Point => default_size,
@@ -1921,7 +2007,8 @@ impl LightSource {
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
         use crate::brdf::{point_candela, spot_candela, PI};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
-        let (pos, kind, color, intensity, axis, range, cones, extra) = match *self {
+        let (pos, kind, color, intensity, axis, range, cones, extra) = match self.without_spectrum()
+        {
             LightSource::Sun {
                 direction,
                 lux,
@@ -2042,6 +2129,17 @@ impl LightSource {
                     ies_word,
                 )
             }
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { .. } => (
+                Vec3::ZERO,
+                0.0,
+                [0.0; 3],
+                0.0,
+                Vec3::ZERO,
+                0.0,
+                [0.0, 0.0],
+                0.0,
+            ),
         };
         let mut p = Self::pack_words(pos, kind, color, intensity, axis, range, cones);
         p[15] = extra;
@@ -2056,12 +2154,14 @@ impl LightSource {
             | LightSource::Spot { color, .. }
             | LightSource::Projector { color, .. }
             | LightSource::Area { color, .. } => color,
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { emitter, .. } => emitter.color_mut(),
         }
     }
 
     /// The projector's picture, if this light is a projector.
     pub fn projected_image(&self) -> Option<TextureId> {
-        match *self {
+        match self.without_spectrum() {
             LightSource::Projector { image, .. } => Some(image),
             _ => None,
         }
@@ -2069,8 +2169,10 @@ impl LightSource {
 
     /// Where the light is, or `None` for a sun (it is everywhere at once).
     pub fn position(&self) -> Option<Vec3> {
-        match *self {
+        match self.without_spectrum() {
             LightSource::Sun { .. } => None,
+            #[cfg(feature = "spectral-shading")]
+            LightSource::Spectral { .. } => None,
             LightSource::Point { position, .. }
             | LightSource::Spot { position, .. }
             | LightSource::Projector { position, .. }
@@ -2392,10 +2494,20 @@ impl Scene {
         match self
             .lights
             .iter()
-            .position(|l| matches!(l, LightSource::Sun { .. }))
+            .position(|l| matches!(l.without_spectrum(), LightSource::Sun { .. }))
         {
             Some(i) => {
-                self.lights[i] = sun;
+                #[cfg(feature = "spectral-shading")]
+                {
+                    self.lights[i] = match self.lights[i].spectrum() {
+                        Some(bands) => sun.with_bands(bands),
+                        None => sun,
+                    };
+                }
+                #[cfg(not(feature = "spectral-shading"))]
+                {
+                    self.lights[i] = sun;
+                }
                 i
             }
             None => {

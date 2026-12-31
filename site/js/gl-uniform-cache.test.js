@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
+import { LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
 import {
   createProgramUniformCache,
   setCachedUniformF32,
+  setCachedUniformLightSpectraAt,
   setCachedUniformLightsAt,
   setCachedUniformMat4At,
   setCachedUniformVec4At,
@@ -182,5 +183,31 @@ describe("setCachedUniformLightsAt", () => {
     const entry = makeProgramEntry([], false);
     assert.equal(setCachedUniformLightsAt(gl, entry, 1, new Float32Array(LIGHT_STRIDE), 0), false);
     assert.equal(calls.length, 0);
+  });
+});
+
+describe("setCachedUniformLightSpectraAt", () => {
+  // Uploads 64-float zero-padded light spectra, elides identical repeats, and detects edits or clearing.
+  it("elides identical light spectra uploads and pads unused lights with zero", () => {
+    const { gl, calls } = makeMockGl();
+    const entry = { ...makeProgramEntry([], true), lightBands: "loc:u_lightBands" };
+    const buf = new Float32Array(LIGHT_SPECTRAL_STRIDE + 2);
+    buf.set([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], 2);
+
+    assert.equal(setCachedUniformLightSpectraAt(gl, entry, 1, buf, 2), true);
+    assert.equal(setCachedUniformLightSpectraAt(gl, entry, 1, buf, 2), false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][1], "loc:u_lightBands");
+    assert.equal(calls[0][2].length, 64);
+    assert.equal(calls[0][2][8], 0);
+
+    buf[2] = 0.9;
+    assert.equal(setCachedUniformLightSpectraAt(gl, entry, 1, buf, 2), true);
+    assert.equal(setCachedUniformLightSpectraAt(gl, entry, 0, buf, 2), true);
+    assert.equal(setCachedUniformLightSpectraAt(gl, entry, 0, buf, 2), false);
+    assert.equal(calls.length, 3);
+
+    const noLoc = { ...makeProgramEntry([], false), lightBands: null };
+    assert.equal(setCachedUniformLightSpectraAt(gl, noLoc, 1, buf, 2), false);
   });
 });

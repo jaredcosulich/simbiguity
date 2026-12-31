@@ -18,6 +18,9 @@ use alloc::vec::Vec;
 use crate::flip::srgb_to_linear;
 
 use super::indirect::shade_indirect_ambient;
+use super::shade_spectral::{
+    accumulate_spectral_light, direct_light_geometry, finalize_spectral_radiance,
+};
 
 pub(super) fn compute_texture_means(scene: &Scene) -> Vec<[f32; 3]> {
     scene
@@ -261,7 +264,7 @@ pub(super) fn shade_direct_backlit_sss(
     if !has_sss && td <= 0.0 {
         return [0.0; 3];
     }
-    let e_back = match *light {
+    let e_back = match light.without_spectrum() {
         LightSource::Sun { lux, .. } => lux,
         LightSource::Point {
             position,
@@ -346,36 +349,18 @@ pub(super) fn shade_direct_lights(
     material: &Material,
 ) -> [f64; 3] {
     let mut total = [0.0; 3];
+    let mut band_acc = [0.0; 8];
+    let mut has_band_acc = false;
     let n = hit.normal;
     let shadow_origin = hit.point + hit.geo_normal * EPSILON;
 
     for (light_idx, light) in scene.lights.iter().enumerate() {
-        let (l_dir, max_dist, color) = match *light {
-            LightSource::Sun {
-                direction, color, ..
-            } => (direction.normalize().unwrap_or(Vec3::Y), 1.0e4, color),
-            LightSource::Point {
-                position, color, ..
-            }
-            | LightSource::Spot {
-                position, color, ..
-            }
-            | LightSource::Area {
-                position, color, ..
-            }
-            | LightSource::Projector {
-                position, color, ..
-            } => {
-                let to_l = position - hit.point;
-                let dist = to_l.length();
-                if dist <= EPSILON {
-                    continue;
-                }
-                (to_l * (1.0 / dist), (dist - EPSILON).max(0.0), color)
-            }
+        let base = light.without_spectrum();
+        let Some((l_dir, max_dist, color)) = direct_light_geometry(&base, hit.point) else {
+            continue;
         };
 
-        let proj = simbiguity_render::projector::projected_color(light, &scene.textures, hit.point);
+        let proj = simbiguity_render::projector::projected_color(&base, &scene.textures, hit.point);
         if proj[0] <= 0.0 && proj[1] <= 0.0 && proj[2] <= 0.0 {
             continue;
         }
@@ -390,7 +375,7 @@ pub(super) fn shade_direct_lights(
             && shadowed_lights.get(light_idx).copied().unwrap_or(false)
             && trace_scene.occluded(hit.point - hit.geo_normal * EPSILON, l_dir, max_dist);
         if !back_occluded {
-            let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, eff_color, material);
+            let sss_back = shade_direct_backlit_sss(&base, hit, v, l_dir, eff_color, material);
             for c in 0..3 {
                 total[c] += sss_back[c];
             }
@@ -405,28 +390,49 @@ pub(super) fn shade_direct_lights(
             continue;
         }
 
-        let e = match *light {
+        let e = match base {
             LightSource::Area { ies: Some(_), .. } => {
-                illuminance_with_ies(light, hit.point, n, &scene.ies_profiles)
+                illuminance_with_ies(&base, hit.point, n, &scene.ies_profiles)
             }
-            _ => illuminance(light, hit.point, n),
+            _ => illuminance(&base, hit.point, n),
         };
         if e <= 0.0 {
             continue;
         }
 
-        let f = brdf_in_frame(
-            n,
-            hit.tangent,
-            hit.bitangent,
-            v,
-            l_dir,
-            material,
-            trace_scene.ess_lut.as_ref(),
-        );
-        for c in 0..3 {
-            total[c] += f[c] * e * f64::from(color[c]) * proj[c];
+        if let (Some(surface), Some(l_bands)) = (material.spectrum, scene.light_spectrum(light_idx))
+        {
+            accumulate_spectral_light(
+                &mut band_acc,
+                hit,
+                v,
+                l_dir,
+                material,
+                &surface,
+                &l_bands,
+                e,
+                proj,
+                trace_scene.ess_lut.as_ref(),
+            );
+            has_band_acc = true;
+        } else {
+            let f = brdf_in_frame(
+                n,
+                hit.tangent,
+                hit.bitangent,
+                v,
+                l_dir,
+                material,
+                trace_scene.ess_lut.as_ref(),
+            );
+            for c in 0..3 {
+                total[c] += f[c] * e * f64::from(color[c]) * proj[c];
+            }
         }
+    }
+
+    if has_band_acc {
+        finalize_spectral_radiance(&mut total, &band_acc);
     }
 
     total

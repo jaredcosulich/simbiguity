@@ -94,6 +94,7 @@ bloom.rs: pub fn upsample_mix(low: &Image, high: &Image, spread: f64) -> Image
 bloom.rs: pub fn bloom(image: &Image, strength: f64, spread: f64) -> Image
 brdf.rs: pub use crate::brdf_fresnel::{metal_fresnel_lut, sample_fresnel_lut, spectral_fresnel, thin_film_lut, ThinFilm, ThinFilmBase, FRESNEL_LUT_WIDTH, THIN_FILM_LUT_HEIGHT, THIN_FILM_LUT_WIDTH, THIN_FILM_MAX_NM}
 brdf.rs: pub use crate::brdf_layers::{aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut, multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx, smith_v_aniso, MULTISCATTER_LUT_SIZE}
+brdf.rs: pub use crate::brdf_spectral::{bands_to_linear_srgb, brdf_bands, brdf_bands_in_frame, normalise_light_bands, shade_bands, shade_lights_spectral}
 brdf.rs: pub use crate::ltc::{ltc_ggx, ltc_rect_irradiance, LtcTables}
 brdf.rs: pub const PI: f64 = core::f64::consts::PI
 brdf.rs: pub const DIELECTRIC_F0: f64 = 0.04
@@ -167,6 +168,12 @@ brdf_layers.rs: pub fn directional_albedo(n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn multiscatter_lut() -> Texture
 brdf_layers.rs: pub fn sample_multiscatter_lut(lut: &Texture, n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn rotate_tangent(t: Vec3, b: Vec3, rotation: f64) -> (Vec3, Vec3)
+brdf_spectral.rs: pub fn bands_to_linear_srgb(bands: &Bands) -> [f64; 3]
+brdf_spectral.rs: pub fn normalise_light_bands(light: &Bands) -> Bands
+brdf_spectral.rs: pub fn brdf_bands(n: Vec3, v: Vec3, l: Vec3, material: &Material, surface: &Bands) -> Bands
+brdf_spectral.rs: pub fn brdf_bands_in_frame(n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, material: &Material, surface: &Bands, lut: Option<&Texture>) -> Bands
+brdf_spectral.rs: pub fn shade_bands(n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, material: &Material, light_bands: &Bands, illuminance_lux: f64, lut: Option<&Texture>) -> Option<[f64; 3]>
+brdf_spectral.rs: pub fn shade_lights_spectral(point: Vec3, n: Vec3, t: Vec3, b: Vec3, v: Vec3, material: &Material, lights: &[LightSource], light_spectra: &[Option<Bands>], ies_profiles: &[IesProfile], lut: Option<&Texture>) -> [f64; 3]
 camera.rs: pub use crate::physical_camera::{ExposureMode, PhysicalCamera, BASE_ISO, FULL_FRAME_SENSOR_MM, MAX_ISO, MIN_FOCUS_M}
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
@@ -581,7 +588,9 @@ commands.rs: Uniform :: AirTemporal = 124
 commands.rs: Uniform :: CausticMap = 125
 commands.rs: Uniform :: WearBare = 126
 commands.rs: Uniform :: WearTint = 127
-commands.rs: impl Uniform :: pub const COUNT: u32 = 128
+commands.rs: Uniform :: SpectralLo = 128
+commands.rs: Uniform :: SpectralHi = 129
+commands.rs: impl Uniform :: pub const COUNT: u32 = 130
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -601,6 +610,7 @@ commands.rs: TargetFormat :: ShadowCube = 3
 commands.rs: TargetFormat :: GiScene = 4
 commands.rs: pub const SCREEN: u32 = u32::MAX
 commands.rs: pub const LIGHT_STRIDE: usize = 16
+commands.rs: pub const LIGHT_SPECTRAL_STRIDE: usize = 8
 commands.rs: pub const INSTANCE_TRANSFORM_STRIDE: usize = 12
 commands.rs: pub enum Blend
 commands.rs: Blend :: Off = 0
@@ -660,6 +670,7 @@ commands.rs: Command :: DrawBounds
 commands.rs: Command :: BuildCausticMap
 commands.rs: Command :: BindCausticMap
 commands.rs: Command :: ReplaceMesh
+commands.rs: Command :: SetLightSpectra(Vec<[f32; LIGHT_SPECTRAL_STRIDE]>)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -1107,6 +1118,7 @@ lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use reflection_probes::{box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms, ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT, REFL_PROBE_TOP_INNER}
 lib.rs: pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError}
+lib.rs: pub use scene::LightEmitter
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
@@ -1125,6 +1137,19 @@ lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig, CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
 lib.rs: pub use wear::{apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor, min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs, WearStats}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
+light_emitter.rs: pub enum LightEmitter
+light_emitter.rs: LightEmitter :: Sun
+light_emitter.rs: LightEmitter :: Point
+light_emitter.rs: LightEmitter :: Spot
+light_emitter.rs: LightEmitter :: Projector
+light_emitter.rs: LightEmitter :: Area
+light_emitter.rs: impl LightEmitter :: pub const fn into_light(self) -> LightSource
+light_emitter.rs: impl LightEmitter :: pub fn color_mut(&mut self) -> &mut [f32; 3]
+light_emitter.rs: impl LightSource :: pub fn with_bands(self, bands: simbiguity_colour::Bands) -> LightSource
+light_emitter.rs: impl LightSource :: pub fn with_spectrum(self, spectrum: &simbiguity_colour::Spectrum) -> LightSource
+light_emitter.rs: impl LightSource :: pub const fn spectrum(&self) -> Option<simbiguity_colour::Bands>
+light_emitter.rs: impl LightSource :: pub const fn without_spectrum(&self) -> LightSource
+light_emitter.rs: impl LightSource :: pub const fn color(&self) -> [f32; 3]
 look.rs: pub use crate::look_flags::LookFlags
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct Look
@@ -2020,6 +2045,7 @@ scanned_material.rs: pub fn format_texture_bindings_json(bindings: &[TextureBind
 scanned_material.rs: pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Texture, Texture)
 scanned_material.rs: pub fn set_scene_surface_detail(nodes: &mut [Node], saved: &mut Vec<(f32, f32, u8)>, enabled: bool)
 scene.rs: pub use crate::interp::StepTransforms
+scene.rs: pub use crate::light_emitter::LightEmitter
 scene.rs: pub struct MeshId(pub u32)
 scene.rs: pub struct NodeId(pub usize)
 scene.rs: pub enum Shading
@@ -2064,6 +2090,7 @@ scene.rs: struct Material :: pub double_sided: bool
 scene.rs: struct Material :: pub wear_bare: [f32; 3]
 scene.rs: struct Material :: pub wear_tint: [f32; 3]
 scene.rs: struct Material :: pub wear_family: Option<simbiguity_texture::WearFamily>
+scene.rs: struct Material :: pub spectrum: Option<simbiguity_colour::Bands>
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -2149,6 +2176,9 @@ scene.rs: impl Material :: pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Ma
 scene.rs: impl Material :: pub const fn with_double_sided(mut self, double_sided: bool) -> Material
 scene.rs: impl Material :: pub const fn with_wear_family(mut self, family: simbiguity_texture::WearFamily) -> Material
 scene.rs: impl Material :: pub const fn with_wear_targets(mut self, bare: [f32; 3], tint: [f32; 3]) -> Material
+scene.rs: impl Material :: pub const fn with_bands(mut self, bands: simbiguity_colour::Bands) -> Material
+scene.rs: impl Material :: pub fn with_spectrum(mut self, reflectance: &simbiguity_colour::Spectrum) -> Material
+scene.rs: impl Material :: pub const fn spectrum(&self) -> Option<simbiguity_colour::Bands>
 scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
 scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
@@ -2235,6 +2265,10 @@ scene.rs: LightSource :: Point
 scene.rs: LightSource :: Spot
 scene.rs: LightSource :: Projector
 scene.rs: LightSource :: Area
+scene.rs: LightSource :: Spectral
+scene.rs: impl LightSource :: pub const fn spectrum(&self) -> Option<simbiguity_colour::Bands>
+scene.rs: impl LightSource :: pub const fn without_spectrum(&self) -> LightSource
+scene.rs: impl LightSource :: pub const fn color(&self) -> [f32; 3]
 scene.rs: impl LightSource :: pub fn sphere(position: Vec3, radius: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
 scene.rs: impl LightSource :: pub fn tube(position: Vec3, axis: Vec3, length: f64, radius: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
 scene.rs: impl LightSource :: pub fn rect(position: Vec3, right: Vec3, up: Vec3, width: f64, height: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
@@ -2555,12 +2589,16 @@ sky_dome_mesh.rs: pub fn build_moon_phase_mesh(illuminated_fraction: f64, segmen
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
 spectral.rs: struct Spectral :: pub surfaces: alloc::vec::Vec<(NodeId, Bands)>
+spectral.rs: pub const BAND_TO_LINEAR_SRGB: [[f64; 3]; simbiguity_colour::BANDS] = [
 spectral.rs: pub fn daylight_rgb() -> [f64; 3]
 spectral.rs: pub fn light_tint(light: &Bands) -> [f64; 3]
 spectral.rs: pub fn lit_surface_rgb(surface: &Bands, light: &Bands) -> [f64; 3]
 spectral.rs: pub fn effective_albedo(surface: &Bands, lights: &[(Bands, f64)]) -> Option<[f32; 3]>
 spectral.rs: impl Scene :: pub fn set_light_spectrum(&mut self, index: usize, light: &Spectrum)
 spectral.rs: impl Scene :: pub fn set_surface_reflectance(&mut self, node: NodeId, reflectance: &Spectrum)
+spectral.rs: impl Scene :: pub fn light_spectrum(&self, index: usize) -> Option<Bands>
+spectral.rs: impl Scene :: pub fn surface_spectrum(&self, node: NodeId) -> Option<Bands>
+spectral.rs: impl Scene :: pub fn has_spectral_shading(&self) -> bool
 spectral.rs: impl Scene :: pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]>
 spectral.rs: impl Scene :: pub fn shade_spectral(&mut self) -> usize
 static_segments.rs: pub const MAIN_OPAQUE_SEGMENT_ID: u32 = 0

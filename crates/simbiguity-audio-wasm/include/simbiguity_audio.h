@@ -112,6 +112,13 @@ uint32_t audio_image_width(void);
 int32_t audio_impact(uint32_t room, double mass, double height);
 
 /*
+ * The dry click of a `mass` kg rigid body striking room `room`'s floor with
+ * normal contact impulse `impulse` N·s (e.g. measured from a rigid-body
+ * physics step). Returns the number of samples at `audio_samples_ptr`.
+ */
+int32_t audio_impact_impulse(uint32_t room, double mass, double impulse);
+
+/*
  * Builds room `room`'s impulse response from its band reverberation
  * times, noise seeded by `seed`. Returns the number of samples written at
  * `audio_samples_ptr`.

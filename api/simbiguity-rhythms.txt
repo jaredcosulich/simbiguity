@@ -116,6 +116,7 @@ jansen_rit.rs: impl JansenRit :: pub fn eeg_mv(&self) -> f64
 jansen_rit.rs: impl JansenRit :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), RhythmsError>
 jansen_rit.rs: pub fn power_spectrum(samples: &[f64], sample_rate_hz: f64) -> Result<Vec<(f64, f64)>, RhythmsError>
 jansen_rit.rs: pub fn peak_frequency_hz(samples: &[f64], sample_rate_hz: f64) -> Result<f64, RhythmsError>
+kuramoto.rs: pub use crate::kuramoto_theory::FrequencyDistribution
 kuramoto.rs: pub struct OrderParameter
 kuramoto.rs: struct OrderParameter :: pub r: f64
 kuramoto.rs: struct OrderParameter :: pub psi: f64
@@ -123,13 +124,6 @@ kuramoto.rs: impl OrderParameter :: pub fn from_phases(phases: &[f64]) -> Self
 kuramoto.rs: pub enum Coupling
 kuramoto.rs: Coupling :: AllToAll(f64)
 kuramoto.rs: Coupling :: Matrix(Vec<f64>)
-kuramoto.rs: pub enum FrequencyDistribution
-kuramoto.rs: FrequencyDistribution :: Lorentzian
-kuramoto.rs: FrequencyDistribution :: Gaussian
-kuramoto.rs: impl FrequencyDistribution :: pub fn validate(&self) -> Result<(), RhythmsError>
-kuramoto.rs: impl FrequencyDistribution :: pub fn critical_coupling(&self) -> f64
-kuramoto.rs: impl FrequencyDistribution :: pub fn theoretical_order(&self, coupling: f64) -> Option<f64>
-kuramoto.rs: impl FrequencyDistribution :: pub fn sample(&self, n: usize, rng: &mut Rng) -> Result<Vec<f64>, RhythmsError>
 kuramoto.rs: pub struct PhaseNetworkState
 kuramoto.rs: struct PhaseNetworkState :: pub time: f64
 kuramoto.rs: struct PhaseNetworkState :: pub phases: Vec<f64>
@@ -144,12 +138,21 @@ kuramoto.rs: PhaseNetworkInput :: SetNoise(f64)
 kuramoto.rs: PhaseNetworkInput :: NudgePhase
 kuramoto.rs: pub struct PhaseNetwork
 kuramoto.rs: impl PhaseNetwork :: pub fn from_distribution(n: usize, distribution: FrequencyDistribution, coupling: f64, seed: u64) -> Result<Self, RhythmsError>
+kuramoto.rs: impl PhaseNetwork :: pub fn from_quantiles(n: usize, distribution: FrequencyDistribution, coupling: f64, seed: u64) -> Result<Self, RhythmsError>
 kuramoto.rs: impl PhaseNetwork :: pub fn new(phases: Vec<f64>, frequencies: Vec<f64>, coupling: Coupling, seed: u64) -> Result<Self, RhythmsError>
 kuramoto.rs: impl PhaseNetwork :: pub fn with_noise(mut self, noise: f64) -> Result<Self, RhythmsError>
 kuramoto.rs: impl PhaseNetwork :: pub fn len(&self) -> usize
 kuramoto.rs: impl PhaseNetwork :: pub fn is_empty(&self) -> bool
 kuramoto.rs: impl PhaseNetwork :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), RhythmsError>
 kuramoto.rs: impl PhaseNetwork :: pub fn set_frequency(&mut self, index: usize, omega: f64) -> Result<(), RhythmsError>
+kuramoto_theory.rs: pub enum FrequencyDistribution
+kuramoto_theory.rs: FrequencyDistribution :: Lorentzian
+kuramoto_theory.rs: FrequencyDistribution :: Gaussian
+kuramoto_theory.rs: impl FrequencyDistribution :: pub fn validate(&self) -> Result<(), RhythmsError>
+kuramoto_theory.rs: impl FrequencyDistribution :: pub fn critical_coupling(&self) -> f64
+kuramoto_theory.rs: impl FrequencyDistribution :: pub fn theoretical_order(&self, coupling: f64) -> Option<f64>
+kuramoto_theory.rs: impl FrequencyDistribution :: pub fn quantile_frequencies(&self, n: usize) -> Result<Vec<f64>, RhythmsError>
+kuramoto_theory.rs: impl FrequencyDistribution :: pub fn sample(&self, n: usize, rng: &mut Rng) -> Result<Vec<f64>, RhythmsError>
 lib.rs: pub mod error
 lib.rs: pub mod fireflies
 lib.rs: pub mod jansen_rit

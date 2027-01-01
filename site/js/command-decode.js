@@ -98,6 +98,12 @@ export const UNIFORMS = Object.freeze([
   "u_spectralHi",
 ]);
 
+/** Uniform slot indices that carry a 16-float column-major `mat4` (shared by WebGL2 and WebGPU). */
+export const MAT4_UNIFORM_SLOTS = Object.freeze([0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125]);
+
+/** Uniform slot indices that carry a single scalar `f32` (shared by WebGL2 and WebGPU). */
+export const F32_UNIFORM_SLOTS = Object.freeze([6, 7, 9, 10, 13, 41, 58, 80]);
+
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
 export const NO_TEXTURE = 0xffffffff;
 

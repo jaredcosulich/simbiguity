@@ -2,10 +2,17 @@
 // redundant `gl.uniform*` driver calls across draws with zero per-draw
 // allocations.
 
-import { LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./command-decode.js";
+import {
+  F32_UNIFORM_SLOTS,
+  LIGHT_SPECTRAL_STRIDE,
+  LIGHT_STRIDE,
+  MAT4_UNIFORM_SLOTS,
+  MAX_LIGHTS,
+  UNIFORMS,
+} from "./command-decode.js";
 
-const GL_MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82]);
-const GL_F32_SLOTS = new Set([6, 7, 9, 10, 13, 41, 58, 80]);
+const GL_MAT4_SLOTS = new Set(MAT4_UNIFORM_SLOTS);
+const GL_F32_SLOTS = new Set(F32_UNIFORM_SLOTS);
 
 const GL_SLOT_OFFSET = new Int32Array(UNIFORMS.length);
 const GL_SLOT_WIDTH = new Uint8Array(UNIFORMS.length);

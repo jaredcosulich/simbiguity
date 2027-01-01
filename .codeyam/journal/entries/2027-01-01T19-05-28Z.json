@@ -1,0 +1,263 @@
+{
+  "timestamp": "2027-01-01T19:05:28Z",
+  "title": "Share Program and Uniform slot tables across WebGL2 and WebGPU and pin all 35 programs and 130 uniforms",
+  "feature": "Follow up: The fluids and weather plans also add Program and Uniform ids; whichever lands second…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `light-in-the-air-sunbeams-fog-and-dust-motes` closed with this follow-up open on a file it changed:\n\n> The fluids and weather plans also add Program and Uniform ids; whichever lands second must renumber its ids and update decode.rs, command-decode.js and the executor pin tests.\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.\n\n## Audit Findings\n\nAll three plans (`light-in-the-air`, `fluids`, and `weather`) have already shipped with contiguous, collision-free `Program` (`0..=34`, 35 entries) and `Uniform` (`0..=129`, 130 entries) numbering across `commands.rs`, `decode.rs`, `command-decode.js`, `webgl2-executor.js`, and `wgpu-pipelines.js`. Auditing every table and pin test uncovered three concrete drift bugs to close:\n\n1. **WebGL2 uniform cache slot-width drift (`site/js/gl-uniform-cache.js`)**: Slot `125` (`u_causticMap`, `mat4`) is present in `wgpu-uniforms.js::MAT4_SLOTS` but missing from `gl-uniform-cache.js::GL_MAT4_SLOTS`, causing slot `125` to allocate only 4 floats instead of 16 and clobber slots `126..128` (`u_wearBare`, `u_wearTint`, `u_spectralLo`) on write.\n2. **Rust decoder test type mismatch (`crates/simbiguity-render/src/decode.rs`)**: `bind_height_map_and_parallax_uniform_round_trip` encodes `Uniform::Parallax` (slot `41`, `float u_parallax`) with `SetUniformVec4` instead of `SetUniformF32`, and `every_command()` / comments lag behind the 35-program / 130-uniform tables.\n3. **Cross-executor pin test gaps and stale counts (`site/js/gl-uniform-cache.test.js`, `site/js/webgl2-executor.test.js`, `site/js/webgpu-executor.test.js`, `site/js/wgpu-pipelines.js`)**: No test pins WebGL2 uniform-cache slot widths against `wgpu-uniforms.js::SLOT_LAYOUT` across all 130 slots, and several executor comments/test labels still cite 30 programs (`0..29`).\n\n## Implementation\n\n### 1. Share uniform slot type sets and fix WebGL2 `u_causticMap` cache width\n**Files**: `site/js/command-decode.js`, `site/js/gl-uniform-cache.js`, `site/js/wgpu-uniforms.js`\n\nExport `MAT4_UNIFORM_SLOTS` (including `125`) and `F32_UNIFORM_SLOTS` from `site/js/command-decode.js` and consume them in both `site/js/gl-uniform-cache.js` and `site/js/wgpu-uniforms.js` so the two executors cannot drift on uniform widths.\n\n### 2. Fix Rust decoder test and pin all 35 `Program` and 130 `Uniform` ids\n**Files**: `crates/simbiguity-render/src/decode.rs`, `crates/simbiguity-render/src/commands.rs`\n\nUse `SetUniformF32(Uniform::Parallax, 0.04)` in `bind_height_map_and_parallax_uniform_round_trip`, pin full contiguous coverage of all `Program` (`0..=34`) and `Uniform` (`0..=129`) ids and `Program::is_fullscreen()` in `decode.rs`, and update stale slot-count comments.\n\n### 3. Add cross-executor slot-width and program-table pin tests\n**Files**: `site/js/gl-uniform-cache.test.js`, `site/js/command-decode.test.js`, `site/js/webgl2-executor.test.js`, `site/js/webgpu-executor.test.js`, `site/js/wgpu-pipelines.js`\n\nPin that `createProgramUniformCache` widths match `SLOT_LAYOUT` for all 130 uniform slots and that writing `mat4` slot `125` (`u_causticMap`) preserves `126..128`; assert full `PASS_PROGRAMS` / `WGPU_PASS_PROGRAMS` and 35-program parity; update stale `30` / `0..29` comments.\n\n## Choices made for you\n\n- No user-facing design choices were left open by the plan. Sharing `MAT4_UNIFORM_SLOTS` / `F32_UNIFORM_SLOTS` in `command-decode.js` was chosen over manually duplicating slot `125` in `gl-uniform-cache.js` so future uniform additions stay in sync across WebGL2 and WebGPU.",
+  "description": "Audited all 35 Program ids 0..=34 and 130 Uniform ids 0..=129 across Rust and JS, extracted frozen MAT4_UNIFORM_SLOTS including slot 125 u_causticMap and F32_UNIFORM_SLOTS in command-decode.js for both gl-uniform-cache.js and wgpu-uniforms.js to stop slot-125 writes from clobbering slots 126..128, fixed Uniform::Parallax f32 decoding and added cross-executor slot-width and fullscreen-pass pin tests, and cleared the three previous-plan audit findings and nine pre-existing repo-rules drift failures. Scope verdict: delivered all 3 cycle deliverables plan-1-8cbc-share-uniform-slot-type-sets-and, plan-2-8cbc-fix-rust-decoder-test-and-pin-all, and plan-3-8cbc-add-cross-executor-slot-width-and, all marked delivered decided by agent under the waived check-in; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 3 delivered, 0 partly, 0 missing — 44s, 32544 tokens\n  - `plan-1-8cbc-share-uniform-slot-type-sets-and`: delivered (site/js/gl-uniform-cache.js:14)\n  - `plan-2-8cbc-fix-rust-decoder-test-and-pin-all`: delivered (crates/simbiguity-render/src/decode.rs:1746)\n  - `plan-3-8cbc-add-cross-executor-slot-width-and`: delivered (site/js/gl-uniform-cache.test.js:79)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/follow-up-the-fluids-and-weather-plans-also-add-program-and-uniform-ids-whichever-lands-second.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/follow-up-the-fluids-and-weather-plans-also-add-program-and-uniform-ids-whichever-lands-second.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-audio-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-rhythms.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/include/simbiguity_audio.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-uniform-cache.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-uniform-cache.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/follow-up-the-fluids-and-weather-plans-also-add-program-and-uniform-ids-whichever-lands-second.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-aeolian-wasm/timing-inventory.toml",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 32,
+    "dependencyGraph": 17
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - Back Row Multi-Hop Doors Open",
+      "screenshotPath": "acoustics-back-row-multi-hop-doors-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Acoustics - Physics Pendulum Clock and Rigid-Body Book Drop",
+      "screenshotPath": "acoustics-physics-pendulum-clock-and-rigid-body-book-drop--desktop.png"
+    },
+    {
+      "name": "Acoustics - Waves Guitar String with Open Doors",
+      "screenshotPath": "acoustics-waves-guitar-string-with-open-doors--desktop.png"
+    },
+    {
+      "name": "Acoustics - Waves Open Organ Pipe Through Shut Doors",
+      "screenshotPath": "acoustics-waves-open-organ-pipe-through-shut-doors--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 645,
+  "testResults": {
+    "total": 288,
+    "passed": 182,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 107,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 182,
+        "passed": 182
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

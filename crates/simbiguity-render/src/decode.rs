@@ -1134,7 +1134,7 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 20 is the cloud-shadow pass, the last one; 21 does not exist.
+    /// Program 34 is the froxel air integrate pass, the last one; 35 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
@@ -1378,8 +1378,8 @@ mod tests {
     /// at 36, layered surface uniforms `u_coat` (37) and `u_sheen` (38) follow,
     /// spectral Fresnel / thin-film control `u_film` sits at 39, subsurface
     /// scattering `u_subsurface` sits at 40, and parallax occlusion mapping
-    /// `u_parallax` sits at 41. Slot 42 does not exist, so the JS table must
-    /// stop at 41 too.
+    /// `u_parallax` sits at 41. Slots continue contiguously through 129
+    /// (`u_spectralHi`); slot 130 (`Uniform::COUNT`) does not exist.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
@@ -1715,13 +1715,13 @@ mod tests {
         );
     }
 
-    /// `BindHeightMap` (opcode 28) and `Uniform::Parallax` (slot 41) round-trip
-    /// through the command buffer, and wrong payload lengths are rejected.
+    /// `BindHeightMap` (opcode 28) and `Uniform::Parallax` (slot 41, scalar `f32`)
+    /// round-trip through the command buffer, and wrong payload lengths are rejected.
     #[test]
     fn bind_height_map_and_parallax_uniform_round_trip() {
         let cmds = vec![
             Command::BindHeightMap(6),
-            Command::SetUniformVec4(Uniform::Parallax, [0.04, 1.0, 0.0, 0.0]),
+            Command::SetUniformF32(Uniform::Parallax, 0.04),
         ];
         let mut buf = CommandBuffer::new();
         for c in &cmds {
@@ -1737,6 +1737,40 @@ mod tests {
             CommandBuffer::decode(&[MAGIC, VERSION, header(28, 2), 1, 2]),
             Err(DecodeError::BadLength { op: 28, at: 2 })
         );
+    }
+
+    /// Every `Program` id in `0..=34` and every `Uniform` id in `0..=129`
+    /// decodes contiguously with exact round-trip discriminants, and
+    /// `Program::is_fullscreen()` matches the 17 fullscreen pass ids.
+    #[test]
+    fn all_programs_and_uniforms_are_contiguous_and_fullscreen_set_is_exact() {
+        let mut fullscreen_ids = Vec::new();
+        let mut buf = CommandBuffer::new();
+        let mut expected = Vec::new();
+        for id in 0..=34u32 {
+            let p = program(id).expect("contiguous program id");
+            assert_eq!(p as u32, id);
+            buf.push(&Command::SetProgram(p));
+            expected.push(Command::SetProgram(p));
+            if p.is_fullscreen() {
+                fullscreen_ids.push(id);
+                buf.push(&Command::FullscreenPass(p));
+                expected.push(Command::FullscreenPass(p));
+            }
+        }
+        assert_eq!(program(35), None);
+        assert_eq!(
+            fullscreen_ids,
+            vec![5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27, 32, 33, 34]
+        );
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(expected));
+
+        for id in 0..Uniform::COUNT {
+            let u = uniform(id).expect("contiguous uniform id");
+            assert_eq!(u as u32, id);
+        }
+        assert_eq!(uniform(Uniform::COUNT), None);
+        assert_eq!(Uniform::COUNT, 130);
     }
 
     /// `BindCloudShadow` (opcode 29) and cloud uniform slots round-trip through

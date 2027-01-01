@@ -100,9 +100,9 @@ export const PROGRAMS = Object.freeze([
 
 /**
  * The full-screen program ids: every program drawn with fullscreen.vert
- * (bloom down/up, tone map, the TAA resolve, the two air passes and the
- * two indirect light passes — 5, 6, 7, 9, 10, 11, 14 and 15; the shadow
- * depth program 8 and the dust motes 12 draw meshes).
+ * (bloom down/up, tone map, TAA, air/air_apply, gtao/ssr, sss, clouds,
+ * dof/motion_blur, glare, and froxel air_inject/air_integrate —
+ * 5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27, 32, 33, and 34).
  */
 export const PASS_PROGRAMS = Object.freeze(
   new Set(PROGRAMS.flatMap(([vs], id) => (vs === "fullscreen.vert" ? [id] : []))),

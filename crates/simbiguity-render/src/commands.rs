@@ -1903,7 +1903,7 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_wearTint`, 127).
+    /// new. Uniform::COUNT is one past the last slot (`u_spectralHi`, 129).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();

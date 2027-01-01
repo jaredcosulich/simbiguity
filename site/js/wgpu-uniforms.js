@@ -4,14 +4,20 @@
 // and target metadata.
 
 import {
-  CommandBufferError, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS,
+  CommandBufferError,
+  F32_UNIFORM_SLOTS,
+  LIGHT_SPECTRAL_STRIDE,
+  LIGHT_STRIDE,
+  MAT4_UNIFORM_SLOTS,
+  MAX_LIGHTS,
+  UNIFORMS,
 } from "./command-decode.js";
 
 /** Minimum WebGPU dynamic uniform buffer offset alignment (bytes). */
 export const UNIFORM_ALIGN_BYTES = 256;
 
-const MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125]);
-const F32_SLOTS = new Set([6, 7, 9, 10, 13, 41, 58, 80]);
+const MAT4_SLOTS = new Set(MAT4_UNIFORM_SLOTS);
+const F32_SLOTS = new Set(F32_UNIFORM_SLOTS);
 
 /** Per-draw uniform slots packed into the 256-byte `DrawUniforms` block (binding 5). */
 const DRAW_MAT4_SLOTS = new Set([1]); // u_model

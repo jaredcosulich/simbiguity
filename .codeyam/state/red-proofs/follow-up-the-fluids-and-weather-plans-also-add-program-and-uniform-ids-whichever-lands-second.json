@@ -1,0 +1,51 @@
+{
+  "provenAt": "2027-01-01T18:11:44Z",
+  "slug": "follow-up-the-fluids-and-weather-plans-also-add-program-and-uniform-ids-whichever-lands-second",
+  "paths": [],
+  "runScope": [
+    "site/js/command-decode.js",
+    "site/js/gl-uniform-cache.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/js/command-decode.js",
+      "find": "Object.freeze([0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125])",
+      "replace": "Object.freeze([0, 1, 14, 15, 16, 17, 23, 24, 81, 82])"
+    }
+  ],
+  "withFixSource": "re-run",
+  "phases": {
+    "withoutFix": {
+      "wallSecs": 48
+    },
+    "withFix": {
+      "wallSecs": 51
+    }
+  },
+  "tests": {
+    "writes mat4 slot 125 u_causticMap without clobbering slots 126 through 128": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2027-01-01T18:11:44Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "site/js/command-decode.js",
+            "find": "Object.freeze([0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125])",
+            "replace": "Object.freeze([0, 1, 14, 15, 16, 17, 23, 24, 81, 82])"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "writes mat4 slot 125 u_causticMap without clobbering slots 126 through 128"
+    ]
+  }
+}

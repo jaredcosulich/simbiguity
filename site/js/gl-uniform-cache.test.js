@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
+import {
+  F32_UNIFORM_SLOTS,
+  LIGHT_SPECTRAL_STRIDE,
+  LIGHT_STRIDE,
+  MAT4_UNIFORM_SLOTS,
+  UNIFORMS,
+} from "./command-decode.js";
+import { SLOT_LAYOUT } from "./wgpu-uniforms.js";
 import {
   createProgramUniformCache,
   setCachedUniformF32,
@@ -67,6 +74,29 @@ describe("createProgramUniformCache", () => {
     assert.equal(cache.uViews.length, UNIFORMS.length);
     assert.ok(cache.uViews.every((v) => v === null));
   });
+
+  // Pins every WebGL2 uniform cache slot width against WebGPU SLOT_LAYOUT across all 130 uniform slots.
+  it("matches WebGPU SLOT_LAYOUT float width for all 130 uniform slots", () => {
+    const loc = UNIFORMS.map((name) => `loc:${name}`);
+    const cache = createProgramUniformCache(loc);
+    assert.equal(cache.uViews.length, UNIFORMS.length);
+    assert.equal(SLOT_LAYOUT.length, UNIFORMS.length);
+    const mat4Set = new Set(MAT4_UNIFORM_SLOTS);
+    const f32Set = new Set(F32_UNIFORM_SLOTS);
+    for (let s = 0; s < UNIFORMS.length; s++) {
+      const kind = SLOT_LAYOUT[s].kind;
+      if (kind === "mat4") {
+        assert.equal(mat4Set.has(s), true, `slot ${s} ${UNIFORMS[s]} missing from MAT4_UNIFORM_SLOTS`);
+        assert.equal(cache.uViews[s]?.length, 16, `slot ${s} ${UNIFORMS[s]} must allocate 16 floats`);
+      } else if (kind === "f32") {
+        assert.equal(f32Set.has(s), true, `slot ${s} ${UNIFORMS[s]} missing from F32_UNIFORM_SLOTS`);
+        assert.equal(cache.uViews[s], null, `scalar slot ${s} ${UNIFORMS[s]} must not pre-slice a vector view`);
+      } else {
+        assert.equal(kind, "vec4", `unexpected kind ${kind} at slot ${s}`);
+        assert.equal(cache.uViews[s]?.length, 4, `slot ${s} ${UNIFORMS[s]} must allocate 4 floats`);
+      }
+    }
+  });
 });
 
 describe("setCachedUniformMat4At", () => {
@@ -102,6 +132,30 @@ describe("setCachedUniformMat4At", () => {
     assert.equal(setCachedUniformMat4At(gl, bareEntry, 0, mat, 0), true);
     assert.equal(setCachedUniformMat4At(gl, bareEntry, 0, mat, 0), false);
     assert.equal(calls.length, 1);
+  });
+
+  // Writing mat4 slot 125 u_causticMap stores 16 floats without overwriting neighbor slots 126 through 128.
+  it("writes mat4 slot 125 u_causticMap without clobbering slots 126 through 128", () => {
+    const { gl, calls } = makeMockGl();
+    const entry = makeProgramEntry([125, 126, 127, 128]);
+    const wearBare = new Float32Array([0.1, 0.2, 0.3, 0.4]);
+    const wearTint = new Float32Array([0.5, 0.6, 0.7, 0.8]);
+    const spectralLo = new Float32Array([0.9, 1.0, 1.1, 1.2]);
+    const causticMat = Float32Array.from({ length: 16 }, (_, i) => 10 + i);
+
+    assert.equal(setCachedUniformVec4At(gl, entry, 126, wearBare, 0), true);
+    assert.equal(setCachedUniformVec4At(gl, entry, 127, wearTint, 0), true);
+    assert.equal(setCachedUniformVec4At(gl, entry, 128, spectralLo, 0), true);
+    assert.equal(setCachedUniformMat4At(gl, entry, 125, causticMat, 0), true);
+
+    assert.deepEqual(Array.from(entry.uViews[125]), Array.from(causticMat));
+    assert.deepEqual(Array.from(entry.uViews[126]), Array.from(wearBare));
+    assert.deepEqual(Array.from(entry.uViews[127]), Array.from(wearTint));
+    assert.deepEqual(Array.from(entry.uViews[128]), Array.from(spectralLo));
+    assert.equal(setCachedUniformVec4At(gl, entry, 126, wearBare, 0), false);
+    assert.equal(setCachedUniformVec4At(gl, entry, 127, wearTint, 0), false);
+    assert.equal(setCachedUniformVec4At(gl, entry, 128, spectralLo, 0), false);
+    assert.equal(calls.length, 4);
   });
 });
 

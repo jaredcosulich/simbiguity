@@ -1,0 +1,14 @@
+# Per-crate timing test inventory for simbiguity-aeolian-wasm.
+# Add [[entry]] blocks whenever a test asserts on Instant::now or CpuStopwatch.
+
+[[entry]]
+file = "src/boot_tests.rs"
+test = "dunes_boot_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase boot wall-time breakdown across all four dunes presets"
+
+[[entry]]
+file = "src/boot_tests.rs"
+test = "dunes_boot_cost_ratio"
+kind = "SameRunRatio"
+guards = "median interleaved ratio of optimized dunes boot + first encode vs legacy boot on Barchan preset (<= 0.5x)"

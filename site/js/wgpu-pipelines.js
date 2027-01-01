@@ -1,4 +1,4 @@
-// wgpu-pipelines.js — 30-program WGSL shader registry, bind-group layout
+// wgpu-pipelines.js — 35-program WGSL shader registry, bind-group layout
 // families, shader module compilation, and GPURenderPipeline cache.
 
 import { CommandBufferError } from "./command-decode.js";
@@ -12,7 +12,7 @@ import { VERTEX_LAYOUT_KIND, vertexBuffersForKind } from "./wgpu-vertex-layouts.
 export { VERTEX_LAYOUT_KIND, vertexBuffersForKind };
 
 /**
- * WGSL vertex/fragment shader file pairs per Rust `Program` id (0..29),
+ * WGSL vertex/fragment shader file pairs per Rust `Program` id (0..34),
  * matching `webgl2-executor.js::PROGRAMS` order exactly.
  */
 export const WGSL_PROGRAMS = Object.freeze([
@@ -58,7 +58,7 @@ export const WGPU_PASS_PROGRAMS = Object.freeze(
   new Set(WGSL_PROGRAMS.flatMap(([vs], id) => (vs === "fullscreen_vert.wgsl" ? [id] : []))),
 );
 
-/** Group 1 texture layout family for each program id (0..29). */
+/** Group 1 texture layout family for each program id (0..34). */
 export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "none",          // 0 unlit
   "none",          // 1 lit

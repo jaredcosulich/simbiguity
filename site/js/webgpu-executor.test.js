@@ -14,7 +14,7 @@ import {
   UNIFORMS,
   VERSION,
 } from "./command-decode.js";
-import { PROGRAMS } from "./webgl2-executor.js";
+import { PASS_PROGRAMS, PROGRAMS } from "./webgl2-executor.js";
 import { drawOrExplainPaced } from "../demos/camera/unsupported.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
@@ -195,9 +195,18 @@ function encodeCommands(cmds) {
 
 describe("WebGPU program registry and pipeline helpers", () => {
   // Verifies WGSL_PROGRAMS mirrors every WebGL2 PROGRAMS slot and pass set 1-to-1.
-  it("matches all 30 WebGL2 program ids and layout families", () => {
+  it("matches all 35 WebGL2 program ids layout families and fullscreen pass set", () => {
+    assert.equal(PROGRAMS.length, 35);
     assert.equal(WGSL_PROGRAMS.length, PROGRAMS.length);
     assert.equal(PROGRAM_LAYOUT_FAMILY.length, PROGRAMS.length);
+    assert.deepEqual(
+      [...WGPU_PASS_PROGRAMS].sort((a, b) => a - b),
+      [...PASS_PROGRAMS].sort((a, b) => a - b),
+    );
+    assert.deepEqual(
+      [...WGPU_PASS_PROGRAMS].sort((a, b) => a - b),
+      [5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27, 32, 33, 34],
+    );
     assert.equal(WGPU_PASS_PROGRAMS.has(5), true);
     assert.equal(WGPU_PASS_PROGRAMS.has(7), true);
     assert.equal(WGPU_PASS_PROGRAMS.has(4), false);

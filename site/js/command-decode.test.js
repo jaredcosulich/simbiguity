@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE,
+  CommandBufferError, F32_UNIFORM_SLOTS, INSTANCE_TRANSFORM_STRIDE, LIGHT_SPECTRAL_STRIDE, LIGHT_STRIDE, MAGIC, MAT4_UNIFORM_SLOTS, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE,
   decodeCommands, forEachCommand, forEachValidatedCommand, validateCommandStream,
 } from "./command-decode.js";
 
@@ -170,6 +170,34 @@ describe("UNIFORMS indirect light slots", () => {
       "u_wearBare", "u_wearTint",
       "u_spectralLo", "u_spectralHi",
     ]);
+  });
+
+  // Decodes mat4 and f32 uniform commands for every shared slot in MAT4_UNIFORM_SLOTS and F32_UNIFORM_SLOTS.
+  it("decodes mat4 and f32 uniform commands across every MAT4_UNIFORM_SLOTS and F32_UNIFORM_SLOTS entry", () => {
+    assert.equal(Object.isFrozen(MAT4_UNIFORM_SLOTS), true);
+    assert.equal(Object.isFrozen(F32_UNIFORM_SLOTS), true);
+    const matWords = Array.from({ length: 16 }, (_, i) => f(i + 1));
+    const encoded = [
+      ...MAT4_UNIFORM_SLOTS.map((slot) => [head(4, 17), slot, ...matWords]),
+      ...F32_UNIFORM_SLOTS.map((slot) => [head(6, 2), slot, f(slot + 0.25)]),
+    ];
+    const decoded = decodeCommands(words(...encoded));
+    const decodedMat4Slots = decoded.filter((c) => c.op === "mat4").map((c) => c.slot);
+    const decodedF32Slots = decoded.filter((c) => c.op === "f32").map((c) => c.slot);
+    assert.deepEqual(decodedMat4Slots, [0, 1, 14, 15, 16, 17, 23, 24, 81, 82, 125]);
+    assert.deepEqual(decodedF32Slots, [6, 7, 9, 10, 13, 41, 58, 80]);
+    assert.equal(UNIFORMS[decodedMat4Slots.at(-1)], "u_causticMap");
+    assert.equal(UNIFORMS[decodedF32Slots[5]], "u_parallax");
+    const mat4Set = new Set(decodedMat4Slots);
+    for (const s of decodedF32Slots) {
+      assert.equal(mat4Set.has(s), false, `slot ${s} cannot be both mat4 and f32`);
+    }
+    for (const list of [decodedMat4Slots, decodedF32Slots]) {
+      for (let i = 0; i < list.length; i++) {
+        assert.ok(list[i] >= 0 && list[i] < UNIFORMS.length);
+        if (i > 0) assert.ok(list[i] > list[i - 1]);
+      }
+    }
   });
 
   // BuildCausticMap opcode 48 and BindCausticMap opcode 49 roundtrip and reject bad lengths.

@@ -1,5 +1,13 @@
 {
   "entities": {
+    "site/demos/surf/controller.js::__file_root__": {
+      "filePath": "site/demos/surf/controller.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/surf/readouts.js::writeReadouts"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/surf/controller.js::configureSceneFromState": {
       "filePath": "site/demos/surf/controller.js",
       "importedBy": [
@@ -12,6 +20,22 @@
       ],
       "name": "configureSceneFromState"
     },
+    "site/demos/surf/controller.js::createFramePresenter": {
+      "filePath": "site/demos/surf/controller.js",
+      "importedBy": [
+        "site/demos/surf/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createFramePresenter"
+    },
+    "site/demos/surf/controller.js::createLiveStepLoop": {
+      "filePath": "site/demos/surf/controller.js",
+      "importedBy": [
+        "site/demos/surf/controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createLiveStepLoop"
+    },
     "site/demos/surf/controller.js::createSurfController": {
       "filePath": "site/demos/surf/controller.js",
       "importedBy": [
@@ -19,15 +43,13 @@
         "site/demos/surf/demo.js::main"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/surf/controller.js::configureSceneFromState",
         "site/demos/surf/controller.js::mapClientPointToCanvas",
-        "site/demos/surf/controller.js::uploadSceneTextures",
         "site/demos/surf/controls.js::bindControls",
         "site/demos/surf/controls.js::syncControls",
         "site/demos/surf/controls.js::syncInputs",
         "site/demos/surf/handlers.js::createSurfHandlers",
-        "site/demos/surf/readouts.js::writeReadouts",
+        "site/demos/surf/startup.js::runInitialBoot",
         "site/demos/surf/state.js::hashFromState",
         "site/demos/surf/state.js::stateFromHash"
       ],
@@ -51,10 +73,21 @@
       "imports": [],
       "name": "paramsDifferFromBase"
     },
-    "site/demos/surf/controller.js::syncSceneMeshes": {
+    "site/demos/surf/controller.js::syncCanvasDimensions": {
       "filePath": "site/demos/surf/controller.js",
       "importedBy": [
         "site/demos/surf/controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize"
+      ],
+      "name": "syncCanvasDimensions"
+    },
+    "site/demos/surf/controller.js::syncSceneMeshes": {
+      "filePath": "site/demos/surf/controller.js",
+      "importedBy": [
+        "site/demos/surf/controller.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
       "name": "syncSceneMeshes"
@@ -62,8 +95,8 @@
     "site/demos/surf/controller.js::uploadSceneTextures": {
       "filePath": "site/demos/surf/controller.js",
       "importedBy": [
-        "site/demos/surf/controller.js::createSurfController",
-        "site/demos/surf/controller.test.js::__file_root__"
+        "site/demos/surf/controller.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [],
       "name": "uploadSceneTextures"
@@ -73,9 +106,12 @@
       "importedBy": [],
       "imports": [
         "site/demos/surf/controller.js::configureSceneFromState",
+        "site/demos/surf/controller.js::createFramePresenter",
+        "site/demos/surf/controller.js::createLiveStepLoop",
         "site/demos/surf/controller.js::createSurfController",
         "site/demos/surf/controller.js::mapClientPointToCanvas",
         "site/demos/surf/controller.js::paramsDifferFromBase",
+        "site/demos/surf/controller.js::syncCanvasDimensions",
         "site/demos/surf/controller.js::syncSceneMeshes",
         "site/demos/surf/controller.js::uploadSceneTextures",
         "site/demos/surf/state.js::PRESET_INFO",
@@ -148,8 +184,14 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/surf/controller.js::createSurfController",
+        "site/demos/surf/startup.js::createBootTimer",
+        "site/demos/surf/startup.js::scheduleDeferredPrewarm",
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/state.js::stateFromHash",
+        "site/js/boot.js::boot",
         "site/js/engines/surf.js::loadSurf",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
@@ -232,7 +274,7 @@
     "site/demos/surf/readouts.js::writeReadouts": {
       "filePath": "site/demos/surf/readouts.js",
       "importedBy": [
-        "site/demos/surf/controller.js::createSurfController",
+        "site/demos/surf/controller.js::__file_root__",
         "site/demos/surf/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -247,6 +289,141 @@
       "imports": [
         "site/demos/surf/readouts.js::formatRegime",
         "site/demos/surf/readouts.js::writeReadouts"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/surf/startup.js::SURF_GL_SHADERS": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SURF_GL_SHADERS"
+    },
+    "site/demos/surf/startup.js::SURF_WGSL_SHADERS": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SURF_WGSL_SHADERS"
+    },
+    "site/demos/surf/startup.js::createBootTimer": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/demo.js::main",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createBootTimer"
+    },
+    "site/demos/surf/startup.js::hasInitialInstances": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::surfDeferredGlPrograms",
+        "site/demos/surf/startup.js::surfDeferredPrewarmKeys",
+        "site/demos/surf/startup.js::surfInitialGlPrograms",
+        "site/demos/surf/startup.js::surfPrewarmKeys"
+      ],
+      "imports": [],
+      "name": "hasInitialInstances"
+    },
+    "site/demos/surf/startup.js::runInitialBoot": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/controller.js::createSurfController",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runInitialBoot"
+    },
+    "site/demos/surf/startup.js::scheduleDeferredPrewarm": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/demo.js::main",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::surfDeferredGlPrograms",
+        "site/demos/surf/startup.js::surfDeferredPrewarmKeys"
+      ],
+      "name": "scheduleDeferredPrewarm"
+    },
+    "site/demos/surf/startup.js::surfDeferredGlPrograms": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::scheduleDeferredPrewarm",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::hasInitialInstances"
+      ],
+      "name": "surfDeferredGlPrograms"
+    },
+    "site/demos/surf/startup.js::surfDeferredPrewarmKeys": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::scheduleDeferredPrewarm",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::hasInitialInstances"
+      ],
+      "name": "surfDeferredPrewarmKeys"
+    },
+    "site/demos/surf/startup.js::surfExecutorOptions": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/demo.js::main",
+        "site/demos/surf/startup.test.js::__file_root__",
+        "site/integration/demo-health.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::SURF_GL_SHADERS",
+        "site/demos/surf/startup.js::SURF_WGSL_SHADERS",
+        "site/demos/surf/startup.js::surfInitialGlPrograms",
+        "site/demos/surf/startup.js::surfPrewarmKeys"
+      ],
+      "name": "surfExecutorOptions"
+    },
+    "site/demos/surf/startup.js::surfInitialGlPrograms": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::hasInitialInstances"
+      ],
+      "name": "surfInitialGlPrograms"
+    },
+    "site/demos/surf/startup.js::surfPrewarmKeys": {
+      "filePath": "site/demos/surf/startup.js",
+      "importedBy": [
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/startup.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/surf/startup.js::hasInitialInstances"
+      ],
+      "name": "surfPrewarmKeys"
+    },
+    "site/demos/surf/startup.test.js::__file_root__": {
+      "filePath": "site/demos/surf/startup.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/surf/startup.js::SURF_GL_SHADERS",
+        "site/demos/surf/startup.js::SURF_WGSL_SHADERS",
+        "site/demos/surf/startup.js::createBootTimer",
+        "site/demos/surf/startup.js::runInitialBoot",
+        "site/demos/surf/startup.js::scheduleDeferredPrewarm",
+        "site/demos/surf/startup.js::surfDeferredGlPrograms",
+        "site/demos/surf/startup.js::surfDeferredPrewarmKeys",
+        "site/demos/surf/startup.js::surfExecutorOptions",
+        "site/demos/surf/startup.js::surfInitialGlPrograms",
+        "site/demos/surf/startup.js::surfPrewarmKeys"
       ],
       "name": "__file_root__"
     },
@@ -308,6 +485,7 @@
         "site/demos/surf/controller.js::createSurfController",
         "site/demos/surf/controller.test.js::__file_root__",
         "site/demos/surf/controls.test.js::__file_root__",
+        "site/demos/surf/demo.js::main",
         "site/demos/surf/handlers.test.js::__file_root__",
         "site/demos/surf/state.test.js::__file_root__"
       ],
@@ -334,13 +512,15 @@
     "site/demos/surf/controller.js": {
       "importedBy": [
         "site/demos/surf/controller.test.js",
-        "site/demos/surf/demo.js"
+        "site/demos/surf/demo.js",
+        "site/integration/demo-health.test.js"
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/surf/controls.js",
         "site/demos/surf/handlers.js",
         "site/demos/surf/readouts.js",
+        "site/demos/surf/startup.js",
         "site/demos/surf/state.js"
       ]
     },
@@ -375,6 +555,8 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/surf/controller.js",
+        "site/demos/surf/startup.js",
+        "site/demos/surf/state.js",
         "site/js/boot.js",
         "site/js/engines/surf.js",
         "site/js/orbit-input.js",
@@ -419,12 +601,28 @@
         "site/demos/surf/readouts.js"
       ]
     },
+    "site/demos/surf/startup.js": {
+      "importedBy": [
+        "site/demos/surf/controller.js",
+        "site/demos/surf/demo.js",
+        "site/demos/surf/startup.test.js",
+        "site/integration/demo-health.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/surf/startup.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/surf/startup.js"
+      ]
+    },
     "site/demos/surf/state.js": {
       "importedBy": [
         "site/demos/surf/controller.js",
         "site/demos/surf/controller.test.js",
         "site/demos/surf/controls.js",
         "site/demos/surf/controls.test.js",
+        "site/demos/surf/demo.js",
         "site/demos/surf/handlers.js",
         "site/demos/surf/handlers.test.js",
         "site/demos/surf/state.test.js"

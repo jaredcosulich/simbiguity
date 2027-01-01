@@ -5,6 +5,7 @@ import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";
 import { createSurfHandlers } from "./handlers.js";
 import { writeReadouts } from "./readouts.js";
+import { runInitialBoot } from "./startup.js";
 import { hashFromState, PRESET_INFO, stateFromHash } from "./state.js";
 
 /** Live simulation tick cadence (ms) keeping software WebGL responsive. */
@@ -103,6 +104,92 @@ export function mapClientPointToCanvas(canvas, clientX, clientY) {
   };
 }
 
+/** Resizes `canvas` backing dimensions to match CSS size and DPR (capped at 1.5). */
+export function syncCanvasDimensions(canvas, win) {
+  const [w, h] = canvasSize(
+    canvas.clientWidth,
+    canvas.clientHeight,
+    Math.min(win.devicePixelRatio || 1, 1.5),
+  );
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return [w, h];
+}
+
+/** Manages the throttled live simulation tick timer for an active surf view. */
+export function createLiveStepLoop({ win, isRunning, onStep }) {
+  let stepTimer = null;
+
+  const clear = () => {
+    if (stepTimer !== null) {
+      win.clearTimeout(stepTimer);
+      stepTimer = null;
+    }
+  };
+
+  const runOneStep = () => {
+    stepTimer = null;
+    if (!isRunning()) return;
+    onStep();
+    if (isRunning()) stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
+  };
+
+  const schedule = () => {
+    clear();
+    if (isRunning()) stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
+  };
+
+  return { clear, schedule };
+}
+
+/** Encapsulates canvas sizing, GPU mesh/texture upload, command execution, and readouts. */
+export function createFramePresenter({ canvas, exec, doc, win, getSim }) {
+  let uploadedMeshVersion = -1;
+  const uploadedTextureVersions = new Map();
+
+  const reset = () => {
+    uploadedMeshVersion = -1;
+    uploadedTextureVersions.clear();
+  };
+
+  const draw = () => {
+    const sim = getSim();
+    if (!sim) return;
+    uploadedMeshVersion = syncSceneMeshes(sim, exec, uploadedMeshVersion);
+    const [w, h] = syncCanvasDimensions(canvas, win);
+    exec.execute(sim.frame(w, h));
+    writeReadouts(doc, sim.readouts());
+  };
+
+  const refreshFrame = () => {
+    const sim = getSim();
+    if (!sim) return;
+    uploadSceneTextures(sim, exec, uploadedTextureVersions);
+    draw();
+  };
+
+  const prepareCurrentFrame = () => {
+    const sim = getSim();
+    const [w, h] = syncCanvasDimensions(canvas, win);
+    return {
+      words: sim.frame(w, h),
+      readouts: sim.readouts(),
+    };
+  };
+
+  const presentCurrentFrame = (words, readouts) => {
+    const sim = getSim();
+    uploadSceneTextures(sim, exec, uploadedTextureVersions);
+    uploadedMeshVersion = syncSceneMeshes(sim, exec, uploadedMeshVersion);
+    exec.execute(words);
+    writeReadouts(doc, readouts);
+  };
+
+  return { reset, draw, refreshFrame, prepareCurrentFrame, presentCurrentFrame };
+}
+
 /**
  * Creates the controller managing the active `SurfScene`, GPU uploads,
  * live animation timer, click-to-drop-dye ray-picking, and DOM bindings.
@@ -113,72 +200,56 @@ export function createSurfController({
   exec,
   doc = document,
   win = window,
+  onSceneReady = null,
 }) {
   let state = stateFromHash(win.location.hash);
   let sim = null;
   let paused = state.still;
-  let uploadedVersion = -1;
-  const uploadedTextureVersions = new Map();
-  let stepTimer = null;
 
-  const draw = () => {
-    if (!sim) return;
-    uploadedVersion = syncSceneMeshes(sim, exec, uploadedVersion);
-    const [w, h] = canvasSize(
-      canvas.clientWidth,
-      canvas.clientHeight,
-      Math.min(win.devicePixelRatio || 1, 1.5),
-    );
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    exec.execute(sim.frame(w, h));
-    writeReadouts(doc, sim.readouts());
-  };
-
-  const refreshFrame = () => {
-    if (!sim) return;
-    uploadSceneTextures(sim, exec, uploadedTextureVersions);
-    draw();
-  };
-
-  const clearStepTimer = () => {
-    if (stepTimer !== null) {
-      win.clearTimeout(stepTimer);
-      stepTimer = null;
-    }
-  };
-
-  const runOneStep = () => {
-    stepTimer = null;
-    if (paused || !sim) return;
-    sim.step(LIVE_STEP_DT);
-    refreshFrame();
-    if (!paused) stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
-  };
-
-  const scheduleNextStep = () => {
-    clearStepTimer();
-    if (!paused && sim) stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
-  };
+  const presenter = createFramePresenter({ canvas, exec, doc, win, getSim: () => sim });
+  const loop = createLiveStepLoop({
+    win,
+    isRunning: () => !paused && Boolean(sim),
+    onStep: () => {
+      sim.step(LIVE_STEP_DT);
+      presenter.refreshFrame();
+    },
+  });
 
   const updateHash = () => {
     win.history.replaceState(null, "", hashFromState(state));
   };
 
-  const rebuild = () => {
+  const buildScene = () => {
     sim?.free();
-    uploadedVersion = -1;
-    uploadedTextureVersions.clear();
+    presenter.reset();
     sim = surf.scene(state.preset);
     configureSceneFromState(sim, state);
     syncControls(doc, state, paused);
     syncInputs(doc, state);
-    refreshFrame();
-    scheduleNextStep();
-    if (doc.body?.dataset) doc.body.dataset.ready = "true";
   };
+
+  const finishReady = () => {
+    loop.schedule();
+    if (doc.body?.dataset) doc.body.dataset.ready = "true";
+    onSceneReady?.();
+  };
+
+  const rebuild = () => {
+    buildScene();
+    presenter.refreshFrame();
+    finishReady();
+  };
+
+  const bootInitial = (timer = null) =>
+    runInitialBoot({
+      buildScene,
+      prepareCurrentFrame: presenter.prepareCurrentFrame,
+      presentCurrentFrame: presenter.presentCurrentFrame,
+      exec,
+      finishReady,
+      timer,
+    });
 
   const go = (patch) => {
     state = { ...state, ...patch };
@@ -200,9 +271,9 @@ export function createSurfController({
     getSim: () => sim,
     go,
     updateHash,
-    refreshFrame,
-    clearStepTimer,
-    scheduleNextStep,
+    refreshFrame: presenter.refreshFrame,
+    clearStepTimer: loop.clear,
+    scheduleNextStep: loop.schedule,
   });
 
   bindControls(doc, handlers);
@@ -214,14 +285,15 @@ export function createSurfController({
     const hit = sim.dropDyeAtPixel(pt.px, pt.py, canvas.width, canvas.height);
     if (hit) {
       state = { ...state, dye: true };
-      refreshFrame();
+      presenter.refreshFrame();
     }
     return hit;
   };
 
   return {
+    bootInitial,
     rebuild,
-    draw,
+    draw: presenter.draw,
     handlers,
     dropDyeAtClientPoint,
     getState: () => ({ ...state, paused }),
@@ -232,7 +304,7 @@ export function createSurfController({
       rebuild();
     },
     dispose: () => {
-      clearStepTimer();
+      loop.clear();
       sim?.free();
       sim = null;
     },

@@ -19,10 +19,15 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::{clamp_f64, float, Vec3};
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::float;
+use simbiguity_math::{clamp_f64, Vec3};
 
-use crate::brdf::PI;
-use crate::pathtrace::basis;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::ibl_pyramid_native::prefilter_ggx_mips;
+#[cfg(target_arch = "wasm32")]
+use crate::ibl_pyramid_wasm::prefilter_ggx_mips;
+#[cfg(target_arch = "wasm32")]
 use crate::probes::oct_decode;
 
 pub use crate::ibl_pyramid_sample::{
@@ -83,18 +88,86 @@ pub(crate) fn wrap_oct_border(
     copy_texel(buf, at(1, 1), at(inner + 1, inner + 1));
 }
 
-#[inline(never)]
-fn write_px(buf: &mut [f32], idx: usize, rgb: [f64; 3]) {
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn write_px(buf: &mut [f32], idx: usize, rgb: [f64; 3]) {
     if let Some(dst) = buf.get_mut(idx..idx + 4) {
-        for k in 0..3 {
-            let v = rgb[k];
-            dst[k] = if v.is_finite() {
+        let f = |v: f64| {
+            if v.is_finite() {
                 clamp_f64(v, 0.0, MAX_HALF_FLOAT_RADIANCE) as f32
             } else {
                 0.0
-            };
-        }
+            }
+        };
+        dst[0] = f(rgb[0]);
+        dst[1] = f(rgb[1]);
+        dst[2] = f(rgb[2]);
         dst[3] = 1.0;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+pub(crate) fn basis_fast(n: Vec3) -> (Vec3, Vec3) {
+    let (tx, ty, tz) = if float::abs(n.x) < 0.9 {
+        // n.cross(Vec3::X) = (0, n.z, -n.y)
+        (0.0, n.z, -n.y)
+    } else {
+        // n.cross(Vec3::Y) = (-n.z, 0, n.x)
+        (-n.z, 0.0, n.x)
+    };
+    let len = float::sqrt(tx * tx + ty * ty + tz * tz);
+    let t = if len > 0.0 && len.is_finite() {
+        Vec3::new(tx / len, ty / len, tz / len)
+    } else {
+        Vec3::Z
+    };
+    let b = Vec3::new(
+        n.y * t.z - n.z * t.y,
+        n.z * t.x - n.x * t.z,
+        n.x * t.y - n.y * t.x,
+    );
+    (t, b)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+pub(crate) fn oct_decode_fast(u: f64, v: f64) -> Vec3 {
+    let z = 1.0 - float::abs(u) - float::abs(v);
+    let (ux, vy) = if z < 0.0 {
+        let su = if u < 0.0 { -1.0 } else { 1.0 };
+        let sv = if v < 0.0 { -1.0 } else { 1.0 };
+        ((1.0 - float::abs(v)) * su, (1.0 - float::abs(u)) * sv)
+    } else {
+        (u, v)
+    };
+    let len = float::sqrt(ux * ux + vy * vy + z * z);
+    if len > 0.0 && len.is_finite() {
+        Vec3::new(ux / len, vy / len, z / len)
+    } else {
+        Vec3::Z
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+pub(crate) fn oct_encode_unit_uv(lx: f64, ly: f64, lz: f64) -> (f64, f64) {
+    let l1 = float::abs(lx) + float::abs(ly) + float::abs(lz);
+    if l1 <= 0.0 {
+        return (0.5, 0.5);
+    }
+    let inv = 1.0 / l1;
+    let u = lx * inv;
+    let v = ly * inv;
+    if lz >= 0.0 {
+        (u * 0.5 + 0.5, v * 0.5 + 0.5)
+    } else {
+        let su = if u < 0.0 { -1.0 } else { 1.0 };
+        let sv = if v < 0.0 { -1.0 } else { 1.0 };
+        (
+            ((1.0 - float::abs(v)) * su) * 0.5 + 0.5,
+            ((1.0 - float::abs(u)) * sv) * 0.5 + 0.5,
+        )
     }
 }
 
@@ -117,48 +190,78 @@ pub fn prefilter_ggx_octahedral_pyramid_into(
     y_offset: u32,
     out: &mut [f32],
 ) {
-    prefilter_pyramid_into_dyn(eval, mip_count, top_inner, atlas_width, y_offset, out);
+    #[cfg(target_arch = "wasm32")]
+    {
+        prefilter_pyramid_into_dyn(eval, mip_count, top_inner, atlas_width, y_offset, out);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mips = mip_count.max(1);
+        let top = top_inner.max(4);
+        let aw = atlas_width as usize;
+        let yo = y_offset as usize;
+        let (bw_u, bh_u) = oct_pyramid_atlas_size(mips, top);
+        let bw = bw_u as usize;
+        let mut box_buf = vec![0.0f32; bw * (bh_u as usize) * 4];
+        fill_top_mip_generic(eval, top, bw, &mut box_buf);
+        finish_top_mip_and_prefilter(mips, top, bw_u, aw, yo, &mut box_buf, out);
+    }
 }
 
 /// Maximum linear radiance stored in half-float (`RGBA16F`) IBL pyramids so
 /// sun discs never overflow to `Infinity` and corrupt bloom pyramids with NaN.
 const MAX_HALF_FLOAT_RADIANCE: f64 = 60_000.0;
 
-#[inline(never)]
-fn fill_top_mip_and_copy(
-    eval: &dyn Fn(Vec3) -> [f64; 3],
+#[cfg(not(target_arch = "wasm32"))]
+#[inline]
+fn fill_top_mip_generic<F: Fn(Vec3) -> [f64; 3]>(
+    eval: &F,
     top: u32,
     bw: usize,
+    box_buf: &mut [f32],
+) {
+    let top_f = f64::from(top);
+    let inv_top = 2.0 / top_f;
+    for iy in 0..top {
+        let v = (f64::from(iy) + 0.5) * inv_top - 1.0;
+        let row = (iy as usize + 1) * bw;
+        for ix in 0..top {
+            let u = (f64::from(ix) + 0.5) * inv_top - 1.0;
+            let c = eval(oct_decode_fast(u, v));
+            write_px(box_buf, (row + ix as usize + 1) * 4, c);
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(never)]
+fn finish_top_mip_and_prefilter(
+    mips: u32,
+    top: u32,
+    bw_u: u32,
     aw: usize,
     yo: usize,
     box_buf: &mut [f32],
     out: &mut [f32],
 ) {
-    let top_f = f64::from(top);
-    for iy in 0..top {
-        let v = ((f64::from(iy) + 0.5) / top_f) * 2.0 - 1.0;
-        for ix in 0..top {
-            let u = ((f64::from(ix) + 0.5) / top_f) * 2.0 - 1.0;
-            let c = eval(oct_decode([u, v]));
-            let d = ((iy as usize + 1) * bw + (ix as usize + 1)) * 4;
-            write_px(box_buf, d, c);
-        }
-    }
+    let bw = bw_u as usize;
     wrap_oct_border(box_buf, bw, 0, 0, top as usize);
     let tile0 = (top + 2) as usize;
-    let row_floats = tile0 * 4;
     for y in 0..tile0 {
-        let s = y * bw * 4;
-        let d = (yo + y) * aw * 4;
+        let s_base = y * bw * 4;
+        let d_base = (yo + y) * aw * 4;
         if let (Some(src), Some(dst)) = (
-            box_buf.get(s..s + row_floats),
-            out.get_mut(d..d + row_floats),
+            box_buf.get(s_base..s_base + tile0 * 4),
+            out.get_mut(d_base..d_base + tile0 * 4),
         ) {
-            for (o, &v) in dst.iter_mut().zip(src) {
-                *o = v;
-            }
+            dst.copy_from_slice(src);
         }
     }
+    if mips <= 1 {
+        return;
+    }
+    build_box_mip_chain(mips, top, bw, box_buf);
+    prefilter_ggx_mips(box_buf, bw_u, mips, top, aw, yo, out);
 }
 
 #[inline(never)]
@@ -181,87 +284,10 @@ fn build_box_mip_chain(mips: u32, top: u32, bw: usize, box_buf: &mut [f32]) {
                         }
                     }
                 }
-                let d = ((dy0 + iy + 1) * bw + dx0 + ix + 1) * 4;
-                write_px(box_buf, d, sum);
+                write_px(box_buf, ((dy0 + iy + 1) * bw + dx0 + ix + 1) * 4, sum);
             }
         }
         wrap_oct_border(box_buf, bw, dx0, dy0, di);
-    }
-}
-
-#[inline(never)]
-fn prefilter_ggx_mips(
-    box_buf: &[f32],
-    bw_u: u32,
-    mips: u32,
-    top: u32,
-    aw: usize,
-    yo: usize,
-    out: &mut [f32],
-) {
-    let top_f = f64::from(top);
-    let omega_p = 4.0 * PI / (top_f * top_f);
-    let max_lod = f64::from(mips - 1);
-    let inv_max_lod = 1.0 / max_lod;
-    for mip in 1..mips {
-        let (rx, ry, inner, _) = oct_pyramid_mip_rect(top, mip);
-        let roughness = f64::from(mip) * inv_max_lod;
-        let a = (roughness * roughness).max(1e-4);
-        let a2 = a * a;
-        const SAMPLES: u32 = 32;
-        let inv_n = 1.0 / f64::from(SAMPLES);
-        let inner_f = f64::from(inner);
-        let mut samples = [(0.0f64, 0.0f64, 0.0f64, 0.0f64); SAMPLES as usize];
-        for s in 0..SAMPLES {
-            let u1 = (f64::from(s) + 0.5) * inv_n;
-            let u2 = van_der_corput(s);
-            let cos_h2 = clamp_f64((1.0 - u1) / (1.0 + (a2 - 1.0) * u1), 0.0, 1.0);
-            let cos_h = float::sqrt(cos_h2);
-            let sin_h = float::sqrt((1.0 - cos_h2).max(0.0));
-            let (sp, cp) = float::sin_cos(2.0 * PI * u2);
-            let denom = cos_h2 * (a2 - 1.0) + 1.0;
-            let d_h = a2 / (PI * denom * denom).max(1e-12);
-            let pdf_l = (0.25 * d_h).max(1e-8);
-            let ratio = ((inv_n / pdf_l) / omega_p).max(1.0);
-            // Fast IEEE-754 log2(ratio) avoids pulling software `ln` into small WASM builds.
-            let bits = ratio.to_bits();
-            let exp = ((bits >> 52) & 0x7ff) as i32 - 1023;
-            let frac = ((bits & 0x000f_ffff_ffff_ffff) as f64) * (1.0 / 4_503_599_627_370_496.0);
-            let src_lod = clamp_f64(0.5 * (f64::from(exp) + frac), 0.0, max_lod);
-            samples[s as usize] = (sin_h * cp, sin_h * sp, cos_h, src_lod * inv_max_lod);
-        }
-
-        for iy in 0..inner {
-            let v = ((f64::from(iy) + 0.5) / inner_f) * 2.0 - 1.0;
-            for ix in 0..inner {
-                let u = ((f64::from(ix) + 0.5) / inner_f) * 2.0 - 1.0;
-                let r = oct_decode([u, v]);
-                let (t, b) = basis(r);
-                let mut sum = [0.0f64; 3];
-                let mut w_sum = 0.0;
-                for &(sx, sy, ch, lod_rough) in &samples {
-                    let h = t * sx + b * sy + r * ch;
-                    let l = h * (2.0 * r.dot(h)) - r;
-                    let nl = r.dot(l);
-                    if nl > 0.0 {
-                        let rad = sample_oct_pyramid(box_buf, bw_u, 0, mips, top, l, lod_rough);
-                        for k in 0..3 {
-                            sum[k] += rad[k] * nl;
-                        }
-                        w_sum += nl;
-                    }
-                }
-                let color = if w_sum > 1e-12 {
-                    [sum[0] / w_sum, sum[1] / w_sum, sum[2] / w_sum]
-                } else {
-                    sample_oct_pyramid(box_buf, bw_u, 0, mips, top, r, 0.0)
-                };
-                let dst =
-                    ((yo + ry as usize + iy as usize + 1) * aw + rx as usize + ix as usize + 1) * 4;
-                write_px(out, dst, color);
-            }
-        }
-        wrap_oct_border(out, aw, rx as usize, yo + ry as usize, inner as usize);
     }
 }
 
@@ -280,14 +306,44 @@ fn prefilter_pyramid_into_dyn(
     let yo = y_offset as usize;
     let (bw_u, bh_u) = oct_pyramid_atlas_size(mips, top);
     let bw = bw_u as usize;
-    let mut box_buf = vec![0.0f32; bw * bh_u as usize * 4];
-
-    fill_top_mip_and_copy(eval, top, bw, aw, yo, &mut box_buf, out);
-    if mips <= 1 {
-        return;
+    let mut box_buf = vec![0.0f32; bw * (bh_u as usize) * 4];
+    #[cfg(target_arch = "wasm32")]
+    {
+        let inv_top = 2.0 / f64::from(top);
+        for iy in 0..top {
+            let v = (f64::from(iy) + 0.5) * inv_top - 1.0;
+            let row = (iy as usize + 1) * bw;
+            for ix in 0..top {
+                let u = (f64::from(ix) + 0.5) * inv_top - 1.0;
+                write_px(
+                    &mut box_buf,
+                    (row + ix as usize + 1) * 4,
+                    eval(oct_decode([u, v])),
+                );
+            }
+        }
+        wrap_oct_border(&mut box_buf, bw, 0, 0, top as usize);
+        let tile0 = (top + 2) as usize;
+        for y in 0..tile0 {
+            let s_base = y * bw * 4;
+            let d_base = (yo + y) * aw * 4;
+            if let (Some(src), Some(dst)) = (
+                box_buf.get(s_base..s_base + tile0 * 4),
+                out.get_mut(d_base..d_base + tile0 * 4),
+            ) {
+                dst.copy_from_slice(src);
+            }
+        }
+        if mips > 1 {
+            build_box_mip_chain(mips, top, bw, &mut box_buf);
+            prefilter_ggx_mips(&box_buf, bw_u, mips, top, aw, yo, out);
+        }
     }
-    build_box_mip_chain(mips, top, bw, &mut box_buf);
-    prefilter_ggx_mips(&box_buf, bw_u, mips, top, aw, yo, out);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        fill_top_mip_generic(&eval, top, bw, &mut box_buf);
+        finish_top_mip_and_prefilter(mips, top, bw_u, aw, yo, &mut box_buf, out);
+    }
 }
 
 /// Allocates and prefilters a standalone octahedral GGX mip pyramid, returning
@@ -298,7 +354,17 @@ pub fn prefilter_ggx_octahedral_pyramid(
     mip_count: u32,
     top_inner: u32,
 ) -> (u32, u32, Vec<f32>) {
-    prefilter_pyramid_dyn(eval, mip_count, top_inner)
+    #[cfg(target_arch = "wasm32")]
+    {
+        prefilter_pyramid_dyn(eval, mip_count, top_inner)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let (aw, ah) = oct_pyramid_atlas_size(mip_count, top_inner);
+        let mut out = vec![0.0f32; (aw as usize) * (ah as usize) * 4];
+        prefilter_ggx_octahedral_pyramid_into(eval, mip_count, top_inner, aw, 0, &mut out);
+        (aw, ah, out)
+    }
 }
 
 #[inline(never)]

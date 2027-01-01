@@ -4,12 +4,22 @@
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_math::float::{clamp_f64, sin};
+use simbiguity_math::float::clamp_f64;
+#[cfg(target_arch = "wasm32")]
+use simbiguity_math::float::sin;
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::simd::F64x2;
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::stencil::cos_x2;
 use simbiguity_render::catalog_material::{catalog_material, Finish};
 use simbiguity_render::Material;
 use simbiguity_surf::SurfZone;
 
-use crate::noise::{srgb_lut, value_noise, NoiseLattice};
+#[cfg(target_arch = "wasm32")]
+use crate::noise::value_noise;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::noise::CellNoiseCache;
+use crate::noise::{srgb_lut, NoiseLattice};
 use crate::presets::{DOMAIN_X_M, DOMAIN_Z_M};
 use crate::textures::{bilerp, SURF_TEX_SIZE};
 
@@ -123,6 +133,7 @@ pub(crate) fn build_z_lut(res: usize, h: usize, inv_dx: f64) -> Vec<AxisLut> {
 #[inline(never)]
 pub(crate) fn build_beach_dry_color(x_lut: &[AxisLut], z_lut: &[AxisLut]) -> Vec<[f32; 3]> {
     let mut beach_dry_color = Vec::with_capacity(x_lut.len() * z_lut.len());
+    #[cfg(target_arch = "wasm32")]
     for z in z_lut {
         let wz = z.world;
         for x in x_lut {
@@ -134,6 +145,54 @@ pub(crate) fn build_beach_dry_color(x_lut: &[AxisLut], z_lut: &[AxisLut]) -> Vec
                 (0.63 + (grain * 0.9 + ripple) as f32).clamp(0.1, 0.92),
                 (0.44 + (grain * 0.8 + ripple * 0.8) as f32).clamp(0.08, 0.85),
             ]);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut grain_cache = CellNoiseCache::EMPTY;
+        let mut ripple_cache = CellNoiseCache::EMPTY;
+        let half_pi = F64x2::splat(core::f64::consts::FRAC_PI_2);
+        for z in z_lut {
+            let wz = z.world;
+            let wz_g = wz * 2.6;
+            let iy_g = wz_g as i32;
+            let yf_g = wz_g - f64::from(iy_g);
+            let v_g = yf_g * yf_g * (3.0 - 2.0 * yf_g);
+            let wz_r = wz * 0.35;
+            let iy_r = wz_r as i32;
+            let yf_r = wz_r - f64::from(iy_r);
+            let v_r = yf_r * yf_r * (3.0 - 2.0 * yf_r);
+            for chunk in x_lut.chunks(2) {
+                let wx0 = chunk[0].world;
+                let wx1 = chunk.get(1).map_or(wx0, |c| c.world);
+                let g0 = grain_cache.eval_nonneg_row(wx0 * 2.6, iy_g, v_g) * 0.08 - 0.04;
+                let a0 = wx0 * 1.8 + ripple_cache.eval_nonneg_row(wx0 * 0.35, iy_r, v_r) * 2.8;
+                let g1 = if chunk.len() > 1 {
+                    grain_cache.eval_nonneg_row(wx1 * 2.6, iy_g, v_g) * 0.08 - 0.04
+                } else {
+                    0.0
+                };
+                let a1 = if chunk.len() > 1 {
+                    wx1 * 1.8 + ripple_cache.eval_nonneg_row(wx1 * 0.35, iy_r, v_r) * 2.8
+                } else {
+                    0.0
+                };
+                let [s0, s1] = cos_x2(F64x2::new(a0, a1) - half_pi).to_array();
+                let r0 = s0 * 0.02;
+                beach_dry_color.push([
+                    (0.76 + (g0 + r0) as f32).clamp(0.1, 0.95),
+                    (0.63 + (g0 * 0.9 + r0) as f32).clamp(0.1, 0.92),
+                    (0.44 + (g0 * 0.8 + r0 * 0.8) as f32).clamp(0.08, 0.85),
+                ]);
+                if chunk.len() > 1 {
+                    let r1 = s1 * 0.02;
+                    beach_dry_color.push([
+                        (0.76 + (g1 + r1) as f32).clamp(0.1, 0.95),
+                        (0.63 + (g1 * 0.9 + r1) as f32).clamp(0.1, 0.92),
+                        (0.44 + (g1 * 0.8 + r1 * 0.8) as f32).clamp(0.08, 0.85),
+                    ]);
+                }
+            }
         }
     }
     beach_dry_color

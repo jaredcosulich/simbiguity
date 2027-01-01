@@ -131,6 +131,7 @@ pub(crate) fn build_bathymetry(kind: PresetKind, beach_slope: f64) -> std::vec::
 
 /// Constructs and warms up a [`SurfZone`] for `kind` so circulation, wave
 /// setup, rip jets, foam trails, and wet swash sand are developed immediately.
+#[inline(never)]
 pub(crate) fn build_preset_surf(kind: PresetKind) -> Result<(SurfZone, f64), SurfError> {
     let (h0, period, angle_deg, slope, hour) = kind.defaults();
     let params = SurfParams {
@@ -152,7 +153,11 @@ pub(crate) fn build_preset_surf(kind: PresetKind) -> Result<(SurfZone, f64), Sur
     let warmup_steps = if kind.has_sandbar() { 135 } else { 75 };
     let dt = Seconds(0.2);
     for step_idx in 0..warmup_steps {
-        sim.step(dt);
+        if step_idx + 1 < warmup_steps {
+            sim.step_warmup(dt);
+        } else {
+            sim.step(dt);
+        }
         if kind == PresetKind::Rip && (step_idx == 55 || step_idx == 95) {
             // Seed Rhodamine WT dye in the rip feeder & throat so the seaward
             // jet and offshore mushroom-head plume are unmistakably visible.

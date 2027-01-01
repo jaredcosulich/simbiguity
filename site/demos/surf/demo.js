@@ -4,24 +4,58 @@
 import { boot } from "../../js/boot.js";
 import { loadSurf } from "../../js/engines/surf.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { pickExecutor } from "../../js/renderer-select.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createSurfController } from "./controller.js";
+import {
+  createBootTimer,
+  scheduleDeferredPrewarm,
+  surfExecutorOptions,
+} from "./startup.js";
+import { stateFromHash } from "./state.js";
 
 const DEG_TO_RAD = Math.PI / 180;
 const CLICK_DRAG_THRESHOLD_PX = 5;
 
 async function main() {
-  const canvas = document.getElementById("view");
-  const surf = await loadSurf(
-    new URL("../../pkg/simbiguity_surf_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
-  });
-  await new Promise((r) => setTimeout(r, 0));
+  const timer = createBootTimer();
+  timer.mark("surf:boot-start");
 
-  const controller = createSurfController({ canvas, surf, exec });
+  const canvas = document.getElementById("view");
+  const initialState = stateFromHash(location.hash);
+
+  timer.mark("surf:bridge-start");
+  const surfPromise = loadSurf(
+    new URL("../../pkg/simbiguity_surf_wasm.wasm", import.meta.url),
+  ).then((api) => {
+    timer.mark("surf:bridge-end");
+    timer.measure("surf:bridge", "surf:bridge-start", "surf:bridge-end");
+    return api;
+  });
+
+  timer.mark("surf:executor-start");
+  const execPromise = pickExecutor(canvas, surfExecutorOptions(initialState)).then((ex) => {
+    timer.mark("surf:executor-end");
+    timer.measure("surf:executor", "surf:executor-start", "surf:executor-end");
+    return ex;
+  });
+
+  const [surf, exec] = await Promise.all([surfPromise, execPromise]);
+  if (exec.backend === "webgl2" && isSoftwareExecutor(exec)) {
+    await new Promise((r) => setTimeout(r, 0));
+  }
+
+  let deferredStarted = false;
+  const controller = createSurfController({
+    canvas,
+    surf,
+    exec,
+    onSceneReady: () => {
+      if (deferredStarted) return;
+      deferredStarted = true;
+      void scheduleDeferredPrewarm(exec, initialState);
+    },
+  });
 
   bindOrbitZoom(
     canvas,
@@ -58,7 +92,12 @@ async function main() {
 
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
-  controller.rebuild();
+  await controller.bootInitial(timer);
+  timer.mark("surf:ready");
+  timer.measure("surf:boot-total", "surf:boot-start", "surf:ready");
+  if (typeof globalThis.window === "object" && globalThis.window) {
+    globalThis.window.__surfBootTimings = timer.timings;
+  }
 }
 
 boot(main);

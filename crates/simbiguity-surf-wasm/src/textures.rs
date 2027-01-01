@@ -9,6 +9,7 @@ use std::vec;
 use simbiguity_math::float::sin;
 #[cfg(test)]
 use simbiguity_render::catalog_material::{catalog_material, Finish};
+#[cfg(any(test, target_arch = "wasm32"))]
 use simbiguity_render::rain::wet_material;
 use simbiguity_render::{Material, Scene, Texture, TextureId};
 use simbiguity_surf::SurfZone;
@@ -62,6 +63,7 @@ pub(crate) fn bilerp(
 
 /// Computes an FNV-1a 64-bit fingerprint over the beach-bake inputs (`bed` and
 /// `wetness`) so unchanged frames skip beach baking completely.
+#[inline(never)]
 pub(crate) fn beach_inputs_fingerprint(bed: &[f64], wetness: &[f64]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for &v in bed {
@@ -139,6 +141,7 @@ pub(crate) fn three_tex_pixels_mut(
 }
 
 /// Marks simulation cells and rows whose wetness changed since the previous bake.
+#[inline(never)]
 fn mark_dirty_wet_cells(wetness: &[f64], cache: &mut SurfTexCache, w: usize, h: usize) {
     cache.dirty_wet_rows.fill(0);
     for iz in 0..h {
@@ -156,7 +159,11 @@ fn mark_dirty_wet_cells(wetness: &[f64], cache: &mut SurfTexCache, w: usize, h: 
 
 /// Shades a single beach texel from cached dry sand color, bed depth, and
 /// swash wetness into sRGB albedo RGB bytes and linear roughness byte.
-#[inline(always)]
+///
+/// Mirrors [`simbiguity_render::rain::wet_material`] inline without copying
+/// the full `Material` struct per texel (65,536× on initial boot).
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn shade_beach_texel(
     dry_base: Material,
     dry_color: [f32; 3],
@@ -164,13 +171,41 @@ fn shade_beach_texel(
     wet: f64,
     lut: &SrgbLut,
 ) -> (u8, u8, u8, u8) {
-    let mut dry = dry_base;
-    dry.color = dry_color;
-    let m = wet_material(dry, wet);
-    let mut r = f64::from(m.color[0]);
-    let mut g = f64::from(m.color[1]);
-    let mut b = f64::from(m.color[2]);
-    let mut rough = f64::from(m.roughness);
+    #[cfg(target_arch = "wasm32")]
+    let (mut r, mut g, mut b, mut rough) = {
+        let mut dry = dry_base;
+        dry.color = dry_color;
+        let m = wet_material(dry, wet);
+        (
+            f64::from(m.color[0]),
+            f64::from(m.color[1]),
+            f64::from(m.color[2]),
+            f64::from(m.roughness),
+        )
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let (mut r, mut g, mut b, mut rough) = {
+        let w = wet.clamp(0.0, 1.0);
+        let base_rough = f64::from(dry_base.roughness);
+        if w == 0.0 {
+            (
+                f64::from(dry_color[0]),
+                f64::from(dry_color[1]),
+                f64::from(dry_color[2]),
+                base_rough,
+            )
+        } else {
+            let porosity =
+                ((base_rough - 0.3) / 0.5).clamp(0.0, 1.0) * (1.0 - f64::from(dry_base.metallic));
+            let dark = 1.0 - 0.8 * w * porosity;
+            (
+                f64::from((f64::from(dry_color[0]) * dark) as f32),
+                f64::from((f64::from(dry_color[1]) * dark) as f32),
+                f64::from((f64::from(dry_color[2]) * dark) as f32),
+                f64::from((base_rough + (0.1f64.min(base_rough) - base_rough) * w) as f32),
+            )
+        }
+    };
 
     if bed < -0.05 {
         let d_fade = ((-bed) / 4.5).clamp(0.0, 1.0);

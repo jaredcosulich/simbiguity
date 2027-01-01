@@ -147,7 +147,7 @@ pub(crate) fn exp_neg_x2(x: F64x2, lut: &[f64; 64]) -> F64x2 {
 /// For `depth <= 0.06`, `optical_d` clamps to `0.12` and `shallow_t` clamps to
 /// `1.0`, naturally matching `dry_floor_color()`. For `depth >= 4.75`,
 /// `shallow_t` clamps to `0.0`, naturally returning `DEEP_SEA`.
-#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn water_depth_color_x2(depth: F64x2, lut: &[f64; 64]) -> [F64x2; 3] {
     let zero = F64x2::splat(0.0);
@@ -161,8 +161,8 @@ pub(crate) fn water_depth_color_x2(depth: F64x2, lut: &[f64; 64]) -> [F64x2; 3] 
     let mut out = [zero; 3];
     for ch in 0..3 {
         let trans = exp_neg_x2(F64x2::splat(-WATER_SIGMA_A[ch]) * optical_d, lut);
-        let shoal = F64x2::splat(SAND_BED[ch]) * trans * F64x2::splat(0.65)
-            + F64x2::splat(SHALLOW_TINT[ch]) * (one - trans);
+        let shoal = F64x2::splat(SHALLOW_TINT[ch])
+            + F64x2::splat(SAND_BED[ch] * 0.65 - SHALLOW_TINT[ch]) * trans;
         let deep_v = F64x2::splat(DEEP_SEA[ch]);
         out[ch] = deep_v + (shoal - deep_v) * shallow_t;
     }
@@ -442,12 +442,16 @@ pub(crate) fn eval_foam_and_dye_pair(
         }
     }
 
-    (
-        apply_dye_pair(out, p, r, total_foam),
-        total_foam,
-        lace,
-        fine,
-    )
+    #[cfg(not(target_arch = "wasm32"))]
+    if (p.f0 & p.f1) & FLAG_NO_DYE == 0 {
+        out = apply_dye_pair(out, p, r, total_foam);
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        out = apply_dye_pair(out, p, r, total_foam);
+    }
+
+    (out, total_foam, lace, fine)
 }
 
 #[cfg(test)]

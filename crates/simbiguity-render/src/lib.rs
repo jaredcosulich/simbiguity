@@ -122,7 +122,11 @@ mod ground_layers;
 pub mod ibl;
 mod ibl_clouds;
 mod ibl_pyramid;
+#[cfg(not(target_arch = "wasm32"))]
+mod ibl_pyramid_native;
 mod ibl_pyramid_sample;
+#[cfg(target_arch = "wasm32")]
+mod ibl_pyramid_wasm;
 mod impostor_bake;
 pub mod interp;
 pub mod lens_glare;

@@ -12,14 +12,15 @@ use simbiguity_math::simd::F64x2;
 /// process against [`linear_to_srgb_u8`] so every `f64` maps bit-identically
 /// without per-texel `powf` calls.
 pub(crate) struct SrgbLut {
-    thresholds: [f64; 255],
-    bucket_lo: [u8; 2049],
+    thresholds: [f64; 256],
+    bucket_lo: [u8; 4096],
 }
 
 impl SrgbLut {
     fn build() -> Self {
-        let mut thresholds = [0.0_f64; 255];
-        for (k, slot) in thresholds.iter_mut().enumerate() {
+        let mut thresholds = [0.0_f64; 256];
+        thresholds[255] = f64::INFINITY;
+        for (k, slot) in thresholds[..255].iter_mut().enumerate() {
             let target = k as u8;
             let mut lo = 0.0_f64.to_bits();
             let mut hi = 1.0_f64.to_bits();
@@ -33,9 +34,9 @@ impl SrgbLut {
             }
             *slot = f64::from_bits(lo);
         }
-        let mut bucket_lo = [0u8; 2049];
+        let mut bucket_lo = [0u8; 4096];
         for (b, slot) in bucket_lo.iter_mut().enumerate() {
-            *slot = linear_to_srgb_u8(b as f64 / 2048.0);
+            *slot = linear_to_srgb_u8(b as f64 / 4096.0);
         }
         Self {
             thresholds,
@@ -45,21 +46,43 @@ impl SrgbLut {
 
     /// Encodes a linear light component (`0..=1`) to an sRGB `u8`, matching
     /// [`linear_to_srgb_u8`] bit-for-bit.
+    ///
+    /// Above the sRGB linear segment (`v > 0.003_130_8`), every `1/4096` bucket
+    /// spans less than the narrowest sRGB step (`~1/3236`), so at most one
+    /// threshold comparison is needed — zero loop and zero bounds checks.
     #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn encode(&self, v: f64) -> u8 {
-        if v <= 0.0 || v.is_nan() {
-            return 0;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if v > 0.003_130_8 && v < 1.0 {
+                let b = ((v * 4096.0) as i32 as usize) & 4095;
+                let idx = usize::from(self.bucket_lo[b]);
+                return (idx + usize::from(v >= self.thresholds[idx])) as u8;
+            }
+            if v <= 0.0 || v.is_nan() {
+                0
+            } else if v >= 1.0 {
+                255
+            } else {
+                ((12.92 * v) * 255.0 + 0.5) as u8
+            }
         }
-        if v >= 1.0 {
-            return 255;
+        #[cfg(target_arch = "wasm32")]
+        {
+            if v <= 0.0 || v.is_nan() {
+                return 0;
+            }
+            if v >= 1.0 {
+                return 255;
+            }
+            let b = ((v * 4096.0) as i32 as usize) & 4095;
+            let mut idx = usize::from(self.bucket_lo[b]);
+            while idx < 255 && v >= self.thresholds[idx] {
+                idx += 1;
+            }
+            idx as u8
         }
-        let b = (v * 2048.0) as usize;
-        let mut idx = self.bucket_lo[b.min(2048)] as usize;
-        while idx < 255 && v >= self.thresholds[idx] {
-            idx += 1;
-        }
-        idx as u8
     }
 }
 
@@ -137,7 +160,7 @@ pub(crate) fn value_noise(x: f64, y: f64) -> f64 {
 /// Single-cell value-noise cache reusing the 4 integer lattice corner hashes
 /// across adjacent texels in a scanline while remaining bit-identical to
 /// [`value_noise`].
-#[cfg(test)]
+#[cfg(any(test, not(target_arch = "wasm32")))]
 #[derive(Clone, Copy)]
 pub(crate) struct CellNoiseCache {
     ix: i32,
@@ -148,7 +171,7 @@ pub(crate) struct CellNoiseCache {
     d: f64,
 }
 
-#[cfg(test)]
+#[cfg(any(test, not(target_arch = "wasm32")))]
 impl CellNoiseCache {
     /// Empty sentinel guaranteed to miss on the first lookup.
     pub(crate) const EMPTY: Self = Self {
@@ -162,6 +185,7 @@ impl CellNoiseCache {
 
     /// Evaluates [`value_noise`] at `(x, y)`, reusing cached lattice corners
     /// whenever `(floor(x), floor(y))` matches the previous lookup.
+    #[cfg(test)]
     #[inline(always)]
     pub(crate) fn eval(&mut self, x: f64, y: f64) -> f64 {
         let xi = x.floor();
@@ -184,6 +208,36 @@ impl CellNoiseCache {
         let bot = self.c + (self.d - self.c) * u;
         top + (bot - top) * v
     }
+
+    /// Evaluates [`value_noise`] for non-negative monotonically advancing `x`
+    /// along a row with fixed integer `iy` and smoothstep `v`, shifting cached
+    /// right-hand corners into left-hand corners on unit `ix` steps.
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn eval_nonneg_row(&mut self, x: f64, iy: i32, v: f64) -> f64 {
+        let ix = x as i32;
+        let xf = x - f64::from(ix);
+        let u = xf * xf * (3.0 - 2.0 * xf);
+        if ix != self.ix || iy != self.iy {
+            if iy == self.iy && ix == self.ix.wrapping_add(1) {
+                self.ix = ix;
+                self.a = self.b;
+                self.c = self.d;
+                self.b = value_hash_u16(ix + 1, iy) / 65535.0;
+                self.d = value_hash_u16(ix + 1, iy + 1) / 65535.0;
+            } else {
+                self.ix = ix;
+                self.iy = iy;
+                self.a = value_hash_u16(ix, iy) / 65535.0;
+                self.b = value_hash_u16(ix + 1, iy) / 65535.0;
+                self.c = value_hash_u16(ix, iy + 1) / 65535.0;
+                self.d = value_hash_u16(ix + 1, iy + 1) / 65535.0;
+            }
+        }
+        let top = self.a + (self.b - self.a) * u;
+        let bot = self.c + (self.d - self.c) * u;
+        top + (bot - top) * v
+    }
 }
 
 /// Pre-allocated 2D integer lattice cell table storing `[a, b - a, c, d - c]`
@@ -198,6 +252,8 @@ pub(crate) struct NoiseLattice {
     width: usize,
     height: usize,
     max_cap: usize,
+    #[cfg(not(target_arch = "wasm32"))]
+    mask: usize,
     cells: Vec<[f64; 4]>,
     valid: bool,
 }
@@ -207,6 +263,10 @@ impl NoiseLattice {
     /// integer lattice vertices.
     pub(crate) fn new(max_w: usize, max_h: usize) -> Self {
         let max_cap = max_w * max_h;
+        #[cfg(not(target_arch = "wasm32"))]
+        let alloc_cap = max_cap.next_power_of_two().max(4);
+        #[cfg(target_arch = "wasm32")]
+        let alloc_cap = max_cap;
         Self {
             min_x: 0,
             min_y: 0,
@@ -215,7 +275,9 @@ impl NoiseLattice {
             width: 0,
             height: 0,
             max_cap,
-            cells: vec![[0.0; 4]; max_cap],
+            #[cfg(not(target_arch = "wasm32"))]
+            mask: alloc_cap - 1,
+            cells: vec![[0.0; 4]; alloc_cap],
             valid: false,
         }
     }
@@ -272,8 +334,7 @@ impl NoiseLattice {
             let iy = self.min_y + dy as i32;
             let row = dy * width;
             for dx in 0..width {
-                let ix = self.min_x + dx as i32;
-                self.cells[row + dx][0] = value_hash_u16(ix, iy) / 65535.0;
+                self.cells[row + dx][0] = value_hash_u16(self.min_x + dx as i32, iy) / 65535.0;
             }
         }
         for dy in 0..(height - 1) {
@@ -304,7 +365,7 @@ impl NoiseLattice {
         let yf = sy - dy as f64;
         let u = xf * xf * (3.0 - 2.0 * xf);
         let v = yf * yf * (3.0 - 2.0 * yf);
-        let [a, ba, c, dc] = self.cells[dy * self.width + dx];
+        let [a, ba, c, dc] = self.cells[(dy * self.width + dx) & self.mask];
         let top = a + ba * u;
         let bot = c + dc * u;
         top + (bot - top) * v
@@ -332,8 +393,21 @@ impl NoiseLattice {
         let v = yf * yf * (three - two * yf);
         let w = self.width;
         let cells = self.cells.as_slice();
-        let [a0, ba0, c0, dc0] = cells[dy0 as usize * w + dx0 as usize];
-        let [a1, ba1, c1, dc1] = cells[dy1 as usize * w + dx1 as usize];
+        #[cfg(not(target_arch = "wasm32"))]
+        let (idx0, idx1) = {
+            let mask = self.mask;
+            (
+                ((dy0 as usize).wrapping_mul(w).wrapping_add(dx0 as usize)) & mask,
+                ((dy1 as usize).wrapping_mul(w).wrapping_add(dx1 as usize)) & mask,
+            )
+        };
+        #[cfg(target_arch = "wasm32")]
+        let (idx0, idx1) = (
+            dy0 as usize * w + dx0 as usize,
+            dy1 as usize * w + dx1 as usize,
+        );
+        let [a0, ba0, c0, dc0] = cells[idx0];
+        let [a1, ba1, c1, dc1] = cells[idx1];
         let top = F64x2::new(a0, a1) + F64x2::new(ba0, ba1) * u;
         let bot = F64x2::new(c0, c1) + F64x2::new(dc0, dc1) * u;
         top + (bot - top) * v
@@ -373,7 +447,7 @@ mod tests {
             let v = i as f64 / 10_000.0;
             assert_eq!(lut.encode(v), linear_to_srgb_u8(v), "mismatch at {v}");
         }
-        for &t in &lut.thresholds {
+        for &t in &lut.thresholds[..255] {
             let below = f64::from_bits(t.to_bits() - 1);
             assert_eq!(lut.encode(below), linear_to_srgb_u8(below));
             assert_eq!(lut.encode(t), linear_to_srgb_u8(t));

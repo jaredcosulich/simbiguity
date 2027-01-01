@@ -180,35 +180,68 @@ fn update_surface_row_simd(
     }
 }
 
+#[derive(Clone, Copy)]
+struct SwashFrameParams {
+    xi0: f64,
+    dry_decay: f64,
+    grp_mod: f64,
+    runup_amp: f64,
+    omega_t: f64,
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn compute_swash_frame_params(sim: &SurfZone, dt: f64) -> SwashFrameParams {
+    let omega = angular_frequency_from_period(sim.params.wave_period);
+    let xi0 = sim.summary.iribarren;
+    let dry_decay = if dt > 0.0 { exp(-dt / 13.0) } else { 1.0 };
+    let grp_mod = 0.88
+        + 0.16 * sin(0.24 * omega * sim.time + sim.group_phase_a)
+        + 0.08 * cos(0.11 * omega * sim.time + sim.group_phase_b);
+    let runup_amp =
+        (0.26 * sim.params.offshore_height * sqrt(xi0.clamp(0.15, 3.0))).clamp(0.08, 0.75);
+    SwashFrameParams {
+        xi0,
+        dry_decay,
+        grp_mod,
+        runup_amp,
+        omega_t: omega * sim.time,
+    }
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn row_swash_level(bed_r: &[f64], phase_r: &[f64], setup_r: &[f64], fp: &SwashFrameParams) -> f64 {
+    let mut shore_phase = 0.0_f64;
+    let mut shore_setup = 0.0_f64;
+    for ix in (0..bed_r.len()).rev() {
+        if -bed_r[ix] > 0.08 {
+            shore_phase = phase_r[ix];
+            shore_setup = setup_r[ix];
+            break;
+        }
+    }
+    let swash_cycle = 0.5 + 0.5 * cos(shore_phase - fp.omega_t);
+    shore_setup + fp.runup_amp * swash_cycle * fp.grp_mod
+}
+
 /// Updates instantaneous shoaling/asymmetric wave surface elevation and
 /// swash-zone beach wetness for the current `sim.time`.
 pub(crate) fn update_instantaneous_surface(sim: &mut SurfZone, dt: f64) {
     let w = sim.params.width;
     let h = sim.params.height;
-    let omega = angular_frequency_from_period(sim.params.wave_period);
-    let xi0 = sim.summary.iribarren;
-    let plunge_factor = plunge_factor_for(xi0);
-    let dry_decay = if dt > 0.0 { exp(-dt / 13.0) } else { 1.0 };
+    let fp = compute_swash_frame_params(sim, dt);
+    let plunge_factor = plunge_factor_for(fp.xi0);
 
-    // Gentle deterministic wave-group modulation (sets of ~4 waves).
-    let grp_mod = 0.88
-        + 0.16 * sin(0.24 * omega * sim.time + sim.group_phase_a)
-        + 0.08 * cos(0.11 * omega * sim.time + sim.group_phase_b);
-
-    // Swash run-up vertical amplitude scaling with Iribarren & wave height.
-    let runup_amp =
-        (0.26 * sim.params.offshore_height * sqrt(xi0.clamp(0.15, 3.0))).clamp(0.08, 0.75);
-
-    let omega_t = omega * sim.time;
     let c = SurfSimdConsts {
-        omega_t,
-        xi0,
-        grp_mod,
-        dry_decay,
-        omega_t_v: F64x2::splat(omega_t),
+        omega_t: fp.omega_t,
+        xi0: fp.xi0,
+        grp_mod: fp.grp_mod,
+        dry_decay: fp.dry_decay,
+        omega_t_v: F64x2::splat(fp.omega_t),
         plunge_v: F64x2::splat(plunge_factor),
-        grp_mod_v: F64x2::splat(grp_mod),
-        dry_decay_v: F64x2::splat(dry_decay),
+        grp_mod_v: F64x2::splat(fp.grp_mod),
+        dry_decay_v: F64x2::splat(fp.dry_decay),
         zero: F64x2::splat(0.0),
         one: F64x2::splat(1.0),
         half: F64x2::splat(0.5),
@@ -237,17 +270,7 @@ pub(crate) fn update_instantaneous_surface(sim: &mut SurfZone, dt: f64) {
         let surf_r = &mut sim.surface_elevation[row..row + w];
         let wet_r = &mut sim.wetness[row..row + w];
 
-        let mut shore_phase = 0.0_f64;
-        let mut shore_setup = 0.0_f64;
-        for ix in (0..w).rev() {
-            if -bed_r[ix] > 0.08 {
-                shore_phase = phase_r[ix];
-                shore_setup = setup_r[ix];
-                break;
-            }
-        }
-        let swash_cycle = 0.5 + 0.5 * cos(shore_phase - omega_t);
-        let swash_level = shore_setup + runup_amp * swash_cycle * grp_mod;
+        let swash_level = row_swash_level(bed_r, phase_r, setup_r, &fp);
 
         update_surface_row_simd(
             w,
@@ -268,31 +291,16 @@ pub(crate) fn update_instantaneous_surface(sim: &mut SurfZone, dt: f64) {
 pub(crate) fn update_instantaneous_surface_scalar(sim: &mut SurfZone, dt: f64) {
     let w = sim.params.width;
     let h = sim.params.height;
-    let omega = angular_frequency_from_period(sim.params.wave_period);
-    let xi0 = sim.summary.iribarren;
-    let dry_decay = if dt > 0.0 { exp(-dt / 13.0) } else { 1.0 };
-
-    let grp_mod = 0.88
-        + 0.16 * sin(0.24 * omega * sim.time + sim.group_phase_a)
-        + 0.08 * cos(0.11 * omega * sim.time + sim.group_phase_b);
-
-    let runup_amp =
-        (0.26 * sim.params.offshore_height * sqrt(xi0.clamp(0.15, 3.0))).clamp(0.08, 0.75);
-    let omega_t = omega * sim.time;
+    let fp = compute_swash_frame_params(sim, dt);
 
     for iz in 0..h {
         let row = iz * w;
-        let mut shore_phase = 0.0_f64;
-        let mut shore_setup = 0.0_f64;
-        for ix in 0..w {
-            let idx = row + ix;
-            if -sim.bed[idx] > 0.08 {
-                shore_phase = sim.phase[idx];
-                shore_setup = sim.setup[idx];
-            }
-        }
-        let swash_cycle = 0.5 + 0.5 * cos(shore_phase - omega_t);
-        let swash_level = shore_setup + runup_amp * swash_cycle * grp_mod;
+        let swash_level = row_swash_level(
+            &sim.bed[row..row + w],
+            &sim.phase[row..row + w],
+            &sim.setup[row..row + w],
+            &fp,
+        );
 
         for ix in 0..w {
             let idx = row + ix;
@@ -303,14 +311,79 @@ pub(crate) fn update_instantaneous_surface_scalar(sim: &mut SurfZone, dt: f64) {
                 sim.breaker_intensity[idx],
                 sim.wave_height[idx],
                 sim.wetness[idx],
-                omega_t,
-                xi0,
-                grp_mod,
+                fp.omega_t,
+                fp.xi0,
+                fp.grp_mod,
                 swash_level,
-                dry_decay,
+                fp.dry_decay,
             );
             sim.surface_elevation[idx] = surf;
             sim.wetness[idx] = wet;
+        }
+    }
+}
+
+/// Updates only swash-zone beach `wetness` for the current `sim.time` without
+/// evaluating wet-cell wave elevation cosines.
+///
+/// Used during warm-up steps prior to the final frame because neither
+/// circulation nor passive tracers read `surface_elevation`, while dry-beach
+/// `wetness` accumulates across steps. Produces bit-identical `wetness` to
+/// [`update_instantaneous_surface`].
+pub(crate) fn update_wetness_only(sim: &mut SurfZone, dt: f64) {
+    let w = sim.params.width;
+    let h = sim.params.height;
+    let fp = compute_swash_frame_params(sim, dt);
+
+    for iz in 0..h {
+        let row = iz * w;
+        let bed_r = &sim.bed[row..row + w];
+        let phase_r = &sim.phase[row..row + w];
+        let setup_r = &sim.setup[row..row + w];
+        let wet_r = &mut sim.wetness[row..row + w];
+
+        let swash_level = row_swash_level(bed_r, phase_r, setup_r, &fp);
+
+        for ix in 0..w {
+            let bed_z = bed_r[ix];
+            if -bed_z > 0.05 {
+                wet_r[ix] = 1.0;
+            } else {
+                let sheet = swash_level - bed_z;
+                if sheet > 0.012 {
+                    wet_r[ix] = (wet_r[ix] + 0.55).min(1.0);
+                } else {
+                    wet_r[ix] *= fp.dry_decay;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::SurfParams;
+
+    /// Verifies `update_wetness_only` updates swash wetness bit-identically to
+    /// `update_instantaneous_surface` across wetting and drying beach cells.
+    #[test]
+    fn update_wetness_only_matches_full_surface_wetness_bit_for_bit() {
+        let params = SurfParams {
+            width: 24,
+            height: 12,
+            ..SurfParams::default()
+        };
+        let mut full = SurfZone::planar(params).expect("planar surf zone");
+        let mut fast = full.clone();
+        for step in 1..=5 {
+            full.time = step as f64 * 0.2;
+            fast.time = full.time;
+            update_instantaneous_surface(&mut full, 0.2);
+            update_wetness_only(&mut fast, 0.2);
+            for (a, b) in full.wetness.iter().zip(fast.wetness.iter()) {
+                assert_eq!(a.to_bits(), b.to_bits(), "wetness mismatch at step {step}");
+            }
         }
     }
 }

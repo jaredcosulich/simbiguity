@@ -2773,6 +2773,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance (surf_boot_cost_ratio, target <= 0.45): same-run interleaved timing guard comparing optimized SurfView::new + encode(800, 500) against surf_view_new_reference on Plunging.",
+      "file": "crates/simbiguity-surf-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::surf_boot_cost_ratio",
+      "line": 633,
+      "registeredAt": "2027-01-01T20:32:03.619941052+00:00",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "Plan acceptance (`surf_boot_matches_legacy_boot`, target `0` differing): verifies the optimized `SurfView::new` matches `surf_view_new_reference` bit-for-bit across fingerprint, encoded frame words, all five textures, SkyIbl atlas, water hashes, and readouts for all four presets plus a shared-link `set_params` override on each preset.",
+      "file": "crates/simbiguity-surf-wasm/src/boot_tests.rs",
+      "format": "cargo",
+      "key": "boot_tests::surf_boot_matches_legacy_boot",
+      "line": 505,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "In crossed uniform electric (`E` along `+x`) and magnetic (`B` along `+z`) fields, the guiding-centre displacement over 50 numerical gyroperiods divided by elapsed time equals `E x B / B^2` to floating-point precision.",
       "file": "crates/simbiguity-aurora/tests/acceptance.rs",
       "format": "cargo",
@@ -20950,7 +20968,7 @@
       "file": "crates/simbiguity-render/src/ibl.rs",
       "format": "cargo",
       "key": "ibl::tests::prefiltered_sky_top_mip_size",
-      "line": 636,
+      "line": 658,
       "registeredAt": "2026-12-18T00:29:45.027607421+00:00",
       "runner": "cargo"
     },
@@ -20959,7 +20977,7 @@
       "file": "crates/simbiguity-render/src/ibl.rs",
       "format": "cargo",
       "key": "ibl::tests::sh9_pack_uniforms_matches_cpu_irradiance",
-      "line": 531,
+      "line": 553,
       "registeredAt": "2026-12-09T18:18:13.266460548+00:00",
       "runner": "cargo"
     },
@@ -20968,7 +20986,7 @@
       "file": "crates/simbiguity-render/src/ibl.rs",
       "format": "cargo",
       "key": "ibl::tests::sky_ibl_uniform_and_cube_capture_work",
-      "line": 576,
+      "line": 598,
       "registeredAt": "2026-12-09T18:18:13.266460548+00:00",
       "runner": "cargo"
     },
@@ -20977,7 +20995,7 @@
       "file": "crates/simbiguity-render/src/ibl.rs",
       "format": "cargo",
       "key": "ibl::tests::sky_sh_irradiance_matches_cosine_integral",
-      "line": 487,
+      "line": 509,
       "registeredAt": "2026-12-09T18:18:13.266460548+00:00",
       "runner": "cargo"
     },
@@ -20995,8 +21013,26 @@
       "file": "crates/simbiguity-render/src/ibl_pyramid.rs",
       "format": "cargo",
       "key": "ibl_pyramid::tests::prefilter_pyramid_preserves_constant_clamps_spikes_and_blurs_roughness",
-      "line": 324,
+      "line": 390,
       "registeredAt": "2026-12-18T00:29:45.027607421+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `needs_mip0_for_ggx`, `build_ggx_samples_native`, and `prefilter_ggx_mips` preserve constant ground hemispheres and produce smooth roughness blurring for a sky-plus-ground radiance dome.",
+      "file": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+      "format": "cargo",
+      "key": "ibl_pyramid_native::tests::native_ggx_prefilter_handles_sky_ground_dome_and_sample_tables",
+      "line": 536,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `oct_encode_unit_uv_x2` matches scalar `oct_encode_unit_uv` bit-for-bit across upper and lower hemisphere directions.",
+      "file": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+      "format": "cargo",
+      "key": "ibl_pyramid_native::tests::oct_encode_unit_uv_x2_matches_scalar_both_hemispheres",
+      "line": 507,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
     {
@@ -22181,7 +22217,7 @@
       "file": "crates/simbiguity-surf-wasm/src/lib.rs",
       "format": "cargo",
       "key": "internal_tests::internal_scene_builders_and_textures_work",
-      "line": 363,
+      "line": 365,
       "registeredAt": "2026-12-15T18:16:05.160339837+00:00",
       "runner": "cargo"
     },
@@ -28877,6 +28913,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `step_momentum_interior_row` matches `step_momentum_cell` bit-for-bit on interior wet cells, including speed clamping and shallow fallback.",
+      "file": "crates/simbiguity-surf/src/momentum_kernels.rs",
+      "format": "cargo",
+      "key": "momentum_kernels::tests::momentum_interior_row_matches_scalar_cell_bit_for_bit",
+      "line": 439,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "In a semi-infinite medium (μ_a = 0.01 mm⁻¹, μ_s′ = 1.0 mm⁻¹, g = 0.85, n = 1.40), Farrell dipole diffusion reflectance agrees with seeded MCML Monte Carlo ground truth within ≤ 10% across ρ = 10–30 mm.",
       "file": "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
       "format": "cargo",
@@ -30725,7 +30770,7 @@
       "file": "crates/simbiguity-surf-wasm/src/noise.rs",
       "format": "cargo",
       "key": "noise::tests::cell_noise_cache_matches_value_noise_bit_for_bit",
-      "line": 386,
+      "line": 460,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -30770,7 +30815,7 @@
       "file": "crates/simbiguity-surf-wasm/src/noise.rs",
       "format": "cargo",
       "key": "noise::tests::noise_lattice_matches_value_noise_scalar_and_x2",
-      "line": 398,
+      "line": 472,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -30779,7 +30824,7 @@
       "file": "crates/simbiguity-surf-wasm/src/noise.rs",
       "format": "cargo",
       "key": "noise::tests::noise_lattice_overflow_returns_false_without_allocating",
-      "line": 423,
+      "line": 497,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -30851,7 +30896,7 @@
       "file": "crates/simbiguity-surf-wasm/src/noise.rs",
       "format": "cargo",
       "key": "noise::tests::srgb_lut_matches_linear_to_srgb_u8_bit_for_bit",
-      "line": 367,
+      "line": 441,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -41386,7 +41431,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_browser_ratio",
-      "line": 692,
+      "line": 696,
       "registeredAt": "2027-01-01T06:11:04.193754259+00:00",
       "runner": "cargo"
     },
@@ -41395,7 +41440,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_incremental_frame_matches_full_rebuild_bit_for_bit",
-      "line": 558,
+      "line": 562,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -41404,7 +41449,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_live_frame_cost_ratio",
-      "line": 742,
+      "line": 746,
       "registeredAt": "2026-12-30T17:05:54.454164198+00:00",
       "runner": "cargo"
     },
@@ -41413,7 +41458,7 @@
       "file": "crates/simbiguity-surf-wasm/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::surf_paused_frame_uploads_no_water_texture",
-      "line": 645,
+      "line": 649,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -43636,8 +43681,17 @@
       "file": "crates/simbiguity-surf/src/sim.rs",
       "format": "cargo",
       "key": "sim::tests::surf_step_scalar_matches_step_bit_for_bit",
-      "line": 500,
+      "line": 381,
       "registeredAt": "2026-12-17T20:03:36.803347113+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `step_warmup` and `step_warmup_scalar` followed by a final `step` match full `step` / `step_scalar` bit-for-bit across every hydrodynamic, surface, tracer, wetness, and summary field.",
+      "file": "crates/simbiguity-surf/src/sim.rs",
+      "format": "cargo",
+      "key": "sim::tests::surf_step_warmup_matches_full_step_bit_for_bit",
+      "line": 429,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
     {
@@ -43656,6 +43710,15 @@
       "key": "sim::tests::wheatstone_emf_factorisation_reuse",
       "line": 445,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `inject_dye` ignores non-finite inputs, sets `dye_active` on wet injection, and `Snapshot::restore` preserves `dye_active` accurately.",
+      "file": "crates/simbiguity-surf/src/sim_state.rs",
+      "format": "cargo",
+      "key": "sim_state::tests::dye_injection_and_snapshot_restore_track_active_flag",
+      "line": 181,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
     {
@@ -48133,6 +48196,15 @@
       "key": "surface::tests::unknown_material_is_an_error",
       "line": 184,
       "registeredAt": "2026-12-07T00:39:12.927747371+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `update_wetness_only` updates swash wetness bit-identically to `update_instantaneous_surface` across wetting and drying beach cells.",
+      "file": "crates/simbiguity-surf/src/surface.rs",
+      "format": "cargo",
+      "key": "surface::tests::update_wetness_only_matches_full_surface_wetness_bit_for_bit",
+      "line": 371,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "cargo"
     },
     {
@@ -56560,7 +56632,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › detects parameter overrides and applies custom state fields to a fresh scene",
-      "line": 181,
+      "line": 184,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -68809,7 +68881,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › orchestrates rebuild, still-mode preset switches, ray-pick dye, and dispose",
-      "line": 218,
+      "line": 221,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79051,7 +79123,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › scales pointer coordinates to canvas pixels and returns null on collapsed rect",
-      "line": 199,
+      "line": 202,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -79188,6 +79260,15 @@
       "key": "test › scopes WGSL fetches skips verification when requested and invokes prewarmKeys with swapchain format",
       "line": 1300,
       "registeredAt": "2026-12-30T12:58:17.774574037+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies shader allowlists and prewarm key sets scope frame 0 for plunging vs spilling presets.",
+      "file": "site/demos/surf/startup.test.js",
+      "format": "junit-xml",
+      "key": "test › scopes shader lists and prewarm keys for plunging and spilling presets",
+      "line": 19,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "node"
     },
     {
@@ -80833,7 +80914,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › skips_beach_upload_when_sand_unchanged",
-      "line": 80,
+      "line": 83,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "node"
     },
@@ -81675,6 +81756,15 @@
       "runner": "node"
     },
     {
+      "description": "Target acceptance test surf_load_ms: exercises surf startup options and simbiguity_surf_wasm.simd.wasm boot/encode/fingerprint and pins the surf demo advisory load ceiling at <= 800 ms.",
+      "file": "site/integration/demo-health.test.js",
+      "format": "junit-xml",
+      "key": "test › surf_load_ms",
+      "line": 643,
+      "registeredAt": "2027-01-01T20:31:49.391698164+00:00",
+      "runner": "node-browser"
+    },
+    {
       "description": "Throws the decoded UTF-8 error when films_new returns a null handle or an export returns -1.",
       "file": "site/js/engines/films.test.js",
       "format": "junit-xml",
@@ -82185,6 +82275,15 @@
       "key": "test › syncs buttons, groups and the dimmer",
       "line": 53,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies syncCanvasDimensions, createLiveStepLoop, createFramePresenter, and bootInitial overlap and notify onSceneReady.",
+      "file": "site/demos/surf/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › syncs canvas dimensions, drives live step loop, and runs bootInitial with onSceneReady",
+      "line": 285,
+      "registeredAt": "2027-01-01T20:29:28.725707620+00:00",
       "runner": "node"
     },
     {
@@ -84109,7 +84208,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads no water texture when paused and only version-moved textures when running",
-      "line": 134,
+      "line": 137,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "node"
     },
@@ -84181,7 +84280,7 @@
       "file": "site/demos/surf/controller.test.js",
       "format": "junit-xml",
       "key": "test › uploads textures and only uploads meshes when meshVersion changes",
-      "line": 52,
+      "line": 55,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -92716,7 +92815,7 @@
       "file": "crates/simbiguity-surf-wasm/src/tex_cache.rs",
       "format": "cargo",
       "key": "tex_cache::tests::axis_luts_cover_domain_and_capillary_terms",
-      "line": 285,
+      "line": 344,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -92725,7 +92824,7 @@
       "file": "crates/simbiguity-surf-wasm/src/tex_cache.rs",
       "format": "cargo",
       "key": "tex_cache::tests::refresh_cell_has_brk_marks_neighboring_stencils_with_z_wrap",
-      "line": 303,
+      "line": 362,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -92734,7 +92833,7 @@
       "file": "crates/simbiguity-surf-wasm/src/tex_cache.rs",
       "format": "cargo",
       "key": "tex_cache::tests::surf_tex_cache_initializes_dry_sand_and_static_fields",
-      "line": 325,
+      "line": 384,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -92806,7 +92905,7 @@
       "file": "crates/simbiguity-surf-wasm/src/textures.rs",
       "format": "cargo",
       "key": "textures::tests::bake_beach_textures_cached_skips_unchanged_and_matches_reference",
-      "line": 408,
+      "line": 443,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -92824,7 +92923,7 @@
       "file": "crates/simbiguity-surf-wasm/src/textures.rs",
       "format": "cargo",
       "key": "textures::tests::beach_inputs_fingerprint_detects_bed_and_wetness_changes",
-      "line": 361,
+      "line": 396,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -92869,7 +92968,7 @@
       "file": "crates/simbiguity-surf-wasm/src/textures.rs",
       "format": "cargo",
       "key": "textures::tests::multi_tex_borrows_validate_ids_and_order",
-      "line": 373,
+      "line": 408,
       "registeredAt": "2026-12-30T14:10:04.580563711+00:00",
       "runner": "cargo"
     },
@@ -96892,7 +96991,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::bilerp_foam_dye_and_normal_pair_kernels_cover_calm_foam_and_dye",
-      "line": 572,
+      "line": 576,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -96901,7 +97000,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::cap_height_x2_matches_scalar_reference_in_both_modes",
-      "line": 541,
+      "line": 545,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -96910,7 +97009,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::encode_tinted_rgba_blends_subsurface_glow",
-      "line": 529,
+      "line": 533,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -96919,7 +97018,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::exp_neg_x2_matches_scalar_exp_within_two_ulp",
-      "line": 480,
+      "line": 484,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -96928,7 +97027,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::hash_texture_bytes_detects_single_byte_flips_and_remainders",
-      "line": 463,
+      "line": 467,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },
@@ -96937,7 +97036,7 @@
       "file": "crates/simbiguity-surf-wasm/src/water_kernels.rs",
       "format": "cargo",
       "key": "water_kernels::tests::water_depth_color_x2_handles_dry_deep_and_mixed_lanes",
-      "line": 500,
+      "line": 504,
       "registeredAt": "2027-01-01T05:56:07.370027994+00:00",
       "runner": "cargo"
     },

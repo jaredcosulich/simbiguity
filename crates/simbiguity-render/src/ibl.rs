@@ -256,7 +256,7 @@ impl SkyIbl {
     /// (`y` up).
     #[inline]
     pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3], version: u64) -> SkyIbl {
-        Self::from_radiance_sized_dyn(face_size, IBL_TILE_INNER, &eval, version)
+        Self::from_radiance_sized(face_size, IBL_TILE_INNER, eval, version)
     }
 
     /// Builds a [`SkyIbl`] with an explicit top-mip inner octahedral resolution
@@ -268,9 +268,31 @@ impl SkyIbl {
         eval: impl Fn(Vec3) -> [f64; 3],
         version: u64,
     ) -> SkyIbl {
-        Self::from_radiance_sized_dyn(face_size, top_inner, &eval, version)
+        #[cfg(target_arch = "wasm32")]
+        {
+            Self::from_radiance_sized_dyn(face_size, top_inner, &eval, version)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let top = top_inner.max(4);
+            let sh = Sh9::from_radiance_dyn(face_size, &eval);
+            let (atlas_width, atlas_height, texels) =
+                crate::ibl_pyramid::prefilter_ggx_octahedral_pyramid(&eval, IBL_MIP_COUNT, top);
+            SkyIbl {
+                sh,
+                mip_count: IBL_MIP_COUNT,
+                tile_inner: top,
+                tile_size: top + 2,
+                atlas_width,
+                atlas_height,
+                texels,
+                outdoor: true,
+                version,
+            }
+        }
     }
 
+    #[cfg(target_arch = "wasm32")]
     #[inline(never)]
     fn from_radiance_sized_dyn(
         face_size: u32,

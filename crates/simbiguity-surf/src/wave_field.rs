@@ -9,6 +9,8 @@ use crate::breaking::{
     battjes_janssen_dissipation, classify_breaker, curl_profile, iribarren_from_period,
     mccowan_max_height, wave_energy_density, DEFAULT_BJ_ALPHA,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::currents::MIN_CIRC_DEPTH;
 use crate::currents::{
     compute_radiation_forcing, radiation_stress, smooth_wet_field, wave_setdown,
 };
@@ -226,4 +228,35 @@ pub(crate) fn compute_wave_field(sim: &mut SurfZone) {
     sim.summary.breaker_type = classify_breaker(rc.xi0);
     sim.summary.breaking_depth = onset_depth;
     sim.summary.breaking_height = onset_height;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    compute_circ_row_bounds(w, h, &sim.bed, &mut sim.circ_row_bounds);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(never)]
+fn compute_circ_row_bounds(w: usize, h: usize, bed: &[f64], out: &mut alloc::vec::Vec<u32>) {
+    out.resize(h, 0);
+    for (iz, slot) in out.iter_mut().enumerate() {
+        let row = iz * w;
+        let row_m = (if iz == 0 { h - 1 } else { iz - 1 }) * w;
+        let row_p = (if iz + 1 == h { 0 } else { iz + 1 }) * w;
+        let mut wet_end = w;
+        while wet_end > 0 && -bed[row + wet_end - 1] <= MIN_CIRC_DEPTH {
+            wet_end -= 1;
+        }
+        let mut int_end = 1usize;
+        while int_end + 1 < w {
+            let dry = -bed[row + int_end] <= MIN_CIRC_DEPTH
+                || -bed[row + int_end - 1] <= MIN_CIRC_DEPTH
+                || -bed[row + int_end + 1] <= MIN_CIRC_DEPTH
+                || -bed[row_m + int_end] <= MIN_CIRC_DEPTH
+                || -bed[row_p + int_end] <= MIN_CIRC_DEPTH;
+            if dry {
+                break;
+            }
+            int_end += 1;
+        }
+        *slot = (wet_end as u32 & 0xffff) | ((int_end as u32) << 16);
+    }
 }

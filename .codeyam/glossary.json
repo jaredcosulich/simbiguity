@@ -4296,16 +4296,6 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
-    "description": "Semi-Lagrangian advection of an arbitrary face-centred slice of component a along flow u, writing into out without allocating.",
-    "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
-    "name": "advect_face_field_into",
-    "tags": [
-      "fluids",
-      "advect"
-    ],
-    "testFile": "crates/simbiguity-fluids/src/advect.rs"
-  },
-  {
     "description": "Evaluates semi-Lagrangian advection of a face-centred field over z-planes k_range, writing into a slab-local slice.",
     "filePath": "crates/simbiguity-fluids/src/advect/faces.rs",
     "name": "advect_face_field_into_range",
@@ -4519,10 +4509,11 @@
     "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
-    "description": "Helper advect tracer pair simd supporting passive coastal tracer advection (aerated whitewater foam and Rhodamine WT rip-current dye) with positive-preserving upwind transport, diffusion, and exponential decay.",
+    "description": "Advects one interior row of a scalar foam or dye tracer field using semi-Lagrangian backtracking.",
     "filePath": "crates/simbiguity-surf/src/tracers.rs",
-    "name": "advect_tracer_pair_simd",
+    "name": "advect_tracer_interior_row",
     "tags": [
+      "surf",
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-surf/src/sim.rs"
@@ -4959,19 +4950,6 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-math/tests/agm.rs"
-  },
-  {
-    "description": "Computes the arithmetic-geometric mean of two positive numbers using no_std deterministic float ops for the exact elliptic-integral pendulum period.",
-    "filePath": "crates/simbiguity-physics/src/escapement.rs",
-    "name": "agm",
-    "tags": [
-      "mechanisms"
-    ],
-    "testFile": "crates/simbiguity-physics/src/escapement.rs",
-    "tests": [
-      "escapement::tests::pendulum_period_at_amplitude_matches_elliptic_integral_ratios",
-      "escapement::tests::pendulum_period_at_amplitude_reduces_to_small_angle_limit"
-    ]
   },
   {
     "description": "Applies the AgX filmic shoulder-toe power curve to one inset-space linear channel.",
@@ -11226,6 +11204,17 @@
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
+    "description": "Builds a Duff orthonormal tangent basis (tangent, bitangent) around a unit normal for fast octahedral GGX sampling.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+    "name": "basis_fast",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
+  },
+  {
     "description": "Returns the discrete reflectance-safe linear-sRGB basis triple at 5 nm sample index i.",
     "filePath": "crates/simbiguity-colour/src/uplift.rs",
     "name": "basis_sample",
@@ -16997,6 +16986,17 @@
     "testFile": "crates/simbiguity-aeolian/src/field_step.rs"
   },
   {
+    "description": "Precomputes active GGX importance-sample directions, weights, source mip metadata, and prefix-weight tables for one roughness mip on native targets.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "build_ggx_samples_native",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
     "description": "Builds the 3D PBR alpine terrain and glacier ice heightfield mesh with vertex normals and UVs.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/geometry.rs",
     "name": "build_glacier_mesh",
@@ -18597,16 +18597,6 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
-    "description": "Builds the 3D render scene with Look::realistic lighting, a catalog-material basin floor, and a variable-topology water mesh registered in Scene::variable_meshes.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
-    "name": "build_scene",
-    "tags": [
-      "fluids",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
-  },
-  {
     "description": "Builds the Hands demo's still scenery: floor, doorway wall, table, keyhole blocks and lights; returns the scene, its meshes and the still-node count.",
     "filePath": "crates/simbiguity-physics-view/src/hands/room.rs",
     "name": "build_scene",
@@ -19691,15 +19681,6 @@
       "terrain"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
-  },
-  {
-    "description": "Graph-colours tetrahedra and packs per-tet solver invariants into one contiguous colour-ordered slice.",
-    "filePath": "crates/simbiguity-physics/src/softbody.rs",
-    "name": "build_tet_cache",
-    "tags": [
-      "soft-bodies"
-    ],
-    "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
     "description": "Graph-colours tetrahedra and packs per-tet solver invariants into one contiguous colour-ordered slice.",
@@ -26338,6 +26319,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
+    "description": "Clamps a pair of horizontal velocity components to max_u while preserving flow direction.",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
+    "name": "clamp_pair_speed",
+    "tags": [
+      "surf",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/momentum_kernels.rs"
+  },
+  {
     "description": "Clamps camera pitch angles in degrees to first-person walk or orbit camera limits.",
     "filePath": "crates/simbiguity-anim/src/tour.rs",
     "name": "clamp_pitch",
@@ -29548,6 +29539,15 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/steepness.rs"
   },
   {
+    "description": "Computes the active wet cross-shore column range for each alongshore row of the circulation grid.",
+    "filePath": "crates/simbiguity-surf/src/wave_field.rs",
+    "name": "compute_circ_row_bounds",
+    "tags": [
+      "surf"
+    ],
+    "testFile": "crates/simbiguity-surf/tests/unit.rs"
+  },
+  {
     "description": "Computes the deterministic personal-space clearance displacement for one boid in exact coarse-cell and agent-index summation order.",
     "filePath": "crates/simbiguity-flocks/src/clearance.rs",
     "name": "compute_clearance_push",
@@ -30199,6 +30199,15 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes per-frame swash phase, bore strength, and runup amplitude parameters from the wave field and simulation time.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "compute_swash_frame_params",
+    "tags": [
+      "surf"
+    ],
+    "testFile": "crates/simbiguity-surf/src/surface.rs"
   },
   {
     "description": "Computes parallel-transport `(left, up, tangent)` frames along `pts`, distributing any closed-loop holonomy twist evenly around the loop.",
@@ -31879,6 +31888,12 @@
     "testFile": "site/demos/dunes/startup.test.js"
   },
   {
+    "description": "Creates a fault-tolerant boot phase timer backed by `performance.mark` / `performance.measure`.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "createBootTimer",
+    "testFile": "site/demos/surf/startup.test.js"
+  },
+  {
     "description": "Creates a fault-tolerant Performance mark and measure boot phase timer that records rounded millisecond durations without failing when Performance APIs are absent or throw.",
     "filePath": "site/js/boot-timer.js",
     "name": "createBootTimer",
@@ -32288,6 +32303,12 @@
       "worker"
     ],
     "testFile": "site/demos/forest/worker-playback.test.js"
+  },
+  {
+    "description": "Encapsulates canvas sizing, GPU mesh/texture upload, command execution, and readouts.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "createFramePresenter",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Allocates uniform/accum/out/readback buffers, optional timestamp query set, and bind group.",
@@ -32741,6 +32762,12 @@
       "perf"
     ],
     "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
+    "description": "Manages the throttled live simulation tick timer for an active surf view.",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "createLiveStepLoop",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Creates a paced `requestAnimationFrame` playback loop for main-thread forest stands.",
@@ -36223,16 +36250,6 @@
     "testFile": "crates/simbiguity-circuits-view/src/view_tests.rs"
   },
   {
-    "description": "Constructs the default orbiting camera framing the 3D liquid surface tank.",
-    "filePath": "crates/simbiguity-fluids-wasm/src/surface_view.rs",
-    "name": "default_camera",
-    "tags": [
-      "fluids",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-fluids-wasm/src/surface_view.rs"
-  },
-  {
     "description": "Returns the default 3D OrbitCamera framing for each lightning preset scene.",
     "filePath": "crates/simbiguity-lightning-wasm/src/lighting.rs",
     "name": "default_camera",
@@ -37563,19 +37580,6 @@
     "filePath": "xtask/src/tours.rs",
     "name": "discover_tour_files",
     "testFile": "xtask/src/tours.rs"
-  },
-  {
-    "description": "Computes the explicit leapfrog discrete harmonic frequency in Hz for mode n on a fixed-fixed string grid from segment count, time step, Courant number, and bending stiffness number.",
-    "filePath": "crates/simbiguity-waves/src/string.rs",
-    "name": "discrete_mode_frequency",
-    "tags": [
-      "waves"
-    ],
-    "testFile": "crates/simbiguity-waves/src/string.rs",
-    "tests": [
-      "string::tests::discrete_harmonic_matches_ideal_at_courant_one_and_flattens_below",
-      "string::tests::discrete_mode_frequency_handles_zero_nyquist_and_stiffness"
-    ]
   },
   {
     "description": "Computes the explicit leapfrog discrete harmonic frequency in Hz for mode n on a fixed-fixed string grid from segment count, time step, Courant number, and bending stiffness number.",
@@ -44134,6 +44138,17 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Integrates the precomputed GGX sample table for one reflection direction, folding constant-ground tails into a single weighted contribution.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "eval_ggx_texel_native",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
     "description": "Evaluates clouds.frag 3D cloud density using CloudType::height_gradient and CloudNoiseVolume::sample.",
     "filePath": "xtask/src/shader_parity_p1_clouds.rs",
     "name": "eval_gpu_cloud_density",
@@ -48278,9 +48293,9 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs"
   },
   {
-    "description": "Evaluates the top-resolution octahedral sky radiance grid, clamps extreme solar spikes, copies mip 0 into the atlas, and wraps its octahedral border.",
+    "description": "Evaluates a radiance callback into the top mip of an octahedral pyramid buffer and wraps its 1-texel octahedral border.",
     "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
-    "name": "fill_top_mip_and_copy",
+    "name": "fill_top_mip_generic",
     "tags": [
       "sky-ibl",
       "pbr-lighting",
@@ -50390,6 +50405,17 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-render/src/luminaire/tests.rs"
+  },
+  {
+    "description": "Wraps the top-mip octahedral border, builds the box-filtered mip chain, and runs GGX prefiltering across lower roughness mips.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+    "name": "finish_top_mip_and_prefilter",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
   },
   {
     "description": "Finalizes a C-ABI RiversView mutation by triggering incremental visual rebuilds on Ok or storing the error string on Err.",
@@ -56822,6 +56848,17 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Computes the filtered-importance-sampling source mip LOD from the GGX microfacet PDF and top-mip texel solid angle.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "ggx_src_lod",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
     "description": "Evaluates the Walter et al. 2007 rough dielectric microfacet transmission BTDF for GGX roughness width a.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "ggx_transmission",
@@ -58935,6 +58972,16 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Returns true when the initial surf scene contains at least one instanced mesh batch such as spray droplets or buoys.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "hasInitialInstances",
+    "tags": [
+      "surf",
+      "startup"
+    ],
+    "testFile": "site/demos/surf/startup.test.js"
   },
   {
     "description": "Checks for active shared Chromium reader PID files while reclaiming dead or expired reader entries.",
@@ -78345,6 +78392,17 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Returns whether the sharpest rough GGX sample requires sampling from box mip 0.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "needs_mip0_for_ggx",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
     "description": "Whether a crate's capabilities must carry model cards: true for simulation engines (new engines by default), false for presentation crates such as render, anim, plot, puzzles and wasm/view bridges.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "needs_model_card",
@@ -79660,6 +79718,17 @@
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
   },
   {
+    "description": "Decodes normalized octahedral (u, v) coordinates in [-1, 1] into a unit 3D direction vector.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+    "name": "oct_decode_fast",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
+  },
+  {
     "description": "Folds a unit direction onto the octahedral square: upper hemisphere in the central diamond, lower in the corners.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "oct_encode",
@@ -79667,6 +79736,28 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
+  },
+  {
+    "description": "Encodes a unit 3D direction vector into normalized octahedral (u, v) coordinates in [-1, 1].",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+    "name": "oct_encode_unit_uv",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
+  },
+  {
+    "description": "SIMD 2-wide octahedral encoder matching oct_encode_unit_uv bit-for-bit across both hemispheres.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "oct_encode_unit_uv_x2",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
   },
   {
     "description": "Computes the packed RGBA32F atlas width and height for a compact octahedral mip pyramid with 1-texel seam borders.",
@@ -81523,6 +81614,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-stigmergy-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs active box-filtered mip levels into a contiguous f64 buffer and computes per-mip constant-ground hemisphere bounds.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "pack_compact_box_mips",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
   },
   {
     "description": "Serializes the cortex summary header and decimated EEG trace points into the flat OUT_BUF layout.",
@@ -90672,14 +90774,29 @@
   },
   {
     "description": "Convolves each rough GGX mip level via Hammersley importance sampling with filtered-mip LOD selection into the compact octahedral pyramid atlas.",
-    "filePath": "crates/simbiguity-render/src/ibl_pyramid.rs",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
     "name": "prefilter_ggx_mips",
     "tags": [
       "sky-ibl",
       "pbr-lighting",
       "3d-rendering"
     ],
-    "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
+    "description": "Compact wasm32 GGX octahedral mip prefilter reusing shared orthonormal basis and octahedral pyramid sampling to stay within WASM size budgets.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_wasm.rs",
+    "name": "prefilter_ggx_mips",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering",
+      "wasm"
+    ],
+    "testFile": "site/integration/demo-health.test.js",
+    "tests": [
+      "test › surf_load_ms"
+    ]
   },
   {
     "description": "Prefilters an octahedral environment radiance map with a GGX roughness lobe into a padded mip strip.",
@@ -108602,6 +108719,15 @@
     "testFile": "crates/simbiguity-math/src/stencil.rs"
   },
   {
+    "description": "Evaluates the cross-shore swash surface elevation and bore runup for a single alongshore grid row.",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "row_swash_level",
+    "tags": [
+      "surf"
+    ],
+    "testFile": "crates/simbiguity-surf/src/surface.rs"
+  },
+  {
     "description": "The flame readouts table rows: light, heat, colour temperature, burning rate, fuel left, burn-out time, smoke, flicker, lean, air speed and plume.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
     "name": "rows",
@@ -109714,6 +109840,12 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/moisture/startup.test.js"
+  },
+  {
+    "description": "Builds the initial surf scene and encodes frame 0 while async WebGPU pipeline prewarming finishes, then presents frame 0 once pipelines are ready.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "runInitialBoot",
+    "testFile": "site/demos/surf/startup.test.js"
   },
   {
     "description": "Overlaps single-solve WASM scene construction and frame-zero encoding with GPU shader prewarm before presenting the first picture.",
@@ -111101,6 +111233,17 @@
     "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
   },
   {
+    "description": "Evaluates GGX mip taps in SIMD pairs plus any odd tail against the compact box-mip table and accumulates weighted RGB irradiance.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "sample_ggx_taps",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
+  },
+  {
     "description": "Samples a world-space microfacet normal from the GGX distribution of visible normals using Heitz 2018.",
     "filePath": "crates/simbiguity-render/src/trace/vndf.rs",
     "name": "sample_ggx_vndf",
@@ -111277,6 +111420,17 @@
       "image"
     ],
     "testFile": "crates/simbiguity-reference/src/image.rs"
+  },
+  {
+    "description": "Performs bilinear RGB interpolation on a packed f64 octahedral mip slice and adds the weighted sample into RGB accumulators.",
+    "filePath": "crates/simbiguity-render/src/ibl_pyramid_native.rs",
+    "name": "sample_mip_bilinear_f64",
+    "tags": [
+      "sky-ibl",
+      "pbr-lighting",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl_pyramid_native.rs"
   },
   {
     "description": "Bilinearly samples a precomputed directional-albedo LUT texture matching GPU texel-centre filtering.",
@@ -112568,6 +112722,12 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/moisture/startup.test.js"
+  },
+  {
+    "description": "Quietly warms deferred pipelines/programs after frame 0 is on screen.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "scheduleDeferredPrewarm",
+    "testFile": "site/demos/surf/startup.test.js"
   },
   {
     "description": "Compiles non-critical WebGPU pipelines or WebGL2 shader programs asynchronously after the first wind frame is visible.",
@@ -121541,6 +121701,16 @@
     "testFile": "crates/simbiguity-evolution/src/cline_theory.rs"
   },
   {
+    "description": "Advances one interior row of the shallow-water continuity equation with scalar and SIMD pair kernels.",
+    "filePath": "crates/simbiguity-surf/src/continuity.rs",
+    "name": "step_continuity_interior_row",
+    "tags": [
+      "surf",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
+  },
+  {
     "description": "Updates mean water-level setup via depth-averaged mass continuity with gentle relaxation and open offshore clamping.",
     "filePath": "crates/simbiguity-surf/src/continuity.rs",
     "name": "step_continuity_substep",
@@ -121754,21 +121924,46 @@
   },
   {
     "description": "Helper step momentum cell supporting wave-averaged 2D shallow-water circulation solver (wave setup, setdown, longshore drift, and sandbar-gap rip currents).",
-    "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
     "name": "step_momentum_cell",
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-surf/src/sim.rs"
+    "testFile": "crates/simbiguity-surf/src/momentum_kernels.rs"
   },
   {
-    "description": "Helper step momentum interior pair simd supporting wave-averaged 2D shallow-water circulation solver (wave setup, setdown, longshore drift, and sandbar-gap rip currents).",
-    "filePath": "crates/simbiguity-surf/src/circulation.rs",
-    "name": "step_momentum_interior_pair_simd",
+    "description": "Advances one interior row of surf-zone horizontal momentum in 2-cell pairs using WASM SIMD or scalar fallback.",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
+    "name": "step_momentum_interior_row",
     "tags": [
+      "surf",
       "simd-stencil"
     ],
-    "testFile": "crates/simbiguity-surf/src/sim.rs"
+    "testFile": "crates/simbiguity-surf/src/momentum_kernels.rs"
+  },
+  {
+    "description": "Scalar 2-cell fallback for interior surf momentum stepping when either cell is dry, shallow, or unvectorized.",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
+    "name": "step_momentum_pair_fallback",
+    "tags": [
+      "surf",
+      "simd-stencil"
+    ],
+    "testFile": "crates/simbiguity-surf/src/momentum_kernels.rs"
+  },
+  {
+    "description": "wasm32 SIMD128 2-cell interior surf momentum kernel matching scalar cell stepping bit-for-bit.",
+    "filePath": "crates/simbiguity-surf/src/momentum_kernels.rs",
+    "name": "step_momentum_pair_simd_wasm",
+    "tags": [
+      "surf",
+      "simd-stencil",
+      "wasm"
+    ],
+    "testFile": "site/integration/demo-health.test.js",
+    "tests": [
+      "test › surf_load_ms"
+    ]
   },
   {
     "description": "Updates depth-averaged cross-shore and longshore velocities from setup gradients, radiation stress, eddy viscosity, and quadratic drag.",
@@ -123816,10 +124011,40 @@
     "testFile": "site/js/engines/surf.test.js"
   },
   {
+    "description": "Returns deferred WebGL2 program IDs to warm after frame 0.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "surfDeferredGlPrograms",
+    "testFile": "site/demos/surf/startup.test.js"
+  },
+  {
+    "description": "Returns WebGPU pipeline keys to warm after frame 0 for orbit motion blur and preset switches.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "surfDeferredPrewarmKeys",
+    "testFile": "site/demos/surf/startup.test.js"
+  },
+  {
+    "description": "Builds scoped `pickExecutor` options for the surf demo.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "surfExecutorOptions",
+    "testFile": "site/demos/surf/startup.test.js"
+  },
+  {
     "description": "The same API over exports you instantiated yourself.",
     "filePath": "site/js/engines/surf.js",
     "name": "surfFromExports",
     "testFile": "site/js/engines/surf.test.js"
+  },
+  {
+    "description": "Returns initial WebGL2 program IDs needed for frame 0 of `state`.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "surfInitialGlPrograms",
+    "testFile": "site/demos/surf/startup.test.js"
+  },
+  {
+    "description": "Returns the exact WebGPU pipeline keys needed for frame 0 of `state`.",
+    "filePath": "site/demos/surf/startup.js",
+    "name": "surfPrewarmKeys",
+    "testFile": "site/demos/surf/startup.test.js"
   },
   {
     "description": "Returns the browser ABI version spoken by this bridge (`1`).",
@@ -124534,6 +124759,12 @@
     "filePath": "site/demos/softbodies/controls.js",
     "name": "syncButtons",
     "testFile": "site/demos/softbodies/controls.test.js"
+  },
+  {
+    "description": "Resizes `canvas` backing dimensions to match CSS size and DPR (capped at 1.5).",
+    "filePath": "site/demos/surf/controller.js",
+    "name": "syncCanvasDimensions",
+    "testFile": "site/demos/surf/controller.test.js"
   },
   {
     "description": "Synchronizes a canvas backing buffer to its CSS dimensions scaled by device pixel ratio.",
@@ -130224,6 +130455,12 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
     "name": "update_water_volume_mesh",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Updates only swash-zone beach `wetness` for the current `sim.time` without evaluating wet-cell wave elevation cosines. Used during warm-up steps prior to the final frame because neither circulation nor passive tracers read `surface_elevation`, while dry-beach `wetness` accumulates across steps. Produces bit-identical `wetness` to [`update_instantaneous_surface`].",
+    "filePath": "crates/simbiguity-surf/src/surface.rs",
+    "name": "update_wetness_only",
+    "testFile": "crates/simbiguity-surf/src/surface.rs"
   },
   {
     "description": "Updates the layered terrain clipmap from the active WindField and PresetTerrain, optionally invalidating existing rings after roughness changes.",
@@ -137407,15 +137644,6 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
-    "description": "Borrows or locks the waves session slot table across single-threaded and WASI threads builds.",
-    "filePath": "crates/simbiguity-waves-wasm/src/session.rs",
-    "name": "with_slots_mut",
-    "tags": [
-      "waves"
-    ],
-    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
-  },
-  {
     "description": "Runs a closure with shared immutable access to the fluids WASM session slot table, using thread-local RefCell on native/wasm32-unknown-unknown and a Mutex-guarded static on wasm32-wasip1-threads.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "with_slots_ref",
@@ -141487,6 +141715,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-surf-wasm/src/tex_cache.rs"
+  },
+  {
+    "description": "Allocates a zero-initialized f64 vector of length n for SurfZone grid field initialization.",
+    "filePath": "crates/simbiguity-surf/src/sim.rs",
+    "name": "zero_f64_vec",
+    "tags": [
+      "surf"
+    ],
+    "testFile": "crates/simbiguity-surf/src/sim.rs"
   },
   {
     "description": "Copies an input into a buffer of exactly n samples, zero-padded or cut.",

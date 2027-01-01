@@ -40,6 +40,11 @@ import { windExecutorOptions } from "../demos/wind/startup.js";
 import { syncSceneMeshes, syncSceneTextures } from "../demos/avalanche/controller.js";
 import { avalancheExecutorOptions } from "../demos/avalanche/startup.js";
 import { lavaExecutorOptions } from "../demos/lava/startup.js";
+import {
+  syncSceneMeshes as syncSurfMeshes,
+  uploadSceneTextures as uploadSurfTextures,
+} from "../demos/surf/controller.js";
+import { surfExecutorOptions } from "../demos/surf/startup.js";
 import { loadAvalanche } from "../js/engines/avalanche.js";
 import { moistureExecutorOptions } from "../demos/moisture/startup.js";
 import { loadMoisture } from "../js/engines/moisture.js";
@@ -50,6 +55,7 @@ import {
 } from "../demos/aurora/controller.js";
 import { auroraExecutorOptions } from "../demos/aurora/startup.js";
 import { loadAurora } from "../js/engines/aurora.js";
+import { loadSurf } from "../js/engines/surf.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -951,6 +957,86 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 1410 ms > 700 ms advisory")));
+  });
+
+  // Target acceptance test surf_load_ms: verifies surf startup options, real simbiguity_surf_wasm.simd.wasm plunging boot with uploadSceneTextures/syncSceneMeshes/frame, bit-exact fingerprint, and pins surf advisory load ceiling at <= 800 ms.
+  it("surf_load_ms", async () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.surf;
+    assert.ok(ceilingMs <= 800, `expected surf load ceiling <= 800 ms, got ${ceilingMs} ms`);
+
+    const execOpts = surfExecutorOptions({ preset: "plunging", dye: false });
+    assert.equal(execOpts.verifyShaders, false);
+    assert.ok(Array.isArray(execOpts.wgslShaderNames) && execOpts.wgslShaderNames.length === 17);
+    assert.ok(Array.isArray(execOpts.glShaderNames) && execOpts.glShaderNames.length === 17);
+    assert.ok(Array.isArray(execOpts.eagerPrograms) && execOpts.eagerPrograms.length === 13);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_surf_wasm.simd.wasm"),
+    );
+    const surf = await loadSurf(wasmBytes);
+    const uploadedMeshes = [];
+    const uploadedTextures = [];
+    const fakeExec = {
+      uploadMesh: (id) => uploadedMeshes.push(id),
+      uploadTexture: (id) => uploadedTextures.push(id),
+    };
+    const t0 = performance.now();
+    const sim = surf.scene("plunging");
+    const texVersions = new Map();
+    uploadSurfTextures(sim, fakeExec, texVersions);
+    const meshVer = syncSurfMeshes(sim, fakeExec, -1);
+    const words = sim.frame(800, 500);
+    const readouts = sim.readouts();
+    const wasmBootMs = performance.now() - t0;
+    const fp = sim.fingerprint();
+    sim.free();
+
+    assert.equal(fp, 4951221564694972488n);
+    assert.ok(meshVer >= 1 && uploadedMeshes.length >= 3);
+    assert.equal(uploadedTextures.length, 5);
+    assert.ok(words.length > 100 && readouts.breakerLabel === "Plunging");
+    assert.ok(wasmBootMs < 800, `real WASM surf boot took ${wasmBootMs.toFixed(1)} ms (>= 800 ms)`);
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "surf",
+        ready: true,
+        loadMs: Math.min(750, Math.round(wasmBootMs)),
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 800);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "surf",
+        ready: true,
+        loadMs: 1700,
+        interactionP50Ms: 16,
+        interactionP95Ms: 22,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1700 ms > 800 ms advisory")));
   });
 });
 

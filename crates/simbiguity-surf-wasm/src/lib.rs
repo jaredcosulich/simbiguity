@@ -5,6 +5,8 @@
 //! native-vs-WASM bit-exact determinism checks (`surf_fingerprint`).
 #![deny(missing_docs)]
 
+#[cfg(test)]
+mod boot_tests;
 mod determinism;
 mod geometry;
 mod lighting;

@@ -44,26 +44,26 @@ pub struct SurfView {
     pub scene: Scene,
     /// Orbitable coastal viewpoint camera.
     pub camera: OrbitCamera,
-    sun_dir: Vec3,
-    ibl_version: u32,
-    textures: SurfTextures,
-    beach_mesh: MeshId,
-    water_mesh: MeshId,
-    spray_idx: usize,
-    buoy_idx: usize,
-    buoys: Vec<DriftBuoy>,
-    mesh_version: u32,
-    texture_versions: [u32; 5],
-    water_hashes: [u64; 3],
-    water_positions: Vec<Vec3>,
-    beach_vis_y: Vec<f64>,
-    tex_cache: SurfTexCache,
-    buf: FrameBuf,
-    out: CommandBuffer,
-    text: String,
+    pub(crate) sun_dir: Vec3,
+    pub(crate) ibl_version: u32,
+    pub(crate) textures: SurfTextures,
+    pub(crate) beach_mesh: MeshId,
+    pub(crate) water_mesh: MeshId,
+    pub(crate) spray_idx: usize,
+    pub(crate) buoy_idx: usize,
+    pub(crate) buoys: Vec<DriftBuoy>,
+    pub(crate) mesh_version: u32,
+    pub(crate) texture_versions: [u32; 5],
+    pub(crate) water_hashes: [u64; 3],
+    pub(crate) water_positions: Vec<Vec3>,
+    pub(crate) beach_vis_y: Vec<f64>,
+    pub(crate) tex_cache: SurfTexCache,
+    pub(crate) buf: FrameBuf,
+    pub(crate) out: CommandBuffer,
+    pub(crate) text: String,
 }
 
-fn water_texture_hashes(scene: &Scene, textures: SurfTextures) -> [u64; 3] {
+pub(crate) fn water_texture_hashes(scene: &Scene, textures: SurfTextures) -> [u64; 3] {
     [
         hash_texture_bytes(&scene.textures[textures.water_albedo.0 as usize].pixels),
         hash_texture_bytes(&scene.textures[textures.water_mr.0 as usize].pixels),
@@ -92,15 +92,19 @@ fn build_water_material(textures: SurfTextures) -> Material {
     water_mat
 }
 
-struct InitialMeshes {
-    beach_mesh: MeshId,
-    water_mesh: MeshId,
-    beach_vis_y: Vec<f64>,
-    water_positions: Vec<Vec3>,
+pub(crate) struct InitialMeshes {
+    pub(crate) beach_mesh: MeshId,
+    pub(crate) water_mesh: MeshId,
+    pub(crate) beach_vis_y: Vec<f64>,
+    pub(crate) water_positions: Vec<Vec3>,
 }
 
 #[inline(never)]
-fn init_scene_meshes(scene: &mut Scene, sim: &SurfZone, textures: SurfTextures) -> InitialMeshes {
+pub(crate) fn init_scene_meshes(
+    scene: &mut Scene,
+    sim: &SurfZone,
+    textures: SurfTextures,
+) -> InitialMeshes {
     let horizon_mesh = scene.add_mesh(build_horizon_ocean_mesh());
     let beach_mesh = scene.add_mesh(build_beach_mesh(sim));
     let mut beach_vis_y = Vec::with_capacity(GRID_W * GRID_H);
@@ -150,7 +154,7 @@ fn init_scene_meshes(scene: &mut Scene, sim: &SurfZone, textures: SurfTextures) 
 }
 
 #[inline(never)]
-fn init_scene_instances(
+pub(crate) fn init_scene_instances(
     scene: &mut Scene,
     sim: &SurfZone,
     kind: PresetKind,
@@ -422,7 +426,7 @@ impl SurfView {
         self.refresh_readouts();
     }
 
-    fn refresh_readouts(&mut self) {
+    pub(crate) fn refresh_readouts(&mut self) {
         let dye_active = self.sim.dye().iter().any(|&d| d > 0.05);
         format_readouts(self.kind, &self.sim, self.hour, dye_active, &mut self.text);
     }

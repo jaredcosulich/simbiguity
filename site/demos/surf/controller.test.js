@@ -3,9 +3,12 @@ import { describe, test } from "node:test";
 
 import {
   configureSceneFromState,
+  createFramePresenter,
+  createLiveStepLoop,
   createSurfController,
   mapClientPointToCanvas,
   paramsDifferFromBase,
+  syncCanvasDimensions,
   syncSceneMeshes,
   uploadSceneTextures,
 } from "./controller.js";
@@ -276,5 +279,112 @@ describe("createSurfController", () => {
     ctrl.dispose();
     assert.equal(ctrl.getSim(), null);
     assert.ok(createdSims[createdSims.length - 1][1].calls.some((c) => c[0] === "free"));
+  });
+
+  // Verifies syncCanvasDimensions, createLiveStepLoop, createFramePresenter, and bootInitial overlap and notify onSceneReady.
+  test("syncs canvas dimensions, drives live step loop, and runs bootInitial with onSceneReady", async () => {
+    const canvas = { clientWidth: 400, clientHeight: 250, width: 100, height: 100 };
+    const [w, h] = syncCanvasDimensions(canvas, { devicePixelRatio: 2 });
+    assert.equal(w, 600);
+    assert.equal(h, 375);
+    assert.equal(canvas.width, 600);
+    assert.equal(canvas.height, 375);
+
+    const timerHost = {
+      pendingCb: null,
+      lastClearedId: null,
+      clearCalls: 0,
+      setTimeout(cb) {
+        this.pendingCb = cb;
+        return 7;
+      },
+      clearTimeout(id) {
+        this.clearCalls += 1;
+        this.lastClearedId = id;
+      },
+    };
+    let running = true;
+    let stepped = 0;
+    const loop = createLiveStepLoop({
+      win: timerHost,
+      isRunning: () => running,
+      onStep: () => {
+        stepped += 1;
+      },
+    });
+    loop.schedule();
+    assert.equal(typeof timerHost.pendingCb, "function");
+    timerHost.pendingCb();
+    assert.equal(stepped, 1);
+    loop.clear();
+    assert.equal(timerHost.clearCalls, 1);
+    assert.equal(timerHost.lastClearedId, 7);
+
+    const mockSim = makeMockSim();
+    const presenterExec = {
+      texUploads: 0,
+      meshUploads: 0,
+      execCalls: 0,
+      lastTexId: -1,
+      lastMeshId: -1,
+      lastWords: null,
+      uploadTexture(id) {
+        this.texUploads += 1;
+        this.lastTexId = id;
+      },
+      uploadMesh(id) {
+        this.meshUploads += 1;
+        this.lastMeshId = id;
+      },
+      execute(words) {
+        this.execCalls += 1;
+        this.lastWords = words;
+      },
+    };
+    const presenter = createFramePresenter({
+      canvas,
+      exec: presenterExec,
+      doc: { getElementById: () => null },
+      win: { devicePixelRatio: 1 },
+      getSim: () => mockSim,
+    });
+    const prepared = presenter.prepareCurrentFrame();
+    assert.equal(prepared.words.length, 2);
+    presenter.presentCurrentFrame(prepared.words, prepared.readouts);
+    assert.equal(presenterExec.texUploads, 1);
+    assert.equal(presenterExec.lastTexId, 0);
+    assert.equal(presenterExec.meshUploads, 1);
+    assert.equal(presenterExec.lastMeshId, 0);
+    assert.equal(presenterExec.execCalls, 1);
+    assert.strictEqual(presenterExec.lastWords, prepared.words);
+
+    let readyCalls = 0;
+    const doc = { body: { dataset: {} }, querySelectorAll: () => [], getElementById: () => null };
+    const win = {
+      location: { hash: "#preset=plunging&still=1" },
+      devicePixelRatio: 1,
+      history: { replaceState: () => {} },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    };
+    const ctrl = createSurfController({
+      canvas,
+      surf: { scene: () => makeMockSim() },
+      exec: {
+        waitForPrewarm: async () => {},
+        uploadTexture: () => {},
+        uploadMesh: () => {},
+        execute: () => {},
+      },
+      doc,
+      win,
+      onSceneReady: () => {
+        readyCalls += 1;
+      },
+    });
+    await ctrl.bootInitial();
+    assert.equal(readyCalls, 1);
+    assert.equal(doc.body.dataset.ready, "true");
+    ctrl.dispose();
   });
 });

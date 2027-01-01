@@ -79,50 +79,109 @@ fn advect_tracer_cell(ix: usize, p: &TracerParams, r: &TracerRow<'_>) -> f64 {
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn advect_tracer_pair_simd(
-    ix: usize,
-    sh0: f64,
-    sh1: f64,
+fn advect_tracer_interior_row(
+    simd_len: usize,
+    p: &TracerParams,
     c: &TracerSimdConsts,
     r: &TracerRow<'_>,
     dst_r: &mut [f64],
 ) {
-    let sh = F64x2::new(sh0, sh1);
-    let c0 = F64x2::from_array([r.sc_r[ix], r.sc_r[ix + 1]]);
-    let wh = F64x2::from_array([r.wh_r[ix], r.wh_r[ix + 1]]);
-    let stokes_x = F64x2::select(sh.gt(c.stokes_thresh), c.stokes_v * wh, c.zero);
-    let ux = F64x2::from_array([r.vx_r[ix], r.vx_r[ix + 1]]) + stokes_x;
-    let uz = F64x2::from_array([r.vz_r[ix], r.vz_r[ix + 1]]);
-
-    let c_l = F64x2::from_array([r.sc_r[ix - 1], r.sc_r[ix]]);
-    let c_r = F64x2::from_array([r.sc_r[ix + 1], r.sc_r[ix + 2]]);
-    let c_m = F64x2::from_array([r.sc_m[ix], r.sc_m[ix + 1]]);
-    let c_p = F64x2::from_array([r.sc_p[ix], r.sc_p[ix + 1]]);
-
-    let adv_x = F64x2::select(
-        ux.ge(c.zero),
-        (ux * (c0 - c_l)) * c.inv_dx_v,
-        (ux * (c_r - c0)) * c.inv_dx_v,
-    );
-    let adv_z = F64x2::select(
-        uz.ge(c.zero),
-        (uz * (c0 - c_m)) * c.inv_dx_v,
-        (uz * (c_p - c0)) * c.inv_dx_v,
-    );
-
-    let lap = (c_l + c_r + c_m + c_p - c.four * c0) * c.diff_c_v;
-    let src = match r.src_r {
-        Some(s) => F64x2::from_array([s[ix], s[ix + 1]]) * c.src_rate_v * c.dt_v,
-        None => c.zero,
+    #[cfg(not(target_arch = "wasm32"))]
+    let n = simd_len + 2;
+    #[cfg(not(target_arch = "wasm32"))]
+    if simd_len < 2
+        || r.bed_r.len() < n
+        || r.vx_r.len() < n
+        || r.vz_r.len() < n
+        || r.wh_r.len() < n
+        || r.sc_r.len() < n
+        || r.sc_m.len() < n
+        || r.sc_p.len() < n
+        || dst_r.len() < n
+    {
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let src_opt = match r.src_r {
+        Some(s) if s.len() >= n => Some(&s[..n]),
+        Some(_) => return,
+        None => None,
     };
-    let next = ((c0 - c.dt_v * (adv_x + adv_z) + lap) * c.decay_v + src).clamp(c.zero, c.max_c);
-    let [o0, o1] = next.to_array();
-    dst_r[ix] = o0;
-    dst_r[ix + 1] = o1;
+    #[cfg(target_arch = "wasm32")]
+    let src_opt = r.src_r;
+    #[cfg(not(target_arch = "wasm32"))]
+    let (bed_r, vx_r, vz_r, wh_r, sc_r, sc_m, sc_p, dst_o) = (
+        &r.bed_r[..n],
+        &r.vx_r[..n],
+        &r.vz_r[..n],
+        &r.wh_r[..n],
+        &r.sc_r[..n],
+        &r.sc_m[..n],
+        &r.sc_p[..n],
+        &mut dst_r[..n],
+    );
+    #[cfg(target_arch = "wasm32")]
+    let (bed_r, vx_r, vz_r, wh_r, sc_r, sc_m, sc_p, dst_o) = (
+        r.bed_r, r.vx_r, r.vz_r, r.wh_r, r.sc_r, r.sc_m, r.sc_p, dst_r,
+    );
+
+    let pairs = simd_len >> 1;
+    for pair in 0..pairs {
+        let k = pair << 1;
+        let ix = k + 1;
+        let ix1 = k + 2;
+        let ix2 = k + 3;
+        let sh0 = -bed_r[ix];
+        let sh1 = -bed_r[ix1];
+        if sh0 <= -0.45 && sh1 <= -0.45 {
+            let c0 = F64x2::new(sc_r[ix], sc_r[ix1]);
+            let [o0, o1] = (c0 * c.decay_v).to_array();
+            dst_o[ix] = o0;
+            dst_o[ix1] = o1;
+        } else if sh0 > -0.45 && sh1 > -0.45 {
+            let sh = F64x2::new(sh0, sh1);
+            let c0 = F64x2::new(sc_r[ix], sc_r[ix1]);
+            let wh = F64x2::new(wh_r[ix], wh_r[ix1]);
+            let stokes_x = F64x2::select(sh.gt(c.stokes_thresh), c.stokes_v * wh, c.zero);
+            let ux = F64x2::new(vx_r[ix], vx_r[ix1]) + stokes_x;
+            let uz = F64x2::new(vz_r[ix], vz_r[ix1]);
+
+            let c_l = F64x2::new(sc_r[k], sc_r[ix]);
+            let c_r = F64x2::new(sc_r[ix1], sc_r[ix2]);
+            let c_m = F64x2::new(sc_m[ix], sc_m[ix1]);
+            let c_p = F64x2::new(sc_p[ix], sc_p[ix1]);
+
+            let adv_x = F64x2::select(
+                ux.ge(c.zero),
+                (ux * (c0 - c_l)) * c.inv_dx_v,
+                (ux * (c_r - c0)) * c.inv_dx_v,
+            );
+            let adv_z = F64x2::select(
+                uz.ge(c.zero),
+                (uz * (c0 - c_m)) * c.inv_dx_v,
+                (uz * (c_p - c0)) * c.inv_dx_v,
+            );
+
+            let lap = (c_l + c_r + c_m + c_p - c.four * c0) * c.diff_c_v;
+            let src = match src_opt {
+                Some(s) => F64x2::new(s[ix], s[ix1]) * c.src_rate_v * c.dt_v,
+                None => c.zero,
+            };
+            let next =
+                ((c0 - c.dt_v * (adv_x + adv_z) + lap) * c.decay_v + src).clamp(c.zero, c.max_c);
+            let [o0, o1] = next.to_array();
+            dst_o[ix] = o0;
+            dst_o[ix1] = o1;
+        } else {
+            dst_o[ix] = advect_tracer_cell(ix, p, r);
+            dst_o[ix1] = advect_tracer_cell(ix1, p, r);
+        }
+    }
 }
 
 /// First-order positive-preserving upwind advection + gentle decay + source
 /// injection for passive coastal tracers (`foam` and `dye`).
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn advect_tracer(
     width: usize,
@@ -191,25 +250,7 @@ pub(crate) fn advect_tracer(
             continue;
         }
         dst_r[0] = advect_tracer_cell(0, &p, &r);
-
-        let mut off = 0;
-        while off < simd_len {
-            let ix = 1 + off;
-            let sh0 = -r.bed_r[ix];
-            let sh1 = -r.bed_r[ix + 1];
-            if sh0 <= -0.45 && sh1 <= -0.45 {
-                let c0 = F64x2::from_array([r.sc_r[ix], r.sc_r[ix + 1]]);
-                let [o0, o1] = (c0 * c.decay_v).to_array();
-                dst_r[ix] = o0;
-                dst_r[ix + 1] = o1;
-            } else if sh0 > -0.45 && sh1 > -0.45 {
-                advect_tracer_pair_simd(ix, sh0, sh1, &c, &r, dst_r);
-            } else {
-                dst_r[ix] = advect_tracer_cell(ix, &p, &r);
-                dst_r[ix + 1] = advect_tracer_cell(ix + 1, &p, &r);
-            }
-            off += 2;
-        }
+        advect_tracer_interior_row(simd_len, &p, &c, &r, dst_r);
 
         for (ix, slot) in dst_r.iter_mut().enumerate().take(width).skip(1 + simd_len) {
             *slot = advect_tracer_cell(ix, &p, &r);
@@ -218,6 +259,7 @@ pub(crate) fn advect_tracer(
 }
 
 /// Scalar reference twin of [`advect_tracer`].
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn advect_tracer_scalar(
     width: usize,

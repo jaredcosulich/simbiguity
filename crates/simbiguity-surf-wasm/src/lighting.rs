@@ -89,25 +89,39 @@ pub(crate) fn apply_coastal_lighting(scene: &mut Scene, hour: f64, ibl_version: 
     ));
 
     // Outdoor SkyIbl for crisp Fresnel sky reflection & sparkling golden sun glitter.
+    let h0 = f64::from(horizon[0]);
+    let h1 = f64::from(horizon[1]);
+    let h2 = f64::from(horizon[2]);
+    let dz0 = f64::from(zenith[0]) - h0;
+    let dz1 = f64::from(zenith[1]) - h1;
+    let dz2 = f64::from(zenith[2]) - h2;
+    let sc0 = f64::from(sun_color[0]);
+    let sc1 = f64::from(sun_color[1]);
+    let sc2 = f64::from(sun_color[2]);
+    let g_f = f64::from(golden);
+    let glint_hi = 4.5 + 3.0 * g_f;
+    let glint_lo = 0.45 * g_f;
     let ibl = SkyIbl::from_radiance(
         8,
         |dir| {
             let up = dir.y.clamp(-1.0, 1.0);
             if up >= 0.0 {
                 let t = sqrt(up);
-                let dot_sun = dir.dot(sun_dir).clamp(0.0, 1.0);
-                let glint = dot_sun.powi(18) * (4.5 + 3.0 * f64::from(golden))
-                    + dot_sun.powi(4) * (0.45 * f64::from(golden));
+                let dot_sun =
+                    (dir.x * sun_dir.x + dir.y * sun_dir.y + dir.z * sun_dir.z).clamp(0.0, 1.0);
+                let glint = if dot_sun > 0.0 {
+                    let d2 = dot_sun * dot_sun;
+                    let d4 = d2 * d2;
+                    let d8 = d4 * d4;
+                    let d16 = d8 * d8;
+                    (d16 * d2) * glint_hi + d4 * glint_lo
+                } else {
+                    0.0
+                };
                 [
-                    (f64::from(horizon[0]) + (f64::from(zenith[0]) - f64::from(horizon[0])) * t)
-                        * 2.6
-                        + glint * f64::from(sun_color[0]),
-                    (f64::from(horizon[1]) + (f64::from(zenith[1]) - f64::from(horizon[1])) * t)
-                        * 2.6
-                        + glint * f64::from(sun_color[1]),
-                    (f64::from(horizon[2]) + (f64::from(zenith[2]) - f64::from(horizon[2])) * t)
-                        * 2.6
-                        + glint * f64::from(sun_color[2]),
+                    (h0 + dz0 * t) * 2.6 + glint * sc0,
+                    (h1 + dz1 * t) * 2.6 + glint * sc1,
+                    (h2 + dz2 * t) * 2.6 + glint * sc2,
                 ]
             } else {
                 // Warm sandy/ocean bounce below the horizon.

@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 
 import {
   createWindController,
+  instantiateWindScene,
   LIVE_STEP_INTERVAL_MS,
   LIVE_STEP_SECONDS,
+  prepareFrame,
+  presentFrame,
   syncWindMeshes,
   uploadSceneTextures,
 } from "./controller.js";
@@ -155,5 +158,113 @@ describe("createWindController", () => {
     ctrl.dispose();
     assert.equal(ctrl.getSim(), null);
     assert.ok(sims[1].calls.some((c) => c[0] === "free"));
+  });
+
+  // Counts scene-building bridge calls during boot for both a default hash and a custom shared link, confirming single-build single-solve boot with zero follow-up setWind or setRoughness calls.
+  it("builds once with zero follow-up setter calls on default and shared-link boot", async () => {
+    for (const { label, hash, expectedScene, expectedSpeed, expectedDir, expectedRoughness } of [
+      {
+        label: "default ridge hash",
+        hash: "",
+        expectedScene: "ridge",
+        expectedSpeed: 11,
+        expectedDir: 270,
+        expectedRoughness: 0.03,
+      },
+      {
+        label: "custom shared link",
+        hash: "#scene=forest&speed=18&dir=215&z0=0.75",
+        expectedScene: "forest",
+        expectedSpeed: 18,
+        expectedDir: 215,
+        expectedRoughness: 0.75,
+      },
+    ]) {
+      const bridgeCalls = [];
+      let activeSim = null;
+      const wind = {
+        scene: (slug) => {
+          bridgeCalls.push(["scene", slug]);
+          activeSim = makeFakeSim();
+          return activeSim;
+        },
+        sceneWithConfig: (slug, speed, dir, roughness) => {
+          bridgeCalls.push(["sceneWithConfig", slug, speed, dir, roughness]);
+          activeSim = makeFakeSim();
+          return activeSim;
+        },
+      };
+      let prewarmWaits = 0;
+      const exec = {
+        uploadTexture: () => {},
+        uploadMesh: () => {},
+        execute: () => {},
+        waitForPrewarm: async () => { prewarmWaits += 1; },
+      };
+      const canvas = { clientWidth: 400, clientHeight: 300, width: 0, height: 0 };
+      const profileCanvas = { width: 300, height: 185, getContext: () => null };
+      const win = {
+        devicePixelRatio: 1,
+        location: { hash, pathname: "/demos/wind/", search: "" },
+        history: { replaceState: () => {} },
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+      };
+      const doc = {
+        body: { dataset: {} },
+        querySelectorAll: () => [],
+        getElementById: () => null,
+      };
+
+      const ctrl = createWindController({ wind, exec, canvas, profileCanvas, doc, win });
+      await ctrl.bootInitial();
+
+      assert.equal(bridgeCalls.length, 1, `${label}: expected exactly 1 scene-building call`);
+      assert.deepEqual(bridgeCalls[0], [
+        "sceneWithConfig",
+        expectedScene,
+        expectedSpeed,
+        expectedDir,
+        expectedRoughness,
+      ]);
+      assert.equal(
+        activeSim.calls.filter((c) => c[0] === "setWind" || c[0] === "setRoughness").length,
+        0,
+        `${label}: must not invoke setWind or setRoughness after sceneWithConfig`,
+      );
+      assert.equal(prewarmWaits, 1);
+      assert.equal(doc.body.dataset.ready, "true");
+      ctrl.dispose();
+    }
+  });
+
+  // Verifies instantiateWindScene fallback path plus prepareFrame and presentFrame helpers directly.
+  it("exercises instantiateWindScene fallback plus prepareFrame and presentFrame helpers", () => {
+    const legacySim = makeFakeSim(3);
+    const legacyWind = { scene: () => legacySim };
+    instantiateWindScene(legacyWind, { scene: "ridge", speed: 19, dir: 210, roughness: 0.4 });
+    assert.ok(legacySim.calls.some((c) => c[0] === "setWind" && c[1] === 19 && c[2] === 210));
+    assert.ok(legacySim.calls.some((c) => c[0] === "setRoughness" && c[1] === 0.4));
+
+    const canvas = { clientWidth: 200, clientHeight: 100, width: 0, height: 0 };
+    const exec = {
+      calls: [],
+      uploadMesh() {
+        this.calls.push("mesh");
+      },
+      execute(words) {
+        this.calls.push(["exec", words.length]);
+      },
+    };
+    const prep = prepareFrame(legacySim, exec, canvas, { devicePixelRatio: 2 }, -1);
+    assert.equal(prep.uploadedVersion, 5);
+    assert.equal(canvas.width, 400);
+    assert.equal(canvas.height, 200);
+    assert.equal(prep.words.length, 2);
+
+    const doc = { getElementById: () => null };
+    const profileCanvas = { width: 300, height: 185, getContext: () => null };
+    presentFrame(exec, doc, profileCanvas, prep.words, prep.readouts);
+    assert.deepEqual(exec.calls, ["mesh", ["exec", 2]]);
   });
 });

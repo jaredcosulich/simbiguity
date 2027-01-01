@@ -6,10 +6,26 @@
 use simbiguity_math::{float, Vec3};
 
 use crate::clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, Heightfield};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::terrain_atlas::layer_specs::SrgbThresholds;
+#[cfg(target_arch = "wasm32")]
+use crate::terrain_material::pack_far_ground_rgba;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::terrain_material::terrain_far_surface;
 use crate::terrain_material::{
-    compute_terrain_splat_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba,
-    GroundLayerWeights, TerrainCellSample,
+    compute_terrain_splat_weights, pack_far_rgba, pack_splat_rgba, GroundLayerWeights,
+    TerrainCellSample,
 };
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline]
+fn pack_far_rgba_fast(rgb: [f32; 3], rough: f32, srgb_lut: &SrgbThresholds) -> u32 {
+    let r = u32::from(srgb_lut.encode(rgb[0]));
+    let g = u32::from(srgb_lut.encode(rgb[1]));
+    let b = u32::from(srgb_lut.encode(rgb[2]));
+    let a = (float::floor(f64::from(rough.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255);
+    r | (g << 8) | (b << 16) | (a << 24)
+}
 
 fn default_terrain_sample(
     hf: &dyn Heightfield,
@@ -94,16 +110,16 @@ impl ClipmapLevel {
         wz: f64,
         config: &ClipmapConfig,
         hf: &dyn Heightfield,
+        #[cfg(not(target_arch = "wasm32"))] srgb_lut: &SrgbThresholds,
     ) {
         let h = hf.height_at(wx, wz);
         self.heights_u16[slot] = config.encode_height_u16(h);
         let (b0, b1, w, far_rgba) = if let Some(gl) = hf.ground_layers_at(wx, wz, self.spacing) {
-            (
-                gl.overlay_surface.0,
-                gl.overlay_surface.1,
-                gl.splat,
-                pack_far_rgba(gl.far_color, gl.far_roughness),
-            )
+            #[cfg(not(target_arch = "wasm32"))]
+            let far = pack_far_rgba_fast(gl.far_color, gl.far_roughness, srgb_lut);
+            #[cfg(target_arch = "wasm32")]
+            let far = pack_far_rgba(gl.far_color, gl.far_roughness);
+            (gl.overlay_surface.0, gl.overlay_surface.1, gl.splat, far)
         } else {
             let (w_code, l_code) = hf.surface_at(wx, wz);
             let sample = hf
@@ -111,12 +127,14 @@ impl ClipmapLevel {
                 .unwrap_or_else(|| {
                     default_terrain_sample(hf, wx, wz, self.spacing, h, w_code, l_code)
                 });
-            (
-                w_code,
-                l_code,
-                compute_terrain_splat_weights(&sample),
-                pack_far_ground_rgba(&sample),
-            )
+            #[cfg(not(target_arch = "wasm32"))]
+            let far = {
+                let (far_rgb, far_rough) = terrain_far_surface(&sample);
+                pack_far_rgba_fast(far_rgb, far_rough, srgb_lut)
+            };
+            #[cfg(target_arch = "wasm32")]
+            let far = pack_far_ground_rgba(&sample);
+            (w_code, l_code, compute_terrain_splat_weights(&sample), far)
         };
         let plane = self.tile_size * self.tile_size;
         let (attr, s0, s1, far) = pack_layered_words(b0, b1, w, far_rgba);
@@ -206,6 +224,8 @@ impl ClipmapLevel {
             self.last_updated_texels = 0;
             return 0;
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        let srgb_lut = SrgbThresholds::build();
         let s = self.spacing;
         let t = self.tile_size as i64;
         let mut count = 0usize;
@@ -215,7 +235,15 @@ impl ClipmapLevel {
             let row = tz * self.tile_size;
             for gx in gx_lo..=gx_hi {
                 let tx = gx.rem_euclid(t) as usize;
-                self.fill_slot_layered(row + tx, gx as f64 * s, wz, cfg, hf);
+                self.fill_slot_layered(
+                    row + tx,
+                    gx as f64 * s,
+                    wz,
+                    cfg,
+                    hf,
+                    #[cfg(not(target_arch = "wasm32"))]
+                    &srgb_lut,
+                );
                 count += 1;
             }
         }
@@ -252,6 +280,8 @@ impl Clipmap {
         end_level: usize,
     ) -> bool {
         self.set_layered_splat(true);
+        #[cfg(not(target_arch = "wasm32"))]
+        let srgb_lut = SrgbThresholds::build();
         let mut dirty = false;
         let cfg = self.config;
         let end = end_level.min(self.levels.len());
@@ -259,7 +289,15 @@ impl Clipmap {
         for level in &mut self.levels[start..end] {
             level.ensure_layered_buffers();
             if level.update_with(cam_x, cam_z, &cfg, |lv, slot, wx, wz| {
-                lv.fill_slot_layered(slot, wx, wz, &cfg, hf);
+                lv.fill_slot_layered(
+                    slot,
+                    wx,
+                    wz,
+                    &cfg,
+                    hf,
+                    #[cfg(not(target_arch = "wasm32"))]
+                    &srgb_lut,
+                );
             }) {
                 dirty = true;
             }

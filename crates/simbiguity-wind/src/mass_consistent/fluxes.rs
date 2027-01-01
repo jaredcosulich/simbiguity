@@ -89,6 +89,16 @@ pub(super) fn compute_terrain_and_friction(
         z0_min.max(SurfaceCover::ShortGrass.roughness_length_m().min(z0_min))
     };
 
+    #[cfg(not(target_arch = "wasm32"))]
+    if uniform_roughness
+        && displacement
+            .iter()
+            .all(|&d| d.to_bits() == displacement[0].to_bits())
+    {
+        let us = friction_velocity_from_speed(mean_speed, ref_height, z0[0], displacement[0]);
+        field.u_star.fill(us);
+        return h_max;
+    }
     for i in 0..h_count {
         let us = if uniform_roughness {
             friction_velocity_from_speed(mean_speed, ref_height, z0[i], displacement[i])
@@ -136,11 +146,36 @@ pub(super) fn populate_x_fluxes(
             let slope_along = 0.5 * (scratch.dh_dx[il] + scratch.dh_dx[ir]) * dir_x
                 + 0.5 * (scratch.dh_dz[il] + scratch.dh_dz[ir]) * dir_z;
             let h_face = 0.5 * (heights[il] + heights[ir]);
+            let depth = h_max - h_face;
+            let has_lee = slope_along < 0.0 && depth > 0.5;
+            let base = u_idx(nx, ny, ix, 0, iz);
+            let dst = &mut scratch.u_flux[base..base + ny];
+            let eta = &field.eta_centers[..ny];
+            #[cfg(not(target_arch = "wasm32"))]
+            if has_lee {
+                for iy in 0..ny {
+                    let agl = j_face * eta[iy];
+                    let speed = log_law_speed(agl, us_face, z0_face, d_face)
+                        * lee_shelter_factor(slope_along, agl, depth);
+                    dst[iy] = j_face * speed * dir_x;
+                }
+            } else {
+                for iy in 0..ny {
+                    let agl = j_face * eta[iy];
+                    let speed = log_law_speed(agl, us_face, z0_face, d_face);
+                    dst[iy] = j_face * speed * dir_x;
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
             for iy in 0..ny {
-                let agl = j_face * field.eta_centers[iy];
-                let speed = log_law_speed(agl, us_face, z0_face, d_face)
-                    * lee_shelter_factor(slope_along, agl, h_max - h_face);
-                scratch.u_flux[u_idx(nx, ny, ix, iy, iz)] = j_face * speed * dir_x;
+                let agl = j_face * eta[iy];
+                let lee = if has_lee {
+                    lee_shelter_factor(slope_along, agl, depth)
+                } else {
+                    1.0
+                };
+                let speed = log_law_speed(agl, us_face, z0_face, d_face) * lee;
+                dst[iy] = j_face * speed * dir_x;
             }
         }
     }
@@ -175,11 +210,36 @@ pub(super) fn populate_z_fluxes(
             let slope_along = 0.5 * (scratch.dh_dx[il] + scratch.dh_dx[ir]) * dir_x
                 + 0.5 * (scratch.dh_dz[il] + scratch.dh_dz[ir]) * dir_z;
             let h_face = 0.5 * (heights[il] + heights[ir]);
+            let depth = h_max - h_face;
+            let has_lee = slope_along < 0.0 && depth > 0.5;
+            let base = w_idx(nx, ny, ix, 0, iz);
+            let dst = &mut scratch.w_flux[base..base + ny];
+            let eta = &field.eta_centers[..ny];
+            #[cfg(not(target_arch = "wasm32"))]
+            if has_lee {
+                for iy in 0..ny {
+                    let agl = j_face * eta[iy];
+                    let speed = log_law_speed(agl, us_face, z0_face, d_face)
+                        * lee_shelter_factor(slope_along, agl, depth);
+                    dst[iy] = j_face * speed * dir_z;
+                }
+            } else {
+                for iy in 0..ny {
+                    let agl = j_face * eta[iy];
+                    let speed = log_law_speed(agl, us_face, z0_face, d_face);
+                    dst[iy] = j_face * speed * dir_z;
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
             for iy in 0..ny {
-                let agl = j_face * field.eta_centers[iy];
-                let speed = log_law_speed(agl, us_face, z0_face, d_face)
-                    * lee_shelter_factor(slope_along, agl, h_max - h_face);
-                scratch.w_flux[w_idx(nx, ny, ix, iy, iz)] = j_face * speed * dir_z;
+                let agl = j_face * eta[iy];
+                let lee = if has_lee {
+                    lee_shelter_factor(slope_along, agl, depth)
+                } else {
+                    1.0
+                };
+                let speed = log_law_speed(agl, us_face, z0_face, d_face) * lee;
+                dst[iy] = j_face * speed * dir_z;
             }
         }
     }

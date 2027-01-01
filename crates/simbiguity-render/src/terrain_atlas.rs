@@ -2,18 +2,32 @@
 //! micro-detail map baker. Provides immediate, zero-network PBR ground
 //! textures matching the eight physical layers in [`crate::terrain_material`].
 
+#[cfg(not(target_arch = "wasm32"))]
+mod fast_noise;
+pub(crate) mod layer_specs;
+
 use alloc::vec;
 
 use simbiguity_math::float;
 
 use crate::scene::Texture;
+#[cfg(target_arch = "wasm32")]
+use crate::terrain_material::linear_to_srgb_u8;
 use crate::terrain_material::{
-    linear_to_srgb_u8, smoothstep, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_GRASS,
-    TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SCREE,
-    TERRAIN_LAYER_WET_SOIL,
+    smoothstep, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR,
+    TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_WET_SOIL,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use layer_specs::SrgbThresholds;
+use layer_specs::LAYER_SPECS;
 
-fn hash_u32(x: u32, y: u32, seed: u32) -> f32 {
+#[cfg(not(target_arch = "wasm32"))]
+type WorleyCtx = (f32, f32, f32);
+#[cfg(target_arch = "wasm32")]
+type WorleyCtx = u32;
+
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(super) fn hash_u32(x: u32, y: u32, seed: u32) -> f32 {
     let mut h = x
         .wrapping_mul(0x9E37_79B1)
         .wrapping_add(y.wrapping_mul(0x85EB_CA77))
@@ -26,28 +40,20 @@ fn hash_u32(x: u32, y: u32, seed: u32) -> f32 {
     (h & 0x00FF_FFFF) as f32 * (1.0 / 16_777_215.0)
 }
 
-fn periodic_value(u: f32, v: f32, period: u32, seed: u32) -> f32 {
-    let p = period.max(1);
-    let pf = p as f32;
-    let x = u * pf;
-    let y = v * pf;
-    let ix = float::floor(f64::from(x)) as i32;
-    let iy = float::floor(f64::from(y)) as i32;
-    let fx = x - ix as f32;
-    let fy = y - iy as f32;
-    let sx = fx * fx * (3.0 - 2.0 * fx);
-    let sy = fy * fy * (3.0 - 2.0 * fy);
-    let x0 = ix.rem_euclid(p as i32) as u32;
-    let y0 = iy.rem_euclid(p as i32) as u32;
-    let x1 = (x0 + 1) % p;
-    let y1 = (y0 + 1) % p;
-    let a = hash_u32(x0, y0, seed);
-    let b = hash_u32(x1, y0, seed);
-    let c = hash_u32(x0, y1, seed);
-    let d = hash_u32(x1, y1, seed);
-    (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy
+#[cfg(not(target_arch = "wasm32"))]
+#[inline]
+fn periodic_fbm(
+    ts: usize,
+    base_period: u32,
+    octaves: u32,
+    seed: u32,
+    hash_grid: &mut alloc::vec::Vec<f32>,
+    out: &mut [f32],
+) {
+    fast_noise::fill_periodic_fbm_plane(ts, base_period, octaves, seed, hash_grid, out);
 }
 
+#[cfg(target_arch = "wasm32")]
 #[inline(never)]
 fn periodic_fbm(u: f32, v: f32, base_period: u32, octaves: u32, seed: u32) -> f32 {
     let mut sum = 0.0f32;
@@ -55,7 +61,26 @@ fn periodic_fbm(u: f32, v: f32, base_period: u32, octaves: u32, seed: u32) -> f3
     let mut norm = 0.0f32;
     let mut p = base_period.max(2);
     for o in 0..octaves {
-        sum += amp * periodic_value(u, v, p, seed.wrapping_add(o * 131));
+        let pf = p as f32;
+        let x = u * pf;
+        let y = v * pf;
+        let ix = x as u32;
+        let iy = y as u32;
+        let fx = x - ix as f32;
+        let fy = y - iy as f32;
+        let sx = fx * fx * (3.0 - 2.0 * fx);
+        let sy = fy * fy * (3.0 - 2.0 * fy);
+        let x0 = ix % p;
+        let y0 = iy % p;
+        let x1 = (x0 + 1) % p;
+        let y1 = (y0 + 1) % p;
+        let os = seed.wrapping_add(o * 131);
+        let a = hash_u32(x0, y0, os);
+        let b = hash_u32(x1, y0, os);
+        let c = hash_u32(x0, y1, os);
+        let d = hash_u32(x1, y1, os);
+        let top = a + (b - a) * sx;
+        sum += amp * (top + ((c + (d - c) * sx) - top) * sy);
         norm += amp;
         p = p.saturating_mul(2);
         amp *= 0.5;
@@ -67,248 +92,87 @@ fn periodic_fbm(u: f32, v: f32, base_period: u32, octaves: u32, seed: u32) -> f3
     }
 }
 
-/// Periodic Worley cellular distance `(f1, f2 - f1, cell_hash)` for cobbles,
-/// scree gravel, rock fractures and soil clods.
+/// Periodic Worley cellular distance `(f1, f2 - f1, cell_hash)` using squared
+/// distances (2 `sqrt`s instead of 9).
+#[cfg(not(target_arch = "wasm32"))]
+#[inline(always)]
+fn periodic_worley(
+    ts: usize,
+    v: f32,
+    cells: u32,
+    table: &[[f32; 3]; 256],
+    out: &mut [(f32, f32, f32)],
+) {
+    fast_noise::fill_worley_row(ts, v, cells, table, out);
+}
+
+/// Periodic Worley cellular distance `(f1, f2 - f1, cell_hash)` using squared
+/// distances (2 `sqrt`s instead of 9).
+#[cfg(target_arch = "wasm32")]
 #[inline(never)]
-fn periodic_worley(u: f32, v: f32, cells: u32, seed: u32) -> (f32, f32, f32) {
-    let c = cells.max(2);
+fn periodic_worley(u: f32, v: f32, cells: u32, ctx: u32) -> (f32, f32, f32) {
+    let c = cells.max(2) as i32;
     let cf = c as f32;
     let gx = u * cf;
     let gy = v * cf;
-    let ix = float::floor(f64::from(gx)) as i32;
-    let iy = float::floor(f64::from(gy)) as i32;
-    let mut d1 = 9.0f32;
-    let mut d2 = 9.0f32;
+    let ix = gx as i32;
+    let iy = gy as i32;
+    let mut d1_sq = 81.0f32;
+    let mut d2_sq = 81.0f32;
     let mut best_id = 0.5f32;
     for dy in -1..=1 {
+        let cy = ((iy + dy + c) % c) as u32;
+        let py_base = (iy + dy) as f32 + 0.15;
         for dx in -1..=1 {
-            let cx = (ix + dx).rem_euclid(c as i32) as u32;
-            let cy = (iy + dy).rem_euclid(c as i32) as u32;
-            let ox = hash_u32(cx, cy, seed);
-            let oy = hash_u32(cx, cy, seed.wrapping_add(57));
-            let px = (ix + dx) as f32 + 0.15 + 0.70 * ox - gx;
-            let py = (iy + dy) as f32 + 0.15 + 0.70 * oy - gy;
-            let d = float::sqrt(f64::from(px * px + py * py)) as f32;
-            if d < d1 {
-                d2 = d1;
-                d1 = d;
-                best_id = hash_u32(cx, cy, seed.wrapping_add(113));
-            } else if d < d2 {
-                d2 = d;
+            let cx = ((ix + dx + c) % c) as u32;
+            let px = (ix + dx) as f32 + 0.15 + 0.70 * hash_u32(cx, cy, ctx) - gx;
+            let py = py_base + 0.70 * hash_u32(cx, cy, ctx.wrapping_add(57)) - gy;
+            let d_sq = px * px + py * py;
+            if d_sq < d1_sq {
+                d2_sq = d1_sq;
+                d1_sq = d_sq;
+                best_id = hash_u32(cx, cy, ctx.wrapping_add(113));
+            } else if d_sq < d2_sq {
+                d2_sq = d_sq;
             }
         }
     }
+    let d1 = float::sqrt(f64::from(d1_sq)) as f32;
+    let d2 = float::sqrt(f64::from(d2_sq)) as f32;
     (d1.min(1.0), (d2 - d1).clamp(0.0, 1.0), best_id)
 }
 
-/// Compact per-layer recipe controlling procedural height, Worley cobbles,
-/// strata/ripples, roughness modulation, and normal relief strength.
-#[derive(Clone, Copy)]
-struct LayerSpec {
-    worley_cells: u32,
-    worley_seed: u32,
-    wave_freq: f32,
-    wave_axis_v: bool,
-    h_base: f32,
-    h_lo: f32,
-    h_hi: f32,
-    h_feat: f32,
-    h_min: f32,
-    h_max: f32,
-    shade_lo: f32,
-    shade_span: f32,
-    rough_var: f32,
-    rough_min: f32,
-    rough_max: f32,
-    ao_base: f32,
-    normal_strength: f32,
-}
-
-const LAYER_SPECS: [LayerSpec; TERRAIN_LAYER_COUNT] = [
-    // 0: Grass
-    LayerSpec {
-        worley_cells: 0,
-        worley_seed: 73,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.28,
-        h_lo: 0.21,
-        h_hi: 0.21,
-        h_feat: 0.0,
-        h_min: 0.05,
-        h_max: 0.78,
-        shade_lo: 0.76,
-        shade_span: 0.48,
-        rough_var: 0.10,
-        rough_min: 0.55,
-        rough_max: 0.96,
-        ao_base: 0.68,
-        normal_strength: 2.4,
-    },
-    // 1: Soil
-    LayerSpec {
-        worley_cells: 8,
-        worley_seed: 19,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.22,
-        h_lo: 0.38,
-        h_hi: 0.18,
-        h_feat: 0.22,
-        h_min: 0.05,
-        h_max: 0.84,
-        shade_lo: 0.72,
-        shade_span: 0.46,
-        rough_var: -0.12,
-        rough_min: 0.65,
-        rough_max: 0.98,
-        ao_base: 0.62,
-        normal_strength: 2.4,
-    },
-    // 2: Rock (strata + Worley cracks)
-    LayerSpec {
-        worley_cells: 5,
-        worley_seed: 31,
-        wave_freq: 6.0,
-        wave_axis_v: true,
-        h_base: 0.48,
-        h_lo: 0.0,
-        h_hi: 0.12,
-        h_feat: 0.40,
-        h_min: 0.15,
-        h_max: 0.99,
-        shade_lo: 0.62,
-        shade_span: 0.46,
-        rough_var: 0.08,
-        rough_min: 0.48,
-        rough_max: 0.96,
-        ao_base: 0.45,
-        normal_strength: 3.4,
-    },
-    // 3: Scree / gravel cobbles
-    LayerSpec {
-        worley_cells: 9,
-        worley_seed: 47,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.14,
-        h_lo: 0.0,
-        h_hi: 0.12,
-        h_feat: 0.74,
-        h_min: 0.05,
-        h_max: 0.99,
-        shade_lo: 0.62,
-        shade_span: 0.50,
-        rough_var: -0.14,
-        rough_min: 0.50,
-        rough_max: 0.96,
-        ao_base: 0.42,
-        normal_strength: 3.4,
-    },
-    // 4: Sand ripples
-    LayerSpec {
-        worley_cells: 0,
-        worley_seed: 0,
-        wave_freq: 8.0,
-        wave_axis_v: false,
-        h_base: 0.32,
-        h_lo: 0.18,
-        h_hi: 0.10,
-        h_feat: 0.26,
-        h_min: 0.10,
-        h_max: 0.80,
-        shade_lo: 0.86,
-        shade_span: 0.24,
-        rough_var: 0.08,
-        rough_min: 0.62,
-        rough_max: 0.94,
-        ao_base: 0.78,
-        normal_strength: 1.6,
-    },
-    // 5: Snow drift
-    LayerSpec {
-        worley_cells: 0,
-        worley_seed: 0,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.42,
-        h_lo: 0.23,
-        h_hi: 0.13,
-        h_feat: 0.0,
-        h_min: 0.20,
-        h_max: 0.88,
-        shade_lo: 0.92,
-        shade_span: 0.14,
-        rough_var: -0.14,
-        rough_min: 0.32,
-        rough_max: 0.72,
-        ao_base: 0.84,
-        normal_strength: 1.6,
-    },
-    // 6: Wet soil (glossy puddles + moss hints)
-    LayerSpec {
-        worley_cells: 0,
-        worley_seed: 0,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.16,
-        h_lo: 0.36,
-        h_hi: 0.18,
-        h_feat: 0.0,
-        h_min: 0.05,
-        h_max: 0.72,
-        shade_lo: 0.68,
-        shade_span: 0.42,
-        rough_var: 0.14,
-        rough_min: 0.10,
-        rough_max: 0.68,
-        ao_base: 0.64,
-        normal_strength: 2.4,
-    },
-    // 7: Dry ridge crust + lichen
-    LayerSpec {
-        worley_cells: 6,
-        worley_seed: 89,
-        wave_freq: 0.0,
-        wave_axis_v: false,
-        h_base: 0.36,
-        h_lo: 0.18,
-        h_hi: 0.12,
-        h_feat: 0.34,
-        h_min: 0.12,
-        h_max: 0.95,
-        shade_lo: 0.78,
-        shade_span: 0.36,
-        rough_var: -0.08,
-        rough_min: 0.68,
-        rough_max: 0.98,
-        ao_base: 0.56,
-        normal_strength: 2.4,
-    },
-];
-
 /// Evaluates one seamless texel `(albedo_linear, height, roughness, ao)` for
-/// terrain `layer` (`0..8`) at wrapped UV `(u, v) ∈ [0, 1)²`.
-#[inline(never)]
-fn eval_terrain_layer_texel(layer: usize, u: f32, v: f32, seed: u32) -> ([f32; 3], f32, f32, f32) {
+/// terrain `layer` (`0..8`) at wrapped UV `(u, v) ∈ [0, 1)²` given fBm noise
+/// `(n_lo, n_hi)` and Worley context.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[allow(clippy::too_many_arguments)]
+fn eval_terrain_layer_texel(
+    layer: usize,
+    u: f32,
+    v: f32,
+    n_lo: f32,
+    n_hi: f32,
+    worley_ctx: WorleyCtx,
+) -> ([f32; 3], f32, f32, f32) {
     let idx = layer.min(TERRAIN_LAYER_COUNT - 1);
     let base = TERRAIN_LAYER_LINEAR_COLOR[idx];
     let base_r = TERRAIN_LAYER_ROUGHNESS[idx];
     let sp = LAYER_SPECS[idx];
-    let s = seed.wrapping_add((idx as u32).wrapping_mul(997));
-    let n_lo = periodic_fbm(u, v, 4, 3, s);
-    let n_hi = periodic_fbm(u, v, 12, 3, s.wrapping_add(41));
 
     let (feat, cid) = if sp.worley_cells > 0 {
-        let (d1, edge, cid) =
-            periodic_worley(u, v, sp.worley_cells, s.wrapping_add(sp.worley_seed));
-        let mask = smoothstep(0.04, 0.22, edge);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (w_d1, w_edge, w_cid) = worley_ctx;
+        #[cfg(target_arch = "wasm32")]
+        let (w_d1, w_edge, w_cid) = periodic_worley(u, v, sp.worley_cells, worley_ctx);
+        let mask = smoothstep(0.04, 0.22, w_edge);
         let f = if idx == TERRAIN_LAYER_SCREE {
-            (1.0 - d1 * 0.75).clamp(0.0, 1.0) * mask
+            (1.0 - w_d1 * 0.75).clamp(0.0, 1.0) * mask
         } else {
-            mask * (1.0 - d1 * 0.35)
+            mask * (1.0 - w_d1 * 0.35)
         };
-        (f, cid)
+        (f, w_cid)
     } else {
         (0.0, 0.5 * (n_lo + n_hi))
     };
@@ -366,8 +230,9 @@ fn eval_terrain_layer_texel(layer: usize, u: f32, v: f32, seed: u32) -> ([f32; 3
     (rgb, h, rough.max(sp.rough_min).min(sp.rough_max), ao)
 }
 
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 fn quantize_u8(v: f32) -> u8 {
-    (float::floor(f64::from(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255) as u8
+    ((f64::from(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u32).min(255) as u8
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -384,18 +249,22 @@ fn bake_normal_rough_ao(
     out_px: &mut [u8],
 ) {
     for ly in 0..ts {
-        let ym = (ly + ts - 1) % ts;
-        let yp = (ly + 1) % ts;
+        let ym = if ly == 0 { ts - 1 } else { ly - 1 };
+        let yp = if ly + 1 == ts { 0 } else { ly + 1 };
+        let row_cur = ly * ts;
+        let row_ym = ym * ts;
+        let row_yp = yp * ts;
+        let row_dst = (y0 + ly) * dst_w + x0;
         for lx in 0..ts {
-            let xm = (lx + ts - 1) % ts;
-            let xp = (lx + 1) % ts;
-            let gx = (heights[ly * ts + xp] - heights[ly * ts + xm]) * strength;
-            let gy = (heights[yp * ts + lx] - heights[ym * ts + lx]) * strength;
+            let xm = if lx == 0 { ts - 1 } else { lx - 1 };
+            let xp = if lx + 1 == ts { 0 } else { lx + 1 };
+            let gx = (heights[row_cur + xp] - heights[row_cur + xm]) * strength;
+            let gy = (heights[row_yp + lx] - heights[row_ym + lx]) * strength;
             let inv_l = 1.0 / float::sqrt(f64::from(gx * gx + gy * gy + 1.0)) as f32;
             let nx = (-gx * inv_l).clamp(-1.0, 1.0);
             let ny = (-gy * inv_l).clamp(-1.0, 1.0);
-            let li = ly * ts + lx;
-            let dst = ((y0 + ly) * dst_w + (x0 + lx)) * 4;
+            let li = row_cur + lx;
+            let dst = (row_dst + lx) * 4;
             out_px[dst] = quantize_u8(nx * 0.5 + 0.5);
             out_px[dst + 1] = quantize_u8(ny * 0.5 + 0.5);
             out_px[dst + 2] = quantize_u8(roughs[li]);
@@ -410,54 +279,140 @@ fn bake_layer_tile(
     ts: usize,
     w: usize,
     seed32: u32,
+    #[cfg(not(target_arch = "wasm32"))] srgb_lut: &SrgbThresholds,
+    #[cfg(not(target_arch = "wasm32"))] hash_grid: &mut alloc::vec::Vec<f32>,
+    #[cfg(not(target_arch = "wasm32"))] n_lo_plane: &mut [f32],
+    #[cfg(not(target_arch = "wasm32"))] n_hi_plane: &mut [f32],
     heights: &mut [f32],
     roughs: &mut [f32],
     aos: &mut [f32],
     albedo_px: &mut [u8],
     nra_px: &mut [u8],
 ) {
+    let idx = layer.min(TERRAIN_LAYER_COUNT - 1);
+    let sp = LAYER_SPECS[idx];
+    let s = seed32.wrapping_add((idx as u32).wrapping_mul(997));
+    #[cfg(not(target_arch = "wasm32"))]
+    let worley_table = {
+        periodic_fbm(ts, 4, 3, s, hash_grid, n_lo_plane);
+        periodic_fbm(ts, 12, 3, s.wrapping_add(41), hash_grid, n_hi_plane);
+        if sp.worley_cells > 0 {
+            fast_noise::build_worley_table(sp.worley_cells, s.wrapping_add(sp.worley_seed))
+        } else {
+            [[0.0; 3]; 256]
+        }
+    };
+    #[cfg(target_arch = "wasm32")]
+    let worley_seed = s.wrapping_add(sp.worley_seed);
+
     let x0 = (layer & 3) * ts;
     let y0 = (layer >> 2) * ts;
     let inv = 1.0 / ts as f32;
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut worley_row = [(0.0f32, 0.0f32, 0.0f32); 256];
     for ly in 0..ts {
         let v = (ly as f32 + 0.5) * inv;
+        let row_li = ly * ts;
+        let row_dst = (y0 + ly) * w + x0;
+        #[cfg(not(target_arch = "wasm32"))]
+        if sp.worley_cells > 0 {
+            periodic_worley(ts, v, sp.worley_cells, &worley_table, &mut worley_row[..ts]);
+        }
+        #[allow(clippy::needless_range_loop)]
         for lx in 0..ts {
             let u = (lx as f32 + 0.5) * inv;
-            let (rgb, elev, rough, ao) = eval_terrain_layer_texel(layer, u, v, seed32);
-            let li = ly * ts + lx;
+            let li = row_li + lx;
+            #[cfg(not(target_arch = "wasm32"))]
+            let (n_lo, n_hi, wctx) = (n_lo_plane[li], n_hi_plane[li], worley_row[lx]);
+            #[cfg(target_arch = "wasm32")]
+            let (n_lo, n_hi, wctx) = (
+                periodic_fbm(u, v, 4, 3, s),
+                periodic_fbm(u, v, 12, 3, s.wrapping_add(41)),
+                worley_seed,
+            );
+            let (rgb, elev, rough, ao) = eval_terrain_layer_texel(layer, u, v, n_lo, n_hi, wctx);
             heights[li] = elev;
             roughs[li] = rough;
             aos[li] = ao;
-            let dst = ((y0 + ly) * w + (x0 + lx)) * 4;
-            albedo_px[dst] = linear_to_srgb_u8(rgb[0]);
-            albedo_px[dst + 1] = linear_to_srgb_u8(rgb[1]);
-            albedo_px[dst + 2] = linear_to_srgb_u8(rgb[2]);
+            let dst = (row_dst + lx) * 4;
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                albedo_px[dst] = srgb_lut.encode(rgb[0]);
+                albedo_px[dst + 1] = srgb_lut.encode(rgb[1]);
+                albedo_px[dst + 2] = srgb_lut.encode(rgb[2]);
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                albedo_px[dst] = linear_to_srgb_u8(rgb[0]);
+                albedo_px[dst + 1] = linear_to_srgb_u8(rgb[1]);
+                albedo_px[dst + 2] = linear_to_srgb_u8(rgb[2]);
+            }
             albedo_px[dst + 3] = quantize_u8(elev);
         }
     }
-    let strength = LAYER_SPECS[layer.min(TERRAIN_LAYER_COUNT - 1)].normal_strength;
-    bake_normal_rough_ao(ts, w, x0, y0, strength, heights, roughs, aos, nra_px);
+    bake_normal_rough_ao(
+        ts,
+        w,
+        x0,
+        y0,
+        sp.normal_strength,
+        heights,
+        roughs,
+        aos,
+        nra_px,
+    );
 }
 
-fn bake_detail_tile(ds: usize, seed32: u32) -> Texture {
-    let mut detail_h = vec![0.0f32; ds * ds];
-    let mut detail_r = vec![0.5f32; ds * ds];
-    let mut detail_ao = vec![1.0f32; ds * ds];
+fn bake_detail_tile(
+    ds: usize,
+    seed32: u32,
+    #[cfg(not(target_arch = "wasm32"))] hash_grid: &mut alloc::vec::Vec<f32>,
+) -> Texture {
+    let count = ds * ds;
+    #[cfg(not(target_arch = "wasm32"))]
+    let (n1_plane, worley_table) = {
+        let mut n1_plane = vec![0.0f32; count];
+        periodic_fbm(
+            ds,
+            8,
+            3,
+            seed32.wrapping_add(7_123),
+            hash_grid,
+            &mut n1_plane,
+        );
+        let wt = fast_noise::build_worley_table(14, seed32.wrapping_add(9_311));
+        (n1_plane, wt)
+    };
+    let mut detail_h = vec![0.0f32; count];
+    let mut detail_r = vec![0.5f32; count];
+    let mut detail_ao = vec![1.0f32; count];
     let inv_d = 1.0 / ds as f32;
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut worley_row = [(0.0f32, 0.0f32, 0.0f32); 256];
     for y in 0..ds {
         let v = (y as f32 + 0.5) * inv_d;
+        #[cfg(not(target_arch = "wasm32"))]
+        periodic_worley(ds, v, 14, &worley_table, &mut worley_row[..ds]);
+        #[allow(clippy::needless_range_loop)]
         for x in 0..ds {
-            let u = (x as f32 + 0.5) * inv_d;
-            let n1 = periodic_fbm(u, v, 8, 3, seed32.wrapping_add(7_123));
-            let (_d1, edge, _) = periodic_worley(u, v, 14, seed32.wrapping_add(9_311));
-            let dh = (0.55 * n1 + 0.45 * smoothstep(0.04, 0.26, edge)).clamp(0.0, 1.0);
             let li = y * ds + x;
+            #[cfg(not(target_arch = "wasm32"))]
+            let (n1, edge) = (n1_plane[li], worley_row[x].1);
+            #[cfg(target_arch = "wasm32")]
+            let (n1, edge) = {
+                let u = (x as f32 + 0.5) * inv_d;
+                (
+                    periodic_fbm(u, v, 8, 3, seed32.wrapping_add(7_123)),
+                    periodic_worley(u, v, 14, seed32.wrapping_add(9_311)).1,
+                )
+            };
+            let dh = (0.55 * n1 + 0.45 * smoothstep(0.04, 0.26, edge)).clamp(0.0, 1.0);
             detail_h[li] = dh;
             detail_r[li] = (0.5 + (dh - 0.5) * 0.45).clamp(0.0, 1.0);
             detail_ao[li] = (0.76 + 0.24 * dh).clamp(0.55, 1.0);
         }
     }
-    let mut detail_px = vec![0u8; ds * ds * 4];
+    let mut detail_px = vec![0u8; count * 4];
     bake_normal_rough_ao(
         ds,
         ds,
@@ -494,10 +449,18 @@ pub fn bake_terrain_material_atlas(
     let h = ts * 2;
     let mut albedo_px = vec![0u8; w * h * 4];
     let mut nra_px = vec![0u8; w * h * 4];
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut hash_grid = alloc::vec::Vec::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut n_lo_plane = vec![0.0f32; ts * ts];
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut n_hi_plane = vec![0.0f32; ts * ts];
     let mut heights = vec![0.0f32; ts * ts];
     let mut roughs = vec![0.0f32; ts * ts];
     let mut aos = vec![1.0f32; ts * ts];
     let seed32 = (seed ^ (seed >> 32)) as u32;
+    #[cfg(not(target_arch = "wasm32"))]
+    let srgb_lut = SrgbThresholds::build();
 
     for layer in 0..TERRAIN_LAYER_COUNT {
         bake_layer_tile(
@@ -505,6 +468,14 @@ pub fn bake_terrain_material_atlas(
             ts,
             w,
             seed32,
+            #[cfg(not(target_arch = "wasm32"))]
+            &srgb_lut,
+            #[cfg(not(target_arch = "wasm32"))]
+            &mut hash_grid,
+            #[cfg(not(target_arch = "wasm32"))]
+            &mut n_lo_plane,
+            #[cfg(not(target_arch = "wasm32"))]
+            &mut n_hi_plane,
             &mut heights,
             &mut roughs,
             &mut aos,
@@ -526,14 +497,19 @@ pub fn bake_terrain_material_atlas(
             pixels: nra_px,
             srgb: false,
         },
-        bake_detail_tile(ds, seed32),
+        bake_detail_tile(
+            ds,
+            seed32,
+            #[cfg(not(target_arch = "wasm32"))]
+            &mut hash_grid,
+        ),
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::terrain_material::{TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_SNOW};
+    use crate::terrain_material::{linear_to_srgb_u8, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_SNOW};
 
     /// Baking the 4x2 terrain atlas is deterministic, sets sRGB only on albedo,
     /// clamps tiny/huge dimensions, and preserves distinct layer physical traits.
@@ -581,5 +557,76 @@ mod tests {
         let (small_alb, _, small_det) = bake_terrain_material_atlas(2, 2, 7);
         assert_eq!((small_alb.width, small_alb.height), (64, 32));
         assert_eq!((small_det.width, small_det.height), (16, 16));
+    }
+
+    /// Verifies `SrgbThresholds::encode` matches `linear_to_srgb_u8`
+    /// bit-for-bit across all 255 thresholds, NaN, out-of-range values, and
+    /// dense interior samples, and confirms `periodic_worley` matches the
+    /// naive 9-`sqrt` reference formula bit-for-bit.
+    #[test]
+    fn fast_srgb_lut_and_worley_match_reference_bit_for_bit() {
+        let lut = SrgbThresholds::build();
+        for &edge in &[f32::NAN, -1.0, -0.0, 0.0, 0.003_130_8, 0.5, 1.0, 2.5] {
+            assert_eq!(
+                lut.encode(edge),
+                linear_to_srgb_u8(edge),
+                "sRGB LUT mismatch at edge {edge:?}"
+            );
+        }
+        for &t in &lut.thresholds[..255] {
+            let below = f32::from_bits(t.to_bits() - 1);
+            assert_eq!(lut.encode(below), linear_to_srgb_u8(below));
+            assert_eq!(lut.encode(t), linear_to_srgb_u8(t));
+        }
+        for i in 0..=4096 {
+            let x = i as f32 / 4096.0;
+            assert_eq!(lut.encode(x), linear_to_srgb_u8(x));
+        }
+
+        // Compare squared-distance `periodic_worley` against 9-sqrt reference.
+        let ref_worley = |u: f32, v: f32, cells: u32, seed: u32| -> (f32, f32, f32) {
+            let c = cells.max(2) as i32;
+            let gx = u * c as f32;
+            let gy = v * c as f32;
+            let ix = float::floor(f64::from(gx)) as i32;
+            let iy = float::floor(f64::from(gy)) as i32;
+            let mut d1 = 9.0f32;
+            let mut d2 = 9.0f32;
+            let mut best_id = 0.5f32;
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let cx = (ix + dx).rem_euclid(c) as u32;
+                    let cy = (iy + dy).rem_euclid(c) as u32;
+                    let ox = hash_u32(cx, cy, seed);
+                    let oy = hash_u32(cx, cy, seed.wrapping_add(57));
+                    let px = ((ix + dx) as f32 + 0.15 + 0.70 * ox) - gx;
+                    let py = ((iy + dy) as f32 + 0.15 + 0.70 * oy) - gy;
+                    let d = float::sqrt(f64::from(px * px + py * py)) as f32;
+                    if d < d1 {
+                        d2 = d1;
+                        d1 = d;
+                        best_id = hash_u32(cx, cy, seed.wrapping_add(113));
+                    } else if d < d2 {
+                        d2 = d;
+                    }
+                }
+            }
+            (d1.min(1.0), (d2 - d1).clamp(0.0, 1.0), best_id)
+        };
+        for cells in [5u32, 8, 9, 14] {
+            let table = fast_noise::build_worley_table(cells, 705);
+            let mut row = [(0.0f32, 0.0f32, 0.0f32); 16];
+            for ly in 0..16 {
+                let v = (ly as f32 + 0.5) / 16.0;
+                periodic_worley(16, v, cells, &table, &mut row);
+                for (lx, &row_val) in row.iter().enumerate() {
+                    let u = (lx as f32 + 0.5) / 16.0;
+                    let slow = ref_worley(u, v, cells, 705);
+                    assert_eq!(row_val.0.to_bits(), slow.0.to_bits());
+                    assert_eq!(row_val.1.to_bits(), slow.1.to_bits());
+                    assert_eq!(row_val.2.to_bits(), slow.2.to_bits());
+                }
+            }
+        }
     }
 }

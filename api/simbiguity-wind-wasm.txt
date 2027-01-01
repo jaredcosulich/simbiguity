@@ -11,6 +11,7 @@ lib.rs: pub extern "C" fn wind_abi_version() -> u32
 lib.rs: pub extern "C" fn wind_last_error_ptr() -> *const u8
 lib.rs: pub extern "C" fn wind_last_error_len() -> usize
 lib.rs: pub extern "C" fn wind_new(scene_code: u32) -> usize
+lib.rs: pub extern "C" fn wind_new_with(scene_code: u32, speed_m_s: f64, from_deg: f64, roughness_m: f64) -> usize
 lib.rs: pub extern "C" fn wind_free(handle: usize)
 lib.rs: pub extern "C" fn wind_advance(handle: usize, seconds: f64) -> i32
 lib.rs: pub extern "C" fn wind_set_wind(handle: usize, speed_m_s: f64, from_deg: f64) -> i32
@@ -66,6 +67,7 @@ scene.rs: struct WindView :: pub roughness_m: f64
 scene.rs: struct WindView :: pub scene: Scene
 scene.rs: struct WindView :: pub camera: OrbitCamera
 scene.rs: impl WindView :: pub fn new(kind: SceneKind) -> Result<Self, WindError>
+scene.rs: impl WindView :: pub fn with_config(kind: SceneKind, speed_m_s: f64, from_deg: f64, roughness_m: f64) -> Result<Self, WindError>
 scene.rs: impl WindView :: pub fn advance(&mut self, seconds: f64)
 scene.rs: impl WindView :: pub fn set_wind(&mut self, speed_m_s: f64, from_deg: f64) -> Result<(), WindError>
 scene.rs: impl WindView :: pub fn set_roughness(&mut self, z0_m: f64) -> Result<(), WindError>

@@ -9,6 +9,10 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::set_roughness",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::set_wind",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::with_config",
+        "crates/simbiguity-wind-wasm/src/scene.rs::build_meadow_grass",
+        "crates/simbiguity-wind-wasm/src/scene.rs::validate_roughness_param",
+        "crates/simbiguity-wind-wasm/src/scene.rs::validate_wind_params",
         "crates/simbiguity-wind-wasm/src/status.rs::set_wind_error",
         "crates/simbiguity-wind/examples/wind_quickstart.rs::main",
         "crates/simbiguity-wind/examples/wind_quickstart.rs::run",
@@ -19,12 +23,16 @@
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
         "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity-wind/src/mass_consistent/pcg.rs::solve_poisson_pcg",
         "crates/simbiguity-wind/src/mass_consistent/poisson.rs::solve_poisson_mgpcg",
@@ -88,9 +96,7 @@
     "crates/simbiguity-wind/src/error.rs::check_finite": {
       "filePath": "crates/simbiguity-wind/src/error.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
       "imports": [
@@ -107,9 +113,10 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
         "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
       "imports": [
@@ -126,9 +133,10 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
       "imports": [
@@ -139,41 +147,6 @@
       "namedMethods": [
         "is_finite"
       ]
-    },
-    "crates/simbiguity-wind/src/field.rs::Input": {
-      "filePath": "crates/simbiguity-wind/src/field.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply"
-      ],
-      "imports": [
-        "crates/simbiguity-wind/src/types.rs::WindInput"
-      ],
-      "name": "Input"
-    },
-    "crates/simbiguity-wind/src/field.rs::Snapshot": {
-      "filePath": "crates/simbiguity-wind/src/field.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot"
-      ],
-      "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Snapshot",
-        "crates/simbiguity-wind/src/types.rs::WindSnapshot"
-      ],
-      "name": "Snapshot"
-    },
-    "crates/simbiguity-wind/src/field.rs::State": {
-      "filePath": "crates/simbiguity-wind/src/field.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::state"
-      ],
-      "imports": [
-        "crates/simbiguity-wind/src/types.rs::WindState"
-      ],
-      "name": "State"
     },
     "crates/simbiguity-wind/src/field.rs::WindField": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
@@ -193,14 +166,21 @@
         "crates/simbiguity-wind-wasm/src/determinism.rs::fingerprint_sim",
         "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield",
         "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield::wind_field",
+        "crates/simbiguity-wind-wasm/src/environment.rs::WindGroundHeightfield<'a>::new",
         "crates/simbiguity-wind-wasm/src/environment.rs::build_grass_layer",
+        "crates/simbiguity-wind-wasm/src/environment.rs::update_wind_clipmap",
         "crates/simbiguity-wind-wasm/src/geometry.rs::pack_wind_field_rgba8",
         "crates/simbiguity-wind-wasm/src/geometry.rs::project_grass_instances",
+        "crates/simbiguity-wind-wasm/src/perf_tests.rs::LegacyWindGroundHeightfield",
+        "crates/simbiguity-wind-wasm/src/perf_tests.rs::LegacyWindGroundHeightfield::wind_field",
+        "crates/simbiguity-wind-wasm/src/perf_tests.rs::legacy_wind_view_boot",
+        "crates/simbiguity-wind-wasm/src/perf_tests.rs::wind_boot_phase_breakdown",
         "crates/simbiguity-wind-wasm/src/presets.rs::build_wind_field",
         "crates/simbiguity-wind-wasm/src/readouts.rs::format_readouts",
         "crates/simbiguity-wind-wasm/src/readouts.rs::sample_speed_10m",
         "crates/simbiguity-wind-wasm/src/readouts.rs::write_vertical_profile",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::from_parts_for_test",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::wind_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::step_grass_cached",
         "crates/simbiguity-wind-wasm/src/streamlines.rs::build_streamline_meshes",
@@ -209,7 +189,9 @@
         "crates/simbiguity-wind/examples/wind_quickstart.rs::main",
         "crates/simbiguity-wind/examples/wind_quickstart.rs::run",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field/sample.rs::WindField",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity-wind/src/slice.rs::WindField",
         "crates/simbiguity-wind/src/slice.rs::WindSlice",
@@ -219,53 +201,48 @@
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-core/src/simulation.rs::Simulation",
-        "crates/simbiguity-core/src/simulation.rs::Snapshot",
         "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-wind/src/error.rs::WindError",
-        "crates/simbiguity-wind/src/error.rs::check_finite",
         "crates/simbiguity-wind/src/error.rs::check_non_negative",
         "crates/simbiguity-wind/src/error.rs::check_positive",
-        "crates/simbiguity-wind/src/field.rs::Input",
-        "crates/simbiguity-wind/src/field.rs::Snapshot",
-        "crates/simbiguity-wind/src/field.rs::State",
         "crates/simbiguity-wind/src/field.rs::WindField::alpha_ratio",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
         "crates/simbiguity-wind/src/field.rs::WindField::dirty",
         "crates/simbiguity-wind/src/field.rs::WindField::displacement",
         "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions",
         "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::last_pcg_iterations",
         "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
         "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::nx",
         "crates/simbiguity-wind/src/field.rs::WindField::ny",
         "crates/simbiguity-wind/src/field.rs::WindField::nz",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
         "crates/simbiguity-wind/src/field.rs::WindField::scratch",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
         "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::step",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
         "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
         "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::world_extent",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
         "crates/simbiguity-wind/src/field.rs::cell_size",
-        "crates/simbiguity-wind/src/field.rs::state",
+        "crates/simbiguity-wind/src/field.rs::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
-        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees",
         "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
@@ -291,8 +268,6 @@
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence",
         "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_GRID_N",
         "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_TILE_SPAN_M",
-        "crates/simbiguity-wind/src/types.rs::WindInput",
-        "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindState",
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
@@ -303,50 +278,31 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "WindField::alpha_ratio"
-    },
-    "crates/simbiguity-wind/src/field.rs::WindField::apply": {
-      "filePath": "crates/simbiguity-wind/src/field.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec2",
-        "crates/simbiguity-wind/src/field.rs::Input",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
-        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
-        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
-        "crates/simbiguity-wind/src/field.rs::WindField::new",
-        "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
-        "crates/simbiguity-wind/src/field.rs::state",
-        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees",
-        "crates/simbiguity-wind/src/types.rs::WindInput"
-      ],
-      "name": "WindField::apply",
-      "namedMethods": [
-        "is_finite",
-        "new"
-      ]
     },
     "crates/simbiguity-wind/src/field.rs::WindField::cell_size": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::world_extent",
         "crates/simbiguity-wind/src/field.rs::cell_size"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-wind/src/error.rs::WindError",
-        "crates/simbiguity-wind/src/error.rs::check_finite",
         "crates/simbiguity-wind/src/error.rs::check_non_negative",
         "crates/simbiguity-wind/src/error.rs::check_positive",
         "crates/simbiguity-wind/src/field.rs::WindField",
@@ -356,11 +312,14 @@
         "crates/simbiguity-wind/src/field.rs::WindField::dirty",
         "crates/simbiguity-wind/src/field.rs::WindField::displacement",
         "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions",
         "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::last_pcg_iterations",
         "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
         "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::nx",
         "crates/simbiguity-wind/src/field.rs::WindField::ny",
         "crates/simbiguity-wind/src/field.rs::WindField::nz",
@@ -369,17 +328,20 @@
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
         "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
         "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
         "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
         "crates/simbiguity-wind/src/field.rs::cell_size",
-        "crates/simbiguity-wind/src/field.rs::state",
+        "crates/simbiguity-wind/src/field.rs::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
         "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
-        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees",
         "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
@@ -409,22 +371,19 @@
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
       "inherentMethod": true,
-      "name": "WindField::cell_size",
-      "namedMethods": [
-        "too_many_arguments"
-      ]
+      "name": "WindField::cell_size"
     },
     "crates/simbiguity-wind/src/field.rs::WindField::dir_x": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind"
       ],
       "imports": [],
       "name": "WindField::dir_x"
@@ -433,13 +392,13 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind"
       ],
       "imports": [],
       "name": "WindField::dir_z"
@@ -448,13 +407,11 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::step",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "WindField::dirty"
@@ -464,11 +421,13 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [],
       "name": "WindField::displacement"
@@ -478,11 +437,45 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [],
       "name": "WindField::domain_height"
+    },
+    "crates/simbiguity-wind/src/field.rs::WindField::eq": {
+      "filePath": "crates/simbiguity-wind/src/field.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
+      ],
+      "imports": [
+        "crates/simbiguity-wind/src/field.rs::WindField::alpha_ratio",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
+        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
+        "crates/simbiguity-wind/src/field.rs::WindField::displacement",
+        "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
+        "crates/simbiguity-wind/src/field.rs::WindField::nx",
+        "crates/simbiguity-wind/src/field.rs::WindField::ny",
+        "crates/simbiguity-wind/src/field.rs::WindField::nz",
+        "crates/simbiguity-wind/src/field.rs::WindField::scratch",
+        "crates/simbiguity-wind/src/field.rs::WindField::solved",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::z0",
+        "crates/simbiguity-wind/src/field.rs::cell_size"
+      ],
+      "name": "WindField::eq"
     },
     "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
@@ -503,24 +496,41 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [],
       "name": "WindField::heights"
+    },
+    "crates/simbiguity-wind/src/field.rs::WindField::last_pcg_iterations": {
+      "filePath": "crates/simbiguity-wind/src/field.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size"
+      ],
+      "imports": [
+        "crates/simbiguity-wind/src/field.rs::WindField::scratch"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::last_pcg_iterations"
     },
     "crates/simbiguity-wind/src/field.rs::WindField::max_divergence": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-wind/src/field.rs::state"
+        "crates/simbiguity-wind/src/field.rs::WindField::state"
       ],
       "inherentMethod": true,
       "name": "WindField::max_divergence"
@@ -529,13 +539,12 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::step",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2"
@@ -546,12 +555,11 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::step",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -571,16 +579,90 @@
         "with_layers"
       ]
     },
+    "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved": {
+      "filePath": "crates/simbiguity-wind/src/field.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-wind/src/error.rs::WindError",
+        "crates/simbiguity-wind/src/field.rs::WindField::alpha_ratio",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
+        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
+        "crates/simbiguity-wind/src/field.rs::WindField::displacement",
+        "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
+        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::nx",
+        "crates/simbiguity-wind/src/field.rs::WindField::ny",
+        "crates/simbiguity-wind/src/field.rs::WindField::nz",
+        "crates/simbiguity-wind/src/field.rs::WindField::scratch",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::solved",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::z0",
+        "crates/simbiguity-wind/src/field.rs::cell_size",
+        "crates/simbiguity-wind/src/field.rs::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
+        "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::d_eta",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_centers",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_faces",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_ln_step",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::j_col",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::max_divergence",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nx",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::ny",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nz",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_horiz_cols",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::u_star",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::y_top",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
+        "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence",
+        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_GRID_N",
+        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_TILE_SPAN_M",
+        "crates/simbiguity-wind/src/types.rs::WindState",
+        "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::new_unsolved",
+      "namedMethods": [
+        "generate",
+        "new",
+        "to_vec"
+      ]
+    },
     "crates/simbiguity-wind/src/field.rs::WindField::nx": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::world_extent"
       ],
       "imports": [],
@@ -591,8 +673,12 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [],
       "name": "WindField::ny"
@@ -602,11 +688,15 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::grid_dimensions",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::world_extent"
       ],
       "imports": [],
@@ -619,7 +709,8 @@
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
         "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
-        "crates/simbiguity-wind/src/field.rs::WindField::step"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -632,9 +723,11 @@
         "crates/simbiguity-wind/src/field.rs::WindField::heights",
         "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
         "crates/simbiguity-wind/src/field.rs::WindField::scratch",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
-        "crates/simbiguity-wind/src/field.rs::state"
+        "crates/simbiguity-wind/src/field.rs::solve_count"
       ],
       "inherentMethod": true,
       "name": "WindField::resolve_mass_consistent",
@@ -642,37 +735,16 @@
         "solve_in_place"
       ]
     },
-    "crates/simbiguity-wind/src/field.rs::WindField::restore": {
-      "filePath": "crates/simbiguity-wind/src/field.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField"
-      ],
-      "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Snapshot",
-        "crates/simbiguity-wind/src/field.rs::Snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
-        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
-        "crates/simbiguity-wind/src/field.rs::WindField::displacement",
-        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
-        "crates/simbiguity-wind/src/field.rs::WindField::z0",
-        "crates/simbiguity-wind/src/field.rs::state"
-      ],
-      "name": "WindField::restore",
-      "namedMethods": [
-        "clone"
-      ]
-    },
     "crates/simbiguity-wind/src/field.rs::WindField::scratch": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::last_pcg_iterations",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch"
@@ -683,26 +755,21 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size"
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-wind/src/error.rs::WindError",
-        "crates/simbiguity-wind/src/error.rs::check_finite",
-        "crates/simbiguity-wind/src/error.rs::check_non_negative",
-        "crates/simbiguity-wind/src/error.rs::check_positive",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
         "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
-        "crates/simbiguity-wind/src/field.rs::WindField::new",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::state",
-        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees"
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind"
       ],
       "inherentMethod": true,
       "name": "WindField::set_mean_wind",
       "namedMethods": [
-        "new",
         "resolve_mass_consistent"
       ]
     },
@@ -710,7 +777,8 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size"
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -738,7 +806,8 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size"
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -748,29 +817,87 @@
       "inherentMethod": true,
       "name": "WindField::set_turbulence_scale"
     },
-    "crates/simbiguity-wind/src/field.rs::WindField::snapshot": {
+    "crates/simbiguity-wind/src/field.rs::WindField::solve_count": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore"
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Snapshot",
-        "crates/simbiguity-wind/src/field.rs::Snapshot",
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-wind/src/error.rs::WindError",
+        "crates/simbiguity-wind/src/error.rs::check_non_negative",
+        "crates/simbiguity-wind/src/error.rs::check_positive",
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::alpha_ratio",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
         "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
         "crates/simbiguity-wind/src/field.rs::WindField::dirty",
         "crates/simbiguity-wind/src/field.rs::WindField::displacement",
+        "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
         "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::nx",
+        "crates/simbiguity-wind/src/field.rs::WindField::ny",
+        "crates/simbiguity-wind/src/field.rs::WindField::nz",
+        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::WindField::scratch",
+        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
+        "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
+        "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
         "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
-        "crates/simbiguity-wind/src/field.rs::state",
-        "crates/simbiguity-wind/src/types.rs::WindSnapshot"
+        "crates/simbiguity-wind/src/field.rs::cell_size",
+        "crates/simbiguity-wind/src/field.rs::solve_count",
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
+        "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M",
+        "crates/simbiguity-wind/src/lib.rs::DEFAULT_VERTICAL_LAYERS",
+        "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::d_eta",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_centers",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_faces",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_ln_step",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::j_col",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::max_divergence",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nx",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::ny",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nz",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_horiz_cols",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::u_star",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::y_top",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
+        "crates/simbiguity-wind/src/roughness.rs::estimate_displacement_from_z0",
+        "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence",
+        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_GRID_N",
+        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_TILE_SPAN_M",
+        "crates/simbiguity-wind/src/types.rs::WindState",
+        "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
-      "name": "WindField::snapshot",
+      "inherentMethod": true,
+      "name": "WindField::solve_count",
       "namedMethods": [
-        "clone"
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-wind/src/field.rs::WindField::solved": {
@@ -778,10 +905,10 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
@@ -806,34 +933,31 @@
       ],
       "name": "WindField::solved"
     },
-    "crates/simbiguity-wind/src/field.rs::WindField::step": {
+    "crates/simbiguity-wind/src/field.rs::WindField::state": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField"
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-math/src/vec.rs::Vec2",
-        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
-        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
-        "crates/simbiguity-wind/src/field.rs::WindField::new",
-        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::state"
+        "crates/simbiguity-wind/src/types.rs::WindState"
       ],
-      "name": "WindField::step",
-      "namedMethods": [
-        "get",
-        "is_finite",
-        "new",
-        "resolve_mass_consistent"
-      ]
+      "name": "WindField::state"
     },
     "crates/simbiguity-wind/src/field.rs::WindField::turbulence": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence"
@@ -844,12 +968,11 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::set_turbulence_scale",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "WindField::turbulence_scale"
@@ -858,7 +981,8 @@
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size"
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -883,67 +1007,55 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::new"
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-wind/src/error.rs::WindError",
-        "crates/simbiguity-wind/src/field.rs::WindField::alpha_ratio",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
-        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
-        "crates/simbiguity-wind/src/field.rs::WindField::dirty",
         "crates/simbiguity-wind/src/field.rs::WindField::displacement",
         "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
         "crates/simbiguity-wind/src/field.rs::WindField::heights",
-        "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
-        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
-        "crates/simbiguity-wind/src/field.rs::WindField::new",
         "crates/simbiguity-wind/src/field.rs::WindField::nx",
         "crates/simbiguity-wind/src/field.rs::WindField::ny",
         "crates/simbiguity-wind/src/field.rs::WindField::nz",
-        "crates/simbiguity-wind/src/field.rs::WindField::scratch",
-        "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
-        "crates/simbiguity-wind/src/field.rs::WindField::turbulence_scale",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::z0",
-        "crates/simbiguity-wind/src/field.rs::cell_size",
-        "crates/simbiguity-wind/src/field.rs::state",
-        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees",
-        "crates/simbiguity-wind/src/mass_consistent.rs::DEFAULT_ALPHA_RATIO",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_size",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::cell_vel",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::d_eta",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_centers",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_faces",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::eta_ln_step",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::j_col",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::max_divergence",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nx",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::ny",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nz",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_horiz_cols",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::u_star",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::y_top",
-        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
-        "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence",
-        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_GRID_N",
-        "crates/simbiguity-wind/src/turbulence.rs::TURBULENCE_TILE_SPAN_M",
-        "crates/simbiguity-wind/src/types.rs::WindState",
-        "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
+        "crates/simbiguity-wind/src/field.rs::cell_size"
       ],
       "inherentMethod": true,
       "name": "WindField::with_layers",
       "namedMethods": [
-        "generate",
-        "new",
-        "solve_in_place",
-        "to_vec"
+        "with_layers_and_wind"
+      ]
+    },
+    "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind": {
+      "filePath": "crates/simbiguity-wind/src/field.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+      ],
+      "imports": [
+        "crates/simbiguity-wind/src/error.rs::WindError",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::displacement",
+        "crates/simbiguity-wind/src/field.rs::WindField::domain_height",
+        "crates/simbiguity-wind/src/field.rs::WindField::heights",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::nx",
+        "crates/simbiguity-wind/src/field.rs::WindField::ny",
+        "crates/simbiguity-wind/src/field.rs::WindField::nz",
+        "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
+        "crates/simbiguity-wind/src/field.rs::WindField::z0",
+        "crates/simbiguity-wind/src/field.rs::cell_size"
+      ],
+      "inherentMethod": true,
+      "name": "WindField::with_layers_and_wind",
+      "namedMethods": [
+        "new_unsolved",
+        "resolve_mass_consistent"
       ]
     },
     "crates/simbiguity-wind/src/field.rs::WindField::world_extent": {
@@ -965,13 +1077,15 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind"
       ],
       "imports": [],
       "name": "WindField::z0"
@@ -981,9 +1095,13 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::eq",
         "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::uniform_roughness",
         "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::with_layers_and_wind",
         "crates/simbiguity-wind/src/field.rs::WindField::world_extent"
       ],
       "imports": [
@@ -991,31 +1109,53 @@
       ],
       "name": "cell_size"
     },
-    "crates/simbiguity-wind/src/field.rs::state": {
+    "crates/simbiguity-wind/src/field.rs::solve_count": {
       "filePath": "crates/simbiguity-wind/src/field.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::max_divergence",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::resolve_mass_consistent",
-        "crates/simbiguity-wind/src/field.rs::WindField::restore",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField::step",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
-        "crates/simbiguity-wind/src/field.rs::State"
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
-      "name": "state"
+      "name": "solve_count"
+    },
+    "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind": {
+      "filePath": "crates/simbiguity-wind/src/field.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/field.rs::WindField",
+        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec2",
+        "crates/simbiguity-wind/src/error.rs::WindError",
+        "crates/simbiguity-wind/src/error.rs::check_finite",
+        "crates/simbiguity-wind/src/error.rs::check_non_negative",
+        "crates/simbiguity-wind/src/error.rs::check_positive",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_x",
+        "crates/simbiguity-wind/src/field.rs::WindField::dir_z",
+        "crates/simbiguity-wind/src/field.rs::WindField::mean_wind_xz",
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/lib.rs::direction_from_degrees"
+      ],
+      "name": "validate_and_resolve_wind",
+      "namedMethods": [
+        "new"
+      ]
     },
     "crates/simbiguity-wind/src/lib.rs::DEFAULT_DOMAIN_HEIGHT_M": {
       "filePath": "crates/simbiguity-wind/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::new"
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "DEFAULT_DOMAIN_HEIGHT_M"
@@ -1025,7 +1165,8 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::new"
+        "crates/simbiguity-wind/src/field.rs::WindField::new",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "DEFAULT_VERTICAL_LAYERS"
@@ -1062,11 +1203,9 @@
     "crates/simbiguity-wind/src/lib.rs::direction_from_degrees": {
       "filePath": "crates/simbiguity-wind/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
-        "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::set_mean_wind",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::validate_and_resolve_wind",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField::apply"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin_cos"
@@ -1120,7 +1259,8 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -1139,8 +1279,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
@@ -1156,8 +1297,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_horiz_cols",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
@@ -1172,8 +1314,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
@@ -1187,8 +1330,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
@@ -1203,8 +1347,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
@@ -1217,8 +1362,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
@@ -1232,8 +1378,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
@@ -1247,8 +1394,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
@@ -1262,8 +1410,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::new",
@@ -1301,8 +1450,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
@@ -1325,8 +1475,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
@@ -1348,8 +1499,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
@@ -1367,8 +1519,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
       ],
@@ -1395,8 +1548,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
@@ -1422,8 +1576,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
@@ -1439,8 +1594,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
       ],
@@ -1466,8 +1622,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
@@ -1483,6 +1640,7 @@
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::ny",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::nz",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::last_pcg_iterations",
         "crates/simbiguity-wind/src/mass_consistent/poisson.rs::solve_poisson_mgpcg"
       ],
       "inherentMethod": true,
@@ -1496,8 +1654,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::solved"
@@ -1510,8 +1669,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/field.rs::WindField::solved",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::new",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::sample_at_grid",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
@@ -1525,8 +1685,9 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
         "crates/simbiguity-wind/src/field.rs::WindField::scratch",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place"
       ],
@@ -1544,6 +1705,7 @@
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::eta_flux",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::jx",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::jz",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::last_pcg_iterations",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::mg",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::mg_scratch",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::new",
@@ -1641,6 +1803,16 @@
       "imports": [],
       "name": "MassConsistentScratch::jz"
     },
+    "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::last_pcg_iterations": {
+      "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "importedBy": [
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentField::solve_in_place",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::new"
+      ],
+      "imports": [],
+      "name": "MassConsistentScratch::last_pcg_iterations"
+    },
     "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::mg": {
       "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
       "importedBy": [
@@ -1686,6 +1858,7 @@
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::eta_flux",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::jx",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::jz",
+        "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::last_pcg_iterations",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::mg",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::mg_scratch",
         "crates/simbiguity-wind/src/mass_consistent.rs::MassConsistentScratch::p",
@@ -2117,6 +2290,7 @@
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
         "crates/simbiguity-wind/src/field.rs::WindField::set_roughness_map",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity-wind/src/types.rs::validate_layer_inputs"
       ],
@@ -2271,11 +2445,13 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::turbulence",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::turbulence"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec2",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2314,6 +2490,7 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-wind/src/turbulence.rs::SIGMA_U_OVER_USTAR",
         "crates/simbiguity-wind/src/turbulence.rs::SIGMA_V_OVER_USTAR",
         "crates/simbiguity-wind/src/turbulence.rs::SIGMA_W_OVER_USTAR",
@@ -2328,8 +2505,12 @@
       "inherentMethod": true,
       "name": "SpectralTurbulence::generate",
       "namedMethods": [
+        "as_ref",
         "is_power_of_two",
-        "new"
+        "map_or",
+        "new",
+        "ok",
+        "scratch_len_2d"
       ]
     },
     "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::gust_envelope_at": {
@@ -2375,7 +2556,6 @@
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::generate",
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::x_axis_index",
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::z_axis_index",
-        "crates/simbiguity-wind/src/turbulence.rs::signed_freq",
         "crates/simbiguity-wind/src/turbulence.rs::synthesize_kaimal_component"
       ],
       "imports": [],
@@ -2551,7 +2731,8 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "TURBULENCE_GRID_N"
@@ -2561,7 +2742,8 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [],
       "name": "TURBULENCE_TILE_SPAN_M"
@@ -2604,16 +2786,6 @@
         "is_finite"
       ]
     },
-    "crates/simbiguity-wind/src/turbulence.rs::signed_freq": {
-      "filePath": "crates/simbiguity-wind/src/turbulence.rs",
-      "importedBy": [
-        "crates/simbiguity-wind/src/turbulence.rs::synthesize_kaimal_component"
-      ],
-      "imports": [
-        "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::n"
-      ],
-      "name": "signed_freq"
-    },
     "crates/simbiguity-wind/src/turbulence.rs::synthesize_kaimal_component": {
       "filePath": "crates/simbiguity-wind/src/turbulence.rs",
       "importedBy": [
@@ -2622,23 +2794,27 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/fft.rs::FftPlan",
         "crates/simbiguity-math/src/fft.rs::ifft2d",
         "crates/simbiguity-math/src/fft/complex.rs::Complex",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::n",
         "crates/simbiguity-wind/src/turbulence.rs::SpectralTurbulence::tile_span_m",
-        "crates/simbiguity-wind/src/turbulence.rs::kaimal_spectral_weight",
-        "crates/simbiguity-wind/src/turbulence.rs::signed_freq"
+        "crates/simbiguity-wind/src/turbulence.rs::kaimal_spectral_weight"
       ],
       "name": "synthesize_kaimal_component",
       "namedMethods": [
+        "collect",
         "conj",
+        "fill",
+        "ifft2d_soa_unnormalized",
+        "into_iter",
         "len",
+        "map",
         "max",
+        "min",
         "new",
-        "normal",
-        "push",
-        "with_capacity"
+        "normal"
       ]
     },
     "crates/simbiguity-wind/src/turbulence.rs::wrap_unit": {
@@ -2738,9 +2914,9 @@
     "crates/simbiguity-wind/src/types.rs::WindInput": {
       "filePath": "crates/simbiguity-wind/src/types.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::Input",
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::apply",
+        "crates/simbiguity-wind/src/field/traits.rs::Input",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField::apply",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity-wind/tests/alloc_free.rs::warm_step_allocates_nothing",
         "crates/simbiguity/src/prelude.rs::__file_root__"
@@ -2775,9 +2951,9 @@
     "crates/simbiguity-wind/src/types.rs::WindSnapshot": {
       "filePath": "crates/simbiguity-wind/src/types.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::Snapshot",
-        "crates/simbiguity-wind/src/field.rs::WindField",
-        "crates/simbiguity-wind/src/field.rs::WindField::snapshot",
+        "crates/simbiguity-wind/src/field/traits.rs::Snapshot",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField::snapshot",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity/src/prelude.rs::__file_root__"
       ],
@@ -2916,10 +3092,13 @@
     "crates/simbiguity-wind/src/types.rs::WindState": {
       "filePath": "crates/simbiguity-wind/src/types.rs",
       "importedBy": [
-        "crates/simbiguity-wind/src/field.rs::State",
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers",
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count",
+        "crates/simbiguity-wind/src/field.rs::WindField::state",
+        "crates/simbiguity-wind/src/field/traits.rs::State",
+        "crates/simbiguity-wind/src/field/traits.rs::WindField",
         "crates/simbiguity-wind/src/lib.rs::__file_root__",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot",
         "crates/simbiguity-wind/src/types.rs::WindSnapshot::state",
@@ -2995,7 +3174,8 @@
       "importedBy": [
         "crates/simbiguity-wind/src/field.rs::WindField",
         "crates/simbiguity-wind/src/field.rs::WindField::cell_size",
-        "crates/simbiguity-wind/src/field.rs::WindField::with_layers"
+        "crates/simbiguity-wind/src/field.rs::WindField::new_unsolved",
+        "crates/simbiguity-wind/src/field.rs::WindField::solve_count"
       ],
       "imports": [
         "crates/simbiguity-wind/src/error.rs::WindError",
@@ -3049,7 +3229,8 @@
         "crates/simbiguity-wind/src/lib.rs"
       ],
       "declaresModules": [
-        "crates/simbiguity-wind/src/field/sample.rs"
+        "crates/simbiguity-wind/src/field/sample.rs",
+        "crates/simbiguity-wind/src/field/traits.rs"
       ],
       "importedBy": [
         "crates/simbiguity-wildfire-wasm/src/scenes.rs",
@@ -3057,6 +3238,7 @@
         "crates/simbiguity-wind-wasm/src/determinism.rs",
         "crates/simbiguity-wind-wasm/src/environment.rs",
         "crates/simbiguity-wind-wasm/src/geometry.rs",
+        "crates/simbiguity-wind-wasm/src/perf_tests.rs",
         "crates/simbiguity-wind-wasm/src/presets.rs",
         "crates/simbiguity-wind-wasm/src/readouts.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
@@ -3065,6 +3247,7 @@
         "crates/simbiguity-wind/examples/wind_quickstart.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/slice.rs",
@@ -3073,14 +3256,16 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-wind/src/error.rs",
         "crates/simbiguity-wind/src/error.rs",
         "crates/simbiguity-wind/src/error.rs",
         "crates/simbiguity-wind/src/error.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",
@@ -3088,11 +3273,10 @@
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/roughness.rs",
+        "crates/simbiguity-wind/src/roughness.rs",
         "crates/simbiguity-wind/src/turbulence.rs",
         "crates/simbiguity-wind/src/turbulence.rs",
         "crates/simbiguity-wind/src/turbulence.rs",
-        "crates/simbiguity-wind/src/types.rs",
-        "crates/simbiguity-wind/src/types.rs",
         "crates/simbiguity-wind/src/types.rs",
         "crates/simbiguity-wind/src/types.rs"
       ]
@@ -3115,6 +3299,7 @@
         "crates/simbiguity-wind/src/field/sample.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity-wind/src/mass_consistent.rs",
         "crates/simbiguity/src/lib.rs"
@@ -3250,6 +3435,7 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs",
         "crates/simbiguity-wind-wasm/src/presets.rs",
         "crates/simbiguity-wind/src/field.rs",
+        "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",
@@ -3296,12 +3482,16 @@
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/fft.rs",
+        "crates/simbiguity-math/src/fft.rs",
         "crates/simbiguity-math/src/fft/complex.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-wind/src/types.rs": {
@@ -3312,9 +3502,10 @@
         "crates/simbiguity-wind-wasm/src/cache.rs",
         "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field.rs",
-        "crates/simbiguity-wind/src/field.rs",
-        "crates/simbiguity-wind/src/field.rs",
         "crates/simbiguity-wind/src/field/sample.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
+        "crates/simbiguity-wind/src/field/traits.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",
         "crates/simbiguity-wind/src/lib.rs",

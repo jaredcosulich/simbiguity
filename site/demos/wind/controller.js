@@ -6,6 +6,7 @@ import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncWindSliders } from "./controls.js";
 import { drawProfileChart } from "./profile-chart.js";
 import { writeReadouts } from "./readouts.js";
+import { runInitialBoot } from "./startup.js";
 import { hashFromState, SCENE_INFO, stateFromHash } from "./state.js";
 
 /** Target wall-clock cadence between automatic wind animation steps (ms). */
@@ -29,6 +30,54 @@ export function syncWindMeshes(sim, exec, uploadedVersion) {
     return version;
   }
   return uploadedVersion;
+}
+
+/**
+ * Instantiates a wind scene directly into `state` via `wind.sceneWithConfig`
+ * (single solve), falling back to `wind.scene` + conditional setters for older
+ * bridges or test stubs.
+ */
+export function instantiateWindScene(wind, state) {
+  if (typeof wind.sceneWithConfig === "function") {
+    return wind.sceneWithConfig(state.scene, state.speed, state.dir, state.roughness);
+  }
+  const sim = wind.scene(state.scene);
+  const info = SCENE_INFO[state.scene];
+  if (
+    Math.abs(state.speed - info.defaultSpeed) > 0.05 ||
+    Math.abs(state.dir - info.defaultDir) > 0.5
+  ) {
+    sim.setWind(state.speed, state.dir);
+  }
+  if (Math.abs(state.roughness - info.defaultRoughness) > 0.001) {
+    sim.setRoughness(state.roughness);
+  }
+  return sim;
+}
+
+/**
+ * Syncs dynamic meshes, resizes `canvas` to its DPR viewport size, and encodes
+ * the current frame command buffer and physical readouts.
+ */
+export function prepareFrame(sim, exec, canvas, win, uploadedVersion) {
+  const nextVersion = syncWindMeshes(sim, exec, uploadedVersion);
+  const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return {
+    uploadedVersion: nextVersion,
+    words: sim.frame(w, h),
+    readouts: sim.readouts(),
+  };
+}
+
+/** Submits encoded frame commands to `exec` and updates DOM readouts and profile chart. */
+export function presentFrame(exec, doc, profileCanvas, words, readouts) {
+  exec.execute(words);
+  writeReadouts(doc, readouts);
+  drawProfileChart(profileCanvas, readouts);
 }
 
 function buildWindHandlers(ctx) {
@@ -94,18 +143,20 @@ export function createWindController({
   let uploadedVersion = -1;
   let stepTimer = null;
 
+  const prepareCurrentFrame = () => {
+    const prepared = prepareFrame(sim, exec, canvas, win, uploadedVersion);
+    uploadedVersion = prepared.uploadedVersion;
+    return prepared;
+  };
+
+  const presentCurrentFrame = (words, readouts) => {
+    presentFrame(exec, doc, profileCanvas, words, readouts);
+  };
+
   const draw = () => {
     if (!sim) return;
-    uploadedVersion = syncWindMeshes(sim, exec, uploadedVersion);
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, win.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    exec.execute(sim.frame(w, h));
-    const readouts = sim.readouts();
-    writeReadouts(doc, readouts);
-    drawProfileChart(profileCanvas, readouts);
+    const { words, readouts } = prepareCurrentFrame();
+    presentCurrentFrame(words, readouts);
   };
 
   const clearStepTimer = () => {
@@ -134,28 +185,36 @@ export function createWindController({
     win.history.replaceState(null, "", nextHash);
   };
 
-  const rebuild = () => {
+  const buildScene = () => {
     sim?.free();
     uploadedVersion = -1;
-    sim = wind.scene(state.scene);
-    const info = SCENE_INFO[state.scene];
-    if (
-      Math.abs(state.speed - info.defaultSpeed) > 0.05 ||
-      Math.abs(state.dir - info.defaultDir) > 0.5
-    ) {
-      sim.setWind(state.speed, state.dir);
-    }
-    if (Math.abs(state.roughness - info.defaultRoughness) > 0.001) {
-      sim.setRoughness(state.roughness);
-    }
+    sim = instantiateWindScene(wind, state);
     uploadSceneTextures(sim, exec);
     syncControls(doc, state, paused);
     syncWindSliders(doc, state.speed, state.dir, state.roughness);
-    draw();
+  };
+
+  const finishReady = () => {
     scheduleNextStep();
     if (doc.body?.dataset) doc.body.dataset.ready = "true";
     if (onSceneReady) onSceneReady();
   };
+
+  const rebuild = () => {
+    buildScene();
+    draw();
+    finishReady();
+  };
+
+  const bootInitial = (timer = null) =>
+    runInitialBoot({
+      buildScene,
+      prepareCurrentFrame,
+      presentCurrentFrame,
+      exec,
+      finishReady,
+      timer,
+    });
 
   const go = (next) => {
     state = { ...state, ...next };
@@ -197,6 +256,7 @@ export function createWindController({
   return {
     draw,
     rebuild,
+    bootInitial,
     getSim: () => sim,
     getState: () => ({ ...state, paused }),
     applyHash: (hash) => {

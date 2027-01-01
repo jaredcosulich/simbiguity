@@ -179,14 +179,15 @@ pub(crate) fn build_preset_terrain(kind: SceneKind, roughness_override: f64) -> 
     }
 }
 
-/// Constructs and solves the [`WindField`] for `kind`.
+/// Constructs and solves the [`WindField`] for `kind` in a single
+/// mass-consistent solve.
 pub(crate) fn build_wind_field(
     kind: SceneKind,
     terrain: &PresetTerrain,
     speed_m_s: f64,
     from_deg: f64,
 ) -> Result<WindField, WindError> {
-    let mut wf = WindField::with_layers(
+    let mut wf = WindField::with_layers_and_wind(
         GRID_N,
         GRID_N,
         12,
@@ -195,10 +196,12 @@ pub(crate) fn build_wind_field(
         CELL_SIZE_M,
         &terrain.base_z0,
         None,
+        speed_m_s,
+        from_deg,
+        10.0,
         kind.seed(),
     )?;
     wf.set_turbulence_scale(kind.default_turbulence_scale())?;
-    wf.set_mean_wind(speed_m_s, from_deg, 10.0)?;
     Ok(wf)
 }
 

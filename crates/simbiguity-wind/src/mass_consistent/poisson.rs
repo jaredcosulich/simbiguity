@@ -114,6 +114,7 @@ pub(crate) fn solve_poisson_mgpcg(
     );
     scratch.x.fill(0.0);
     if b_norm_sq <= 1e-30 {
+        scratch.last_pcg_iterations = 0;
         return Ok(());
     }
 
@@ -149,7 +150,7 @@ pub(crate) fn solve_poisson_mgpcg(
     let cg_tol = 1e-8 * min_vol;
     let max_iters = (nx + nz + ny).saturating_mul(4).clamp(60, 300);
 
-    let _stats = simbiguity_math::cg::conjugate_gradient_with_scratch(
+    let stats = simbiguity_math::cg::conjugate_gradient_with_scratch(
         apply_a,
         apply_precond,
         &scratch.r,
@@ -158,6 +159,7 @@ pub(crate) fn solve_poisson_mgpcg(
         max_iters as u32,
         &mut scratch.cg_scratch,
     );
+    scratch.last_pcg_iterations = stats.iterations;
 
     let max_div =
         max_physical_divergence(fine, &scratch.x, &scratch.r, dx2, j_col, &mut scratch.ap);

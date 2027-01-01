@@ -65,6 +65,17 @@ pub extern "C" fn wind_last_error_len() -> usize {
     status::last_error_len()
 }
 
+#[inline(never)]
+fn box_wind_view(res: Result<WindView, simbiguity_wind::WindError>) -> usize {
+    match res {
+        Ok(view) => Box::into_raw(Box::new(view)) as usize,
+        Err(e) => {
+            status::set_wind_error(&e);
+            0
+        }
+    }
+}
+
 /// Allocates a wind landscape scene for `scene_code` (`0..=3`) and returns its
 /// opaque handle (or `0` on error).
 #[no_mangle]
@@ -74,13 +85,31 @@ pub extern "C" fn wind_new(scene_code: u32) -> usize {
         status::set_error("unknown wind scene code");
         return 0;
     };
-    match WindView::new(kind) {
-        Ok(view) => Box::into_raw(Box::new(view)) as usize,
-        Err(e) => {
-            status::set_wind_error(&e);
-            0
-        }
-    }
+    box_wind_view(WindView::new(kind))
+}
+
+/// Allocates a wind landscape scene for `scene_code` (`0..=3`) configured
+/// directly with `speed_m_s` (m/s), meteorological `from_deg` (degrees), and
+/// aerodynamic roughness length `roughness_m` (m) in a single mass-consistent
+/// solve, returning its opaque handle (or `0` on error).
+#[no_mangle]
+pub extern "C" fn wind_new_with(
+    scene_code: u32,
+    speed_m_s: f64,
+    from_deg: f64,
+    roughness_m: f64,
+) -> usize {
+    status::clear_error();
+    let Some(kind) = SceneKind::from_code(scene_code) else {
+        status::set_error("unknown wind scene code");
+        return 0;
+    };
+    box_wind_view(WindView::with_config(
+        kind,
+        speed_m_s,
+        from_deg,
+        roughness_m,
+    ))
 }
 
 /// Releases a scene allocated by [`wind_new`].

@@ -24,9 +24,12 @@ field.rs: pub struct WindField
 field.rs: impl WindField :: pub fn new(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0: &[f64], seed: u64) -> Result<Self, WindError>
 field.rs: impl WindField :: pub fn uniform_roughness(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0_m: f64, seed: u64) -> Result<Self, WindError>
 field.rs: impl WindField :: pub fn with_layers(nx: usize, nz: usize, ny: usize, domain_height: f64, heights: &[f64], cell_size: f64, z0: &[f64], displacement: Option<&[f64]>, seed: u64) -> Result<Self, WindError>
+field.rs: impl WindField :: pub fn with_layers_and_wind(nx: usize, nz: usize, ny: usize, domain_height: f64, heights: &[f64], cell_size: f64, z0: &[f64], displacement: Option<&[f64]>, speed_m_s: f64, from_deg: f64, reference_height_m: f64, seed: u64) -> Result<Self, WindError>
 field.rs: impl WindField :: pub fn set_mean_wind(&mut self, speed: f64, from_deg: f64, reference_height: f64) -> Result<(), WindError>
 field.rs: impl WindField :: pub fn set_roughness_map(&mut self, z0: &[f64], displacement: Option<&[f64]>) -> Result<(), WindError>
 field.rs: impl WindField :: pub fn set_turbulence_scale(&mut self, scale: f64) -> Result<(), WindError>
+field.rs: impl WindField :: pub fn solve_count(&self) -> u64
+field.rs: impl WindField :: pub fn last_pcg_iterations(&self) -> u32
 field.rs: impl WindField :: pub fn max_divergence(&self) -> f64
 field.rs: impl WindField :: pub fn grid_dimensions(&self) -> (usize, usize, usize)
 field.rs: impl WindField :: pub fn cell_size(&self) -> f64

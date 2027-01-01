@@ -31,13 +31,15 @@ export function windFromExports(exports) {
 }
 
 function windApi(bridge) {
+  const resolveCode = (which) =>
+    typeof which === "number" ? which : (SCENES[which] ?? SCENES.ridge);
   return {
     bridge,
     SCENES,
     /** Builds a wind landscape scene by slug or numeric code. */
-    scene: (which) => {
-      const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.ridge);
-      return new WindScene(bridge.exports, code);
-    },
+    scene: (which) => new WindScene(bridge.exports, resolveCode(which)),
+    /** Builds a wind landscape scene directly into custom wind/roughness parameters in one solve. */
+    sceneWithConfig: (which, speed, dir, roughness) =>
+      new WindScene(bridge.exports, resolveCode(which), { speed, dir, roughness }),
   };
 }

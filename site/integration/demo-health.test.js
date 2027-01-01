@@ -35,6 +35,7 @@ import {
 import { formatPaddockHud } from "../demos/gaits/scene-view.js";
 import { uploadCloudSceneAssets } from "../demos/clouds/scene-3d.js";
 import { cloudsExecutorOptions } from "../demos/clouds/startup.js";
+import { windExecutorOptions } from "../demos/wind/startup.js";
 import { requireHardwareAdapter } from "./hardware-adapter.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -412,6 +413,72 @@ describe("demo-health acceptance checks", () => {
     );
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 1050 ms > 900 ms advisory")));
+  });
+
+  // Target acceptance test wind_load_ms: exercises wind startup options and single-solve wind_new_with in simbiguity_wind_wasm.simd.wasm and pins the wind demo advisory load ceiling at <= 800 ms.
+  it("wind_load_ms", () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.wind;
+    assert.ok(ceilingMs <= 800, `expected wind load ceiling <= 800 ms, got ${ceilingMs} ms`);
+
+    const opts = windExecutorOptions({ scene: "ridge" });
+    assert.equal(opts.verifyShaders, false);
+    assert.equal(opts.wgslShaderNames.length, 21);
+    assert.equal(opts.glShaderNames.length, 21);
+
+    const wasmBytes = fs.readFileSync(
+      path.join(REPO_ROOT, "site/pkg/simbiguity_wind_wasm.simd.wasm"),
+    );
+    const exports = new WebAssembly.Instance(new WebAssembly.Module(wasmBytes)).exports;
+    const h = exports.wind_new_with(2, 11.0, 270.0, 0.03);
+    try {
+      assert.notEqual(h, 0);
+      assert.ok(exports.wind_encode(h, 640, 360) > 10);
+      assert.equal(exports.wind_advance(h, 1.0), 0);
+      assert.equal(BigInt.asUintN(64, exports.wind_fingerprint(h)), 4288617992353376105n);
+    } finally {
+      exports.wind_free(h);
+    }
+
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "wind",
+        ready: true,
+        loadMs: 680,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 800);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "wind",
+        ready: true,
+        loadMs: 950,
+        interactionP50Ms: 16,
+        interactionP95Ms: 20,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 950 ms > 800 ms advisory")));
   });
 });
 

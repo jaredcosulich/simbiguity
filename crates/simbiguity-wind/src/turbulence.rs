@@ -17,6 +17,9 @@ use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
 use simbiguity_core::Rng;
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::fft::FftPlan;
+#[cfg(target_arch = "wasm32")]
 use simbiguity_math::fft::{ifft2d, Complex};
 use simbiguity_math::float::{floor, powf, sqrt};
 use simbiguity_math::{Vec2, Vec3};
@@ -56,13 +59,80 @@ impl SpectralTurbulence {
     #[inline(never)]
     pub(crate) fn generate(seed: u64, n: usize, tile_span_m: f64) -> Self {
         let mut rng = Rng::new(seed ^ 0x517C_C1B7_2722_0A95);
-        // Integral length scales for neutral 10 m surface layer (Kaimal 1972).
-        let u_along =
-            synthesize_kaimal_component(&mut rng, n, tile_span_m, 33.0, 10.0, SIGMA_U_OVER_USTAR);
-        let u_cross =
-            synthesize_kaimal_component(&mut rng, n, tile_span_m, 9.5, 10.0, SIGMA_V_OVER_USTAR);
-        let u_vert =
-            synthesize_kaimal_component(&mut rng, n, tile_span_m, 5.3, 10.0, SIGMA_W_OVER_USTAR);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (u_along, u_cross, u_vert) = {
+            let plan = FftPlan::new(n).ok();
+            let scratch_len = plan.as_ref().map_or(0, FftPlan::scratch_len_2d);
+            let mut im = vec![0.0; n * n];
+            let mut scratch_re = vec![0.0; scratch_len];
+            let mut scratch_im = vec![0.0; scratch_len];
+            // Integral length scales for neutral 10 m surface layer (Kaimal 1972).
+            let u_along = synthesize_kaimal_component(
+                &mut rng,
+                plan.as_ref(),
+                n,
+                tile_span_m,
+                33.0,
+                10.0,
+                SIGMA_U_OVER_USTAR,
+                &mut im,
+                &mut scratch_re,
+                &mut scratch_im,
+            );
+            let u_cross = synthesize_kaimal_component(
+                &mut rng,
+                plan.as_ref(),
+                n,
+                tile_span_m,
+                9.5,
+                10.0,
+                SIGMA_V_OVER_USTAR,
+                &mut im,
+                &mut scratch_re,
+                &mut scratch_im,
+            );
+            let u_vert = synthesize_kaimal_component(
+                &mut rng,
+                plan.as_ref(),
+                n,
+                tile_span_m,
+                5.3,
+                10.0,
+                SIGMA_W_OVER_USTAR,
+                &mut im,
+                &mut scratch_re,
+                &mut scratch_im,
+            );
+            (u_along, u_cross, u_vert)
+        };
+        #[cfg(target_arch = "wasm32")]
+        let (u_along, u_cross, u_vert) = {
+            let u_along = synthesize_kaimal_component(
+                &mut rng,
+                n,
+                tile_span_m,
+                33.0,
+                10.0,
+                SIGMA_U_OVER_USTAR,
+            );
+            let u_cross = synthesize_kaimal_component(
+                &mut rng,
+                n,
+                tile_span_m,
+                9.5,
+                10.0,
+                SIGMA_V_OVER_USTAR,
+            );
+            let u_vert = synthesize_kaimal_component(
+                &mut rng,
+                n,
+                tile_span_m,
+                5.3,
+                10.0,
+                SIGMA_W_OVER_USTAR,
+            );
+            (u_along, u_cross, u_vert)
+        };
         Self {
             n,
             n_mask: if n.is_power_of_two() { n - 1 } else { 0 },
@@ -112,7 +182,8 @@ impl SpectralTurbulence {
     /// Evaluates normalized horizontal `(u_along, u_cross)` fluctuations using
     /// precomputed 1D axis indices from [`Self::x_axis_index`] and
     /// [`Self::z_axis_index`], skipping the vertical component.
-    #[inline(never)]
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn sample_horiz_indexed(
         &self,
         ix: (usize, usize, f64),
@@ -202,65 +273,135 @@ pub fn kaimal_spectral_weight(freq_norm: f64, shape_c: f64) -> f64 {
 }
 
 /// Synthesizes one real-valued zero-mean periodic 2D Kaimal-spectrum field via
-/// Hermitian-symmetric Fourier modes and [`ifft2d`], normalized to `target_sigma`.
+/// Hermitian-symmetric Fourier modes, normalized to `target_sigma`.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn synthesize_kaimal_component(
     rng: &mut Rng,
+    #[cfg(not(target_arch = "wasm32"))] plan: Option<&FftPlan>,
     n: usize,
     tile_span_m: f64,
     shape_c: f64,
     ref_height_m: f64,
     target_sigma: f64,
+    #[cfg(not(target_arch = "wasm32"))] im: &mut [f64],
+    #[cfg(not(target_arch = "wasm32"))] scratch_re: &mut [f64],
+    #[cfg(not(target_arch = "wasm32"))] scratch_im: &mut [f64],
 ) -> Vec<f64> {
-    let mut spec = vec![Complex::ZERO; n * n];
+    let total = n * n;
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut field = {
+        im.fill(0.0);
+        vec![0.0; total]
+    };
+    #[cfg(target_arch = "wasm32")]
+    let mut spec = vec![Complex::ZERO; total];
     let dk = TAU / tile_span_m;
     let half = n / 2;
+    #[cfg(not(target_arch = "wasm32"))]
+    let (stride, amp_tbl) = {
+        let stride = half + 1;
+        // Exploits 8-fold octant symmetry of isotropic k_mag = sqrt(kr^2 + kc^2):
+        // computes powf/sqrt once per unique unordered pair (|kr|, |kc|) instead of
+        // 4x redundantly, while visiting modes and drawing rng.normal() in the
+        // exact canonical order for bit-identical turbulence tiles.
+        let mut amp_tbl = vec![0.0; stride * stride];
+        for a in 0..=half {
+            let ka = a as f64 * dk;
+            let ka2 = ka * ka;
+            for b in 0..=a {
+                if a == 0 && b == 0 {
+                    continue;
+                }
+                let kb = b as f64 * dk;
+                let k_mag = sqrt(ka2 + kb * kb);
+                let f_norm = (k_mag * ref_height_m) / TAU;
+                // 2D isotropic power spectrum E_2D(k) ∝ E_1D(k) / k.
+                let power = kaimal_spectral_weight(f_norm, shape_c) / k_mag.max(1e-9);
+                let amp = sqrt(power.max(0.0));
+                amp_tbl[a * stride + b] = amp;
+                amp_tbl[b * stride + a] = amp;
+            }
+        }
+        (stride, amp_tbl)
+    };
 
     // Populate Hermitian-symmetric spectrum so the inverse 2D FFT is purely real.
     for r in 0..n {
-        let kr = signed_freq(r, n) as f64 * dk;
+        let ar = r.min(n - r);
+        #[cfg(target_arch = "wasm32")]
+        let kr = ar as f64 * dk;
         for c in 0..=half {
             // Skip modes whose conjugate partner was already visited on c == 0 or c == half.
             if (c == 0 || c == half) && r > half {
                 continue;
             }
             if r == 0 && c == 0 {
-                spec[0] = Complex::ZERO;
                 continue;
             }
-            let kc = signed_freq(c, n) as f64 * dk;
-            let k_mag = sqrt(kr * kr + kc * kc);
-            let f_norm = (k_mag * ref_height_m) / TAU;
-            // 2D isotropic power spectrum E_2D(k) ∝ E_1D(k) / k.
-            let power = kaimal_spectral_weight(f_norm, shape_c) / k_mag.max(1e-9);
-            let amp = sqrt(power.max(0.0));
-
-            let is_self_conjugate = (r == 0 || r == half) && (c == 0 || c == half);
-            let mode = if is_self_conjugate {
-                Complex::new(rng.normal() * amp, 0.0)
-            } else {
-                let re = rng.normal() * amp * core::f64::consts::FRAC_1_SQRT_2;
-                let im = rng.normal() * amp * core::f64::consts::FRAC_1_SQRT_2;
-                Complex::new(re, im)
+            #[cfg(not(target_arch = "wasm32"))]
+            let amp = amp_tbl[ar * stride + c];
+            #[cfg(target_arch = "wasm32")]
+            let amp = {
+                let kc = c as f64 * dk;
+                let k_mag = sqrt(kr * kr + kc * kc);
+                let f_norm = (k_mag * ref_height_m) / TAU;
+                let power = kaimal_spectral_weight(f_norm, shape_c) / k_mag.max(1e-9);
+                sqrt(power.max(0.0))
             };
 
-            spec[r * n + c] = mode;
-            if !is_self_conjugate {
-                let r_conj = (n - r) % n;
-                let c_conj = (n - c) % n;
-                spec[r_conj * n + c_conj] = mode.conj();
+            let is_self_conjugate = (r == 0 || r == half) && (c == 0 || c == half);
+            let (re_v, im_v) = if is_self_conjugate {
+                (rng.normal() * amp, 0.0)
+            } else {
+                (
+                    rng.normal() * amp * core::f64::consts::FRAC_1_SQRT_2,
+                    rng.normal() * amp * core::f64::consts::FRAC_1_SQRT_2,
+                )
+            };
+
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                field[r * n + c] = re_v;
+                im[r * n + c] = im_v;
+                if !is_self_conjugate {
+                    let r_conj = (n - r) % n;
+                    let c_conj = (n - c) % n;
+                    field[r_conj * n + c_conj] = re_v;
+                    im[r_conj * n + c_conj] = -im_v;
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                let mode = Complex::new(re_v, im_v);
+                spec[r * n + c] = mode;
+                if !is_self_conjugate {
+                    let r_conj = (n - r) % n;
+                    let c_conj = (n - c) % n;
+                    spec[r_conj * n + c_conj] = mode.conj();
+                }
             }
         }
     }
 
     // `n` is always a power of two (TURBULENCE_GRID_N = 64).
-    let _ = ifft2d(&mut spec, n, n);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(p) = plan {
+        let _ = p.ifft2d_soa_unnormalized(&mut field, im, scratch_re, scratch_im);
+        let inv = 1.0 / (total as f64);
+        for v in &mut field {
+            *v *= inv;
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    let mut field = {
+        let _ = ifft2d(&mut spec, n, n);
+        spec.into_iter().map(|v| v.re).collect::<Vec<f64>>()
+    };
 
-    let mut field = Vec::with_capacity(n * n);
     let mut sum = 0.0;
-    for v in &spec {
-        field.push(v.re);
-        sum += v.re;
+    for &v in &field {
+        sum += v;
     }
     let mean = sum / (field.len() as f64);
     let mut var = 0.0;
@@ -276,15 +417,6 @@ fn synthesize_kaimal_component(
         }
     }
     field
-}
-
-#[inline]
-fn signed_freq(i: usize, n: usize) -> isize {
-    if i <= n / 2 {
-        i as isize
-    } else {
-        i as isize - n as isize
-    }
 }
 
 #[inline]
@@ -312,7 +444,8 @@ fn wrap_unit(x: f64) -> f64 {
     }
 }
 
-#[inline(never)]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn bilerp_rows(grid: &[f64], r0: usize, r1: usize, i0: usize, i1: usize, tx: f64, tz: f64) -> f64 {
     let v00 = grid[r0 + i0];
     let v10 = grid[r0 + i1];

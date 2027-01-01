@@ -96,6 +96,18 @@ fn c_abi_controls_and_error_handling() {
     assert!(wind_last_error_len() > 0);
 
     wind_free(h);
+
+    // `wind_new_with` constructs valid scenes and rejects bad codes or parameters.
+    assert_eq!(wind_new_with(99, 10.0, 270.0, 0.03), 0);
+    assert!(wind_last_error_len() > 0);
+    assert_eq!(wind_new_with(2, f64::NAN, 270.0, 0.03), 0);
+    assert!(wind_last_error_len() > 0);
+    assert_eq!(wind_new_with(2, 10.0, 270.0, 0.0), 0);
+    assert!(wind_last_error_len() > 0);
+    let hc = wind_new_with(2, 15.0, 225.0, 0.12);
+    assert_ne!(hc, 0);
+    assert!(wind_encode(hc, 320, 240) > 10);
+    wind_free(hc);
 }
 
 /// Matches `GOLDEN_RIDGE_FINGERPRINT` in `site/integration/wind-wasm.test.js`.

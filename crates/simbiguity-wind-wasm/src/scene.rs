@@ -9,14 +9,14 @@ use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Vec2, Vec3};
 use simbiguity_plants::{GrassBlade, GrassConfig, GrassField};
 use simbiguity_render::{
-    attach_layered_ground, encode_frame, ClipmapConfig, CommandBuffer, FrameBuf, Look, Material,
-    MeshId, OrbitCamera, Scene, TextureId,
+    attach_layered_ground, encode_frame, ClipmapConfig, CommandBuffer, FrameBuf, Look, LookFlags,
+    Material, MeshId, OrbitCamera, Scene, TextureId,
 };
 use simbiguity_wind::{WindError, WindField};
 
 use crate::cache::{bake_terrain_texture_cached, WindSampleCache};
 use crate::environment::{
-    apply_wind_sky, attach_forest_stand, build_grass_layer, WindGroundHeightfield,
+    apply_wind_sky, attach_forest_stand, build_grass_layer, update_wind_clipmap,
 };
 use crate::geometry::{
     build_grass_tuft_mesh, create_terrain_texture, pack_wind_field_rgba8, WIND_TEX_SIZE,
@@ -60,33 +60,46 @@ pub struct WindView {
 }
 
 impl WindView {
-    /// Constructs one of the four showcase presets and warms the meadow grass
-    /// and streamlines to an immediate readable state.
+    /// Constructs one of the four showcase presets with its default wind speed,
+    /// direction, and roughness, and warms the meadow grass and streamlines to
+    /// an immediate readable state.
     pub fn new(kind: SceneKind) -> Result<Self, WindError> {
-        let speed = kind.default_speed_m_s();
-        let from_deg = kind.default_from_deg();
-        let roughness_m = kind.default_roughness_m();
-        let terrain = build_preset_terrain(kind, roughness_m);
-        let wind_field = build_wind_field(kind, &terrain, speed, from_deg)?;
+        Self::with_config(
+            kind,
+            kind.default_speed_m_s(),
+            kind.default_from_deg(),
+            kind.default_roughness_m(),
+        )
+    }
 
-        let render_span = WORLD_SPAN_M / METRES_PER_UNIT;
-        let half_r = render_span * 0.5;
-        let grass_cfg = GrassConfig {
-            cols: 20,
-            rows: 20,
-            origin_xz: Vec2::new(-half_r + 2.0, -half_r + 2.0),
-            span_xz: Vec2::new(render_span - 4.0, render_span - 4.0),
-            blade_frequency_hz: 2.2,
-            damping_ratio: 0.36,
-            drag_sensitivity: 0.016,
-        };
-        let grass_field = GrassField::new(grass_cfg).map_err(|_| WindError::InvalidDimensions {
-            reason: "failed to construct meadow grass field",
-        })?;
-        let grass_blades = grass_field.generate_blades(2, kind.seed(), [0.22, 0.48, 0.14], &[]);
+    /// Constructs a showcase preset directly into the requested wind speed
+    /// (m/s), meteorological direction (`from_deg`), and aerodynamic roughness
+    /// length `roughness_m` (m) with a single mass-consistent wind solve and a
+    /// single terrain/clipmap build.
+    #[inline(never)]
+    pub fn with_config(
+        kind: SceneKind,
+        speed_m_s: f64,
+        from_deg: f64,
+        roughness_m: f64,
+    ) -> Result<Self, WindError> {
+        let (clamped_speed, norm_deg) = validate_wind_params(speed_m_s, from_deg)?;
+        let clamped_roughness = validate_roughness_param(roughness_m)?;
+
+        let terrain = build_preset_terrain(kind, clamped_roughness);
+        let wind_field = build_wind_field(kind, &terrain, clamped_speed, norm_deg)?;
+
+        let (grass_field, grass_blades) = build_meadow_grass(kind)?;
 
         let mut scene = Scene::new();
-        Look::realistic().apply_to_scene(&mut scene);
+        // Outdoor sky IBL supplies ambient lighting; disable indoor auto-probes
+        // explicitly so workspace feature unification (`simbiguity-render/probes`)
+        // matches standalone `simbiguity-wind-wasm` builds bit-for-bit.
+        Look::teaching(LookFlags {
+            probes: false,
+            ..LookFlags::ALL
+        })
+        .apply_to_scene(&mut scene);
         apply_wind_sky(&mut scene, kind);
 
         // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first.
@@ -98,32 +111,11 @@ impl WindView {
             max_height: 28.0,
         };
         attach_layered_ground(&mut scene, clip_cfg, 520.0, 0.35, 64, 128, 705);
-        {
-            let hf = WindGroundHeightfield {
-                wind_field: &wind_field,
-                terrain: &terrain,
-                kind,
-            };
-            if let Some(t) = scene.terrain.as_mut() {
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-        }
+        update_wind_clipmap(&mut scene, &wind_field, &terrain, kind, false);
 
         let terrain_tex = create_terrain_texture(&mut scene);
         let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
-        let mut amb_mesh = create_streamline_mesh();
-        let mut fast_mesh = create_streamline_mesh();
-        build_streamline_meshes(&wind_field, 0.0, &mut amb_mesh, &mut fast_mesh);
-        let stream_ambient_mesh = scene.add_mesh(amb_mesh);
-        let stream_fast_mesh = scene.add_mesh(fast_mesh);
-        scene.dynamic_meshes.push(stream_ambient_mesh);
-        scene.dynamic_meshes.push(stream_fast_mesh);
-
-        // 3D wind streamline ribbons: sky-cyan ambient, warm amber-gold crest/gust streaks.
-        let ambient_ribbon_mat = Material::unlit([0.48, 0.88, 1.0]).with_emissive(1.25);
-        let fast_ribbon_mat = Material::unlit([1.0, 0.78, 0.24]).with_emissive(1.65);
-        scene.add_node(stream_ambient_mesh, Mat4::IDENTITY, ambient_ribbon_mat);
-        scene.add_node(stream_fast_mesh, Mat4::IDENTITY, fast_ribbon_mat);
+        let (stream_ambient_mesh, stream_fast_mesh) = attach_streamline_ribbons(&mut scene);
 
         // Optional forest canopy stand (ForestEdge preset).
         attach_forest_stand(&mut scene, &terrain);
@@ -143,7 +135,7 @@ impl WindView {
         let mut view = Self {
             kind,
             wind_field,
-            roughness_m,
+            roughness_m: clamped_roughness,
             terrain,
             grass_field,
             grass_blades,
@@ -189,24 +181,7 @@ impl WindView {
     /// Updates regional wind speed (m/s) and meteorological direction (degrees),
     /// re-solving the mass-consistent 3D field.
     pub fn set_wind(&mut self, speed_m_s: f64, from_deg: f64) -> Result<(), WindError> {
-        let clamped_speed = if speed_m_s.is_finite() {
-            speed_m_s.clamp(0.0, 30.0)
-        } else {
-            return Err(WindError::InvalidParameter {
-                name: "speed_m_s",
-                value: speed_m_s,
-                expected: "finite in 0..=30",
-            });
-        };
-        let norm_deg = if from_deg.is_finite() {
-            ((from_deg % 360.0) + 360.0) % 360.0
-        } else {
-            return Err(WindError::InvalidParameter {
-                name: "from_deg",
-                value: from_deg,
-                expected: "finite degrees",
-            });
-        };
+        let (clamped_speed, norm_deg) = validate_wind_params(speed_m_s, from_deg)?;
         self.wind_field
             .set_mean_wind(clamped_speed, norm_deg, 10.0)?;
         self.sample_cache
@@ -218,30 +193,19 @@ impl WindView {
     /// Updates the aerodynamic roughness length `z₀` (m) and re-solves the
     /// boundary layer and mass-consistent field.
     pub fn set_roughness(&mut self, z0_m: f64) -> Result<(), WindError> {
-        if !z0_m.is_finite() || z0_m <= 0.0 {
-            return Err(WindError::InvalidParameter {
-                name: "z0_m",
-                value: z0_m,
-                expected: "finite and > 0",
-            });
-        }
-        let clamped = z0_m.clamp(0.0002, 2.0);
+        let clamped = validate_roughness_param(z0_m)?;
         self.roughness_m = clamped;
         self.terrain = build_preset_terrain(self.kind, clamped);
         self.wind_field
             .set_roughness_map(&self.terrain.base_z0, None)?;
-        {
-            let hf = WindGroundHeightfield {
-                wind_field: &self.wind_field,
-                terrain: &self.terrain,
-                kind: self.kind,
-            };
-            if let Some(t) = self.scene.terrain.as_mut() {
-                t.clipmap.invalidate();
-                t.clipmap.update_layered(0.0, 0.0, &hf);
-            }
-            self.buf.terrain_sent = None;
-        }
+        update_wind_clipmap(
+            &mut self.scene,
+            &self.wind_field,
+            &self.terrain,
+            self.kind,
+            true,
+        );
+        self.buf.terrain_sent = None;
         self.sample_cache
             .refresh(&self.wind_field, &self.terrain, self.grass_field.config());
         self.sync_visuals();
@@ -348,6 +312,119 @@ impl WindView {
     pub fn grass_blade_count(&self) -> usize {
         self.grass_blades.len()
     }
+
+    /// Test-only constructor assembling a `WindView` from pre-built components
+    /// so `perf_tests` can run the exact legacy multi-solve boot sequence.
+    #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_parts_for_test(
+        kind: SceneKind,
+        wind_field: WindField,
+        roughness_m: f64,
+        terrain: PresetTerrain,
+        grass_field: GrassField,
+        grass_blades: Vec<GrassBlade>,
+        sample_cache: WindSampleCache,
+        scene: Scene,
+        camera: OrbitCamera,
+        terrain_tex: TextureId,
+        stream_ambient_mesh: MeshId,
+        stream_fast_mesh: MeshId,
+    ) -> Self {
+        Self {
+            kind,
+            wind_field,
+            roughness_m,
+            terrain,
+            grass_field,
+            grass_blades,
+            sample_cache,
+            scene,
+            camera,
+            terrain_tex,
+            stream_ambient_mesh,
+            stream_fast_mesh,
+            mesh_version: 1,
+            buf: FrameBuf::new(),
+            out: CommandBuffer::new(),
+            text: String::with_capacity(1024),
+            packed_field: Vec::new(),
+        }
+    }
+}
+
+/// Constructs the `20 × 20` meadow [`GrassField`] and initial blade geometry
+/// for preset `kind`.
+fn build_meadow_grass(kind: SceneKind) -> Result<(GrassField, Vec<GrassBlade>), WindError> {
+    let render_span = WORLD_SPAN_M / METRES_PER_UNIT;
+    let half_r = render_span * 0.5;
+    let grass_cfg = GrassConfig {
+        cols: 20,
+        rows: 20,
+        origin_xz: Vec2::new(-half_r + 2.0, -half_r + 2.0),
+        span_xz: Vec2::new(render_span - 4.0, render_span - 4.0),
+        blade_frequency_hz: 2.2,
+        damping_ratio: 0.36,
+        drag_sensitivity: 0.016,
+    };
+    let grass_field = GrassField::new(grass_cfg).map_err(|_| WindError::InvalidDimensions {
+        reason: "failed to construct meadow grass field",
+    })?;
+    let grass_blades = grass_field.generate_blades(2, kind.seed(), [0.22, 0.48, 0.14], &[]);
+    Ok((grass_field, grass_blades))
+}
+
+/// Pre-allocates the dynamic ambient and fast streamline ribbon meshes and
+/// registers their unlit emissive nodes in `scene`.
+fn attach_streamline_ribbons(scene: &mut Scene) -> (MeshId, MeshId) {
+    // `view.advance(0.6)` fills them once at the warmed-up phase without a discarded t=0.0 trace.
+    let stream_ambient_mesh = scene.add_mesh(create_streamline_mesh());
+    let stream_fast_mesh = scene.add_mesh(create_streamline_mesh());
+    scene.dynamic_meshes.push(stream_ambient_mesh);
+    scene.dynamic_meshes.push(stream_fast_mesh);
+
+    let ambient_ribbon_mat = Material::unlit([0.48, 0.88, 1.0]).with_emissive(1.25);
+    let fast_ribbon_mat = Material::unlit([1.0, 0.78, 0.24]).with_emissive(1.65);
+    scene.add_node(stream_ambient_mesh, Mat4::IDENTITY, ambient_ribbon_mat);
+    scene.add_node(stream_fast_mesh, Mat4::IDENTITY, fast_ribbon_mat);
+    (stream_ambient_mesh, stream_fast_mesh)
+}
+
+/// Validates and normalizes wind speed (`0..=30` m/s) and direction (`0..360°`).
+#[inline(never)]
+fn validate_wind_params(speed_m_s: f64, from_deg: f64) -> Result<(f64, f64), WindError> {
+    let clamped_speed = if speed_m_s.is_finite() {
+        speed_m_s.clamp(0.0, 30.0)
+    } else {
+        return Err(WindError::InvalidParameter {
+            name: "speed_m_s",
+            value: speed_m_s,
+            expected: "finite in 0..=30",
+        });
+    };
+    let norm_deg = if from_deg.is_finite() {
+        ((from_deg % 360.0) + 360.0) % 360.0
+    } else {
+        return Err(WindError::InvalidParameter {
+            name: "from_deg",
+            value: from_deg,
+            expected: "finite degrees",
+        });
+    };
+    Ok((clamped_speed, norm_deg))
+}
+
+/// Validates and clamps aerodynamic roughness length `z₀` into `0.0002..=2.0` m.
+#[inline(never)]
+fn validate_roughness_param(z0_m: f64) -> Result<f64, WindError> {
+    if !z0_m.is_finite() || z0_m <= 0.0 {
+        return Err(WindError::InvalidParameter {
+            name: "z0_m",
+            value: z0_m,
+            expected: "finite and > 0",
+        });
+    }
+    Ok(z0_m.clamp(0.0002, 2.0))
 }
 
 /// Steps the `20 × 20` meadow grass oscillators using batch-sampled cached
@@ -404,5 +481,24 @@ mod tests {
         assert!(split_two_mut(&mut data, 2, 2).is_none());
         assert!(split_two_mut(&mut data, 0, 4).is_none());
         assert!(split_two_mut(&mut data, 4, 0).is_none());
+    }
+
+    /// Verifies `validate_wind_params` and `validate_roughness_param` clamp
+    /// out-of-range finite inputs, wrap negative angles, and reject non-finite
+    /// or non-positive values.
+    #[test]
+    fn validate_wind_and_roughness_params_clamp_and_reject_invalid() {
+        assert_eq!(validate_wind_params(12.5, 270.0).unwrap(), (12.5, 270.0));
+        assert_eq!(validate_wind_params(-5.0, -90.0).unwrap(), (0.0, 270.0));
+        assert_eq!(validate_wind_params(50.0, 725.0).unwrap(), (30.0, 5.0));
+        assert!(validate_wind_params(f64::NAN, 270.0).is_err());
+        assert!(validate_wind_params(10.0, f64::INFINITY).is_err());
+
+        assert_eq!(validate_roughness_param(0.03).unwrap(), 0.03);
+        assert_eq!(validate_roughness_param(1e-6).unwrap(), 0.0002);
+        assert_eq!(validate_roughness_param(10.0).unwrap(), 2.0);
+        assert!(validate_roughness_param(0.0).is_err());
+        assert!(validate_roughness_param(-0.5).is_err());
+        assert!(validate_roughness_param(f64::NAN).is_err());
     }
 }

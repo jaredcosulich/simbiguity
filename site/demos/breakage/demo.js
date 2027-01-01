@@ -7,41 +7,18 @@ import { breakageApi } from "./breakage.js";
 import { bindControls, showReadouts, syncControls } from "./controls.js";
 import { defaultFloorForPreset, stateFromHash } from "./state.js";
 
-async function main() {
-  const canvas = document.getElementById("view");
-  const { bridge } = await loadPhysics(
-    new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),
-  );
-  const Breakage = breakageApi(bridge.exports);
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
-  await new Promise((r) => setTimeout(r, 0));
-  const demo = new Breakage();
-
-  function uploadAll() {
-    for (const m of demo.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
-  }
-
-  const hashState = stateFromHash(location.hash);
-  const ui = {
+/** Derives the initial Breakage UI control state from a parsed URL hash. */
+export function initialUiState(hashState) {
+  return {
     preset: hashState.preset,
     floor: hashState.floor ?? defaultFloorForPreset(hashState.preset),
     height: hashState.height ?? 0.75,
-    paused: true,
+    paused: hashState.paused !== null ? hashState.paused : true,
   };
+}
 
-  function refresh(forcedPaused = null) {
-    uploadAll();
-    const r = demo.readouts();
-    if (forcedPaused !== null) {
-      ui.paused = forcedPaused;
-      demo.pause(ui.paused);
-    }
-    syncControls(document, ui);
-    showReadouts(document, r);
-  }
-
+/** Builds the interactive preset, floor, height, drop, and pause handlers for `bindControls`. */
+export function buildControlHandlers(doc, demo, ui, refresh) {
   function applyPreset(name, overrides = {}) {
     ui.preset = name;
     ui.floor = overrides.floor ?? defaultFloorForPreset(name);
@@ -58,15 +35,7 @@ async function main() {
     refresh(paused);
   }
 
-  applyPreset(hashState.preset, {
-    floor: hashState.floor,
-    height: hashState.height,
-    steps: hashState.steps,
-    paused: hashState.paused,
-  });
-  await new Promise((r) => setTimeout(r, 0));
-
-  bindControls(document, canvas, demo, {
+  return {
     onPreset: (name) => applyPreset(name),
     onFloor: (floor) => {
       ui.floor = floor;
@@ -93,14 +62,65 @@ async function main() {
     onPause: () => {
       ui.paused = !ui.paused;
       demo.pause(ui.paused);
-      syncControls(document, ui);
+      syncControls(doc, ui);
     },
+  };
+}
+
+/** Boots the Breakage demo with one WASM build and parallel bridge/renderer startup. */
+export async function main(deps = {}) {
+  const doc = deps.document ?? document;
+  const win = deps.window ?? window;
+  const loc = deps.location ?? location;
+  const loadBridge = deps.loadPhysics ?? loadPhysics;
+  const pickExec = deps.pickExecutor ?? pickExecutor;
+  const runLoop = deps.startFrameLoop ?? startFrameLoop;
+  const yieldTick = deps.yieldTick ?? (() => new Promise((r) => setTimeout(r, 0)));
+
+  const canvas = doc.getElementById("view");
+  const [{ bridge }, exec] = await Promise.all([
+    loadBridge(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url)),
+    pickExec(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
+  const Breakage = breakageApi(bridge.exports);
+  await yieldTick();
+
+  const hashState = stateFromHash(loc.hash);
+  const demo = Breakage.create({
+    preset: hashState.preset,
+    floor: hashState.floor,
+    height: hashState.height,
+    steps: hashState.steps,
   });
 
-  startFrameLoop((dt, scale) => {
+  function uploadAll() {
+    for (const m of demo.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+  }
+
+  const ui = initialUiState(hashState);
+
+  function refresh(forcedPaused = null) {
+    uploadAll();
+    const r = demo.readouts();
+    if (forcedPaused !== null) {
+      ui.paused = forcedPaused;
+      demo.pause(ui.paused);
+    }
+    syncControls(doc, ui);
+    showReadouts(doc, r);
+  }
+
+  refresh(ui.paused);
+  await yieldTick();
+
+  bindControls(doc, canvas, demo, buildControlHandlers(doc, demo, ui, refresh));
+
+  runLoop((dt, scale) => {
     demo.frame(dt);
-    showReadouts(document, demo.readouts());
-    const dpr = window.devicePixelRatio * scale;
+    showReadouts(doc, demo.readouts());
+    const dpr = win.devicePixelRatio * scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
     if (demo.idle(w, h)) return false;
     if (canvas.width !== w || canvas.height !== h) {
@@ -110,7 +130,10 @@ async function main() {
     exec.execute(demo.encode(w, h));
   }, new FramePacer());
 
-  document.body.dataset.ready = "true";
+  doc.body.dataset.ready = "true";
+  return { demo, ui };
 }
 
-boot(main);
+if (typeof document !== "undefined") {
+  boot(main);
+}

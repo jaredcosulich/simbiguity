@@ -3,6 +3,24 @@
 import { READOUT } from "./readouts.js";
 import { FLOOR, PRESET } from "./state.js";
 
+/** Encodes JS boot configuration options into `physics_breakage_new_with` ABI arguments. */
+export function encodeBootArgs({
+  preset = "glass-stone",
+  floor = null,
+  height = null,
+  seed = null,
+  steps = null,
+} = {}) {
+  const presetIdx = Object.hasOwn(PRESET, preset) ? PRESET[preset] : 99;
+  const floorIdx = floor === null || floor === undefined
+    ? -1
+    : (Object.hasOwn(FLOOR, floor) ? FLOOR[floor] : 99);
+  const heightVal = height === null || height === undefined ? -1 : height;
+  const seedVal = seed === null || seed === undefined ? 0 : (seed >>> 0);
+  const stepsVal = steps === null || steps === undefined ? -1 : (steps | 0);
+  return [presetIdx, floorIdx, heightVal, seedVal, stepsVal];
+}
+
 /** Wraps raw WASM exports into a `Breakage` handle class. */
 export function breakageApi(w) {
   const utf8 = new TextDecoder();
@@ -17,9 +35,19 @@ export function breakageApi(w) {
   }
 
   return class Breakage {
-    constructor() {
-      this.handle = w.physics_breakage_new();
-      if (this.handle === 0) check(-3);
+    constructor(handle = null) {
+      if (handle === null) {
+        this.handle = w.physics_breakage_new();
+        if (this.handle === 0) check(-3);
+      } else {
+        this.handle = handle;
+      }
+    }
+    /** Creates a Breakage session in one build for the requested boot config. */
+    static create(config = {}) {
+      const handle = w.physics_breakage_new_with(...encodeBootArgs(config));
+      if (handle === 0) check(-3);
+      return new Breakage(handle);
     }
     preset(name) { check(w.physics_breakage_preset(this.handle, PRESET[name])); }
     setHeight(heightM) { check(w.physics_breakage_set_height(this.handle, heightM)); }

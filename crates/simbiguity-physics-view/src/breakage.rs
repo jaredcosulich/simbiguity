@@ -14,10 +14,14 @@
 //! 5. **Drop bench** — glass, porcelain and brass cups dropped together from
 //!    an adjustable drop height onto selectable stone, oak or carpet floors.
 
+mod config;
 mod readouts;
 mod render;
 mod scenes;
+#[cfg(test)]
+mod tests;
 
+pub use config::{BreakageConfig, BreakagePreset, FloorKind};
 pub use readouts::BreakageReadouts;
 
 use alloc::vec::Vec;
@@ -27,104 +31,16 @@ use simbiguity_math::Vec3;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::World;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Mesh, MeshId, OrbitCamera, Scene,
+    encode_frame, CommandBuffer, FrameBuf, MaterialCache, MeshId, OrbitCamera, Scene,
+    PREVIEW_TEXTURE_SIZE,
 };
 
-use crate::room_kit::place_room_preset;
+use crate::room_kit::FloorBatch;
 use readouts::collect_readouts;
-use render::{empty_shard_mesh, kitchen_room_preset};
-use scenes::{add_preset_scenery, build_world, showcase_steps};
+use scenes::{build_world, showcase_steps};
 
 /// Physics steps per second for the Breakage demo.
 pub const STEP_HZ: f64 = 60.0;
-
-/// Selectable floor materials for the Breakage demo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FloorKind {
-    /// Granite stone floor (`E = 52 GPa`): hard impact, high Hertz stress.
-    Stone,
-    /// Oak hardwood floor (`E = 12.3 GPa`): moderate compliance.
-    Oak,
-    /// Plush wool carpet (`E = 200 kPa`): cushions impacts, glass survives.
-    Carpet,
-}
-
-impl FloorKind {
-    /// Maps a numeric ABI index (`0..=2`) to a floor material.
-    pub fn from_index(i: u32) -> Option<Self> {
-        match i {
-            0 => Some(Self::Stone),
-            1 => Some(Self::Oak),
-            2 => Some(Self::Carpet),
-            _ => None,
-        }
-    }
-
-    /// Numeric ABI index of this floor material.
-    pub fn index(self) -> u32 {
-        match self {
-            Self::Stone => 0,
-            Self::Oak => 1,
-            Self::Carpet => 2,
-        }
-    }
-
-    /// Catalog material id used by `simbiguity-physics`.
-    pub fn material_id(self) -> &'static str {
-        match self {
-            Self::Stone => "granite",
-            Self::Oak => "oak",
-            Self::Carpet => "wool-carpet",
-        }
-    }
-
-    /// Floor restitution for rigid-body bounces.
-    pub(crate) fn restitution(self) -> f64 {
-        match self {
-            Self::Stone => 0.22,
-            Self::Oak => 0.30,
-            Self::Carpet => 0.12,
-        }
-    }
-}
-
-/// Selectable showcase scenes in the Breakage demo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BreakagePreset {
-    /// Glass knocked off a 0.75 m table onto granite stone (shatters).
-    GlassOnStone,
-    /// Same glass knocked off the 0.75 m table onto wool carpet (survives).
-    GlassOnCarpet,
-    /// Porcelain cups dropped from three heights: chip → split → shatter.
-    PorcelainHeights,
-    /// Steel ball launched through a framed glass window pane.
-    WindowPane,
-    /// Interactive drop bench: glass, porcelain and brass cups from a slider height.
-    DropBench,
-}
-
-impl BreakagePreset {
-    /// Maps a numeric ABI index (`0..=4`) to a preset.
-    pub fn from_index(i: u32) -> Option<Self> {
-        match i {
-            0 => Some(Self::GlassOnStone),
-            1 => Some(Self::GlassOnCarpet),
-            2 => Some(Self::PorcelainHeights),
-            3 => Some(Self::WindowPane),
-            4 => Some(Self::DropBench),
-            _ => None,
-        }
-    }
-
-    /// Default floor for this preset.
-    pub fn default_floor(self) -> FloorKind {
-        match self {
-            Self::GlassOnStone | Self::WindowPane | Self::DropBench => FloorKind::Stone,
-            Self::GlassOnCarpet => FloorKind::Carpet,
-            Self::PorcelainHeights => FloorKind::Oak,
-        }
-    }
-}
 
 /// Interactive 3D Brittle Fracture demo session.
 pub struct Breakage {
@@ -151,6 +67,20 @@ pub struct Breakage {
     /// Dynamic shard meshes updated each frame via `UpdateMesh`.
     glass_shards_mesh: MeshId,
     porcelain_shards_mesh: MeshId,
+    /// Whether the furnished kitchen has already been placed into [`Self::scene`].
+    kitchen_built: bool,
+    /// Number of full furnished-kitchen scene builds performed by this session.
+    kitchen_builds: usize,
+    /// Number of static kitchen room nodes preserved before preset scenery.
+    kitchen_nodes: usize,
+    /// Placed floor batch metadata used to swap floor materials in place.
+    floor_batches: Vec<FloorBatch>,
+    /// Floor material currently applied to the kitchen floor nodes.
+    built_floor: FloorKind,
+    /// Procedural texture cache shared by the kitchen room and floor swaps.
+    material_cache: MaterialCache,
+    /// Fingerprint of the static preset scenery nodes currently in [`Self::scene`].
+    scenery_fingerprint: u64,
     /// Number of static scenery nodes preserved before dynamic bodies.
     static_nodes: usize,
     /// Renderable 3D scene.
@@ -166,12 +96,19 @@ pub struct Breakage {
 impl Breakage {
     /// Creates a new Breakage demo starting on the Glass-on-Stone preset.
     pub fn new() -> Result<Self, PhysicsError> {
+        Self::with_config(BreakageConfig::default())
+    }
+
+    /// Creates a new Breakage demo directly in the state described by `config`
+    /// with a single world and furnished-kitchen scene build.
+    pub fn with_config(config: BreakageConfig) -> Result<Self, PhysicsError> {
+        let cfg = config.resolve();
         let mut s = Self {
             world: World::new(),
-            preset: BreakagePreset::GlassOnStone,
-            floor: FloorKind::Stone,
-            drop_height: 0.75,
-            seed: 42,
+            preset: cfg.preset,
+            floor: cfg.floor,
+            drop_height: cfg.drop_height,
+            seed: cfg.seed,
             clock: FixedClock::new(Seconds::from_hz(STEP_HZ)),
             paused: true,
             elapsed: 0.0,
@@ -185,6 +122,13 @@ impl Breakage {
             cylinder_mesh: MeshId(2),
             glass_shards_mesh: MeshId(3),
             porcelain_shards_mesh: MeshId(4),
+            kitchen_built: false,
+            kitchen_builds: 0,
+            kitchen_nodes: 0,
+            floor_batches: Vec::new(),
+            built_floor: cfg.floor,
+            material_cache: MaterialCache::new(PREVIEW_TEXTURE_SIZE),
+            scenery_fingerprint: 0,
             static_nodes: 0,
             scene: Scene::new(),
             camera: OrbitCamera::default(),
@@ -193,8 +137,14 @@ impl Breakage {
             drawn_size: (0, 0),
             still_frames: 0,
         };
-        s.load_preset(BreakagePreset::GlassOnStone)?;
+
+        s.rebuild_with_steps(cfg.initial_steps, cfg.initial_paused)?;
         Ok(s)
+    }
+
+    /// Number of full furnished-kitchen builds performed over this session's lifetime.
+    pub fn kitchen_build_count(&self) -> usize {
+        self.kitchen_builds
     }
 
     /// Switches to `preset`, resetting floor to the preset's default and
@@ -235,14 +185,20 @@ impl Breakage {
 
     /// Fast-forwards the active scene by `steps` fixed steps from `t = 0`.
     pub fn seek_steps(&mut self, steps: usize) -> Result<(), PhysicsError> {
-        self.rebuild(false)?;
-        self.step_fixed(steps)?;
-        self.sync_scene();
-        Ok(())
+        self.rebuild_with_steps(steps, false)
     }
 
     /// Rebuilds world, scenery and shard meshes for the current preset/params.
     fn rebuild(&mut self, showcase_fast_forward: bool) -> Result<(), PhysicsError> {
+        let steps = if showcase_fast_forward {
+            showcase_steps(self.preset)
+        } else {
+            0
+        };
+        self.rebuild_with_steps(steps, showcase_fast_forward)
+    }
+
+    fn rebuild_with_steps(&mut self, steps: usize, paused: bool) -> Result<(), PhysicsError> {
         self.clock = FixedClock::new(Seconds::from_hz(STEP_HZ));
         self.elapsed = 0.0;
         self.fracture_count = 0;
@@ -258,47 +214,12 @@ impl Breakage {
         self.camera = camera;
         self.build_scene();
 
-        if showcase_fast_forward {
-            self.step_fixed(showcase_steps(self.preset))?;
-            self.paused = true;
-        } else {
-            self.paused = false;
+        if steps > 0 {
+            self.step_fixed(steps)?;
         }
+        self.paused = paused;
         self.sync_scene();
         Ok(())
-    }
-
-    fn build_scene(&mut self) {
-        let mut scene = Scene::new();
-        scene.clear = [0.09, 0.10, 0.13, 1.0];
-        scene.ambient_lux = 85.0;
-        scene.ev100 = 7.5;
-        scene.lights.push(LightSource::Sun {
-            direction: Vec3::new(0.45, 0.92, 0.60).normalize().unwrap_or(Vec3::Y),
-            lux: 430.0,
-            color: [1.0, 0.97, 0.92],
-        });
-
-        self.cuboid_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-        self.sphere_mesh = scene.add_mesh(Mesh::sphere(1.0, 20, 28));
-        self.cylinder_mesh = scene.add_mesh(Mesh::cylinder(1.0, 1.0, 24));
-        self.glass_shards_mesh = scene.add_mesh(empty_shard_mesh());
-        self.porcelain_shards_mesh = scene.add_mesh(empty_shard_mesh());
-        scene.dynamic_meshes.push(self.glass_shards_mesh);
-        scene.dynamic_meshes.push(self.porcelain_shards_mesh);
-
-        // Furnished kitchen from `simbiguity-props` with the active floor
-        // material (`granite`, `oak`, or `wool-carpet`) and keep-out volume
-        // protecting the drop zone and fracture trajectory.
-        let kitchen = kitchen_room_preset(self.floor);
-        let _ = place_room_preset(&mut scene, &kitchen);
-
-        add_preset_scenery(&mut scene, self.cuboid_mesh, self.preset, self.drop_height);
-
-        Look::realistic().apply_to_scene(&mut scene);
-        self.static_nodes = scene.nodes.len();
-        self.frame_buf = FrameBuf::with_shadow_cache();
-        self.scene = scene;
     }
 
     fn step_fixed(&mut self, count: usize) -> Result<(), PhysicsError> {
@@ -419,117 +340,5 @@ impl Breakage {
             }
         }
         h
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Glass knocked off a 0.75 m table shatters on granite stone and survives
-    /// intact on wool carpet with the exact same seed.
-    #[test]
-    fn glass_shatters_on_stone_and_survives_on_carpet() {
-        let mut demo = Breakage::new().unwrap();
-        let r_stone = demo.readouts();
-        assert!(
-            r_stone.glass_pieces > 1.0,
-            "expected glass shards on stone, got {}",
-            r_stone.glass_pieces
-        );
-        assert!(r_stone.fracture_count >= 1.0);
-        assert!(r_stone.peak_stress_mpa > r_stone.strength_mpa);
-        assert!(!demo.encode(320, 200).is_empty());
-        assert!(demo.idle(320, 200));
-
-        demo.load_preset(BreakagePreset::GlassOnCarpet).unwrap();
-        let r_carpet = demo.readouts();
-        assert_eq!(r_carpet.glass_pieces, 1.0);
-        assert_eq!(r_carpet.fracture_count, 0.0);
-        assert_eq!(r_carpet.floor_id, 2.0);
-    }
-
-    /// Porcelain heights preset breaks cups cleanly, window pane shatters from
-    /// the steel ball, and the drop bench breaks glass/porcelain while leaving
-    /// brass intact.
-    #[test]
-    fn porcelain_window_and_drop_bench_presets_behave_physically() {
-        let mut demo = Breakage::new().unwrap();
-
-        demo.load_preset(BreakagePreset::PorcelainHeights).unwrap();
-        let rp = demo.readouts();
-        assert!(rp.porcelain_pieces > 3.0);
-        assert!(rp.fracture_count >= 1.0);
-
-        demo.load_preset(BreakagePreset::WindowPane).unwrap();
-        let rw = demo.readouts();
-        assert!(rw.glass_pieces > 1.0);
-        assert!(rw.fracture_count >= 1.0);
-
-        demo.load_preset(BreakagePreset::DropBench).unwrap();
-        let rb = demo.readouts();
-        assert!(rb.glass_pieces > 1.0);
-        assert_eq!(rb.brass_pieces, 1.0);
-    }
-
-    /// Interactive controls (drop height, floor, seed, seek, drop, pause,
-    /// orbit, zoom) update state cleanly and keep deterministic hashing.
-    #[test]
-    fn controls_and_determinism_hash() {
-        let mut a = Breakage::new().unwrap();
-        let mut b = Breakage::new().unwrap();
-        assert_eq!(a.state_hash(), b.state_hash());
-
-        a.load_preset(BreakagePreset::DropBench).unwrap();
-        a.set_floor(FloorKind::Oak).unwrap();
-        a.set_drop_height(1.5).unwrap();
-        a.set_seed(99).unwrap();
-        a.seek_steps(40).unwrap();
-        let ra = a.readouts();
-        assert_eq!(ra.floor_id, 1.0);
-        assert!((ra.drop_height - 1.5).abs() < 1e-12);
-        assert_eq!(ra.brass_pieces, 1.0);
-        assert!(ra.slot(0).is_some());
-        assert!(ra.slot(10).is_some());
-        assert!(ra.slot(11).is_none());
-
-        a.reset_live().unwrap();
-        assert!(!a.paused);
-        assert!(a.frame(1.0 / 30.0).unwrap() >= 1);
-        a.set_paused(true);
-        assert_eq!(a.frame(1.0 / 30.0).unwrap(), 0);
-        let yaw0 = a.camera.yaw;
-        let dist0 = a.camera.distance;
-        a.orbit(0.25, 0.1);
-        a.zoom(1.1);
-        assert!((a.camera.yaw - (yaw0 + 0.25)).abs() < 1e-12);
-        assert!((a.camera.distance - dist0 * 1.1).abs() < 1e-12);
-        assert!(!a.world().bodies.is_empty());
-
-        assert_eq!(FloorKind::from_index(0), Some(FloorKind::Stone));
-        assert_eq!(FloorKind::from_index(1), Some(FloorKind::Oak));
-        assert_eq!(FloorKind::from_index(2), Some(FloorKind::Carpet));
-        assert_eq!(FloorKind::from_index(9), None);
-        assert_eq!(
-            BreakagePreset::from_index(4),
-            Some(BreakagePreset::DropBench)
-        );
-        assert_eq!(BreakagePreset::from_index(9), None);
-        assert_eq!(
-            BreakagePreset::GlassOnStone.default_floor(),
-            FloorKind::Stone
-        );
-        assert_eq!(
-            BreakagePreset::GlassOnCarpet.default_floor(),
-            FloorKind::Carpet
-        );
-        assert_eq!(
-            BreakagePreset::PorcelainHeights.default_floor(),
-            FloorKind::Oak
-        );
-        assert_eq!(BreakagePreset::WindowPane.default_floor(), FloorKind::Stone);
-        assert_eq!(BreakagePreset::DropBench.default_floor(), FloorKind::Stone);
-        b.encode(200, 150);
-        assert!(!b.commands().is_empty());
     }
 }

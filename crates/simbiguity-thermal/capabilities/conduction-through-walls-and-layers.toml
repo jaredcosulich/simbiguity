@@ -1,11 +1,13 @@
 [[capability]]
 name = "Conduction through walls and layers"
-description = "Fourier's law through a slab, q = k·A·ΔT/L: a 20 cm brick wall of 10 m² with 20 K across it conducts 720 W, and adding 2 cm of plaster drops it to 629.4 W because layers add their thermal resistances like resistors in series."
+description = "Fourier's law through a slab, q = k·A·ΔT/L: a 20 cm brick wall of 10 m² with 20 K across it conducts 720 W, and adding 2 cm of plaster drops it to 629.4 W because layers add their thermal resistances like resistors in series. Under transient conduction, a chain of brick cells matches the semi-infinite solid error-function profile (θ = 0.276326, 0.520500 and 0.842701 at η = 0.25, 0.5 and 1.0, plus surface flux q″ = kΔT/√(παt)) and the Bi = 1 convective plane-wall eigenfunction series (centre θ₀ = 0.950642, 0.772526 and 0.533859, surface θ_s = 0.643391, 0.504522 and 0.348177, energy fraction Q/Q₀ = 0.318895 and 0.529603 at Fo = 0.2, 0.5 and 1.0) to within 1e-4."
 demo = "demos/thermal/#scene=room"
 model = "Conductance k·A/L per slab, with k from the shared material catalog; layers become nodes joined in series."
 assumptions = ["One-dimensional heat flow straight through the slab (no corners or edges)."]
 valid_range = "Thickness above zero; conductivity, area and temperature difference finite."
 references = [
     { title = "Incropera et al., Fundamentals of Heat and Mass Transfer, 7th ed., §3.1 the plane wall and the thermal circuit", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+    { title = "Incropera et al., Fundamentals of Heat and Mass Transfer, 7th ed., §5.5 the plane wall with convection", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+    { title = "Incropera et al., Fundamentals of Heat and Mass Transfer, 7th ed., §5.7 the semi-infinite solid", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
 ]
-proves = ["network::tests", "materials::tests"]
+proves = ["network::tests", "materials::tests", "transient_conduction_tests"]

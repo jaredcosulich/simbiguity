@@ -98,6 +98,8 @@ pub mod materials;
 pub mod network;
 pub mod scenes;
 mod solver;
+#[cfg(test)]
+mod transient_conduction_tests;
 
 pub use error::ThermalError;
 pub use network::{

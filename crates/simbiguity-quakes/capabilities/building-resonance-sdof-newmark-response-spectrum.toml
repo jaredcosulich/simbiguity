@@ -1,6 +1,6 @@
 [[capability]]
 name = "Building resonance: Newmark-beta SDOF oscillators and elastic response spectra"
-description = "Deterministic, #![no_std] single-degree-of-freedom structural dynamics (Newmark average-acceleration, gamma=1/2, beta=1/4), multi-storey building rows driven by seismic ground velocity differentiation, and elastic pseudo-acceleration response spectra showing height-dependent resonance."
+description = "Deterministic, #![no_std] single-degree-of-freedom structural dynamics (Newmark average-acceleration, gamma=1/2, beta=1/4), multi-storey building rows driven by seismic ground velocity differentiation, and elastic pseudo-acceleration response spectra showing height-dependent resonance. Verified against Chopra's closed forms: exact undamped period elongation T_bar/T = pi*r/atan(pi*r) with zero numerical damping (1.008171 at r = 0.05, 1.032075 at r = 0.1, 1.120033 at r = 0.2, 1.564718 at r = 0.5), damped step-load overshoot 1 + exp(-pi*zeta/sqrt(1 - zeta^2)) = 1.854468 at zeta = 0.05, and undamped half-sine pulse peak pi/2 = 1.570796 at t_d/T = 1/2, with second-order time-step convergence."
 demo = "demos/quakes/#scene=town"
 model = "Damped SDOF oscillator m*u'' + c*u' + k*u = -m*a_g(t) with T_n = 0.1*N s, zeta = 5%, integrated by Newmark average acceleration."
 assumptions = [
@@ -17,6 +17,19 @@ proves = [
     "tests/acceptance::sdof_free_vibration_period_matches_two_pi_root_m_over_k",
     "tests/acceptance::sdof_undamped_newmark_conserves_energy",
     "tests/acceptance::sdof_resonant_amplification_is_one_over_two_zeta",
+    "tests/acceptance::newmark_recurrence_period_elongation_r005",
+    "tests/acceptance::newmark_recurrence_period_elongation_r010",
+    "tests/acceptance::newmark_recurrence_period_elongation_r020",
+    "tests/acceptance::newmark_recurrence_period_elongation_r050",
+    "tests/acceptance::newmark_crossing_period_elongation_r005",
+    "tests/acceptance::newmark_crossing_period_elongation_r010",
+    "tests/acceptance::newmark_crossing_period_elongation_r020",
+    "tests/acceptance::newmark_crossing_period_elongation_r050",
+    "tests/acceptance::newmark_undamped_peak_displacement_stays_one",
+    "tests/acceptance::sdof_step_load_overshoot_matches_one_plus_exp_minus_pi_zeta",
+    "tests/acceptance::sdof_step_load_overshoot_converges_at_second_order",
+    "tests/acceptance::sdof_half_sine_pulse_peak_is_pi_over_two_at_td_half_tn",
+    "tests/acceptance::sdof_half_sine_pulse_peak_converges_at_second_order",
     "tests/acceptance::building_period_rule_of_thumb",
     "tests/acceptance::mid_rise_sways_most_under_s_wave",
     "tests/acceptance::response_spectrum_peaks_near_s_carrier_period",

@@ -495,17 +495,14 @@ fn sdof_free_vibration_period_matches_two_pi_root_m_over_k() {
     let mut t = 0.0;
     for _ in 0..3_000 {
         osc.step_newmark(dt, 0.0);
-        let next_t = t + dt;
-        if prev_u <= 0.0 && osc.u > 0.0 {
-            let frac = -prev_u / (osc.u - prev_u);
-            crossings.push(t + frac * dt);
+        if let Some(t_cross) = upward_zero_crossing_time(t, dt, prev_u, osc.u) {
+            crossings.push(t_cross);
         }
         prev_u = osc.u;
-        t = next_t;
+        t += dt;
     }
     assert!(crossings.len() >= 5);
-    let measured_period =
-        (crossings[crossings.len() - 1] - crossings[0]) / (crossings.len() - 1) as f64;
+    let measured_period = mean_crossing_period(&crossings);
     assert!(
         (measured_period - 1.0).abs() <= 1e-3,
         "expected T = 1.0 ± 1e-3 s, got {measured_period:.6} s"
@@ -560,6 +557,376 @@ fn sdof_resonant_amplification_is_one_over_two_zeta() {
         (daf - 10.0).abs() <= 0.3,
         "expected resonant DAF = 10.0 ± 0.3, got {daf:.4}"
     );
+}
+
+struct FreeVibrationElongation {
+    recurrence_period_ratio: f64,
+    crossing_period_ratio: f64,
+    peak_displacement: f64,
+    min_envelope_amplitude: f64,
+    max_envelope_amplitude: f64,
+}
+
+fn newmark_period_elongation_closed_form(r: f64) -> f64 {
+    let pi_r = core::f64::consts::PI * r;
+    pi_r / pi_r.atan()
+}
+
+fn step_load_overshoot_closed_form(zeta: f64) -> f64 {
+    1.0 + (-core::f64::consts::PI * zeta / (1.0 - zeta * zeta).sqrt()).exp()
+}
+
+fn half_sine_peak_closed_form() -> f64 {
+    core::f64::consts::FRAC_PI_2
+}
+
+fn discrete_envelope_amplitude(prev_u: f64, curr_u: f64, cos_theta: f64, sin2_theta: f64) -> f64 {
+    let amp_sq =
+        (prev_u * prev_u + curr_u * curr_u - 2.0 * prev_u * curr_u * cos_theta) / sin2_theta;
+    amp_sq.max(0.0).sqrt()
+}
+
+fn upward_zero_crossing_time(t_prev: f64, dt: f64, prev_u: f64, curr_u: f64) -> Option<f64> {
+    if prev_u <= 0.0 && curr_u > 0.0 {
+        let frac = -prev_u / (curr_u - prev_u);
+        Some(t_prev + frac * dt)
+    } else {
+        None
+    }
+}
+
+fn recurrence_period_sample(prev_prev_u: f64, prev_u: f64, curr_u: f64, dt: f64) -> Option<f64> {
+    if prev_u.abs() < 0.5 {
+        return None;
+    }
+    let cos_theta = (curr_u + prev_prev_u) / (2.0 * prev_u);
+    let theta = cos_theta.acos();
+    Some(core::f64::consts::TAU * dt / theta)
+}
+
+fn mean_crossing_period(crossings: &[f64]) -> f64 {
+    assert!(crossings.len() >= 2, "need at least two crossings");
+    (crossings[crossings.len() - 1] - crossings[0]) / (crossings.len() - 1) as f64
+}
+
+fn run_undamped_newmark_free_vibration(r: f64) -> FreeVibrationElongation {
+    let period_s = 1.0;
+    let dt = r * period_s;
+    let total_steps = (400.0 / dt).round() as usize;
+    let mut osc = SdofOscillator::new(period_s, 0.0)
+        .expect("undamped SDOF")
+        .with_initial_state(1.0, 0.0);
+
+    let theta_exact = 2.0 * (core::f64::consts::PI * r).atan();
+    let cos_theta = theta_exact.cos();
+    let sin2_theta = 1.0 - cos_theta * cos_theta;
+
+    let mut prev_u = osc.u;
+    let mut prev_prev_u = prev_u;
+    let mut peak_displacement = osc.u.abs();
+    let mut min_envelope = f64::INFINITY;
+    let mut max_envelope = 0.0_f64;
+    let mut crossings = Vec::new();
+    let mut recurrence_sum = 0.0_f64;
+    let mut recurrence_count = 0usize;
+
+    for step in 1..=total_steps {
+        let t_prev = (step - 1) as f64 * dt;
+        osc.step_newmark(dt, 0.0);
+        let curr_u = osc.u;
+
+        peak_displacement = peak_displacement.max(curr_u.abs());
+
+        let amp = discrete_envelope_amplitude(prev_u, curr_u, cos_theta, sin2_theta);
+        min_envelope = min_envelope.min(amp);
+        max_envelope = max_envelope.max(amp);
+
+        if let Some(t_cross) = upward_zero_crossing_time(t_prev, dt, prev_u, curr_u) {
+            crossings.push(t_cross);
+        }
+        if step >= 2 {
+            if let Some(t_bar) = recurrence_period_sample(prev_prev_u, prev_u, curr_u, dt) {
+                recurrence_sum += t_bar;
+                recurrence_count += 1;
+            }
+        }
+
+        prev_prev_u = prev_u;
+        prev_u = curr_u;
+    }
+
+    assert!(recurrence_count > 0, "expected well-conditioned steps");
+    assert!(crossings.len() >= 10, "expected multiple zero crossings");
+
+    FreeVibrationElongation {
+        recurrence_period_ratio: (recurrence_sum / recurrence_count as f64) / period_s,
+        crossing_period_ratio: mean_crossing_period(&crossings) / period_s,
+        peak_displacement,
+        min_envelope_amplitude: min_envelope,
+        max_envelope_amplitude: max_envelope,
+    }
+}
+
+fn assert_newmark_recurrence_period_elongation(r: f64, table_expected: f64, rel_tol: f64) {
+    let closed_form = newmark_period_elongation_closed_form(r);
+    assert!(
+        (closed_form - table_expected).abs() <= 1e-6,
+        "closed form πr/atan(πr) at r={r} is {closed_form:.9}, expected table value {table_expected:.6} ± 1e-6"
+    );
+
+    let stats = run_undamped_newmark_free_vibration(r);
+    let rel_err = (stats.recurrence_period_ratio - closed_form).abs() / closed_form;
+    assert!(
+        rel_err <= rel_tol,
+        "r={r}: recurrence T̄/T = {:.12}, closed form = {closed_form:.12}, rel_err = {rel_err:.3e} > {rel_tol:.1e}",
+        stats.recurrence_period_ratio
+    );
+}
+
+fn assert_newmark_crossing_period_elongation(r: f64, table_expected: f64, rel_tol: f64) {
+    let closed_form = newmark_period_elongation_closed_form(r);
+    assert!(
+        (closed_form - table_expected).abs() <= 1e-6,
+        "closed form πr/atan(πr) at r={r} is {closed_form:.9}, expected table value {table_expected:.6} ± 1e-6"
+    );
+
+    let stats = run_undamped_newmark_free_vibration(r);
+    let rel_err = (stats.crossing_period_ratio - closed_form).abs() / closed_form;
+    assert!(
+        rel_err <= rel_tol,
+        "r={r}: crossing T̄/T = {:.9}, closed form = {closed_form:.9}, rel_err = {rel_err:.3e} > {rel_tol:.1e}",
+        stats.crossing_period_ratio
+    );
+}
+
+fn measure_step_load_overshoot(steps_per_period: usize) -> f64 {
+    let period_s = 1.0;
+    let zeta = 0.05;
+    let a0 = 1.0;
+    let dt = period_s / steps_per_period as f64;
+    let total_steps = (5.0 / dt).round() as usize;
+
+    let mut osc = SdofOscillator::new(period_s, zeta).expect("damped SDOF");
+    let mut peak_u = 0.0_f64;
+    for _ in 0..total_steps {
+        osc.step_newmark(dt, -a0);
+        peak_u = peak_u.max(osc.u.abs());
+    }
+    osc.stiffness_per_mass() * peak_u / a0
+}
+
+fn measure_half_sine_pulse_peak(steps_per_period: usize) -> f64 {
+    let period_s = 1.0;
+    let t_d = 0.5 * period_s;
+    let a0 = 1.0;
+    let dt = period_s / steps_per_period as f64;
+    let total_steps = (3.0 / dt).round() as usize;
+
+    let mut osc = SdofOscillator::new(period_s, 0.0).expect("undamped SDOF");
+    let mut peak_u = 0.0_f64;
+    for step in 1..=total_steps {
+        let t = step as f64 * dt;
+        let ag = if t <= t_d {
+            -a0 * (core::f64::consts::PI * t / t_d).sin()
+        } else {
+            0.0
+        };
+        osc.step_newmark(dt, ag);
+        peak_u = peak_u.max(osc.u.abs());
+    }
+    osc.stiffness_per_mass() * peak_u / a0
+}
+
+fn assert_second_order_convergence(
+    label: &str,
+    expected: f64,
+    min_ratio: f64,
+    measure: impl Fn(usize) -> f64,
+) {
+    let err_100 = (measure(100) - expected).abs();
+    let err_200 = (measure(200) - expected).abs();
+    let err_400 = (measure(400) - expected).abs();
+
+    assert!(
+        err_200 > 0.0 && err_400 > 0.0,
+        "{label}: expected positive finite discretization errors"
+    );
+    let ratio_1 = err_100 / err_200;
+    let ratio_2 = err_200 / err_400;
+    assert!(
+        ratio_1 >= min_ratio && ratio_2 >= min_ratio,
+        "{label}: expected >= {min_ratio}x error reduction per halving, got ratios {ratio_1:.3} and {ratio_2:.3} (errs: {err_100:.3e}, {err_200:.3e}, {err_400:.3e})"
+    );
+}
+
+/// Undamped Newmark period elongation from the exact 3-term recurrence at `r = 0.05`:
+/// `T̄ / T = πr / atan(πr) = 1.008171` (Chopra §5.4).
+#[test]
+fn newmark_recurrence_period_elongation_r005() {
+    assert_newmark_recurrence_period_elongation(0.05, 1.008_171, 1e-9);
+}
+
+/// Undamped Newmark period elongation from the exact 3-term recurrence at `r = 0.10`:
+/// `T̄ / T = πr / atan(πr) = 1.032075` (Chopra §5.4).
+#[test]
+fn newmark_recurrence_period_elongation_r010() {
+    assert_newmark_recurrence_period_elongation(0.10, 1.032_075, 1e-9);
+}
+
+/// Undamped Newmark period elongation from the exact 3-term recurrence at `r = 0.20`:
+/// `T̄ / T = πr / atan(πr) = 1.120033` (Chopra §5.4).
+#[test]
+fn newmark_recurrence_period_elongation_r020() {
+    assert_newmark_recurrence_period_elongation(0.20, 1.120_033, 1e-9);
+}
+
+/// Undamped Newmark period elongation from the exact 3-term recurrence at `r = 0.50`:
+/// `T̄ / T = πr / atan(πr) = 1.564718` (Chopra §5.4).
+#[test]
+fn newmark_recurrence_period_elongation_r050() {
+    assert_newmark_recurrence_period_elongation(0.50, 1.564_718, 1e-9);
+}
+
+/// Undamped Newmark period elongation from interpolated zero crossings over 400 s at `r = 0.05`.
+#[test]
+fn newmark_crossing_period_elongation_r005() {
+    assert_newmark_crossing_period_elongation(0.05, 1.008_171, 5e-6);
+}
+
+/// Undamped Newmark period elongation from interpolated zero crossings over 400 s at `r = 0.10`.
+#[test]
+fn newmark_crossing_period_elongation_r010() {
+    assert_newmark_crossing_period_elongation(0.10, 1.032_075, 5e-6);
+}
+
+/// Undamped Newmark period elongation from interpolated zero crossings over 400 s at `r = 0.20`.
+#[test]
+fn newmark_crossing_period_elongation_r020() {
+    assert_newmark_crossing_period_elongation(0.20, 1.120_033, 1e-4);
+}
+
+/// Undamped Newmark period elongation from interpolated zero crossings over 400 s at `r = 0.50`.
+#[test]
+fn newmark_crossing_period_elongation_r050() {
+    assert_newmark_crossing_period_elongation(0.50, 1.564_718, 1e-4);
+}
+
+/// Undamped Newmark average acceleration (`γ = 1/2, β = 1/4`) introduces zero
+/// numerical damping: peak displacement and position-only envelope amplitude
+/// stay `1.0 ± 1e-9` across all tested step ratios `r ∈ {0.05, 0.1, 0.2, 0.5}`.
+#[test]
+fn newmark_undamped_peak_displacement_stays_one() {
+    for r in [0.05, 0.10, 0.20, 0.50] {
+        let stats = run_undamped_newmark_free_vibration(r);
+        assert!(
+            (stats.peak_displacement - 1.0).abs() <= 1e-9,
+            "r={r}: peak displacement = {:.12}, expected 1.0 ± 1e-9",
+            stats.peak_displacement
+        );
+        assert!(
+            (stats.min_envelope_amplitude - 1.0).abs() <= 1e-9
+                && (stats.max_envelope_amplitude - 1.0).abs() <= 1e-9,
+            "r={r}: position-only envelope [{:.12}, {:.12}] drifted outside 1.0 ± 1e-9",
+            stats.min_envelope_amplitude,
+            stats.max_envelope_amplitude
+        );
+    }
+}
+
+/// Damped SDOF response to a suddenly applied constant base load (`a_g = -1 m/s²`,
+/// `T = 1 s`, `ζ = 0.05`) peaks at `u_max / u_st = 1 + exp(-πζ / √(1 - ζ²)) = 1.854468`
+/// within `4e-4` at `Δt = T / 200` (Chopra §4.3).
+#[test]
+fn sdof_step_load_overshoot_matches_one_plus_exp_minus_pi_zeta() {
+    let expected = step_load_overshoot_closed_form(0.05);
+    assert!(
+        (expected - 1.854_468).abs() <= 1e-6,
+        "closed form step overshoot is {expected:.9}, expected 1.854468 ± 1e-6"
+    );
+
+    let measured = measure_step_load_overshoot(200);
+    let err = (measured - expected).abs();
+    assert!(
+        err <= 4e-4,
+        "step-load overshoot at dt=T/200: measured={measured:.6}, expected={expected:.6}, abs_err={err:.3e} > 4e-4"
+    );
+}
+
+/// Step-load peak error converges at second order: each halving of `Δt` across
+/// `T/100 → T/200 → T/400` shrinks the absolute error by at least `3.5×`.
+#[test]
+fn sdof_step_load_overshoot_converges_at_second_order() {
+    assert_second_order_convergence(
+        "step-load overshoot",
+        step_load_overshoot_closed_form(0.05),
+        3.5,
+        measure_step_load_overshoot,
+    );
+}
+
+/// Undamped SDOF response to a half-cycle sine pulse of duration `t_d = T / 2`
+/// peaks at `u_max / u_st0 = π / 2 = 1.570796` within `8e-4` at `Δt = T / 200`
+/// (Chopra §4.8).
+#[test]
+fn sdof_half_sine_pulse_peak_is_pi_over_two_at_td_half_tn() {
+    let expected = half_sine_peak_closed_form();
+    #[allow(clippy::approx_constant)]
+    let table_value = 1.570_796;
+    assert!(
+        (expected - table_value).abs() <= 1e-6,
+        "closed form half-sine peak is {expected:.9}, expected 1.570796 ± 1e-6"
+    );
+
+    let measured = measure_half_sine_pulse_peak(200);
+    let err = (measured - expected).abs();
+    assert!(
+        err <= 8e-4,
+        "half-sine peak at dt=T/200: measured={measured:.6}, expected={expected:.6}, abs_err={err:.3e} > 8e-4"
+    );
+}
+
+/// Half-sine pulse peak error converges at second order: each halving of `Δt`
+/// across `T/100 → T/200 → T/400` shrinks the absolute error by at least `3.5×`.
+#[test]
+fn sdof_half_sine_pulse_peak_converges_at_second_order() {
+    assert_second_order_convergence(
+        "half-sine pulse peak",
+        half_sine_peak_closed_form(),
+        3.5,
+        measure_half_sine_pulse_peak,
+    );
+}
+
+/// Verifies the extracted Newmark acceptance helpers directly on exact analytical
+/// sequences and edge cases (non-crossing, exact-zero crossing, near-zero skip
+/// in recurrence recovery, damped vs undamped discrete envelope amplitude).
+#[test]
+fn newmark_helper_invariants_and_edge_cases() {
+    assert!(upward_zero_crossing_time(1.0, 0.1, 0.2, 0.4).is_none());
+    assert!(upward_zero_crossing_time(1.0, 0.1, 0.2, -0.4).is_none());
+    assert_eq!(upward_zero_crossing_time(1.0, 0.1, 0.0, 0.5), Some(1.0));
+    let mid = upward_zero_crossing_time(2.0, 0.2, -0.25, 0.75).expect("crossing");
+    assert!((mid - 2.05).abs() <= 1e-12);
+    assert!((mean_crossing_period(&[0.5, 1.5, 2.5, 3.5]) - 1.0).abs() <= 1e-12);
+
+    let theta = 2.0 * (core::f64::consts::PI * 0.1).atan();
+    let cos_t = theta.cos();
+    let sin2_t = 1.0 - cos_t * cos_t;
+    let exact_env = discrete_envelope_amplitude(theta.cos(), (2.0 * theta).cos(), cos_t, sin2_t);
+    assert!((exact_env - 1.0).abs() <= 1e-12);
+    let damped_env = discrete_envelope_amplitude(
+        0.95 * theta.cos(),
+        0.90 * (2.0 * theta).cos(),
+        cos_t,
+        sin2_t,
+    );
+    assert!(damped_env < 0.97);
+
+    assert!(recurrence_period_sample(1.0, 0.49, -1.0, 0.1).is_none());
+    let rec_period = recurrence_period_sample(1.0, cos_t, (2.0 * theta).cos(), 0.1)
+        .expect("well-conditioned recurrence sample");
+    assert!((rec_period - newmark_period_elongation_closed_form(0.1)).abs() <= 1e-12);
+    assert!((step_load_overshoot_closed_form(0.0) - 2.0).abs() <= 1e-12);
 }
 
 /// Code rule of thumb: a 6-storey building has natural period `T_n = 0.1 * 6 = 0.6 ± 1e-12 s`

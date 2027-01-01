@@ -3130,12 +3130,57 @@
       "runner": "cargo"
     },
     {
+      "description": "`FloorKind` and `BreakagePreset` index mappings round-trip cleanly and return `None` for out-of-range indices.",
+      "file": "crates/simbiguity-physics-view/src/breakage/config.rs",
+      "format": "cargo",
+      "key": "breakage::config::tests::enum_index_roundtrips_and_bounds",
+      "line": 264,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`BreakageConfig::resolve` clamps finite drop heights to `0.10..=2.50`, ignores non-finite heights, clamps zero seed to `1`, and disables showcase fast-forward whenever a setter override or explicit step count is supplied.",
+      "file": "crates/simbiguity-physics-view/src/breakage/config.rs",
+      "format": "cargo",
+      "key": "breakage::config::tests::resolve_clamps_overrides_and_sets_step_policy",
+      "line": 219,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`BreakageConfig::resolve` applies preset default floors and showcase fast-forward steps when no overrides are given, matching legacy `load_preset` boot state.",
+      "file": "crates/simbiguity-physics-view/src/breakage/config.rs",
+      "format": "cargo",
+      "key": "breakage::config::tests::resolve_defaults_match_preset_showcase_state",
+      "line": 177,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The Breakage kitchen preset builds for every floor material without intruding into the drop-zone keep-out volume.",
       "file": "crates/simbiguity-physics-view/src/breakage/render.rs",
       "format": "cargo",
       "key": "breakage::render::tests::kitchen_room_preset_keeps_drop_zone_clear",
-      "line": 158,
+      "line": 271,
       "registeredAt": "2026-12-22T18:18:51.633593234+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`scenery_fingerprint` matches for presets that share static scenery (`GlassOnStone` / `GlassOnCarpet`), distinguishes presets with distinct scenery, tracks `drop_height` on `DropBench`, and normalizes signed zero.",
+      "file": "crates/simbiguity-physics-view/src/breakage/render.rs",
+      "format": "cargo",
+      "key": "breakage::render::tests::scenery_fingerprint_tracks_static_scenery_changes",
+      "line": 284,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`swap_floor_material` updates kitchen floor node materials in place without adding meshes or triggering another full kitchen build.",
+      "file": "crates/simbiguity-physics-view/src/breakage/render.rs",
+      "format": "cargo",
+      "key": "breakage::render::tests::swap_floor_material_updates_floor_nodes_in_place",
+      "line": 306,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
       "runner": "cargo"
     },
     {
@@ -3143,8 +3188,44 @@
       "file": "crates/simbiguity-physics-wasm/src/breakage.rs",
       "format": "cargo",
       "key": "breakage::tests::breakage_abi_roundtrip_and_hash_match",
-      "line": 257,
+      "line": 321,
       "registeredAt": "2026-12-08T19:30:06.517463775+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test breakage_boot_cost_ratio: interleaved native same-run ratio comparing single-build Breakage::with_config boot against legacy two-build boot <= 0.50x.",
+      "file": "crates/simbiguity-physics-view/src/breakage/tests.rs",
+      "format": "cargo",
+      "key": "breakage::tests::breakage_boot_cost_ratio",
+      "line": 345,
+      "registeredAt": "2027-01-01T06:53:39.012685981+00:00",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "`physics_breakage_new_with` constructs a single-build session whose state hash, readouts, and encoded frame match the legacy `new` + setter sequence and returns handle `0` on invalid preset or floor indices.",
+      "file": "crates/simbiguity-physics-wasm/src/breakage.rs",
+      "format": "cargo",
+      "key": "breakage::tests::breakage_new_with_matches_legacy_and_rejects_invalid_inputs",
+      "line": 411,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test (`breakage_preset_switch_keeps_kitchen == 0`): switching presets, drop heights, floors, seeds, or seeking steps after boot triggers zero additional full kitchen builds and preserves kitchen meshes.",
+      "file": "crates/simbiguity-physics-view/src/breakage/tests.rs",
+      "format": "cargo",
+      "key": "breakage::tests::breakage_preset_switch_keeps_kitchen",
+      "line": 305,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`breakage_single_build_boot_matches_legacy_boot == 0`): verifies zero differing frame words, mesh bytes, readouts, or state hashes between single-build `Breakage::with_config` and the legacy multi-rebuild boot sequence across the preset × floor × height × steps boot matrix.",
+      "file": "crates/simbiguity-physics-view/src/breakage/tests.rs",
+      "format": "cargo",
+      "key": "breakage::tests::breakage_single_build_boot_matches_legacy_boot",
+      "line": 211,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
       "runner": "cargo"
     },
     {
@@ -3154,6 +3235,15 @@
       "key": "breakage::tests::controls_and_determinism_hash",
       "line": 478,
       "registeredAt": "2026-12-08T19:30:06.517463775+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`decode_boot_config` decodes default sentinels, explicit overrides, non-finite heights, zero seeds, and rejects unknown preset or floor indices with clear diagnostic messages.",
+      "file": "crates/simbiguity-physics-wasm/src/breakage.rs",
+      "format": "cargo",
+      "key": "breakage::tests::decode_boot_config_handles_sentinels_overrides_and_errors",
+      "line": 378,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
       "runner": "cargo"
     },
     {
@@ -39495,6 +39585,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`batch_room_parts` merges matching non-floor parts while keeping floor shell parts separate so floor material swaps never alter walls or props.",
+      "file": "crates/simbiguity-physics-view/src/room_kit.rs",
+      "format": "cargo",
+      "key": "room_kit::tests::batch_room_parts_separates_floor_from_non_floor_parts",
+      "line": 233,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`place_room_preset` merges kit parts into compact GPU batches, enables in-frame texture upload, and skips geometry on invalid presets.",
       "file": "crates/simbiguity-render-wasm/src/room_kit.rs",
       "format": "cargo",
@@ -39508,8 +39607,26 @@
       "file": "crates/simbiguity-physics-view/src/room_kit.rs",
       "format": "cargo",
       "key": "room_kit::tests::place_room_preset_batches_meshes_and_handles_invalid_preset",
-      "line": 132,
+      "line": 191,
       "registeredAt": "2026-12-22T18:18:51.633593234+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`place_room_preset_tracked` records every floor batch node index within `scene.nodes` and returns empty floor metadata on invalid presets.",
+      "file": "crates/simbiguity-physics-view/src/room_kit.rs",
+      "format": "cargo",
+      "key": "room_kit::tests::place_room_preset_tracked_records_floor_batches_and_handles_invalid_preset",
+      "line": 214,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`resolve_kit_material` selects floorboard recipes for oak/pine floors, applies tint and emissive overrides, and falls back to scalar PBR on unknown material ids.",
+      "file": "crates/simbiguity-physics-view/src/room_kit.rs",
+      "format": "cargo",
+      "key": "room_kit::tests::resolve_kit_material_handles_floorboards_tint_emissive_and_fallback",
+      "line": 247,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
       "runner": "cargo"
     },
     {
@@ -49842,6 +49959,24 @@
       "runner": "node"
     },
     {
+      "description": "Target acceptance test breakage_boot_rebuilds_once: counts all rebuilding WASM exports during main across default and shared-link hashes and asserts exactly 1 scene build.",
+      "file": "site/demos/breakage/breakage.test.js",
+      "format": "junit-xml",
+      "key": "test › breakage_boot_rebuilds_once",
+      "line": 288,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Advisory acceptance test breakage_load_ms: pins the breakage demo advisory load ceiling at <= 900 ms and verifies pass vs advisory classification around that threshold.",
+      "file": "site/integration/demo-health.test.js",
+      "format": "junit-xml",
+      "key": "test › breakage_load_ms",
+      "line": 198,
+      "registeredAt": "2027-01-01T06:53:04.296208297+00:00",
+      "runner": "node-browser"
+    },
+    {
       "description": "Wraps WASM handle construction, mesh/texture extraction, frame encoding, readouts and free.",
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
@@ -53532,6 +53667,15 @@
       "runner": "node"
     },
     {
+      "description": "Breakage.create invokes physics_breakage_new_with once and throws decoded error when handle is 0.",
+      "file": "site/demos/breakage/breakage.test.js",
+      "format": "junit-xml",
+      "key": "test › creates single-build handle and throws decoded error on zero handle",
+      "line": 220,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies createStorageTex and uploadOrGrowStorageBuffer reuse buffers in-place and grow only when bytes exceed capacity.",
       "file": "site/js/wgpu-restir-gi.test.js",
       "format": "junit-xml",
@@ -55251,6 +55395,15 @@
       "runner": "node-browser"
     },
     {
+      "description": "Derives initial UI control state defaults and explicit overrides from parsed URL hashes.",
+      "file": "site/demos/breakage/breakage.test.js",
+      "format": "junit-xml",
+      "key": "test › derives initial UI state from parsed hash options",
+      "line": 244,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The filament resistance follows from the 12 V / 6 W rating.",
       "file": "site/demos/hello-circuit/explain.test.js",
       "format": "junit-xml",
@@ -56968,6 +57121,15 @@
       "line": 694,
       "registeredAt": "2026-12-30T07:22:59.894902107+00:00",
       "runner": "node-browser"
+    },
+    {
+      "description": "Encodes default, overridden, zero, and unknown boot options into C ABI sentinel values.",
+      "file": "site/demos/breakage/breakage.test.js",
+      "format": "junit-xml",
+      "key": "test › encodes boot config options into ABI sentinels",
+      "line": 203,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "node"
     },
     {
       "description": "Emits compact preset hash for defaults and round-trips customized aurora state.",
@@ -80833,7 +80995,7 @@
       "file": "site/demos/breakage/breakage.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error message when WASM returns negative status",
-      "line": 68,
+      "line": 233,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -83214,6 +83376,15 @@
       "runner": "node"
     },
     {
+      "description": "Exercises preset, floor, height, drop, and pause handlers to verify demo calls and UI sync.",
+      "file": "site/demos/breakage/breakage.test.js",
+      "format": "junit-xml",
+      "key": "test › wires interactive control handlers for preset floor height drop and pause",
+      "line": 256,
+      "registeredAt": "2027-01-01T06:32:17.439851692+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Wires pointer look, walk keys, hashchange, and ResizeObserver through requestRedraw without calling drawSync.",
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
@@ -83461,7 +83632,7 @@
       "file": "site/demos/breakage/breakage.test.js",
       "format": "junit-xml",
       "key": "test › wraps WASM exports and assembles 64-bit state hash",
-      "line": 43,
+      "line": 178,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },

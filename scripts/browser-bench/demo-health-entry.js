@@ -13,6 +13,7 @@ export const DEMO_HEALTH_THRESHOLDS = Object.freeze({
   loadAdvisoryMsBySlug: Object.freeze({
     air: 1500,
     clouds: 1500,
+    breakage: 900,
     house: 2000,
     weather: 1555,
   }),

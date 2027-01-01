@@ -11013,6 +11013,19 @@
     "testFile": "crates/simbiguity-render/src/sky_dome_mesh.rs"
   },
   {
+    "description": "Groups non-empty static room parts sharing material, finish, tint, emissive, and floor flag into merged triangle meshes.",
+    "filePath": "crates/simbiguity-physics-view/src/room_kit.rs",
+    "name": "batch_room_parts",
+    "tags": [
+      "brittle-fracture",
+      "rooms"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/room_kit.rs",
+    "tests": [
+      "room_kit::tests::batch_room_parts_separates_floor_from_non_floor_parts"
+    ]
+  },
+  {
     "description": "Computes depth-limited surf-zone wave energy dissipation rate using the Battjes-Janssen (1978) bore model.",
     "filePath": "crates/simbiguity-surf/src/breaking.rs",
     "name": "battjes_janssen_dissipation",
@@ -14208,6 +14221,18 @@
       "tonemapping"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Constructs preset, floor, drop-height, drop, and pause UI callbacks for the Breakage demo.",
+    "filePath": "site/demos/breakage/demo.js",
+    "name": "buildControlHandlers",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "site/demos/breakage/breakage.test.js",
+    "tests": [
+      "test › wires interactive control handlers for preset floor height drop and pause"
+    ]
   },
   {
     "description": "Creates the preset, slider, playback, and camera handler callbacks for the caves demo UI.",
@@ -35138,6 +35163,19 @@
     "testFile": "crates/simbiguity-render/src/skinning.rs"
   },
   {
+    "description": "Decodes raw C ABI sentinel parameters for physics_breakage_new_with into a validated BreakageConfig.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "decode_boot_config",
+    "tags": [
+      "brittle-fracture",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "tests": [
+      "breakage::tests::decode_boot_config_handles_sentinels_overrides_and_errors"
+    ]
+  },
+  {
     "description": "Decodes a normal-map byte to a -1..1 component, (b - 128) / 127, so 128 is exactly 0.",
     "filePath": "crates/simbiguity-texture/src/normal.rs",
     "name": "decode_component",
@@ -41657,6 +41695,18 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/optics.test.js"
+  },
+  {
+    "description": "Encodes Breakage JS boot configuration options into physics_breakage_new_with C ABI sentinel arguments.",
+    "filePath": "site/demos/breakage/breakage.js",
+    "name": "encodeBootArgs",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "site/demos/breakage/breakage.test.js",
+    "tests": [
+      "test › encodes boot config options into ABI sentinels"
+    ]
   },
   {
     "description": "Encodes optional clear_caustics, trace_photons, and resolve_ratio compute passes onto a GPUCommandEncoder.",
@@ -62573,6 +62623,18 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Derives the initial Breakage UI control state from parsed URL hash parameters.",
+    "filePath": "site/demos/breakage/demo.js",
+    "name": "initialUiState",
+    "tags": [
+      "brittle-fracture"
+    ],
+    "testFile": "site/demos/breakage/breakage.test.js",
+    "tests": [
+      "test › derives initial UI state from parsed hash options"
+    ]
+  },
+  {
     "description": "Computes an initial universal anomaly chi guess for elliptic, parabolic, or hyperbolic propagation.",
     "filePath": "crates/simbiguity-orbits/src/universal.rs",
     "name": "initial_chi_guess",
@@ -62775,6 +62837,20 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Inserts a newly constructed Breakage session into the thread-local WASM handle table or records a build error.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "insert_demo",
+    "tags": [
+      "brittle-fracture",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "tests": [
+      "breakage::tests::breakage_new_with_matches_legacy_and_rejects_invalid_inputs",
+      "breakage::tests::breakage_abi_roundtrip_and_hash_match"
+    ]
   },
   {
     "description": "Adds an empty circuit slot to the handle table and returns its handle.",
@@ -85095,6 +85171,20 @@
     "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs"
   },
   {
+    "description": "WASM C ABI export that creates a Breakage demo session directly in the requested preset, floor, height, seed, and step configuration with a single build.",
+    "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "name": "physics_breakage_new_with",
+    "tags": [
+      "brittle-fracture",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-physics-wasm/src/breakage.rs",
+    "tests": [
+      "breakage::tests::breakage_new_with_matches_legacy_and_rejects_invalid_inputs",
+      "breakage_and_granular_exports_behaviour_and_errors"
+    ]
+  },
+  {
     "description": "Orbits the demo camera by `(dyaw, dpitch)` radians.",
     "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
     "name": "physics_breakage_orbit",
@@ -87040,6 +87130,19 @@
     "filePath": "crates/simbiguity-render-wasm/src/room_kit.rs",
     "name": "place_room_preset",
     "testFile": "crates/simbiguity-render-wasm/src/room_kit.rs"
+  },
+  {
+    "description": "Builds and places a batched RoomPreset into a Scene while returning its MaterialCache and floor batch metadata for in-place floor material swaps.",
+    "filePath": "crates/simbiguity-physics-view/src/room_kit.rs",
+    "name": "place_room_preset_tracked",
+    "tags": [
+      "brittle-fracture",
+      "rooms"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/room_kit.rs",
+    "tests": [
+      "room_kit::tests::place_room_preset_tracked_records_floor_batches_and_handles_invalid_preset"
+    ]
   },
   {
     "description": "Places swept oak skirting mouldings along every solid (non-doorway) wall segment of a house room.",
@@ -110991,6 +111094,19 @@
       "scene"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs"
+  },
+  {
+    "description": "Computes a static scenery fingerprint for Breakage presets and drop height so unchanged scenery preserves scene nodes and shadow cache.",
+    "filePath": "crates/simbiguity-physics-view/src/breakage/render.rs",
+    "name": "scenery_fingerprint",
+    "tags": [
+      "brittle-fracture",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-physics-view/src/breakage/render.rs",
+    "tests": [
+      "breakage::render::tests::scenery_fingerprint_tracks_static_scenery_changes"
+    ]
   },
   {
     "description": "Streams scanned CC0 materials into the 4x2 terrain atlas after initial render and queues a single serialized redraw.",

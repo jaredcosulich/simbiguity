@@ -256,9 +256,17 @@ fn core_presets_assets_cloth_and_determinism_exports() {
 /// on invalid handles, unknown presets/floors/materials, and OOB indices.
 #[test]
 fn breakage_and_granular_exports_behaviour_and_errors() {
-    // --- Breakage (23 exports) ---
+    // --- Breakage (24 exports) ---
     let b = physics_breakage_new();
     assert_ne!(b, 0);
+    let b_cfg = physics_breakage_new_with(4, 1, 1.5, 42, 10);
+    assert_ne!(b_cfg, 0);
+    assert!(physics_breakage_encode(b_cfg, 160, 120) > 2);
+    assert_eq!(physics_breakage_free(b_cfg), OK);
+    assert_eq!(physics_breakage_new_with(99, -1, -1.0, 0, -1), 0);
+    assert!(read_last_error().contains("unknown breakage preset"));
+    assert_eq!(physics_breakage_new_with(0, 99, -1.0, 0, -1), 0);
+    assert!(read_last_error().contains("unknown breakage floor"));
     assert_eq!(physics_breakage_preset(b, 0), OK);
     assert_eq!(physics_breakage_preset(b, 99), -2);
     assert!(read_last_error().contains("unknown breakage preset"));

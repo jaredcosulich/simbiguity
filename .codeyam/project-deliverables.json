@@ -75746,6 +75746,235 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-evolution/tests/acceptance.rs:547"
+    },
+    {
+      "id": "plan-1-9d0c-measure",
+      "text": "1. Measure",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:52:23.714559620+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "Native phase breakdown (breakage_boot_phase_breakdown), same-run ratio test (breakage_boot_cost_ratio, measured 0.486x-0.498x <= 0.50x), timing-inventory.toml registration, and JS rebuild-counting test (breakage_boot_rebuilds_once == 1) are all implemented and verified.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/breakage/breakage.test.js:288",
+      "reviewReason": "JS rebuild-counter test breakage_boot_rebuilds_once and timing-inventory.toml entries are present, but native phase breakdown and breakage_boot_cost_ratio in src/breakage/tests.rs are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › breakage_boot_rebuilds_once"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/breakage/tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/breakage/breakage.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-9d0c-single-build-boot",
+      "text": "2. Single-build boot",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:52:36.459706694+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "Breakage::with_config, BreakageConfig::resolve, physics_breakage_new_with, Breakage.create, encodeBootArgs, and single-build parallel boot in site/demos/breakage/demo.js are all implemented and bit-identical to legacy boot.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage.rs:104",
+      "reviewReason": "Breakage::with_config, physics_breakage_new_with (with header and bridge coverage), and Breakage.create are present, but breakage/config.rs and site/demos/breakage/demo.js boot wiring are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "breakage::tests::breakage_single_build_boot_matches_legacy_boot"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/breakage.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/breakage/config.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-wasm/src/breakage.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/breakage/breakage.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/breakage/demo.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-9d0c-incremental-rebuild",
+      "text": "3. Incremental rebuild",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:51:04.067820081+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics-view/src/breakage/render.rs:70)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage/render.rs:69"
+    },
+    {
+      "id": "plan-4-9d0c-record",
+      "text": "4. Record",
+      "status": "not-delivered",
+      "resolvedAt": "2027-01-01T06:52:36.609981839+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "Hardware-GPU baseline update in site/status/demo-health.json requires an Apple Metal / hardware-GPU host (this Linux container only has SwiftShader, software: true). Added breakage: 900 load advisory threshold in scripts/browser-bench/demo-health-entry.js with breakage_load_ms test in site/integration/demo-health.test.js, and verified headless Chromium demo-health.js --demo breakage --allow-software passed at loadMs = 730 ms (0.73 s <= 0.9 s), ready: true, picture.ok: true, 0 errors.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/demo-health-entry.js:15",
+      "reviewReason": "scripts/browser-bench/demo-health-entry.js:15 adds the breakage: 900 load advisory threshold, but site/status/demo-health.json does not record a new breakage loadMs; justified because updating the hardware-GPU baseline requires a hardware-GPU host (container only has SwiftShader) and the doable threshold/verification part was done",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-9d0c-breakage-single-build-boot",
+      "text": "Test `breakage_single_build_boot_matches_legacy_boot` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:51:04.067820081+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics-view/src/breakage/tests.rs:298)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first",
+        "test": "breakage_single_build_boot_matches_legacy_boot"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage/tests.rs:211"
+    },
+    {
+      "id": "plan-value-9d0c-breakage-boot-rebuilds-once",
+      "text": "Test `breakage_boot_rebuilds_once` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:51:04.067820081+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/breakage/breakage.test.js:288)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first",
+        "test": "breakage_boot_rebuilds_once"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/breakage/breakage.test.js:288"
+    },
+    {
+      "id": "plan-value-9d0c-breakage-boot-cost-ratio",
+      "text": "Test `breakage_boot_cost_ratio` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T07:02:42.070509447+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "Implemented #[ignore = \"same_run_ratio\"] test breakage_boot_cost_ratio in crates/simbiguity-physics-view/src/breakage/tests.rs, registered under realtime-budget and timing-inventory.toml, and passed in the realtime-budget runner (0.486x-0.498x <= 0.50x).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first",
+        "test": "breakage_boot_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage/tests.rs:345",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "breakage::tests::breakage_boot_cost_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/breakage/tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-9d0c-breakage-preset-switch-keeps",
+      "text": "Test `breakage_preset_switch_keeps_kitchen` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:51:04.067820081+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-physics-view/src/breakage/tests.rs:332)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first",
+        "test": "breakage_preset_switch_keeps_kitchen"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage/tests.rs:305"
+    },
+    {
+      "id": "plan-value-9d0c-breakage-load-ms",
+      "text": "Test `breakage_load_ms` pins ≤ 900",
+      "status": "delivered",
+      "resolvedAt": "2027-01-01T06:53:44.049459883+00:00",
+      "resolvedInFeature": "perf -- Things that break opens in under 0.9 s instead of 1.7 s by building its kitchen scene once, with the same first picture",
+      "planSlug": null,
+      "note": "Pinned breakage load advisory ceiling at 900 ms in scripts/browser-bench/demo-health-entry.js, verified by passing test breakage_load_ms in site/integration/demo-health.test.js and live headless Chromium SwiftShader run at 730 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--things-that-break-opens-in-under-0-9-s-instead-of-1-7-s-by-building-its-kitchen-scene-once-with-the-same-first",
+        "test": "breakage_load_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/demo-health.test.js:198",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › breakage_load_ms"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/demo-health-entry.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ]
     }
   ]
 }

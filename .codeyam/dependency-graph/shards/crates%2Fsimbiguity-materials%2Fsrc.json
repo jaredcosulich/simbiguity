@@ -140,7 +140,6 @@
         "crates/simbiguity-materials/src/catalog_granular.rs::WET_SAND",
         "crates/simbiguity-materials/src/catalog_subsurface.rs::CANDLE_WAX",
         "crates/simbiguity-materials/src/catalog_subsurface.rs::JADE",
-        "crates/simbiguity-materials/src/catalog_subsurface.rs::PORCELAIN",
         "crates/simbiguity-materials/src/catalog_subsurface.rs::SOAP",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
         "crates/simbiguity-materials/src/modifiers.rs::MEASURED_PAIRS"
@@ -254,6 +253,7 @@
     "crates/simbiguity-materials/src/catalog.rs::SOURCES": {
       "filePath": "crates/simbiguity-materials/src/catalog.rs",
       "importedBy": [
+        "crates/simbiguity-materials-wasm/src/lib.rs::materials_sources",
         "crates/simbiguity-materials/src/catalog.rs::source",
         "crates/simbiguity-materials/src/lib.rs::__file_root__"
       ],
@@ -324,7 +324,7 @@
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_paper",
         "crates/simbiguity-moisture-wasm/src/presets.rs::build_plaster",
         "crates/simbiguity-moisture/tests/alloc_free.rs::warm_step_allocates_nothing",
-        "crates/simbiguity-physics/src/fracture.rs::check_one_body",
+        "crates/simbiguity-physics/src/fracture/assess.rs::check_one_body",
         "crates/simbiguity-physics/src/fracture_tests.rs::weibull_strength_scatters_deterministically",
         "crates/simbiguity-physics/src/granular.rs::granular_material_info",
         "crates/simbiguity-physics/src/ground_field.rs::GroundField::made_of",
@@ -1184,7 +1184,6 @@
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/catalog.rs::ESTIMATE",
         "crates/simbiguity-materials/src/lib.rs::Subsurface",
         "crates/simbiguity-materials/src/lib.rs::cite"
       ],
@@ -3021,7 +3020,7 @@
       "importedBy": [
         "crates/simbiguity-audio/src/contact.rs::effective_modulus",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/fracture.rs::check_one_body"
+        "crates/simbiguity-physics/src/fracture/assess.rs::check_one_body"
       ],
       "imports": [
         "crates/simbiguity-materials/src/derived.rs::positive",
@@ -3092,7 +3091,7 @@
         "crates/simbiguity-audio/src/contact.rs::Collision",
         "crates/simbiguity-audio/src/contact.rs::Collision::peak_force",
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/fracture.rs::check_one_body"
+        "crates/simbiguity-physics/src/fracture/assess.rs::check_one_body"
       ],
       "imports": [
         "crates/simbiguity-materials/src/derived.rs::hertz_max_indentation",
@@ -3107,7 +3106,7 @@
       "filePath": "crates/simbiguity-materials/src/derived.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/fracture.rs::check_one_body"
+        "crates/simbiguity-physics/src/fracture/assess.rs::check_one_body"
       ],
       "imports": [
         "crates/simbiguity-materials/src/derived.rs::PI",
@@ -3121,7 +3120,7 @@
       "filePath": "crates/simbiguity-materials/src/derived.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/fracture.rs::check_one_body"
+        "crates/simbiguity-physics/src/fracture/assess.rs::check_one_body"
       ],
       "imports": [
         "crates/simbiguity-materials/src/error.rs::MaterialError",
@@ -3133,7 +3132,7 @@
       "filePath": "crates/simbiguity-materials/src/derived.rs",
       "importedBy": [
         "crates/simbiguity-materials/src/lib.rs::__file_root__",
-        "crates/simbiguity-physics/src/fracture.rs::sample_weibull_strength"
+        "crates/simbiguity-physics/src/fracture/assess.rs::sample_weibull_strength"
       ],
       "imports": [
         "crates/simbiguity-materials/src/derived.rs::PI",
@@ -4050,6 +4049,7 @@
         "crates/simbiguity-materials-wasm/src/json.rs::list_json",
         "crates/simbiguity-materials-wasm/src/json.rs::surface_json",
         "crates/simbiguity-materials-wasm/src/lib.rs::catalog_entry",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::entry_sources_json",
         "crates/simbiguity-materials/src/catalog.rs::MATERIALS",
         "crates/simbiguity-materials/src/catalog.rs::SOURCES",
         "crates/simbiguity-materials/src/catalog.rs::all",
@@ -4621,6 +4621,7 @@
     "crates/simbiguity-materials/src/lib.rs::Source": {
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-materials-wasm/src/sources_json.rs::sources_json",
         "crates/simbiguity-materials/src/catalog.rs::SOURCES",
         "crates/simbiguity-materials/src/catalog.rs::source"
       ],
@@ -4686,7 +4687,7 @@
         "crates/simbiguity-materials/src/catalog_strength.rs::strength",
         "crates/simbiguity-materials/src/lib.rs::Mechanics",
         "crates/simbiguity-materials/src/lib.rs::Mechanics::strength",
-        "crates/simbiguity-physics/src/fracture.rs::sample_weibull_strength"
+        "crates/simbiguity-physics/src/fracture/assess.rs::sample_weibull_strength"
       ],
       "imports": [
         "crates/simbiguity-materials/src/lib.rs::Cited",
@@ -4884,6 +4885,8 @@
       "filePath": "crates/simbiguity-materials/src/lib.rs",
       "importedBy": [
         "crates/simbiguity/examples/room_with_a_falling_book.rs::__file_root__",
+        "crates/simbiguity/examples/shared_room_mesh.rs::build_render_scene",
+        "crates/simbiguity/examples/shared_room_mesh.rs::build_rigid_world",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -5020,8 +5023,8 @@
         "crates/simbiguity-flocks-wasm/src/scenes.rs::setup_underwater_scene",
         "crates/simbiguity-flocks-wasm/src/scenes.rs::setup_vicsek_scene",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::LiquidSurfaceView",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs::build_scene",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::add_enclosure",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs::build_surface_scene",
         "crates/simbiguity-house-wasm/src/furnishing/compact.rs::PartMat",
         "crates/simbiguity-house-wasm/src/furnishing/compact.rs::PartMat::resolve",
         "crates/simbiguity-house-wasm/src/furnishing/compact.rs::compact_book_row_prop",
@@ -5039,7 +5042,7 @@
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs::upload_cylinder_fallback",
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs::upload_model_parts",
         "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache_probes",
         "crates/simbiguity-house-wasm/src/house_scene.rs::triplanar_or_fallback",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView",
         "crates/simbiguity-ice-wasm/src/scene.rs::IceView::mesh_version",
@@ -5076,7 +5079,10 @@
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Mechanisms::place_dynamic",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::Mechanisms::place_ropes_and_weights",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_room",
-        "crates/simbiguity-physics-view/src/room_kit.rs::place_built_room",
+        "crates/simbiguity-physics-view/src/room_kit.rs::FloorBatch",
+        "crates/simbiguity-physics-view/src/room_kit.rs::FloorBatch::finish",
+        "crates/simbiguity-physics-view/src/room_kit.rs::PartBatch",
+        "crates/simbiguity-physics-view/src/room_kit.rs::PartBatch::finish",
         "crates/simbiguity-physics-view/src/room_kit.rs::resolve_kit_material",
         "crates/simbiguity-physics-view/src/smooth/dynamic.rs::add_pendulum_nodes",
         "crates/simbiguity-physics-view/src/smooth/dynamic.rs::spawn_books",
@@ -5164,8 +5170,8 @@
         "crates/simbiguity-render-wasm/src/models.rs::ModelView",
         "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/models_material.rs::resolve_model_part_material",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::build",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mat_spec.rs::MatSpec",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mat_spec.rs::MatSpec::build",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_raw",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room",
@@ -5792,6 +5798,10 @@
         "crates/simbiguity-materials-wasm/src/lib.rs",
         "crates/simbiguity-materials-wasm/src/lib.rs",
         "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
         "crates/simbiguity-materials/src/catalog_granular.rs",
         "crates/simbiguity-materials/src/catalog_subsurface.rs",
         "crates/simbiguity-materials/src/compact.rs",
@@ -5841,8 +5851,8 @@
         "crates/simbiguity-moisture/src/lib.rs",
         "crates/simbiguity-moisture/src/step.rs",
         "crates/simbiguity-moisture/tests/alloc_free.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
         "crates/simbiguity-physics/src/fracture_tests.rs",
         "crates/simbiguity-physics/src/granular.rs",
         "crates/simbiguity-physics/src/ground_field.rs",
@@ -5861,6 +5871,7 @@
         "crates/simbiguity-materials/src/catalog_layers.rs",
         "crates/simbiguity-materials/src/catalog_strength.rs",
         "crates/simbiguity-materials/src/catalog_subsurface.rs",
+        "crates/simbiguity-materials/src/compact.rs",
         "crates/simbiguity-materials/src/error.rs",
         "crates/simbiguity-materials/src/geology.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -5958,6 +5969,7 @@
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
         "crates/simbiguity-geometry/src/acoustic_layout/mod.rs",
+        "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
@@ -6059,11 +6071,11 @@
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
         "crates/simbiguity-materials/src/lib.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
         "crates/simbiguity-physics/src/granular.rs"
       ],
       "imports": [
@@ -6106,7 +6118,6 @@
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
       "imports": []
@@ -6149,6 +6160,8 @@
         "crates/simbiguity-materials-wasm/src/json.rs",
         "crates/simbiguity-materials-wasm/src/json.rs",
         "crates/simbiguity-materials-wasm/src/lib.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
+        "crates/simbiguity-materials-wasm/src/sources_json.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-materials/src/catalog.rs",
@@ -6187,12 +6200,12 @@
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-moisture/src/material.rs",
-        "crates/simbiguity-physics/src/fracture.rs",
+        "crates/simbiguity-physics/src/fracture/assess.rs",
         "crates/simbiguity-physics/src/softbody.rs",
         "crates/simbiguity-physics/src/softbody/material.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
         "crates/simbiguity/examples/room_with_a_falling_book.rs",
-        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/examples/shared_room_mesh.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/prelude.rs"
       ],
@@ -6309,7 +6322,7 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
-        "crates/simbiguity-fluids-wasm/src/surface_view.rs",
+        "crates/simbiguity-fluids-wasm/src/surface_scene.rs",
         "crates/simbiguity-house-wasm/src/furnishing/compact.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
@@ -6420,6 +6433,7 @@
         "crates/simbiguity-render-wasm/src/metal_scenes.rs",
         "crates/simbiguity-render-wasm/src/models.rs",
         "crates/simbiguity-render-wasm/src/models_material.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mat_spec.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs",
         "crates/simbiguity-render-wasm/src/world_cottage.rs",

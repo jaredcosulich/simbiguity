@@ -367,6 +367,52 @@ describe("demo-health acceptance checks", () => {
     assert.equal(overBudget.status, "advisory");
     assert.ok(overBudget.issues.some((m) => m.includes("load 1650 ms > 1555 ms advisory")));
   });
+
+  // Advisory acceptance test breakage_load_ms: pins the breakage demo's advisory load ceiling at <= 900 ms and verifies pass vs advisory classification around that threshold.
+  it("breakage_load_ms", () => {
+    const ceilingMs = DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.breakage;
+    assert.ok(ceilingMs <= 900, `expected breakage load ceiling <= 900 ms, got ${ceilingMs} ms`);
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+    const underBudget = normalizeDemoEntry(
+      {
+        slug: "breakage",
+        ready: true,
+        loadMs: 730,
+        interactionP50Ms: 16,
+        interactionP95Ms: 18,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(underBudget.status, "pass");
+    assert.ok(underBudget.loadMs <= 900);
+
+    const overBudget = normalizeDemoEntry(
+      {
+        slug: "breakage",
+        ready: true,
+        loadMs: 1050,
+        interactionP50Ms: 16,
+        interactionP95Ms: 18,
+        picture: cleanPic,
+        brokenReadouts: [],
+      },
+      DEMO_HEALTH_THRESHOLDS,
+    );
+    assert.equal(overBudget.status, "advisory");
+    assert.ok(overBudget.issues.some((m) => m.includes("load 1050 ms > 900 ms advisory")));
+  });
 });
 
 describe("demo-health metrics and CLI parsing", () => {
@@ -679,6 +725,43 @@ describe("demo-health metrics and CLI parsing", () => {
     assert.equal(houseSlow.verdict, "advisory");
     assert.equal(houseSlow.demos[0].status, "advisory");
     assert.ok(houseSlow.demos[0].issues.some((m) => m.includes("load 2400 ms > 2000 ms advisory")));
+
+    // Per-slug advisory load ceiling (`breakage <= 900 ms`) passes at or below budget and flags advisory above budget.
+    assert.equal(DEMO_HEALTH_THRESHOLDS.loadAdvisoryMsBySlug.breakage, 900);
+    const breakageFast = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "breakage",
+          ready: true,
+          loadMs: 730,
+          interactionP50Ms: 16,
+          interactionP95Ms: 18,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(breakageFast.verdict, "pass");
+    assert.equal(breakageFast.demos[0].status, "pass");
+
+    const breakageSlow = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "breakage",
+          ready: true,
+          loadMs: 1050,
+          interactionP50Ms: 16,
+          interactionP95Ms: 18,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(breakageSlow.verdict, "advisory");
+    assert.equal(breakageSlow.demos[0].status, "advisory");
+    assert.ok(breakageSlow.demos[0].issues.some((m) => m.includes("load 1050 ms > 900 ms advisory")));
 
     const otherSlow = classifyDemoEntry(
       {

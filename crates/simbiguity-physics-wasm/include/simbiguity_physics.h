@@ -72,6 +72,15 @@ const float* physics_breakage_mesh_vertices_ptr(uint32_t h, uint32_t i);
 /* Creates a new Breakage demo session; returns `0` on failure. */
 uint32_t physics_breakage_new(void);
 
+/*
+ * Creates a new Breakage demo session directly in the requested boot
+ * configuration (`preset` `0..=4`; `floor` `< 0` for preset default or
+ * `0..=2`; `height_m` `< 0` or `NaN` for default `0.75 m`; `seed` `0` for
+ * default `42`; `steps` `< 0` for preset showcase/default or `>= 0` to
+ * seek); returns `0` on failure.
+ */
+uint32_t physics_breakage_new_with(uint32_t preset, int32_t floor, double height_m, uint32_t seed, int32_t steps);
+
 /* Orbits the demo camera by `(dyaw, dpitch)` radians. */
 int32_t physics_breakage_orbit(uint32_t h, double dyaw, double dpitch);
 

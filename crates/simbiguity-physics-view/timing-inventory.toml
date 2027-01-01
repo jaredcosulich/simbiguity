@@ -6,3 +6,15 @@ file = "tests/clockwork_acceptance.rs"
 test = "clockwork_bench_frame_cost"
 kind = "RealtimeBudget"
 guards = "Mechanisms room + four active clockwork sub-worlds single 60 Hz step <= 2.0 ms advisory real-time budget"
+
+[[entry]]
+file = "src/breakage/tests.rs"
+test = "breakage_boot_cost_ratio"
+kind = "SameRunRatio"
+guards = "single-build Breakage::with_config boot + first encode <= 0.5x legacy two-build boot"
+
+[[entry]]
+file = "src/breakage/tests.rs"
+test = "breakage_boot_phase_breakdown"
+kind = "PrintOnly"
+guards = "diagnostic per-phase wall-time breakdown of Breakage boot (build_world, kitchen placement, Look::realistic, 48-step fast-forward, first encode)"

@@ -19,6 +19,7 @@ export const EXPORTS = Object.freeze([
   "physics_breakage_mesh_vertices_len",
   "physics_breakage_mesh_vertices_ptr",
   "physics_breakage_new",
+  "physics_breakage_new_with",
   "physics_breakage_orbit",
   "physics_breakage_pause",
   "physics_breakage_preset",

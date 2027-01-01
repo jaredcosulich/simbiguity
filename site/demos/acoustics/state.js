@@ -1,10 +1,15 @@
 // The demo's settings, read from and written to the URL hash so any moment
-// can be linked to: e.g. #x=13&door=open&hallFloor=oak.
+// can be linked to: e.g. #x=13&door=open&hallFloor=oak&source=string.
+
+import { normalizeSource } from "./source-presets.js";
 
 export const DEFAULTS = Object.freeze({
   x: 2,               // where the listener stands along the 20 m house, metres from the west wall
   row: 0,             // 0 = front row (rooms 1–5), 1 = back row (rooms 6–10)
   door: "closed",     // "open" or "closed"
+  source: "clock",    // "clock" (physics pendulum) | "string" | "piano" | "open-pipe" | "stopped-pipe" (waves)
+  clock: false,       // true when URL asks to probe the physics pendulum escapement on load
+  drop: false,        // true when URL asks to simulate a rigid-body book drop on load
   hallLength: 4, hallWidth: 4, hallHeight: 2.6,
   hallFloor: "slate", hallWalls: "brick", hallCeiling: "oak",
   libLength: 4, libWidth: 4, libHeight: 2.6,
@@ -38,6 +43,9 @@ export function stateFromHash(hash) {
   }
   state.row = params.get("row") === "1" ? 1 : 0;
   state.door = params.get("door") === "open" ? "open" : "closed";
+  state.source = normalizeSource(params.get("source"));
+  state.clock = params.get("clock") === "1";
+  state.drop = params.get("drop") === "1";
   state.x = Math.min(state.x, 19.7);
   return state;
 }
@@ -46,7 +54,10 @@ export function stateFromHash(hash) {
 export function hashFromState(state) {
   const parts = [];
   for (const key of Object.keys(DEFAULTS)) {
-    if (state[key] !== DEFAULTS[key]) parts.push(`${key}=${state[key]}`);
+    if (state[key] !== DEFAULTS[key]) {
+      const value = typeof state[key] === "boolean" ? (state[key] ? "1" : "0") : state[key];
+      parts.push(`${key}=${value}`);
+    }
   }
   return parts.length ? `#${parts.join("&")}` : "";
 }

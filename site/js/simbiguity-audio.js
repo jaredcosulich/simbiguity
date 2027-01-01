@@ -111,6 +111,9 @@ export class AcousticsBridge {
   /** The dry click of `mass` kg dropped from `height` m onto room `room`'s floor. */
   impact(room, mass, height) { return this.samples(this.status(this.w.audio_impact(room, mass, height))); }
 
+  /** The dry click of a `mass` kg rigid body striking room `room`'s floor with normal `impulse` N·s. */
+  impactImpulse(room, mass, impulse) { return this.samples(this.status(this.w.audio_impact_impulse(room, mass, impulse))); }
+
   /** Object `object` (0 key, 1 coin, 2 book, 3 ball) dropped from `height` m onto surface `surface` (0 oak, 1 slate, 2 rug). */
   contactDrop(object, surface, height) { return this.samples(this.status(this.w.audio_contact_drop(object, surface, height))); }
 

@@ -280,24 +280,44 @@ pub extern "C" fn audio_impulse(room: u32, seed: u32) -> i32 {
     })
 }
 
-/// The dry click of a `mass` kg object dropped from `height` m onto room
-/// `room`'s floor. Returns the number of samples at `audio_samples_ptr`.
-#[no_mangle]
-pub extern "C" fn audio_impact(room: u32, mass: f64, height: f64) -> i32 {
+#[inline(never)]
+fn impact_at_speed(room: u32, mass: f64, speed: Result<f64, AudioError>) -> i32 {
     with(|s| {
         let Some(floor_id) = s.room_floor_material(room as usize) else {
             return refuse(AudioError::NoSuchRoom);
         };
-        let sound = contact::fall_speed(height).and_then(|speed| {
-            let impact = Impact {
-                mass,
-                speed,
-                stiffness: floor_stiffness(floor_id),
-            };
-            impact_sound(&impact, SAMPLE_RATE)
+        let sound = speed.and_then(|speed| {
+            impact_sound(
+                &Impact {
+                    mass,
+                    speed,
+                    stiffness: floor_stiffness(floor_id),
+                },
+                SAMPLE_RATE,
+            )
         });
         store(s, sound)
     })
+}
+
+/// The dry click of a `mass` kg object dropped from `height` m onto room
+/// `room`'s floor. Returns the number of samples at `audio_samples_ptr`.
+#[no_mangle]
+pub extern "C" fn audio_impact(room: u32, mass: f64, height: f64) -> i32 {
+    impact_at_speed(room, mass, contact::fall_speed(height))
+}
+
+/// The dry click of a `mass` kg rigid body striking room `room`'s floor with
+/// normal contact impulse `impulse` N·s (e.g. measured from a rigid-body
+/// physics step). Returns the number of samples at `audio_samples_ptr`.
+#[no_mangle]
+pub extern "C" fn audio_impact_impulse(room: u32, mass: f64, impulse: f64) -> i32 {
+    let speed = if mass.is_finite() && mass > 0.0 && impulse.is_finite() && impulse > 0.0 {
+        Ok(impulse / mass)
+    } else {
+        Err(AudioError::InvalidParameter("impact impulse"))
+    };
+    impact_at_speed(room, mass, speed)
 }
 
 /// Address of the last samples written by `audio_impulse` or `audio_impact`.
@@ -575,6 +595,36 @@ mod tests {
         assert!(slate_peak > peak());
         assert!(audio_impact(0, 1.0, 0.0) < 0);
         assert!(audio_impact(3, 1.0, 1.0) < 0);
+    }
+
+    /// `audio_impact_impulse` converts a rigid-body normal impulse `J = m v`
+    /// into the exact same floor click as `audio_impact` at height `v² / 2g`,
+    /// distinguishes slate from carpet, and refuses non-positive or bad inputs.
+    #[test]
+    fn impact_impulse_matches_equivalent_drop_and_refuses_bad_inputs() {
+        audio_reset();
+        let mass = 1.0_f64;
+        let height = 1.0_f64;
+        let impulse = mass * (2.0 * G * height).sqrt();
+
+        let n_drop = audio_impact(0, mass, height);
+        let drop_samples = with(|s| s.samples.clone());
+        let n_imp = audio_impact_impulse(0, mass, impulse);
+        let imp_samples = with(|s| s.samples.clone());
+        assert_eq!(n_imp, n_drop);
+        assert_eq!(imp_samples, drop_samples);
+
+        let slate_peak = imp_samples.iter().fold(0.0_f32, |m, x| m.max(x.abs()));
+        let n_carpet = audio_impact_impulse(1, mass, impulse);
+        let carpet_peak = with(|s| s.samples.iter().fold(0.0_f32, |m, x| m.max(x.abs())));
+        assert!(n_carpet > n_imp);
+        assert!(slate_peak > carpet_peak);
+
+        assert!(audio_impact_impulse(0, 0.0, impulse) < 0);
+        assert!(audio_impact_impulse(0, mass, 0.0) < 0);
+        assert!(audio_impact_impulse(0, mass, -1.0) < 0);
+        assert!(audio_impact_impulse(0, mass, f64::NAN) < 0);
+        assert!(audio_impact_impulse(99, mass, impulse) < 0);
     }
 
     /// Rendering fills the shared image at the size asked for, and the

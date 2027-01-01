@@ -137,6 +137,15 @@ describe("HeardReadouts", () => {
     assert.equal(doc.ids.muffle.textContent, "muffled above 707 Hz");
     assert.equal(doc.ids["plan-summary"].textContent, "10 rooms · 11 doorways");
   });
+
+  // Simulation source and rigid-body book drop readouts update their dedicated spans.
+  it("writes simulation source and rigid-body drop readouts", () => {
+    const readouts = new HeardReadouts();
+    readouts.showSimSource("Guitar string 110 Hz · 110.0 Hz");
+    readouts.showSimDrop("2 rigid-body impacts · peak 4.20 N·s");
+    assert.equal(doc.ids["sim-source-info"].textContent, "Guitar string 110 Hz · 110.0 Hz");
+    assert.equal(doc.ids["sim-drop-info"].textContent, "2 rigid-body impacts · peak 4.20 N·s");
+  });
 });
 
 describe("WalkPanel", () => {
@@ -193,6 +202,27 @@ describe("WalkPanel", () => {
     assert.equal(doc.ids.clock.textContent, "Stop the clock");
     panel.showTicking(false);
     assert.equal(doc.ids.clock.textContent, "Start the clock");
+  });
+
+  // Switching the source selector normalizes the selection and updates the primary action label.
+  it("routes source selector changes and labels waves source actions", () => {
+    const state = { ...DEFAULTS };
+    const panel = new WalkPanel({
+      onWalk() {},
+      onRow() {},
+      onDoor() {},
+      onClock() {},
+      onDrop() {},
+      onSource: (id) => { state.source = id; },
+    });
+    doc.ids.source.onchange({ target: { value: "open-pipe" } });
+    assert.equal(state.source, "open-pipe");
+    doc.ids.source.onchange({ target: { value: "invalid-source" } });
+    assert.equal(state.source, "clock");
+
+    panel.show({ ...DEFAULTS, source: "string" }, false);
+    assert.equal(doc.ids.source.value, "string");
+    assert.equal(doc.ids.clock.textContent, "Pluck the string");
   });
 });
 
@@ -275,6 +305,86 @@ describe("SoundPlayer", () => {
     const { audio, sound } = player();
     sound.drop(HEARD);
     assert.deepEqual(audio.log.find((l) => l[0] === "impact"), ["impact", 3, 1, 1]);
+  });
+
+  // A dropped book with rigid-body physics events synthesizes each bounce through impactImpulse.
+  it("plays rigid-body book drop impulses when provided", () => {
+    const { audio, sound, played } = player();
+    audio.impactImpulse = (room, mass, impulse) => {
+      audio.log.push(["impactImpulse", room, mass, impulse]);
+      return new Float32Array(2);
+    };
+    const n = sound.drop(HEARD, {
+      massKg: 1.0,
+      events: [
+        { time: 0.4, impulse: 4.4 },
+        { time: 0.8, impulse: 1.6 },
+      ],
+    });
+    assert.equal(n, 2);
+    assert.equal(played.length, 2);
+    assert.deepEqual(
+      audio.log.filter((l) => l[0] === "impactImpulse"),
+      [["impactImpulse", 3, 1.0, 4.4], ["impactImpulse", 3, 1.0, 1.6]],
+    );
+  });
+
+  // playSpatial routes dry waves buffers through the listener's room acoustics and gain scaling.
+  it("routes dry simulation samples through playSpatial", () => {
+    const { sound } = player();
+    const mixer = sound.ensure();
+    let captured = null;
+    mixer.play = (samples, opts) => { captured = { len: samples.length, opts }; };
+    sound.playSpatial(new Float32Array(8), HEARD, 1.4, 2.5);
+    assert.equal(captured.len, 8);
+    assert.equal(captured.opts.room, HEARD.room);
+    assert.equal(captured.opts.cutoffHz, HEARD.cutoffHz);
+    assert.equal(captured.opts.when, 2.5);
+  });
+
+  // togglePhysicsClock drives ticks from the physics pendulum escapement and frees it on stop.
+  it("drives ticks from the physics pendulum escapement until stopped", async () => {
+    const { audio, sound, played, timers } = player();
+    audio.contactTick = () => {
+      audio.log.push(["contactTick"]);
+      return new Float32Array(2);
+    };
+    let freed = 0;
+    let calls = 0;
+    let lastTickTotal = 0;
+    let updateCount = 0;
+    const simSources = {
+      createClock: async () => ({
+        step: () => {
+          calls += 1;
+          const deltaTicks = calls === 2 || calls === 3 ? 1 : 0;
+          return { deltaTicks, totalTicks: calls >= 3 ? 2 : 1, intervalS: 1.0, lengthM: 0.994 };
+        },
+        free: () => { freed += 1; },
+      }),
+    };
+    assert.equal(sound.isClockRunning(), false);
+    const started = await sound.togglePhysicsClock(() => HEARD, simSources, (st) => {
+      lastTickTotal = st.totalTicks;
+      updateCount += 1;
+    });
+    assert.equal(started, true);
+    assert.equal(sound.isClockRunning(), true);
+    assert.equal(played.length, 1);
+    assert.equal(updateCount, 1);
+    assert.equal(lastTickTotal, 1);
+    assert.equal(audio.log.filter((l) => l[0] === "contactTick").length, 1);
+
+    timers[0][0]();
+    assert.equal(played.length, 2);
+    assert.equal(updateCount, 2);
+    assert.equal(lastTickTotal, 2);
+
+    const stopped = await sound.togglePhysicsClock(() => HEARD, simSources);
+    assert.equal(stopped, false);
+    assert.equal(sound.isClockRunning(), false);
+    assert.equal(freed, 1);
+    assert.equal(timers.length, 0);
   });
 
   // A contact sound is played close up: full gain, all direct sound, no

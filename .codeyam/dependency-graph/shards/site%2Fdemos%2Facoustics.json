@@ -10,6 +10,17 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/acoustics/demo.js::listenerFloorLabel": {
+      "filePath": "site/demos/acoustics/demo.js",
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/acoustics/format.js::materialLabel",
+        "site/demos/acoustics/layout.js::FEATURED_ROOMS"
+      ],
+      "name": "listenerFloorLabel"
+    },
     "site/demos/acoustics/demo.js::main": {
       "filePath": "site/demos/acoustics/demo.js",
       "importedBy": [],
@@ -20,15 +31,21 @@
         "site/demos/acoustics/components/room-fieldset.js::RoomFieldset",
         "site/demos/acoustics/components/rt60-summary.js::Rt60Summary",
         "site/demos/acoustics/components/sound-player.js::SoundPlayer",
+        "site/demos/acoustics/components/start-error.js::showStartError",
         "site/demos/acoustics/components/walk-panel.js::WalkPanel",
+        "site/demos/acoustics/demo.js::listenerFloorLabel",
         "site/demos/acoustics/layout.js::FEATURED_ROOMS",
         "site/demos/acoustics/layout.js::PREFIX",
-        "site/demos/acoustics/layout.js::__file_root__",
         "site/demos/acoustics/layout.js::clockPosition",
         "site/demos/acoustics/layout.js::listenerPosition",
         "site/demos/acoustics/layout.js::loadHousePlan",
         "site/demos/acoustics/layout.js::roomSpec",
         "site/demos/acoustics/layout.js::walkMax",
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/source-presets.js::SOURCE_PRESETS",
+        "site/demos/acoustics/source-presets.js::formatClockReadout",
+        "site/demos/acoustics/source-presets.js::formatDropReadout",
+        "site/demos/acoustics/source-presets.js::formatWaveReadout",
         "site/demos/acoustics/state.js::hashFromState",
         "site/demos/acoustics/state.js::stateFromHash",
         "site/js/engines/audio.js::loadAudio",
@@ -59,6 +76,7 @@
       "filePath": "site/demos/acoustics/format.js",
       "importedBy": [
         "site/demos/acoustics/components/material-select.js::MaterialSelect",
+        "site/demos/acoustics/demo.js::listenerFloorLabel",
         "site/demos/acoustics/format.test.js::__file_root__"
       ],
       "imports": [],
@@ -130,6 +148,7 @@
       "importedBy": [
         "site/demos/acoustics/components/band-table.js::BandTable",
         "site/demos/acoustics/components/rt60-summary.js::Rt60Summary",
+        "site/demos/acoustics/demo.js::listenerFloorLabel",
         "site/demos/acoustics/demo.js::main",
         "site/demos/acoustics/layout.js::loadHousePlan",
         "site/demos/acoustics/layout.test.js::__file_root__"
@@ -159,7 +178,6 @@
     "site/demos/acoustics/layout.js::__file_root__": {
       "filePath": "site/demos/acoustics/layout.js",
       "importedBy": [
-        "site/demos/acoustics/demo.js::main",
         "site/demos/acoustics/layout.test.js::__file_root__"
       ],
       "imports": [],
@@ -254,6 +272,161 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/acoustics/sim-sources.js::CLOCK_SLOT": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/sim-sources.js::createPendulumClock",
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "CLOCK_SLOT"
+    },
+    "site/demos/acoustics/sim-sources.js::__file_root__": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/acoustics/sim-sources.js::createPendulumClock": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/acoustics/sim-sources.js::CLOCK_SLOT"
+      ],
+      "name": "createPendulumClock"
+    },
+    "site/demos/acoustics/sim-sources.js::createSimSources": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main",
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/acoustics/sim-sources.js::createPendulumClock",
+        "site/demos/acoustics/sim-sources.js::simulateBookDrop",
+        "site/demos/acoustics/sim-sources.js::synthesizeWaveSource",
+        "site/demos/acoustics/source-presets.js::normalizeSource",
+        "site/js/engines/physics.js::loadPhysics",
+        "site/js/engines/waves.js::loadWaves"
+      ],
+      "name": "createSimSources"
+    },
+    "site/demos/acoustics/sim-sources.js::simulateBookDrop": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "simulateBookDrop"
+    },
+    "site/demos/acoustics/sim-sources.js::synthesizeWaveSource": {
+      "filePath": "site/demos/acoustics/sim-sources.js",
+      "importedBy": [
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/sim-sources.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/acoustics/source-presets.js::SOURCE_PRESETS",
+        "site/demos/acoustics/source-presets.js::normalizeSource"
+      ],
+      "name": "synthesizeWaveSource"
+    },
+    "site/demos/acoustics/sim-sources.test.js::__file_root__": {
+      "filePath": "site/demos/acoustics/sim-sources.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/acoustics/sim-sources.js::CLOCK_SLOT",
+        "site/demos/acoustics/sim-sources.js::__file_root__",
+        "site/demos/acoustics/sim-sources.js::createPendulumClock",
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/sim-sources.js::simulateBookDrop",
+        "site/demos/acoustics/sim-sources.js::synthesizeWaveSource"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/acoustics/source-presets.js::SOURCE_IDS": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/source-presets.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/acoustics/source-presets.js::SOURCE_PRESETS"
+      ],
+      "name": "SOURCE_IDS"
+    },
+    "site/demos/acoustics/source-presets.js::SOURCE_PRESETS": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/components/walk-panel.js::WalkPanel",
+        "site/demos/acoustics/demo.js::main",
+        "site/demos/acoustics/sim-sources.js::synthesizeWaveSource",
+        "site/demos/acoustics/source-presets.js::SOURCE_IDS",
+        "site/demos/acoustics/source-presets.js::normalizeSource",
+        "site/demos/acoustics/source-presets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SOURCE_PRESETS"
+    },
+    "site/demos/acoustics/source-presets.js::formatClockReadout": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main",
+        "site/demos/acoustics/source-presets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatClockReadout"
+    },
+    "site/demos/acoustics/source-presets.js::formatDropReadout": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main",
+        "site/demos/acoustics/source-presets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatDropReadout"
+    },
+    "site/demos/acoustics/source-presets.js::formatWaveReadout": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main",
+        "site/demos/acoustics/source-presets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatWaveReadout"
+    },
+    "site/demos/acoustics/source-presets.js::normalizeSource": {
+      "filePath": "site/demos/acoustics/source-presets.js",
+      "importedBy": [
+        "site/demos/acoustics/components/walk-panel.js::WalkPanel",
+        "site/demos/acoustics/sim-sources.js::createSimSources",
+        "site/demos/acoustics/sim-sources.js::synthesizeWaveSource",
+        "site/demos/acoustics/source-presets.test.js::__file_root__",
+        "site/demos/acoustics/state.js::stateFromHash"
+      ],
+      "imports": [
+        "site/demos/acoustics/source-presets.js::SOURCE_PRESETS"
+      ],
+      "name": "normalizeSource"
+    },
+    "site/demos/acoustics/source-presets.test.js::__file_root__": {
+      "filePath": "site/demos/acoustics/source-presets.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/acoustics/source-presets.js::SOURCE_IDS",
+        "site/demos/acoustics/source-presets.js::SOURCE_PRESETS",
+        "site/demos/acoustics/source-presets.js::formatClockReadout",
+        "site/demos/acoustics/source-presets.js::formatDropReadout",
+        "site/demos/acoustics/source-presets.js::formatWaveReadout",
+        "site/demos/acoustics/source-presets.js::normalizeSource"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/acoustics/state.js::DEFAULTS": {
       "filePath": "site/demos/acoustics/state.js",
       "importedBy": [
@@ -295,6 +468,7 @@
         "site/demos/acoustics/state.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/acoustics/source-presets.js::normalizeSource",
         "site/demos/acoustics/state.js::DEFAULTS",
         "site/demos/acoustics/state.js::number"
       ],
@@ -325,7 +499,10 @@
         "site/demos/acoustics/components/sound-player.js",
         "site/demos/acoustics/components/start-error.js",
         "site/demos/acoustics/components/walk-panel.js",
+        "site/demos/acoustics/format.js",
         "site/demos/acoustics/layout.js",
+        "site/demos/acoustics/sim-sources.js",
+        "site/demos/acoustics/source-presets.js",
         "site/demos/acoustics/state.js",
         "site/js/engines/audio.js",
         "site/js/engines/house.js",
@@ -339,6 +516,7 @@
         "site/demos/acoustics/components/material-select.js",
         "site/demos/acoustics/components/room-fieldset.js",
         "site/demos/acoustics/components/rt60-summary.js",
+        "site/demos/acoustics/demo.js",
         "site/demos/acoustics/format.test.js"
       ],
       "imports": []
@@ -375,6 +553,39 @@
         "site/demos/acoustics/state.js"
       ]
     },
+    "site/demos/acoustics/sim-sources.js": {
+      "importedBy": [
+        "site/demos/acoustics/demo.js",
+        "site/demos/acoustics/sim-sources.test.js"
+      ],
+      "imports": [
+        "site/demos/acoustics/source-presets.js",
+        "site/js/engines/physics.js",
+        "site/js/engines/waves.js"
+      ]
+    },
+    "site/demos/acoustics/sim-sources.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/acoustics/sim-sources.js"
+      ]
+    },
+    "site/demos/acoustics/source-presets.js": {
+      "importedBy": [
+        "site/demos/acoustics/components/walk-panel.js",
+        "site/demos/acoustics/demo.js",
+        "site/demos/acoustics/sim-sources.js",
+        "site/demos/acoustics/source-presets.test.js",
+        "site/demos/acoustics/state.js"
+      ],
+      "imports": []
+    },
+    "site/demos/acoustics/source-presets.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/acoustics/source-presets.js"
+      ]
+    },
     "site/demos/acoustics/state.js": {
       "importedBy": [
         "site/demos/acoustics/components/components.test.js",
@@ -382,7 +593,9 @@
         "site/demos/acoustics/layout.test.js",
         "site/demos/acoustics/state.test.js"
       ],
-      "imports": []
+      "imports": [
+        "site/demos/acoustics/source-presets.js"
+      ]
     },
     "site/demos/acoustics/state.test.js": {
       "importedBy": [],

@@ -55,6 +55,7 @@ function fakeBridge(overrides = {}) {
     audio_sample_rate: () => 44100,
     audio_impulse: log("audio_impulse", 3),
     audio_impact: log("audio_impact", 3),
+    audio_impact_impulse: log("audio_impact_impulse", 3),
     audio_contact_drop: log("audio_contact_drop", 3),
     audio_contact_latch: log("audio_contact_latch", 3),
     audio_contact_tick: log("audio_contact_tick", 3),
@@ -151,6 +152,20 @@ describe("AcousticsBridge", () => {
     new Float32Array(w.memory.buffer, 2048, 3).fill(0);
     assert.deepEqual(Array.from(s), [0.5, -0.25, 0.125]);
     assert.equal(bridge.impact(1, 1, 1).length, 3);
+  });
+
+  // impactImpulse forwards room, mass, and rigid-body normal impulse to WASM,
+  // returns a copied sample slice, and throws AudioBridgeError on refusal.
+  it("forwards impactImpulse and throws on refusal", () => {
+    const { w, calls } = fakeBridge();
+    const bridge = new AcousticsBridge(w);
+    const samples = bridge.impactImpulse(1, 1.0, 4.4);
+    new Float32Array(w.memory.buffer, 2048, 3).fill(0);
+    assert.deepEqual(Array.from(samples), [0.5, -0.25, 0.125]);
+    assert.deepEqual(calls, [["audio_impact_impulse", 1, 1.0, 4.4]]);
+
+    const refused = fakeBridge({ audio_impact_impulse: () => -2 });
+    assert.throws(() => new AcousticsBridge(refused.w).impactImpulse(1, 1.0, 0), AudioBridgeError);
   });
 
   // The contact sounds pass their numbers straight to Rust and come back as

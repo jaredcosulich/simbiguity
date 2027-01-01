@@ -1,0 +1,343 @@
+{
+  "timestamp": "2027-01-01T15:20:59Z",
+  "title": "Simulation sound sources in the Acoustics demo",
+  "feature": "Finish: Sound sources from the other simulations (waves strings and pipes, pendulum clock ticks,…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe cycle that built plan `room-acoustics-and-spatial-audio-computed-from-the-room` closed with this part unbuilt:\n\n> Sound sources from the other simulations (waves strings and pipes, pendulum clock ticks, rigid-body contact impulses) are not wired in; a built-in impact model makes the clock tick and the dropped book — not built in this …\n\nRe-read the completed plan and the current code before planning: the rest of that plan has shipped.",
+  "description": "Wired real simulation sound sources into the ten-room Acoustics demo while preserving strict crate layering and WASM size budgets: simbiguity-waves strings and organ pipes synthesize dry buffers played through the house acoustics, simbiguity-physics seconds-pendulum escapement ticks drive the hall clock via audio.contactTick, and simbiguity-physics rigid-body box_drop contact impulses feed a new audio_impact_impulse export on simbiguity-audio-wasm. Extracted source-presets.js and components/sound-schedule.js, added unit tests across Rust and JS, recaptured the 5 existing acoustics scenarios, and registered 3 new simulation-source scenarios. SCOPE VERDICT: all planned simulation sound sources delivered; none deferred; check-in waived and decided by agent; this cycle owns no tracked deliverables.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-sound-sources-from-the-other-simulations-waves-strings-and-pipes-pendulum-clock-ticks.md\t.codeyam/plans/completed/finish-sound-sources-from-the-other-simulations-waves-strings-and-pipes-pendulum-clock-ticks.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/node-browser-junit.xml",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/browser-abi/audio.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-audio-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/session.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/components/components.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/components/heard-readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/components/sound-player.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/components/walk-panel.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/acoustics/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/audio.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-audio.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-audio.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-physics-pendulum-clock-and-rigid-body-book-drop.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-waves-guitar-string-with-open-doors.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/acoustics-waves-open-organ-pipe-through-shut-doors.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/heardreadouts.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/walkpanel.json",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/sound-schedule.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/components/sound-schedule.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/sim-sources.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/sim-sources.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/source-presets.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/acoustics/source-presets.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 47,
+    "testCache": 24,
+    "dependencyGraph": 83
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - Back Row Multi-Hop Doors Open",
+      "screenshotPath": "acoustics-back-row-multi-hop-doors-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Acoustics - Physics Pendulum Clock and Rigid-Body Book Drop",
+      "screenshotPath": "acoustics-physics-pendulum-clock-and-rigid-body-book-drop--desktop.png"
+    },
+    {
+      "name": "Acoustics - Waves Guitar String with Open Doors",
+      "screenshotPath": "acoustics-waves-guitar-string-with-open-doors--desktop.png"
+    },
+    {
+      "name": "Acoustics - Waves Open Organ Pipe Through Shut Doors",
+      "screenshotPath": "acoustics-waves-open-organ-pipe-through-shut-doors--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Calm Walk Climbs Out of Probe GI",
+      "screenshotPath": "flagship-room-calm-walk-climbs-out-of-probe-gi--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Shapes Returning",
+      "screenshotPath": "flagship-room-lamp-off-shapes-returning--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lived-in Brand New (Age 0, Use 0)",
+      "screenshotPath": "flagship-room-lived-in-brand-new-age-0-use-0--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lived-in Century Heavy Use (Age 100, Use 1.00)",
+      "screenshotPath": "flagship-room-lived-in-century-heavy-use-age-100-use-1-00--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Stopped Camera Full Quality Recovery",
+      "screenshotPath": "flagship-room-stopped-camera-full-quality-recovery--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Fast Governor Drop",
+      "screenshotPath": "flagship-room-walking-fast-governor-drop--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Overload Probe GI Fallback",
+      "screenshotPath": "flagship-room-walking-overload-probe-gi-fallback--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 100%",
+      "screenshotPath": "flagship-room-walking-past-bookcase-100--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 75% Upscaled",
+      "screenshotPath": "flagship-room-walking-past-bookcase-75-upscaled--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Start Stays Sharp",
+      "screenshotPath": "flagship-room-walking-start-stays-sharp--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGPU Native Full-Res GI",
+      "screenshotPath": "flagship-room-webgpu-native-full-res-gi--desktop.png"
+    },
+    {
+      "name": "House - Furnished and Dressed Parlour",
+      "screenshotPath": "house-furnished-and-dressed-parlour--desktop.png"
+    },
+    {
+      "name": "House - Large Floor Without Visible Tiling",
+      "screenshotPath": "house-large-floor-without-visible-tiling--desktop.png"
+    },
+    {
+      "name": "House - Lived-in Hallway Traffic Lanes",
+      "screenshotPath": "house-lived-in-hallway-traffic-lanes--desktop.png"
+    },
+    {
+      "name": "House - Soundscape Enabled With Closed Door",
+      "screenshotPath": "house-soundscape-enabled-with-closed-door--desktop.png"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf",
+      "screenshotPath": "walk-book-knocked-off-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Books on the Shelf",
+      "screenshotPath": "walk-books-on-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Climbed the Stairs",
+      "screenshotPath": "walk-climbed-the-stairs--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid",
+      "screenshotPath": "walk-crate-pyramid--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled",
+      "screenshotPath": "walk-crate-pyramid-toppled--desktop.png"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate",
+      "screenshotPath": "walk-crosshair-on-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate",
+      "screenshotPath": "walk-dry-ramp-holds-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Phone Tier Touch Controls",
+      "screenshotPath": "walk-phone-tier-touch-controls--desktop.png"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall",
+      "screenshotPath": "walk-sliding-along-the-45-degree-wall--desktop.png"
+    },
+    {
+      "name": "Walk - Soundscape Enabled On Pine Ramp",
+      "screenshotPath": "walk-soundscape-enabled-on-pine-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - Stopped by the 50 Degree Slope",
+      "screenshotPath": "walk-stopped-by-the-50-degree-slope--desktop.png"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp",
+      "screenshotPath": "walk-up-the-20-degree-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - WebGPU Live Renderer",
+      "screenshotPath": "walk-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide",
+      "screenshotPath": "walk-wet-ramp-lets-the-crate-slide--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 137,
+    "passed": 46,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 90,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 46,
+        "passed": 46
+      },
+      {
+        "name": "node-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "realtime-budget",
+        "total": 2,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

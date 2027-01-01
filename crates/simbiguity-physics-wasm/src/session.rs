@@ -138,6 +138,22 @@ impl Session {
             self.impacts_buf.push(imp.position.y);
             self.impacts_buf.push(f64::from(imp.kind as u8));
         }
+        let gravity_len = self.world.gravity.acceleration.length();
+        let max_floats = simbiguity_physics::MAX_IMPACTS * 5;
+        for c in &self.world.contacts.last_impacts {
+            if self.impacts_buf.len() >= max_floats {
+                break;
+            }
+            let resting = 1.5 * gravity_len * c.dt;
+            if c.impulse > 0.0 && c.approach_speed > resting {
+                self.impacts_buf.push(c.impulse);
+                self.impacts_buf.push(c.approach_speed);
+                self.impacts_buf.push(c.point.x);
+                self.impacts_buf.push(c.point.y);
+                self.impacts_buf
+                    .push(if c.body_a.is_none() { 1.0 } else { 0.0 });
+            }
+        }
     }
 }
 
@@ -296,6 +312,45 @@ mod tests {
         s.world.particles[0].position = Vec3::new(4.0, 5.0, 6.0);
         s.refresh_buffers();
         assert_eq!(s.positions_buf, vec![4.0, 5.0, 6.0]);
+    }
+
+    /// Dropping a rigid body (`box_drop`) emits real floor contact impulses
+    /// into `impacts_buf` once the box hits the ground, while resting contact
+    /// impulses below the `1.5 * g * dt` threshold are filtered out.
+    #[test]
+    fn box_drop_rigid_body_impacts_populate_impacts_buf_above_resting_threshold() {
+        let mut world = World::new();
+        world.setup_box_drop().expect("box_drop setup");
+        let mut s = Session::from_world(world);
+
+        let mut peak_impulse = 0.0_f64;
+        let mut impact_steps = 0_usize;
+        let dt = 1.0 / 60.0;
+        for _ in 0..150 {
+            s.world.step(dt).expect("step");
+            s.refresh_buffers();
+            assert_eq!(s.impacts_buf.len() % 5, 0);
+            if !s.impacts_buf.is_empty() {
+                impact_steps += 1;
+                for chunk in s.impacts_buf.chunks_exact(5) {
+                    assert!(chunk[0] > 0.0, "impulse must be positive");
+                    assert!(
+                        chunk[1] > 1.5 * 9.81 * dt,
+                        "speed must exceed resting threshold"
+                    );
+                    assert_eq!(chunk[4], 1.0, "ground contact kind should be 1.0");
+                    peak_impulse = peak_impulse.max(chunk[0]);
+                }
+            }
+        }
+        assert!(
+            impact_steps >= 1,
+            "expected at least one rigid-body floor impact"
+        );
+        assert!(
+            peak_impulse > 1.0,
+            "expected physical impulse > 1 N·s, got {peak_impulse}"
+        );
     }
 
     /// `insert_or_fail`, `with_session`, `with_session_ref`, and `remove`

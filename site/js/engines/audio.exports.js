@@ -20,6 +20,7 @@ export const EXPORTS = Object.freeze([
   "audio_image_ptr",
   "audio_image_width",
   "audio_impact",
+  "audio_impact_impulse",
   "audio_impulse",
   "audio_last_error_len",
   "audio_last_error_ptr",

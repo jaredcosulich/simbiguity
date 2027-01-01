@@ -18710,6 +18710,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies every arrival-time ray regression across the no-wind, wind-driven, and 30% upslope grid runs achieves `R² >= 0.999`.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "grid_spread_ray_fit_quality",
+      "line": 144,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "2D confined finite-volume aquifer (251×251, 2 m cells, `T = 2e-3 m²/s`, `S = 1e-2`, `Q = 0.01 m³/s`) stepped transiently from rest with geometrically growing backward-Euler steps up to 6 hours (boundary `u ≈ 3.6 >= 3`): ring-averaged drawdown at `r = 10, 50, 100 m` across three observation times matches `theis_drawdown` within `±3%` relative error.",
       "format": "cargo",
       "key": "grid_well_matches_theis",
@@ -18730,7 +18739,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/ground.rs",
       "format": "cargo",
       "key": "ground::tests::ground_heightfield_respects_preset_snow_wetness_and_berm",
-      "line": 254,
+      "line": 197,
       "registeredAt": "2026-12-30T16:40:04.890764983+00:00",
       "runner": "cargo"
     },
@@ -18739,7 +18748,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/ground.rs",
       "format": "cargo",
       "key": "ground::tests::ground_heightfield_samples_interior_skirt_and_clump_phase",
-      "line": 207,
+      "line": 150,
       "registeredAt": "2026-12-30T16:40:04.890764983+00:00",
       "runner": "cargo"
     },
@@ -24470,7 +24479,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
       "format": "cargo",
       "key": "lighting::tests::build_alpine_ibl_produces_valid_environment",
-      "line": 238,
+      "line": 174,
       "registeredAt": "2026-12-24T08:03:18.193258226+00:00",
       "runner": "cargo"
     },
@@ -24479,7 +24488,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/lighting.rs",
       "format": "cargo",
       "key": "lighting::tests::update_powder_medium_reuses_volumes_storage_across_active_and_empty",
-      "line": 250,
+      "line": 186,
       "registeredAt": "2026-12-30T16:40:04.890764983+00:00",
       "runner": "cargo"
     },
@@ -30313,6 +30322,15 @@
       "key": "no_wind_flat_fire_is_circular",
       "line": 41,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a flat 129x129 no-wind FM1 grid fire spreads within 3% of the Rothermel base rate `R0` along all 16 evenly spaced rays.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "no_wind_grid_fire_radius_grows_at_r0_in_every_direction",
+      "line": 38,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
       "runner": "cargo"
     },
     {
@@ -37986,6 +38004,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies `regress_outer_ray_samples` discards inner-40% ignition bias and recovers the exact outer linear spread rate and `R² = 1.0`.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "regress_outer_ray_samples_ignores_inner_bias_and_fits_outer_slope",
+      "line": 200,
+      "registeredAt": "2027-01-01T16:56:57.876136441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `regress_outer_ray_samples` rejects rays with fewer than 5 samples instead of silently fitting a degenerate line.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "regress_outer_ray_samples_panics_when_ray_too_short",
+      "line": 220,
+      "registeredAt": "2027-01-01T16:56:57.876136441+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Reiter (2005) with high ambient vapor `β = 0.9` grows a hexagonal plate (`CrystalHabit::Plate`), both at low `γ = 0.001` (sectored plate) and at Nakaya −2 °C (compact solid plate).",
       "file": "crates/simbiguity-snow/tests/crystal_acceptance.rs",
       "format": "cargo",
@@ -38001,6 +38037,15 @@
       "key": "reiter_low_beta_grows_dendrite",
       "line": 57,
       "registeredAt": "2026-12-15T00:24:57.337326674+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `relative_error` returns zero on exact matches and symmetric normalized magnitudes for positive and negative deviations.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "relative_error_handles_exact_and_signed_offsets",
+      "line": 228,
+      "registeredAt": "2027-01-01T16:56:57.876136441+00:00",
       "runner": "cargo"
     },
     {
@@ -40127,6 +40172,15 @@
       "key": "same_seed_same_trials",
       "line": 345,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies `sample_ray_points` stops at unsettled cells (`t > max_arrival_s` or non-finite) and switches between horizontal and 3D slope surface distance.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "sample_ray_points_excludes_unsettled_and_scales_3d_slope",
+      "line": 168,
+      "registeredAt": "2027-01-01T16:56:57.876136441+00:00",
       "runner": "cargo"
     },
     {
@@ -49900,7 +49954,7 @@
       "file": "site/integration/demo-health.test.js",
       "format": "junit-xml",
       "key": "test › avalanche_load_ms",
-      "line": 418,
+      "line": 488,
       "registeredAt": "2027-01-01T13:41:43.980058937+00:00",
       "runner": "node-browser"
     },
@@ -51232,7 +51286,7 @@
       "file": "site/js/engines/avalanche.test.js",
       "format": "junit-xml",
       "key": "test › checks ABI contract and constructs avalanche scenes by slug or code",
-      "line": 26,
+      "line": 27,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -55579,7 +55633,7 @@
       "file": "site/js/avalanche-bridge.test.js",
       "format": "junit-xml",
       "key": "test › delegates commands copies mesh texture command buffers and parses readouts",
-      "line": 97,
+      "line": 101,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72517,7 +72571,7 @@
       "file": "site/js/engines/avalanche.test.js",
       "format": "junit-xml",
       "key": "test › refuses a wasm binary that is not an avalanche bridge",
-      "line": 52,
+      "line": 58,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -72607,7 +72661,7 @@
       "file": "site/js/engines/avalanche.test.js",
       "format": "junit-xml",
       "key": "test › refuses an unsupported avalanche ABI version",
-      "line": 45,
+      "line": 51,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -81625,7 +81679,7 @@
       "file": "site/js/avalanche-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded UTF-8 error on null handle or negative return code",
-      "line": 130,
+      "line": 149,
       "registeredAt": "2026-12-30T07:18:59.500323102+00:00",
       "runner": "node"
     },
@@ -86139,7 +86193,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_incremental_visuals_match_full_rebuild",
-      "line": 544,
+      "line": 546,
       "registeredAt": "2026-12-30T16:40:04.890764983+00:00",
       "runner": "cargo"
     },
@@ -86148,7 +86202,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_new_warmed_c_abi_matches_legacy_sequence",
-      "line": 953,
+      "line": 952,
       "registeredAt": "2027-01-01T13:41:43.980058937+00:00",
       "runner": "cargo"
     },
@@ -86166,7 +86220,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_rest_frame_cost_ratio",
-      "line": 692,
+      "line": 694,
       "registeredAt": "2026-12-31T04:16:39.234590902+00:00",
       "runner": "realtime-budget"
     },
@@ -86175,7 +86229,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_rest_frame_stage_breakdown",
-      "line": 735,
+      "line": 737,
       "registeredAt": "2026-12-31T04:16:52.780599567+00:00",
       "runner": "realtime-budget"
     },
@@ -86184,7 +86238,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_unchanged_tick_bumps_no_version",
-      "line": 597,
+      "line": 599,
       "registeredAt": "2026-12-30T16:40:04.890764983+00:00",
       "runner": "cargo"
     },
@@ -86193,7 +86247,7 @@
       "file": "crates/simbiguity-avalanche-wasm/src/tests.rs",
       "format": "cargo",
       "key": "tests::avalanche_warmed_boot_matches_legacy_boot",
-      "line": 862,
+      "line": 861,
       "registeredAt": "2027-01-01T13:41:43.980058937+00:00",
       "runner": "cargo"
     },
@@ -93945,6 +93999,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies a zero-wind FM1 grid fire climbing a uniform 30% upslope matches `FireEllipse::rate_at_angle` within 3% along the 0, 45, 90, 135, and 180 deg rays.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "upslope_grid_fire_matches_slope_ellipse",
+      "line": 122,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `upward_zero_crossings` and `mean_period_from_crossings` recover exact fractional crossing times and period on a regular synthetic signal.",
       "file": "crates/simbiguity-orbits/tests/trojan_libration.rs",
       "format": "cargo",
@@ -96392,6 +96455,33 @@
       "key": "wilson_cowan_oscillates_and_restores",
       "line": 341,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the 45, 90 (flank), 135, and 180 deg (backing) rays of the 3.5 m/s wind-driven grid fire match `FireEllipse::rate_at_angle` within 3%.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "wind_driven_grid_fire_back_and_flank_match_focal_ellipse",
+      "line": 82,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies a wind-driven FM1 grid fire (3.5 m/s along +x) advances along the head ray (0 deg) within 3% of the Rothermel 2D head spread rate `R_head`.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "wind_driven_grid_fire_head_rate_matches_rothermel",
+      "line": 64,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies the burned-footprint length-to-breadth ratio of the 3.5 m/s wind-driven grid fire matches Anderson's `length_to_breadth_ratio(3.5)` within 3%.",
+      "file": "crates/simbiguity-wildfire/tests/grid_spread.rs",
+      "format": "cargo",
+      "key": "wind_driven_grid_fire_length_to_breadth_matches_anderson",
+      "line": 105,
+      "registeredAt": "2027-01-01T16:54:13.447305672+00:00",
       "runner": "cargo"
     },
     {
